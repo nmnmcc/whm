@@ -69,18 +69,19 @@ export const Promotions = Html.component({
       const own = common.promotions;
       const { search } = h.props.route;
       const { number } = words.format;
+      const add = { label: titles.NewPromotion, href: StaffRoute.NewPromotion.href() };
       return Page(h, {
         props: { title: titles.Promotions },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: titles.NewPromotion, href: StaffRoute.NewPromotion.href() }),
+            Heading(h, page.title(h.h1), add),
             Filter(h, FilterText({ label: own.code, name: "search", value: search.search })),
             Loaded(h, words, h.queries.promotions, (promotions) =>
               h.div.class("stack").children(
                 Table(h, words, {
                   rows: promotions.entries,
                   key: ({ id }) => id,
-                  ...(search.search === undefined ? {} : { empty: words.messages.common.notFound }),
+                  empty: search.search === undefined ? { add } : { text: words.messages.common.notFound, add: null },
                   columns: [
                     {
                       name: own.code,

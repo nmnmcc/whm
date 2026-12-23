@@ -45,6 +45,8 @@ const Entry = Schema.Union([
     /** Which of the commands it is. */
     name: Schema.String,
     doubt: Schema.optionalKey(Doubt),
+    /** Why it cannot be done now. It stays in the menu, which has room for that, so that people know of it. */
+    why: Schema.optionalKey(Schema.String),
     /** What is told once it was done, unless the page shows that by itself. */
     success: Schema.optionalKey(Schema.String),
   }),
@@ -52,6 +54,7 @@ const Entry = Schema.Union([
 export type Entry = typeof Entry.Type;
 
 const valueOf = (entry: Entry) => ("name" in entry ? entry.name : entry.href);
+const whyNot = (entry: Entry) => ("why" in entry ? entry.why : undefined);
 const file = { rel: "external", download: "" };
 
 /** What is done at the server under a name. */
@@ -128,7 +131,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
     props: Schema.Struct({
       subject,
       entries: Schema.Array(Entry),
-      /** How many of the entries, from the first, are buttons beside the menu. */
+      /** How many of the entries that are possible, from the first, are buttons beside the menu. */
       shown: Schema.optionalKey(Schema.Int),
       /** What the menu is about, if there are several on a page, such as one in each line of a list. */
       label: Schema.optionalKey(Schema.String),
@@ -190,7 +193,11 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
           ({ doubt, isBad = false, label: what }) =>
             Option.map(Option.fromUndefinedOr(doubt), (asking) => ({ doubt: asking, isBad, label: what })),
         );
-        const buttons = Array.map(Array.take(entries, shown), (entry) =>
+        const first = Array.take(
+          Array.filter(entries, (entry) => whyNot(entry) === undefined),
+          shown,
+        );
+        const buttons = Array.map(first, (entry) =>
           h.span
             .key(valueOf(entry))
             .class(entry.isBad === true ? "danger" : "as-is")
@@ -208,12 +215,16 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                   ),
             ),
         );
-        const others = Array.drop(entries, shown);
+        const others = Array.difference(entries, first);
         const groups = Array.dedupe(Array.map(others, ({ group = "" }) => group));
         const rest = Menu(h, {
           props: {
             open: isOpen,
-            items: Array.map(others, (entry) => ({ value: valueOf(entry), label: entry.label })),
+            items: Array.map(others, (entry) => ({
+              value: valueOf(entry),
+              label: entry.label,
+              disabled: whyNot(entry) !== undefined,
+            })),
           },
           onEmit: (event) =>
             event._tag === "Picked"
@@ -227,6 +238,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               const looks = {
                 label: entry.label,
                 leadingIcon: entry.icon,
+                supportingText: whyNot(entry),
                 ...(shortcut === undefined ? {} : { trailingText: String.toUpperCase(shortcut) }),
               };
               const keys = { "aria-keyshortcuts": shortcut };

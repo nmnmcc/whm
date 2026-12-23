@@ -72,6 +72,9 @@ export const health: StaffTexts["health"] = {
     jobs: "等待中的工作",
     lastBackup: "上次備份",
     noBackup: "尚無",
+    lastUpdate: "上次更新",
+    fromTo: (from: string | null, to: string) => (from === null ? `${to} 的擴充功能` : `從 ${from} 到 ${to}`),
+    backupBefore: "更新前的備份",
     backups: {
       unplanned:
         "尚未設定備份的存放位置，因此 wsctl 不會進行備份。在設定之前，請在您自己的備份中包含資料庫、附件目錄和密鑰。",
@@ -83,7 +86,7 @@ export const health: StaffTexts["health"] = {
     intro: "從空白安裝到第一筆訂單。所需內容就緒後，該步驟即完成，您以後可以隨時返回任一步驟。",
     all: "所有步驟",
     done: "已完成",
-    optional: "選填",
+    later: "視需要設定",
     open: "待完成",
     ready: "可以迎接客戶了。他們需要的一切都已就緒。",
     left: (steps: Count) => plural(steps, { other: `還剩 ${steps.text} 個步驟即可迎接客戶。` }),
@@ -99,7 +102,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "郵件",
-        text: "新增一個用於寄送的郵件帳戶，或請執行 wsctl 的人透過 WSCTL_SMTP_HOST 設定郵件伺服器。然後從任一郵件範本給自己寄一封測試郵件。",
+        text: "wsctl 用來寄送郵件的帳戶或伺服器。寄送測試郵件即可確認能否送達。",
       },
       taxes: {
         title: "稅務",
@@ -111,7 +114,7 @@ export const health: StaffTexts["health"] = {
       },
       payment: {
         title: "付款方式",
-        text: "請至少啟用一個付款平台或銀行轉帳。請先使用平台的測試模式。",
+        text: "至少為客戶提供一種付款方式，其他方式可隨時新增。",
       },
       server: {
         title: "伺服器",
@@ -119,7 +122,7 @@ export const health: StaffTexts["health"] = {
       },
       product: {
         title: "產品",
-        text: "先新增一個產品群組，再在其中新增帶有價格的產品。它會立即出現在商店中。",
+        text: "您販售的產品及其價格。它會立即出現在商店中。",
       },
       registrar: {
         title: "註冊商",

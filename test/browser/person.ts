@@ -1,7 +1,19 @@
 /** Someone with a browser, who notices what is wrong with a page. */
 import { AxeBuilder } from "@axe-core/playwright";
-import { Array, Effect, pipe, Schedule, String } from "effect";
-import { type Browser, type BrowserContext, type BrowserContextOptions, chromium, type Page } from "playwright-core";
+import { Array, Cause, Effect, pipe, Schedule, String } from "effect";
+import {
+  type Browser,
+  type BrowserContext,
+  type BrowserContextOptions,
+  chromium,
+  type Locator,
+  type Page,
+} from "playwright-core";
+
+import { password } from "#demo/Browser";
+import type { Realm } from "#domain/Access";
+
+import { proofFor } from "../support/proof.ts";
 
 export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
 
@@ -21,6 +33,27 @@ export const opened = (context: BrowserContext) =>
     asked(() => context.newPage()),
     (page) => asked(() => page.close()),
   );
+
+/** Signs in as the page does, which solves the puzzle that it is answered with first. */
+export const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
+  const post = (headers: Readonly<Record<string, string>>) =>
+    asked(() =>
+      context.request.post(`${url}/api/sessions/${realm}`, {
+        headers: { "sec-fetch-site": "same-origin", ...headers },
+        data: { email, password, code: null },
+      }),
+    );
+  return Effect.filterOrFail(
+    Effect.gen(function* () {
+      const first = yield* post({});
+      if (first.status() !== 428) return first;
+      const puzzle = new Response(yield* asked(() => first.text()), { status: 428 });
+      return yield* post(yield* proofFor(puzzle));
+    }),
+    (response) => response.ok(),
+    (response) => new Cause.IllegalArgumentError(`Nobody signed in: ${response.status()}`),
+  );
+};
 
 /** Strangers are answered with a puzzle first, which the page solves before it asks again. That is nothing wrong. */
 const puzzle = 428;
@@ -48,6 +81,13 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
 export const narrow = { width: 360, height: 800 };
 export const wide = { width: 1280, height: 900 };
 
+/** Whether somebody sees the whole of something without scrolling. */
+export const isInSight = (page: Page, part: Locator) =>
+  Effect.map(
+    asked(() => part.boundingBox()),
+    (box) => box !== null && box.y >= 0 && box.y + box.height <= (page.viewportSize()?.height ?? 0),
+  );
+
 /** Axe takes everything in a disabled group for disabled, though a region in it gets the focus all the same. */
 const isFocusable = String.includes('tabindex="0"');
 
@@ -65,7 +105,7 @@ const isStill = `performance.now() - window.wsctlChanged > 300 && document.getAn
   animation.playState !== "running" || animation.timeline !== document.timeline
     || animation.effect?.getTiming().iterations === Infinity)`;
 
-const settled = Effect.fnUntraced(function* (page: Page) {
+export const settled = Effect.fnUntraced(function* (page: Page) {
   yield* asked(() => page.evaluate(watchChanges));
   // A page that never stops changing is looked at as it is after a while.
   yield* asked(() => page.evaluate(isStill)).pipe(
@@ -73,12 +113,9 @@ const settled = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/**
- * These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips, heads of columns or of what
- * can be done with several.
- */
+/** These are meant to be moved sideways: figures to compare, code, and a line of tabs, chips or heads of columns. */
 const moved =
-  ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll, .records thead tr, .chosen > .row";
+  ".scroll:has(> :is(.list-fixed, .prices)), pre, .tabs, .md-tabs__list, .md-chip-set--scroll, .records thead tr";
 
 /**
  * What was chosen may be longer than its field. A field holds its label once more, unseen and enlarged. The rail of areas

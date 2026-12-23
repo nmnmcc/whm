@@ -59,19 +59,20 @@ export const Accounts = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { accounts: own } = texts.account;
+      const add =
+        visit.site.registration === "closed" ? null : { label: own.add, href: CustomerRoute.NewAccount.href() };
       return Page(h, {
         props: { title: texts.titles.Accounts, isPrivate: true },
         view: (page) =>
           h.section.class("stack").children(
-            visit.site.registration === "closed"
-              ? page.title(h.h1)
-              : Heading(h, page.title(h.h1), { label: own.add, href: CustomerRoute.NewAccount.href() }),
+            add === null ? page.title(h.h1) : Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.accounts, (accounts) =>
               h.div.class("stack").children(
-                h.p(Array.isReadonlyArrayEmpty(accounts) ? own.none : own.intro),
+                Array.isReadonlyArrayNonEmpty(accounts) && h.p(own.intro),
                 Table(h, words, {
                   rows: accounts,
                   key: ({ id }) => id,
+                  empty: { text: own.none, add },
                   columns: [
                     {
                       name: own.name,

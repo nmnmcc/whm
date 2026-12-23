@@ -312,8 +312,9 @@ has a plan:
 
 **Invoice now** does it at once and once, whatever the plan says, and **Renewals** on the page of the customer does so together
 with services and domains. Tick several items in the list to do it for all of them: each customer gets one invoice for what
-you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice that has only such items on it is due after 14 days. The page of an item lists all invoices
-that it was on. If it is taken off an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
+you chose. **With the next invoice** changes the plan of several at once. What recurs keeps its days, and is refused. An invoice
+that has only such items on it is due after 14 days. The page of an item lists all invoices that it was on. If it is taken off
+an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its plan goes on.
 
 ### Another due date
 
@@ -329,7 +330,8 @@ Nothing is invoiced for a service whose end was asked for, and nothing for an ac
 With **Charge taxes** on, wsctl looks for the [tax rules](first-steps.md#2-taxes) that fit the address of the customer.
 There are two levels, for countries where two taxes are due. On each level the most specific rule counts: one for the
 area before one for the country before one for everywhere. As long as the address of a customer is not known, they count
-as someone at the address of your company.
+as someone at the address of your company. For visitors with something in their cart, wsctl begins with the country that
+their browser tells, and at the checkout goes by what they enter there.
 
 - Taxes are charged on the sum of the taxed lines, and each tax is rounded once. Where the law wants it, **Round taxes for
   each line** rounds each tax on each line and adds up the results.
@@ -389,6 +391,10 @@ sees in the account and at the checkout what is known about the number. If an au
 mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it in
 **Reports → Failed work**, and asks again with the next daily work.
 
+Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
+sum there has no tax as soon as the authority confirms the number. If it takes longer than eight seconds, they see the
+sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
+
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves your
 question if your own VAT number is in **Setup → Company**. You find them at the customer, under **VAT number**,
 where you can ask again as well. Nobody can change them.
@@ -413,23 +419,25 @@ A payment has a reference, and the same reference of the same payment provider i
 For money that comes without a payment provider, staff use **Enter a payment** on the page of the invoice. The amount is what is
 still open, and the same rule protects you from entering one transfer twice. Cash and cheques have no number: choose **Another
 way**, say which, and leave the reference empty, and wsctl gives the payment a number. The arrow beside the button has the kept
-payment methods of the customer, to charge one of them. The day of the payment is the day on which the money arrived, which may be before today,
-and reports count it there.
+payment methods of the customer, to charge one of them. The day of the payment is the day on which the money arrived, which may
+be before today, and reports count it there.
 
 **Note a payment** is for everything else. It is on the page of a customer, and in **Billing → Transactions**, where you first
 choose the customer:
 
-- **One transfer for several invoices.** They are listed with the oldest debt first. Choose them in the order in which they are to be paid. Each gets what there is
-  left to pay for it, until the money is used up. What is left over becomes credit, if you leave that on.
+- **One transfer for several invoices.** They are listed with the oldest debt first. Choose them in the order in which they are
+  to be paid. Each gets what there is left to pay for it, until the money is used up. What is left over becomes credit, if you
+  leave that on.
 - **Money for no invoice**, such as a payment in advance. It becomes credit, or is only noted.
 - **Money paid out**, when you have paid a customer something that belongs to no invoice. It is taken from the credit, or only
   noted.
 
 **Billing → Transactions** has all of it. It can be narrowed down to a period, a payment method, and money that came in or went
 out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it comes to, for each
-currency by itself: what was received, what was paid out, and the fees. The page of a transaction says which invoices got what. There you change the day, the
-way, the reference, the fee and the note of what staff have entered. Of what a payment provider told, only the note is yours.
-The amount is final: **Take out of the books**, and then **Note it again** takes you through the same form once more.
+currency by itself: what was received, what was paid out, and the fees. The page of a transaction says which invoices got what.
+There you change the day, the way, the reference, the fee and the note of what staff have entered. Of what a payment provider
+told, only the note is yours. The amount is final: **Take out of the books**, and then **Note it again** takes you through the
+same form once more.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
 currency](#payments-in-another-currency). It is written down in **Reports → Module calls** as `booking`, as the money has
@@ -483,7 +491,8 @@ PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them o
 renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
 like on their page of payment methods. Staff do the same for a customer
 on the tab **Payment methods** of the customer, on a page of the provider, except for PayPal: only the customer can sign
-in to their PayPal account to approve it.
+in to their PayPal account to approve it. While nothing keeps payment methods, customers do not have this page in their
+navigation, and it says that each invoice is paid by itself.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
@@ -574,7 +583,7 @@ currency by itself. Press one of them to see just these invoices, and once more 
 narrow the figures down as well, such as to the invoices of last month. A search for an amount, such as `39.08`, finds the
 invoices over it and those of which just that is open.
 
-Tick some invoices to do something to all of them:
+Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
 | What                        | With which invoices     | What happens                                                         |
 | --------------------------- | ----------------------- | -------------------------------------------------------------------- |
@@ -737,7 +746,8 @@ renewal then.
 
 A domain is renewed by itself, for the years and at the price that were agreed. Its renewal is due on the day on which it
 expires, or some days before with **Renewals of domains are due**: the invoice comes that much earlier too,
-so that a late payment still leaves time. Customers can also renew it whenever they like:
+so that a late payment still leaves time. Customers can also renew it whenever they like: **Renew now** on the page of a
+domain puts its shortest renewal into the cart, where they can choose more years, and
 the page **Renew domains** among their domains lists what they have, those that expire first before the others, and each can be put in the cart for
 as many years as its extension has a price for.
 
@@ -784,7 +794,8 @@ paid back from the page of the transaction. There are three ways:
 | The name of the payment provider | wsctl asks the payment provider to send the money back |
 | Done already                     | wsctl only notes it, with your reference or without    |
 
-If you have sent it back at the provider, enter the number that the refund has there. wsctl then knows it when the provider tells of it.
+If you have sent it back at the provider, enter the number that the refund has there. wsctl then knows it when the provider
+tells of it.
 
 No more can be paid back than is left of the payment, nor more than the invoice and the credit of the customer hold
 together. A refund that you make at Stripe, PayPal, Mollie, Authorize.net or GoCardless itself is booked as well, when they tell wsctl. If the payment was
@@ -865,8 +876,9 @@ What a payment provider kept of a payment that a dispute took back, and what it 
 They also say how many services and domains are active, how many quotes and tickets are open, and for how many months
 the customer has been one.
 
-**Invoice what is due** above them issues at once what the daily work would invoice today, and asks whether the customer gets
-the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is paid.
+**Invoice what is due** in the menu at the top of that page issues at once what the daily work would invoice today, and asks
+whether the customer gets the invoices by mail. **Invoice credit** issues an invoice for an amount that becomes credit once it is
+paid.
 
 ## Correcting an invoice
 
@@ -1033,7 +1045,7 @@ service below a service.
 ## The end of a service
 
 With **Customers can cancel services**, customers end a service by themselves, at once or at the end of the time that is
-paid. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
+paid, with **Cancel this service** in the menu of its page. Staff can do that too with **End the service**, whatever that setting says. Nothing more is invoiced for the service
 and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time.
 
 The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews itself, the
@@ -1114,12 +1126,12 @@ page, or several at once: tick them in **Customers → Customers** and choose **
 
 - **Discount**, as above.
 - **Never suspended for not paying**: their services are neither suspended nor ended, and they still get their reminders.
-- **Each service and domain is renewed with an invoice of its own**. Otherwise everything that is to be renewed on one day is
-  on one invoice. A service keeps its add-ons on its invoice.
-- **Lines of an invoice that are alike are shown one by one**, as below.
+- **An invoice for each service and domain**: each is renewed with an invoice of its own. Otherwise everything that is to be
+  renewed on one day is on one invoice. A service keeps its add-ons on its invoice.
+- **Every line of an invoice by itself**, as below.
 - **Colour**, by which staff recognise its customers in lists and tickets.
 
-All but the discount and the colour can also be switched on for one customer alone.
+All but the discount and the colour can also be agreed with one customer alone.
 
 Whoever has five hosting packages that cost the same reads “5 × Web hosting” on the invoice, in mails and on the PDF. That is
 **Group lines that are alike** in the settings. Some customers want to see each line, and so does staff on the page of the invoice.
@@ -1130,14 +1142,24 @@ empty, the group pays what everyone pays. A domain keeps the price to renew it t
 
 ## Terms for one customer
 
-In the **Customer details** staff can also say for one customer alone:
+**Terms** on the page of a customer are what is agreed with them apart from all others. Each is a switch that holds at once,
+and **Undo** takes it back. The log says who agreed on what, and two of you can agree on different things at the same time.
+What the group of the customer has already is on, and is changed there. Whoever may not change customers sees how all of
+them stand.
 
+- **Pays no taxes**: new invoices have none, whatever the tax rules say.
+- **Pays by hand**: kept payment methods are never charged automatically. The customer pays each invoice themselves, with a kept
+  one if they like.
 - **Not told of overdue invoices**: the reminder before the due date still goes, and nothing after it.
-- **Kept payment methods are never charged automatically**. The customer pays each invoice by hand, with a kept one if they like.
-- **Preferred way to pay**. It is proposed first on all open and new invoices, unless the customer chose another in the order.
-- **Never marked as inactive automatically**. wsctl otherwise marks those for whom nothing runs, who have nothing to pay
-  and who have not signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your
-  lists, and an order makes them active again.
+- **Pays no late fees**.
+- **Never suspended for not paying**, **An invoice for each service and domain** and **Every line of an invoice by itself**, as
+  for a group.
+- **Stays active**: wsctl otherwise marks those as inactive for whom nothing runs, who have nothing to pay and who have not
+  signed in for the time in **Mark customers as inactive (days)**, 90 at first. This only sorts your lists, and an order makes
+  them active again.
+
+The **Preferred way to pay** is under **Billing** in the **Customer details**. It is proposed first on all open and new
+invoices, unless the customer chose another in the order.
 
 ## Several currencies
 

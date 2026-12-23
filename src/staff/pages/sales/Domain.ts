@@ -23,12 +23,14 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
-import { CustomerLink, OrderLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
+import { DomainLook } from "./DomainLook.ts";
 import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
@@ -132,7 +134,6 @@ export const Domain = Html.component({
           registrar === null && h.p.class("notice").children(own.noRegistrar),
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
               [own.autoRenew, h.div.class("row").children(domain.autoRenew ? own.isOn : own.isOff, renewal)],
               [sales.nextDue, Day(h, words, domain.nextDue)],
@@ -189,6 +190,7 @@ export const Domain = Html.component({
           ),
           Array.contains(actions, "verification") && Verification(h, { props: { id, email: registrant.email } }),
           Array.isReadonlyArrayNonEmpty(actions) && Registrar(h, { props: { id, name: domain.name, actions } }),
+          isLiveDomain(domain.status) && visit.site.looksAtDomains && DomainLook(h, { props: { id } }),
           h.section.class("stack").children(
             h.h2(own.registrant),
             PartyLines(h, words, {
@@ -222,7 +224,7 @@ export const Domain = Html.component({
             Table(h, words, {
               rows: proofs,
               key: ({ id: notice, mail }) => `${notice} ${mail.recipient}`,
-              empty: own.notices.none,
+              empty: { text: own.notices.none, add: null },
               columns: [
                 { name: own.notices.message, cell: ({ message }) => own.notices.about[message] },
                 { name: domains.expiresOn, cell: (notice) => Day(h, words, notice.expiresOn), needsName: true },
@@ -240,6 +242,7 @@ export const Domain = Html.component({
           view: (page) =>
             h.article.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), DomainBadge(h, words, domain.status)),
+              CustomerBar(h, customer),
               ...(form === undefined
                 ? details()
                 : [

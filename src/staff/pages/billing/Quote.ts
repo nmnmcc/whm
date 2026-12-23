@@ -24,6 +24,7 @@ import { QuoteAcceptance, QuoteInput, QuoteSetback, type StaffQuoteView } from "
 import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
 import { InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
@@ -31,7 +32,6 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { QuoteFields } from "./QuoteFields.ts";
-import { QuoteRecipient } from "./QuoteRecipient.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("staff/GetQuote", {
   ...queries,
@@ -207,10 +207,10 @@ export const Quote = Html.component({
           prospect !== null && quote.stage !== "accepted" && h.p.class("faint small").children(own.noAccount),
           Facts(h, [
             [own.number, quote.number],
-            [document.quoteFor, QuoteRecipient(h, words, visit, recipient)],
             ...(prospect === null
               ? []
               : [
+                  [document.quoteFor, prospect.name] as const,
                   [customers.fields.company, prospect.company] as const,
                   [
                     messages.entrance.signIn.email,
@@ -295,6 +295,7 @@ export const Quote = Html.component({
                   }).attrs({ rel: "external", download: "" }),
                 ],
               }),
+              quote.recipient._tag === "Customer" && CustomerBar(h, quote.recipient),
               ...(open === undefined || stage === "accepted"
                 ? details(quote)
                 : [open === "edit" ? editing(quote) : accepting(quote)]),

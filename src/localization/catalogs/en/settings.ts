@@ -490,10 +490,6 @@ export const settings: Messages["settings"] = {
       label: "Maximum size of files to download",
       help: "For files that staff offer to customers. The web server in front of wsctl must let requests of this size through.",
     },
-    sendMails: {
-      label: "Send mails",
-      help: "Otherwise wsctl only writes them down in the log, for example while you are moving your customers here.",
-    },
     copyOfAll: {
       label: "Copy of every mail",
       help: "Every mail also goes to this address, and its readers do not see that. Passwords, and links with which someone gets into an account, are left out.",
@@ -630,9 +626,9 @@ export const settings: Messages["settings"] = {
       label: "Look at servers every minute",
       help: "Whether they answer, and what their status address tells, as each is set up under Servers. Without it, no server is asked.",
     },
-    lookAtHostedDomains: {
-      label: "Look at hosted domains every day",
-      help: "Where their names lead, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
+    lookAtDomains: {
+      label: "Look at domains every day",
+      help: "Where the names of hosting services and of registered domains lead, which name servers they have, and which certificate their websites show. Without it, nothing is asked, and what was seen before stays.",
     },
     bookAccounts: {
       label: "Accounts of the books",

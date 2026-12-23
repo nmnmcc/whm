@@ -175,6 +175,7 @@ export const hooks = {
     CustomerErased: "Customer erased",
     CustomersMerged: "Accounts merged",
     ProfileChanged: "Account details changed",
+    TermChanged: "Terms of the customer changed",
     GroupChanged: "Group of the customer changed",
     FieldPasswordShown: "Password of a custom field looked up",
     EmailChanged: "E-mail address changed",
@@ -295,6 +296,7 @@ export const hooks = {
     ExtensionsChanged: "Several extensions changed at once",
     ApplicationSecretRenewed: "New secret of an application made",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",
+    MailsSwitched: "Mails stopped or let out again",
     NumberAdvanced: "Numbers of documents moved on",
     TextReworded: "Text of wsctl given other words",
     FileHomeChanged: "Where files are kept changed",
@@ -303,5 +305,6 @@ export const hooks = {
     BackupKeyMade: "Key for backups made",
     BackupMade: "Backup made",
     BackupTaken: "Backup downloaded",
+    VersionChanged: "wsctl updated",
   },
 };

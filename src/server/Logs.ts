@@ -21,7 +21,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, containing, given, matching, searchable } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
 import * as JobStore from "./JobStore.ts";
-import { asked, audit, first, Office } from "./Operation.ts";
+import { asked, audit, first } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import * as Todos from "./Todos.ts";
 
@@ -159,11 +159,3 @@ export const dismiss = Effect.fn("Logs.dismiss")(function* (id: FailureId) {
   if (matter?._tag === "Domain" && isHandWork(task)) yield* Todos.finish(matter.id, [task]);
   yield* audit({ _tag: "JobDismissed", task, subject });
 });
-
-/** Has the daily work done now, whether or not it was done today. */
-export const orderDaily = Effect.gen(function* () {
-  const jobs = yield* Jobs;
-  const { today: day } = yield* Office;
-  yield* jobs.offer({ _tag: "Daily", day });
-  yield* audit({ _tag: "DailyWorkOrdered" });
-}).pipe(Effect.withSpan("Logs.orderDaily"));

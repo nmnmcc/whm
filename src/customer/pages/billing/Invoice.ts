@@ -24,6 +24,7 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Ask } from "../support/Ask.ts";
 import { Payment } from "./Payment.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
@@ -140,13 +141,11 @@ export const Invoice = Html.component({
           status,
         } = invoice;
         const { amount: total, currency } = invoice.total;
+        const title = isProforma
+          ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
+          : own.title(number ?? "");
         return Page(h, {
-          props: {
-            title: isProforma
-              ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
-              : own.title(number ?? ""),
-            isPrivate: true,
-          },
+          props: { title, isPrivate: true },
           view: (page) =>
             h.section.class("stack stack-l").children(
               Head(h, {
@@ -176,6 +175,7 @@ export const Invoice = Html.component({
               Table(h, words, {
                 rows: lines,
                 key: (line) => line.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: document.description,
@@ -198,6 +198,7 @@ export const Invoice = Html.component({
                   Table(h, words, {
                     rows: corrections,
                     key: (one) => one.id,
+                    empty: { add: null },
                     columns: [
                       {
                         name: document.description,
@@ -244,6 +245,7 @@ export const Invoice = Html.component({
                   Table(h, words, {
                     rows: payments,
                     key: (one) => one.id,
+                    empty: { add: null },
                     columns: [
                       { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
                       { name: document.method, cell: (moved) => wayOf(moved, words.messages, words.naming) },
@@ -264,6 +266,7 @@ export const Invoice = Html.component({
                   h.section.class("stack").children(h.h2(document.billTo), PartyLines(h, words, buyer, fields)),
                   h.section.class("stack").children(h.h2(own.issuer), PartyLines(h, words, seller)),
                 ),
+              Ask(h, { props: { about: { subject: title } } }),
             ),
         });
       });

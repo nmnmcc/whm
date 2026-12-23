@@ -179,6 +179,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "Kundendaten gelöscht",
     CustomersMerged: "Konten zusammengeführt",
     ProfileChanged: "Kontodaten geändert",
+    TermChanged: "Vereinbarungen geändert",
     GroupChanged: "Kundengruppe geändert",
     FieldPasswordShown: "Passwort eines Zusatzfeldes angezeigt",
     EmailChanged: "E-Mail-Adresse geändert",
@@ -299,6 +300,7 @@ export const hooks: StaffTexts["hooks"] = {
     ExtensionsChanged: "Mehrere Domainendungen zugleich geändert",
     ApplicationSecretRenewed: "Neues Geheimnis einer Anwendung erzeugt",
     EntryLinksAllowed: "Links in Konten erlaubt oder verboten",
+    MailsSwitched: "E-Mail-Versand angehalten oder wieder aufgenommen",
     NumberAdvanced: "Nummern von Dokumenten weitergesetzt",
     TextReworded: "Text von wsctl umformuliert",
     FileHomeChanged: "Ablage von Dateien geändert",
@@ -307,5 +309,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "Schlüssel für Sicherungen erzeugt",
     BackupMade: "Sicherung erstellt",
     BackupTaken: "Sicherung heruntergeladen",
+    VersionChanged: "wsctl aktualisiert",
   },
 };

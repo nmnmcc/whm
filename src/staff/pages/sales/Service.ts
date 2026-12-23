@@ -23,7 +23,8 @@ import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -124,7 +125,6 @@ export const Service = Html.component({
         const details = () => [
           h.section.class("stack").children(
             Facts(h, [
-              [titles.Customer, CustomerLink(h, words, visit, customer)],
               [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
               [sales.price, service.billing?._tag === "Once" ? null : format.money(service.recurring)],
               [own.cycle, vocabulary.cycle[service.cycle]],
@@ -193,7 +193,7 @@ export const Service = Html.component({
             (service.panel !== null || visit.may("services.commands")) &&
             Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
           // Only the domains of services that run are looked at.
-          status === "active" && domain !== null && ServiceLook(h, { props: { id } }),
+          status === "active" && domain !== null && visit.site.looksAtDomains && ServiceLook(h, { props: { id } }),
           Array.isReadonlyArrayNonEmpty(options) &&
             h.section.class("stack").children(
               h.h2(own.options),
@@ -228,6 +228,7 @@ export const Service = Html.component({
               Table(h, words, {
                 rows: addons,
                 key: (addon) => addon.id,
+                empty: { add: null },
                 columns: [
                   {
                     name: titles.Service,
@@ -250,6 +251,7 @@ export const Service = Html.component({
           view: (page) =>
             h.article.class("stack stack-l").children(
               h.div.class("row").children(page.title(h.h1), ServiceBadge(h, words, status)),
+              CustomerBar(h, customer),
               status === "suspended" &&
                 suspension !== null &&
                 h.p

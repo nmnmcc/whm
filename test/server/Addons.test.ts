@@ -234,6 +234,12 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
       const [addon] = yield* addonsOf(service.id);
       assert(addon !== undefined);
       yield* refusal(later(ada.id, addon.id, backup), "addon_not_offered");
+      // What is to end can get nothing more, which is no mistake of whoever asks.
+      yield* World.onAccount(
+        ada.id,
+        Services.requestCancellation(wrong.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+      );
+      assert.deepStrictEqual(yield* World.onAccount(ada.id, Upgrades.addonOffers(wrong.id)), []);
     }),
   );
 

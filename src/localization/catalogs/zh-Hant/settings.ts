@@ -415,7 +415,6 @@ export const settings: Messages["settings"] = {
       label: "下載檔案的大小上限",
       help: "適用於員工提供給客戶的檔案。wsctl 前端的網頁伺服器也必須允許這麼大的請求通過。",
     },
-    sendMails: { label: "寄送郵件", help: "關閉後，wsctl 只把郵件寫入記錄而不寄送，例如在您遷移客戶期間。" },
     copyOfAll: {
       label: "所有郵件的副本",
       help: "每封郵件也會寄到此地址，收件人看不到。密碼以及可進入帳戶的連結不會包含在內。",
@@ -537,9 +536,9 @@ export const settings: Messages["settings"] = {
       label: "每分鐘檢查伺服器",
       help: "依每台伺服器的設定，檢查其是否回應以及狀態位址回報的內容。關閉後，不會查詢任何伺服器。",
     },
-    lookAtHostedDomains: {
-      label: "每天檢查代管的網域",
-      help: "檢查網域指向何處，以及網站提供的憑證。關閉後不會進行任何查詢，先前的結果保持不變。",
+    lookAtDomains: {
+      label: "每天檢查網域",
+      help: "檢查代管服務的網域和已註冊的網域指向何處、使用哪些名稱伺服器，以及網站提供的憑證。關閉後不會進行任何查詢，先前的結果保持不變。",
     },
     bookAccounts: {
       label: "帳簿科目",

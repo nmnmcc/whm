@@ -1,0 +1,228 @@
+/** What customers do with what they have, and where a page leads that has nothing for them. */
+import { NodeHttpClient } from "@effect/platform-node";
+import { assert, layer } from "@effect/vitest";
+import { Array, Effect, Layer, Redacted, String } from "effect";
+import { Digest } from "effect/crypto";
+import type { BrowserContextOptions, Locator, Page } from "playwright-core";
+
+import { given, open, password, signIn as enter } from "#demo/Browser";
+import { hanako, lena } from "#demo/Sample";
+import { Registration } from "#domain/Accounts";
+
+import { Installation, path } from "./installation.ts";
+import { asked, browsers, cutOff, isInSight, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
+
+const at = (page: string) => `${path}${page}`;
+const phone = { width: 390, height: 844 };
+
+/** The buttons of a page that stand out, without those of a form in front of it. */
+const outstanding = "main .md-button--filled:visible";
+
+/** Somebody at the first page, signed in if they are named. */
+const arriving = Effect.fn("arriving")(function* (email: string | null, options: BrowserContextOptions = {}) {
+  const { url } = yield* Installation;
+  // The panel has a certificate that it signed itself.
+  const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", ignoreHTTPSErrors: true, ...options });
+  if (email !== null) yield* signIn(context, url, "customer", email);
+  const page = yield* opened(context);
+  return { page, problems: listenTo(page) };
+});
+
+const go = (page: Page, address: string) => asked(() => page.goto(at(address)));
+const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+const follow = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
+const pathOf = (page: Page) => String.slice(path.length)(new URL(page.url()).pathname);
+
+/** Where links lead. */
+const leadsOf = (links: Locator) =>
+  asked(() =>
+    // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+    links.evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? "")),
+  );
+
+/** The sample, whose customer reads English here, as this file does. */
+const reading = Layer.effectDiscard(
+  Effect.gen(function* () {
+    const { url } = yield* Installation;
+    const client = yield* open(url);
+    yield* enter(client, "customer", lena);
+    yield* client.customer.self.edit({ payload: { name: "Lena Schmidt", language: "en" } });
+  }),
+);
+
+const services = reading.pipe(
+  Layer.provideMerge(Installation.layer),
+  Layer.provideMerge(Layer.merge(NodeHttpClient.layerNodeHttp, Digest.layerWebCrypto)),
+);
+
+layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers", (it) => {
+  it.effect("get into the panel of a service from the top of its page, on a wide screen and on a phone", () =>
+    Effect.gen(function* () {
+      for (const viewport of [wide, phone]) {
+        const { page, problems } = yield* arriving(lena, { viewport });
+        yield* go(page, "/services");
+        yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
+        const entrance = page.getByRole("button", { name: "Open the control panel" });
+        yield* asked(() => entrance.waitFor());
+        assert.isTrue(yield* isInSight(page, entrance));
+        assert.deepStrictEqual(yield* asked(() => page.locator(outstanding).allInnerTexts()), [
+          "Open the control panel",
+        ]);
+        assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
+        yield* asked(() => entrance.click());
+        yield* asked(() => page.waitForURL("https://127.0.0.1:*/cpsess/**"));
+      }
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("make a mailbox and end a service in front of its page", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const inFront = page.getByRole("alertdialog");
+      yield* go(page, "/services");
+      yield* asked(() => page.getByRole("link", { name: "Starter" }).click());
+      yield* follow(page, "Make a mailbox");
+      yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
+      yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
+      yield* asked(() => inFront.getByRole("button", { name: "Make mailbox" }).click());
+      yield* asked(() => page.getByText("orders@toechter.example").waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+
+      yield* press(page, "More actions");
+      yield* asked(() => page.getByRole("menuitem", { name: "Cancel this service" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Cancel service" }).click());
+      yield* asked(() => page.getByText("This service ends on").waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("read which name servers a domain has, and enter those of the host with one press", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      yield* go(page, "/domains");
+      yield* follow(page, "schmidt-und-toechter.org");
+      yield* asked(() => page.getByText("We do not know which ones it has.").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main form:visible").count()), 0);
+      yield* follow(page, "Change name servers");
+      yield* press(page, "Enter our name servers");
+      yield* press(page, "Save");
+      yield* asked(() => page.locator("main").getByText("ns1.example.net").waitFor());
+      yield* asked(() => page.getByText("We do not know which ones it has.").waitFor({ state: "detached" }));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("renew a domain with three clicks from its page, for longer if they choose so in the cart", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena, { viewport: phone });
+      yield* go(page, "/domains");
+      yield* follow(page, "schmidt-und-toechter.org");
+      yield* press(page, "Renew now");
+      yield* asked(() => page.waitForURL("**/cart"));
+      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).click());
+      yield* asked(() => page.getByRole("option", { name: "for 2 years" }).click());
+      yield* asked(() => page.getByRole("combobox", { name: "For how long" }).getByText("for 2 years").waitFor());
+      yield* follow(page, "Go to checkout");
+      yield* press(page, "Order and pay");
+      yield* asked(() => page.waitForURL(/\/(orders|invoices)\//));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("who have nothing yet find on each list how to get something", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const email = "kim@example.com";
+      const newcomer = yield* open(url);
+      yield* newcomer.shared.entrance.register({
+        payload: yield* given(Registration, {
+          name: "Kim",
+          company: "",
+          email,
+          phone: null,
+          taxId: "",
+          language: "en",
+          currency: "EUR",
+          timeZone: null,
+          marketing: false,
+          answers: {},
+          address: {
+            country: "DE",
+            area: "",
+            locality: "Berlin",
+            district: "",
+            postcode: "10115",
+            sortingCode: "",
+            lines: ["Invalidenstraße 1"],
+          },
+          password: Redacted.make(password),
+        }),
+      });
+      const { page, problems } = yield* arriving(email);
+      const leads = Effect.forEach(["/services", "/domains", "/tickets", "/cart", "/checkout"], (address) =>
+        Effect.gen(function* () {
+          yield* go(page, address);
+          yield* asked(() => page.locator("body:not(:has(.loading)) main .empty").waitFor());
+          const ways = yield* leadsOf(page.locator("main .empty a"));
+          return [address, ...Array.map(ways, String.replace(path, ""))];
+        }),
+      );
+      assert.deepStrictEqual(yield* leads, [
+        ["/services", "/store"],
+        ["/domains", "/domain-search"],
+        ["/tickets", "/tickets/new"],
+        ["/cart", "/domain-search", "/store"],
+        ["/checkout", "/domain-search", "/store"],
+      ]);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are led on from a page that is missing, and are not told what others have", () =>
+    Effect.gen(function* () {
+      const { page: own } = yield* arriving(lena);
+      yield* go(own, "/services");
+      yield* asked(() => own.getByRole("link", { name: "Starter" }).click());
+      yield* asked(() => own.waitForURL("**/services/*"));
+      const theirs = pathOf(own);
+
+      const { page } = yield* arriving(hanako);
+      const seen = Effect.fnUntraced(function* (address: string) {
+        yield* go(page, address);
+        const main = page.locator("main");
+        yield* asked(() => main.getByRole("heading", { level: 1 }).waitFor());
+        const ways = yield* leadsOf(main.locator("a"));
+        assert.isAtLeast(ways.length, 2, address);
+        return { text: yield* asked(() => main.innerText()), ways };
+      });
+      const nobodys = yield* seen(`${String.slice(0, -4)(theirs)}0000`);
+      assert.deepStrictEqual(yield* seen(theirs), nobodys);
+
+      yield* go(page, "/moving-my-website");
+      const search = page.locator("main").getByRole("searchbox");
+      assert.strictEqual(yield* asked(() => search.inputValue()), "moving my website");
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("who are not signed in are offered to sign in where a page of an account may be meant", () =>
+    Effect.gen(function* () {
+      const { page } = yield* arriving(null);
+      yield* go(page, "/account/nothing-here");
+      const ways = yield* leadsOf(page.locator("main a"));
+      assert.isAtLeast(ways.length, 2);
+      assert.isTrue(Array.some(ways, (way) => String.startsWith(at("/login"))(way)));
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("read that they pay each invoice by itself where no way to pay keeps payment methods", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      yield* go(page, "/account/payment-methods");
+      yield* asked(() => page.locator("main .empty a").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main .empty a").getAttribute("href")), at("/invoices"));
+      assert.strictEqual(yield* asked(() => page.getByRole("link", { name: "Payment methods" }).count()), 0);
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+});

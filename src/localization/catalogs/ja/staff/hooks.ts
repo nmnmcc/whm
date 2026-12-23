@@ -176,6 +176,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "顧客情報の消去",
     CustomersMerged: "アカウントの統合",
     ProfileChanged: "アカウント情報の変更",
+    TermChanged: "取引条件の変更",
     GroupChanged: "顧客グループの変更",
     FieldPasswordShown: "カスタム項目のパスワードの表示",
     EmailChanged: "メールアドレスの変更",
@@ -296,6 +297,7 @@ export const hooks: StaffTexts["hooks"] = {
     ExtensionsChanged: "複数のドメイン拡張子の一括変更",
     ApplicationSecretRenewed: "アプリケーションのシークレットの再作成",
     EntryLinksAllowed: "アカウントへのログインリンクの許可・禁止",
+    MailsSwitched: "メール送信の停止・再開",
     NumberAdvanced: "書類番号の繰り上げ",
     TextReworded: "wsctl の文言の変更",
     FileHomeChanged: "ファイルの保存先の変更",
@@ -304,5 +306,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "バックアップ用の鍵の作成",
     BackupMade: "バックアップの作成",
     BackupTaken: "バックアップのダウンロード",
+    VersionChanged: "wsctl の更新",
   },
 };

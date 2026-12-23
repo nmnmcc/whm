@@ -76,8 +76,8 @@ export const NoEntries = <M>(h: Html.H<M>, { messages }: Wording, filter: object
  * An entry that opens. Beside the list the page stays as it is, with the focus
  * on the line. In a narrow window the link leads away from the list.
  */
-export const EntryLine = (
-  h: Html.H<typeof Message.Type>,
+export const EntryLine = <M>(
+  h: Html.H<M | typeof Message.Type>,
   words: Wording,
   {
     href,

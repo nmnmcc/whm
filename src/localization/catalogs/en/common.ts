@@ -195,6 +195,12 @@ export const common = {
   retry: "Try again",
   providerUnavailable: "The form of the payment provider cannot be loaded. Please try again later.",
   loading: "Loading…",
+  /** What a page tells before its scripts have started: that a press is kept, or that they never will. */
+  early: {
+    held: "This page is still loading. What you pressed will be done as soon as it is ready.",
+    stuck:
+      "The buttons and forms on this page do not work, as its JavaScript could not be loaded or is turned off in your browser.",
+  },
   yes: "Yes",
   no: "No",
   none: "None",
@@ -300,6 +306,8 @@ export const common = {
     quote: "Quote",
     preview: "Preview",
     quoteFrom: "Quote a message",
+    /** Below a text that is there again after the page was closed. */
+    kept: "Your browser keeps this text until you send it.",
   },
   /** Another plan, another term or other options for a running service. */
   change: {
@@ -331,6 +339,7 @@ export const common = {
     title: "Something went wrong",
     invalid: "Something in the form is not right. Please check what you entered.",
     tooLarge: "What you sent is too large.",
+    outdated: "This page is from before an update. Load it again to go on.",
     unreachable: "The server could not be reached. Please check your connection and try again.",
     broken: "Something went wrong on our side. Please try again later.",
   },

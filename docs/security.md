@@ -55,8 +55,12 @@ after 90 days.
 ### Who can make an account
 
 **Setup → Settings → Accounts** has three answers: **Everybody**, **Whoever orders something**, or **Only staff**. With the
-second one, somebody needs something in the cart that they can order, and makes the account on the way to ordering it. Whoever
-is signed in already can open further accounts with the first two.
+second one, somebody needs something in the cart that they can order. Whoever is signed in already can open further accounts
+with the first two.
+
+Somebody new says who they are at the checkout, on the same page as everything else about the order, and the account is
+made with it. If the order is refused, for example because a price has changed in the meantime, there is no account
+either. Only where you **require a confirmed e-mail address** does the account come before the order.
 
 In **Setup → Refused e-mail domains** you turn away addresses of providers that only give out throwaway mailboxes, with
 everything below those domains. It counts how often somebody has tried. It holds for new accounts, for another address to sign in
@@ -184,6 +188,12 @@ invitation.
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.
 
+### Texts that were not sent
+
+The browser of a customer keeps the subject and the message of a ticket until they are sent, for up to 14 days, so that they
+are not lost with the page. wsctl does not get them before. They are gone once the customer signs out, or somebody else signs in
+to the same browser. What visitors write is not kept, and neither are files or what is entered in any other field.
+
 ### With other services
 
 Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks
@@ -205,7 +215,8 @@ services**:
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
 Buttons for the services then stand under the forms to sign in and to make an account. Whoever comes back from one with
-an account there that nobody has connected yet can make a new account with it, without a password. If the service has
+an account there that nobody has connected yet can make a new account with it, without a password, or place their first
+order with it if they were at the checkout. If the service has
 made sure that the address is theirs, wsctl takes it as confirmed. Microsoft does not do that for every directory, so
 its addresses are always confirmed by mail. Who has an account already signs in with the password and connects the
 service in **Sign-in and security**, where they also disconnect it. wsctl never connects two accounts because their
@@ -300,6 +311,7 @@ customer, and that is also what the API says.
 | Invitations                                   | 20 in an hour for an account                                                        |
 | Answers to an invitation                      | 20 in an hour for a visitor                                                         |
 | Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
+| Questions about VAT numbers                   | 10 in an hour for an account, and for a visitor who orders                          |
 | Search for domains                            | 60 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
 | Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
@@ -340,7 +352,7 @@ In **Setup → Protection against bots** you choose:
 - **Way**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
 - **Where**: placing an order, searching for domains, making an account, writing without an account, opening a ticket, and
-  signing in together with asking for a new password.
+  signing in together with asking for a new password. An order with which an account is made counts as both.
 - **Who**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never asked.
 
 For hCaptcha or Turnstile, enter the site key and the secret key that the service gives you for your address. Then the
@@ -423,8 +435,8 @@ who writes SQL by hand:
 
 ## What you have to do
 
-- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. There are no releases and no list of
-  announcements yet, so watch the [repository](https://github.com/nmnmcc/wsctl).
+- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The overview says when a [newer
+  release](operating.md#new-releases) is out, and with Docker wsctl can take fixes [by itself](operating.md#by-itself).
 - Let nobody but the web server reach wsctl, and nobody but wsctl reach PostgreSQL.
 - Protect `/etc/wsctl/wsctl.env`. With it and the database, one can read the credentials of your panels and mail
   accounts.

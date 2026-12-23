@@ -183,6 +183,11 @@ export const common: Common = {
   retry: "再試行",
   providerUnavailable: "決済サービスのフォームを読み込めません。しばらくしてからもう一度お試しください。",
   loading: "読み込み中…",
+  early: {
+    held: "ページを読み込んでいます。先ほどの操作は、準備ができしだい実行されます。",
+    stuck:
+      "JavaScriptを読み込めなかったか、ブラウザーで無効になっているため、このページのボタンとフォームは動作しません。",
+  },
   yes: "はい",
   no: "いいえ",
   none: "なし",
@@ -281,6 +286,7 @@ export const common: Common = {
     quote: "引用",
     preview: "プレビュー",
     quoteFrom: "メッセージを引用",
+    kept: "この文章は、送信するまでブラウザーに保存されます。",
   },
   change: {
     cycle: "お支払い周期",
@@ -308,6 +314,7 @@ export const common: Common = {
     title: "エラーが発生しました",
     invalid: "入力内容に誤りがあります。ご確認ください。",
     tooLarge: "送信された内容が大きすぎます。",
+    outdated: "このページは更新前のものです。続けるには、ページを再読み込みしてください。",
     unreachable: "サーバーに接続できません。接続を確認して、もう一度お試しください。",
     broken: "こちらで問題が発生しました。しばらくしてからもう一度お試しください。",
   },

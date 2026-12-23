@@ -26,11 +26,14 @@ import { Refused } from "#domain/Errors";
 import type { Check } from "#domain/Health";
 import { catalogs } from "#localization/Catalogs";
 import { refusalText } from "#localization/Refusals";
+import { complaintOf } from "#server/database/Database";
+import { ModuleError } from "#server/modules/ModuleError";
 import { Unready } from "#server/Requirements";
+import { NoWayBack, Unchanged } from "#server/Versions";
 
 /** Those above 60 are of `sysexits.h`, so that systemd and mail servers know them as well. */
 export const codes = {
-  /** Everything runs, but there is something to look at. */
+  /** Everything runs, but there is something to look at, such as a task of the daily work that has failed. */
   attention: 1,
   /** The command was typed wrong. */
   usage: 64,
@@ -63,6 +66,15 @@ const messageOf = (error: unknown): string =>
     onSome: ({ message }) => message,
   });
 
+/** Why a version could not be changed: in the words of PostgreSQL or of its programs, if it was them. */
+const reasonOf = (cause: Cause.Cause<unknown>): string => {
+  const error = Cause.squash(cause);
+  const whole = Schema.is(ModuleError)(error)
+    ? error.detail
+    : Option.getOrElse(complaintOf(error), () => messageOf(error));
+  return String.trim(String.replaceAll(/\s*\n\s*/g, " ")(whole));
+};
+
 /** What somebody can do something about, or nothing if it is a mistake of wsctl. */
 const knownEnd = (error: unknown): Option.Option<Ended> => {
   if (error instanceof Ended) return Option.some(error);
@@ -80,6 +92,25 @@ const knownEnd = (error: unknown): Option.Option<Ended> => {
       new Ended({
         code: codes.unavailable,
         says: `wsctl cannot listen (${messageOf(error.cause)}). Stop what listens there, or change WSCTL_HOST or WSCTL_PORT.`,
+      }),
+    );
+  }
+  if (error instanceof Unchanged) {
+    return Option.some(
+      new Ended({
+        code: codes.mistake,
+        says: `wsctl could not be brought to ${error.to}: ${reasonOf(error.cause)}\nEverything is as it was. The option --log-level debug shows more.`,
+      }),
+    );
+  }
+  if (error instanceof NoWayBack) {
+    return Option.some(
+      new Ended({
+        code: codes.refused,
+        says:
+          error.backup === null
+            ? "There was no version before this one, so there is no way back."
+            : `The backup ${error.backup} is not in WSCTL_DATA_DIR any more, so there is no way back but another backup.`,
       }),
     );
   }

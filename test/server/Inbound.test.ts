@@ -9,8 +9,9 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Inbound from "#server/Inbound";
 import { known, operation } from "#server/Operation";
+import * as Support from "#server/Support";
 
-import { addContact, addDepartment, addMember, stored, telling } from "../support/desk.ts";
+import { addContact, addDepartment, addMember, share, stored, telling } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const desk = Email.make("support@host.example");
@@ -144,15 +145,9 @@ layer(World.layer, { buildPerTest: true })("Inbound", (test) => {
       yield* addDepartment("Desk", { email: desk });
       const customer = yield* World.addCustomer("Ada", { email: ada });
       yield* receive(letter({ From: ada }));
-      const { id, number } = yield* last;
-      yield* operation(
-        Writer.use((writer) =>
-          writer
-            .update(tables.tickets)
-            .set({ copies: [Email.make("colleague@example.net")], status: "closed" })
-            .where(eq(tables.tickets.id, id)),
-        ),
-      );
+      const { number } = yield* last;
+      yield* share(customer.id, number, Email.make("colleague@example.net"));
+      yield* World.onAccount(customer.id, Support.asCustomer(Support.close(number)));
       const Subject = `Re: ${ticketTag(number)} No mail`;
       yield* receive(letter({ From: ada, Subject }, "Me"));
       yield* receive(letter({ From: "colleague@example.net", Subject }, "My colleague"));

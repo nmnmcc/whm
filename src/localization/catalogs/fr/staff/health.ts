@@ -102,6 +102,9 @@ export const health: StaffTexts["health"] = {
     jobs: "Tâches en attente",
     lastBackup: "Dernière sauvegarde",
     noBackup: "Aucune pour l’instant",
+    lastUpdate: "Dernière mise à jour",
+    fromTo: (from: string | null, to: string) => (from === null ? `les extensions de ${to}` : `de ${from} à ${to}`),
+    backupBefore: "Sauvegarde faite avant",
     backups: {
       unplanned:
         "wsctl ne fait aucune sauvegarde tant que leur destination n’est pas définie. D’ici là, incluez la base de données, le répertoire des pièces jointes et la clé secrète dans les vôtres.",
@@ -115,7 +118,7 @@ export const health: StaffTexts["health"] = {
       "D’une installation vide à la première commande. Une étape est terminée dès que son objet existe, et vous pouvez revenir à chacune plus tard.",
     all: "Toutes les étapes",
     done: "Terminé",
-    optional: "Facultatif",
+    later: "Selon vos besoins",
     open: "À faire",
     ready: "Vos clients peuvent venir. Tout ce dont ils ont besoin est là.",
     left: (steps: Count) =>
@@ -136,7 +139,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "Les e-mails",
-        text: "Ajoutez un compte de messagerie qui envoie, ou demandez à la personne qui exploite wsctl de définir un serveur de messagerie avec WSCTL_SMTP_HOST. Envoyez-vous ensuite un test depuis un modèle d’e-mail.",
+        text: "Le compte ou le serveur par lequel wsctl envoie ses e-mails. Un test montre s’ils arrivent.",
       },
       taxes: {
         title: "Les taxes",
@@ -148,7 +151,7 @@ export const health: StaffTexts["health"] = {
       },
       payment: {
         title: "Un moyen de paiement",
-        text: "Activez au moins un prestataire de paiement ou le virement bancaire. Commencez par le mode test du prestataire.",
+        text: "Au moins un moyen de paiement pour vos clients. D’autres peuvent suivre à tout moment.",
       },
       server: {
         title: "Un serveur",
@@ -156,7 +159,7 @@ export const health: StaffTexts["health"] = {
       },
       product: {
         title: "Un produit",
-        text: "Ajoutez un groupe, puis un produit avec ses prix. Il est aussitôt dans la boutique.",
+        text: "Ce que vous vendez, avec son prix. Il est aussitôt dans la boutique.",
       },
       registrar: {
         title: "Un bureau d’enregistrement",

@@ -20,7 +20,8 @@ import { TransactionEdit } from "#domain/Payments";
 import { moduleName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -131,7 +132,6 @@ export const Transaction = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [document.amount, format.money(amount)],
             [own.paidOn, Day(h, words, transaction.paidOn)],
             [document.method, moduleName(gateway, words.naming)],
@@ -190,6 +190,7 @@ export const Transaction = Html.component({
               Table(h, words, {
                 rows: invoices,
                 key: (invoice) => invoice.id,
+                empty: { add: null },
                 columns: [
                   { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   { name: document.amount, isNumber: true, cell: (invoice) => money(invoice.amount) },
@@ -211,6 +212,7 @@ export const Transaction = Html.component({
               Table(h, words, {
                 rows: related,
                 key: (one) => one.id,
+                empty: { add: null },
                 columns: [
                   { name: document.day, cell: ({ paidOn }) => Day(h, words, paidOn) },
                   {
@@ -239,6 +241,7 @@ export const Transaction = Html.component({
               .class("stack")
               .children(
                 Head(h, { title: page.title(h.h1), state: transaction.isStruck && Badge(h, "quiet", own.struck) }),
+                CustomerBar(h, customer),
                 ...body,
               ),
         });

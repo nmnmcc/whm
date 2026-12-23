@@ -3,7 +3,6 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
-import * as Daily from "#server/Daily";
 import { Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
 import { inquiry, operation } from "#server/Operation";
@@ -72,7 +71,7 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
         const { id } = yield* World.runningMachine;
         const password = new Uint8Array(40);
         yield* operation(Writer.use((writer) => writer.update(services).set({ password }).where(eq(services.id, id))));
-        assert.strictEqual(yield* Daily.run, 0);
+        assert.strictEqual(yield* World.dailyWork, 0);
         yield* World.work;
         const today = CalendarDate.make("2025-03-03");
         const days = yield* Usage.during(id, { from: today, until: today });
@@ -90,7 +89,7 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
       // A hosting account on another server, whose panel does not tell what it uses.
       const { id: customerId } = yield* World.addCustomer("Bo");
       yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 500 } }));
-      assert.strictEqual(yield* Daily.run, 0);
+      assert.strictEqual(yield* World.dailyWork, 0);
       yield* World.work;
       const today = CalendarDate.make("2025-03-03");
       const days = yield* Usage.during(id, { from: today, until: today });

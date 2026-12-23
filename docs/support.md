@@ -45,6 +45,25 @@ of days.
 notes, and every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
 department that you do not see.
 
+## What customers do in a ticket
+
+Whoever writes chooses the department among all that there are, each with its description. **Contact support** at the end of
+the page of a service or of an invoice leads to a ticket that says already what it is about. Visitors are not asked how urgent
+it is: their tickets have the priority **Medium** until your staff change it.
+
+In their list, the tickets that wait for the customer come first. Customers can look at those alone, at the open or at the closed
+ones, and search for a number or for words from the subjects and the messages. What only staff see is not searched, such as
+notes and [mails from others](#mails-from-others).
+
+Under **Who else gets the answers**, beside the conversation, customers name contacts of their account or anybody else, up to 20
+people. Each gets a copy of the next answers by mail and can reply to it, but gets into neither the account nor the page of the
+ticket. Nobody hears anything before staff have written. Those whom [a mail named in Cc](mail.md#tickets-by-mail) or whom your
+staff added stand there too, and customers can remove them. Visitors cannot name anybody, as nobody knows whether the address
+under which they write is theirs.
+
+What a customer has written and not sent is still there when they come back to the page:
+[their browser keeps it](security.md#texts-that-were-not-sent). Files have to be chosen again.
+
 ## Before somebody asks
 
 While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
@@ -94,7 +113,7 @@ Everybody has a **signature** in their profile, which is put below each of their
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
 The field for an answer is always in view below the conversation, which scrolls on its own. It takes one line until you write
-in it. Whoever is about to leave a page on which something is typed and not sent is asked first.
+in it. Whoever is about to leave a page on which something would be lost that is typed and not sent is asked first.
 
 Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Setup → Support**.
 
@@ -125,12 +144,28 @@ the customer, or when staff decide. It becomes a [billable item](billing.md#work
 which can be changed in **Billing → Billable items** until it is invoiced, and the ticket shows under **What has happened** who
 billed what.
 
+## A customer at a glance
+
+The page of a customer answers what one needs to know while they are on the telephone. Its head has their state, what they
+owe, their address and their number, which write a mail and call them where a program does that. Below are who they are and
+when they last signed in, what they have, and what is open: invoices that wait for money, tickets and orders. What there is
+nothing of is in one line below, with the ways to the first of it. **New order** and **Act for this customer** are at the
+top, and the menu beside them has everything else that can be done.
+
+The **Customer details** are in parts, such as **Contact** and **Billing**, and each is changed by itself. If two of you
+change different parts at the same time, both changes stay.
+
+Every service, domain, order, invoice, quote, payment, billable item, project and ticket says below its heading whose it is,
+with the state of the account, what is owed, and the notes that are kept in sight. If the window is wide enough, the button
+at the end of that line keeps the facts about the customer open beside the page, and beside the next ones too.
+
 ## Notes about a customer
 
 Under **Notes** among the pages of a customer, staff write for each other what the next one should know, such as that a
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
-sight** stands above every page of the customer and in each of its tickets, until somebody takes the tick away. Whoever is
-named in a note with an @ gets a mail with it, as in a note in a ticket; who is named only once a note is changed gets it then.
+sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
+somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket; who is named
+only once a note is changed gets it then.
 
 ## Files of an account
 

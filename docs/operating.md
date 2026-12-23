@@ -27,19 +27,20 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 16. sends the notices about domains that expire or have expired,
 17. orders renewals of domains again that were paid and did not happen,
 18. tells staff where registrars knew something else of domains,
-19. has the hosted domains looked at: where their names lead, and which certificates their websites show, unless
-    **Look at hosted domains every day** in **Setup → Automation** is off,
+19. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+    certificates their websites show, unless **Look at domains every day** in **Setup → Automation** is off,
 20. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
 21. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 22. asks each server what its running services [use](integrations.md#panels), if **Look at servers every minute** in
     **Setup → Automation** is on,
 23. sends the [follow-ups](mail.md#follow-ups) that are due,
 24. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-25. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-26. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
-    ago, what you have set an age for, and files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-27. takes up moves of files that stopped,
-28. makes a [backup](#backups-by-wsctl), if you have set where they go.
+25. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+    ago, and what you have set an age for,
+26. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+27. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+28. takes up moves of files that stopped,
+29. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -47,13 +48,27 @@ was not running at that hour, it begins as soon as it runs again on that day. Af
 daily work does what is left.
 
 The records decide and not the calendar. So it does no harm to have it done twice: **Reports → Daily work** has the button
-**Do it now**. The trouble of one customer does not stop the others. The whole is tried again then, and does only what is
-missing.
+**Do all of it now**. The trouble of one customer does not stop the others. What has failed is tried again then, and only
+what is missing is done.
 
-**Reports → Daily work** also keeps what was done on each day. A day opens beside the list: which invoices were issued and
+**Reports → Daily work** also keeps what was done each time. It opens beside the list: which invoices were issued and
 reminded of, which cards were charged, which services were suspended or deleted, and what could not be done and why, with
-links to all of them. The days stay for as long as **Keep the module log for** says. Who chooses **A summary of the daily
-work** in their profile gets the numbers by mail every day.
+links to all of them. What was done stays for as long as **Keep the module log for** says. Who chooses **A summary of the
+daily work** in their profile gets the numbers by mail every day, once the work that began at its hour has ended.
+
+### One task at a time
+
+**Tasks** on the same page has every task of the daily work with when it was done the last time, for how much, how much of
+it failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due, who
+would be reminded, which services would be suspended. Nothing is done by looking. **Do this now** does this task alone, as
+after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it was and
+who wanted it.
+
+Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
+turn. If wsctl is stopped in the middle, the page says that the work was broken off, and it goes on once wsctl runs again.
+
+Programs do the same through the [API](api.md): `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
+`POST /api/staff/daily-work` with `{"tasks":["remind"]}`. On the machine there is a [command](#the-daily-work-by-hand).
 
 If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
 whether wsctl was running.
@@ -140,8 +155,8 @@ What others have to be asked for, which are the mail server and the DNS, is aske
 somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.
 
 The page also has the versions of wsctl and PostgreSQL, how large the database and the attachments are, how much of the
-disk is free, when the daily work ended the last time, and when wsctl made its last backup, or that it makes none. wsctl
-cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
+disk is free, when the daily work ended the last time, when wsctl made its last backup, or that it makes none, and when it was last
+[updated](#updates) and from which version. wsctl cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
 [newer release](#updates) is out. **Copy as JSON** and **Download (JSON)** hand all of it on, for example to somebody who helps you.
 It has the names of your mail server, your domains and your notifications in it, but no secrets and nothing of your customers. It also
 tells where you are weak, such as how many administrators sign in with a password alone, so do not put it where everybody reads it.
@@ -187,6 +202,8 @@ An alarm is worth having for three things: `/healthz`, jobs that were given up, 
 
 ## On the command line
 
+### How it is
+
 `status` tells which version runs and from which commit, the version of PostgreSQL, whether the tables are up to date, when
 the daily work ended the last time, how many jobs wait, and what **Reports → Health** finds:
 
@@ -199,21 +216,49 @@ changes anything, so both can be run at any time. With `--json` they answer in J
 else there is to say goes to the standard error:
 
 - `status --json` has `program` with the versions, `migrations` with the number of those that are `applied` and the names of
-  those that are `pending`, and, if none are, `findings`, `fine` and `vitals` as the page has them.
+  those that are `pending`, or `unknown` as a newer version made them, and, if there are neither, `findings`, `fine` and
+  `vitals` as the page has them.
 - `doctor --json` has `checks`, a list of what was looked at, each with its `name`, whether it is `ok`, and what it `says`.
+
+### The daily work by hand
+
+`work` does the daily work at once. With the names of tasks it does only those, and with `--dry-run` it does nothing and
+lists what it would do, and for whom:
+
+```bash
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts work remind --dry-run'
+```
+
+```text
+remind: Send reminders and overdue notices (2)
+  2026-0131 (Lena Fischer)
+  2026-0140 (Yuki Tanaka)
+```
+
+With [Docker](installation.md#with-docker), that is `docker compose exec wsctl wsctl work remind --dry-run`.
+
+`work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the code 65.
+Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run for them to
+happen. What the command has done is in **Reports → Daily work** as well.
+
+With `--json` it answers in JSON on the standard output. `work --json` has `run`, with how much was `done` and how much has
+`failed`, and `counts` with the same for each task and with how many milliseconds it `took`. `work --dry-run --json` has
+`due`, a list with the `count` of each `task` and the first 50 of its `subjects`.
+
+### How commands end
 
 A command that cannot do its work says why in a line, or in one line for each thing that is missing, and ends with a code:
 
-| Code | Meaning                                                                                             |
-| ---- | --------------------------------------------------------------------------------------------------- |
-| 0    | It was done. For `status` and `doctor`: all is well                                                 |
-| 1    | Only `status` and `doctor`: wsctl runs, but there is something to look at                           |
-| 64   | The command was typed wrong                                                                         |
-| 65   | It is not possible, such as `recover` with an address that no administrator has                     |
-| 69   | The database does not answer, or something else listens on the port. It may help to try again later |
-| 70   | wsctl has made a mistake. `--log-level debug` shows where. `serve` writes it into the log by itself |
-| 78   | Something is missing or set up wrong. For `status`: the tables are not up to date                   |
-| 130  | It was stopped                                                                                      |
+| Code | Meaning                                                                                                                  |
+| ---- | ------------------------------------------------------------------------------------------------------------------------ |
+| 0    | It was done. For `status` and `doctor`: all is well                                                                      |
+| 1    | wsctl runs, but there is something to look at. For `work`: something has failed                                          |
+| 64   | The command was typed wrong                                                                                              |
+| 65   | It is not possible, such as `rollback` without an update before, or `recover` with an unknown address                    |
+| 69   | The database does not answer, or something else listens on the port. It may help to try again later                      |
+| 70   | wsctl has made a mistake, or an update failed. `--log-level debug` shows where. `serve` writes it into the log by itself |
+| 78   | Something is missing or set up wrong. For `status`: the tables are not up to date                                        |
+| 130  | It was stopped                                                                                                           |
 
 `receive` has [codes of its own](mail.md#from-the-mail-server) for mail servers.
 
@@ -320,8 +365,7 @@ A backup is one tar archive, named after the moment at which it was made, such a
 It does not hold the [secret key](configuration.md#the-secret-key). Without the key, the sealed secrets in a backup cannot be read; with the key and a backup,
 anybody can read them. So keep the key elsewhere, and guard the backups as you guard the server.
 
-`pg_dump` has to be on the machine of wsctl, of the version of PostgreSQL or a newer one. It gets the password of the
-database in its environment, where other users of the machine cannot see it.
+wsctl has [`pg_dump`](installation.md#what-you-need) make the dump. It gets the password of the database in its environment, where other users of the machine cannot see it.
 
 For SFTP, wsctl signs in with a key of its own. **Make a key** shows the line that goes into `~/.ssh/authorized_keys` of the
 user on that server. Enter the fingerprint of the server as `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` shows it
@@ -340,6 +384,14 @@ Without wsctl, or more often than once a day, as root. With `umask 077` nobody e
 umask 077
 sudo -u postgres pg_dump --format=custom wsctl > /var/backups/wsctl.dump
 tar --create --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl attachments
+```
+
+With [Docker](installation.md#with-docker), in the directory of `compose.yaml`:
+
+```bash
+umask 077
+docker compose exec --no-TTY database pg_dump --username=wsctl --format=custom wsctl > /var/backups/wsctl.dump
+docker compose exec --no-TTY wsctl tar --create --gzip attachments > /var/backups/wsctl-files.tar.gz
 ```
 
 Save the database first and the files after it, as wsctl does. Then no file is missing that the database knows. A backup is
@@ -370,7 +422,20 @@ recovery to a point in time.
    tar --extract --gzip --file=/var/backups/wsctl-files.tar.gz --directory=/var/lib/wsctl
    ```
 
-3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made.
+   With Docker, from a backup that wsctl made. The third line empties the database:
+
+   ```bash
+   docker compose stop wsctl
+   docker compose up --detach --wait database
+   docker compose exec --user postgres database sh -c 'dropdb --force wsctl && createdb --owner=wsctl wsctl'
+   backup=wsctl-20261221T030000Z.tar
+   tar --extract --to-stdout --file="$backup" database.dump |
+     docker compose exec --no-TTY database pg_restore --no-owner --username=wsctl --dbname=wsctl
+   docker compose run --rm --no-deps --no-TTY --entrypoint tar wsctl --extract attachments < "$backup"
+   ```
+
+3. Put the secret key into `/etc/wsctl/wsctl.env` as it was when the backup was made. With Docker, that is `.env`, unless it is
+   the one in `secret-key` already.
 4. Before you start wsctl, think of what happened after the backup. wsctl does not know it any more:
    - Invoices that were issued since then are gone, and their numbers would be given again. Choose higher ones on **Setup →
      Numbers of documents** as soon as wsctl runs. PayPal refuses numbers that it has seen before anyway.
@@ -385,29 +450,128 @@ look at the database. The tests of wsctl restore a backup that it made, but only
 
 ## Updates
 
-There are no releases yet, so an update is the newest state of the source. Read what has changed since yours, make a backup,
-and then:
+The numbers of a version are its line and its fixes: 0.1.3 is the third release with fixes only of the line 0.1. Read [what
+has changed](https://github.com/nmnmcc/wsctl/releases) before you go to another line.
+
+With [Docker](installation.md#with-docker), one command brings the newest version of your line:
 
 ```bash
-systemctl stop wsctl
+cd /opt/wsctl
+docker compose run --rm update now
+```
+
+To go to another line, write it into `.env` first, as `WSCTL_VERSION=0.2`. A whole number, such as `WSCTL_VERSION=0.1.3`, holds that
+version. `docker compose up --detach` alone brings what `.env` says too, but stops wsctl for as long as the update takes, and leaves
+it stopped if that fails.
+
+From the files of a release, put the new one beside the one that runs:
+
+```bash
+cd /opt
+curl --location https://github.com/nmnmcc/wsctl/releases/download/v0.1.1/wsctl-0.1.1.tar.gz | tar --extract --gzip
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl-0.1.1; exec node src/main.ts migrate'
+ln --symbolic --force --no-dereference wsctl-0.1.1 wsctl
+systemctl restart wsctl
+```
+
+From the source, take its newest state:
+
+```bash
 cd /opt/wsctl
 git pull
 pnpm install --frozen-lockfile
 pnpm build
 sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts migrate'
+systemctl restart wsctl
+```
+
+In all three it is `migrate` that brings the tables up to date, those of the [plugins](plugins.md#tables) after those of
+wsctl. It does nothing if they are, so to add or update a plugin is an update too. It may run while wsctl does:
+
+1. Everyone can go on reading. Whoever wants to write waits until it is done.
+2. It makes a [backup](#go-back) of the database and of the files.
+3. It changes the tables. If anything goes wrong, all of it is undone, the command says why, and the version that runs goes on
+   as if nothing had been.
+4. Then the version that ran ends by itself, with code 78, as it does not know the new tables. What it was in the middle of
+   fails, and is not half done.
+
+Pages that are open meanwhile stay as they are, with what was entered there, and the next page that somebody goes to is of
+the new version. For that, wsctl keeps the scripts and styles of its last four builds in `WSCTL_DATA_DIR/builds`.
+
+`serve` changes no tables by itself: as long as a migration is missing, it names it and does not start. **Reports → Health** and
+`status` say when the last update was, from which version it came, and the name of the backup. It is in the
+[activity log](#watching-it) as well.
+
+### By itself
+
+With Docker, wsctl can take the fixes of its line as they come. Write this into `.env`, and then `docker compose up --detach`:
+
+```ini
+COMPOSE_PROFILES=updates
+```
+
+Once a day the container `update` does what `update now` does. The activity log says that wsctl did it and not one of you, and from
+which backup it can go back. If an update fails, the version before goes on, and `docker compose logs update` says why.
+
+The images of the versions before stay on the machine, so that the way back is short. They take about a gigabyte each. `docker
+image prune --all --filter until=720h` removes those that nothing has used for a month.
+
+This is off unless you want it, and no setting on the pages: that container can do everything on the machine, as it speaks to
+Docker, so only whoever has the machine turns it on. It has no network, and it runs nothing but Compose with your `compose.yaml`.
+
+### Go back
+
+A backup before an update lies in `WSCTL_DATA_DIR/backups`, in a directory named after the moment, such as
+`wsctl-20261221T030000Z`. It has `database.dump` and `attachments/`, like the [backups that wsctl makes each
+day](#backups-by-wsctl), and the three newest are kept. Its files are the same ones as those in use and need no space of
+their own, but they are on the same disk: it is a way back from an update, and does not replace a backup somewhere else.
+
+`rollback` puts everything back as it was at the moment before the last update, the database and the files. Then start the
+version that it names. With Docker, that is a line in `.env`, which also keeps the same update from coming again by itself:
+
+```bash
+cd /opt/wsctl
+docker compose stop wsctl
+docker compose run --rm wsctl rollback
+echo WSCTL_VERSION=0.1.3 >> .env
+docker compose up --detach
+```
+
+From the files of a release:
+
+```bash
+systemctl stop wsctl
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node src/main.ts rollback'
+ln --symbolic --force --no-dereference wsctl-0.1.0 /opt/wsctl
 systemctl start wsctl
 ```
 
-`migrate` brings the tables up to date, those of the [plugins](plugins.md#tables) after those of wsctl, and does nothing
-if they are. `serve` does not do that by itself: as long as a migration is missing, it names it and does not start. There
-is no way back from a migration but the backup. Adding or updating a plugin is an update too.
+From the source, the commit of the version before stands beside its number:
 
-Once releases are published, the **Overview** and **Reports → Health** tell those who may do everything when one is
-newer than the version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the
-newest release of `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing
-else about the installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing,
-switch off **Ask GitHub about new releases** in **Setup → Automation**: from the next question on, no request is made at
-all. wsctl does not update itself: that stays the steps above.
+```bash
+systemctl stop wsctl
+cd /opt/wsctl
+sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; exec node src/main.ts rollback'
+git checkout <commit>
+pnpm install --frozen-lockfile
+pnpm build
+systemctl start wsctl
+```
+
+It says to which version it goes and as of when, and asks first, unless you add `--yes`. What was done since the update is not in
+the data any more, so go back soon or not at all, and think of what a [restore](#restore) leaves to you. What you give up is
+not lost: it is kept as another backup, whose name the command ends with. If the database cannot be put back as a whole,
+nothing changes.
+
+The database has to belong to the user of wsctl, as [installed](installation.md#install-it), and hold nothing else.
+
+### New releases
+
+The **Overview** and **Reports → Health** tell those who may do everything when a release is newer than the version that
+runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of `nmnmcc/wsctl`
+when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the installation. What it
+answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask GitHub about new releases**
+in **Setup → Automation**: from the next question on, no request is made at all.
 
 Until 1.0.0 nothing is promised to stay as it is, neither the API nor the database. A migration need not carry data over,
 and one that is already there may be changed as well.
@@ -442,15 +606,15 @@ works for an hour. Other administrators can be helped on the pages, in **Setup �
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                   |
-| ----------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                      |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                        |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)            |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                 |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                              |
-| No mail arrives                                       | **Reports → Sent mails**, then the log of the mail server. Is **Send mails** on, and the mail account in order? |
-| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in   |
-| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                                 |
-| A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)             |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?      |
+| What you see                                          | Where to look                                                                                                 |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                    |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                      |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)          |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?               |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                            |
+| No mail arrives                                       | **Setup → Mails**: is **Send mails** on, and does the test arrive? Then **Reports → Sent mails**              |
+| Messages to the support address make no tickets       | **Setup → Mail accounts** says whether the mailbox can be read. **Reports → Received mails** has what came in |
+| A paid service is not set up                          | **Reports → Failed work**. Is the product set up **When paid**?                                               |
+| A payment is at the provider and not in wsctl         | **Reports → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)           |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?    |

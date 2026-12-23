@@ -20,6 +20,7 @@ export const services: CustomerTexts["services"] = {
     suspendedWith: "Este adicional está suspenso junto com o serviço a que pertence.",
     toInvoices: "Ver faturas em aberto",
     parent: "Adicional de",
+    billing: "Plano e cobrança",
     endsOn: (day: string) =>
       `Este serviço termina em ${day} e então é excluído com todos os dados. Salve antes o que ainda precisar.`,
     endsNow: "Este serviço está sendo excluído com todos os dados.",
@@ -29,14 +30,14 @@ export const services: CustomerTexts["services"] = {
     lastDay: "Termina em",
     since: "Desde",
     order: "Pedido",
-    serverTitle: "Dados de acesso",
+    access: "Seu acesso",
+    password: "Senha",
     server: "Servidor",
     ip: "Endereço IP",
     username: "Nome de usuário",
     nameservers: "Servidores de nomes",
   },
   panel: {
-    title: "Painel de controle",
     open: "Abrir o painel de controle",
     shortcuts: "Áreas do painel de controle",
     shortcut: {
@@ -47,6 +48,7 @@ export const services: CustomerTexts["services"] = {
       backups: "Backups",
       domains: "Domínios",
     },
+    usage: "Uso",
     disk: "Armazenamento",
     traffic: "Tráfego",
     of: (used: string, limit: string) => `${used} de ${limit}`,
@@ -80,6 +82,12 @@ export const services: CustomerTexts["services"] = {
     newPasswordQuestion: (name: string) => `Gerar uma nova senha para ${name}?`,
     newPasswordConsequence: "A senha antiga deixa de funcionar. Anote a nova, pois ela é mostrada apenas uma vez.",
   },
+  look: {
+    astray: (domain) => `Quem acessa ${domain} não chega a este serviço.`,
+    enter:
+      "Informe estes servidores de nomes onde o domínio está registrado. A alteração pode levar um dia para chegar a todos.",
+    record: (address) => `Se os servidores de nomes devem continuar os mesmos, aponte o registro A para ${address}.`,
+  },
   addons: {
     title: "Adicionais",
     addon: "Adicional",
@@ -91,7 +99,7 @@ export const services: CustomerTexts["services"] = {
     empty: "Não há nada para renovar no momento.",
     period: "Próximo período",
     all: "Adicionar tudo ao carrinho",
-    put: (name: string) => `Adicionar ${name} ao carrinho`,
+    put: (name: string) => `Adicionar ao carrinho: ${name}`,
   },
   cancel: {
     title: "Cancelar este serviço",

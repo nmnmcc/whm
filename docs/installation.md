@@ -1,20 +1,107 @@
 ---
 title: Installation
-description: How to install wsctl from its source, put nginx or Caddy in front of it, and run it as a service.
+description: How to install wsctl with Docker by one file and one command, or as a service from a release or the source, with nginx or Caddy in front of it.
 order: 2
 ---
 
-wsctl is installed from its source. There is no release, no package and no container image so far.
+With Docker, one file and one command bring wsctl with everything that it needs. Without it, wsctl runs as a [service of
+your own machine](#what-you-need), beside your PostgreSQL and your web server.
+
+Until version 0.1.0 is released, only the way [from the source](#from-the-source) is open.
+
+## With Docker
+
+You need a machine with [Docker](https://docs.docker.com/engine/install/) 25 or later and its plugin Compose, whose ports 80
+and 443 are free, and a name such as `my.example.com` that leads to it. As root:
+
+```bash
+mkdir /opt/wsctl
+cd /opt/wsctl
+curl --location --remote-name https://github.com/nmnmcc/wsctl/releases/latest/download/compose.yaml
+echo WSCTL_URL=https://my.example.com > .env
+docker compose up --detach
+docker compose logs wsctl
+```
+
+The log ends with a link:
+
+```text
+wsctl is not set up yet. Do that within an hour at https://my.example.com/admin/installation/…
+```
+
+It opens a page that asks for your company, its country, language, time zone and currency, and for your name, address and
+password. Then you are signed in, and see the [first steps](first-steps.md). The link works once. After an hour the log
+has another one, until somebody has followed one of them. Everyone else reads meanwhile that the site is not set up yet.
+
+`compose.yaml` starts four things: wsctl, PostgreSQL 18, which nothing but wsctl can reach, [Caddy](https://caddyserver.com),
+which gets the certificate and renews it, and for a moment `migrate`, which makes the tables. Without a name, on your own
+computer, leave out the line with `.env`: then wsctl is at `https://localhost`, with a certificate that your browser does not
+know.
+
+### What else stands in `.env`
+
+Every [variable of wsctl](configuration.md), one in each line. wsctl sends mails once it knows a mail server:
+
+```ini
+WSCTL_URL=https://my.example.com
+WSCTL_SMTP_HOST=mail.example.com
+WSCTL_SMTP_USER=wsctl
+WSCTL_SMTP_PASSWORD='…'
+WSCTL_MAIL_FROM=billing@example.com
+```
+
+The single quotes keep Compose from reading a `$` in the password as something else. `docker compose up --detach` has a
+change count. Where the database and the files are, `compose.yaml` says itself.
+
+Two more are for Compose: `WSCTL_VERSION` is [which version](operating.md#updates) runs, and `COMPOSE_PROFILES=updates` has wsctl
+[updated by itself](operating.md#by-itself).
+
+### Where everything is
+
+The data lies in volumes of Docker: `wsctl_database` has the database, and `wsctl_data` what is in `WSCTL_DATA_DIR` otherwise.
+`docker compose down` leaves them, and `docker compose down --volumes` deletes them, with everything that wsctl knows.
+
+The [key](configuration.md#the-secret-key) that seals the credentials makes itself at the first start, and lies there as well.
+Without it, the stored passwords and API keys are lost. So keep a copy of it, apart from your
+[backups](operating.md#backups):
+
+```bash
+docker compose exec wsctl cat secret-key
+```
+
+The commands of these guides are `wsctl` in the container. Where a guide says `node src/main.ts doctor`, it is this here:
+
+```bash
+docker compose exec wsctl wsctl doctor
+```
+
+### Your own web server
+
+If something else has the ports 80 and 443 already, put a file `compose.override.yaml` beside `compose.yaml`, which leaves Caddy
+out, and let [your web server](#put-a-web-server-in-front) pass the requests on to port 8080:
+
+```yaml
+services:
+  wsctl:
+    ports:
+      - 127.0.0.1:8080:8080
+  caddy: !reset null
+```
+
+It has to pass on the address of the visitor in `X-Forwarded-For`. Only behind it can wsctl be [below a path](#below-a-path).
 
 ## What you need
 
-| What                                                    | Why                                                                                                                                        |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| Node.js 26 or later                                     | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                    |
-| PostgreSQL 18 or later                                  | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`)                                             |
-| The extensions `btree_gist` and `pg_trgm` of PostgreSQL | Keep an account at a server to one customer, and find parts of words. Some systems have them in a package of its own, `postgresql-contrib` |
-| A directory for files                                   | Attachments, downloads and pictures lie there. Only the user that runs wsctl writes into it                                                |
-| Noto Sans and Noto Sans CJK                             | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`                                                           |
+Without Docker, wsctl wants these on its machine:
+
+| What                                                                  | Why                                                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Node.js 26 or later                                                   | wsctl runs on it. The source is TypeScript, which Node.js runs as it is                                                                    |
+| PostgreSQL 18 or later                                                | Holds all data and the queue of jobs. Earlier versions lack the IDs that wsctl uses (`uuidv7`)                                             |
+| The extensions `btree_gist` and `pg_trgm` of PostgreSQL               | Keep an account at a server to one customer, and find parts of words. Some systems have them in a package of its own, `postgresql-contrib` |
+| The programs `pg_dump`, `pg_restore` and `psql`, as new as PostgreSQL | Make the backups, and bring them back. If PostgreSQL runs on another machine, they come in a package such as `postgresql-client`           |
+| A directory for files                                                 | Attachments, downloads and pictures lie there. Only the user that runs wsctl writes into it                                                |
+| Noto Sans and Noto Sans CJK                                           | The fonts of invoices. On Debian they are `fonts-noto-core` and `fonts-noto-cjk`                                                           |
 
 wsctl does not start without any of these, and [`doctor`](#check-it) says which one is missing. To be of use it needs two
 more:
@@ -26,6 +113,8 @@ wsctl needs nothing else: no Redis and no cron job. The programs that do the dai
 
 ## Install it
 
+From here on, all of this is for a machine without Docker.
+
 Make a user of the system, a directory for the data and a database. PostgreSQL lets a user of the system in over its socket
 without a password if its own user has the same name.
 
@@ -36,7 +125,23 @@ sudo -u postgres createuser wsctl
 sudo -u postgres createdb --owner=wsctl --encoding=UTF8 --template=template0 wsctl
 ```
 
-Fetch the source, and have [pnpm](https://pnpm.io) get the libraries and build the part that runs in browsers:
+### From a release
+
+Each release has a file with wsctl as it runs: its source, the libraries, and the pages as they are built. Unpack it, and let
+`/opt/wsctl` lead to it, so that the [next version](operating.md#updates) can lie beside it:
+
+```bash
+cd /opt
+curl --location https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/wsctl-0.1.0.tar.gz | tar --extract --gzip
+ln --symbolic wsctl-0.1.0 wsctl
+cd wsctl
+```
+
+`gh attestation verify wsctl-0.1.0.tar.gz --repo nmnmcc/wsctl` tells whether such a file was made from this source.
+
+### From the source
+
+Fetch it, and have [pnpm](https://pnpm.io) get the libraries and build the part that runs in browsers:
 
 ```bash
 git clone https://github.com/nmnmcc/wsctl /opt/wsctl
@@ -93,6 +198,7 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 ✓ The database answers at /run/postgresql/.s.PGSQL.5432
 ✓ PostgreSQL 18 or later (18.7)
 ✓ The extensions btree_gist and pg_trgm of PostgreSQL
+✓ The programs pg_dump, pg_restore and psql, as new as PostgreSQL
 ✗ The database has no tables yet. Run `wsctl install`.
 ✓ A directory for files (/var/lib/wsctl)
 ✓ The plugins
@@ -111,7 +217,8 @@ mails has records for SPF and DMARC, whether `WSCTL_TRUSTED_PROXIES` fits, and w
 
 ## Make the first administrator
 
-`install` creates the tables, the settings and the first administrator. It asks for what it is not told: the company,
+`install` creates the tables, the settings and the first administrator. If you rather do that in a browser, run `migrate` in its
+place, and `serve` writes [the link](#with-docker) for it into its log. `install` asks for what it is not told: the company,
 its language and time zone, the currency, and your name, address and password. Run it as the user `wsctl` with the
 variables of the file:
 

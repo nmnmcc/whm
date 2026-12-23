@@ -66,7 +66,8 @@ One field can be the one that asks **Where customers come from**. Its answers ma
 ## Fields of products
 
 They are asked at the checkout, for each product in the cart, and not while a product is configured: browsers keep the cart, and
-what is typed here can be a password. Customers see the values with the service, but cannot change them, as the service was set up
+what is typed here can be a password. For the same reason, whoever fills them in before signing in at the checkout is asked
+once more afterwards. Customers see the values with the service, but cannot change them, as the service was set up
 with them. Staff can, on the page of the service, where they also fill in what is **Only for staff**. Nothing at the panel changes
 by that.
 

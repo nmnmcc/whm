@@ -1,0 +1,327 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6e63b86a-a427-4e65-8847-651ba8b478ea",
+  "prevIds": [
+    "969df440-0c60-4753-ab6d-de353f45e37c",
+    "ccb47680-1031-4528-8798-42aeb0d84855",
+    "135f0387-fc40-4072-aeb9-626739037da8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "looks"
+      ],
+      "writes": [
+        "s|tbl|public.looks",
+        "n|tbl|public.looks",
+        "e|tbl|public.looks",
+        "n|rel|public.looks",
+        "n|type|public.looks",
+        "n|rel|public.looks_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.certificate_state"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "checked_at"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.checked_at",
+        "n|col|public.hosted_looks.checked_at",
+        "e|col|public.hosted_looks.checked_at"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "addresses"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.addresses",
+        "n|col|public.hosted_looks.addresses",
+        "e|col|public.hosted_looks.addresses"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "certificate"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.certificate",
+        "n|col|public.hosted_looks.certificate",
+        "e|col|public.hosted_looks.certificate"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "hosted_looks",
+        "certificate_state"
+      ],
+      "writes": [
+        "s|col|public.hosted_looks.certificate_state",
+        "n|col|public.hosted_looks.certificate_state",
+        "e|col|public.hosted_looks.certificate_state"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "hosted_looks",
+        "hosted_looks_domain_index"
+      ],
+      "writes": [
+        "s|idx|public.hosted_looks_domain_index",
+        "n|idx|public.hosted_looks_domain_index",
+        "e|idx|public.hosted_looks_domain_index",
+        "n|rel|public.hosted_looks_domain_index"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public",
+        "n|col|public.hosted_looks.domain"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "hosted_looks"
+      ],
+      "writes": [
+        "s|fk|public.hosted_looks.hosted_looks_domain_looks_name_fkey",
+        "n|fk|public.hosted_looks.hosted_looks_domain_looks_name_fkey",
+        "e|fk|public.hosted_looks.hosted_looks_domain_looks_name_fkey",
+        "n|con|public.hosted_looks.hosted_looks_domain_looks_name_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.hosted_looks",
+        "n|sch|public",
+        "n|tbl|public.looks",
+        "n|sch|public",
+        "n|col|public.hosted_looks.domain",
+        "n|col|public.looks.name",
+        "e|uniqueness|public.looks.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "looks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "checked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "addresses",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "nameservers",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "certificate",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "certificate_state",
+        "type": "certificate_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "hosted_looks_domain_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "domain",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "hosted_looks",
+        "name": "hosted_looks_domain_looks_name_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain"
+        ],
+        "schemaTo": "public",
+        "tableTo": "looks",
+        "columnsTo": [
+          "name"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "looks",
+        "name": "looks_pkey",
+        "columns": [
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hosted_looks\",\"checked_at\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hosted_looks\",\"addresses\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hosted_looks\",\"certificate\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"hosted_looks\",\"certificate_state\"]"
+    }
+  ]
+}

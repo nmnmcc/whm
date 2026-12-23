@@ -161,7 +161,7 @@ export const Hook = Html.component({
               Table(h, words, {
                 rows: page.entries,
                 key: (delivery) => delivery.id,
-                empty: own.noDeliveries,
+                empty: { text: own.noDeliveries, add: null },
                 columns: [
                   {
                     name: own.event,

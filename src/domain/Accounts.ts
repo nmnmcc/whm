@@ -1,5 +1,5 @@
 /** The accounts of customers: what they say about themselves, what staff note, and who else may use them. */
-import { Array, Schema, SchemaIssue } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
@@ -18,6 +18,7 @@ import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
+import { GroupTerms, Terms } from "./Terms.ts";
 import { CountryCode, CurrencyCode, Email, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -78,6 +79,10 @@ export const Registration = reachable(
 );
 export type Registration = typeof Registration.Type;
 
+/** What of it goes along with a first order, whose cart is in the order. */
+export const FirstAccount = reachable(Schema.Struct(Struct.omit(Registration.to.fields, ["cart"])));
+export type FirstAccount = typeof FirstAccount.Type;
+
 /**
  * An account that staff make. Whoever has the address owns it, and gets a link to
  * choose a password if they have none.
@@ -90,29 +95,17 @@ export const CustomerFacts = Schema.Struct({
   ...profile,
   currency: CurrencyCode,
   groupId: Schema.NullOr(CustomerGroupId),
-  taxExempt: Schema.Boolean,
-  lateFeeExempt: Schema.Boolean,
-  /** Never suspended or ended for not paying. */
-  overdueExempt: Schema.Boolean,
-  /** Whether each service and each domain is renewed with an invoice of its own. */
-  separateInvoices: Schema.Boolean,
-  /** Reminded before an invoice is due, and not told of it afterwards. */
-  noticeExempt: Schema.Boolean,
-  /** Pays by hand, even if there is a payment method that could be charged. */
-  chargeExempt: Schema.Boolean,
-  /** Never marked as inactive by itself. */
-  staysActive: Schema.Boolean,
   /** What is proposed first for paying, unless an order has asked for something else. */
   gateway: Schema.NullOr(GatewayName),
   /** Whether a program of the operator may have links that sign in here. */
   entryLinks: Schema.Boolean,
-  /** Whether lines of an invoice that are alike are shown one by one. */
-  separateLines: Schema.Boolean,
   receiving: Receiving,
 });
 
-/** What staff change. */
-export const CustomerEdit = reachable(Schema.Struct({ ...CustomerFacts.fields, ...answers }));
+/** What staff change of that. What is left out stays as it is. */
+export const CustomerEdit = reachable(
+  Schema.Struct({ ...Struct.map(CustomerFacts.fields, Schema.optionalKey), ...answers }),
+);
 export type CustomerEdit = typeof CustomerEdit.Type;
 
 /** The account as its customer sees it. */
@@ -140,6 +133,10 @@ export const AccountView = Schema.Struct({
 /** The account as staff see it. */
 export const CustomerView = Schema.Struct({
   ...CustomerFacts.fields,
+  /** The group that they are in, with what is agreed with all of it. */
+  group: Schema.NullOr(Schema.Struct({ ...GroupName.fields, ...GroupTerms.fields })),
+  /** What is agreed with them apart from all others. */
+  terms: Terms,
   /** Every custom field of customers, with what is kept of it. */
   fields: Schema.Array(FilledField),
   /** Where everything about the account is sent. */
@@ -151,7 +148,15 @@ export const CustomerView = Schema.Struct({
   credit: Money,
   /** What is still to be paid for the invoices that were issued. */
   unpaid: Money,
-  owner: Schema.Struct({ id: UserId, name: Schema.String, email: Email }),
+  /** What of that should have been paid by now. */
+  overdue: Money,
+  owner: Schema.Struct({
+    id: UserId,
+    name: Schema.String,
+    email: Email,
+    /** Whether they show more than the password to sign in. */
+    isTwoStep: Schema.Boolean,
+  }),
   /** To whom invoices are written, if that is not the customer. */
   payer: Schema.NullOr(Schema.Struct({ id: ContactId, name: Schema.String })),
   /** The kinds of mail that the customer does not want at the address of the account. */
@@ -338,9 +343,7 @@ export const GroupInput = Schema.Struct({
   /** Is taken off everything that its customers order and renew. */
   discount: Share,
   /** What holds for all customers in the group, whatever their own account says. */
-  overdueExempt: Schema.Boolean,
-  separateInvoices: Schema.Boolean,
-  separateLines: Schema.Boolean,
+  ...GroupTerms.fields,
 });
 export type GroupInput = typeof GroupInput.Type;
 

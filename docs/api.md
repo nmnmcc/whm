@@ -16,7 +16,7 @@ The description itself is free of any conditions, under [CC0](https://creativeco
 program that is made from it may have any license, also a closed one. wsctl and its own client stay under the AGPL. Without
 an installation, take [the description of the website](https://nmnmcc.github.io/wsctl/docs/api/openapi.json).
 
-There is no release of wsctl yet, so calls may still change without notice.
+Until version 1.0.0, calls may still change without notice.
 
 ## A key
 
@@ -274,8 +274,13 @@ export const bill = Effect.fn(function* (customer: CustomerId, order: number) {
 `Client.once` gives the call [a key](#trying-again) that you can tell again. So if your program is stopped before it has the
 answer, it can begin from the start, and there is one invoice for the order.
 
-With the first release of wsctl, the package comes to npm. Until then, `pnpm --dir packages/client pack` makes a file of it
-in a copy of the source, and `npm install` takes that file.
+Each release of wsctl has the package as a file that npm takes:
+
+```bash
+npm install https://github.com/nmnmcc/wsctl/releases/download/v0.1.0/nmnmcc-wsctl-client-0.1.0.tgz
+```
+
+Until version 0.1.0 is released, `pnpm --dir packages/client pack` makes that file in a copy of the source.
 
 ## A puzzle
 

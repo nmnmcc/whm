@@ -22,7 +22,8 @@ import { moduleName, wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink, OrderLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -246,6 +247,7 @@ export const Invoice = Html.component({
         return Table(h, words, {
           rows,
           key: (line) => line.id,
+          empty: { add: null },
           columns: [
             {
               name: document.description,
@@ -333,14 +335,9 @@ export const Invoice = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 state: InvoiceState(h, words, texts, { dueOn, hold: hold?._tag ?? null, status }),
-                about: h.div
-                  .class("row")
-                  .children(
-                    CustomerLink(h, words, visit, customer),
-                    h.strong(
-                      status === "unpaid" ? owed(format.money(balance), format.day(dueOn)) : format.money(total),
-                    ),
-                  ),
+                about: h.strong(
+                  status === "unpaid" ? owed(format.money(balance), format.day(dueOn)) : format.money(total),
+                ),
                 actions: [
                   InvoiceActions(h, {
                     props: Struct.pick(invoice, [
@@ -359,6 +356,7 @@ export const Invoice = Html.component({
                   }),
                 ],
               }),
+              CustomerBar(h, customer),
               ...(open?._tag === "correction"
                 ? [
                     CorrectionForms(h, {

@@ -514,6 +514,13 @@ const details = Effect.fnUntraced(function* (
   );
   const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
   const what = yield* taxed;
+  const hosting = yield* read.query.services.findFirst({
+    where: { customerId: customer.id, domain: domain.name, status: "active", server: true },
+    columns: {},
+    with: { server: { columns: { nameservers: true } } },
+    orderBy: { id: "desc" },
+  });
+  const { settings } = yield* Office;
   const own: DomainView = {
     ...Struct.pick(domain, [
       "id",
@@ -529,6 +536,10 @@ const details = Effect.fnUntraced(function* (
       "registrant",
       "nameservers",
     ]),
+    hostNameservers: Array.match(hosting?.server?.nameservers ?? [], {
+      onEmpty: () => settings.nameservers,
+      onNonEmpty: (nameservers) => nameservers,
+    }),
     registryFields: filledWith(yield* RegistryFields.askedAt(domain), domain.registryValues),
     extras: Array.map(domain.extras, ({ endsOn, extra, recurringAmount, status }) => ({
       extra,

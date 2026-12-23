@@ -37,6 +37,7 @@ const {
   hostedLooks,
   invoiceItems,
   invoices,
+  looks,
   orders,
   payouts,
   products,
@@ -819,18 +820,19 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       customer: customers.name,
       server: servers.name,
       leading: hostedLooks.leading,
-      addresses: sql`array_to_string(array(select jsonb_array_elements_text(${hostedLooks.addresses})), ' ')`,
-      certificate: hostedLooks.certificateState,
-      issuer: sql`${hostedLooks.certificate}->>'issuer'`,
-      validUntil: dayOf(sql`(${hostedLooks.certificate}->>'validUntil')::timestamptz`, question),
-      checkedOn: dayOf(hostedLooks.checkedAt, question),
+      addresses: sql`array_to_string(array(select jsonb_array_elements_text(${looks.addresses})), ' ')`,
+      certificate: looks.certificateState,
+      issuer: sql`${looks.certificate}->>'issuer'`,
+      validUntil: dayOf(sql`(${looks.certificate}->>'validUntil')::timestamptz`, question),
+      checkedOn: dayOf(looks.checkedAt, question),
     },
     // What leads elsewhere comes first, then the certificates that need care.
     from: sql`from ${hostedLooks}
+      join ${looks} on ${looks.name} = ${hostedLooks.domain}
       join ${services} on ${services.id} = ${hostedLooks.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
       left join ${servers} on ${servers.id} = ${services.serverId}
-      order by ${hostedLooks.leading} = 'here', ${hostedLooks.certificateState} = 'valid', ${hostedLooks.domain}`,
+      order by ${hostedLooks.leading} = 'here', ${looks.certificateState} = 'valid', ${hostedLooks.domain}`,
   }),
   /**
    * The services of each server, and what they bring in a month against what

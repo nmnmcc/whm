@@ -83,7 +83,12 @@ export const Services = Html.component({
                 Table(h, words, {
                   rows: services.entries,
                   key: ({ id }) => id,
-                  empty: isNarrowed ? common.notFound : own.empty,
+                  empty: isNarrowed
+                    ? { text: common.notFound, add: null }
+                    : {
+                        text: own.empty,
+                        add: mayOrder ? { label: own.order, href: CustomerRoute.Store.href() } : null,
+                      },
                   columns: [
                     {
                       name: own.service,

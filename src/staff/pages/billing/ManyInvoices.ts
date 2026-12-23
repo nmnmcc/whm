@@ -1,26 +1,26 @@
 /** What staff do with several invoices of the list at once. */
-import { Button, LinkButton } from "@nmnmcc/material/Button";
-import { PlainTooltip } from "@nmnmcc/material/Tooltip";
 import { Array, Schema, Struct } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
+import * as More from "#components/More";
 import { PatchAddress } from "#components/Searching";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import { PaymentAwaited, usualWait } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
-import { Deferral, usualDays, Withdrawal } from "#domain/Invoices";
+import { Deferral, StaffInvoiceEntry, usualDays, Withdrawal } from "#domain/Invoices";
 import { Refusals } from "#domain/Several";
+import { addressIn } from "#domain/Site";
 
-import { commands } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import * as Several from "../../Several.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { TimeField } from "./TimeField.ts";
 
 class Resend extends UiHttpApi.CommandService<Resend>()("staff/ResendInvoices", {
@@ -49,19 +49,26 @@ class Merge extends UiHttpApi.CommandService<Merge>()("staff/MergeChosenInvoices
   endpoint: "mergeInvoices",
 }) {}
 
-export const ResendInvoices = Several.work("ResendInvoices", InvoiceId, {
-  command: Resend,
-  args: (invoices) => ({ payload: { invoices } }),
-  needs: "billing.change",
-}).pipe(Component.provide(Resend.layer));
-
-export const CollectInvoices = Several.work("CollectInvoices", InvoiceId, {
-  command: Hold,
-  args: (invoices) => ({ payload: { invoices, hold: { _tag: "Collections" as const } } }),
-  needs: "billing.change",
-}).pipe(Component.provide(Hold.layer));
-
 const Invoices = Schema.Array(InvoiceId);
+/** The invoices, and the customer of the first of them. They are merged only if that is the one of all. */
+const Subject = Schema.Struct({ invoices: Invoices, customerId: CustomerId });
+type Subject = typeof Subject.Type;
+const needs = "billing.change";
+
+const Deeds = More.make("InvoicesDeeds", Subject, {
+  resend: More.doing({ command: Resend, needs, args: ({ invoices }: Subject) => ({ payload: { invoices } }) }),
+  collect: More.doing({
+    command: Hold,
+    needs,
+    args: ({ invoices }: Subject) => ({ payload: { invoices, hold: { _tag: "Collections" as const } } }),
+  }),
+  merge: More.doing({
+    command: Merge,
+    needs,
+    args: ({ customerId, invoices }: Subject) => ({ params: { id: customerId }, payload: { invoices } }),
+    leadsTo: (id) => StaffRoute.Invoice.href({ params: { id } }),
+  }),
+});
 
 const DeferForm = Form.about("DeferInvoicesForm", Invoices, {
   input: Deferral,
@@ -79,48 +86,96 @@ const CancelForm = Form.about("CancelInvoicesForm", Invoices, {
   args: (withdrawal, invoices) => ({ payload: { invoices, ...withdrawal } }),
 });
 
-const Worked = UiSchema.TaggedEnum({ Worked: { refused: Refusals(InvoiceId) } });
+const Refused = { refused: Refusals(Schema.String) };
+const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: Refused });
 
-/** The ways from what is chosen to the forms that ask once for all of them. */
-export const InvoicesForms = Html.component({
-  name: "InvoicesForms",
+/** The likeliest of what can be done with them are buttons, and a menu has the rest. What fits only some is not offered. */
+export const InvoicesActions = Html.component({
+  name: "InvoicesActions",
   props: Schema.Struct({
     route: StaffRoute.subset(["Invoices"]),
-    invoices: Invoices,
-    /** Whether all of them are owed. Drafts can only be cancelled. */
-    areOwed: Schema.Boolean,
+    chosen: Schema.NonEmptyArray(StaffInvoiceEntry),
   }),
   model: Schema.Null,
-  message: Worked,
-  reads: { words: Words, texts: Texts },
+  message: Message,
+  reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: ($, { refused }) =>
-      $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
-        Several.Chosen,
-        Several.Worked({ refused }),
-      ),
+    update: {
+      Done: ($, { refused }) => $.send(Several.Chosen, Several.Worked({ refused })),
+      Sent: ($, { refused }) =>
+        $.run(PatchAddress.make({ patch: { form: undefined }, isStep: false }).pipe(Command.asNoop)).send(
+          Several.Chosen,
+          Several.Worked({ refused }),
+        ),
+    },
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { texts, visit, words } = h.reads;
       const { today } = words;
       const { save } = words.messages.common;
-      const { invoice: own, many } = texts.billing;
-      const { areOwed, invoices: subject, route } = h.props;
+      const { invoice: own, many, pdf } = texts.billing;
+      const { chosen, route } = h.props;
+      const subject = Array.map(chosen, Struct.get("id"));
+      const customerId = chosen[0].customer.id;
+      const mayChange = visit.may(needs);
+      const areIn = (...states: ReadonlyArray<StaffInvoiceEntry["status"]>) =>
+        Array.every(chosen, ({ status }) => Array.contains(states, status));
+      const areOwed = areIn("unpaid");
+      const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
+      const areOfOne = chosen.length > 1 && Array.every(chosen, ({ customer }) => customer.id === customerId);
+
+      const titles = { defer: own.defer, await: own.await, cancel: many.cancel };
+      const isPossible = {
+        defer: mayChange && areOwed,
+        await: mayChange && areOwed,
+        cancel: mayChange && areIn("draft", "unpaid"),
+      };
       const { form: asked } = route.search;
+      const open = asked !== undefined && isPossible[asked] ? asked : undefined;
+      const opening = (form: keyof typeof titles, icon: string): More.Entry | false =>
+        isPossible[form] && {
+          label: titles[form],
+          icon,
+          isBad: form === "cancel",
+          href: StaffRoute.Invoices.href({ search: { ...route.search, form } }),
+        };
+      const entries: ReadonlyArray<More.Entry | false> = [
+        areIn("paid", "unpaid") && { name: "resend", label: own.resend, icon: "forward_to_inbox" },
+        opening("defer", "event_upcoming"),
+        Array.every(chosen, ({ number }) => number !== null) && {
+          label: pdf,
+          icon: "picture_as_pdf",
+          isFile: true,
+          href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: { invoices: subject } })),
+        },
+        opening("await", "hourglass_top"),
+        areFree && {
+          name: "collect",
+          label: own.collect,
+          icon: "gavel",
+          doubt: { question: many.collectQuestion, consequence: own.collectConsequence },
+        },
+        areFree && {
+          name: "merge",
+          label: texts.titles.MergeInvoices,
+          icon: "merge",
+          ...(areOfOne
+            ? {
+                doubt: {
+                  question: many.mergeQuestion(words.format.number(chosen.length)),
+                  consequence: texts.billing.merging.hint,
+                },
+              }
+            : { why: many.mergeWhich }),
+        },
+        opening("cancel", "cancel"),
+      ];
+
       const onEmit = {
-        Sent: ({ result }: { readonly result: typeof Worked.Type.refused }) => Worked.Worked({ refused: result }),
+        Sent: ({ result }: { readonly result: typeof Refused.refused.Type }) => Message.Sent({ refused: result }),
       };
       const back = StaffRoute.Invoices.href({ search: Struct.omit(route.search, ["form"]) });
-      const open = asked === "cancel" || areOwed ? asked : undefined;
-      const titles = { defer: own.defer, await: own.await, cancel: many.cancel };
-      const opening = (form: keyof typeof titles) =>
-        LinkButton(h, {
-          label: titles[form],
-          color: "outlined",
-          href: StaffRoute.Invoices.href({ search: { ...route.search, form } }),
-        });
-
       const form = {
         defer: () =>
           DeferForm(h, {
@@ -165,9 +220,14 @@ export const InvoicesForms = Html.component({
       };
 
       return h.div.class("as-is").children(
-        areOwed && opening("defer"),
-        areOwed && opening("await"),
-        h.span.class("danger").children(opening("cancel")),
+        Deeds(h, {
+          props: {
+            subject: { invoices: subject, customerId },
+            entries: Array.filter(entries, (entry) => entry !== false),
+            shown: 2,
+          },
+          onEmit: { Done: ({ refused }) => Message.Done({ refused }) },
+        }),
         Front(h, {
           props: { name: "form", title: open === undefined ? null : titles[open] },
           slots: { form: open === undefined ? null : form[open]() },
@@ -175,59 +235,4 @@ export const InvoicesForms = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Defer.layer, Hold.layer, Cancel.layer, PatchAddress.layer]));
-
-const MergeButton = Action.make("MergeChosenButton", Schema.Struct({ customerId: CustomerId, invoices: Invoices }), {
-  command: Merge,
-  args: ({ customerId, invoices }) => ({ params: { id: customerId }, payload: { invoices } }),
-  needs: "billing.change",
-});
-
-const Merged = UiSchema.TaggedEnum({ Merged: { id: InvoiceId } });
-const { Invoice: address } = Router.navigable(StaffRoute);
-
-/** Makes one invoice of those that are chosen, and leads to it. It says why it cannot if they are not of one customer. */
-export const MergeChosen = Html.component({
-  name: "MergeChosen",
-  props: Schema.Struct({
-    invoices: Schema.Array(Schema.Struct({ id: InvoiceId, customerId: CustomerId })),
-  }),
-  model: Schema.Null,
-  message: Merged,
-  reads: { words: Words, texts: Texts },
-})
-  .make({
-    init: () => null,
-    update: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { many, merging } = texts.billing;
-      const { invoices } = h.props;
-      const [one, another] = invoices;
-      const label = texts.titles.MergeInvoices;
-      const areOfOne = Array.every(invoices, ({ customerId }) => customerId === one?.customerId);
-      return one === undefined || another === undefined || !areOfOne
-        ? PlainTooltip(h, {
-            props: {},
-            view: (tooltip) =>
-              tooltip
-                .anchor(h.span)
-                .children(
-                  tooltip.trigger(Button(h, { label, color: "outlined", disabled: true, softDisabled: true })),
-                  tooltip.positioner(h.div).children(tooltip.popup(h.div).children(many.mergeWhich)),
-                ),
-          })
-        : MergeButton(h, {
-            props: {
-              subject: { customerId: one.customerId, invoices: Array.map(invoices, ({ id }) => id) },
-              label,
-              doubt: {
-                question: many.mergeQuestion(words.format.number(invoices.length)),
-                consequence: merging.hint,
-              },
-            },
-            onEmit: { Done: ({ result }) => Merged.Merged({ id: result }) },
-          });
-    },
-  })
-  .pipe(Component.provide(Merge.layer));
+  .pipe(Component.provide([Resend.layer, Hold.layer, Defer.layer, Cancel.layer, Merge.layer, PatchAddress.layer]));

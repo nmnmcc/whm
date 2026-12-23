@@ -1,6 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, DateTime, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, HashSet, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
 
+import * as CustomerTexts from "#customer/Texts";
 import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activity";
 import { CalendarDate } from "#domain/CalendarDate";
 import { CampaignStatus } from "#domain/Campaigns";
@@ -14,6 +15,7 @@ import { Money } from "#domain/Money";
 import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
+import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
 import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
@@ -32,6 +34,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   amount: [money],
   correction: [null, { kind: "credit_note", number: "CN-9" }],
   count: [1, 1200],
+  backup: ["wsctl-20261221T030000Z"],
   before: [24_000],
   by: ["INV-2049"],
   changes: [[{ field: "department", from: "Desk", to: "Sales" }], [{ field: "dueOn", from: null, to: "1 Mar 2026" }]],
@@ -54,7 +57,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   fee: [money],
   field: ["Old panel"],
   fields: [["Domain", "Operating system"]],
-  from: ["Lena Brandt"],
+  from: ["Lena Brandt", null],
   gateway: ["Stripe"],
   group: ["Agencies", null],
   hold: HoldKind.literals,
@@ -107,6 +110,8 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
   task: Task.literals,
+  tasks: [null, ["remind"], ["invoice", "charge"]],
+  term: Term.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],
@@ -157,6 +162,8 @@ const inWords = HashSet.make(
   "state",
   "status",
   "task",
+  "tasks",
+  "term",
 );
 
 /** What a reader must find of an entry in its text. */
@@ -181,6 +188,9 @@ const factsOf = (entry: object, format: Format.Format): ReadonlyArray<string> =>
     ),
   );
 
+/** How much room a name takes, in letters. One of East Asia is as wide as two others. */
+const widthOf = (name: string) => String.replaceAll(/[\u3000-\u9FFF]/gu, "  ")(name).length;
+
 describe("Catalogs", () => {
   it("have the plural forms that CLDR knows", () => {
     for (const language of Language.literals) {
@@ -196,6 +206,17 @@ describe("Catalogs", () => {
       assert.deepStrictEqual(left, [], language);
     }
   });
+
+  it.effect("name the areas for customers in what the navigation of a phone has room for", () =>
+    Effect.gen(function* () {
+      const tooLong = yield* Effect.forEach(Language.literals, (language) =>
+        Effect.map(Effect.promise(CustomerTexts.load[language]), ({ texts }) =>
+          Array.filter(Record.values(texts.frame.areas), (name) => widthOf(name) > 12),
+        ),
+      );
+      assert.deepStrictEqual(Array.flatten(tooLong), []);
+    }),
+  );
 
   it("tell every fact of an entry, and each kind of entry differently", () => {
     for (const language of Language.literals) {

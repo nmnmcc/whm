@@ -12,9 +12,13 @@ then is in **Reports → Failed work**.
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your mail
 server asks for. wsctl does not sign mails itself. **Reports → Health** says when a domain has no record for SPF or DMARC.
 
-Switch off **Send mails** in **Setup → Mails** to stop all of them, for example while you move your customers to wsctl.
+**Setup → Mails** begins with the way that they take: from which address and through which server, when the last one was
+sent, and how many of the last seven days did not get away. **Send a test to me** sends you one on that way, and shows
+what the mail server says if it does not take it.
+
+Switch off **Send mails** there to stop all of them, for example while you move your customers to wsctl. It acts at once.
 Until you switch it on again, mails are only written down in **Reports → Sent mails**, as **Held back**. They are not
-sent later. The links to reset a password are held back as well.
+sent later. The links to reset a password are held back as well. Only the test still arrives.
 
 ## What is sent, and to whom
 
@@ -52,7 +56,7 @@ sent later. The links to reset a password are held back as well.
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
-| To staff: summary of the daily work                                       | The first daily work of a day has ended                                                                                      |
+| To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
 | To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                                                            |
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
@@ -402,7 +406,8 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - With **Copies to those whom a mail names in Cc** in the settings, these people get the answers as well and can write to the
   ticket, up to 20 of them. They hear nothing before someone of the staff has answered. This works only for mails of which your
   mail server notes in `Authentication-Results` that DMARC has passed: anybody could write under the address of a customer
-  otherwise, and have your answers sent to themselves.
+  otherwise, and have your answers sent to themselves. Customers can also name such people
+  [on the page of the ticket](support.md#what-customers-do-in-a-ticket).
 
 ### What became of a mail
 

@@ -1,6 +1,6 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { and, count, gt, isNotNull, type SQL, sql, sum } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Predicate, Schema, Stream, String } from "effect";
+import { count, gt, type SQL, sql, sum } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Schema, Stream, String } from "effect";
 
 import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
 import { grants } from "#domain/Permission";
@@ -14,11 +14,12 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { Footing } from "./Footing.ts";
 import { Jobs } from "./Jobs.ts";
-import { Mailer } from "./mail/Mailer.ts";
+import * as MailSending from "./MailSending.ts";
 import * as Modules from "./Modules.ts";
 import { first, known, Office } from "./Operation.ts";
+import { lastUpdate } from "./VersionHistory.ts";
 
-const { attachments, emailLogs, failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
+const { attachments, failures, moduleLogs, orders, products, servers, taxRules, tlds } = tables;
 
 /** Who may do everything, but whoever learns their password may, too. */
 const oneStepOnly = Effect.gen(function* () {
@@ -49,28 +50,16 @@ const silent = Effect.gen(function* () {
   return Array.filter(found, ({ isLast }) => isLast);
 });
 
-/** The mail account that sends, if there is one. */
-const sendingAccount = Database.use(({ read }) =>
-  read.query.mailAccounts.findFirst({ where: { sends: true }, columns: { address: true } }),
-);
-
-/** Whether mails leave: through the server that the environment names, or through a mail account. */
-const sendsMails = Effect.gen(function* () {
-  const { isReal } = yield* Mailer;
-  return isReal || Predicate.isNotUndefined(yield* sendingAccount);
-});
-
 const domainOf = (address: Email): string => Array.lastNonEmpty(String.split(address, "@"));
 
 /** The mail server of the environment, if mails go there, and what the domains lack that mails come from. */
 const post = Effect.gen(function* () {
   const { read } = yield* Database;
   const { lacking, mailServer } = yield* Footing;
-  const account = yield* sendingAccount;
-  // An account goes before the server that the environment names.
-  const server = account === undefined ? yield* mailServer : null;
-  const from = account?.address ?? server?.from;
-  if (from === undefined) return { server, senders: [] };
+  const way = yield* MailSending.way;
+  const server = way._tag === "Server" ? yield* mailServer : null;
+  if (way._tag === "Nowhere") return { server, senders: [] };
+  const from = way._tag === "Server" ? way.from : way.address;
   const templates = yield* read.query.mailTemplates.findMany({
     where: { disabled: false },
     columns: { delivery: true },
@@ -101,12 +90,10 @@ type Looked = {
 /** Looks at everything, the worst first. */
 const looked = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { now } = yield* Office;
-  const sends = yield* sendsMails;
+  const { _tag: way } = yield* MailSending.way;
   const { late } = yield* Jobs.use(({ backlog }) => backlog);
   const daily = yield* DailyHistory.state;
-  const lost = and(isNotNull(emailLogs.error), gt(emailLogs.createdAt, DateTime.subtract(now, { days: 7 })));
-  const mails = yield* read.$count(emailLogs, lost);
+  const mails = yield* MailSending.failed;
   const work = yield* read.$count(failures);
   const hooks = yield* read.query.hooks.findMany({
     where: { enabled: true, failingSince: { isNotNull: true } },
@@ -124,14 +111,14 @@ const looked = Effect.gen(function* () {
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
-    MailsOnlyLogged: sends ? [] : [{ _tag: "MailsOnlyLogged" }],
+    MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],
     MailServerClosed:
       server === null
         ? null
         : server.trouble === null
           ? []
           : [{ _tag: "MailServerClosed", address: server.address, detail: server.trouble }],
-    MailsNotSent: mails > 0 ? [{ _tag: "MailsNotSent", mails }] : sends ? [] : null,
+    MailsNotSent: mails > 0 ? [{ _tag: "MailsNotSent", mails }] : way === "Nowhere" ? null : [],
     SenderUnproven: Array.isReadonlyArrayEmpty(senders)
       ? null
       : Array.map(
@@ -209,6 +196,7 @@ export const state = Effect.gen(function* () {
       jobs,
       dailyWork: daily.endedAt,
       backups: backups === null ? null : { madeAt: backups.madeAt },
+      lastUpdate: yield* lastUpdate,
     },
   } satisfies Health;
 }).pipe(Effect.withSpan("Health.state"));
@@ -223,11 +211,13 @@ export const firstSteps = Effect.gen(function* () {
     gateways: Modules.gatewayList,
     registrars: Modules.registrarList,
   });
+  const way = yield* MailSending.way;
   const any = (table: Parameters<typeof read.$count>[0]) => Effect.map(read.$count(table), (rows) => rows > 0);
   const isDone = {
     company: settings.companyEmail !== null && settings.companyAddress !== null,
     security: (yield* oneStepOnly) === 0,
-    mail: yield* sendsMails,
+    // An account that waits for a consent sends nothing yet.
+    mail: way._tag === "Server" || (way._tag === "Account" && way.isOpen),
     taxes: settings.taxes && (yield* any(taxRules)),
     currencies: currencies > 1,
     payment: Array.some(gateways, ({ enabled }) => enabled),

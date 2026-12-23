@@ -1,9 +1,10 @@
-/** What the daily work does, and what it has done on each day. */
-import { Schema } from "effect";
+/** What the daily work does, when it does it, and what it has done. */
+import { Array, Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
-import { DailyEntryId, DomainId } from "./Ids.ts";
+import { DailyEntryId, DailyRunId, DomainId } from "./Ids.ts";
 import { Trouble } from "./Job.ts";
+import { Page } from "./Page.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { HostName } from "./Text.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
@@ -39,27 +40,77 @@ export const DailyTask = Schema.Literals([
   "affiliate_month",
   "delete",
   "erase",
+  "sweep",
   "move",
   "backup",
 ]);
 export type DailyTask = typeof DailyTask.Type;
 
-export const DailyCount = Schema.Struct({ task: DailyTask, done: Schema.Int, failed: Schema.Int });
-export type DailyCount = typeof DailyCount.Type;
+/** Some tasks, in whatever order. They are done in that of the daily work. */
+export const SomeTasks = Schema.NonEmptyArray(DailyTask).check(Schema.isUnique());
 
-/** When the daily work has ended the last time, and whether it should have ended again since. */
-export const DailyState = Schema.Struct({ endedAt: Schema.NullOr(Schema.DateTimeUtc), isLate: Schema.Boolean });
+/** Those of some tasks, or all of them, in the order in which they are done. */
+export const inOrder = (tasks: ReadonlyArray<DailyTask> | null): ReadonlyArray<DailyTask> =>
+  tasks === null ? DailyTask.literals : Array.filter(DailyTask.literals, (task) => Array.contains(tasks, task));
 
-/** A day on which the daily work was done. */
-export const DailySummary = Schema.Struct({
-  day: CalendarDate,
-  /** When it began the last time, and when it ended. It is under way, or was broken off, if it began after that. */
-  beganAt: Schema.DateTimeUtc,
-  endedAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** Only what there was something to do for. */
-  counts: Schema.Array(DailyCount),
+/** What has to be done at once. */
+export const DailyOrder = Schema.Struct({
+  /** Only these tasks, or all of the daily work with `null`. */
+  tasks: Schema.NullOr(SomeTasks),
 });
-export type DailySummary = typeof DailySummary.Type;
+export type DailyOrder = typeof DailyOrder.Type;
+
+/** Why the daily work was done. */
+export const DailyCause = Schema.TaggedUnion({
+  /** Its hour had come. */
+  Hour: {},
+  /** An administrator wanted it. */
+  Staff: {
+    /** Missing once they are not there any more. */
+    name: Schema.NullOr(Schema.String),
+    /** What the API key is called with which a program asked for them. */
+    program: Schema.NullOr(Schema.String),
+  },
+  /** Whoever runs wsctl wanted it, on the command line. */
+  Command: {},
+});
+export type DailyCause = typeof DailyCause.Type;
+
+/**
+ * How far it is. If wsctl is stopped, it is broken off. It goes on by itself then, unless it was begun on the command
+ * line.
+ */
+export const DailyProgress = Schema.Literals(["waiting", "under_way", "broken_off", "over"]);
+export type DailyProgress = typeof DailyProgress.Type;
+
+/** The daily work as it was done one time, all of it or some tasks. */
+export const DailyRun = Schema.Struct({
+  id: DailyRunId,
+  /** The day whose work it is. */
+  day: CalendarDate,
+  /** The tasks that were asked for, or `null` if it is all of the daily work. */
+  tasks: Schema.NullOr(SomeTasks),
+  cause: DailyCause,
+  orderedAt: Schema.DateTimeUtc,
+  progress: DailyProgress,
+  /** When it ended the last time. What has failed is tried again, so it may end more than once. */
+  endedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** For how many things something was done. */
+  done: Schema.Int,
+  /** For how many it could not be done. */
+  failed: Schema.Int,
+});
+export type DailyRun = typeof DailyRun.Type;
+
+/** How a task went. */
+export const DailyCount = Schema.Struct({
+  task: DailyTask,
+  done: Schema.Int,
+  failed: Schema.Int,
+  /** How long it took, in milliseconds. */
+  took: Schema.DurationFromMillis,
+});
+export type DailyCount = typeof DailyCount.Type;
 
 /** What something was done for, as it is now. */
 export const DailySubject = Schema.TaggedUnion({
@@ -81,7 +132,61 @@ export const DailyEntry = Schema.Struct({
 });
 export type DailyEntry = typeof DailyEntry.Type;
 
-export const DailyFilter = Schema.Struct({ before: Schema.optionalKey(CalendarDate) });
+/** One time that the daily work was done, in numbers. */
+export const DailySummary = Schema.Struct({
+  run: DailyRun,
+  /** The tasks that were done, in their order, also those for which there was nothing to do. */
+  counts: Schema.Array(DailyCount),
+});
+export type DailySummary = typeof DailySummary.Type;
+
+/** The same with all that came of it. */
+export const DailyReport = Schema.Struct({
+  ...DailySummary.fields,
+  /** For what something was done or could not be. What is done for many at once is only counted. */
+  entries: Page(DailyEntry),
+});
+export type DailyReport = typeof DailyReport.Type;
+
+/** What the daily work consists of, and when it is done. */
+export const DailyPlan = Schema.Struct({
+  /** When all of it begins the next time by itself. */
+  nextAt: Schema.DateTimeUtc,
+  tasks: Schema.Array(
+    Schema.Struct({
+      task: DailyTask,
+      /** How it went the last time, if that is not too long ago to be known. */
+      last: Schema.NullOr(
+        Schema.Struct({
+          runId: DailyRunId,
+          endedAt: Schema.DateTimeUtc,
+          done: Schema.Int,
+          failed: Schema.Int,
+          /** How long it took, in milliseconds. */
+          took: Schema.DurationFromMillis,
+        }),
+      ),
+    }),
+  ),
+});
+export type DailyPlan = typeof DailyPlan.Type;
+
+/** What a task would be done for if it began now. */
+export const DailyDue = Schema.Struct({
+  task: DailyTask,
+  count: Schema.Int,
+  /** The first of them. What is done for many at once is only counted. */
+  subjects: Schema.Array(DailySubject),
+});
+export type DailyDue = typeof DailyDue.Type;
+
+/** What several tasks would be done for if they began now, in their order. */
+export const DailyForecast = Schema.Struct({ due: Schema.Array(DailyDue) });
+
+/** When the daily work has ended the last time, and whether it should have ended again since. */
+export const DailyState = Schema.Struct({ endedAt: Schema.NullOr(Schema.DateTimeUtc), isLate: Schema.Boolean });
+
+export const DailyFilter = Schema.Struct({ before: Schema.optionalKey(DailyRunId) });
 export type DailyFilter = typeof DailyFilter.Type;
 
 export const DailyEntryFilter = Schema.Struct({

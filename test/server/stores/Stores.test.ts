@@ -63,7 +63,6 @@ const asking = Effect.map(
         departmentId,
         subject: "Help",
         message: "Please",
-        priority: "low",
         answers: {},
       },
       [upload("a.txt", text)],
@@ -194,7 +193,7 @@ layer(World.layer, { buildPerTest: true })("Stores", (test) => {
       assert.lengthOf(yield* stored, 2);
 
       yield* setDown(false);
-      yield* Stores.resume;
+      assert.strictEqual(yield* operation(Stores.resume), 2);
       assert.deepStrictEqual(yield* World.waiting, ["move"]);
       yield* World.work;
       World.isWith(Option.getOrUndefined(yield* kindOf("attachments")), { elsewhere: 0 });

@@ -2,21 +2,15 @@
 import { IconButton } from "@nmnmcc/material/IconButton";
 import { Menu, MenuGroup, MenuGroupLabel, MenuItem, MenuLinkItem } from "@nmnmcc/material/Menu";
 import { Array, Option, Schema } from "effect";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Realm } from "#domain/Access";
 import { Mode } from "#domain/Site";
 
 import { tell } from "./Cookie.ts";
-import { shared } from "./SharedClient.ts";
+import { End } from "./SignOut.ts";
 import { Words } from "./Words.ts";
-
-class End extends UiHttpApi.CommandService<End>()("shared/EndSession", {
-  ...shared,
-  group: "entrance",
-  endpoint: "signOut",
-}) {}
 
 const Message = UiSchema.TaggedEnum({
   Asked: { isOpen: Schema.Boolean },
@@ -67,7 +61,7 @@ export const AccountMenu = Html.component({
         Picked: ({ value }) =>
           value === signOut
             ? $.run(
-                End.make({ params: { realm: $.props.realm } }).pipe(
+                End.make({ realm: $.props.realm }).pipe(
                   Command.match({ onSuccess: () => Message.SignedOut(), onFailure: () => Message.Stayed() }),
                 ),
               )

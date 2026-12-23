@@ -26,15 +26,14 @@ type Content<M> = View.Children<M>[number];
 export const PayMethodTable = <M, Actions extends Content<M>>(
   h: Html.H<M>,
   words: Wording,
-  methods: ReadonlyArray<PayMethodView>,
-  { actions, empty }: { readonly empty: string; readonly actions: (method: PayMethodView) => Actions },
+  methods: Array.NonEmptyReadonlyArray<PayMethodView>,
+  actions: (method: PayMethodView) => Actions,
 ) => {
   const { common, document } = words.messages;
   const own = common.payMethods;
   return Table(h, words, {
     rows: methods,
     key: ({ id }) => id,
-    empty,
     columns: [
       {
         name: own.method,

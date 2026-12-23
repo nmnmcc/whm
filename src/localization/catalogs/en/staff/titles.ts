@@ -3,6 +3,7 @@ export const titles = {
   Overview: "Overview",
   SignIn: "Sign in",
   ForgotPassword: "Forgot password",
+  Installation: "Set up wsctl",
   Search: "Search",
   Profile: "Your profile",
   Security: "Sign-in and security",
@@ -98,7 +99,6 @@ export const titles = {
   Categories: "Help categories",
   NetworkIssues: "Network issues",
   Products: "Products",
-  NewProduct: "New product",
   Product: "Product",
   ProductGroups: "Product groups",
   Addons: "Add-ons",
@@ -175,4 +175,5 @@ export const titles = {
   Health: "Health",
   FirstSteps: "First steps",
   DailyWork: "Daily work",
+  DailyTasks: "Tasks of the daily work",
 };

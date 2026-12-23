@@ -50,6 +50,8 @@ export const SiteView = Schema.Struct({
   /** The currencies on offer, the operator's own first. */
   currencies: Schema.Array(Currency),
   termsUrl: Schema.NullOr(Schema.String),
+  /** Whether the store sells domains. */
+  domains: Schema.Boolean,
   /** Whether only staff see the pages for customers at the moment. */
   isClosed: Schema.Boolean,
   /** Which files are accepted, by what they are for. */
@@ -62,6 +64,8 @@ export const SiteView = Schema.Struct({
   sourceUrl: Schema.String,
   /** How visitors can make an account: by themselves, only with an order, or not at all. */
   registration: RegistrationMode,
+  /** Whether nobody orders before they have confirmed their e-mail address, for which they need an account first. */
+  verifyEmail: Schema.Boolean,
   /** What has to be filled in for an account, and how someone is asked whether they want news and offers. */
   requiredFields: Schema.Array(ProfileField),
   /** The custom fields that are asked when someone signs up. */
@@ -82,6 +86,10 @@ export const SiteView = Schema.Struct({
   signInWith: Schema.Array(OtherSignIn),
   /** Whether staff who have forgotten their password can have a link sent by themselves. */
   staffReset: Schema.Boolean,
+  /** Whether some way to pay keeps payment methods of customers. */
+  keepsPayMethods: Schema.Boolean,
+  /** Whether it is looked up once a day where domains lead. */
+  looksAtDomains: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
   /** Whether staff keep projects, and whether customers see theirs. */

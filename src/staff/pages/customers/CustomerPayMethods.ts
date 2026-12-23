@@ -12,6 +12,7 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
+import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
 import { CustomerId, PayMethodId } from "#domain/Ids";
 import { GatewayName } from "#domain/Modules";
@@ -170,28 +171,28 @@ export const CustomerPayMethods = Html.component({
                           }),
                   },
                 }),
-                PayMethodTable(h, words, methods, {
-                  empty: texts.customers.payMethods.empty,
-                  actions: ({ id, isDefault, label, name }) =>
-                    Menu(h, {
-                      key: id,
-                      props: {
-                        subject: { id: customer.id, method: id },
-                        label: name === "" ? label : name,
-                        entries: [
-                          ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
-                          { label: common.edit, icon: "edit", href: here({ edit: id }) },
-                          {
-                            name: "remove",
-                            label: common.remove,
-                            icon: "delete",
-                            isBad: true,
-                            doubt: { question: own.question(label), consequence: own.consequence },
-                          },
-                        ],
-                      },
-                    }),
-                }),
+                Array.isReadonlyArrayNonEmpty(methods)
+                  ? PayMethodTable(h, words, methods, ({ id, isDefault, label, name }) =>
+                      Menu(h, {
+                        key: id,
+                        props: {
+                          subject: { id: customer.id, method: id },
+                          label: name === "" ? label : name,
+                          entries: [
+                            ...(isDefault ? [] : [{ name: "prefer", label: own.prefer, icon: "star" }]),
+                            { label: common.edit, icon: "edit", href: here({ edit: id }) },
+                            {
+                              name: "remove",
+                              label: common.remove,
+                              icon: "delete",
+                              isBad: true,
+                              doubt: { question: own.question(label), consequence: own.consequence },
+                            },
+                          ],
+                        },
+                      }),
+                    )
+                  : Empty(h, { text: texts.customers.payMethods.empty }),
               );
             }),
           ),

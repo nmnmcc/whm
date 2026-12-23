@@ -179,6 +179,10 @@ export const common: Common = {
   retry: "重试",
   providerUnavailable: "无法加载支付平台的表单，请稍后再试。",
   loading: "正在加载…",
+  early: {
+    held: "页面仍在加载，就绪后会立即执行您刚才的操作。",
+    stuck: "此页面的按钮和表单无法使用，因为 JavaScript 未能加载，或已在您的浏览器中停用。",
+  },
   yes: "是",
   no: "否",
   none: "无",
@@ -274,6 +278,7 @@ export const common: Common = {
     quote: "引用",
     preview: "预览",
     quoteFrom: "引用消息",
+    kept: "在您发送之前，浏览器会保留这段文字。",
   },
   change: {
     cycle: "付款周期",
@@ -301,6 +306,7 @@ export const common: Common = {
     title: "出错了",
     invalid: "表单中有不正确的内容，请检查您的输入。",
     tooLarge: "您发送的内容过大。",
+    outdated: "此页面在系统更新前打开，请重新加载后继续。",
     unreachable: "无法连接服务器。请检查网络后重试。",
     broken: "我们这边出了问题，请稍后再试。",
   },

@@ -1,5 +1,6 @@
 /** What stands around every page. */
 export const frame = {
+  /** In the navigation, where a phone has room for some twelve letters of each. */
   areas: {
     services: "Services",
     domains: "Domains",

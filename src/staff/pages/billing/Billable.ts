@@ -16,7 +16,8 @@ import { BillableEdit } from "#domain/Billables";
 import { BillableId, CustomerId } from "#domain/Ids";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerBar } from "../../CustomerBar.ts";
+import { InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -124,7 +125,6 @@ export const Billable = Html.component({
 
         const details = () => [
           Facts(h, [
-            [titles.Customer, CustomerLink(h, words, visit, customer)],
             [own.cost, format.money(cost)],
             [own.hours, worth._tag === "Hours" ? format.decimal(worth.hours) : null],
             [own.rate, worth._tag === "Hours" ? format.money({ amount: worth.rate, currency }) : null],
@@ -158,6 +158,7 @@ export const Billable = Html.component({
               Table(h, words, {
                 rows: invoices,
                 key: (invoice) => invoice.id,
+                empty: { add: null },
                 columns: [
                   { name: titles.Invoice, cell: (invoice) => InvoiceLink(h, words, visit, invoice) },
                   { name: document.invoicedOn, cell: ({ issuedOn }) => Day(h, words, issuedOn) },
@@ -169,7 +170,13 @@ export const Billable = Html.component({
         return Page(h, {
           props: { title: description },
           view: (page) =>
-            h.article.class("stack").children(page.title(h.h1), ...(search.form === "edit" ? [editing()] : details())),
+            h.article
+              .class("stack")
+              .children(
+                page.title(h.h1),
+                CustomerBar(h, customer),
+                ...(search.form === "edit" ? [editing()] : details()),
+              ),
         });
       });
     },

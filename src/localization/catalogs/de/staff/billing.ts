@@ -121,7 +121,7 @@ export const billing: StaffTexts["billing"] = {
     reasonHint: "Der Grund steht auf dem Dokument, das an die Kundschaft geht.",
     notify: "An die Kundschaft senden",
     takenBack: "Zurückgenommen",
-    time: "Was geschieht mit der zurückgenommenen Zeit?",
+    time: "Was geschieht mit dem Zeitraum?",
     empty: "Es gibt noch keine Rechnungskorrektur oder Nachbelastung.",
   },
   newInvoice: {

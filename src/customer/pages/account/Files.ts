@@ -45,7 +45,7 @@ export const Files = Html.component({
               Table(h, words, {
                 rows: files,
                 key: ({ id }) => id,
-                empty: own.empty,
+                empty: { text: own.empty, add: null },
                 columns: [
                   {
                     name: own.file,

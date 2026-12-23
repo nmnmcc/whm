@@ -7,7 +7,6 @@ import type { CustomerId } from "#domain/Ids";
 import { Rate } from "#domain/Rate";
 import { CountryCode, Slug } from "#domain/Text";
 import * as Billing from "#server/Billing";
-import * as Daily from "#server/Daily";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
@@ -255,7 +254,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       yield* publish({ AT: 21_000, DE: 19_000, ES: 21_000 });
       yield* World.setDay("2025-01-16");
       yield* Ref.set(trouble, World.unreachable);
-      assert.strictEqual(yield* Daily.run, 0);
+      assert.strictEqual(yield* World.dailyWork, 0);
       assert.deepStrictEqual(yield* World.waiting, ["taxRates"]);
       yield* Ref.set(trouble, undefined);
       yield* World.work;

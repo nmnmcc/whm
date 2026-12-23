@@ -2,10 +2,11 @@ import { assert, layer } from "@effect/vitest";
 import { Array, type Context, DateTime, Duration, Effect, Layer, Redacted, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { CalendarDate } from "#domain/CalendarDate";
-import { isRequired } from "#domain/Health";
+import { stepsLeft } from "#domain/Health";
+import { DailyRunId } from "#domain/Ids";
 import { usualDelivery } from "#domain/Templates";
 import { Email } from "#domain/Text";
+import * as Queue from "#server/database/Queue";
 import * as Failures from "#server/Failures";
 import { Footing } from "#server/Footing";
 import * as Health from "#server/Health";
@@ -13,14 +14,13 @@ import { Jobs } from "#server/Jobs";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
-import { queue } from "#server/Program";
 import * as Templates from "#server/Templates";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const findings = Effect.map(inquiry(Health.state), Struct.get("findings"));
-const day = CalendarDate.make("2025-01-15");
+const runId = DailyRunId.make("0194a5b0-0000-7000-8000-000000000001");
 const log = (module: string, response: string) =>
   Modules.log({ module, action: "ping", request: "", response, failed: response !== "" });
 
@@ -55,7 +55,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
           settings: { apiKey: Redacted.make("key"), sandbox: true },
         }),
       );
-      yield* operation(Failures.record({ _tag: "Daily", day }, "", { _tag: "Elsewhere", detail: "" }));
+      yield* operation(Failures.record({ _tag: "Daily", runId }, "", { _tag: "Elsewhere", detail: "" }));
       assert.deepStrictEqual(Array.map(yield* findings, Struct.get("_tag")), [
         "WorkFailed",
         "SystemSilent",
@@ -115,13 +115,13 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
   );
 
   // What tests use in place of the queue knows no time, so this one takes the real one.
-  test.layer(Layer.provide(Jobs.layer, queue))((real) => {
+  test.layer(Layer.provide(Jobs.layer, Queue.layer))((real) => {
     real.effect("is bad if nobody does the jobs", () =>
       Effect.gen(function* () {
         const sql = yield* SqlClient.SqlClient;
         const jobs = yield* Jobs;
-        yield* jobs.offer({ _tag: "Daily", day: day });
-        yield* jobs.offer({ _tag: "Daily", day: day });
+        yield* jobs.offer({ _tag: "Daily", runId });
+        yield* jobs.offer({ _tag: "Daily", runId });
         assert.deepStrictEqual(yield* jobs.backlog, { jobs: 2, late: null });
         const [first] = yield* sql<{ id: string }>`select id from jobs order by sequence limit 1`;
         yield* sql`update jobs set visible_at = now() - interval '3 hours' where id = ${first?.id ?? ""}`;
@@ -139,12 +139,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
 
   test.effect("is not asked for before customers can come, which takes some steps", () =>
     Effect.gen(function* () {
-      const left = Effect.map(inquiry(Health.firstSteps), (steps) =>
-        Array.map(
-          Array.filter(steps, ({ isDone, step }) => !isDone && isRequired(step)),
-          Struct.get("step"),
-        ),
-      );
+      const left = Effect.map(inquiry(Health.firstSteps), stepsLeft);
       const settings = { keepMethods: false, publishableKey: "" };
       yield* operation(Payments.saveGateway({ name: "stripe", enabled: false, settings }));
       assert.deepStrictEqual(yield* left, ["company", "payment", "product"]);

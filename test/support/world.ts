@@ -43,6 +43,7 @@ import type { Cart, CartDomain, CartProduct } from "#domain/Cart";
 import type { SignIn } from "#domain/Credentials";
 import { type FieldInput, FieldKey, type FieldOwner } from "#domain/CustomFields";
 import type { Recurring } from "#domain/Cycle";
+import type { DailyEntryFilter } from "#domain/DailyWork";
 import { DisputeState } from "#domain/Disputes";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
@@ -65,6 +66,7 @@ import * as Balances from "#server/Balances";
 import * as Credentials from "#server/Credentials";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
+import * as DailyHistory from "#server/DailyHistory";
 import { Database, Writer } from "#server/database/Database";
 import { Dumper } from "#server/database/Dumper";
 import * as tables from "#server/database/schema/index";
@@ -91,7 +93,7 @@ import * as Panel from "#server/modules/Panel";
 import * as Registrar from "#server/modules/Registrar";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
-import { customerOf, known, first, operation, withAccount } from "#server/Operation";
+import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Payments from "#server/Payments";
 import { verifyArea } from "#server/Places";
@@ -109,6 +111,7 @@ import { Vault } from "#server/security/Vault";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
+import * as TaxIds from "#server/TaxIds";
 import * as Users from "#server/Users";
 import * as Worker from "#server/Worker";
 
@@ -536,7 +539,7 @@ export const progressAt = (reference: string, progress: AccessPoint.Progress) =>
 const mailer = (outside: Outer) => {
   const { letters, returned, routes } = outside;
   return Mailer.of({
-    isReal: true,
+    usual: { address: "mail.example.com:587", from: Email.make("billing@example.com") },
     check: ({ from }) => called(outside, `check ${from}`),
     send: (route, letter) =>
       Effect.gen(function* () {
@@ -893,6 +896,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
       Fulfilment.layer,
       Herald.layer,
       Balances.Told.layer,
+      TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,
       leaks,
@@ -913,6 +917,7 @@ export const layer = Layer.effectDiscard(furnish).pipe(
           database,
           Layer.provide(dumper, database),
           NodeCrypto.layer,
+          NodeServices.layer,
         ),
       ),
     ),
@@ -1221,11 +1226,28 @@ export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnTy
   },
 );
 
+/** Does all of the daily work, and answers how often something went wrong. */
+export const dailyWork = Effect.gen(function* () {
+  const id = yield* Daily.work({ tasks: null });
+  const { run } = yield* inquiry(DailyHistory.summary(id));
+  return run.failed;
+});
+
+/** What the daily work did the last time, and for whom. */
+export const dailyReport = (filter: DailyEntryFilter = {}) =>
+  inquiry(
+    Effect.gen(function* () {
+      const { entries } = yield* DailyHistory.runs({});
+      const { id } = yield* known(Effect.succeed(entries[0]));
+      return yield* DailyHistory.report(id, filter);
+    }),
+  );
+
 /** Does the work of a day with everything that follows from it. */
 export const liveThrough = (day: string) =>
   Effect.gen(function* () {
     yield* setDay(day);
-    assert.strictEqual(yield* Daily.run, 0);
+    assert.strictEqual(yield* dailyWork, 0);
     yield* Registration.orderSyncs;
     yield* work;
   });
@@ -1403,16 +1425,15 @@ export const leaveLease = (subject: string, minutesAgo: number) =>
 /** Makes the installation ready with its first administrator, who may do everything. */
 export const installed = (admin: Parameters<typeof Installations.install>[0]["admin"]) =>
   Effect.gen(function* () {
-    yield* Installations.install({
+    const id = yield* Installations.install({
       companyName: "Analytical Hosting",
+      companyAddress: null,
       language: "en",
       timeZone: "Europe/London",
       currency: usd,
       admin,
     });
-    const { read } = yield* Database;
-    const { id } = yield* known(read.query.admins.findFirst({ where: { email: admin.email } }));
-    return { _tag: "Admin", id } satisfies Person;
+    return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });
 
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */

@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -136,6 +138,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "待办事项",
   user: "用户",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -342,6 +347,7 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出账户",
   OwnerChanged: ({ owner }) => `将账户转让给 ${owner}`,
   ProfileChanged: () => "修改账户资料",
+  TermChanged: ({ on, term }) => (on ? `已约定：${vocabulary.term[term]}` : `已取消约定：${vocabulary.term[term]}`),
   GroupChanged: ({ group }) => (group === null ? "将客户移出客户组" : `将客户加入客户组“${group}”`),
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头已改回客户" : `账单抬头已改为 ${payer}`),
@@ -374,6 +380,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationSecretRenewed: ({ name }) => `为 ${name} 重新生成了密钥`,
   PhonePinCompared: ({ isRight }) => (isRight ? "报出的电话 PIN 码正确" : "报出的电话 PIN 码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许了直接登录的链接" : "拒绝了直接登录的链接"),
+  MailsSwitched: ({ on }) => (on ? "恢复了邮件发送" : "停止了所有邮件"),
   VisitorBlocked: ({ network }) => `失败次数过多，暂时禁止从 ${network} 登录员工后台`,
   ActingBegun: () => "开始代客户操作",
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
@@ -393,10 +400,15 @@ export const activity: Messages["activity"] = (format) => ({
     `${format.country(country)}的税率由 ${format.rate(before)} 变为 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重试失败的任务：${vocabulary.task[task]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
-  DailyWorkOrdered: () => "手动启动每日任务",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    if (tasks === null) return failures === 0 ? "完成每日任务" : `完成每日任务，其中 ${format.number(failures)} 项失败`;
+    return failures === 0
+      ? `完成部分每日任务：${dailyTasks(format, tasks)}`
+      : `完成部分每日任务，其中 ${format.number(failures)} 项失败：${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) => `重新检查了 ${format.number(services)} 个托管服务的域名`,
   FileHomeChanged: ({ fileKind, store }) =>
     `更改了文件的存放位置：${vocabulary.fileKind[fileKind]} → ${store ?? "本服务器"}`,
@@ -406,6 +418,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "创建了登录备份服务器的新密钥",
   BackupMade: ({ name, size }) => `创建了备份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下载了备份：${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `更新了 wsctl ${to} 的插件` : `将 wsctl 从 ${from} 更新到 ${to}`}，更新前创建了备份 ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "添加了置顶备注" : "添加了备注"),
   NoteEdited: ({ sticky }) => (sticky ? "修改了置顶备注" : "修改了备注"),
   NoteRemoved: () => "删除了备注",
@@ -429,6 +443,7 @@ export const installation: Messages["installation"] = {
   billing: "账单与付款",
   onHold: "搁置",
   inProgress: "处理中",
+  notSetUp: "wsctl 已在运行，但尚未完成初始设置。设置链接在服务器的输出中。",
 };
 
 export const event: Messages["event"] = {

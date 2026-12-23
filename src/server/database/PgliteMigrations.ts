@@ -5,6 +5,7 @@ import { migrate as migrateWith } from "drizzle-orm/effect-pglite/migrator";
 import type { MigrationConfig } from "drizzle-orm/migrator";
 import { Array, Effect, FileSystem, Path, String } from "effect";
 
+import * as Queue from "./Queue.ts";
 import { relations } from "./relations.ts";
 
 export const drizzle = Drizzle.makeWithDefaults({ relations });
@@ -13,7 +14,7 @@ export const drizzle = Drizzle.makeWithDefaults({ relations });
 export const migrate = (config: MigrationConfig) =>
   Effect.flatMap(drizzle, (database) => migrateWith(database, config));
 
-/** Makes the tables of wsctl. Each migration is run as a whole, which is faster than one statement after the other. */
+/** Makes the tables of wsctl and of its queue. Each migration is run as a whole, which is faster than one statement after the other. */
 export const migrations = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
@@ -25,4 +26,5 @@ export const migrations = Effect.gen(function* () {
       Effect.promise(() => pglite.exec(statements)),
     ),
   );
+  yield* Queue.migrations;
 }).pipe(Effect.orDie, Effect.withSpan("Database.migrations"));

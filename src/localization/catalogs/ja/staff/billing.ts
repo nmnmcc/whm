@@ -223,7 +223,7 @@ export const billing: StaffTexts["billing"] = {
     notedHint: "オフの場合は記録だけが残ります。",
     taken: "決済サービスが受け取った金額",
     takenAt: (amount: string, rate: string) => `${amount}（レート ${rate}）`,
-    asCreditNow: "クレジット残高への増減",
+    asCreditNow: "クレジット残高",
     notedBy: "登録者",
     notedOn: "登録日時",
     processor: "決済サービス",

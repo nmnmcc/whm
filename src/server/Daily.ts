@@ -3,29 +3,48 @@
  * ended.
  *
  * The state of the records and not the calendar decides what is done. So the
- * work may run twice a day or not at all for a week; it then does what is
- * left. Its parts do not depend on each other, and a customer whose records
- * cause trouble does not stop the others. What was done, and what could not
- * be, is written down under the day.
+ * work may be done twice a day or not at all for a week; it then does what is
+ * left. Any part of it can be done alone, as none depends on another, and a
+ * customer whose records cause trouble does not stop the others. What was
+ * done, and what could not be, is written down each time.
  */
-import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, count, eq, exists, inArray, isNotNull, lt, lte, ne, notInArray, or, type SQL, sql } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
-import { Array, Context, DateTime, Duration, Effect, Number, Order, pipe, Predicate, Result, String } from "effect";
+import {
+  Array,
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Number,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Result,
+  String,
+  Struct,
+} from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
-import type { DailyTask } from "#domain/DailyWork";
+import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
+import type { DailyRunId } from "#domain/Ids";
 import type { Trouble } from "#domain/Job";
+import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
 import type { Settings } from "#domain/Settings";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Currencies from "./Currencies.ts";
+import * as DailyHistory from "./DailyHistory.ts";
+import type { Subject } from "./DailyHistory.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as DomainExtras from "./DomainExtras.ts";
@@ -41,45 +60,47 @@ import {
   askTaxRates,
   askUsage,
   charge,
+  Jobs,
   mailCustomer,
   mailStaff,
   provision,
   registrar,
 } from "./Jobs.ts";
+import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
-import { audit, first, inquiry, known, Office, onItsOwn, operation, withAccount } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Stores from "./stores/Stores.ts";
+import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
 
-/** The day under which it is written down what is done. */
-class Day extends Context.Service<Day, CalendarDate.CalendarDate>()("wsctl/server/Daily/Day") {}
+/** The time that is being worked on, under which it is written down what is done. */
+class Run extends Context.Service<
+  Run,
+  {
+    readonly id: DailyRunId;
+    /** What was done for many at once in a try before this one, and is not done again. */
+    readonly settled: ReadonlyArray<DailyTask>;
+  }
+>()("wsctl/server/Daily/Run") {}
 
-type Entry = typeof tables.dailyEntries.$inferInsert;
-
-/** What something is done for. */
-type Subject = {
-  [Key in "customerId" | "domainId" | "invoiceId" | "orderId" | "serviceId"]: {
-    readonly [Own in Key]: NonNullable<Entry[Own]>;
-  };
-}["customerId" | "domainId" | "invoiceId" | "orderId" | "serviceId"];
-
-/** Writes down what was done, or why it could not be done. The last try of a day counts. */
+/** Writes down what was done, or why it could not be done. The last try counts. */
 const note = Effect.fnUntraced(function* (task: DailyTask, subject: Subject | null, trouble: Trouble | null = null) {
   const writer = yield* Writer;
+  const { id: runId } = yield* Run;
   const { dailyEntries: entries } = tables;
   yield* writer
     .insert(entries)
-    .values({ day: yield* Day, task, ...subject, trouble })
+    .values({ runId, task, ...subject, trouble })
     .onConflictDoUpdate({
       target: [
-        entries.day,
+        entries.runId,
         entries.task,
         entries.customerId,
         entries.invoiceId,
@@ -91,13 +112,10 @@ const note = Effect.fnUntraced(function* (task: DailyTask, subject: Subject | nu
     });
 });
 
-/** How often something went wrong. */
-type Failures = number;
-
-/** Does something for the daily work, which goes on if that fails. */
+/** Does something for the daily work, which goes on if that fails. Answers nothing then. */
 const attempt = <A, E, R>(task: DailyTask, subject: Subject | null, effect: Effect.Effect<A, E, R>) =>
   effect.pipe(
-    Effect.as<Failures>(0),
+    Effect.asSome,
     Effect.catchCause((cause) =>
       Effect.logError(`The daily work failed: ${task}`, cause).pipe(
         Effect.andThen(
@@ -106,48 +124,102 @@ const attempt = <A, E, R>(task: DailyTask, subject: Subject | null, effect: Effe
             "A failure of the daily work was not written down",
           ),
         ),
-        Effect.as<Failures>(1),
+        Effect.as(Option.none<A>()),
       ),
     ),
   );
 
-/** Finds what a part of the work is for, and does it for each on its own. */
-const forEach = <A, E1, R1, E2, R2>(
-  task: DailyTask,
-  find: Effect.Effect<ReadonlyArray<A>, E1, R1>,
-  work: (item: A) => readonly [Subject, Effect.Effect<unknown, E2, R2>],
-) =>
-  Effect.gen(function* () {
-    const items = yield* inquiry(find);
-    const failures = yield* Effect.forEach(items, (item) => attempt(task, ...work(item)));
-    return Number.sumAll(failures);
-  }).pipe(
-    Effect.catchCause((cause) => attempt(task, null, Effect.failCause(cause))),
-    Effect.withSpan(`Daily.${task}`),
-  );
+/** What there is to do now: how much, and for which records, as far as it is about any. */
+interface Due {
+  readonly count: number;
+  readonly subjects: ReadonlyArray<Subject>;
+}
+
+/**
+ * A part of the work. To find out what there is to do and to do it are apart, and the second begins with the first. So
+ * whoever only asks is told what would be done, and nothing is changed by that: what finds has no `Writer`.
+ */
+interface Part<E, R1, R2> {
+  readonly due: Effect.Effect<Due, E, R1>;
+  /** Does it, and answers for how many things that have no entry of their own. Nothing if that is known already. */
+  readonly work: (task: DailyTask) => Effect.Effect<number | null, never, R2>;
+}
+
+/** A part that is done for each on its own, so that the trouble of one does not stop the others. */
+const forEach = <A, E1, R1, E2, R2>({
+  about,
+  find,
+  work,
+}: {
+  readonly find: Effect.Effect<ReadonlyArray<A>, E1, R1>;
+  readonly about: (item: A) => Subject;
+  readonly work: (item: A, task: DailyTask) => Effect.Effect<unknown, E2, R2>;
+}) => ({
+  due: Effect.map(find, (items) => allOf(Array.map(items, about))),
+  work: (task: DailyTask) =>
+    Effect.flatMap(attempt(task, null, inquiry(find)), (found) =>
+      Effect.forEach(
+        Option.getOrElse(found, () => []),
+        (item) => attempt(task, about(item), work(item, task)),
+        { discard: true },
+      ),
+    ).pipe(Effect.as(0)),
+});
 
 /** A part whose work for each is one operation, which notes what it was done for. */
-const part = <A, E1, R1, B, E2, R2>(
-  task: DailyTask,
-  {
-    about,
-    act,
+const part = <A, E1, R1, B, E2, R2>({
+  about,
+  act,
+  find,
+  made,
+}: {
+  readonly find: Effect.Effect<ReadonlyArray<A>, E1, R1>;
+  readonly about: (item: A) => Subject;
+  readonly act: (item: A) => Effect.Effect<B, E2, R2>;
+  /** What came of it, if that says more than what it was done for. */
+  readonly made?: (result: B) => ReadonlyArray<Subject>;
+}) =>
+  forEach({
     find,
-    made,
-  }: {
-    readonly find: Effect.Effect<ReadonlyArray<A>, E1, R1>;
-    readonly about: (item: A) => Subject;
-    readonly act: (item: A) => Effect.Effect<B, E2, R2>;
-    /** What came of it, if that says more than what it was done for. */
-    readonly made?: (result: B) => ReadonlyArray<Subject>;
-  },
-) =>
-  forEach(task, find, (item) => {
-    const subject = about(item);
-    const noted = (result: B) =>
-      Effect.forEach(made === undefined ? [subject] : made(result), (each) => note(task, each), { discard: true });
-    return [subject, operation(Effect.flatMap(act(item), noted))];
+    about,
+    work: (item, task) =>
+      operation(
+        Effect.flatMap(act(item), (result) =>
+          Effect.forEach(made === undefined ? [about(item)] : made(result), (each) => note(task, each), {
+            discard: true,
+          }),
+        ),
+      ),
   });
+
+/** What there is to do, if all of it is about records. */
+const allOf = (subjects: ReadonlyArray<Subject>): Due => ({ count: subjects.length, subjects });
+/** What there is to do, if nobody looks at each of it. */
+const onlyCounted = (amount: number): Due => ({ count: amount, subjects: [] });
+
+/**
+ * A part that is done for all at once, such as a question to a central bank. It is only counted for how many. If
+ * another part fails and all is tried again, it is left as it is.
+ */
+const atOnce = <E1, R1, E2, R2>({
+  act,
+  due: found,
+}: {
+  readonly due: Effect.Effect<Due, E1, R1>;
+  /** Does it, and answers for how many it was done. */
+  readonly act: Effect.Effect<number, E2, R2>;
+}) => ({
+  due: found,
+  work: (task: DailyTask) =>
+    Effect.flatMap(Run, ({ settled }) =>
+      Array.contains(settled, task)
+        ? Effect.succeed(null)
+        : Effect.map(
+            attempt(task, null, act),
+            Option.getOrElse(() => 0),
+          ),
+    ),
+});
 
 /** A part that the rules of the operator may switch off. */
 const onlyIf = <A, E, R>(
@@ -155,27 +227,34 @@ const onlyIf = <A, E, R>(
   query: (days: number, office: Office["Service"]) => Effect.Effect<ReadonlyArray<A>, E, R>,
 ) =>
   Effect.gen(function* () {
-    const office = yield* Office;
-    const set = days(office);
-    return Predicate.isNull(set) ? [] : yield* query(set, office);
+    const own = yield* Office;
+    const set = days(own);
+    return Predicate.isNull(set) ? [] : yield* query(set, own);
   });
 
 /**
  * What is renewed today has the rates of today. If nobody can tell them, the
  * rest does not wait for that: a job goes on asking.
  */
-const taxRates = attempt(
-  "tax_rates",
-  null,
-  Effect.catchTag(TaxRules.follow, "ModuleError", () => operation(askTaxRates)),
-).pipe(Effect.withSpan("Daily.tax_rates"));
+const taxRates = atOnce({
+  due: Effect.map(TaxRules.followers, ({ length }) => onlyCounted(length)),
+  act: Effect.catchTag(TaxRules.follow, "ModuleError", () => Effect.as(operation(askTaxRates), 0)),
+});
 
 /** What is renewed today in another currency costs what the rates of today make of it. */
-const exchangeRates = attempt("exchange_rates", null, Currencies.takeDaily).pipe(
-  Effect.withSpan("Daily.exchange_rates"),
-);
+const ratesDue = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  return onlyCounted(settings.ratesDaily ? (yield* Currencies.others).length : 0);
+});
 
-const renewals = part("invoice", {
+const exchangeRates = atOnce({
+  due: ratesDue,
+  act: Effect.flatMap(inquiry(ratesDue), ({ count: amount }) =>
+    amount === 0 ? Effect.succeed(0) : Effect.as(Currencies.takeRates, amount),
+  ),
+});
+
+const renewals = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { billables, customers, domains, services } = tables;
@@ -222,7 +301,7 @@ const renewals = part("invoice", {
 });
 
 /** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
-const premiumPrices = part("reprice", {
+const premiumPrices = part({
   find: Database.use(({ read }) =>
     read.query.domains.findMany({
       columns: { id: true, customerId: true, premium: true },
@@ -244,7 +323,7 @@ const daysReached = (
 const pursued = { status: "unpaid", hold: { isNull: true } } as const;
 
 /** Payments that were waited for long enough. */
-const missingPayments = part("lapse", {
+const missingPayments = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -271,7 +350,7 @@ const chargeDays = ({ chargeAgain, chargeDaysBefore }: Settings): ReadonlyArray<
  * nothing is kept for a way in which something could be, the customer learns
  * it at the first try. The notices about the invoice follow anyway.
  */
-const charges = part("charge", {
+const charges = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
@@ -317,7 +396,7 @@ const charges = part("charge", {
 const monthOf = (day: CalendarDate.CalendarDate): Month => String.slice(0, 7)(day);
 
 /** Tells the customers whose card ends this month, from the day that the operator chose. */
-const endingMethods = part("warn_card", {
+const endingMethods = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
@@ -343,9 +422,8 @@ const endingMethods = part("warn_card", {
  * Forgets the cards whose last month has passed, unless the operator keeps them. Forgetting is an operation of its
  * own, as it tells the processor once it is done, so it is noted after it.
  */
-const endedMethods = forEach(
-  "forget_card",
-  Effect.gen(function* () {
+const endedMethods = forEach({
+  find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     if (settings.keepExpiredMethods) return [];
@@ -354,13 +432,12 @@ const endedMethods = forEach(
       where: { expires: { lt: monthOf(today) } },
     });
   }),
-  ({ customerId, id }) => [
-    { customerId },
-    Effect.andThen(Payments.forget(customerId, id), operation(note("forget_card", { customerId }))),
-  ],
-);
+  about: ({ customerId }) => ({ customerId }),
+  work: ({ customerId, id }, task) =>
+    Effect.andThen(Payments.forget(customerId, id), operation(note(task, { customerId }))),
+});
 
-const reminders = part("remind", {
+const reminders = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
@@ -406,7 +483,7 @@ const reminders = part("remind", {
     ),
 });
 
-const lateFees = part("late_fee", {
+const lateFees = part({
   find: onlyIf(
     ({ settings }) => settings.lateFee?.after ?? null,
     (after, { today }) =>
@@ -431,7 +508,7 @@ const lateFees = part("late_fee", {
  * on is settled in another way: that is paid for, or it ends, and the invoice
  * with it.
  */
-const unpaidInvoices = part("give_up", {
+const unpaidInvoices = part({
   find: onlyIf(
     ({ settings }) => settings.cancelInvoicesAfter,
     (after, { today }) =>
@@ -461,7 +538,7 @@ const unpaidInvoices = part("give_up", {
   act: ({ customerId, id }) => withAccount(customerId)(Invoices.giveUp(id)),
 });
 
-const cancellations = part("end", {
+const cancellations = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -479,7 +556,7 @@ const cancellations = part("end", {
 });
 
 /** Ends the services whose last day has come. */
-const endings = part("last_day", {
+const endings = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -492,7 +569,7 @@ const endings = part("last_day", {
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
-const suspensions = part("suspend", {
+const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
     (after, { today }) => {
@@ -525,7 +602,7 @@ const suspensions = part("suspend", {
   act: ({ id }) => provision(id, "suspendOverdue"),
 });
 
-const terminations = part("terminate", {
+const terminations = part({
   find: onlyIf(
     ({ settings }) => settings.terminateAfter,
     (after, { today }) =>
@@ -544,7 +621,7 @@ const terminations = part("terminate", {
 });
 
 /** Orders that nobody paid for. One of which something runs already is owed for, as a renewal is. */
-const unpaidOrders = part("withdraw", {
+const unpaidOrders = part({
   find: onlyIf(
     ({ settings }) => settings.cancelOrdersAfter,
     (after, { today }) =>
@@ -565,7 +642,7 @@ const unpaidOrders = part("withdraw", {
 });
 
 /** Domains whose time is over: some can still be renewed for a while. */
-const expiries = part("expire", {
+const expiries = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -578,7 +655,7 @@ const expiries = part("expire", {
   act: ({ customerId, id }) => withAccount(customerId)(Renewals.expire(id)),
 });
 
-const extraEnds = part("extra_end", {
+const extraEnds = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { today } = yield* Office;
@@ -595,7 +672,7 @@ const extraEnds = part("extra_end", {
  * Notices before and after a domain expires, each on its day. If the work was
  * not done for some days, only the latest notice that is due then is sent.
  */
-const expiryNotices = part("notice", {
+const expiryNotices = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
@@ -642,7 +719,7 @@ const expiryNotices = part("notice", {
 });
 
 /** Renewals that were paid for and did not happen. */
-const missedRenewals = part("renew", {
+const missedRenewals = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const domains = yield* read.query.domains.findMany({
@@ -658,20 +735,26 @@ const missedRenewals = part("renew", {
 });
 
 /** What registrars said of domains, summed up for the staff once a day. */
-const domainFindings = attempt("findings", null, operation(Findings.sumUp)).pipe(Effect.withSpan("Daily.findings"));
+const domainFindings = atOnce({
+  due: Effect.map(Findings.untold, (found) => allOf(Array.map(found, ({ domainId }) => ({ domainId })))),
+  act: operation(Findings.sumUp),
+});
 
-const hostedLooks = attempt(
-  "look",
-  null,
-  operation(
-    Effect.flatMap(Office, ({ settings, today }) =>
-      settings.lookAtHostedDomains ? Hosted.orderLooks(today) : Effect.void,
-    ),
-  ),
-).pipe(Effect.withSpan("Daily.look"));
+const looks = atOnce({
+  due: Effect.gen(function* () {
+    const { settings } = yield* Office;
+    if (!settings.lookAtDomains) return allOf([]);
+    const { hosted, registered } = yield* Hosted.watched;
+    return allOf([
+      ...Array.map(hosted, ({ id }) => ({ serviceId: id })),
+      ...Array.map(registered, ({ id }) => ({ domainId: id })),
+    ]);
+  }),
+  act: operation(Effect.flatMap(Office, ({ settings }) => (settings.lookAtDomains ? Hosted.daily : Effect.succeed(0)))),
+});
 
 /** Customers for whom nothing runs and nothing is open, and who have not been here for a while. */
-const resting = part("rest", {
+const resting = part({
   find: onlyIf(
     ({ settings }) => settings.restAfter,
     (after, { now }) =>
@@ -695,56 +778,70 @@ const resting = part("rest", {
   act: ({ id }) => withAccount(id)(Accounts.mark("inactive")),
 });
 
-/** Numbers that were confirmed long ago, or that nobody could say anything about yet. */
-const taxIds = attempt(
-  "tax_ids",
-  null,
-  Effect.gen(function* () {
-    const asked = yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked);
-    yield* Effect.forEach(asked, (authority) => operation(askAuthorityAll(authority)), { discard: true });
-  }),
-).pipe(Effect.withSpan("Daily.tax_ids"));
+/** Numbers that were confirmed long ago, or that nobody could say anything about yet, by who is asked about them. */
+const openTaxIds = Effect.gen(function* () {
+  const all = yield* Effect.forEach(yield* Effect.filter(yield* Modules.authorityNames, Modules.isAsked), (authority) =>
+    Effect.map(TaxIds.waiting(authority), (owners) => ({ authority, owners })),
+  );
+  return Array.filter(all, ({ owners }) => Array.isReadonlyArrayNonEmpty(owners));
+});
 
-/** Servers with running services, whose panels are asked what each of them uses today, unless servers are left alone. */
-const usage = attempt(
-  "usage",
-  null,
-  Effect.gen(function* () {
-    const { services } = tables;
-    const { servers, today } = yield* inquiry(
-      Effect.gen(function* () {
-        const { read } = yield* Database;
-        const { settings, today: day } = yield* Office;
-        const running = read
-          .selectDistinct({ id: services.serverId })
+const taxIds = atOnce({
+  due: Effect.map(openTaxIds, (open) =>
+    allOf(Array.flatMap(open, ({ owners }) => Array.map(owners, ({ id }) => ({ customerId: id })))),
+  ),
+  act: Effect.gen(function* () {
+    const open = yield* inquiry(openTaxIds);
+    yield* Effect.forEach(open, ({ authority }) => operation(askAuthorityAll(authority)), { discard: true });
+    return Number.sumAll(Array.map(open, ({ owners }) => owners.length));
+  }),
+});
+
+/** Servers with running services, whose panels are asked what each of them uses, unless servers are left alone. */
+const busyServers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { servers, services } = tables;
+  const { settings } = yield* Office;
+  if (!settings.watchServers) return [];
+  return yield* read
+    .select({ id: servers.id })
+    .from(servers)
+    .where(
+      exists(
+        read
+          .select({ one: sql`1` })
           .from(services)
-          .where(and(eq(services.status, "active"), isNotNull(services.serverId)));
-        return { servers: settings.watchServers ? yield* running : [], today: day };
-      }),
+          .where(and(eq(services.status, "active"), eq(services.serverId, servers.id))),
+      ),
     );
-    yield* Effect.forEach(
-      Array.flatMap(servers, ({ id }) => (id === null ? [] : [id])),
-      (id) => operation(askUsage(id, today)),
-      { discard: true },
-    );
-  }),
-).pipe(Effect.withSpan("Daily.usage"));
+});
 
-const followUps = part("follow_up", {
+const usage = atOnce({
+  due: Effect.map(busyServers, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const { servers, today } = yield* inquiry(
+      Effect.all({ servers: busyServers, today: Effect.map(Office, Struct.get("today")) }),
+    );
+    yield* Effect.forEach(servers, ({ id }) => operation(askUsage(id, today)), { discard: true });
+    return servers.length;
+  }),
+});
+
+const followUps = part({
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
   act: FollowUps.send,
 });
 
 /** Affiliates learn once a month what the last one brought, if it brought anything. */
-const affiliateMonths = part("affiliate_month", {
+const affiliateMonths = part({
   find: Affiliates.untold,
   about: ({ customerId }) => ({ customerId }),
   act: ({ customerId, id }) => withAccount(customerId)(Affiliates.tellMonth(id)),
 });
 
 /** Accounts in which nobody has paid anything for as long as the operator keeps them. */
-const erasures = part("erase", {
+const erasures = part({
   find: Erasure.forgettable(),
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Erasure.forgetAccount()),
@@ -764,12 +861,15 @@ const deleted = Effect.fnUntraced(function* (table: PgTable, condition: SQL) {
   return (yield* known(first(counted))).rows;
 });
 
-/** Deletes what has no use any more. Only what somebody could miss is counted, under the day. */
-const leftovers = Effect.gen(function* () {
-  const writer = yield* Writer;
+/** The rows of a table for which something is true. */
+type Rows = readonly [table: PgTable, condition: SQL];
+
+/** What has no use any more, apart from what somebody could miss. Only of that it is told how much there was. */
+const outdated = Effect.gen(function* () {
+  const { read } = yield* Database;
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, authorizationCodes, blocks, changes, dailyDays, failures, hookDeliveries } = tables;
+  const { accessTokens, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } = tables;
   const {
     domainFindings: findings,
     incomingMails,
@@ -784,123 +884,261 @@ const leftovers = Effect.gen(function* () {
   } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
   const old = ago(settings.keepModuleLogs);
-  const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL) =>
-    Predicate.isNull(days) ? Effect.succeed(0) : deleted(table, isOld(ago(days)));
+  const ifOld = (days: number | null, table: PgTable, isOld: (than: DateTime.Utc) => SQL): ReadonlyArray<Rows> =>
+    Predicate.isNull(days) ? [] : [[table, isOld(ago(days))]];
   const quietTickets = (than: DateTime.Utc) =>
-    writer
+    read
       .select({ id: tickets.id })
       .from(tickets)
       .where(and(eq(tickets.status, "closed"), lt(tickets.lastReplyAt, than)));
-  yield* writer.delete(changes).where(lt(changes.at, sql`now() - interval '1 day'`));
-  yield* writer.delete(tokens).where(lt(tokens.expiresAt, now));
-  yield* writer.delete(blocks).where(lt(blocks.until, now));
-  yield* writer.delete(sessions).where(lt(sessions.expiresAt, now));
-  yield* writer.delete(authorizationCodes).where(lt(authorizationCodes.expiresAt, now));
-  yield* writer.delete(accessTokens).where(lt(accessTokens.expiresAt, now));
-  yield* writer.delete(leases).where(lt(leases.until, sql`now()`));
-  yield* writer.delete(tries).where(lt(tries.backAt, sql`now()`));
-  yield* writer.delete(mistakes).where(lt(mistakes.createdAt, old));
-  yield* writer.delete(keptCalls).where(lt(keptCalls.begunAt, sql`now() - interval '1 day'`));
-  yield* writer.delete(premiumNames).where(lt(premiumNames.foundAt, Premiums.outdated(now)));
-  yield* Users.removeIdle;
-  yield* writer.delete(findings).where(and(findings.isTaken, lt(findings.foundAt, old)));
-  const gone = yield* Effect.all([
-    deleted(moduleLogs, lt(moduleLogs.createdAt, old)),
-    deleted(hookDeliveries, lt(hookDeliveries.createdAt, old)),
-    deleted(failures, lt(failures.createdAt, old)),
+  const unmissed: ReadonlyArray<Rows> = [
+    [changes, lt(changes.at, sql`now() - interval '1 day'`)],
+    [tokens, lt(tokens.expiresAt, now)],
+    [blocks, lt(blocks.until, now)],
+    [sessions, lt(sessions.expiresAt, now)],
+    [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
+    [accessTokens, lt(accessTokens.expiresAt, now)],
+    [leases, lt(leases.until, sql`now()`)],
+    [tries, lt(tries.backAt, sql`now()`)],
+    [mistakes, lt(mistakes.createdAt, old)],
+    [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
+    [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
+    [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
+  ];
+  const missed: ReadonlyArray<Rows> = [
+    [moduleLogs, lt(moduleLogs.createdAt, old)],
+    [hookDeliveries, lt(hookDeliveries.createdAt, old)],
+    [failures, lt(failures.createdAt, old)],
     // What waits in a ticket stays until someone has decided about it.
-    deleted(
+    [
       incomingMails,
       sql`${lt(incomingMails.createdAt, ago(settings.keepIncomingMails))} and ${ne(incomingMails.outcome, "held")}`,
-    ),
-    deleted(dailyDays, lt(dailyDays.day, CalendarDate.addDays(today, -settings.keepModuleLogs))),
-    ifOld(settings.deleteActivitiesAfter, activities, (than) => lt(activities.createdAt, than)),
-    ifOld(settings.deleteMailsAfter, emailLogs, (than) => lt(emailLogs.createdAt, than)),
+    ],
+    [dailyRuns, lt(dailyRuns.day, CalendarDate.addDays(today, -settings.keepModuleLogs))],
+    ...ifOld(settings.deleteActivitiesAfter, activities, (than) => lt(activities.createdAt, than)),
+    ...ifOld(settings.deleteMailsAfter, emailLogs, (than) => lt(emailLogs.createdAt, than)),
     // Files that nothing names any more are removed from their store afterwards.
-    ifOld(settings.deleteAttachmentsAfter, attachments, (than) =>
+    ...ifOld(settings.deleteAttachmentsAfter, attachments, (than) =>
       inArray(
         attachments.replyId,
-        writer
+        read
           .select({ id: ticketReplies.id })
           .from(ticketReplies)
           .where(inArray(ticketReplies.ticketId, quietTickets(than))),
       ),
     ),
-    ifOld(settings.deleteTicketsAfter, tickets, (than) => inArray(tickets.id, quietTickets(than))),
-  ]);
-  yield* writer
-    .update(dailyDays)
-    .set({ deleted: sql`${dailyDays.deleted} + ${Number.sumAll(gone)}` })
-    .where(eq(dailyDays.day, yield* Day));
-}).pipe(operation, (effect) => attempt("delete", null, effect), Effect.withSpan("Daily.delete"));
-
-const begin = Effect.gen(function* () {
-  const writer = yield* Writer;
-  const { dailyDays: days, dailyEntries: entries } = tables;
-  const { now, today: day } = yield* Office;
-  yield* writer
-    .insert(days)
-    .values({ day, beganAt: now })
-    .onConflictDoUpdate({ target: days.day, set: { beganAt: now } });
-  // What failed before is tried again now.
-  yield* writer.delete(entries).where(and(eq(entries.day, day), isNotNull(entries.trouble)));
-  return day;
+    ...ifOld(settings.deleteTicketsAfter, tickets, (than) => inArray(tickets.id, quietTickets(than))),
+  ];
+  return { missed, unmissed };
 });
 
-const end = Effect.fnUntraced(function* (day: CalendarDate.CalendarDate, failures: Failures) {
-  const writer = yield* Writer;
-  const { dailyDays: days } = tables;
-  const { now } = yield* Office;
-  const before = yield* known(writer.query.dailyDays.findFirst({ where: { day } }));
-  yield* writer.update(days).set({ endedAt: now }).where(eq(days.day, day));
-  yield* audit({ _tag: "DailyWorkDone", day, failures });
-  if (Predicate.isNull(before.endedAt)) yield* mailStaff({ _tag: "StaffSummary", day });
+const leftovers = atOnce({
+  due: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { missed } = yield* outdated;
+    const counts = yield* Effect.forEach(missed, ([table, condition]) => read.$count(table, condition));
+    return onlyCounted(Number.sumAll(counts));
+  }),
+  act: operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { missed, unmissed } = yield* outdated;
+      yield* Effect.forEach(unmissed, ([table, condition]) => writer.delete(table).where(condition), { discard: true });
+      yield* Users.removeIdle;
+      return Number.sumAll(yield* Effect.forEach(missed, ([table, condition]) => deleted(table, condition)));
+    }),
+  ),
 });
 
-/** Does the work of a day, and answers how often something went wrong. */
-export const run = Effect.gen(function* () {
-  const day = yield* operation(begin);
-  const failures = yield* Effect.provideService(
-    // What is raised first can be charged on the same day.
-    Effect.all([
-      taxRates,
-      exchangeRates,
-      premiumPrices,
-      renewals,
-      // What is not waited for any more is reminded of on the same day.
-      missingPayments,
-      charges,
-      endingMethods,
-      endedMethods,
-      reminders,
-      lateFees,
-      unpaidInvoices,
-      cancellations,
-      endings,
-      suspensions,
-      terminations,
-      unpaidOrders,
-      expiries,
-      extraEnds,
-      expiryNotices,
-      missedRenewals,
-      domainFindings,
-      hostedLooks,
-      resting,
-      taxIds,
-      usage,
-      followUps,
-      affiliateMonths,
-      erasures,
-      leftovers,
-      attempt("delete", null, Stores.sweep),
-      attempt("move", null, Stores.resume),
-      attempt("backup", null, Backups.order),
-    ]),
-    Day,
-    day,
+const unusedFiles = atOnce({ due: Effect.map(Stores.unused, onlyCounted), act: Stores.sweep });
+
+const strayFiles = atOnce({
+  due: Effect.map(Stores.astrayKinds, (kinds) => onlyCounted(Number.sumAll(Array.map(kinds, Struct.get("elsewhere"))))),
+  act: operation(Stores.resume),
+});
+
+const backupDue = Effect.map(Backups.view, ({ target }) => onlyCounted(target === null ? 0 : 1));
+
+const backups = atOnce({
+  due: backupDue,
+  act: Effect.flatMap(inquiry(backupDue), ({ count: amount }) => Effect.as(Backups.order, amount)),
+});
+
+/** What each task does. They are done in the order of `DailyTask`. */
+const parts = {
+  tax_rates: taxRates,
+  exchange_rates: exchangeRates,
+  reprice: premiumPrices,
+  invoice: renewals,
+  lapse: missingPayments,
+  charge: charges,
+  warn_card: endingMethods,
+  forget_card: endedMethods,
+  remind: reminders,
+  late_fee: lateFees,
+  give_up: unpaidInvoices,
+  end: cancellations,
+  last_day: endings,
+  suspend: suspensions,
+  terminate: terminations,
+  withdraw: unpaidOrders,
+  expire: expiries,
+  extra_end: extraEnds,
+  notice: expiryNotices,
+  renew: missedRenewals,
+  findings: domainFindings,
+  look: looks,
+  rest: resting,
+  tax_ids: taxIds,
+  usage,
+  follow_up: followUps,
+  affiliate_month: affiliateMonths,
+  delete: leftovers,
+  erase: erasures,
+  sweep: unusedFiles,
+  move: strayFiles,
+  backup: backups,
+} satisfies Record<DailyTask, Part<unknown, unknown, unknown>>;
+
+/** What a task would be done for if it began now. */
+export const due = Effect.fn("Daily.due")(function* (task: DailyTask) {
+  const { count: amount, subjects } = yield* parts[task].due;
+  return { task, count: amount, subjects: yield* DailyHistory.named(Array.take(subjects, size)) };
+});
+
+const does = Effect.fnUntraced(function* (task: DailyTask) {
+  return yield* parts[task].work(task);
+});
+
+/** Does a task, and writes down how it went. */
+const perform = Effect.fnUntraced(function* (task: DailyTask) {
+  const { id: runId } = yield* Run;
+  const [took, counted] = yield* Effect.timed(Effect.withSpan(does(task), `Daily.${task}`));
+  if (Predicate.isNull(counted)) return;
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const { dailyResults: results } = tables;
+      const { now } = yield* Office;
+      const result = { counted, endedAt: now, took: Math.round(Duration.toMillis(took)) };
+      yield* writer
+        .insert(results)
+        .values({ runId, task, ...result })
+        .onConflictDoUpdate({ target: [results.runId, results.task], set: result });
+    }),
   );
-  const total = Number.sumAll(failures);
-  yield* operation(end(day, total));
-  return total;
-}).pipe(Effect.withSpan("Daily.run"));
+});
+
+const isTrouble = (runId: DailyRunId) =>
+  and(eq(tables.dailyEntries.runId, runId), isNotNull(tables.dailyEntries.trouble));
+
+const begin = Effect.fnUntraced(function* (id: DailyRunId) {
+  const writer = yield* Writer;
+  const { dailyEntries: entries, dailyResults: results, dailyRuns: runs } = tables;
+  const { now } = yield* Office;
+  const run = yield* asked(first(writer.update(runs).set({ beganAt: now }).where(eq(runs.id, id)).returning()));
+  const settled = yield* writer
+    .select({ task: results.task })
+    .from(results)
+    .where(
+      and(
+        eq(results.runId, id),
+        notInArray(results.task, writer.select({ task: entries.task }).from(entries).where(isTrouble(id))),
+      ),
+    );
+  // What failed before is tried again now.
+  yield* writer.delete(entries).where(isTrouble(id));
+  return { ...run, settled: Array.map(settled, Struct.get("task")) };
+});
+
+const end = Effect.fnUntraced(function* ({
+  cause,
+  day,
+  endedAt: before,
+  id,
+  tasks,
+}: typeof tables.dailyRuns.$inferSelect) {
+  const writer = yield* Writer;
+  const { dailyEntries: entries, dailyRuns: runs } = tables;
+  const { now } = yield* Office;
+  const failures = yield* writer.$count(entries, isTrouble(id));
+  yield* writer.update(runs).set({ endedAt: now }).where(eq(runs.id, id));
+  yield* audit({ _tag: "DailyWorkDone", day, tasks, failures });
+  if (cause === "hour" && Predicate.isNull(before)) yield* mailStaff({ _tag: "StaffSummary", runId: id });
+  return failures;
+});
+
+/** One at a time does the work. What two of them find at once, such as a reminder that is due, would be done twice. */
+const alone = Lease.throughout(DailyHistory.subject);
+
+/** Does what was ordered, and answers how often something went wrong. */
+const follow = Effect.fnUntraced(function* (id: DailyRunId) {
+  const { settled, ...run } = yield* operation(begin(id));
+  yield* Effect.provideService(
+    Effect.forEach(inOrder(run.tasks), perform, { discard: true }),
+    Run,
+    Run.of({ id, settled }),
+  );
+  return yield* operation(end(run));
+});
+
+/** Does what was ordered before, and answers how often something went wrong. */
+export const run = (id: DailyRunId) => alone(follow(id)).pipe(Effect.withSpan("Daily.run"));
+
+/** Writes down that the work of today shall be done, all of it or some tasks. */
+const enter = Effect.fnUntraced(function* (
+  order: Pick<typeof tables.dailyRuns.$inferInsert, "adminId" | "cause" | "program">,
+  tasks: DailyOrder["tasks"],
+) {
+  const writer = yield* Writer;
+  const { now, today: day } = yield* Office;
+  return Array.head(
+    yield* writer
+      .insert(tables.dailyRuns)
+      .values({ ...order, day, tasks, orderedAt: now })
+      .onConflictDoNothing()
+      .returning({ id: tables.dailyRuns.id }),
+  );
+});
+
+const ask = (runId: DailyRunId) => Jobs.use((jobs) => jobs.offer({ _tag: "Daily", runId }));
+
+/** Orders all of the work of a day when its hour has come. However many processes do so, it is done once. */
+export const orderOnTime = Effect.gen(function* () {
+  const { now, settings, today } = yield* office;
+  if (DateTime.getPart(DateTime.setZone(now, settings.timeZone), "hour") < settings.dailyHour) return;
+  if (yield* DailyHistory.isOrdered(today)) return;
+  yield* operation(
+    Effect.flatMap(
+      enter({ cause: "hour" }, null),
+      Option.match({ onNone: () => Effect.void, onSome: ({ id }) => ask(id) }),
+    ),
+  );
+}).pipe(Effect.withSpan("Daily.orderOnTime"));
+
+/** The same for somebody who wants it now, whether or not it was done today. */
+const demand = Effect.fnUntraced(function* (order: Parameters<typeof enter>[0], tasks: DailyOrder["tasks"]) {
+  const { id } = yield* known(Effect.map(enter(order, tasks), Option.getOrUndefined));
+  yield* audit({ _tag: "DailyWorkOrdered", tasks });
+  return id;
+});
+
+/** Has the work done at once for the administrator who acts, all of it or some tasks. */
+export const order = Effect.fn("Daily.order")(function* ({ tasks }: DailyOrder) {
+  const actor = yield* Actor;
+  const program = actor._tag === "Admin" ? (actor.program?.name ?? null) : null;
+  const id = yield* demand({ cause: "staff", adminId: Option.getOrNull(adminId(actor)), program }, tasks);
+  yield* ask(id);
+  return id;
+});
+
+/** Does the work here and now for whoever runs wsctl, all of it or some tasks. */
+export const work = Effect.fn("Daily.work")(function* ({ tasks }: DailyOrder) {
+  return yield* alone(
+    Effect.gen(function* () {
+      const id = yield* operation(demand({ cause: "command" }, tasks));
+      yield* follow(id);
+      return id;
+    }),
+  );
+});

@@ -1,4 +1,4 @@
-/** The form for a product, whether it is new or there already. */
+/** The form for everything about a product that is there, or about a new add-on. */
 import { Array, Match, Option, pipe, Record, Result, Schema, SchemaTransformation, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { UiHttpApi } from "effect/ui";
@@ -24,7 +24,6 @@ import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { DaysAheadFields } from "../DaysAheadFields.ts";
 import {
-  followingSlug,
   GetCatalogChoices,
   ListCurrencies,
   ListOptionGroups,
@@ -77,7 +76,7 @@ type Found<A> = AsyncResult.AsyncResult<A, Failure>;
 type ChoicesFound = { readonly [Key in keyof Choices]: Found<Choices[Key]> };
 
 /** The form can hold the settings of any panel. What is wrong with them is said by the one that is chosen. */
-const Plan = Schema.Struct({ name: PanelName, settings: ModuleSettings }).pipe(
+export const Plan = Schema.Struct({ name: PanelName, settings: ModuleSettings }).pipe(
   Schema.decodeTo(PanelPlan, SchemaTransformation.passthrough({ strict: false })),
 );
 const { Account, Feature } = Delivery.cases;
@@ -105,18 +104,24 @@ export const EditForm = Form.about("EditForm", ProductId, {
 const filled = Form.filled(Input);
 export const filledWith = (product: ProductView): Values => filled(Struct.omit(product, ["stock"]));
 
-/** A new product in a group of the store, or a new add-on if there is no group. */
-export const blank = (groupId: string | null): Values => ({
-  place: groupId === null ? null : { groupId, slug: "", traits: {} },
+const blankPayments = {
+  Free: { _tag: "Free" },
+  Onetime: { _tag: "Onetime", prices: [] },
+  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null },
+} as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
+
+/** An add-on that nobody has said anything about yet. */
+export const blankAddon: Values = {
+  place: null,
   name: {},
   description: {},
-  kind: groupId === null ? "other" : "hosting",
+  kind: "other",
   delivery: { _tag: "Staff" },
   suspendsParent: false,
   payment: blankPayments.Recurring,
   quantities: "one",
   setup: "payment",
-  requireDomain: groupId !== null,
+  requireDomain: false,
   stock: null,
   taxable: true,
   hidden: false,
@@ -128,15 +133,9 @@ export const blank = (groupId: string | null): Values => ({
   addons: [],
   parents: [],
   optionGroups: [],
-});
+};
 
-const blankPayments = {
-  Free: { _tag: "Free" },
-  Onetime: { _tag: "Onetime", prices: [] },
-  Recurring: { _tag: "Recurring", prices: [], billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null },
-} as const satisfies { readonly [Tag in Payment["_tag"]]: typeof Payment.Encoded & { readonly _tag: Tag } };
-
-const fieldsIn = {
+export const fieldsIn = {
   cpanel: fieldsOf(panels.cpanel.settings),
   directadmin: fieldsOf(panels.directadmin.settings),
   enhance: fieldsOf(panels.enhance.settings),
@@ -161,7 +160,7 @@ export const ProductInputs = <M>(
   texts: StaffTexts,
   form: Fields.Parts<Values>,
   { currencies, groups, optionGroups, others, products }: Choices,
-  /** The product as it is now, unless it is a new one. */
+  /** The product as it is now, unless it is a new add-on. */
   product?: ProductView,
 ) => {
   const fields = Fields.of(h, words, form);
@@ -170,7 +169,6 @@ export const ProductInputs = <M>(
   const own = common.products;
   const { whole } = form;
   const { delivery, payment, place, stock } = whole.value;
-  const called = fields.cell("name");
   const rest = Array.filter(products, ({ id }) => id !== product?.id);
   const [inStore, addons] = Array.partition(rest, (other) =>
     other.place === null ? Result.fail(other) : Result.succeed(other),
@@ -328,20 +326,7 @@ export const ProductInputs = <M>(
 
   return fields.sections(
     h.section.class("form").children(
-      fields.translated(
-        // The address follows the name of a new product.
-        product === undefined && place !== null
-          ? {
-              ...called,
-              set: (next) => ({
-                ...whole.value,
-                name: next,
-                place: { ...place, slug: followingSlug(place.slug, { from: called.value, to: next }, words) },
-              }),
-            }
-          : called,
-        { label: common.name },
-      ),
+      fields.translated(fields.cell("name"), { label: common.name }),
       place !== null &&
         fields.select(
           {

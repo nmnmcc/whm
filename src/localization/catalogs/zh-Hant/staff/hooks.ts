@@ -171,6 +171,7 @@ export const hooks: StaffTexts["hooks"] = {
     CustomerErased: "已清除客戶資料",
     CustomersMerged: "已合併帳戶",
     ProfileChanged: "已修改帳戶資料",
+    TermChanged: "已變更約定條款",
     GroupChanged: "已變更客戶群組",
     FieldPasswordShown: "已查看自訂欄位的密碼",
     EmailChanged: "已變更電子郵件地址",
@@ -291,6 +292,7 @@ export const hooks: StaffTexts["hooks"] = {
     ExtensionsChanged: "已同時修改多個網域後綴",
     ApplicationSecretRenewed: "已為應用程式產生新密鑰",
     EntryLinksAllowed: "已允許或禁止進入帳戶的連結",
+    MailsSwitched: "已停止或恢復寄送郵件",
     NumberAdvanced: "已調高單據編號",
     TextReworded: "已改寫 wsctl 的文字",
     FileHomeChanged: "已變更檔案的存放位置",
@@ -299,5 +301,6 @@ export const hooks: StaffTexts["hooks"] = {
     BackupKeyMade: "已產生備份金鑰",
     BackupMade: "已完成備份",
     BackupTaken: "已下載備份",
+    VersionChanged: "已更新 wsctl",
   },
 };

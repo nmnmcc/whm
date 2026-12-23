@@ -6,6 +6,7 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import { Breaking } from "./Show.ts";
 import { told } from "./Submission.ts";
 import { Words } from "./Words.ts";
 
@@ -27,6 +28,10 @@ export const Copyable = Html.component({
     copied: Schema.optionalKey(Schema.String),
     /** What the button says, in the place of the text that is too long to be read. */
     label: Schema.optionalKey(Schema.String),
+    /** Whether it is a name or an address, which is cut where it finds no room. All others are read to their end. */
+    isName: Schema.optionalKey(Schema.Boolean),
+    /** Where the text leads, if it is an address. */
+    href: Schema.optionalKey(Schema.String),
   }),
   model: Schema.Struct({ outcome: Schema.Literals(["none", "copied", "notCopied"]) }),
   message: Message,
@@ -40,13 +45,14 @@ export const Copyable = Html.component({
   },
   view: (h, { outcome }) => {
     const { copy, notCopied } = h.reads.words.messages.common;
-    const { label, text } = h.props;
+    const { href, isName = false, label, text } = h.props;
+    const shown = isName ? Breaking(h, text) : h.span(text);
     const icon = outcome === "copied" ? "check" : "content_copy";
     const onPress = Message.Pressed();
     return h.span
       .class("copyable")
       .children(
-        label === undefined && h.span(text),
+        label === undefined && (href === undefined ? shown : h.a.attr("href", href).children(shown)),
         label === undefined
           ? IconButton(h, { icon, ariaLabel: copy, size: "extraSmall", onPress })
           : Button(h, { label, icon, color: "outlined", onPress }),

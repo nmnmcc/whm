@@ -92,6 +92,9 @@ export const health = {
     jobs: "Jobs that wait",
     lastBackup: "Last backup",
     noBackup: "None yet",
+    lastUpdate: "Last update",
+    fromTo: (from: string | null, to: string) => (from === null ? `the plugins of ${to}` : `from ${from} to ${to}`),
+    backupBefore: "Backup made before it",
     backups: {
       unplanned:
         "wsctl makes no backups as long as nobody has said where they go. Until then, the database, the directory of the attachments and the secret key belong into yours.",
@@ -105,7 +108,7 @@ export const health = {
       "From an empty installation to the first order. A step is done once there is what it is about, and you can come back to any of them later.",
     all: "All steps",
     done: "Done",
-    optional: "Optional",
+    later: "When you need it",
     open: "Still to do",
     ready: "Customers can come. Everything that they need is there.",
     left: (steps: Count) =>
@@ -125,7 +128,7 @@ export const health = {
       },
       mail: {
         title: "Mails",
-        text: "Add a mail account that sends, or have whoever runs wsctl set a mail server with WSCTL_SMTP_HOST. Then send yourself a test from any mail template.",
+        text: "The account or server through which wsctl sends its mails. A test shows whether they arrive.",
       },
       taxes: {
         title: "Taxes",
@@ -137,7 +140,7 @@ export const health = {
       },
       payment: {
         title: "A way to pay",
-        text: "Switch on at least one payment provider or the bank transfer. Begin in the test mode of the provider.",
+        text: "At least one way for your customers to pay. Others can follow at any time.",
       },
       server: {
         title: "A server",
@@ -145,7 +148,7 @@ export const health = {
       },
       product: {
         title: "A product",
-        text: "Add a group, and then a product in it with its prices. It is in the store at once.",
+        text: "What you sell, with its price. It is in the store at once.",
       },
       registrar: {
         title: "A registrar",

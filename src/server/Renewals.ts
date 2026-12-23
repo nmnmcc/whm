@@ -364,13 +364,14 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
 });
 
 /** The domains that the customer can renew, now or later, those that expire first before the others. */
-export const renewable = Effect.fn("Renewals.renewable")(function* ({ search }: RenewableFilter) {
+export const renewable = Effect.fn("Renewals.renewable")(function* ({ id, search }: RenewableFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const office = yield* Office;
   const buyer = yield* Pricing.buyerOf(customer);
   const found = yield* read.query.domains.findMany({
     where: {
+      id: given(id),
       customerId: customer.id,
       status: { in: [...LiveDomainStatus.literals] },
       RAW: (domain) => given(matching(search, searchable.domain(domain))),

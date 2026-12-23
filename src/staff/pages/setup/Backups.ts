@@ -11,7 +11,7 @@ import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
-import { Empty, Moment } from "#components/Show";
+import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { BackupPlan, type BackupView, type Target } from "#domain/Backups";
@@ -188,28 +188,27 @@ export const Backups = Html.component({
                     },
                     h.p.class("faint").children(own.holds),
                     Loaded(h, words, h.queries.copies, (copies) =>
-                      copies.length === 0
-                        ? Empty(h, { icon: "backup", text: own.noBackups })
-                        : Table(h, words, {
-                            rows: copies,
-                            key: ({ name }) => name,
-                            columns: [
-                              { name: own.made, cell: ({ madeAt }) => Moment(h, words, madeAt) },
-                              { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
-                              {
-                                name: null,
-                                cell: ({ name }) =>
-                                  Download(h, {
-                                    props: {
-                                      label: own.download,
-                                      href: addressIn(visit.site, addresses.backups.copy({ params: { name } })),
-                                      isPlain: true,
-                                      description: name,
-                                    },
-                                  }),
-                              },
-                            ],
-                          }),
+                      Table(h, words, {
+                        rows: copies,
+                        key: ({ name }) => name,
+                        empty: { icon: "backup", text: own.noBackups, add: null },
+                        columns: [
+                          { name: own.made, cell: ({ madeAt }) => Moment(h, words, madeAt) },
+                          { name: own.size, isNumber: true, cell: ({ size }) => format.fileSize(size) },
+                          {
+                            name: null,
+                            cell: ({ name }) =>
+                              Download(h, {
+                                props: {
+                                  label: own.download,
+                                  href: addressIn(visit.site, addresses.backups.copy({ params: { name } })),
+                                  isPlain: true,
+                                  description: name,
+                                },
+                              }),
+                          },
+                        ],
+                      }),
                     ),
                   ),
               ),

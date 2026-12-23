@@ -73,9 +73,20 @@ const refusalOf = (error: unknown): Option.Option<Refused> =>
     ),
   );
 
-const lostRace = (error: unknown): boolean =>
+/** Whether something failed only because others wanted the same at the same time. */
+export const lostRace = (error: unknown): boolean =>
   isFailure(error) &&
   Option.exists(reasonOf(error), ({ _tag }) => _tag === "DeadlockError" || _tag === "SerializationError");
+
+const Complaint = Schema.Struct({ message: Schema.NonEmptyString });
+
+/** What PostgreSQL said of a query that failed, if it did. */
+export const complaintOf = (error: unknown): Option.Option<string> =>
+  Option.liftPredicate(error, isFailure).pipe(
+    Option.flatMap(reasonOf),
+    Option.flatMap(({ cause }) => Schema.decodeUnknownOption(Complaint)(cause)),
+    Option.map(({ message }) => message),
+  );
 
 const isOwn = <E>(error: E): error is Exclude<E, Failure> => !isFailure(error);
 

@@ -15,11 +15,12 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
-import { DailyEntryFilter, DailyFilter } from "#domain/DailyWork";
+import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { RequiredStep } from "#domain/Health";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
@@ -47,6 +48,7 @@ import {
   DepartmentId,
   DisputeId,
   FieldId,
+  DailyRunId,
   DomainId,
   DownloadId,
   EmailLogId,
@@ -130,6 +132,18 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
 export type CalendarView = typeof CalendarView.Type;
 
+/** What of the details of a customer is changed by itself. */
+export const ProfilePart = Schema.Literals([
+  "contact",
+  "email",
+  "address",
+  "billing",
+  "einvoices",
+  "communication",
+  "questions",
+]);
+export type ProfilePart = typeof ProfilePart.Type;
+
 /** The forms that can be in front of a ticket. */
 export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
 
@@ -151,6 +165,7 @@ export const StaffRoute = Route.union({
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
+  Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
   Profile: Route.make("/admin/profile"),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
@@ -162,7 +177,10 @@ export const StaffRoute = Route.union({
     params: { id: CustomerId },
     search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
   }),
-  CustomerProfile: Route.make("/admin/customers/:id/profile", { params: { id: CustomerId } }),
+  CustomerProfile: Route.make("/admin/customers/:id/profile", {
+    params: { id: CustomerId },
+    search: { edit: Schema.optionalKey(ProfilePart) },
+  }),
   CustomerContacts: Route.make("/admin/customers/:id/contacts", {
     params: { id: CustomerId },
     search: { edit: editing(ContactId) },
@@ -430,8 +448,7 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
 
-  Products: Route.make("/admin/products"),
-  NewProduct: Route.make("/admin/products/new"),
+  Products: Route.make("/admin/products", { search: { edit: asked } }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
     /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
@@ -541,18 +558,27 @@ export const StaffRoute = Route.union({
   Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
   Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
   Health: Route.make("/admin/health"),
-  FirstSteps: Route.make("/admin/first-steps"),
+  /** With what is asked for in one of them, or for one way to pay, in front of it. */
+  FirstSteps: Route.make("/admin/first-steps", {
+    search: { step: Schema.optionalKey(RequiredStep), way: Schema.optionalKey(GatewayName) },
+  }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
   Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   DailyWork: Route.make("/admin/daily-work", {
     search: {
       ...DailyFilter.fields,
-      /** The day that stands beside the others, with what was done on it. */
-      open: Schema.optionalKey(CalendarDate),
+      /** The time that stands beside the others, with what was done then. */
+      open: Schema.optionalKey(DailyRunId),
       task: DailyEntryFilter.fields.task,
       only: DailyEntryFilter.fields.only,
-      /** Where the entries of that day go on. */
+      /** Where the entries of that time go on. */
       earlier: DailyEntryFilter.fields.before,
+    },
+  }),
+  DailyTasks: Route.make("/admin/daily-work/tasks", {
+    search: {
+      /** The task that stands beside the others, with what there is to do for it. */
+      open: Schema.optionalKey(DailyTask),
     },
   }),
 
@@ -566,6 +592,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Overview: "any",
   SignIn: "any",
   ForgotPassword: "any",
+  Installation: "any",
   Search: "any",
   Profile: "any",
   Security: "self",
@@ -664,7 +691,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
-  NewProduct: "catalog.change",
   Product: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",
@@ -740,6 +766,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   IncomingMails: "logs",
   Failures: "logs",
   DailyWork: "logs",
+  DailyTasks: "logs",
   NotFound: "any",
 };
 
@@ -759,6 +786,6 @@ export const usualOn = (route: StaffRoute): Need | null => {
   );
 };
 
-const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword"];
+const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
 export const isOpen = isEntrance;

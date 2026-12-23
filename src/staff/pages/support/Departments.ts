@@ -99,14 +99,15 @@ export const Departments = Html.component({
           fields.finish(common.save, StaffRoute.Departments.href()),
         );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.Departments.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Departments },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Departments.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.departments, (departments) =>
               h.div.class("stack").children(
                 Editing(h, h.props.route.search.edit, departments, {
@@ -169,6 +170,7 @@ export const Departments = Html.component({
                 Table(h, words, {
                   rows: departments,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

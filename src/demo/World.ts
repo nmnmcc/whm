@@ -133,10 +133,12 @@ const storage = Layer.sync(Storage, () => {
   });
 });
 
+const without = unsupported("The demo makes no copies.");
+
 /** The demo has neither a server to send copies to, nor a database that `pg_dump` could read, nor a disk or clocks. It asks nobody for releases. */
 const copies = Layer.mergeAll(
   Layer.succeed(Sftp, Sftp.of({ place: () => nowhere, makeKey: () => unreached })),
-  Layer.succeed(Dumper, Dumper.of({ dump: unsupported("The demo makes no copies.") })),
+  Layer.succeed(Dumper, Dumper.of({ dump: () => without, restore: () => without })),
   Releases.none,
   Footing.none,
 );

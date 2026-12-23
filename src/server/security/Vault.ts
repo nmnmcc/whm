@@ -25,6 +25,7 @@ export type Purpose =
   | "field"
   | "hook"
   | "forwarding"
+  | "installation"
   | "keeping"
   | "job"
   | "mail"

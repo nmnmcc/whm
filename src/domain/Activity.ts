@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
+import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServiceId, TicketId } from "./Ids.ts";
@@ -18,6 +19,7 @@ import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Span } from "./Spans.ts";
 import { FileKind } from "./Stores.ts";
+import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelKind,
@@ -362,6 +364,8 @@ export const Activity = Schema.TaggedUnion({
   /** The account belongs to somebody else from now on. */
   OwnerChanged: { owner: Text },
   ProfileChanged: {},
+  /** Staff agreed something with the customer apart from all others, or it does not hold any more. */
+  TermChanged: { term: Term, on: Schema.Boolean },
   /** Staff put the customer into a group, or took them out of the one that they were in. */
   GroupChanged: { group: Schema.NullOr(Text) },
   FieldPasswordShown: { field: Text },
@@ -413,6 +417,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff compared what somebody said on the phone with the PIN of this person. */
   PhonePinCompared: { isRight: Schema.Boolean },
   EntryLinksAllowed: { on: Schema.Boolean },
+  /** All mails were stopped, or go out again. */
+  MailsSwitched: { on: Schema.Boolean },
   /** Nobody signs in as staff from there for a while, as too many have failed. */
   VisitorBlocked: { network: Text },
   /** An administrator began to act for the customer. */
@@ -444,8 +450,9 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text },
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
-  DailyWorkOrdered: {},
-  DailyWorkDone: { day: CalendarDate, failures: Schema.Int },
+  /** Someone wanted it at once, only some tasks of it or, with `null`, all. */
+  DailyWorkOrdered: { tasks: Schema.NullOr(SomeTasks) },
+  DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },
   /** Staff had the hosted domains looked at before their day. */
   HostedLooksOrdered: { services: Schema.Int },
   /** Files of a kind go into another store from then on, or onto the machine itself without one. */
@@ -459,5 +466,7 @@ export const Activity = Schema.TaggedUnion({
   BackupMade: { name: Text, size: Schema.Int },
   /** Somebody downloaded a copy of everything. */
   BackupTaken: { name: Text },
+  /** Another version of wsctl has taken over, or others of its plugins. The backup was made before, and is the way back. */
+  VersionChanged: { from: Schema.NullOr(Text), to: Text, backup: Text },
 });
 export type Activity = typeof Activity.Type;

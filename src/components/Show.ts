@@ -1,7 +1,7 @@
 /** How single values are shown, the same on every page. */
 import { LinkButton } from "@nmnmcc/material/Button";
 import { Icon } from "@nmnmcc/material/Icon";
-import { Array, DateTime } from "effect";
+import { Array, DateTime, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -18,6 +18,17 @@ export const Moment = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =
 export const Day = <M>(h: Html.H<M>, { format }: Wording, day: CalendarDate) =>
   h.time.attr("datetime", day).children(format.day(day));
 
+/**
+ * An address, a host or a name of a company. It goes on in the next line only where one of its parts ends, and what
+ * still finds no room is cut.
+ */
+export const Breaking = <M>(h: Html.H<M>, text: string) =>
+  h.span
+    .class("breaking")
+    .children(
+      ...Array.flatMap(String.split(text, /(?<=[@.-])/u), (part, index) => (index === 0 ? [part] : [h.wbr, part])),
+    );
+
 /** A text in one line. What finds no room is there for whoever points at it. */
 export const Cut = <M>(h: Html.H<M>, text: string) => h.div.class("cut").attr("title", text).children(text);
 
@@ -31,21 +42,40 @@ export const Badge = <M>(h: Html.H<M>, mood: Mood, text: string) =>
 export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
   h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
 
+/** Where the first of something is made or found. */
+interface Way {
+  readonly label: string;
+  readonly href: string;
+  readonly icon?: string;
+}
+
 /** What stands where there is nothing yet: what would be there, and the way to the first one. */
 export const Empty = <M>(
   h: Html.H<M>,
   {
-    add,
+    add = null,
     icon,
     text,
-  }: { readonly icon: string; readonly text: string; readonly add?: { readonly label: string; readonly href: string } },
+  }: {
+    readonly icon?: string | undefined;
+    readonly text: string;
+    readonly add?: Way | null;
+  },
 ) =>
   h.div.class("empty").children(
-    Icon(h, icon),
+    icon !== undefined && Icon(h, icon),
     h.p(text),
     // Who may not add anything does not see the way to it.
-    add !== undefined && Opening(h, { key: "first", props: { ...add, look: "first", icon: "add" } }),
+    add !== null && Opening(h, { key: "first", props: { icon: "add", ...add, look: "first" } }),
   );
+
+/** What a list says while it has nothing. Whether there is a way on from there is decided for each list: `null` is none. */
+export interface Nothing {
+  readonly icon?: string;
+  /** Said in place of the sentence that fits every list. */
+  readonly text?: string;
+  readonly add: Way | null;
+}
 
 /** Names with what they stand for. Those without anything are left out. */
 export const Facts = <M, const Values extends ReadonlyArray<View.Children<M>[number]>>(

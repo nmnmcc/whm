@@ -28,6 +28,7 @@ import type { Language } from "#domain/Language";
 import { size } from "#domain/Page";
 import { includes } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
+import { Term, type TermsChange } from "#domain/Terms";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import { find } from "#domain/Translated";
 import type { AccountOpening } from "#domain/Users";
@@ -126,7 +127,7 @@ export const admit = Effect.fn("Accounts.admit")(function* (email: Email) {
   yield* MailDomains.admit(email);
 });
 
-/** Makes an account for a visitor, as they sign in from then on. Answers who they are. */
+/** Makes an account for a visitor, as they sign in from then on. Answers who they are, and which account it is. */
 export const welcome = Effect.fn("Accounts.welcome")(function* (
   { cart, ...values }: Omit<Registration, "password">,
   login: { readonly passwordHash: string | null; readonly verifiedAt: DateTime.Utc | null },
@@ -140,7 +141,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
   if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
-  return person;
+  return { person, customerId: id };
 });
 
 /** Makes an account for a visitor and signs them in. Answers the token of the session. */
@@ -148,7 +149,7 @@ export const register = Effect.fn("Accounts.register")(function* ({ password, ..
   yield* admit(values.email);
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
-    Effect.flatMap(welcome(values, { passwordHash, verifiedAt: null }), (person) => Sessions.begin(person)),
+    Effect.flatMap(welcome(values, { passwordHash, verifiedAt: null }), ({ person }) => Sessions.begin(person)),
   );
 });
 
@@ -264,15 +265,31 @@ export const correctAddress = Effect.fn("Accounts.correctAddress")(function* (em
     : yield* moveTo(email);
 });
 
-/** Changes an account as staff see it. */
-export const edit = Effect.fn("Accounts.edit")(function* ({ answers = {}, ...values }: CustomerEdit) {
+/** Changes what is written down about an account, as far as staff say something of it. */
+export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers, ...values }: CustomerEdit) {
   const { customer } = yield* Account;
-  yield* currencyOf(values.currency);
-  yield* update({ ...values, address: yield* verifyArea(values.address) });
-  yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");
+  const { currency, language = customer.language, marketing, taxId } = values;
+  if (currency !== undefined) yield* currencyOf(currency);
+  const facts = { ...values, ...(address === undefined ? {} : { address: yield* verifyArea(address) }) };
+  if (Array.isReadonlyArrayNonEmpty(Struct.keys(facts))) yield* update(facts);
+  if (answers !== undefined) {
+    yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");
+  }
   yield* auditAccount({ _tag: "ProfileChanged" });
-  yield* noteConsent(customer.id, values.marketing, customer.marketing, values.language);
-  yield* TaxIds.order({ ...customer, taxId: values.taxId });
+  if (marketing !== undefined) yield* noteConsent(customer.id, marketing, customer.marketing, language);
+  if (taxId !== undefined) yield* TaxIds.order({ ...customer, taxId });
+});
+
+/** Changes what is agreed with the customer. The log tells of each term that is different now. */
+export const agree = Effect.fn("Accounts.agree")(function* (change: TermsChange) {
+  const { customer } = yield* Account;
+  const changes = Array.flatMap(Term.literals, (term) => {
+    const { [term]: on = customer[term] } = change;
+    return on === customer[term] ? [] : [{ term, on }];
+  });
+  if (!Array.isReadonlyArrayNonEmpty(changes)) return;
+  yield* update(change);
+  yield* Effect.forEach(changes, (changed) => auditAccount({ _tag: "TermChanged", ...changed }), { discard: true });
 });
 
 /** A password that was filled in for a custom field of an account, for staff who need it. */
@@ -492,21 +509,37 @@ export const view = Effect.gen(function* () {
 export const staffView = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   const { confirmedTaxId: _, mailKinds, ownerId, payerId, ...shown } = customer;
   const owner = yield* known(
-    read.query.users.findFirst({ where: { id: ownerId }, columns: { id: true, name: true, email: true } }),
+    read.query.users.findFirst({
+      where: { id: ownerId },
+      columns: { id: true, name: true, email: true, totpSecret: true },
+      with: { passkeys: { columns: { id: true } } },
+    }),
   );
+  const group = Predicate.isNull(customer.groupId)
+    ? null
+    : yield* known(
+        read.query.customerGroups.findFirst({
+          where: { id: customer.groupId },
+          columns: { id: false, discount: false },
+        }),
+      );
   const unpaid = yield* read.query.invoices.findMany({
     where: { customerId: customer.id, status: "unpaid" },
-    columns: { payable: true, paid: true, credit: true },
+    columns: { payable: true, paid: true, credit: true, dueOn: true },
   });
+  const sumOf = (some: typeof unpaid) => accountMoney(Amount.sumAll(Array.map(some, balanceOf)));
   return {
     ...shown,
     postal: postalOf(customer),
     credit: yield* accountMoney(customer.credit),
-    unpaid: yield* accountMoney(Amount.sumAll(Array.map(unpaid, balanceOf))),
-    owner,
+    unpaid: yield* sumOf(unpaid),
+    overdue: yield* sumOf(Array.filter(unpaid, ({ dueOn }) => dueOn < today)),
+    owner: { ...Struct.pick(owner, ["id", "name", "email"]), isTwoStep: isTwoStep(owner) },
+    group,
+    terms: Struct.pick(customer, Term.literals),
     payer: Predicate.isNull(payerId)
       ? null
       : yield* Effect.map(known(read.query.contacts.findFirst({ where: { id: payerId } })), (contact) => ({

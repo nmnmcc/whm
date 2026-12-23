@@ -65,8 +65,9 @@ export const Transactions = Html.component({
 
       /** What all of them come to, on every page of the list. Money of two currencies is never added. */
       const sums = () =>
-        Loaded(h, words, h.queries.sums, (all) =>
-          Part(
+        Loaded(h, words, h.queries.sums, (all) => {
+          if (!Array.isReadonlyArrayNonEmpty(all)) return h.section.attr("hidden", "");
+          return Part(
             h,
             { title: own.sums },
             Table(h, words, {
@@ -89,8 +90,8 @@ export const Transactions = Html.component({
                 },
               ],
             }),
-          ).attr("hidden", Array.isReadonlyArrayEmpty(all) ? "" : undefined),
-        );
+          );
+        });
 
       return Page(h, {
         props: { title: titles.Transactions },

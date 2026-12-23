@@ -1,5 +1,5 @@
 /** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
@@ -24,7 +24,6 @@ import {
   ProjectId,
   QuoteId,
   ServiceId,
-  TicketId,
 } from "#domain/Ids";
 import { InvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -34,7 +33,7 @@ import { QuoteFilter } from "#domain/Quotes";
 import { ServiceFilter } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
-import { TicketNumber } from "#domain/Support";
+import { OwnTicketFilter, TicketNumber } from "#domain/Support";
 import { HostName, Line, Slug, Tag } from "#domain/Text";
 
 const text = Schema.optional(Schema.String);
@@ -64,6 +63,10 @@ const SecurityPart = Schema.Literals([
 ]);
 export type SecurityPart = typeof SecurityPart.Type;
 
+/** The forms of a service, which stand in front of its page. */
+const ServiceForm = Schema.Literals(["password", "mailbox", "cancel"]);
+export type ServiceForm = typeof ServiceForm.Type;
+
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
 
@@ -83,7 +86,14 @@ export const CustomerRoute = Route.union({
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
   Referral: Route.make("/a/:code", { params: { code: Line } }),
-  Checkout: Route.make("/checkout"),
+  Checkout: Route.make("/checkout", {
+    search: {
+      /** What stands in front of the order. */
+      form: Schema.optionalKey(Schema.Literal("signIn")),
+      /** Whoever comes back from another service makes their account with it. */
+      with: Schema.optionalKey(Schema.Literal("elsewhere")),
+    },
+  }),
 
   SignIn: Route.make("/login", { search: { next: text } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
@@ -128,12 +138,18 @@ export const CustomerRoute = Route.union({
   }),
 
   Services: Route.make("/services", { search: ServiceFilter.fields }),
-  Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  Service: Route.make("/services/:id", {
+    params: { id: ServiceId },
+    search: { form: Schema.optionalKey(ServiceForm) },
+  }),
   ServiceRenewals: Route.make("/renewals"),
   ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: DomainFilter.fields }),
-  Renewals: Route.make("/domains/renewals", { search: RenewableFilter.fields }),
-  Domain: Route.make("/domains/:id", { params: { id: DomainId } }),
+  Renewals: Route.make("/domains/renewals", { search: Struct.pick(RenewableFilter.fields, ["search"]) }),
+  Domain: Route.make("/domains/:id", {
+    params: { id: DomainId },
+    search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },
+  }),
   DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
   Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
   Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
@@ -157,10 +173,16 @@ export const CustomerRoute = Route.union({
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
 
-  Tickets: Route.make("/tickets", { search: { before: Schema.optionalKey(TicketId) } }),
-  NewTicket: Route.make("/tickets/new"),
+  Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
+  /** What the message is about, if a page leads here that is about it. */
+  NewTicket: Route.make("/tickets/new", {
+    search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
+  }),
   /** Guests have the key of their ticket in the link. */
-  Ticket: Route.make("/tickets/:number", { params: { number: TicketNumber }, search: { key: text } }),
+  Ticket: Route.make("/tickets/:number", {
+    params: { number: TicketNumber },
+    search: { key: text, edit: Schema.optionalKey(Schema.Literal("copies")) },
+  }),
   Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),

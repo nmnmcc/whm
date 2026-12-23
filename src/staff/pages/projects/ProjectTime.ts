@@ -181,7 +181,7 @@ export const ProjectTime = Html.component({
         Table(h, words, {
           rows: time,
           key: (each) => each.id,
-          empty: own.empty,
+          empty: { text: own.empty, add: null },
           columns: [
             {
               name: own.who,

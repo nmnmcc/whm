@@ -120,7 +120,7 @@ export const User = Html.component({
                 Table(h, words, {
                   rows: accounts,
                   key: (account) => account.id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: fields.name,

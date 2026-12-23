@@ -100,14 +100,15 @@ export const Announcements = Html.component({
           fields.finish(common.save, StaffRoute.Announcements.href()),
         );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.Announcements.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.Announcements },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.Announcements.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             Loaded(h, words, h.queries.announcements, (announcements) =>
               h.div.class("stack").children(
                 Editing(h, edit, announcements.entries, {
@@ -136,6 +137,7 @@ export const Announcements = Html.component({
                 Table(h, words, {
                   rows: announcements.entries,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.title,

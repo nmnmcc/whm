@@ -10,7 +10,7 @@ import { SqlClient } from "effect/sql";
 import type { SenderProof } from "#domain/Health";
 
 import { type Disk, Footing, type MailServer } from "./Footing.ts";
-import { Mailer } from "./mail/Mailer.ts";
+import { Mailer, named } from "./mail/Mailer.ts";
 import { routeOfEnvironment } from "./mail/Smtp.ts";
 import * as Variables from "./Variables.ts";
 
@@ -75,7 +75,7 @@ const lacking = Effect.fnUntraced(
 );
 
 /** The commit of the source that runs, if it lies in a repository. */
-const commit = Effect.gen(function* () {
+export const commit = Effect.gen(function* () {
   const files = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
@@ -129,11 +129,7 @@ export const layer = Layer.effect(
             Effect.as(null),
             Effect.catchTag("ModuleError", ({ detail }) => Effect.succeed(detail)),
             Effect.timeoutOrElse({ duration: patience, orElse: () => Effect.succeed("no answer") }),
-            Effect.map((trouble): MailServer => ({
-              address: `${route.login.hostname}:${route.login.port}`,
-              from: route.from,
-              trouble,
-            })),
+            Effect.map((trouble): MailServer => ({ ...named(route), trouble })),
           );
     return Footing.of({
       commit: yield* commit,

@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { pluralOf } from "../../Plural.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -71,6 +73,9 @@ export const credit: Messages["credit"] = () => ({
   Commission: () => "Affiliate commission",
   Adjusted: ({ note }) => note,
 });
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Wrote the draft of an invoice for ${format.money(total)}`,
@@ -299,6 +304,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Left the account",
   OwnerChanged: ({ owner }) => `Handed the account over to ${owner}`,
   ProfileChanged: () => "Changed the account details",
+  TermChanged: ({ on, term }) =>
+    on ? `Agreed with the customer: ${vocabulary.term[term]}` : `Does not hold any more: ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>
     group === null ? "Took the customer out of the group" : `Put the customer into the group ${group}`,
   FieldPasswordShown: ({ field }) => `Looked up the password under “${field}”`,
@@ -333,6 +340,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationSecretRenewed: ({ name }) => `Gave ${name} a new secret`,
   PhonePinCompared: ({ isRight }) => (isRight ? "The right telephone PIN was said" : "A wrong telephone PIN was said"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed links that sign in" : "Refused links that sign in"),
+  MailsSwitched: ({ on }) => (on ? "Let mails go out again" : "Stopped all mails"),
   VisitorBlocked: ({ network }) =>
     `Nobody can sign in as staff from ${network} for a while after too many failed attempts`,
   ActingBegun: () => "Began to act for the customer",
@@ -356,15 +364,21 @@ export const activity: Messages["activity"] = (format) => ({
     `The tax rate of ${format.country(country)} went from ${format.rate(before)} to ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `Had a failed task done again: ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Dismissed a failed task: ${vocabulary.task[task]} (${subject})`,
-  DailyWorkOrdered: () => "Started the daily work by hand",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null
+      ? "Started the daily work by hand"
+      : `Started tasks of the daily work by hand: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Sent a test through the notification ${hook}`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0
-      ? "Finished the daily work"
-      : `Finished the daily work with ${plural(format.count(failures), {
-          one: `${format.number(failures)} failure`,
-          other: `${format.number(failures)} failures`,
-        })}`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    const failed = plural(format.count(failures), {
+      one: `${format.number(failures)} failure`,
+      other: `${format.number(failures)} failures`,
+    });
+    if (tasks === null) return failures === 0 ? "Finished the daily work" : `Finished the daily work with ${failed}`;
+    return failures === 0
+      ? `Finished tasks of the daily work: ${dailyTasks(format, tasks)}`
+      : `Finished tasks of the daily work with ${failed}: ${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) =>
     `Had ${plural(format.count(services), { one: `the domain of ${format.number(services)} hosting service`, other: `the domains of ${format.number(services)} hosting services` })} looked at again`,
   FileHomeChanged: ({ fileKind, store }) =>
@@ -378,6 +392,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Updated the plugins of wsctl ${to}` : `Updated wsctl from ${from} to ${to}`}. The backup ${backup} was made before`,
   NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),
   NoteEdited: ({ sticky }) => (sticky ? "Changed a sticky note" : "Changed a note"),
   NoteRemoved: () => "Removed a note",
@@ -474,6 +490,7 @@ export const installation: Messages["installation"] = {
   billing: "Billing",
   onHold: "On hold",
   inProgress: "In progress",
+  notSetUp: "wsctl is running, but it is not set up yet. The link for that is in the output of the server.",
 };
 
 export const event: Messages["event"] = {

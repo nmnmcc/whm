@@ -3,10 +3,10 @@
  * is something to see on every page. What it writes into the database by
  * itself is only that people have confirmed their addresses.
  */
-import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Option, Record, Redacted, Schema } from "effect";
 import { SqlClient } from "effect/sql";
 
-import { ContactInput, CustomerFacts, GroupInput, Registration } from "#domain/Accounts";
+import { ContactInput, GroupInput, Registration } from "#domain/Accounts";
 import { noAction, TicketPlanInput, TicketRuleInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -42,12 +42,13 @@ import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
 import {
   CannedReplyInput,
+  CopiesInput,
   DepartmentInput,
-  GuestTicketInput,
   MailFilterInput,
   ReplyInput,
   StaffReplyInput,
   TicketEdit,
+  TicketForGuestInput,
   TicketInput,
   type TicketNumber,
   ticketTag,
@@ -849,6 +850,90 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
   });
 });
 
+/** What the help says besides the articles that show more, with how often it was read. */
+const articles = [
+  {
+    category: "basics",
+    views: 341,
+    tags: ["domains"],
+    title: { en: "How to move a domain to us", de: "So ziehen Sie mit einer Domain zu uns um" },
+    body: {
+      en: "Ask your registrar for the code of the domain, and enter it in our shop under **Domains**. Your site stays reachable.",
+      de: "Lassen Sie sich von Ihrem Registrar den Code der Domain geben, und tragen Sie ihn in unserem Shop unter **Domains** ein. Ihre Website bleibt erreichbar.",
+    },
+  },
+  {
+    category: "basics",
+    views: 187,
+    tags: ["certificates"],
+    title: { en: "How to get a certificate", de: "So bekommen Sie ein Zertifikat" },
+    body: {
+      en: "You do not have to do anything. Each site gets one within an hour after its domain points to us.",
+      de: "Sie müssen nichts tun. Jede Website bekommt eines, spätestens eine Stunde nachdem ihre Domain zu uns zeigt.",
+    },
+  },
+  {
+    category: "basics",
+    views: 96,
+    tags: ["backups"],
+    title: { en: "How to get back an earlier version", de: "So holen Sie eine frühere Fassung zurück" },
+    body: {
+      en: "We keep each of the last 30 days. Choose one in the panel under **Backups**, or write to us.",
+      de: "Wir bewahren jeden der letzten 30 Tage auf. Wählen Sie einen im Panel unter **Backups**, oder schreiben Sie uns.",
+    },
+  },
+  {
+    category: "basics",
+    views: 152,
+    tags: ["payment"],
+    title: { en: "How to pay by bank transfer", de: "So zahlen Sie per Überweisung" },
+    body: {
+      en: "Choose **Bank transfer** at the invoice, and give its number as the reference.",
+      de: "Wählen Sie bei der Rechnung **Überweisung**, und geben Sie ihre Nummer als Verwendungszweck an.",
+    },
+  },
+  {
+    category: "mail",
+    views: 263,
+    tags: ["mail", "phone"],
+    title: { en: "How to read your mail on a phone", de: "So lesen Sie Ihre E-Mails am Telefon" },
+    body: {
+      en: "Add an account in the mail app, with your address and the password of the mailbox. The app finds the rest.",
+      de: "Legen Sie in der Mail-App ein Konto mit Ihrer Adresse und dem Passwort des Postfachs an. Den Rest findet die App.",
+    },
+  },
+  {
+    category: "mail",
+    views: 118,
+    tags: ["mail"],
+    title: { en: "How to make another mailbox", de: "So legen Sie ein weiteres Postfach an" },
+    body: {
+      en: "Open the service, and add a mailbox there. It works at once.",
+      de: "Öffnen Sie den Dienst, und legen Sie dort ein Postfach an. Es funktioniert sofort.",
+    },
+  },
+  {
+    category: "mail",
+    views: 74,
+    tags: ["mail"],
+    title: { en: "How to pass mail on to another address", de: "So leiten Sie E-Mails an eine andere Adresse weiter" },
+    body: {
+      en: "Add a forwarder in the panel. The mailbox keeps a copy if you want it to.",
+      de: "Legen Sie im Panel eine Weiterleitung an. Auf Wunsch bleibt eine Kopie im Postfach.",
+    },
+  },
+  {
+    category: "mail",
+    views: 131,
+    tags: ["mail", "spam"],
+    title: { en: "What to do about unwanted mail", de: "Was gegen unerwünschte E-Mails hilft" },
+    body: {
+      en: "Mark it as spam in your mail program. The filter learns from it.",
+      de: "Markieren Sie sie im E-Mail-Programm als Spam. Der Filter lernt daraus.",
+    },
+  },
+] as const;
+
 const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
   const { desk, staffContent } = staff;
   yield* staffContent.addAnnouncement({
@@ -903,6 +988,22 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     params: { id: reading },
     payload: yield* given(ArticleCounts, { views: 214, useful: 38, useless: 4 }),
   });
+  yield* Effect.forEach(articles, ({ category, views, ...article }, index) =>
+    Effect.gen(function* () {
+      const id = yield* staffContent.addArticle({
+        payload: yield* given(ArticleInput, {
+          ...article,
+          categoryId: category === "basics" ? basics : mail,
+          readers: "everyone",
+          position: index + 1,
+        }),
+      });
+      yield* staffContent.setArticleCounts({
+        params: { id },
+        payload: yield* given(ArticleCounts, { views, useful: Math.floor(views / 6), useless: Math.floor(views / 40) }),
+      });
+    }),
+  );
   yield* staffContent.addDownload({
     payload: yield* written(DownloadInput, {
       categoryId: mail,
@@ -951,7 +1052,11 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
     payload: yield* given(DepartmentInput, {
       name: { en: "Technical help", de: "Technische Hilfe", ja: "技術サポート" },
       email: helpAddress,
-      description: { en: "Everything about your servers and sites." },
+      description: {
+        en: "Everything about your servers and sites.",
+        de: "Alles zu Ihren Servern und Websites.",
+        ja: "サーバーとウェブサイトに関するご質問はこちらです。",
+      },
       customersOnly: false,
       opensByMail: true,
       hidden: false,
@@ -1075,11 +1180,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
   });
   const id = yield* idOf(lena);
-  const account = yield* accounts.get({ params: { id } });
-  yield* accounts.edit({
-    params: { id },
-    payload: { ...Struct.pick(account, Struct.keys(CustomerFacts.fields)), groupId },
-  });
+  yield* accounts.edit({ params: { id }, payload: { groupId } });
 
   // One of the family does the books, and the accountant only wants to have the invoices.
   yield* visitor.customer.account.addContact({
@@ -1281,12 +1382,50 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(TicketEdit, { assigneeId: null, tags: ["umlaut", "registrar"] }),
   });
   yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
-  const asked = yield* office.staff.staffTickets.openForGuest({
-    payload: yield* written(GuestTicketInput, {
+  // One waits for Lena, and one is over.
+  const overwritten = yield* visitor.customer.tickets.open({
+    payload: yield* written(TicketInput, {
       departmentId,
+      subject: "Alte Fassung einer Seite",
+      message: "Guten Tag,\n\nich habe eine Seite überschrieben. Gibt es davon noch eine Sicherung?\n\nLena Schmidt",
+      priority: "high",
+      serviceId: null,
+      answers: {},
+    }),
+  });
+  yield* visitor.customer.tickets.share({
+    params: { number: overwritten.number },
+    payload: yield* given(CopiesInput, { copies: ["jonas@example.com"] }),
+  });
+  yield* office.staff.staffTickets.answer({
+    params: { id: overwritten.id },
+    payload: yield* written(StaffReplyInput, {
+      message: "Ja, von jedem der letzten 30 Tage. **Welche Seite** ist es, und welchen Tag sollen wir zurückholen?",
+    }),
+  });
+  const forwarded = yield* visitor.customer.tickets.open({
+    payload: yield* written(TicketInput, {
+      departmentId,
+      subject: "Rechnungen an meine Kanzlei",
+      message: "Können Sie die Rechnungen auch gleich an meine Kanzlei schicken?",
+      priority: "low",
+      serviceId: null,
+      answers: {},
+    }),
+  });
+  yield* office.staff.staffTickets.answer({
+    params: { id: forwarded.id },
+    payload: yield* written(StaffReplyInput, {
+      message: "Gern. Tragen Sie die Kanzlei unter **Kontakte** ein, und wählen Sie dort die Kopien der Rechnungen.",
+    }),
+  });
+  yield* visitor.customer.tickets.close({ params: { number: forwarded.number } });
+  const asked = yield* office.staff.staffTickets.openForGuest({
+    payload: yield* written(TicketForGuestInput, {
+      departmentId,
+      priority: "medium",
       subject: "Can I pay by invoice?",
       message: "We are a school and cannot pay by card.",
-      priority: "low",
       name: "Amélie Laurent",
       email: "amelie@example.com",
       language: "fr",
@@ -1407,6 +1546,48 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
-  yield* office.staff.logs.orderDaily();
+  yield* office.staff.logs.orderDaily({ payload: { tasks: null } });
+  // Somebody has moved websites, and looks where their names lead now.
+  yield* office.staff.logs.orderDaily({ payload: { tasks: ["look"] } });
   return lettersAbout(ticket.number);
+});
+
+/**
+ * Has the panel in Tokyo set up all hosting from now on, and Lena's website be there already. The sample leaves that out,
+ * as only some who fill an installation with it have a panel that answers.
+ */
+export const placeHosting = Effect.fn("Sample.placeHosting")(function* ({
+  staff: { catalog, setup, staffServices },
+}: Browser) {
+  const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
+  yield* Effect.forEach(hosting, ({ id, place }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const before = yield* catalog.product({ params });
+      const settings = {
+        package: place?.slug ?? "",
+        dedicatedIp: false,
+        reseller: false,
+        resellerAccounts: null,
+        resellerDiskGigabytes: null,
+        resellerTrafficGigabytes: null,
+        oversell: false,
+        keepDns: false,
+      };
+      const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
+      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
+    }),
+  );
+  const [server] = yield* setup.servers();
+  const { entries } = yield* staffServices.list({ query: { search: "toechter.example", status: "active" } });
+  yield* Effect.forEach(entries, ({ id }) =>
+    Effect.gen(function* () {
+      const params = { id };
+      const { billing: _, ...service } = yield* staffServices.get({ params });
+      // Its add-on has the same domain, and is not at the panel.
+      if (service.parent !== null) return;
+      const place = { serverId: server?.id ?? null, username: "toechter" };
+      yield* staffServices.edit({ params, payload: { ...service, ...place, firstAmount: service.first.amount } });
+    }),
+  );
 });

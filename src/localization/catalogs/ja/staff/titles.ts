@@ -4,6 +4,7 @@ export const titles: StaffTexts["titles"] = {
   Overview: "概要",
   SignIn: "ログイン",
   ForgotPassword: "パスワードをお忘れの場合",
+  Installation: "wsctl の初期設定",
   Search: "検索",
   Profile: "プロフィール",
   Security: "ログインとセキュリティ",
@@ -99,7 +100,6 @@ export const titles: StaffTexts["titles"] = {
   Categories: "ヘルプのカテゴリー",
   NetworkIssues: "障害・メンテナンス",
   Products: "商品",
-  NewProduct: "商品の登録",
   Product: "商品",
   ProductGroups: "商品グループ",
   Addons: "追加オプション",
@@ -176,4 +176,5 @@ export const titles: StaffTexts["titles"] = {
   Health: "稼働状況",
   FirstSteps: "はじめの手順",
   DailyWork: "日次処理",
+  DailyTasks: "日次処理の一覧",
 };

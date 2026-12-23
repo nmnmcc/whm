@@ -78,22 +78,24 @@ export const migrations = Effect.fn("Plugins.migrations")(function* <E, R>(
 }, Effect.orDie);
 
 /**
- * How many migrations of the plugins the database has, and which it still
- * lacks, each behind the name of its plugin. `progressOf` of the driver tells
- * it of one folder. A plugin that cannot be loaded has none.
+ * How many migrations of the plugins the database has, which it still lacks,
+ * and which only another version of a plugin knows, each behind the name of
+ * its plugin. `progressOf` of the driver tells it of one folder. A plugin that
+ * cannot be loaded has none.
  */
 export const progress = Effect.fn("Plugins.progress")(function* <E, R>(
   candidates: ReadonlyArray<Candidate>,
   progressOf: (config: MigrationConfig) => Effect.Effect<Migrations, E, R>,
 ) {
   const each = yield* Effect.forEach(yield* withTables(fitting(candidates)), ({ config, name }) =>
-    Effect.map(progressOf(config), ({ applied, pending }) => ({
-      applied,
-      pending: Array.map(pending, (migration) => `${name}/${migration}`),
-    })),
+    Effect.map(progressOf(config), ({ applied, pending, unknown }) => {
+      const named = Array.map((migration: string) => `${name}/${migration}`);
+      return { applied, pending: named(pending), unknown: named(unknown) };
+    }),
   );
   return {
     applied: Number.sumAll(Array.map(each, Struct.get("applied"))),
     pending: Array.flatMap(each, Struct.get("pending")),
+    unknown: Array.flatMap(each, Struct.get("unknown")),
   } satisfies Migrations;
 });

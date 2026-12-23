@@ -192,6 +192,11 @@ export const common: Common = {
   retry: "Tentar de novo",
   providerUnavailable: "Não foi possível carregar o formulário do provedor de pagamento. Tente novamente mais tarde.",
   loading: "Carregando…",
+  early: {
+    held: "Esta página ainda está carregando. O que você acionou será feito assim que ela estiver pronta.",
+    stuck:
+      "Os botões e formulários desta página não funcionam, pois o JavaScript não pôde ser carregado ou está desativado no seu navegador.",
+  },
   yes: "Sim",
   no: "Não",
   none: "Nenhum",
@@ -295,6 +300,7 @@ export const common: Common = {
     quote: "Citação",
     preview: "Prévia",
     quoteFrom: "Citar uma mensagem",
+    kept: "Seu navegador guarda este texto até você enviá-lo.",
   },
   change: {
     cycle: "Cobrança",
@@ -322,6 +328,7 @@ export const common: Common = {
     title: "Algo deu errado",
     invalid: "Algo no formulário não está certo. Confira o que você digitou.",
     tooLarge: "O que você enviou é grande demais.",
+    outdated: "Esta página é de antes de uma atualização. Recarregue-a para continuar.",
     unreachable: "Não foi possível acessar o servidor. Verifique sua conexão e tente de novo.",
     broken: "Algo deu errado do nosso lado. Tente de novo mais tarde.",
   },

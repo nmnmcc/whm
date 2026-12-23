@@ -69,6 +69,7 @@ export const billing: CustomerTexts["billing"] = {
   payMethods: {
     intro:
       "Der Zahlungsanbieter bewahrt sie für Sie auf. Wird eine Rechnung fällig, wird das standardmäßig belastete Zahlungsmittel verwendet.",
+    perInvoice: "Sie wählen bei jeder Rechnung, wie Sie bezahlen. Für die nächste wird kein Zahlungsmittel hinterlegt.",
     empty:
       "Noch ist kein Zahlungsmittel hinterlegt. Fügen Sie eines hinzu, oder bezahlen Sie eine Rechnung mit Karte oder Bankkonto, um es für das nächste Mal zu hinterlegen.",
   },

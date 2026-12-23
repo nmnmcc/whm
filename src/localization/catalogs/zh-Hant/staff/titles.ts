@@ -4,6 +4,7 @@ export const titles: StaffTexts["titles"] = {
   Overview: "總覽",
   SignIn: "登入",
   ForgotPassword: "忘記密碼",
+  Installation: "設定 wsctl",
   Search: "搜尋",
   Profile: "個人資料",
   Security: "登入與安全",
@@ -99,7 +100,6 @@ export const titles: StaffTexts["titles"] = {
   Categories: "說明分類",
   NetworkIssues: "網路事件",
   Products: "產品",
-  NewProduct: "新增產品",
   Product: "產品",
   ProductGroups: "產品群組",
   Addons: "附加服務",
@@ -176,4 +176,5 @@ export const titles: StaffTexts["titles"] = {
   Health: "運作狀況",
   FirstSteps: "入門步驟",
   DailyWork: "每日工作",
+  DailyTasks: "每日工作明細",
 };

@@ -4,6 +4,7 @@ export const titles: StaffTexts["titles"] = {
   Overview: "Synthèse",
   SignIn: "Se connecter",
   ForgotPassword: "Mot de passe oublié",
+  Installation: "Configurer wsctl",
   Search: "Recherche",
   Profile: "Votre profil",
   Security: "Connexion et sécurité",
@@ -99,7 +100,6 @@ export const titles: StaffTexts["titles"] = {
   Categories: "Catégories d’aide",
   NetworkIssues: "Incidents réseau",
   Products: "Produits",
-  NewProduct: "Nouveau produit",
   Product: "Produit",
   ProductGroups: "Groupes de produits",
   Addons: "Options supplémentaires",
@@ -176,4 +176,5 @@ export const titles: StaffTexts["titles"] = {
   Health: "État du système",
   FirstSteps: "Premiers pas",
   DailyWork: "Tâches quotidiennes",
+  DailyTasks: "Détail des tâches quotidiennes",
 };

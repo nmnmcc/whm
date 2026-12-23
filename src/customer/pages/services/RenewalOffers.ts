@@ -71,7 +71,7 @@ export const RenewalOffers = Html.component({
           Table(h, words, {
             rows: offers,
             key: ({ service }) => service.id,
-            empty: own.empty,
+            empty: { text: own.empty, add: null },
             columns: [
               {
                 name: list.service,

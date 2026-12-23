@@ -5,11 +5,11 @@ import { HttpApiClient } from "effect/http-api";
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
 import { CustomerSide } from "#domain/api/CustomerSide";
-import type { CalendarDate } from "#domain/CalendarDate";
 import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
   CustomerId,
+  DailyRunId,
   DisputeId,
   DomainId,
   InvoiceId,
@@ -172,8 +172,7 @@ export const staffPage = ({ customer, domain, invoice, order, quote, service, ti
   });
 
 export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
-export const staffDailyDayPage = (day: CalendarDate) =>
-  link(() => StaffRoute.DailyWork.href({ search: { open: day } }));
+export const staffDailyRunPage = (id: DailyRunId) => link(() => StaffRoute.DailyWork.href({ search: { open: id } }));
 export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
@@ -195,6 +194,10 @@ export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInW
 /** Where a link leads that lets someone into an account, choose a password, or verify an address. */
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
+
+/** Where whoever runs the server sets up a new installation. */
+export const installationPage = (token: Redacted.Redacted) =>
+  link(() => StaffRoute.Installation.href({ params: { token: Redacted.value(token) } }));
 
 /** Where a link leads that signs someone in, and the page to which it leads them then. */
 export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>

@@ -8,7 +8,6 @@ import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { columnsOf, kindsFor } from "#domain/Exports";
@@ -52,38 +51,36 @@ export const Exports = Html.component({
               ? Heading(h, page.title(h.h1), add, own.about)
               : Head(h, { title: page.title(h.h1), about: own.about }),
             Loaded(h, words, h.queries.exports, (exports) =>
-              Array.isReadonlyArrayEmpty(exports)
-                ? Empty(h, { icon: "table_view", text: own.empty, ...(mayAdd ? { add } : {}) })
-                : Table(h, words, {
-                    rows: exports,
-                    key: ({ id }) => id,
-                    columns: [
-                      {
-                        name: texts.setup.name,
-                        cell: ({ id, name }) =>
-                          h.a.attr("href", StaffRoute.Export.href({ params: { id } })).children(name),
-                      },
-                      { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
-                      {
-                        name: own.columns,
-                        needsName: true,
-                        cell: ({ columns, kind }) =>
-                          words.format.list(Array.map(columnsOf(kind, columns), ([column]) => columnTitles[column])),
-                      },
-                      {
-                        name: null,
-                        cell: ({ id, name }) =>
-                          LinkButton(h, {
-                            label: own.download,
-                            icon: "download",
-                            color: "text",
-                            href: addressIn(visit.site, addresses.reports.exportFile({ params: { id } })),
-                          })
-                            .attrs({ rel: "external", download: "" })
-                            .attr("aria-description", name),
-                      },
-                    ],
-                  }),
+              Table(h, words, {
+                rows: exports,
+                key: ({ id }) => id,
+                empty: { icon: "table_view", text: own.empty, add: mayAdd ? add : null },
+                columns: [
+                  {
+                    name: texts.setup.name,
+                    cell: ({ id, name }) => h.a.attr("href", StaffRoute.Export.href({ params: { id } })).children(name),
+                  },
+                  { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                  {
+                    name: own.columns,
+                    needsName: true,
+                    cell: ({ columns, kind }) =>
+                      words.format.list(Array.map(columnsOf(kind, columns), ([column]) => columnTitles[column])),
+                  },
+                  {
+                    name: null,
+                    cell: ({ id, name }) =>
+                      LinkButton(h, {
+                        label: own.download,
+                        icon: "download",
+                        color: "text",
+                        href: addressIn(visit.site, addresses.reports.exportFile({ params: { id } })),
+                      })
+                        .attrs({ rel: "external", download: "" })
+                        .attr("aria-description", name),
+                  },
+                ],
+              }),
             ),
           ),
       });

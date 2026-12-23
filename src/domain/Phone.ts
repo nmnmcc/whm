@@ -2,7 +2,7 @@
  * A telephone number with its country calling code, such as `+81 3 1234 5678`, stored without spaces. People may leave
  * the code out where the country is known.
  */
-import { Schema, SchemaTransformation, String } from "effect";
+import { Predicate, Schema, SchemaTransformation, String } from "effect";
 import { isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js";
 
 import { completed } from "./Completed.ts";
@@ -31,19 +31,21 @@ export type Phone = typeof Phone.Type;
 export const dialledIn = (country: string | undefined, text: string): string => parse(text, country)?.number ?? text;
 
 interface Reachable {
-  readonly phone: string | null;
-  readonly address: { readonly country: string } | null;
+  readonly phone?: string | null;
+  readonly address?: { readonly country: string } | null;
 }
 
 /**
  * A record whose phone number may be written as it is dialled in the country of its address. The country is looked up
- * when the whole is read, so it does not matter which of the two somebody fills in first or changes later.
+ * when the whole is read, so it does not matter which of the two somebody fills in first or changes later. Where only
+ * the number is given, it needs its calling code.
  */
 export const reachable = <S extends Schema.Constraint & { readonly Encoded: Reachable }>(record: S) =>
-  completed(record, (written) => ({
-    ...written,
-    phone: written.phone === null ? null : dialledIn(written.address?.country, written.phone),
-  }));
+  completed(record, (written) =>
+    Predicate.isString(written.phone)
+      ? { ...written, phone: dialledIn(written.address?.country, written.phone) }
+      : written,
+  );
 
 /** The number in groups, as it is dialled from abroad. */
 export const format = (phone: Phone): string => parse(phone)?.formatInternational() ?? phone;

@@ -1,13 +1,15 @@
 #!/usr/bin/env node
 /** The program `wsctl`: it serves the installation, and does what only whoever runs it may do. */
 import { NodeCrypto, NodeDns, NodeRuntime, NodeServices } from "@effect/platform-node";
-import { Array, Config, Console, Effect, Layer, Option, Path, Redacted, Schema, Stdio } from "effect";
+import { Array, Config, Console, Effect, Layer, Logger, Option, Path, Redacted, Schema, Stdio } from "effect";
 import { Argument, Command, Flag, Prompt } from "effect/cli";
 import { SecureRandom } from "effect/crypto";
 import { Base64 } from "effect/encoding";
 
 import * as Ending from "#cli/Ending";
 import { doctor, status } from "#cli/Examining";
+import { migrate, rollback } from "#cli/Updating";
+import { work } from "#cli/Working";
 import { Installation } from "#domain/Installation";
 import { endonyms, Language } from "#domain/Language";
 import { ModuleName } from "#domain/Modules";
@@ -25,7 +27,6 @@ import * as Inbound from "#server/Inbound";
 import * as Installations from "#server/Installations";
 import * as Imap from "#server/mail/Imap";
 import * as Smtp from "#server/mail/Smtp";
-import * as Migrations from "#server/Migrations";
 import * as Drivers from "#server/modules/Drivers";
 import * as Internet from "#server/modules/Internet";
 import * as Undici from "#server/modules/Undici";
@@ -45,6 +46,7 @@ import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
 import * as Tries from "#server/Tries";
+import * as Versions from "#server/Versions";
 
 import packageJson from "../package.json" with { type: "json" };
 
@@ -77,22 +79,22 @@ const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
 
 const serve = Command.make("serve", {}, () =>
   Layer.merge(Server.layer, Program.background).pipe(
-    Layer.provide(outside),
+    Layer.provideMerge(outside),
     // Nobody can have the same happen again to see where it was, as with the other commands.
     Layer.tapCause((cause) => (Ending.isMistake(cause) ? Effect.logError("wsctl ends", cause) : Effect.void)),
     (all) => Requirements.after([], all),
     Layer.provide(Observability.layer),
-    Layer.launch,
+    Layer.build,
+    Effect.flatMap((running) =>
+      Effect.provideContext(Effect.andThen(Effect.forkScoped(Installations.invite), Requirements.overtaken), running),
+    ),
+    Effect.scoped,
   ),
 ).pipe(Command.withDescription("Serve the installation, and do its work in the background"));
 
-const migrate = Command.make("migrate", {}, () => Migrations.run).pipe(
-  Command.withDescription(
-    "Bring the database up to date, as is needed before each new version of wsctl or of a plugin is served",
-  ),
-  Command.provide(
-    Requirements.after(Requirements.beforeMigration, Layer.provideMerge(Program.queue, Postgres.layerClient)),
-  ),
+/** The answer is all that stands in the output, so that programs can read it. */
+const atWork = Layer.merge(outside, Layer.succeed(Actor, system)).pipe(
+  Layer.provideMerge(Layer.succeed(Logger.LogToStderr, true)),
 );
 
 /** Asks for what is not given as a flag, until it fits. */
@@ -165,9 +167,11 @@ const install = Command.make(
   },
   ({ email, name, ...company }) =>
     Effect.gen(function* () {
-      yield* Migrations.run;
+      yield* Versions.upgrade;
       const admin = { name, email, password: yield* newPassword };
-      const isNew = yield* Installations.install(Installation.make({ ...company, admin }));
+      const isNew = Option.isSome(
+        yield* Installations.install(Installation.make({ ...company, companyAddress: null, admin })),
+      );
       const { url } = yield* Site;
       yield* Console.log(
         isNew ? `Done. Sign in at ${addressIn({ url: url.href }, "/admin")}` : "There is an administrator already.",
@@ -266,7 +270,19 @@ const keygen = Command.make("keygen", {}, () =>
 
 Command.make("wsctl").pipe(
   Command.withDescription(packageJson.description),
-  Command.withSubcommands([serve, migrate, install, doctor, status, recover, receive, plugins, keygen]),
+  Command.withSubcommands([
+    serve,
+    Command.provide(migrate, Requirements.after(Requirements.beforeMigration, core)),
+    Command.provide(rollback, Requirements.after(Requirements.withAnyTables, core)),
+    install,
+    doctor,
+    status,
+    work.pipe(Command.provide(Requirements.after(Requirements.withoutPages, atWork))),
+    recover,
+    receive,
+    plugins,
+    keygen,
+  ]),
   Command.provide(Ending.traces),
   Command.run({ version: packageJson.version }),
   Ending.plainly,

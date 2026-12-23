@@ -4,7 +4,9 @@
  */
 import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "effect";
 
+import { Address } from "./Address.ts";
 import { Amount, Price } from "./Amount.ts";
+import { Cart, isOrderable } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, isRecurring, monthsOf, Period } from "./Cycle.ts";
 import { DomainPrices, LateTerm, NameLength } from "./Extensions.ts";
@@ -23,7 +25,7 @@ import { Currency } from "./Money.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
-import { CurrencyCode, Extension, HostName, Slug } from "./Text.ts";
+import { CurrencyCode, Extension, HostName, OptionalLine, Slug } from "./Text.ts";
 import { FoundText } from "./Translated.ts";
 import { DomainExtra, DomainKind, ExtensionLabel, OptionKind, PayType, Quantities } from "./Vocabulary.ts";
 
@@ -34,6 +36,21 @@ export const Look = Schema.Struct({
   currency: Schema.optionalKey(CurrencyCode),
 });
 export type Look = typeof Look.Type;
+
+/**
+ * What decides the taxes of somebody who has no account yet: where they are, and the tax number of their company. An
+ * authority is asked about the number at once.
+ */
+export const Stranger = Schema.Struct({ ...Struct.pick(Address.fields, ["country", "area"]), taxId: OptionalLine });
+export type Stranger = typeof Stranger.Type;
+
+/** A cart of which somebody wants to know what it costs. */
+export const QuoteRequest = Schema.Struct({
+  ...Cart.fields,
+  /** Without it, visitors are told the taxes in the country of the operator. Those of customers follow their account. */
+  stranger: Schema.optionalKey(Stranger),
+}).check(...isOrderable);
+export type QuoteRequest = typeof QuoteRequest.Type;
 
 /** What something costs in a cycle, with the discount of the customer's group. */
 export const Offer = Schema.Struct({ cycle: Cycle, price: Price, setupFee: Price });
@@ -135,6 +152,10 @@ const StoreAddon = Schema.Struct({
   offers: Schema.NonEmptyArray(Schema.Struct({ with: Cycle, ...Offer.fields })),
 });
 
+/** Whether a domain is registered or brought here together with what it is for, or is there already. */
+export const DomainSource = Schema.Literals(["register", "transfer", "own"]);
+export type DomainSource = typeof DomainSource.Type;
+
 /** A product with everything that can be chosen for it. What the choices come to is told by a quote. */
 export const StoreProduct = Schema.Struct({
   ...product,
@@ -145,6 +166,8 @@ export const StoreProduct = Schema.Struct({
   traits: Schema.Array(Schema.Struct({ name: FoundText, value: TraitValue })),
   /** What it is ordered for, if anything: a domain, which can be registered along with it, or the host name of a server. */
   naming: Schema.NullOr(Schema.Literals(["domain", "hostname"])),
+  /** How customers can come by the domain for it, the usual way first. The store registers and transfers what it sells. */
+  sources: Schema.Array(DomainSource),
   options: Schema.Array(StoreOption),
   addons: Schema.Array(StoreAddon),
 });

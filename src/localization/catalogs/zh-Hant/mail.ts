@@ -520,7 +520,7 @@ export const mail: Messages["mail"] = {
     replies_only: "此地址只接收對現有工單的回覆。請透過我們的網站與我們聯絡。",
     ticket_closed: "此工單已關閉。請另寫一封新郵件，主旨中不要帶有它的編號。",
   },
-  trial: { subject: "來自 wsctl 的郵件", body: letter("這封郵件是透過郵件帳戶 {{account}} 寄送的。一切正常。") },
+  trial: { subject: "來自 wsctl 的郵件", body: letter("wsctl 透過 {{way}} 寄送了這封郵件。一切正常。") },
   item: (description, amount) => `${description}：${amount}`,
   changed: (what, before, after) => `${what}：${before} → ${after}`,
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },

@@ -48,7 +48,7 @@ export const CancelRequests = Html.component({
                 Table(h, words, {
                   rows: requests.entries,
                   key: ({ id }) => id,
-                  empty: own.empty,
+                  empty: { text: own.empty, add: null },
                   columns: [
                     { name: titles.Service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },

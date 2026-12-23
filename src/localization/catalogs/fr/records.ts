@@ -1,8 +1,10 @@
 import { Array } from "effect";
 
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
+import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 
+import type { Format } from "../../Format.ts";
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -140,6 +142,9 @@ const records: Readonly<Record<RecordKind, string>> = {
   todo: "tâche",
   user: "personne",
 };
+
+const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =>
+  list(Array.map(tasks, (task) => vocabulary.dailyTask[task]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Création d’un brouillon de facture de ${format.money(total)}`,
@@ -376,6 +381,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "Départ du compte",
   OwnerChanged: ({ owner }) => `Compte cédé à ${owner}`,
   ProfileChanged: () => "Modification des informations du compte",
+  TermChanged: ({ on, term }) =>
+    on ? `Convenu avec le client : ${vocabulary.term[term]}` : `Ne s’applique plus : ${vocabulary.term[term]}`,
   GroupChanged: ({ group }) =>
     group === null ? "Client retiré de son groupe" : `Client placé dans le groupe « ${group} »`,
   FieldPasswordShown: ({ field }) => `Consultation du mot de passe sous « ${field} »`,
@@ -416,6 +423,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhonePinCompared: ({ isRight }) =>
     isRight ? "Le bon code téléphonique a été donné" : "Un mauvais code téléphonique a été donné",
   EntryLinksAllowed: ({ on }) => (on ? "A autorisé les liens de connexion" : "A refusé les liens de connexion"),
+  MailsSwitched: ({ on }) => (on ? "A repris l’envoi des e-mails" : "A suspendu tous les e-mails"),
   VisitorBlocked: ({ network }) =>
     `Connexion à l’espace de l’équipe bloquée un moment depuis ${network} après trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",
@@ -439,16 +447,23 @@ export const activity: Messages["activity"] = (format) => ({
     `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
-  DailyWorkOrdered: () => "Lancement manuel des travaux quotidiens",
+  DailyWorkOrdered: ({ tasks }) =>
+    tasks === null
+      ? "Lancement manuel des tâches quotidiennes"
+      : `Lancement manuel d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Envoi d’un test par la notification ${hook}`,
-  DailyWorkDone: ({ failures }) =>
-    failures === 0
-      ? "Fin des tâches quotidiennes"
-      : `Fin des tâches quotidiennes avec ${plural(format.count(failures), {
-          one: `${format.number(failures)} échec`,
-          many: `${format.number(failures)} d’échecs`,
-          other: `${format.number(failures)} échecs`,
-        })}`,
+  DailyWorkDone: ({ failures, tasks }) => {
+    const failed = plural(format.count(failures), {
+      one: `${format.number(failures)} échec`,
+      many: `${format.number(failures)} d’échecs`,
+      other: `${format.number(failures)} échecs`,
+    });
+    if (tasks === null)
+      return failures === 0 ? "Fin des tâches quotidiennes" : `Fin des tâches quotidiennes avec ${failed}`;
+    return failures === 0
+      ? `Fin d’une partie des tâches quotidiennes : ${dailyTasks(format, tasks)}`
+      : `Fin d’une partie des tâches quotidiennes avec ${failed} : ${dailyTasks(format, tasks)}`;
+  },
   HostedLooksOrdered: ({ services }) =>
     `Nouvel examen ${plural(format.count(services), { one: `du domaine de ${format.number(services)} service d’hébergement`, many: `des domaines de ${format.number(services)} de services d’hébergement`, other: `des domaines de ${format.number(services)} services d’hébergement` })} demandé`,
   FileHomeChanged: ({ fileKind, store }) =>
@@ -462,6 +477,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nouvelle clé créée pour la connexion au serveur de sauvegarde",
   BackupMade: ({ name, size }) => `Sauvegarde faite : ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sauvegarde téléchargée : ${name}`,
+  VersionChanged: ({ backup, from, to }) =>
+    `${from === null ? `Extensions de wsctl ${to} mises à jour` : `wsctl mis à jour de ${from} vers ${to}`}. La sauvegarde ${backup} a été faite avant`,
   NoteAdded: ({ sticky }) => (sticky ? "Ajout d’une note épinglée" : "Ajout d’une note"),
   NoteEdited: ({ sticky }) => (sticky ? "Modification d’une note épinglée" : "Modification d’une note"),
   NoteRemoved: () => "Suppression d’une note",
@@ -488,6 +505,8 @@ export const installation: Messages["installation"] = {
   billing: "Facturation",
   onHold: "En suspens",
   inProgress: "En cours",
+  notSetUp:
+    "wsctl fonctionne, mais n’est pas encore configuré. Le lien pour le faire se trouve dans la sortie du serveur.",
 };
 
 export const event: Messages["event"] = {

@@ -210,7 +210,7 @@ export const Report = Html.component({
                   Table(h, words, {
                     rows: lines,
                     key: ({ index }) => `${index}`,
-                    empty: own.empty,
+                    empty: { text: own.empty, add: null },
                     isFixed: true,
                     columns: shown,
                   }),

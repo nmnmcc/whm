@@ -41,6 +41,7 @@ export const domains: CustomerTexts["domains"] = {
     premium:
       "Für diesen Namen verlangt die Registrierungsstelle mehr als für andere. Er wird Jahr für Jahr zu einem eigenen Preis verlängert.",
     isOff: "Die Domain wird nicht verlängert. Nach Ablauf können andere sie registrieren.",
+    from: (day) => `Selbst verlängern können Sie sie ab ${day}.`,
     turnOn: "Automatisch verlängern",
     turnOff: "Nicht verlängern",
     question: (name: string) => `${name} auslaufen lassen?`,
@@ -78,6 +79,9 @@ export const domains: CustomerTexts["domains"] = {
   },
   nameservers: {
     title: "Nameserver",
+    change: "Nameserver ändern",
+    unknown: "Sie sind uns nicht bekannt.",
+    ours: "Unsere Nameserver eintragen",
     names: "Hostnamen, einer pro Zeile",
     hint: "Mindestens zwei. Es kann einen Tag dauern, bis eine Änderung überall ankommt.",
   },

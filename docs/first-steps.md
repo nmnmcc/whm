@@ -9,8 +9,11 @@ page goes through the rest in an order in which each step finds what it needs. N
 **Setup → Servers** means the page **Servers** in the part **Setup** of the menu. The field **Find a setting** there finds
 every page and every single rule by what it is called.
 
-**Setup → First steps** has the same way as a list, with what is done already and what customers cannot come without.
-Until everything is done, the steps that are left stand at the top of **Setup**, and the **Overview** reminds you of them.
+**Setup → First steps** is the short way. It lists the four steps without which no customer can come: the e-mail address of
+your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front of the list,
+and leads to the next as soon as you save. Below them is what you may need later. A step is done once there is what it is
+about, wherever you entered it. Until the four are done, those that are left stand at the top of **Setup**, and the
+**Overview** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
@@ -53,8 +56,8 @@ switch on the authorities that know their numbers in **Setup → Tax authorities
 and Northern Ireland and needs nothing but the switch. **HMRC** knows those of the United Kingdom and needs an
 [application of yours](integrations.md#tax-authorities) there. [Billing](billing.md#reverse-charge) says what follows.
 
-Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** in their account. wsctl does not decide
-that by itself.
+Who pays no taxes for another reason, such as a charity, gets **Pays no taxes** under **Terms** on their
+page. wsctl does not decide that by itself.
 
 ## 3. Currencies
 
@@ -66,8 +69,8 @@ Central Bank.
 ## 4. Mail
 
 Set `WSCTL_SMTP_HOST`, or add a [mail account](mail.md#mail-accounts) in **Setup → Mail accounts** from which wsctl
-sends. Then open **Setup → Mail templates**, choose a mail and press **Send me a test**. **Reports → Sent mails** shows
-what became of it. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
+sends. **Setup → Mails** says which way mails take now, and **Send a test to me** shows whether they arrive. **Reports →
+Sent mails** shows what became of each. How to change the texts and to take in tickets by mail is in [Mail](mail.md).
 
 ## 5. A way to pay
 
@@ -91,9 +94,11 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 
 ## 7. A product
 
-1. Products stand in groups, which are the sections of the store. Add one in **Catalog → Product groups**. Under **Features
-   to compare** you say what tells its products apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
-2. Add a product in **Catalog → Products**. What matters most:
+1. Choose **New product** in **Catalog → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price** are
+   enough: with **Put it on sale** it is in the store. Groups are the sections of the store, and **New group…** makes one
+   together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called there.
+   In your other currencies the product costs as much by their exchange rate, until you enter prices of their own.
+2. The page of the product has everything else. What matters most:
 
    - **How it is paid** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
@@ -101,16 +106,18 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      right for most. With **When ordered**, people get the account before you have their money.
    - **Needs a domain**. Panels of hosting accounts cannot make one without it.
 
-3. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
+3. In **Catalog → Product groups**, under **Features to compare**, you say what tells the products of a group apart, and the
+   store [shows them side by side](customizing.md#plans-side-by-side).
+4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
-4. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
+5. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
    product of the kind **Server** asks for its host name and root password by itself.
-5. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
+6. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
    add-on has an account of its own or changes that of the service.
 
-A new product is in the store at once, unless you mark it as **Hidden**. Whoever knows the address of a hidden product can
-order it, which is how you try one out.
+The store no longer shows a product that you mark as **Hidden**. Whoever knows its address can still order it, which is how
+you try one out.
 
 ## 8. Domains
 
@@ -120,6 +127,9 @@ order it, which is how you try one out.
    by hand, with its **Registrar** and the prices to register, transfer and renew it; each price is for all the years together. There are also prices for [extras](billing.md#extras-of-domains), such as
    hiding the registrant, and fees for [domains that have expired](billing.md#domains-that-expire).
 3. The **Default name servers** are in **Setup → Domains**.
+
+As long as you sell no extension, the store does not offer to register or transfer domains: whoever orders hosting names
+one that they have.
 
 An extension can do without a registrar. Then staff register each domain by hand, and
 [wsctl tells them to](integrations.md#domains-without-a-registrar).
@@ -141,9 +151,9 @@ one screen may not suit another.
 
 ## 10. The first order
 
-1. Open the store in a private window, at `/store`, and create an account as a customer would.
-2. Order your product and pay, in the test mode of the provider. With bank transfer, open the invoice as staff and press
-   **Enter a payment**.
+1. Open the store in a private window, at `/store`, put your product into the cart and go to the checkout. Fill in who you are
+   as a new customer would: the order makes the account.
+2. Pay in the test mode of the provider. With bank transfer, open the invoice as staff and press **Enter a payment**.
 3. Look at the result: the service is **Active** and its welcome mail is in **Reports → Sent mails**. What wsctl asked
    the panel and what the panel answered is in **Reports → Module calls**.
 
@@ -201,8 +211,9 @@ are in the address of the page, so a bookmark keeps them. **To be paid** as a fi
 only who is late.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
-them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders, of [invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and
-domains of a customer have such a bar as well.
+them. With customers that is **Write a mail**, **Put into a group** and **Download (CSV)**. Lists of orders, of
+[invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and domains of a customer have such a
+bar as well.
 
 Once a row has the focus, these keys work:
 

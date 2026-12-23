@@ -1,11 +1,13 @@
 /** How the pages belong together, and who sees the links to them. */
-import { Array, Option } from "effect";
+import { Array, Option, pipe, Record, String } from "effect";
 
+import { above, type WaysOn, wordsIn } from "#components/Missing";
 import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import type { MenuPage } from "#domain/Front";
-import type { SiteView } from "#domain/Site";
+import type { CustomerVisit, SiteView } from "#domain/Site";
 import { mayRead } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import type { SharedMessages } from "#localization/Messages";
 
 import { CustomerRoute } from "./routes.ts";
 
@@ -58,7 +60,7 @@ export const open: Readonly<Record<MenuPage, { readonly icon: string; readonly h
 
 /** Whether a page is there for whoever visits. */
 export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
-  page !== "Status" || mayRead(site.networkReaders, session !== null);
+  page === "Status" ? mayRead(site.networkReaders, session !== null) : page === "DomainSearch" ? site.domains : true;
 
 /** The area of each page that is in one. */
 const areaOf: Partial<Record<Tag, Area>> = {
@@ -109,8 +111,8 @@ export interface Place {
 }
 
 /** Pages that the operator can do without. */
-const isThere = (site: SiteView, tag: Entry["tag"]): boolean =>
-  tag === "Affiliate" ? site.affiliates : tag === "Projects" ? site.projectsShown : true;
+const isThere = ({ affiliates, keepsPayMethods, projectsShown }: SiteView, tag: Entry["tag"]): boolean =>
+  tag === "Affiliate" ? affiliates : tag === "Projects" ? projectsShown : tag === "PayMethods" ? keepsPayMethods : true;
 
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>
   Array.filter(tabs[area], ({ needs, tag }) => mayAccess(session, needs) && isThere(site, tag));
@@ -128,3 +130,61 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
 /** The pages about the account itself. */
 export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<Entry> =>
   reach(session, site, "account");
+
+/**
+ * Where to go on from a page that is missing: to the list in which it would be, or to sign in for that, to another
+ * account to which it may belong, and to whoever can help.
+ */
+export const waysOn = (
+  texts: CustomerTexts,
+  { common }: SharedMessages,
+  { person, session, site }: Pick<CustomerVisit, "person" | "session" | "site">,
+  route: CustomerRoute,
+): WaysOn => {
+  const { frame, titles } = texts;
+  const path = CustomerRoute.printPath(route);
+  const near = above(
+    [...Array.flatten(Record.values(tabs)), ...Record.collect(open, (tag, page) => ({ tag, ...page, needs: null }))],
+    path,
+  );
+  const upwards = Option.match(near, {
+    onNone: () => [],
+    onSome: ({ href, icon, needs, tag }) =>
+      needs === null || (session !== null && mayAccess(session, needs) && isThere(site, tag))
+        ? [{ label: titles[tag], icon, href: href() }]
+        : person === null
+          ? [{ label: common.signIn, icon: "login", href: CustomerRoute.SignIn.href({ search: { next: href() } }) }]
+          : [],
+  });
+  const isElsewhere = person !== null && (session === null || person.accounts > 1);
+  const mayWrite = session === null || mayAccess(session, "support");
+  return {
+    links: [
+      ...upwards,
+      ...(isElsewhere
+        ? [
+            {
+              label: frame.switchAccount,
+              icon: "switch_account",
+              href: CustomerRoute.Accounts.href({ search: { next: CustomerRoute.print(route) } }),
+            },
+          ]
+        : []),
+      { label: titles.Home, icon: "home", href: CustomerRoute.Home.href() },
+      ...(mayWrite ? [{ label: titles.NewTicket, icon: "support_agent", href: CustomerRoute.NewTicket.href() }] : []),
+    ],
+    search: {
+      address: CustomerRoute.Help.href(),
+      label: texts.content.help.search,
+      sought: pipe(
+        near,
+        Option.match({
+          onNone: () => wordsIn(String.slice(CustomerRoute.Home.href().length)(path)),
+          // Records have no words in their addresses, but the list in which one would be has a name.
+          onSome: ({ href, needs, tag }) =>
+            (needs === null ? wordsIn(String.slice(href().length)(path)) : "") || titles[tag],
+        }),
+      ),
+    },
+  };
+};

@@ -198,6 +198,11 @@ export const common: Common = {
   providerUnavailable:
     "Le formulaire du prestataire de paiement ne peut pas être chargé. Veuillez réessayer plus tard.",
   loading: "Chargement…",
+  early: {
+    held: "Cette page est encore en cours de chargement. Votre action sera exécutée dès que la page sera prête.",
+    stuck:
+      "Les boutons et les formulaires de cette page ne fonctionnent pas, car JavaScript n’a pas pu être chargé ou est désactivé dans votre navigateur.",
+  },
   yes: "Oui",
   no: "Non",
   none: "Aucun",
@@ -301,6 +306,7 @@ export const common: Common = {
     quote: "Citation",
     preview: "Aperçu",
     quoteFrom: "Citer un message",
+    kept: "Votre navigateur conserve ce texte jusqu’à son envoi.",
   },
   change: {
     cycle: "Facturation",
@@ -328,6 +334,7 @@ export const common: Common = {
     title: "Une erreur est survenue",
     invalid: "Le formulaire contient une erreur. Veuillez vérifier votre saisie.",
     tooLarge: "Ce que vous avez envoyé est trop volumineux.",
+    outdated: "Cette page date d’avant une mise à jour. Rechargez-la pour continuer.",
     unreachable: "Le serveur est injoignable. Vérifiez votre connexion, puis réessayez.",
     broken: "Une erreur s’est produite de notre côté. Veuillez réessayer plus tard.",
   },

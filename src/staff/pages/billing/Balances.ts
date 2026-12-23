@@ -60,7 +60,7 @@ export const Balances = Html.component({
             : Table(h, words, {
                 rows: told.balances,
                 key: ({ total }) => total.currency.code,
-                empty: own.nothing,
+                empty: { text: own.nothing, add: null },
                 columns: [
                   { name: own.currency, cell: ({ total }) => format.currency(total.currency.code) },
                   {

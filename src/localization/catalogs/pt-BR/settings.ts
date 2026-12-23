@@ -511,10 +511,6 @@ export const settings: Messages["settings"] = {
       label: "Tamanho máximo dos downloads",
       help: "Para arquivos que a equipe oferece aos clientes. O servidor web à frente do wsctl precisa deixar passar requisições desse tamanho.",
     },
-    sendMails: {
-      label: "Enviar e-mails",
-      help: "Caso contrário, o wsctl apenas os anota no registro, por exemplo enquanto você traz seus clientes para cá.",
-    },
     copyOfAll: {
       label: "Cópia de todos os e-mails",
       help: "Todo e-mail também vai para este endereço, sem que os destinatários vejam. Senhas e links que dão acesso a uma conta ficam de fora.",
@@ -651,9 +647,9 @@ export const settings: Messages["settings"] = {
       label: "Verificar os servidores a cada minuto",
       help: "Se respondem e o que o endereço de status informa, conforme configurado em cada servidor em “Servidores”. Sem isso, nenhum servidor é consultado.",
     },
-    lookAtHostedDomains: {
-      label: "Verificar os domínios hospedados todo dia",
-      help: "Para onde seus nomes levam e qual certificado seus sites mostram. Sem isso, nada é consultado, e o que foi visto antes permanece.",
+    lookAtDomains: {
+      label: "Verificar os domínios todo dia",
+      help: "Para onde levam os nomes das hospedagens e dos domínios registrados, quais servidores de nomes eles têm e qual certificado seus sites mostram. Sem isso, nada é consultado, e o que foi visto antes permanece.",
     },
     bookAccounts: {
       label: "Contas da contabilidade",

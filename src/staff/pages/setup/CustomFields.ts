@@ -376,11 +376,12 @@ export const CustomFields = Html.component({
           onSome: ({ name }) => own.ofDepartment(words.translate(name)),
         }),
       );
+      const add = { label: own.add, href: hrefOf("new") };
       return Page(h, {
         props: { title: texts.titles.CustomFields },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: hrefOf("new") }, about),
+            Heading(h, page.title(h.h1), add, about),
             departmentId === undefined
               ? Loaded(h, words, h.queries.customers, (fields) =>
                   h.div.class("stack").children(
@@ -407,7 +408,7 @@ export const CustomFields = Html.component({
                     Table(h, words, {
                       rows: fields,
                       key: (field) => field.id,
-                      empty: own.empty,
+                      empty: { text: own.empty, add: null },
                       columns: [
                         ...fieldColumns(h, words, own, "customers", hrefOf),
                         {
@@ -447,7 +448,7 @@ export const CustomFields = Html.component({
                     Table(h, words, {
                       rows: fields,
                       key: (field) => field.id,
-                      empty: own.empty,
+                      empty: { text: own.empty, add: null },
                       columns: [
                         ...fieldColumns(h, words, own, "department", hrefOf),
                         {
@@ -544,7 +545,7 @@ export const ProductFields = Html.component({
               Table(h, words, {
                 rows: fields,
                 key: (field) => field.id,
-                empty: own.empty,
+                empty: { text: own.empty, add: null },
                 columns: [
                   ...fieldColumns(h, words, own, whose, hrefOf),
                   {

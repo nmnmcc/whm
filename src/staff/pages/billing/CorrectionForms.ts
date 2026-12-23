@@ -122,8 +122,15 @@ export const CorrectionForms = Html.component({
                   })),
                 },
               ),
+              // What a line is for can be longer than a field is wide, so it stands above the field.
               ...Array.map(chosen, ({ cell, line }) =>
-                fields.amount(Form.at(cell, "amount"), currency, { label: line.description }),
+                fields
+                  .group(
+                    cell.path,
+                    { label: line.description },
+                    fields.amount(Form.at(cell, "amount"), currency, { label: document.amount }),
+                  )
+                  .key(line.id),
               ),
               fields.text(fields.cell("reason"), reason),
               Array.some(chosen, ({ cell, line }) => line.coversTime && cell.value.amount === line.rest) &&

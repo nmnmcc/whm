@@ -69,6 +69,7 @@ export const Domains = Html.component({
                 Table(h, words, {
                   rows: domains.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     { name: titles.Domain, cell: (domain) => DomainLink(h, words, visit, domain) },
                     { name: sales.state, cell: ({ status }) => DomainBadge(h, words, status) },

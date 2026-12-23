@@ -1,4 +1,4 @@
-/** The pages with which customers, contacts and staff sign in. */
+/** How customers, contacts and staff sign in: on a page for it, or as a part of another one. */
 import { Button } from "@nmnmcc/material/Button";
 import { Redacted, Schema } from "effect";
 import { Command, Component, UiSchema } from "effect/ui";
@@ -7,7 +7,6 @@ import { Html } from "effect/ui/html";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Leave } from "#components/Leave";
 import { Page } from "#components/Page";
 import { busy, failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
@@ -46,14 +45,19 @@ const Message = UiSchema.TaggedEnum({
   Failed: { failure: Failure },
 });
 
+const Events = UiSchema.TaggedEnum({
+  /** They are known from now on, which only a page learns that is loaded anew. */
+  Entered: {},
+});
+
 const none = Redacted.make("");
 
 export const SignIn = Html.component({
   name: "SignIn",
   props: Schema.Struct({
     realm: Realm,
-    /** Where they wanted to go. */
-    next: Schema.String,
+    /** Where the way back leads if it stands in front of a page, which has a title of its own. */
+    back: Schema.NullOr(Schema.String),
     /** Where they can have a link sent to choose another password, if they can. */
     forgotten: Schema.NullOr(Schema.String),
     /** Where strangers make an account, if they can. */
@@ -65,6 +69,7 @@ export const SignIn = Html.component({
     passkey: Submission,
   }),
   message: Message,
+  events: Events,
   reads: { words: Words },
 })
   .make({
@@ -83,9 +88,9 @@ export const SignIn = Html.component({
                 }),
               ),
             );
-      const leaving = () => $.run(Leave.make({ to: $.props.next }).pipe(Command.asNoop));
+      const entered = () => $.emit(Events.Entered());
       return Message.match(message, {
-        Answered: ({ answer, credentials }) => (answer._tag === "Entered" ? leaving() : asking(credentials, answer)),
+        Answered: ({ answer, credentials }) => (answer._tag === "Entered" ? entered() : asking(credentials, answer)),
         PasskeyWanted: () =>
           known === null || $.model.passkey._tag === "Pending" ? $.model : asking(known.credentials, known.asked),
         PasskeyAlone: () =>
@@ -99,14 +104,19 @@ export const SignIn = Html.component({
                   }),
                 ),
               ),
-        Entered: leaving,
+        Entered: entered,
         Failed: ({ failure }) => ({ ...$.model, passkey: failed(failure) }),
       });
     },
     view: (h, { known, passkey }) => {
       const { words } = h.reads;
-      const { forgotten, realm, register } = h.props;
+      const { back, forgotten, realm, register } = h.props;
       const texts = words.messages.entrance.signIn;
+
+      const end = <M, Whole extends object>({ finish, submit }: Fields.Fields<M, Whole>) => {
+        const label = words.messages.common.signIn;
+        return back === null ? submit(label) : finish(label, back);
+      };
 
       const passkeyButton = (label: string, message: typeof Message.Type) =>
         h.div.class("action").children(
@@ -137,7 +147,7 @@ export const SignIn = Html.component({
                     label: texts.code,
                     hint: hasAuthenticator ? texts.codeHint : texts.recoveryHint,
                   }),
-                  fields.submit(words.messages.common.signIn),
+                  end(fields),
                 );
               },
             }),
@@ -156,7 +166,7 @@ export const SignIn = Html.component({
                 return fields.form(
                   fields.text(fields.cell("email"), { label: texts.email, type: "email", autocomplete: "username" }),
                   fields.password(fields.cell("password"), { label: texts.password, autocomplete: "current-password" }),
-                  fields.submit(words.messages.common.signIn),
+                  end(fields),
                 );
               },
             }),
@@ -165,6 +175,11 @@ export const SignIn = Html.component({
             register !== null && h.p(h.a.attr("href", register).children(texts.register)),
           );
 
+      if (back !== null) {
+        return h.div
+          .class("stack")
+          .children(...(known === null ? [firstStep()] : [h.h2(texts.secondTitle), secondStep(known)]));
+      }
       return Page(h, {
         props: { title: known === null ? texts.title : texts.secondTitle },
         view: (page) =>

@@ -114,14 +114,15 @@ export const IdentityProviders = Html.component({
         );
       };
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.IdentityProviders.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.IdentityProviders },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.IdentityProviders.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p.class("faint").children(own.intro),
             Loaded(h, words, h.queries.providers, (providers) =>
               h.div.class("stack").children(
@@ -148,7 +149,7 @@ export const IdentityProviders = Html.component({
                 Table(h, words, {
                   rows: providers,
                   key: ({ id }) => id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: own.name,

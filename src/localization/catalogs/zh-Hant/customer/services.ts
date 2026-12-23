@@ -19,6 +19,7 @@ export const services: CustomerTexts["services"] = {
     suspendedWith: "此附加服務已隨所屬服務一同暫停。",
     toInvoices: "檢視未付帳單",
     parent: "所屬服務",
+    billing: "方案與付款",
     endsOn: (day: string) => `此服務將於 ${day}結束，屆時所有資料將一併刪除。請提前儲存您需要的內容。`,
     endsNow: "此服務及其所有資料正在刪除。",
     keep: "若您想保留它，請與我們聯絡。",
@@ -27,14 +28,14 @@ export const services: CustomerTexts["services"] = {
     lastDay: "終止日期",
     since: "開通日期",
     order: "訂單",
-    serverTitle: "存取資訊",
+    access: "存取方式",
+    password: "密碼",
     server: "伺服器",
     ip: "IP 位址",
     username: "使用者名稱",
     nameservers: "名稱伺服器",
   },
   panel: {
-    title: "控制台",
     open: "開啟控制台",
     shortcuts: "控制面板的各項功能",
     shortcut: {
@@ -45,6 +46,7 @@ export const services: CustomerTexts["services"] = {
       backups: "備份",
       domains: "網域",
     },
+    usage: "用量",
     disk: "儲存空間",
     traffic: "流量",
     of: (used: string, limit: string) => `${used} / ${limit}`,
@@ -76,6 +78,11 @@ export const services: CustomerTexts["services"] = {
     newPasswordQuestion: (name: string) => `要為 ${name} 產生新密碼嗎？`,
     newPasswordConsequence: "舊密碼將立即失效。新密碼僅顯示一次，請您記下。",
   },
+  look: {
+    astray: (domain) => `造訪 ${domain} 無法到達此服務。`,
+    enter: "請在網域的註冊處填寫以下名稱伺服器。變更可能需要一天才能全面生效。",
+    record: (address) => `如果要保留現有的名稱伺服器，請改為將 A 記錄指向 ${address}。`,
+  },
   addons: {
     title: "附加服務",
     addon: "附加服務",
@@ -87,7 +94,7 @@ export const services: CustomerTexts["services"] = {
     empty: "目前沒有可以續費的服務。",
     period: "下一期",
     all: "全部加入購物車",
-    put: (name: string) => `將${name}加入購物車`,
+    put: (name: string) => `加入購物車：${name}`,
   },
   cancel: {
     title: "取消此服務",

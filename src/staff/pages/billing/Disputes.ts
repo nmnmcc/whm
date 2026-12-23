@@ -70,7 +70,7 @@ export const Disputes = Html.component({
                 Table(h, words, {
                   rows: disputes.entries,
                   key: ({ id }) => id,
-                  empty: own.none,
+                  empty: { text: own.none, add: null },
                   columns: [
                     {
                       name: own.opened,

@@ -59,7 +59,16 @@ export const catalog: StaffTexts["catalog"] = {
     hiddenHint: "Seules les personnes qui connaissent l’adresse le trouvent.",
   },
   products: {
-    none: "Les produits sont rangés en groupes, les rayons de la boutique. Commencez par en créer un.",
+    add: "Nouveau produit",
+    sell: "Mettre en vente",
+    sold: "Il est maintenant en vente.",
+    begin: "Cela suffit pour le vendre. Tout le reste peut suivre sur la page du produit.",
+    newGroup: "Nouveau groupe…",
+    groupName: "Nom du groupe",
+    groupHint:
+      "Les produits qui vont ensemble forment un groupe, par exemple Hébergement web. C’est un rayon de la boutique.",
+    priceHint: "Dans vos autres devises, il coûte autant selon le taux de change.",
+    none: "Rien n’est encore en vente. Les produits sont rangés en groupes, les rayons de la boutique.",
     empty: "Ce groupe ne contient pas encore de produit.",
     group: "Groupe de produits",
     traits: "Ce qu’il contient",

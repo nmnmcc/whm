@@ -34,6 +34,7 @@ import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Suspension } from "#domain/Suspension";
 import type { MailAction, TemplateName, Variable } from "#domain/Templates";
+import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
   CancelKind,
@@ -240,6 +241,7 @@ export interface Vocabulary {
   readonly cycle: Names<Cycle>;
   readonly dataPart: Names<DataPart>;
   readonly customerStatus: Names<CustomerStatus>;
+  readonly term: Names<Term>;
   readonly contactState: Names<ContactState>;
   /** Whole sentences, as they stand in a mail. */
   readonly signInChange: Names<SignInChange>;
@@ -413,6 +415,8 @@ export interface Messages {
     readonly billing: string;
     readonly onHold: string;
     readonly inProgress: string;
+    /** What visitors read until somebody has set it up, who is most likely among them. */
+    readonly notSetUp: string;
   };
   /** What a product of servers asks when it is ordered, from the start: its custom fields, which staff can change. */
   readonly serverFields: {

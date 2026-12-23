@@ -19,7 +19,7 @@ export class OrdersApi extends HttpApiGroup.make("orders")
     /** Orders what is in the cart, and answers with the invoice to pay. */
     HttpApiEndpoint.post("place", "/orders", { payload: Placement, success: Placed, error: limited })
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "checkout")
+      .annotate(ProvenHuman, ["checkout"])
       .annotate(NeedsOfCustomer, "orders"),
     /** An order. */
     HttpApiEndpoint.get("get", "/orders/:id", { params: { id: OrderId }, success: OrderView, error }),

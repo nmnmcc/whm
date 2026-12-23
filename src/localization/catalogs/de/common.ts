@@ -195,6 +195,11 @@ export const common: Common = {
   providerUnavailable:
     "Das Formular des Zahlungsanbieters lässt sich nicht laden. Bitte versuchen Sie es später noch einmal.",
   loading: "Wird geladen …",
+  early: {
+    held: "Diese Seite wird noch geladen. Was Sie gewählt haben, wird ausgeführt, sobald sie bereit ist.",
+    stuck:
+      "Schaltflächen und Formulare auf dieser Seite funktionieren nicht, da JavaScript nicht geladen werden konnte oder in Ihrem Browser ausgeschaltet ist.",
+  },
   yes: "Ja",
   no: "Nein",
   none: "Keine Angabe",
@@ -297,6 +302,7 @@ export const common: Common = {
     quote: "Zitat",
     preview: "Vorschau",
     quoteFrom: "Nachricht zitieren",
+    kept: "Ihr Browser bewahrt diesen Text auf, bis Sie ihn senden.",
   },
   change: {
     cycle: "Abrechnung",
@@ -324,6 +330,7 @@ export const common: Common = {
     title: "Etwas ist schiefgegangen",
     invalid: "Im Formular stimmt etwas nicht. Bitte prüfen Sie Ihre Angaben.",
     tooLarge: "Was Sie gesendet haben, ist zu groß.",
+    outdated: "Diese Seite stammt aus der Zeit vor einer Aktualisierung. Laden Sie sie neu, um fortzufahren.",
     unreachable: "Der Server ist nicht erreichbar. Bitte prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
     broken: "Bei uns ist etwas schiefgegangen. Bitte versuchen Sie es später noch einmal.",
   },

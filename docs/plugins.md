@@ -49,6 +49,14 @@ says the same without installing anything. `wsctl migrate` brings the [tables](#
 those of wsctl. `wsctl serve` never downloads: it loads what is installed, once, when it starts. So adding, updating or
 removing a plugin is what an [update](operating.md#updates) of wsctl is: install, migrate, restart.
 
+With [Docker](installation.md#with-docker), `WSCTL_PLUGINS` stands in `.env`, and these are the three steps:
+
+```bash
+docker compose run --rm --no-deps wsctl plugins install
+docker compose run --rm migrate
+docker compose up --detach
+```
+
 A plugin is loaded whole, or wsctl does not start, as it would not with a part of its own missing. That is so when the
 plugin is not installed, when its import fails, when its default export was not made by `Plugin.make`, when it is made
 for another version of wsctl, when an English text is missing, when a setting is of no shape that a form can show, or

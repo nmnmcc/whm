@@ -28,7 +28,6 @@ import {
   DepartmentInput,
   DepartmentView,
   FieldPlaceholder,
-  GuestTicketInput,
   MadeTicket,
   MailFilterInput,
   MailFilterView,
@@ -40,6 +39,7 @@ import {
   TicketCount,
   TicketEditInput,
   TicketFilter,
+  TicketForGuestInput,
   TicketInput,
   TicketMerger,
   TicketOwner,
@@ -83,7 +83,7 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       .middleware(UploadLimit),
     /** Opens a ticket for somebody who has no account. */
     HttpApiEndpoint.post("openForGuest", "/tickets", {
-      payload: withFiles(GuestTicketInput),
+      payload: withFiles(TicketForGuestInput),
       success: MadeTicket,
       error,
     })

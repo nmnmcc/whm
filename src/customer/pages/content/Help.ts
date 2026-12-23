@@ -1,11 +1,10 @@
 /** The help: something to look for, and everything that there is. */
-import { Button } from "@nmnmcc/material/Button";
-import { TextField } from "@nmnmcc/material/TextField";
 import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Find } from "#components/Find";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
@@ -27,6 +26,12 @@ class ListTags extends UiHttpApi.QueryService<ListTags>()("customer/ListTags", {
   ...queries,
   group: "content",
   endpoint: "tags",
+}) {}
+
+class ReadMost extends UiHttpApi.QueryService<ReadMost>()("customer/ReadMost", {
+  ...queries,
+  group: "content",
+  endpoint: "mostRead",
 }) {}
 
 /** What the address asks for. Words of their own go before a tag. */
@@ -55,6 +60,11 @@ export const Help = Html.component({
       },
     },
     tags: { query: ListTags, args: () => ({}) },
+    mostRead: {
+      query: ReadMost,
+      args: ({ props: { route }, reads: { words } }) =>
+        wantedOf(route.search) === undefined ? { query: { language: words.language } } : undefined,
+    },
   },
 })
   .make({
@@ -62,33 +72,26 @@ export const Help = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common } = words.messages;
       const { help: own } = texts.content;
       const wanted = wantedOf(h.props.route.search);
       const tags = Option.getOrElse(AsyncResult.value(h.queries.tags), Array.empty);
+      const mostRead = Option.getOrElse(AsyncResult.value(h.queries.mostRead), Array.empty);
 
       return Page(h, {
         props: { title: texts.titles.Help, isPrivate: wanted?.search !== undefined },
         view: (page) =>
           h.section.class("stack-l stack").children(
             page.title(h.h1),
-            h.form
-              .class("filter")
-              .attrs({ method: "get", action: CustomerRoute.Help.href(), role: "search" })
-              .children(
-                TextField(h, {
-                  key: "search",
-                  name: "search",
-                  type: "search",
-                  label: own.search,
-                  value: wanted?.search ?? "",
-                  style: "outlined",
-                  maxLength: 100,
-                  counter: false,
-                  leading: "search",
-                }),
-                Button(h, { label: common.search, type: "submit" }),
-              ),
+            Find(h, words, {
+              address: CustomerRoute.Help.href(),
+              label: own.search,
+              sought: wanted?.search ?? "",
+            }),
+            wanted === undefined &&
+              Array.isReadonlyArrayNonEmpty(mostRead) &&
+              h.section
+                .class("stack")
+                .children(h.h2(own.mostRead), h.ul.class("tree").children(...ArticleEntries(h, words, mostRead))),
             wanted === undefined
               ? Loaded(h, words, h.queries.sections, (sections) =>
                   Array.isReadonlyArrayEmpty(sections)
@@ -148,4 +151,4 @@ export const Help = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ReadSections.layer, FindArticles.layer, ListTags.layer]));
+  .pipe(Component.provide([ReadSections.layer, FindArticles.layer, ListTags.layer, ReadMost.layer]));

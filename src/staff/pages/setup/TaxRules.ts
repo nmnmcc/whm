@@ -246,6 +246,7 @@ export const TaxRules = Html.component({
                       Table(h, words, {
                         rows: rules,
                         key: ({ id }) => id,
+                        empty: { add: null },
                         columns: [
                           { name: own.place, cell: placeOf },
                           { name: setup.name, cell: ({ name }) => words.translate(name) },

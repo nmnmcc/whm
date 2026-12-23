@@ -8,16 +8,22 @@ import type { Wording } from "./Words.ts";
 
 const isOpen = Schema.is(OpenServiceStatus);
 
-/** Those that have not ended, each with what it is for. */
-export const serviceChoices = (
+/** One of them, with what it is for. */
+export const serviceChoice = (
   { format, translate }: Wording,
+  { domain, id, product }: Pick<ServiceEntry, "domain" | "id" | "product">,
+) => ({
+  value: id,
+  label: domain === null ? translate(product) : `${translate(product)} · ${format.host(domain)}`,
+});
+
+/** Those that have not ended. */
+export const serviceChoices = (
+  words: Wording,
   services: ReadonlyArray<Pick<ServiceEntry, "domain" | "id" | "product" | "status">>,
 ) =>
   pipe(
     services,
     Array.filter(({ status }) => isOpen(status)),
-    Array.map(({ domain, id, product }) => ({
-      value: id,
-      label: domain === null ? translate(product) : `${translate(product)} · ${format.host(domain)}`,
-    })),
+    Array.map((service) => serviceChoice(words, service)),
   );

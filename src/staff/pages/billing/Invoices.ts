@@ -14,11 +14,10 @@ import { Words } from "#components/Words";
 import { HoldKind } from "#domain/Hold";
 import type { CustomerId } from "#domain/Ids";
 import { comingDays, InvoiceFigure, InvoiceOrder, type StaffInvoiceEntry } from "#domain/Invoices";
-import { addressIn } from "#domain/Site";
 import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
-import { addresses, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { List } from "../../List.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -28,7 +27,7 @@ import { Texts } from "../../Texts.ts";
 import { Tile } from "../../Tile.ts";
 import { Visit } from "../../Visit.ts";
 import { InvoiceState } from "./InvoiceState.ts";
-import { CollectInvoices, InvoicesForms, MergeChosen, ResendInvoices } from "./ManyInvoices.ts";
+import { InvoicesActions } from "./ManyInvoices.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("staff/ListInvoices", {
   ...queries,
@@ -40,8 +39,6 @@ class TallyInvoices extends UiHttpApi.QueryService<TallyInvoices>()("staff/Tally
   group: "staffBilling",
   endpoint: "invoiceTallies",
 }) {}
-
-const isOwed = ({ status }: StaffInvoiceEntry) => status === "unpaid";
 
 export const Invoices = Html.component({
   name: "Invoices",
@@ -120,40 +117,6 @@ export const Invoices = Html.component({
               }),
             ),
         );
-
-      /** What can be done with all that are chosen. What fits only some of them is not offered. */
-      const deeds = (chosen: ReadonlyArray<StaffInvoiceEntry>) => {
-        const invoices = Array.map(chosen, Struct.get("id"));
-        const areOwed = Array.every(chosen, isOwed);
-        const areFree = areOwed && Array.every(chosen, ({ hold }) => hold === null);
-        return [
-          mayChange &&
-            Array.every(chosen, ({ status }) => status === "paid" || status === "unpaid") &&
-            ResendInvoices(h, { props: { subject: invoices, label: billing.invoice.resend } }),
-          areFree &&
-            CollectInvoices(h, {
-              props: {
-                subject: invoices,
-                label: billing.invoice.collect,
-                doubt: { question: billing.many.collectQuestion, consequence: billing.invoice.collectConsequence },
-              },
-            }),
-          mayChange &&
-            areFree &&
-            MergeChosen(h, {
-              props: { invoices: Array.map(chosen, ({ customer, id }) => ({ id, customerId: customer.id })) },
-            }),
-          Array.every(chosen, ({ number }) => number !== null) &&
-            LinkButton(h, {
-              label: billing.pdf,
-              color: "outlined",
-              href: addressIn(visit.site, addresses.staffDocuments.invoices({ query: { invoices } })),
-            }).attrs({ rel: "external", download: "" }),
-          mayChange &&
-            Array.every(chosen, ({ status }) => status === "draft" || status === "unpaid") &&
-            InvoicesForms(h, { props: { route: h.props.route, invoices, areOwed } }),
-        ];
-      };
 
       const nameOf = ({ number }: StaffInvoiceEntry) => number ?? own.draft;
 
@@ -236,7 +199,14 @@ export const Invoices = Html.component({
                   h,
                   words,
                   texts,
-                  { rows: entries, name: nameOf, actions: deeds },
+                  {
+                    rows: entries,
+                    name: nameOf,
+                    actions: (chosen) => [
+                      Array.isReadonlyArrayNonEmpty(chosen) &&
+                        InvoicesActions(h, { props: { route: h.props.route, chosen } }),
+                    ],
+                  },
                   List(h, words, texts, {
                     label: titles.Invoices,
                     rows: entries,

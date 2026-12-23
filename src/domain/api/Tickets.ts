@@ -3,13 +3,17 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { AttachmentId, TicketId, TicketReplyId } from "../Ids.ts";
+import { AttachmentId, TicketReplyId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
+  CopiesInput,
   DepartmentChoice,
   GuestTicketInput,
   OpenedTicket,
   OpinionInput,
+  OwnTicketCounts,
+  OwnTicketFilter,
+  OwnTicketSearch,
   Rating,
   ReplyInput,
   TicketEntry,
@@ -29,12 +33,13 @@ const rating = Schema.Struct({ rating: Rating });
 
 export class TicketsApi extends HttpApiGroup.make("tickets")
   .add(
-    /** The tickets of the account, the one that somebody has written in last first. */
-    HttpApiEndpoint.get("list", "/tickets", {
-      query: { before: Schema.optionalKey(TicketId) },
-      success: Page(TicketEntry),
-      error,
-    }),
+    /**
+     * The tickets of the account, or some of them. Those that wait for an answer of the customer come first, and among
+     * them and among all others the one that somebody has written in last.
+     */
+    HttpApiEndpoint.get("list", "/tickets", { query: OwnTicketFilter, success: Page(TicketEntry), error }),
+    /** How many tickets of the account wait for the customer, how many are open, and how many are closed. */
+    HttpApiEndpoint.get("counts", "/tickets/counts", { query: OwnTicketSearch, success: OwnTicketCounts, error }),
     /** Opens a ticket. */
     HttpApiEndpoint.post("open", "/tickets", {
       payload: withFiles(TicketInput),
@@ -43,7 +48,7 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     })
       .middleware(UploadLimit)
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "ticket")
+      .annotate(ProvenHuman, ["ticket"])
       .annotate(NeedsOfCustomer, "support"),
     /** A ticket with what both sides have written in it. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/tickets/:number", { params, success: TicketView, error }),
@@ -63,6 +68,11 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     }).annotate(NeedsOfCustomer, "support"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
     HttpApiEndpoint.put("fill", "/tickets/:number/fields", { params, payload: TicketFieldsInput, error }).annotate(
+      NeedsOfCustomer,
+      "support",
+    ),
+    /** Says who else gets the answers in a ticket. They can answer by mail, and find nothing else of the account. */
+    HttpApiEndpoint.put("share", "/tickets/:number/copies", { params, payload: CopiesInput, error }).annotate(
       NeedsOfCustomer,
       "support",
     ),
@@ -95,7 +105,7 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
     })
       .middleware(UploadLimit)
       .middleware(HumanCheck)
-      .annotate(ProvenHuman, "contact"),
+      .annotate(ProvenHuman, ["contact"]),
     /** A ticket with what both sides have written in it, for who has its key. Notes of staff are not in it. */
     HttpApiEndpoint.get("get", "/guest-tickets/:number", { params, query, success: TicketView, error }),
     /** Answers in a ticket, for who has its key. */

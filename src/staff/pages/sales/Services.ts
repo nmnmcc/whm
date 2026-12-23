@@ -68,6 +68,7 @@ export const Services = Html.component({
                 Table(h, words, {
                   rows: services.entries,
                   key: ({ id }) => id,
+                  empty: { add: null },
                   columns: [
                     { name: titles.Service, cell: (service) => ServiceLink(h, words, visit, service) },
                     { name: own.state, cell: ({ status }) => ServiceBadge(h, words, status) },

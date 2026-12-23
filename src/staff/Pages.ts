@@ -3,7 +3,7 @@ import { Component } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { arriving } from "#components/Loaded";
-import { Page } from "#components/Page";
+import { Missing } from "#components/Missing";
 import type { Wording } from "#components/Words";
 
 import { StaffRoute } from "./routes.ts";
@@ -13,6 +13,9 @@ export const pages = {
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   ForgotPassword: Component.lazy("ForgotPassword", () =>
     import("./pages/entrance/ForgotPassword.ts").then((file) => file.ForgotPassword),
+  ),
+  Installation: Component.lazy("Installation", () =>
+    import("./pages/entrance/Installation.ts").then((file) => file.Installation),
   ),
   Profile: Component.lazy("Profile", () => import("./pages/profile/Profile.ts").then((file) => file.Profile)),
   Security: Component.lazy("Security", () => import("./pages/profile/Security.ts").then((file) => file.Security)),
@@ -208,9 +211,6 @@ export const pages = {
     import("./pages/content/NetworkIssues.ts").then((file) => file.NetworkIssues),
   ),
   Products: Component.lazy("Products", () => import("./pages/catalog/Products.ts").then((file) => file.Products)),
-  NewProduct: Component.lazy("NewProduct", () =>
-    import("./pages/catalog/NewProduct.ts").then((file) => file.NewProduct),
-  ),
   Product: Component.lazy("Product", () => import("./pages/catalog/Product.ts").then((file) => file.Product)),
   ProductGroups: Component.lazy("ProductGroups", () =>
     import("./pages/catalog/ProductGroups.ts").then((file) => file.ProductGroups),
@@ -340,6 +340,7 @@ export const pages = {
     import("./pages/overview/FirstSteps.ts").then((file) => file.FirstSteps),
   ),
   DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
+  DailyTasks: Component.lazy("DailyTasks", () => import("./pages/logs/DailyTasks.ts").then((file) => file.DailyTasks)),
   IncomingMails: Component.lazy("IncomingMails", () =>
     import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
   ),
@@ -348,7 +349,6 @@ export const pages = {
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
 export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
-  const { common } = words.messages;
   const key = StaffRoute.printPath(at);
   const fallback = arriving(h, words, StaffRoute.print(at));
   const of = <R extends StaffRoute>(route: R) => ({ key, props: { route }, fallback });
@@ -356,6 +356,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Overview: (route) => pages.Overview(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
+    Installation: (route) => pages.Installation(h, of(route)),
     Profile: (route) => pages.Profile(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),
     OwnKeys: (route) => pages.OwnKeys(h, of(route)),
@@ -454,7 +455,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Pictures: (route) => pages.Pictures(h, of(route)),
     NetworkIssues: (route) => pages.NetworkIssues(h, of(route)),
     Products: (route) => pages.Products(h, of(route)),
-    NewProduct: (route) => pages.NewProduct(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
     ProductGroups: (route) => pages.ProductGroups(h, of(route)),
     Addons: (route) => pages.Addons(h, of(route)),
@@ -526,13 +526,9 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Health: (route) => pages.Health(h, of(route)),
     FirstSteps: (route) => pages.FirstSteps(h, of(route)),
     DailyWork: (route) => pages.DailyWork(h, of(route)),
+    DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
-    NotFound: () =>
-      Page(h, {
-        key,
-        props: { title: common.missingPage.title, isPrivate: true },
-        view: (page) => h.section.class("stack").children(page.title(h.h1), h.p(common.missingPage.text)),
-      }),
+    NotFound: () => Missing(h, { key }),
   });
 };

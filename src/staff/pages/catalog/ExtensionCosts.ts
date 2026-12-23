@@ -116,10 +116,11 @@ export const ExtensionCosts = Html.component({
             view: (form) => {
               const fields = Fields.of(h, words, form);
               const chosen = fields.cell("extensions");
-              return form.root(h.form.class("stack")).children(
+              return fields.sections(
                 Table(h, words, {
                   rows,
                   key: ({ extension }) => extension,
+                  empty: { add: null },
                   columns: [
                     {
                       name: own.extension,

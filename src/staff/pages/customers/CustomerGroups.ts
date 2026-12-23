@@ -68,7 +68,8 @@ export const CustomerGroups = Html.component({
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
-      const { common } = words.messages;
+      const { common, vocabulary } = words.messages;
+      const { term } = vocabulary;
       const { groups: own } = texts.customers;
 
       const inputs = (fields: Fields.Fields<typeof Message.Type, typeof GroupInput.Encoded>) =>
@@ -80,20 +81,21 @@ export const CustomerGroups = Html.component({
             options: Array.map(Hue.literals, (value) => ({ value, label: own.hues[value] })),
           }),
           fields.rate(fields.cell("discount"), { label: own.discount, hint: own.discountHint }),
-          fields.checkbox(fields.cell("overdueExempt"), { label: texts.customers.fields.overdueExempt }),
-          fields.checkbox(fields.cell("separateInvoices"), { label: texts.customers.fields.separateInvoices }),
-          fields.checkbox(fields.cell("separateLines"), { label: texts.customers.fields.separateLines }),
+          fields.checkbox(fields.cell("overdueExempt"), { label: term.overdueExempt }),
+          fields.checkbox(fields.cell("separateInvoices"), { label: term.separateInvoices }),
+          fields.checkbox(fields.cell("separateLines"), { label: term.separateLines }),
           fields.finish(common.save, StaffRoute.CustomerGroups.href()),
         );
 
+      const add = {
+        label: own.add,
+        href: StaffRoute.CustomerGroups.href({ search: { edit: "new" } }),
+      };
       return Page(h, {
         props: { title: texts.titles.CustomerGroups },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), {
-              label: own.add,
-              href: StaffRoute.CustomerGroups.href({ search: { edit: "new" } }),
-            }),
+            Heading(h, page.title(h.h1), add),
             h.p(own.intro),
             Loaded(h, words, h.queries.groups, (groups) =>
               h.div.class("stack").children(
@@ -130,6 +132,7 @@ export const CustomerGroups = Html.component({
                 Table(h, words, {
                   rows: groups,
                   key: ({ id }) => id,
+                  empty: { add },
                   columns: [
                     {
                       name: own.name,

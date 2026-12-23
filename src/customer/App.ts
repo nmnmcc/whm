@@ -14,11 +14,14 @@ import * as Address from "#components/Address";
 import { Brand, FabLink, Tabs, Telling } from "#components/Frame";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
+import { Ways } from "#components/Missing";
 import { Page } from "#components/Page";
 import { foreign, Prose } from "#components/Prose";
 import { Rights } from "#components/Rights";
 import { SignOut } from "#components/SignOut";
+import * as Unsent from "#components/Unsent";
 import { catalog, Words } from "#components/Words";
+import { actorIn } from "#domain/Access";
 import { CustomerVisit, Mode } from "#domain/Site";
 import type { Found } from "#domain/Translated";
 import { Confirm } from "#entrance/Confirm";
@@ -178,6 +181,9 @@ const Frame = Html.component({
         },
       });
 
+    const main = h.main.class("content stack").id("content");
+    const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
+
     if (closed !== null) {
       return Telling(h, words, () =>
         h.div.class("app").children(
@@ -244,10 +250,7 @@ const Frame = Html.component({
             sections: [{ destinations: open }],
           }),
           above,
-          h.main
-            .class("content stack")
-            .id("content")
-            .children(unconfirmed, show(h, words, route)),
+          Ways(h, { props: waysOn, view: () => main.children(unconfirmed, show(h, words, route)) }),
           foot,
           Confirm(h, { props: { realm: "customer" } }),
         ),
@@ -306,22 +309,23 @@ const Frame = Html.component({
               })),
             ),
           above,
-          h.main
-            .class("content stack")
-            .id("content")
-            .children(
-              session.as._tag === "Staff" &&
-                h.div.class("notice notice-warn").children(
-                  Icon(h, "supervisor_account"),
-                  h.p(frame.acting(session.as.name, session.name)),
-                  SignOut(h, {
-                    props: { subject: "customer", label: frame.stopActing },
-                    onEmit: { Done: () => Message.StoppedActing() },
-                  }),
-                ),
-              unconfirmed,
-              show(h, words, route),
-            ),
+          Ways(h, {
+            props: waysOn,
+            view: () =>
+              main.children(
+                session.as._tag === "Staff" &&
+                  h.div.class("notice notice-warn").children(
+                    Icon(h, "supervisor_account"),
+                    h.p(frame.acting(session.as.name, session.name)),
+                    SignOut(h, {
+                      props: { subject: "customer", label: frame.stopActing },
+                      onEmit: { Done: () => Message.StoppedActing() },
+                    }),
+                  ),
+                unconfirmed,
+                show(h, words, route),
+              ),
+          }),
           foot,
         ),
         h.div.class("only-narrow office-bar").children(NavigationBar(h, { label: common.menu, value, destinations })),
@@ -348,6 +352,11 @@ export const App = Component.provide(Frame, [
   Rights,
   Basket.Basket,
   Basket.layer,
+  {
+    provider: Unsent.Unsent,
+    props: ({ visit: { session } }) => ({ owner: session === null ? null : actorIn(session) }),
+  },
+  Unsent.layer,
   Address.layer,
   TellPaid.layer,
 ]);

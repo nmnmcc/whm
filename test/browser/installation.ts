@@ -3,16 +3,19 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import * as NodeSocketServer from "@effect/platform-node/NodeSocketServer";
-import { Cause, Config, Context, Effect, Layer, Schedule, Stream, String } from "effect";
+import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, Stream } from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
-import { password } from "#demo/Browser";
-import { furnish, staffEmail } from "#demo/Sample";
+import { type Browser, open, password, signIn } from "#demo/Browser";
+import { furnish, placeHosting, staffEmail } from "#demo/Sample";
+import { HostName } from "#domain/Text";
 
+import packageJson from "../../package.json" with { type: "json" };
 import * as TestDatabase from "../support/database.ts";
+import { build, freePort, release } from "../support/program.ts";
+import { Whm } from "../support/whm.ts";
 
 /**
  * A dispute about the first payment of the sample. Only a payment provider tells of one, which the sample has none of, so
@@ -27,27 +30,19 @@ const disputed = Effect.gen(function* () {
 });
 
 const program = (
+  directory: string,
   args: ReadonlyArray<string>,
   env: Readonly<Record<string, string | undefined>>,
   options: Pick<ChildProcess.CommandOptions, "stdin"> = {},
 ) =>
   ChildProcess.make("node", ["src/main.ts", ...args], {
     ...options,
+    cwd: directory,
     env,
     extendEnv: true,
     stdout: "ignore",
     stderr: "inherit",
   });
-
-/** A port that nothing listens on: the system has just given it to a server that is closed again. */
-const freePort = Effect.scoped(
-  Effect.gen(function* () {
-    const { address } = yield* NodeSocketServer.make({ port: 0, host: "127.0.0.1" });
-    return yield* address._tag === "InetAddressV4"
-      ? Effect.succeed(String.String(address.port))
-      : Effect.fail(new Cause.IllegalArgumentError("The system gave no port"));
-  }),
-);
 
 /**
  * Has the installation ask nobody by itself, before it runs: no test reaches GitHub or the European Central Bank,
@@ -57,8 +52,27 @@ const quiet = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
   // The rules that are not in the row have their usual value.
   yield* sql`insert into settings (key, value)
-    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtHostedDomains":false,"ratesDaily":false}')
+    values ('settings', '{"askForReleases":false,"watchServers":false,"lookAtDomains":false,"ratesDaily":false}')
     on conflict (key) do update set value = settings.value || excluded.value`;
+});
+
+/** Has the panel of the sample answer on this machine, with a certificate that staff have looked at. */
+const answered = Effect.fnUntraced(function* ({ staff: { setup } }: Browser, place: Whm["Service"]) {
+  yield* Effect.forEach(
+    yield* setup.servers(),
+    Effect.fnUntraced(function* (server) {
+      const params = { id: server.id };
+      const secret = Redacted.make("a token");
+      const hostname = HostName.make(place.hostname);
+      yield* setup.editServer({
+        params,
+        payload: { ...server, hostname, port: place.port, verified: false, secret },
+      });
+      const { trouble } = yield* setup.serverConnection({ params });
+      const certificate = trouble?.certificate ?? null;
+      if (certificate !== null) yield* setup.trustCertificate({ params, payload: { certificate } });
+    }),
+  );
 });
 
 /** Does something with the database of the installation, which has its name only once it is made. */
@@ -87,22 +101,27 @@ export class Installation extends Context.Service<
           (code) => code === 0,
           (code) => new Cause.IllegalArgumentError(`A command ended with ${code}`),
         );
-      const name = yield* TestDatabase.copy;
+      const name = yield* TestDatabase.empty;
       const database = new URL(yield* Config.String("WSCTL_TEST_DATABASE_URL"));
       database.pathname = name;
-      const port = yield* freePort;
+      const port = `${yield* freePort}`;
+      const files = yield* FileSystem.FileSystem;
       const url = `http://localhost:${port}${path}`;
       const env = {
         WSCTL_DATABASE_URL: database.href,
         WSCTL_URL: url,
         WSCTL_PORT: port,
+        WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped(),
         WSCTL_ADMIN_PASSWORD: password,
         // Its mails go to its log, whichever mail server runs beside the tests.
         WSCTL_SMTP_HOST: undefined,
       };
-      yield* finished(ChildProcess.make("pnpm", ["build"], { stdout: "ignore", stderr: "inherit" }));
+      // What somebody has built for themselves stays as it is.
+      const directory = yield* release(packageJson.version);
+      yield* build(directory);
       yield* finished(
         program(
+          directory,
           [
             "install",
             "--company=Aoi Hosting",
@@ -116,21 +135,27 @@ export class Installation extends Context.Service<
         ),
       );
       yield* within(name, quiet);
-      yield* program(["serve"], env);
+      yield* program(directory, ["serve"], env);
       const client = HttpClient.filterStatusOk(yield* HttpClient.HttpClient);
       yield* client.get(`${url}/healthz`).pipe(Effect.retry({ schedule: Schedule.spaced("100 millis"), times: 100 }));
       const letters = yield* within(name, furnish(url));
       yield* within(name, disputed);
+      const office = yield* open(url);
+      yield* signIn(office, "staff", staffEmail);
+      yield* answered(office, yield* Whm);
+      yield* placeHosting(office);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
-        finished(program(["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
+        finished(program(directory, ["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),
       );
       // What the program says is the answer, so it is not ignored as with the others.
       const recover = (email: string) =>
         Effect.orDie(
-          spawner.string(ChildProcess.make("node", ["src/main.ts", "recover", email], { env, extendEnv: true })),
+          spawner.string(
+            ChildProcess.make("node", ["src/main.ts", "recover", email], { cwd: directory, env, extendEnv: true }),
+          ),
         );
       return Installation.of({ url, recover });
     }),
-  ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying]));
+  ).pipe(Layer.provide([NodeServices.layer, FetchHttpClient.layer, TestDatabase.copying, Whm.layer]));
 }

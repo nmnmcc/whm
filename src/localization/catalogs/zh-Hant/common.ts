@@ -179,6 +179,10 @@ export const common: Common = {
   retry: "重試",
   providerUnavailable: "無法載入付款平台的表單，請稍後再試。",
   loading: "載入中…",
+  early: {
+    held: "頁面仍在載入，就緒後會立即執行您剛才的操作。",
+    stuck: "此頁面的按鈕和表單無法使用，因為 JavaScript 未能載入，或已在您的瀏覽器中停用。",
+  },
   yes: "是",
   no: "否",
   none: "無",
@@ -274,6 +278,7 @@ export const common: Common = {
     quote: "引用",
     preview: "預覽",
     quoteFrom: "引用訊息",
+    kept: "在您傳送之前，瀏覽器會保留這段文字。",
   },
   change: {
     cycle: "付款週期",
@@ -301,6 +306,7 @@ export const common: Common = {
     title: "發生錯誤",
     invalid: "表單中有不正確的內容，請檢查您的輸入。",
     tooLarge: "您傳送的內容過大。",
+    outdated: "此頁面在系統更新前開啟，請重新載入後繼續。",
     unreachable: "無法連線至伺服器。請檢查網路後重試。",
     broken: "我們這邊發生問題，請稍後再試。",
   },

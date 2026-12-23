@@ -569,7 +569,7 @@ export const mail: Messages["mail"] = {
   },
   trial: {
     subject: "Un e-mail de wsctl",
-    body: letter("Cet e-mail a été envoyé par le compte de messagerie {{account}}. Tout fonctionne."),
+    body: letter("wsctl a envoyé cet e-mail par {{way}}. Tout fonctionne."),
   },
   item: (description, amount) => `${description} : ${amount}`,
   changed: (what, before, after) => `${what} : ${before} → ${after}`,

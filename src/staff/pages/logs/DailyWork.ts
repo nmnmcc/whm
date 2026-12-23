@@ -1,10 +1,9 @@
-/** The daily work: whether it is done every day, what it did on each day, and having it done at once. */
-import { List } from "@nmnmcc/material/List";
-import { Array, Match, Number, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+/** What the daily work did each time, all of it or some tasks, and having it done at once. */
+import { Array, Predicate, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
@@ -13,43 +12,39 @@ import { PatchAddress } from "#components/Searching";
 import { Badge, Empty, Facts, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { addDays, type CalendarDate } from "#domain/CalendarDate";
-import { type DailyCount, type DailySubject, DailyTask } from "#domain/DailyWork";
+import { type DailyRun, inOrder } from "#domain/DailyWork";
+import { DailyRunId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
-import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { queries } from "../../Client.ts";
 import { opening, Panes } from "../../Panes.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCounts } from "../../Waiting.ts";
-import { EntryLine, Message } from "./Log.ts";
+import { causeText, DailyButton, DailyTop, OrderDaily, runTitle, SubjectLink, subjectStatus } from "./Daily.ts";
+import { Days, EntryLine } from "./Log.ts";
 import { TroubleText } from "./TroubleText.ts";
 
-class ListDailyDays extends UiHttpApi.QueryService<ListDailyDays>()("staff/ListDailyDays", {
+/** Whoever has ordered something sees how it goes. */
+const often = "3 seconds";
+const isGoingOn = ({ progress }: DailyRun): boolean => progress === "waiting" || progress === "under_way";
+
+class ListDailyRuns extends UiHttpApi.QueryService<ListDailyRuns>()("staff/ListDailyRuns", {
   ...queries,
   group: "logs",
-  endpoint: "dailyDays",
+  endpoint: "dailyRuns",
+  refetchInterval: (result) =>
+    AsyncResult.isSuccess(result) && Array.some(result.value.entries, isGoingOn) ? often : undefined,
 }) {}
-class GetDailyDay extends UiHttpApi.QueryService<GetDailyDay>()("staff/GetDailyDay", {
+class GetDailyRun extends UiHttpApi.QueryService<GetDailyRun>()("staff/GetDailyRun", {
   ...queries,
   group: "logs",
-  endpoint: "dailyDay",
-}) {}
-class OrderDaily extends UiHttpApi.CommandService<OrderDaily>()("staff/OrderDaily", {
-  ...commands,
-  group: "logs",
-  endpoint: "orderDaily",
+  endpoint: "dailyRun",
+  refetchInterval: (result) => (AsyncResult.isSuccess(result) && isGoingOn(result.value.run) ? often : undefined),
 }) {}
 
-const DailyButton = Action.make("DailyButton", Schema.Null, {
-  command: OrderDaily,
-  args: () => ({}),
-  needs: "settings.change",
-});
+const { DailyWork: address } = Router.navigable(StaffRoute);
 
-const sumOf = (counts: ReadonlyArray<DailyCount>, key: "done" | "failed"): number =>
-  Number.sumAll(Array.map(counts, (count) => count[key]));
+const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String }, Ordered: { id: DailyRunId } });
 
 export const DailyWork = Html.component({
   name: "DailyWork",
@@ -58,19 +53,19 @@ export const DailyWork = Html.component({
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    days: {
-      query: ListDailyDays,
+    runs: {
+      query: ListDailyRuns,
       args: ({ props: { route } }) =>
         route.search.before === undefined ? { query: {} } : { query: { before: route.search.before } },
     },
-    day: {
-      query: GetDailyDay,
+    run: {
+      query: GetDailyRun,
       args: ({ props: { route } }) => {
         const { earlier, only, open, task } = route.search;
         return open === undefined
           ? undefined
           : {
-              params: { day: open },
+              params: { id: open },
               query: {
                 ...(task === undefined ? {} : { task }),
                 ...(only === undefined ? {} : { only }),
@@ -79,71 +74,63 @@ export const DailyWork = Html.component({
             };
       },
     },
-    counts: { query: GetCounts, args: () => ({}) },
   },
 })
   .make({
     init: () => null,
-    update: { Opened: ($, { id }) => $.run(opening(id)) },
+    update: {
+      Opened: ($, { id }) => $.run(opening(id)),
+      Ordered: ($, { id }) => $.run(address.push({ search: { open: id } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format, messages, openedAt } = words;
+      const { format, messages } = words;
       const { vocabulary } = messages;
       const { calls, daily: own } = texts.logs;
       const { search } = h.props.route;
       const { before, open } = search;
       const listed = before === undefined ? {} : { before };
+      const order = (label: string, tasks: DailyRun["tasks"], look: "plain" | "usual") =>
+        DailyButton(h, {
+          props: { subject: tasks, label, look, success: own.ordered },
+          onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
+        });
 
-      const today = format.dayOf(openedAt);
-      const nameOf = (day: CalendarDate) =>
-        day === today ? texts.logs.today : day === addDays(today, -1) ? texts.logs.yesterday : format.day(day);
-
-      const linkTo = Match.typeTags<DailySubject>()({
-        Customer: ({ customer }) => CustomerLink(h, words, visit, customer),
-        Invoice: ({ customer, invoice }) =>
-          h.div(
-            InvoiceLink(h, words, visit, invoice),
-            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
-          ),
-        Order: ({ customer, order }) =>
-          h.div(OrderLink(h, visit, order), h.div.class("small").children(CustomerLink(h, words, visit, customer))),
-        Service: ({ customer, service }) =>
-          h.div(
-            ServiceLink(h, words, visit, service),
-            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
-          ),
-        Domain: ({ customer, ...domain }) =>
-          h.div(
-            DomainLink(h, words, visit, domain),
-            h.div.class("small").children(CustomerLink(h, words, visit, customer)),
-          ),
-      });
-      const statusOf = Match.typeTags<DailySubject>()({
-        Customer: () => null,
-        // The link says it.
-        Invoice: () => null,
-        Order: () => null,
-        Service: ({ status }) => vocabulary.serviceStatus[status],
-        Domain: ({ status }) => vocabulary.domainStatus[status],
-      });
-
-      /** What was done on the day that is open, and for whom. */
-      const entry = (day: CalendarDate) =>
-        Loaded(h, words, h.queries.day, ({ entries, summary }) =>
-          h.article.class("stack").children(
-            h.h2(format.day(day)),
-            Facts(h, [[own.ended, summary.endedAt === null ? own.under : Moment(h, words, summary.endedAt)]]),
+      /** What was done the time that is open, and for whom. */
+      const entry = (id: DailyRunId) =>
+        Loaded(h, words, h.queries.run, ({ counts, entries, run }) => {
+          // What is done for many at once is only counted, so nothing may be left to tell.
+          const isTold =
+            entries.entries.length > 0 ||
+            Array.some([search.task, search.only, search.earlier], Predicate.isNotUndefined);
+          return h.article.class("stack").children(
+            h.h2(runTitle(h.reads, run)),
+            Facts(h, [
+              [own.day, format.day(run.day)],
+              [own.how, causeText(h.reads, run.cause)],
+              [
+                own.ended,
+                run.progress === "over" && run.endedAt !== null
+                  ? Moment(h, words, run.endedAt)
+                  : run.progress !== "over" && own.progress[run.progress],
+              ],
+            ]),
+            run.progress === "broken_off" && h.p(own.broken),
             Table(h, words, {
-              rows: summary.counts,
+              // Of all of the work, what there was nothing to do for is only in the way of the rest.
+              rows: run.tasks === null ? Array.filter(counts, ({ done, failed }) => done + failed > 0) : counts,
               key: ({ task }) => task,
-              empty: own.nothing,
+              empty: { text: run.progress === "over" ? own.nothing : own.nothingYet, add: null },
               columns: [
                 {
                   name: own.what,
-                  cell: ({ task }) =>
-                    h.a
-                      .attr("href", StaffRoute.DailyWork.href({ search: { ...listed, open: day, task } }))
-                      .children(vocabulary.dailyTask[task]),
+                  cell: ({ failed, task }) =>
+                    h.div(
+                      h.a
+                        .attr("href", StaffRoute.DailyWork.href({ search: { ...listed, open: id, task } }))
+                        .children(vocabulary.dailyTask[task]),
+                      failed > 0 && order(own.orderOne, [task], "plain"),
+                    ),
                 },
                 { name: own.done, cell: ({ done }) => format.number(done), isNumber: true, needsName: true },
                 {
@@ -152,34 +139,40 @@ export const DailyWork = Html.component({
                   isNumber: true,
                   needsName: true,
                 },
+                { name: own.took, cell: ({ took }) => format.duration(took), isNumber: true, needsName: true },
               ],
             }),
-            Filter(
-              h,
-              FilterChoice({
-                label: own.what,
-                name: "task",
-                value: search.task,
-                options: Array.map(DailyTask.literals, (value) => ({ value, label: vocabulary.dailyTask[value] })),
+            isTold &&
+              Filter(
+                h,
+                FilterChoice({
+                  label: own.what,
+                  name: "task",
+                  value: search.task,
+                  options: Array.map(inOrder(run.tasks), (value) => ({
+                    value,
+                    label: vocabulary.dailyTask[value],
+                  })),
+                }),
+                FilterChoice({
+                  label: calls.result,
+                  name: "only",
+                  value: search.only,
+                  options: [{ value: "failed", label: own.onlyFailed }],
+                }),
+              ),
+            isTold &&
+              Table(h, words, {
+                rows: entries.entries,
+                key: (one) => one.id,
+                empty: { text: messages.common.nothing, add: null },
+                columns: [
+                  { name: own.what, cell: ({ task }) => vocabulary.dailyTask[task] },
+                  { name: own.subject, cell: ({ subject }) => subject && SubjectLink(h, words, visit, subject) },
+                  { name: own.now, cell: ({ subject }) => subject && subjectStatus(words, subject) },
+                  { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, { texts, words }, trouble) },
+                ],
               }),
-              FilterChoice({
-                label: calls.result,
-                name: "only",
-                value: search.only,
-                options: [{ value: "failed", label: own.onlyFailed }],
-              }),
-            ),
-            Table(h, words, {
-              rows: entries.entries,
-              key: ({ id }) => id,
-              empty: messages.common.nothing,
-              columns: [
-                { name: own.what, cell: ({ task }) => vocabulary.dailyTask[task] },
-                { name: own.subject, cell: ({ subject }) => subject && linkTo(subject) },
-                { name: own.now, cell: ({ subject }) => subject && statusOf(subject) },
-                { name: own.trouble, cell: ({ trouble }) => trouble && TroubleText(h, { texts, words }, trouble) },
-              ],
-            }),
             Pager(h, words, search.earlier, nextOf(entries), (more) =>
               StaffRoute.DailyWork.href({
                 search: {
@@ -188,55 +181,49 @@ export const DailyWork = Html.component({
                 },
               }),
             ),
-          ),
-        );
+          );
+        });
 
       return Page(h, {
         props: { title: texts.titles.DailyWork },
         view: (page) =>
           h.section.class("stack stack-l").children(
-            Head(h, {
-              title: page.title(h.h1),
-              about: own.about,
-              actions: [DailyButton(h, { props: { subject: null, label: own.order, success: own.ordered } })],
-            }),
-            Loaded(h, words, h.queries.counts, ({ daily }) =>
-              h.div(daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(own.late)),
-            ),
+            Head(h, { title: page.title(h.h1), about: own.about, actions: [order(own.order, null, "usual")] }),
+            DailyTop(h, { props: { current: "DailyWork" } }),
             Panes(h, {
               list: (isWide) =>
-                Loaded(h, words, h.queries.days, (days) =>
-                  h.div.class("stack").children(
-                    Array.isReadonlyArrayNonEmpty(days.entries)
-                      ? List(h, { label: own.days, variant: "segmented" }).children(
-                          ...Array.map(days.entries, ({ beganAt, counts, day, endedAt }) => {
-                            const failed = sumOf(counts, "failed");
-                            return EntryLine(h, words, {
-                              id: day,
-                              title: nameOf(day),
-                              about: [
-                                endedAt === null ? own.under : own.doneCount(format.count(sumOf(counts, "done"))),
-                                failed > 0 ? own.failedCount(format.count(failed)) : "",
-                              ],
-                              createdAt: endedAt ?? beganAt,
-                              icon: failed > 0 ? "error" : endedAt === null ? "pending" : "task_alt",
-                              isBad: failed > 0,
-                              href: StaffRoute.DailyWork.href({ search: { ...listed, open: day } }),
-                              isOpen: day === open,
-                              isWide,
-                            });
-                          }),
-                        )
+                Loaded(h, words, h.queries.runs, (runs) => {
+                  const lines = Array.map(runs.entries, (run) => ({ ...run, createdAt: run.orderedAt }));
+                  return h.div.class("stack").children(
+                    Array.isReadonlyArrayNonEmpty(lines)
+                      ? Days(h, h.reads, lines, (run) => {
+                          const { cause, createdAt, done, failed, id, progress, tasks } = run;
+                          const isBad = failed > 0;
+                          return EntryLine(h, words, {
+                            id,
+                            title: runTitle(h.reads, run),
+                            about: [
+                              ...(tasks === null
+                                ? []
+                                : tasks.length === 1
+                                  ? [own.some(format.count(1))]
+                                  : Array.map(tasks, (task) => vocabulary.dailyTask[task])),
+                              causeText(h.reads, cause),
+                              progress === "over" ? own.doneCount(format.count(done)) : own.progress[progress],
+                              isBad ? own.failedCount(format.count(failed)) : "",
+                            ],
+                            createdAt,
+                            icon: isBad ? "error" : progress === "over" ? "task_alt" : "pending",
+                            isBad,
+                            href: StaffRoute.DailyWork.href({ search: { ...listed, open: id } }),
+                            isOpen: id === open,
+                            isWide,
+                          });
+                        })
                       : Empty(h, { icon: "event_repeat", text: own.none }),
-                    Pager(
-                      h,
-                      words,
-                      before,
-                      nextOf({ ...days, entries: Array.map(days.entries, ({ day }) => ({ id: day })) }),
-                      (more) => StaffRoute.DailyWork.href({ search: more }),
-                    ),
-                  ),
-                ),
+                    Pager(h, words, before, nextOf(runs), (more) => StaffRoute.DailyWork.href({ search: more })),
+                  );
+                }),
               entry: open === undefined ? null : entry(open),
               back: { label: texts.logs.toList, href: StaffRoute.DailyWork.href({ search: listed }) },
               none: own.choose,
@@ -246,6 +233,4 @@ export const DailyWork = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([ListDailyDays.layer, GetDailyDay.layer, OrderDaily.layer, GetCounts.layer, PatchAddress.layer]),
-  );
+  .pipe(Component.provide([ListDailyRuns.layer, GetDailyRun.layer, OrderDaily.layer, PatchAddress.layer]));

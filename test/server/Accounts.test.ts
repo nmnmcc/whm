@@ -400,6 +400,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
 
 const install = Installations.install({
   companyName: "Analytical Hosting",
+  companyAddress: null,
   language: "ja",
   timeZone: "Asia/Tokyo",
   currency: World.usd,
@@ -449,7 +450,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
     Effect.gen(function* () {
       const root = yield* firstAdmin;
       assert.strictEqual(root.role.name, "フルアクセス");
-      assert.isFalse(yield* install);
+      assert.isTrue(Option.isNone(yield* install));
       const token = yield* World.entered("staff", { email: root.email, password, code: null }).pipe(fromHere);
       World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token)), { name: "Root", permissions: ["all"] });
       // Being an administrator does not make anybody a customer.
