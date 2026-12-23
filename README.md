@@ -1,7 +1,7 @@
 # WebSystem Control
 
-WebSystem Control (`wsctl`) is free software for web hosting providers. It covers billing, provisioning and support, and
-runs as one program with one PostgreSQL database.
+**Your hosting company. Your rules.** WebSystem Control (`wsctl`) is open-source billing and automation for web hosting
+providers, an alternative to WHMCS that runs on your own server.
 
 [Website](https://nmnmcc.github.io/wsctl/) ·
 [Documentation](https://nmnmcc.github.io/wsctl/docs/) ·

@@ -73,8 +73,7 @@ export const texts: Record<Language, Texts> = {
       `You are signed in as the customer Lena and as Ada from the staff. A link in a mail is opened by whoever the mail is for. Everyone has the password “${password}”.`,
     opening: {
       title: "Demo",
-      about:
-        "A sample company after several months of business. The data is fictitious. Both the customer’s and the staff’s side can be used.",
+      about: "A hosting company in business. Use it as a customer, as staff, or read its mail.",
       places: {
         shop: "Lena, customer. Orders, invoices, tickets.",
         office: "Ada, staff. Tickets, accounts, settings.",
@@ -133,7 +132,7 @@ export const texts: Record<Language, Texts> = {
     opening: {
       title: "Demo",
       about:
-        "Eine Beispielfirma nach einigen Monaten Geschäft. Die Daten sind erfunden. Beide Seiten lassen sich bedienen, die der Kundschaft und die des Teams.",
+        "Ein Hosting-Unternehmen in vollem Betrieb. Nutzen Sie es als Kundschaft oder als Team, oder lesen Sie seine E-Mails.",
       places: {
         shop: "Lena aus der Kundschaft. Bestellungen, Rechnungen, Anfragen.",
         office: "Ada aus dem Team. Anfragen, Buchführung, Einstellungen.",
@@ -193,8 +192,7 @@ export const texts: Record<Language, Texts> = {
       `La session ouverte est celle de Lena côté client et celle d’Ada côté équipe. Un lien dans un e-mail s’ouvre au nom de son destinataire. Tout le monde a le mot de passe « ${password} ».`,
     opening: {
       title: "Démo",
-      about:
-        "Un hébergeur d’exemple après quelques mois d’activité. Les données sont fictives. Les deux côtés sont utilisables, celui du client et celui de l’équipe.",
+      about: "Un hébergeur en pleine activité. Utilisez-le côté client ou côté équipe, ou lisez ses e-mails.",
       places: {
         shop: "Lena, cliente. Commandes, factures, demandes.",
         office: "Ada, de l’équipe. Demandes, comptabilité, paramètres.",
@@ -255,7 +253,7 @@ export const texts: Record<Language, Texts> = {
     opening: {
       title: "Demonstração",
       about:
-        "Uma empresa de exemplo após alguns meses de atividade. Os dados são fictícios. Os dois lados podem ser usados, o do cliente e o da equipe.",
+        "Uma empresa de hospedagem em plena atividade. Use-a como cliente ou como equipe, ou leia os e-mails dela.",
       places: {
         shop: "Lena, cliente. Pedidos, faturas, chamados.",
         office: "Ada, da equipe. Chamados, contabilidade, configurações.",
@@ -314,8 +312,7 @@ export const texts: Record<Language, Texts> = {
       `お客様の Lena とスタッフの Ada としてログインしています。メール内のリンクは、そのメールの受信者として開きます。パスワードは全員「${password}」です。`,
     opening: {
       title: "デモ",
-      about:
-        "営業開始から数か月がたったサンプル会社です。データは架空のものです。顧客側とスタッフ側の両方を操作できます。",
+      about: "営業中のホスティング会社です。顧客として、スタッフとして操作でき、送られたメールも読めます。",
       places: {
         shop: "顧客の Lena。注文、請求書、お問い合わせ。",
         office: "スタッフの Ada。お問い合わせ、帳簿、設定。",
@@ -374,7 +371,7 @@ export const texts: Record<Language, Texts> = {
       `您已分别以客户 Lena 和员工 Ada 的身份登录。点击邮件中的链接，会以该邮件收件人的身份打开。所有人的密码都是“${password}”。`,
     opening: {
       title: "演示",
-      about: "示例公司已营业数月，数据为虚构。客户与员工两侧均可操作。",
+      about: "一家正在营业的主机公司。客户、员工和邮件三侧都能操作。",
       places: {
         shop: "客户 Lena。订单、账单、工单。",
         office: "员工 Ada。工单、账目、设置。",
@@ -430,7 +427,7 @@ export const texts: Record<Language, Texts> = {
       `您已分別以客戶 Lena 和員工 Ada 的身分登入。點選郵件中的連結，會以該郵件收件人的身分開啟。所有人的密碼都是「${password}」。`,
     opening: {
       title: "展示",
-      about: "範例公司已營業數月，資料為虛構。客戶與員工兩側均可操作。",
+      about: "一家正在營業的主機公司。客戶、員工和郵件三側都能操作。",
       places: {
         shop: "客戶 Lena。訂單、帳單、工單。",
         office: "員工 Ada。工單、帳目、設定。",

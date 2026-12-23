@@ -2,7 +2,7 @@
   "name": "@nmnmcc/wsctl",
   "version": "0.1.0",
   "private": true,
-  "description": "Software for web hosting providers: billing, provisioning and support.",
+  "description": "Open-source billing and automation for web hosting providers.",
   "keywords": [
     "billing",
     "effect",

@@ -1,5 +1,5 @@
 /**
- * Makes the styles of the site and its one script. The manual takes its colours and its parts from wsctl, and the first
+ * Makes the styles of the site and its two scripts. The manual takes its colours and its parts from wsctl, and the first
  * page has a style of its own. What is in `public` goes along as it is.
  */
 import { Array, Effect, HashSet, Path, pipe, String } from "effect";
@@ -52,7 +52,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
         emptyOutDir: false,
         target: browsers,
         rolldownOptions: {
-          input: Array.map(["landing.css", "manual.css", "copy.ts"], (name) => path.join(here, name)),
+          input: Array.map(["landing.css", "arrivals.ts", "manual.css", "copy.ts"], (name) => path.join(here, name)),
           output: { assetFileNames: "[name][extname]", entryFileNames: "[name].js" },
         },
       },

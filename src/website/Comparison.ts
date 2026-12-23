@@ -1,5 +1,5 @@
-/** What the benchmark found out, for the manual. The figures come from its last results and from nowhere else. */
-import { Array, Effect, FileSystem, Number, Order, Path, pipe, Schema, String } from "effect";
+/** What the benchmark found out, for the manual and the first page. The figures come from its last results and from nowhere else. */
+import { Array, Data, Effect, FileSystem, Number, Option, Order, Path, pipe, Schema, String } from "effect";
 import { type Html, Markdown } from "effect/ui/html";
 
 import { type Cores, Results, type SideName, type TestName } from "../../bench/Results.ts";
@@ -36,6 +36,32 @@ const measured = (
     Array.filter((each) => each.cores === cores && each.test === test),
     Array.map((each) => ({ side: each.side, value: each[figure] })),
   );
+
+/** The first page says something that the figures do not bear out, so it cannot be published. */
+export class Disproved extends Data.TaggedError("Disproved")<{ readonly message: string }> {}
+
+/**
+ * How many pages of a mixed day each side answers in a second, on one core. The first page says that wsctl is more than
+ * ten times as fast as the others, so nothing comes out of figures that say something else.
+ */
+export const race = Effect.fn("Comparison.race")(function* (results: Results) {
+  const found = measured(results, 1, "mixed day");
+  const others = Array.filter(found, ({ side }) => side !== "wsctl");
+  const ours = Array.findFirst(
+    found,
+    ({ side, value }) =>
+      side === "wsctl" &&
+      Array.isReadonlyArrayNonEmpty(others) &&
+      Array.every(others, (other) => value > 10 * other.value),
+  );
+  if (Option.isNone(ours)) {
+    return yield* new Disproved({
+      message: `By the results of ${results.date}, wsctl is not more than ten times as fast as the others on a mixed day.`,
+    });
+  }
+  return Array.map(found, ({ side, value }) => ({ side, value, share: value / ours.value.value }));
+});
+export type Race = Effect.Success<ReturnType<typeof race>>;
 
 /** One table for each thing that was measured. Its bars all have the same scale, and their numbers stand beside them. */
 const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) => string, found: ReadonlyArray<Bar>) => {

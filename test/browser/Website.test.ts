@@ -2,7 +2,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Context, Effect, FileSystem, Layer, String } from "effect";
-import type { Page } from "playwright-core";
+import type { BrowserContextOptions, Page } from "playwright-core";
 
 import { homeIn } from "#demo/Texts";
 import { Language } from "#domain/Language";
@@ -112,7 +112,44 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
           yield* asked(() => page.goto(`${url}/`, { waitUntil: "networkidle" }));
           return yield* asked(() => page.evaluate(() => document.getAnimations().length));
         }).pipe(Effect.scoped);
-      assert.deepStrictEqual([yield* moving("no-preference"), yield* moving("reduce")], [4, 0]);
+      // The twelve months of the chart.
+      assert.deepStrictEqual([yield* moving("no-preference"), yield* moving("reduce")], [12, 0]);
+    }),
+  );
+
+  it.effect("says how many customers there are in the end, whether a browser draws them or not", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Host;
+      const browser = yield* browsers;
+      const seenWith = (options: BrowserContextOptions, prepare = "") =>
+        Effect.gen(function* () {
+          const page = yield* opened(yield* visitor(browser, { viewport: wide, ...options }));
+          yield* asked(() => page.addInitScript(prepare));
+          yield* asked(() => page.goto(`${url}/`));
+          yield* asked(() => page.locator("[data-each='1']").scrollIntoViewIfNeeded());
+          return {
+            canvas: page.locator("canvas.field"),
+            some: page.locator("[data-each='1']", { hasNotText: "10,000" }),
+            all: page.locator("[data-each='1']", { hasText: "10,000" }),
+          };
+        });
+
+      const moving = yield* seenWith({});
+      yield* asked(() => moving.some.waitFor());
+      yield* asked(() => moving.all.waitFor());
+      assert.isTrue(yield* asked(() => moving.canvas.isVisible()));
+
+      const still = yield* seenWith({ reducedMotion: "reduce" });
+      assert.isTrue(yield* asked(() => still.all.isVisible()));
+      assert.isTrue(yield* asked(() => still.canvas.isVisible()));
+
+      // The picture behind the canvas is what is seen then.
+      const without = yield* seenWith({}, "HTMLCanvasElement.prototype.getContext = () => null;");
+      yield* asked(() => without.canvas.waitFor({ state: "detached" }));
+      assert.isTrue(yield* asked(() => without.all.isVisible()));
+
+      const unscripted = yield* seenWith({ javaScriptEnabled: false });
+      assert.isTrue(yield* asked(() => unscripted.all.isVisible()));
     }),
   );
 

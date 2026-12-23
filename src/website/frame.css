@@ -1,6 +1,6 @@
 /* What every page of the manual has: the bar, the menus that open in front of it, and the end. */
 @layer pages {
-  /* The ground is that of the first page, which is darker by night than a surface of wsctl. */
+  /* By night the ground is the black of the first page, which is darker than a surface of wsctl. */
   html {
     background: var(--on-inverse);
   }
@@ -52,6 +52,12 @@
     text-decoration: underline;
   }
   .top-ways [aria-current] {
+    font-weight: 700;
+  }
+  .top-ways .demo {
+    padding-inline: var(--gap-m);
+    background: var(--inverse);
+    color: var(--on-inverse);
     font-weight: 700;
   }
   .top-end {

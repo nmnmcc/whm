@@ -41,8 +41,8 @@ const tongues = (h: Markup, to: To) => [
 /** The same ways, by the same names, as the first page has. */
 const ways = (to: To) => [
   { href: to("docs/"), label: texts.en.docs, icon: "book" as const, isHere: true },
-  { href: to(demo("en")), label: texts.en.demo, icon: "play" as const, isHere: false },
   { href: repository, label: texts.en.source, icon: "webhook" as const, isHere: false },
+  { href: to(demo("en")), label: texts.en.demo, icon: "play" as const, isHere: false },
 ];
 
 /** The drawer has what leads to the other pages. Wide windows show it beside the text. */
@@ -66,8 +66,11 @@ export const framed = (
           .class("top-ways")
           .attr("aria-label", texts.en.menu)
           .children(
-            ...Array.map(ways(to), ({ href, isHere, label }) =>
-              h.a.attrs({ href, "aria-current": isHere ? "true" : undefined }).children(label),
+            ...Array.map(ways(to), ({ href, icon, isHere, label }) =>
+              h.a
+                .class(icon === "play" ? "demo" : "")
+                .attrs({ href, "aria-current": isHere ? "true" : undefined })
+                .children(label),
             ),
           ),
         ...tongues(h, to),

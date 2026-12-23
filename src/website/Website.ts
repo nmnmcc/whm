@@ -42,7 +42,7 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const results = yield* Comparison.latest;
   const own = [...(yield* guides), ...(yield* Reference.reference), ...(yield* modules)];
   const sheets = [
-    ...landings,
+    ...(yield* landings(yield* Comparison.race(results))),
     missingPage,
     ...manual([...own, ...indices(own)], yield* Colours.paint, {
       ...Comparison.views<never>(results),
