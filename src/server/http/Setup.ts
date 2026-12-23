@@ -16,12 +16,14 @@ import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
 import * as Settings from "../Settings.ts";
+import * as SetupState from "../SetupState.ts";
 import * as TaxRules from "../TaxRules.ts";
 import * as Ways from "../Ways.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
   handlers.handleAll({
+    state: () => inquiry(SetupState.view),
     settings: () => inquiry(Settings.view),
     saveSettings: ({ payload }) => operation(Settings.save(payload)),
     saveSafeguards: ({ payload }) => operation(Settings.save(payload)),

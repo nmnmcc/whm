@@ -274,6 +274,157 @@
 }
 
 /*
+ * What is set up: all its places are beside each of them, under the title. The title is that of the page, so the page
+ * itself has no box, and what it is made of stands in the columns. The last row takes what the list is longer.
+ */
+.content-setup {
+  grid-template-rows: repeat(60, auto) 1fr;
+  grid-template-columns: 15.9375rem minmax(0, 1fr);
+  gap: 0 var(--between);
+
+  & > .crumbs {
+    grid-column: 1 / -1;
+    margin-block-end: 0.5rem;
+  }
+  & > .stack {
+    display: contents;
+
+    & > * {
+      grid-column: 2;
+      margin-block-end: var(--sections);
+    }
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
+.setup-column {
+  grid-row: 3 / -1;
+  align-self: start;
+  margin-inline: -1rem;
+  padding: 1rem;
+  background: var(--surface);
+
+  & > * {
+    --next: var(--field);
+  }
+}
+.setup-here {
+  display: none;
+}
+.setup-places {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+
+  & > p {
+    padding-block: 0.75rem;
+  }
+}
+.setup-group {
+  & > summary {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.625rem;
+    font-weight: 700;
+    list-style: none;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+    & > .icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin-inline-start: auto;
+      transition: rotate var(--usual) var(--pace);
+    }
+  }
+  &[open] > summary > .icon {
+    rotate: 90deg;
+  }
+  & > ul {
+    padding-block-end: 0.5rem;
+  }
+  & a {
+    display: block;
+    margin-inline: -1rem;
+    padding: 0.375rem 1rem 0.375rem 1.75rem;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+
+    &:hover {
+      text-decoration: underline 1px;
+      text-underline-offset: 0.25em;
+    }
+    &[aria-current] {
+      background: var(--key);
+      font-weight: 700;
+    }
+  }
+  /* What of a place somebody looks for. */
+  & li > span {
+    display: block;
+    padding: 0 0 0.375rem 0.75rem;
+    color: var(--dim);
+    font: 400 var(--size-14) var(--face);
+  }
+}
+/* Beside the menu and the places there is room for one column. */
+@media (width < 1440px) {
+  .content-setup .beside {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width < 900px) {
+  .content-setup {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .stack > * {
+      grid-column: 1;
+      order: 2;
+    }
+    & > .stack > :first-child {
+      order: 0;
+    }
+  }
+  .setup-column {
+    grid-row: auto;
+    order: 1;
+    margin-block-end: var(--sections);
+  }
+  .setup-here {
+    display: flex;
+    gap: 0.5rem;
+  }
+  .setup-open {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: var(--control);
+    padding: 0.5rem 0.75rem;
+    border: 0;
+    border-block-end: 1px solid var(--control-line);
+    background: var(--next);
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  .setup-places {
+    padding-block-start: 1rem;
+
+    &:not(.setup-places-open) {
+      display: none;
+    }
+  }
+}
+
+/*
  * The pages of staff: nine areas at the side, with the pages of the one that is
  * open. In a window of medium width only their icons are there, and their pages
  * beside them; in a small one all of it is behind a button.

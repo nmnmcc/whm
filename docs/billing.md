@@ -1250,7 +1250,7 @@ was filled in for both stays as it is there, and one that was filled in only for
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
 they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into
-an account by it, the one to **Decide who can sign in and who gets mails**.
+an account by it, the one to **Sign-in and contacts**.
 
 ## Customer groups
 

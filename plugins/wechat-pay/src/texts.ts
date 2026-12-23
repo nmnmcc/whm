@@ -16,32 +16,32 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "An AppID that is bound to the merchant ID, under 产品中心 › AppID账号管理 on the merchant platform.",
+            hint: "产品中心 › AppID账号管理",
           },
           merchantId: { label: "Merchant ID" },
           certificateSerial: {
             label: "Serial number of the API certificate",
-            hint: "Under 账户中心 › API安全 › 商户API证书 › 管理证书.",
+            hint: "账户中心 › API安全 › 商户API证书",
           },
           privateKey: {
             label: "Private key of the API certificate",
-            hint: "The content of the file apiclient_key.pem that was made with the certificate.",
+            hint: "apiclient_key.pem",
           },
           apiV3Key: {
             label: "APIv3 key",
-            hint: "The 32 characters that are set under 账户中心 › API安全 › APIv3密钥.",
+            hint: "账户中心 › API安全 › APIv3密钥",
           },
           publicKeyId: {
             label: "ID of the WeChat Pay public key",
-            hint: "Under 账户中心 › API安全 › 微信支付公钥, beginning with PUB_KEY_ID_. Without a public key, the platform certificates of the merchant ID are used.",
+            hint: "PUB_KEY_ID_…",
           },
           publicKey: {
             label: "WeChat Pay public key",
-            hint: "The content of the file pub_key.pem that is downloaded there.",
+            hint: "pub_key.pem",
           },
           h5: {
             label: "H5 payment approved",
-            hint: "Under 产品中心 › H5支付, with the domain of this site added under 产品中心 › 开发配置 › H5支付. Otherwise customers on a telephone scan the code with another device.",
+            hint: "产品中心 › H5支付",
           },
         },
       },
@@ -52,36 +52,35 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "That of the Official Account that is bound to the merchant ID, or that of the institution.",
           },
-          merchantId: { label: "Merchant ID", hint: "That of the institution, for a sub-merchant of one." },
+          merchantId: { label: "Merchant ID" },
           subMerchantId: {
             label: "Sub-merchant ID",
-            hint: "Only through an institution. Its merchant ID, AppID, API certificate and keys are then the ones entered here.",
+            hint: "Only through an institution",
           },
           certificateSerial: {
             label: "Serial number of the API certificate",
-            hint: "Under Account Settings › API Security › API Certificate on the merchant platform.",
+            hint: "Account Settings › API Security › API Certificate",
           },
           privateKey: {
             label: "Private key of the API certificate",
-            hint: "The content of the file apiclient_key.pem that was made with the certificate.",
+            hint: "apiclient_key.pem",
           },
           apiV3Key: {
             label: "APIv3 key",
-            hint: "The 32 characters that are set under Account Settings › API Security › Set APIv3 Secret.",
+            hint: "Account Settings › API Security › Set APIv3 Secret",
           },
           currency: {
             label: "Pricing currency",
-            hint: "A currency in which the merchant ID prices, such as HKD. What is owed in another currency is converted to it.",
+            hint: "Of the merchant ID",
           },
           merchantCategoryCode: {
             label: "Merchant category code",
-            hint: "The four digits from the list of WeChat Pay that fit what you sell.",
+            hint: "4 digits",
           },
           h5: {
             label: "H5 payment approved",
-            hint: "Under Account Setting › Products Application › H5 Payment, with the domain of this site as authorized domain. Otherwise customers on a telephone scan the code with another device.",
+            hint: "Products Application › H5 Payment",
           },
         },
       },
@@ -102,22 +101,19 @@ export const texts = Plugin.texts({
         about: "中国内地商户，人民币（CNY）",
         pay: "使用微信支付付款",
         settings: {
-          appId: { label: "AppID", hint: "在商户平台的“产品中心 › AppID账号管理”中与商户号关联的 AppID。" },
+          appId: { label: "AppID" },
           merchantId: { label: "商户号" },
           certificateSerial: {
             label: "商户 API 证书序列号",
-            hint: "在“账户中心 › API安全 › 商户API证书 › 管理证书”中。",
           },
-          privateKey: { label: "商户 API 证书私钥", hint: "随证书生成的 apiclient_key.pem 文件的内容。" },
-          apiV3Key: { label: "APIv3 密钥", hint: "在“账户中心 › API安全 › APIv3密钥”中设置的 32 位字符。" },
+          privateKey: { label: "商户 API 证书私钥" },
+          apiV3Key: { label: "APIv3 密钥" },
           publicKeyId: {
             label: "微信支付公钥 ID",
-            hint: "在“账户中心 › API安全 › 微信支付公钥”中，以 PUB_KEY_ID_ 开头。不填写公钥时，使用商户号的平台证书。",
           },
-          publicKey: { label: "微信支付公钥", hint: "在同一处下载的 pub_key.pem 文件的内容。" },
+          publicKey: { label: "微信支付公钥" },
           h5: {
             label: "已开通 H5 支付",
-            hint: "在“产品中心 › H5支付”中开通，并在“产品中心 › 开发配置 › H5支付”中添加本网站的域名。未开通时，使用手机的客户需用另一台设备扫码。",
           },
         },
       },
@@ -126,29 +122,26 @@ export const texts = Plugin.texts({
         about: "中国内地以外的商户，商户号的标价货币",
         pay: "使用微信支付付款",
         settings: {
-          appId: { label: "AppID", hint: "与商户号绑定的公众号的 AppID，或机构的 AppID。" },
-          merchantId: { label: "商户号", hint: "通过机构接入时，填写机构的商户号。" },
+          appId: { label: "AppID" },
+          merchantId: { label: "商户号" },
           subMerchantId: {
             label: "子商户号",
-            hint: "仅在通过机构接入时填写。此时商户号、AppID、API 证书和密钥均填写机构的。",
+            hint: "仅限通过机构接入",
           },
           certificateSerial: {
             label: "商户 API 证书序列号",
-            hint: "在商户平台的 Account Settings › API Security › API Certificate 中。",
           },
-          privateKey: { label: "商户 API 证书私钥", hint: "随证书生成的 apiclient_key.pem 文件的内容。" },
+          privateKey: { label: "商户 API 证书私钥" },
           apiV3Key: {
             label: "APIv3 密钥",
-            hint: "在 Account Settings › API Security › Set APIv3 Secret 中设置的 32 位字符。",
           },
           currency: {
             label: "标价货币",
-            hint: "为商户号配置的标价货币，例如 HKD。以其他货币计价的金额会换算为该货币。",
+            hint: "商户号的定价币种",
           },
-          merchantCategoryCode: { label: "商户类别码（MCC）", hint: "微信支付列表中与您所售商品相符的四位数字。" },
+          merchantCategoryCode: { label: "商户类别码（MCC）", hint: "4 位数字" },
           h5: {
             label: "已开通 H5 支付",
-            hint: "在 Account Setting › Products Application › H5 Payment 中开通，并将本网站的域名设为授权域名。未开通时，使用手机的客户需用另一台设备扫码。",
           },
         },
       },
@@ -167,22 +160,19 @@ export const texts = Plugin.texts({
         about: "中國內地商戶，人民幣（CNY）",
         pay: "使用微信支付付款",
         settings: {
-          appId: { label: "AppID", hint: "在商戶平台「产品中心 › AppID账号管理」中與商戶號關聯的 AppID。" },
+          appId: { label: "AppID" },
           merchantId: { label: "商戶號" },
           certificateSerial: {
             label: "商戶 API 證書序號",
-            hint: "在「账户中心 › API安全 › 商户API证书 › 管理证书」中。",
           },
-          privateKey: { label: "商戶 API 證書私鑰", hint: "隨證書產生的 apiclient_key.pem 檔案內容。" },
-          apiV3Key: { label: "APIv3 金鑰", hint: "在「账户中心 › API安全 › APIv3密钥」中設定的 32 個字元。" },
+          privateKey: { label: "商戶 API 證書私鑰" },
+          apiV3Key: { label: "APIv3 金鑰" },
           publicKeyId: {
             label: "微信支付公鑰 ID",
-            hint: "在「账户中心 › API安全 › 微信支付公钥」中，以 PUB_KEY_ID_ 開頭。未填寫公鑰時，使用商戶號的平台證書。",
           },
-          publicKey: { label: "微信支付公鑰", hint: "在同一處下載的 pub_key.pem 檔案內容。" },
+          publicKey: { label: "微信支付公鑰" },
           h5: {
             label: "已開通 H5 支付",
-            hint: "在「产品中心 › H5支付」中開通，並在「产品中心 › 开发配置 › H5支付」中加入本網站的網域。未開通時，使用手機的客戶需用另一部裝置掃碼。",
           },
         },
       },
@@ -191,29 +181,26 @@ export const texts = Plugin.texts({
         about: "中國內地以外的商戶，商戶號的標價貨幣",
         pay: "使用微信支付付款",
         settings: {
-          appId: { label: "AppID", hint: "與商戶號綁定的公眾號 AppID，或機構的 AppID。" },
-          merchantId: { label: "商戶號", hint: "透過機構接入時，填寫機構的商戶號。" },
+          appId: { label: "AppID" },
+          merchantId: { label: "商戶號" },
           subMerchantId: {
             label: "子商戶號",
-            hint: "僅在透過機構接入時填寫。此時商戶號、AppID、API 證書和金鑰均填寫機構的。",
+            hint: "僅限透過機構接入",
           },
           certificateSerial: {
             label: "商戶 API 證書序號",
-            hint: "在商戶平台「Account Settings › API Security › API Certificate」中。",
           },
-          privateKey: { label: "商戶 API 證書私鑰", hint: "隨證書產生的 apiclient_key.pem 檔案內容。" },
+          privateKey: { label: "商戶 API 證書私鑰" },
           apiV3Key: {
             label: "APIv3 金鑰",
-            hint: "在「Account Settings › API Security › Set APIv3 Secret」中設定的 32 個字元。",
           },
           currency: {
             label: "標價貨幣",
-            hint: "為商戶號設定的標價貨幣，例如 HKD。以其他貨幣計價的金額會換算為此貨幣。",
+            hint: "商戶號的定價幣別",
           },
-          merchantCategoryCode: { label: "商戶類別碼（MCC）", hint: "微信支付清單中與您所售商品相符的四位數字。" },
+          merchantCategoryCode: { label: "商戶類別碼（MCC）", hint: "4 位數字" },
           h5: {
             label: "已開通 H5 支付",
-            hint: "在「Account Setting › Products Application › H5 Payment」中開通，並將本網站的網域設為授權網域。未開通時，使用手機的客戶需用另一部裝置掃碼。",
           },
         },
       },
@@ -234,29 +221,23 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "加盟店プラットフォームの「产品中心 › AppID账号管理」で加盟店 ID に関連付けられた AppID です。",
           },
           merchantId: { label: "加盟店 ID" },
           certificateSerial: {
             label: "API 証明書のシリアル番号",
-            hint: "「账户中心 › API安全 › 商户API证书 › 管理证书」にあります。",
           },
           privateKey: {
             label: "API 証明書の秘密鍵",
-            hint: "証明書と一緒に作成したファイル apiclient_key.pem の内容です。",
           },
-          apiV3Key: { label: "APIv3 キー", hint: "「账户中心 › API安全 › APIv3密钥」で設定した 32 文字です。" },
+          apiV3Key: { label: "APIv3 キー" },
           publicKeyId: {
             label: "WeChat Pay 公開鍵の ID",
-            hint: "「账户中心 › API安全 › 微信支付公钥」にあり、PUB_KEY_ID_ で始まります。公開鍵がない場合は、加盟店 ID のプラットフォーム証明書を使います。",
           },
           publicKey: {
             label: "WeChat Pay 公開鍵",
-            hint: "同じ場所でダウンロードするファイル pub_key.pem の内容です。",
           },
           h5: {
             label: "H5 決済が承認済み",
-            hint: "「产品中心 › H5支付」で承認され、このサイトのドメインを「产品中心 › 开发配置 › H5支付」に追加してある場合にオンにします。オフの場合、スマートフォンの顧客は別の端末でコードを読み取ります。",
           },
         },
       },
@@ -267,36 +248,31 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "加盟店 ID に関連付けられた公式アカウント（Official Account）のもの、または機関のものです。",
           },
-          merchantId: { label: "加盟店 ID", hint: "機関を通じる場合は、機関のものです。" },
+          merchantId: { label: "加盟店 ID" },
           subMerchantId: {
             label: "サブ加盟店 ID",
-            hint: "機関を通じる場合だけ入力します。その場合、加盟店 ID、AppID、API 証明書とキーは機関のものを入力します。",
+            hint: "機関経由の場合のみ",
           },
           certificateSerial: {
             label: "API 証明書のシリアル番号",
-            hint: "加盟店プラットフォームの「Account Settings › API Security › API Certificate」にあります。",
           },
           privateKey: {
             label: "API 証明書の秘密鍵",
-            hint: "証明書と一緒に作成したファイル apiclient_key.pem の内容です。",
           },
           apiV3Key: {
             label: "APIv3 キー",
-            hint: "「Account Settings › API Security › Set APIv3 Secret」で設定した 32 文字です。",
           },
           currency: {
             label: "価格設定通貨",
-            hint: "加盟店 ID に設定された価格設定通貨（HKD など）です。ほかの通貨での請求額は、この通貨に換算されます。",
+            hint: "加盟店 ID の通貨",
           },
           merchantCategoryCode: {
             label: "加盟店業種コード（MCC）",
-            hint: "WeChat Pay の一覧から、販売するものに合う 4 桁の数字です。",
+            hint: "4 桁",
           },
           h5: {
             label: "H5 決済が承認済み",
-            hint: "「Account Setting › Products Application › H5 Payment」で承認され、このサイトのドメインが承認済みドメインになっている場合にオンにします。オフの場合、スマートフォンの顧客は別の端末でコードを読み取ります。",
           },
         },
       },
@@ -319,32 +295,25 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "Eine AppID, die mit der Merchant ID verknüpft ist, auf der Merchant Platform unter 产品中心 › AppID账号管理.",
           },
           merchantId: { label: "Merchant ID" },
           certificateSerial: {
             label: "Seriennummer des API-Zertifikats",
-            hint: "Unter 账户中心 › API安全 › 商户API证书 › 管理证书.",
           },
           privateKey: {
             label: "Privater Schlüssel des API-Zertifikats",
-            hint: "Der Inhalt der Datei apiclient_key.pem, die mit dem Zertifikat erstellt wurde.",
           },
           apiV3Key: {
             label: "APIv3-Schlüssel",
-            hint: "Die 32 Zeichen, die unter 账户中心 › API安全 › APIv3密钥 festgelegt sind.",
           },
           publicKeyId: {
             label: "ID des öffentlichen Schlüssels von WeChat Pay",
-            hint: "Unter 账户中心 › API安全 › 微信支付公钥, beginnt mit PUB_KEY_ID_. Ohne öffentlichen Schlüssel werden die Plattformzertifikate der Merchant ID verwendet.",
           },
           publicKey: {
             label: "Öffentlicher Schlüssel von WeChat Pay",
-            hint: "Der Inhalt der Datei pub_key.pem, die dort heruntergeladen wird.",
           },
           h5: {
             label: "H5-Zahlung freigeschaltet",
-            hint: "Unter 产品中心 › H5支付, mit der Domain dieser Website unter 产品中心 › 开发配置 › H5支付. Sonst scannt Ihre Kundschaft auf dem Telefon den Code mit einem anderen Gerät.",
           },
         },
       },
@@ -355,36 +324,31 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "Die des Official Account, das mit der Merchant ID verknüpft ist, oder die der Institution.",
           },
-          merchantId: { label: "Merchant ID", hint: "Bei einem Sub-Merchant die der Institution." },
+          merchantId: { label: "Merchant ID" },
           subMerchantId: {
             label: "Sub-Merchant-ID",
-            hint: "Nur über eine Institution. Deren Merchant ID, AppID, API-Zertifikat und Schlüssel sind dann die hier eingetragenen.",
+            hint: "Nur über ein Institut",
           },
           certificateSerial: {
             label: "Seriennummer des API-Zertifikats",
-            hint: "Auf der Merchant Platform unter Account Settings › API Security › API Certificate.",
           },
           privateKey: {
             label: "Privater Schlüssel des API-Zertifikats",
-            hint: "Der Inhalt der Datei apiclient_key.pem, die mit dem Zertifikat erstellt wurde.",
           },
           apiV3Key: {
             label: "APIv3-Schlüssel",
-            hint: "Die 32 Zeichen, die unter Account Settings › API Security › Set APIv3 Secret festgelegt sind.",
           },
           currency: {
             label: "Preiswährung",
-            hint: "Eine Währung, in der die Merchant ID Preise angibt, etwa HKD. Beträge in anderen Währungen werden in sie umgerechnet.",
+            hint: "Die der Händler-ID",
           },
           merchantCategoryCode: {
             label: "Branchencode (MCC)",
-            hint: "Die vier Ziffern aus der Liste von WeChat Pay, die zu Ihrem Angebot passen.",
+            hint: "4 Ziffern",
           },
           h5: {
             label: "H5-Zahlung freigeschaltet",
-            hint: "Unter Account Setting › Products Application › H5 Payment, mit der Domain dieser Website als autorisierter Domain. Sonst scannt Ihre Kundschaft auf dem Telefon den Code mit einem anderen Gerät.",
           },
         },
       },
@@ -407,29 +371,23 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "Un AppID lié au Merchant ID, sous 产品中心 › AppID账号管理 sur la Merchant Platform.",
           },
           merchantId: { label: "Merchant ID" },
           certificateSerial: {
             label: "Numéro de série du certificat API",
-            hint: "Sous 账户中心 › API安全 › 商户API证书 › 管理证书.",
           },
           privateKey: {
             label: "Clé privée du certificat API",
-            hint: "Le contenu du fichier apiclient_key.pem créé avec le certificat.",
           },
-          apiV3Key: { label: "Clé APIv3", hint: "Les 32 caractères définis sous 账户中心 › API安全 › APIv3密钥." },
+          apiV3Key: { label: "Clé APIv3" },
           publicKeyId: {
             label: "ID de la clé publique WeChat Pay",
-            hint: "Sous 账户中心 › API安全 › 微信支付公钥, commençant par PUB_KEY_ID_. Sans clé publique, les certificats de plateforme du Merchant ID sont utilisés.",
           },
           publicKey: {
             label: "Clé publique WeChat Pay",
-            hint: "Le contenu du fichier pub_key.pem téléchargé au même endroit.",
           },
           h5: {
             label: "Paiement H5 approuvé",
-            hint: "Sous 产品中心 › H5支付, avec le domaine de ce site ajouté sous 产品中心 › 开发配置 › H5支付. Sinon, les clients sur téléphone scannent le code avec un autre appareil.",
           },
         },
       },
@@ -440,36 +398,31 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "Celui de l’Official Account lié au Merchant ID, ou celui de l’institution.",
           },
-          merchantId: { label: "Merchant ID", hint: "Celui de l’institution, pour un sous-marchand de celle-ci." },
+          merchantId: { label: "Merchant ID" },
           subMerchantId: {
             label: "ID de sous-marchand",
-            hint: "Seulement par une institution. Son Merchant ID, son AppID, son certificat API et ses clés sont alors ceux saisis ici.",
+            hint: "Seulement par une institution",
           },
           certificateSerial: {
             label: "Numéro de série du certificat API",
-            hint: "Sous Account Settings › API Security › API Certificate sur la Merchant Platform.",
           },
           privateKey: {
             label: "Clé privée du certificat API",
-            hint: "Le contenu du fichier apiclient_key.pem créé avec le certificat.",
           },
           apiV3Key: {
             label: "Clé APIv3",
-            hint: "Les 32 caractères définis sous Account Settings › API Security › Set APIv3 Secret.",
           },
           currency: {
             label: "Devise de tarification",
-            hint: "Une devise dans laquelle le Merchant ID fixe ses prix, comme HKD. Ce qui est dû dans une autre devise y est converti.",
+            hint: "Celle de l’identifiant marchand",
           },
           merchantCategoryCode: {
             label: "Code de catégorie de commerçant (MCC)",
-            hint: "Les quatre chiffres de la liste de WeChat Pay qui correspondent à ce que vous vendez.",
+            hint: "4 chiffres",
           },
           h5: {
             label: "Paiement H5 approuvé",
-            hint: "Sous Account Setting › Products Application › H5 Payment, avec le domaine de ce site comme domaine autorisé. Sinon, les clients sur téléphone scannent le code avec un autre appareil.",
           },
         },
       },
@@ -492,29 +445,23 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "Um AppID vinculado ao Merchant ID, em 产品中心 › AppID账号管理 na Merchant Platform.",
           },
           merchantId: { label: "Merchant ID" },
           certificateSerial: {
             label: "Número de série do certificado de API",
-            hint: "Em 账户中心 › API安全 › 商户API证书 › 管理证书.",
           },
           privateKey: {
             label: "Chave privada do certificado de API",
-            hint: "O conteúdo do arquivo apiclient_key.pem criado com o certificado.",
           },
-          apiV3Key: { label: "Chave APIv3", hint: "Os 32 caracteres definidos em 账户中心 › API安全 › APIv3密钥." },
+          apiV3Key: { label: "Chave APIv3" },
           publicKeyId: {
             label: "ID da chave pública do WeChat Pay",
-            hint: "Em 账户中心 › API安全 › 微信支付公钥, começando com PUB_KEY_ID_. Sem chave pública, são usados os certificados de plataforma do Merchant ID.",
           },
           publicKey: {
             label: "Chave pública do WeChat Pay",
-            hint: "O conteúdo do arquivo pub_key.pem baixado no mesmo lugar.",
           },
           h5: {
             label: "Pagamento H5 aprovado",
-            hint: "Em 产品中心 › H5支付, com o domínio deste site adicionado em 产品中心 › 开发配置 › H5支付. Caso contrário, clientes no celular leem o código com outro aparelho.",
           },
         },
       },
@@ -525,36 +472,31 @@ export const texts = Plugin.texts({
         settings: {
           appId: {
             label: "AppID",
-            hint: "O da Official Account vinculada ao Merchant ID, ou o da instituição.",
           },
-          merchantId: { label: "Merchant ID", hint: "O da instituição, para um subcomerciante dela." },
+          merchantId: { label: "Merchant ID" },
           subMerchantId: {
             label: "ID de subcomerciante",
-            hint: "Só por meio de uma instituição. O Merchant ID, o AppID, o certificado de API e as chaves dela são então os informados aqui.",
+            hint: "Só por uma instituição",
           },
           certificateSerial: {
             label: "Número de série do certificado de API",
-            hint: "Em Account Settings › API Security › API Certificate na Merchant Platform.",
           },
           privateKey: {
             label: "Chave privada do certificado de API",
-            hint: "O conteúdo do arquivo apiclient_key.pem criado com o certificado.",
           },
           apiV3Key: {
             label: "Chave APIv3",
-            hint: "Os 32 caracteres definidos em Account Settings › API Security › Set APIv3 Secret.",
           },
           currency: {
             label: "Moeda de precificação",
-            hint: "Uma moeda em que o Merchant ID define preços, como HKD. O que é devido em outra moeda é convertido para ela.",
+            hint: "A do ID do comerciante",
           },
           merchantCategoryCode: {
             label: "Código de categoria do comerciante (MCC)",
-            hint: "Os quatro dígitos da lista do WeChat Pay que correspondem ao que você vende.",
+            hint: "4 dígitos",
           },
           h5: {
             label: "Pagamento H5 aprovado",
-            hint: "Em Account Setting › Products Application › H5 Payment, com o domínio deste site como domínio autorizado. Caso contrário, clientes no celular leem o código com outro aparelho.",
           },
         },
       },

@@ -38,7 +38,7 @@ layer(World.layer, { buildPerTest: true })("A mistake", (test) => {
     Effect.gen(function* () {
       yield* Mistakes.note(trace, "GET", "/news");
       const as = Effect.fnUntraced(function* (name: string, permission: Permission) {
-        const roleId = yield* operation(Staff.addRole({ name: permission, permissions: [permission] }));
+        const roleId = yield* operation(Staff.addRole({ name: permission, permissions: [permission], overview: [] }));
         const id = yield* Desk.addAdmin(name, [], { roleId });
         return (q: string) =>
           Effect.map(inquiry(Search.find({ q })).pipe(Desk.asAdmin(id)), (groups) =>

@@ -371,6 +371,17 @@ export const registrarsInUse = Effect.flatMap(Registry, ({ registrar: modules })
   offeredOf("registrar", modules.values()),
 ).pipe(Effect.withSpan("Modules.registrarsInUse"));
 
+/** The modules of every kind at which the operator has an account that is in use. */
+export const inUse = Effect.gen(function* () {
+  const { accessPoint, authority: authorities } = yield* Registry;
+  return {
+    gateways: yield* offeredGateways,
+    registrars: yield* registrarsInUse,
+    authorities: yield* offeredOf("authority", authorities.values()),
+    accessPoints: yield* offeredOf("accessPoint", accessPoint.values()),
+  };
+}).pipe(Effect.withSpan("Modules.inUse"));
+
 /** A registrar that is in use. */
 export const registrar = Effect.fn("Modules.registrar")(function* (name: RegistrarName) {
   const module = yield* registrarOf(name);

@@ -12,8 +12,8 @@ export const texts = Plugin.texts({
         label: "Acme",
         about: "Account at Acme, API key",
         settings: {
-          apiKey: { label: "API key", hint: "Where to find it at Acme, and what it has to be allowed." },
-          sandbox: { label: "Test environment", hint: "Nothing is registered in truth there." },
+          apiKey: { label: "API key", hint: "Account › API keys" },
+          sandbox: { label: "Test environment", hint: "sandbox.acme.example" },
         },
       },
     },

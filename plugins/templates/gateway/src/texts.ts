@@ -12,7 +12,7 @@ export const texts = Plugin.texts({
         label: "Acme",
         about: "Cards, on a page of Acme",
         pay: "Pay with Acme",
-        settings: { apiKey: { label: "API key", hint: "Where to find it at Acme, and what it has to be allowed." } },
+        settings: { apiKey: { label: "API key", hint: "Account › API keys" } },
       },
     },
   },

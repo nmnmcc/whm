@@ -19,6 +19,52 @@ const ended = {
 export const setup: StaffTexts["setup"] = {
   hub: {
     find: "Rechercher un paramètre",
+    broken: (count: Count) =>
+      plural(count, {
+        one: `${count.text} connexion en échec`,
+        many: `${count.text} de connexions en échec`,
+        other: `${count.text} connexions en échec`,
+      }),
+    now: {
+      mail: (read: string, sending: string) => `Réception ${read}, envoi ${sending}`,
+      parts: (count: Count) =>
+        plural(count, {
+          one: `${count.text} partie`,
+          many: `${count.text} de parties`,
+          other: `${count.text} parties`,
+        }),
+      entries: (count: Count) =>
+        plural(count, { one: `${count.text} entrée`, many: `${count.text} d’entrées`, other: `${count.text} entrées` }),
+      changed: (count: Count) =>
+        plural(count, {
+          one: `${count.text} modifié`,
+          many: `${count.text} modifiés`,
+          other: `${count.text} modifiés`,
+        }),
+      around: (before: string, after: string) => `−${before} à +${after} jours`,
+      notices: (days: string) => `${days} jours`,
+      open: "Ouvert",
+      closed: "Fermé",
+      listed: "Indexé par les moteurs de recherche",
+      unlisted: "Non indexé par les moteurs de recherche",
+      untaxed: "Pas de taxes",
+      included: "Prix TTC",
+      added: "Prix HT",
+      required: "Connexion en deux étapes obligatoire pour l’équipe",
+      optional: "Connexion en deux étapes facultative pour l’équipe",
+      plugins: (on: string, all: string) => `${on} sur ${all} activés`,
+      closes: (count: Count) =>
+        plural(count, {
+          one: `Fermeture après ${count.text} heure`,
+          many: `Fermeture après ${count.text} d’heures`,
+          other: `Fermeture après ${count.text} heures`,
+        }),
+      stays: "Pas de fermeture automatique",
+      sending: "Envoi activé",
+      notSending: "Envoi désactivé",
+      attachments: (days: string) => `Pièces jointes ${days}`,
+      kept: "Aucune suppression",
+    },
     groups: {
       connections: "Connexions",
       company: "Entreprise",
@@ -150,47 +196,19 @@ export const setup: StaffTexts["setup"] = {
       random: "Huit caractères aléatoires",
     },
     units: {
-      beforeDue: (count: Count) =>
-        plural(count, {
-          one: `jour avant l’échéance`,
-          many: `de jours avant l’échéance`,
-          other: `jours avant l’échéance`,
-        }),
-      afterDue: (count: Count) =>
-        plural(count, {
-          one: `jour après l’échéance`,
-          many: `de jours après l’échéance`,
-          other: `jours après l’échéance`,
-        }),
       days: (count: Count) => plural(count, { one: `jour`, many: `de jours`, other: `jours` }),
       times: (count: Count) => plural(count, { one: `fois`, many: `de fois`, other: `fois` }),
       hours: (count: Count) => plural(count, { one: `heure`, many: `d’heures`, other: `heures` }),
-      silent: (count: Count) =>
-        plural(count, { one: `heure sans message`, many: `d’heures sans message`, other: `heures sans message` }),
-      beforeLast: (count: Count) =>
-        plural(count, {
-          one: `jour avant le dernier`,
-          many: `de jours avant le dernier`,
-          other: `jours avant le dernier`,
-        }),
-      beforeExpiry: (count: Count) =>
-        plural(count, {
-          one: `jour avant l’expiration`,
-          many: `de jours avant l’expiration`,
-          other: `jours avant l’expiration`,
-        }),
-      afterExpiry: (count: Count) =>
-        plural(count, {
-          one: `jour après l’expiration`,
-          many: `de jours après l’expiration`,
-          other: `jours après l’expiration`,
-        }),
-      afterPaid: (count: Count) =>
-        plural(count, {
-          one: `mois après le dernier paiement`,
-          many: `de mois après le dernier paiement`,
-          other: `mois après le dernier paiement`,
-        }),
+      months: (count: Count) => plural(count, { one: `mois`, many: `de mois`, other: `mois` }),
+    },
+    from: {
+      beforeDue: "Avant l’échéance",
+      afterDue: "Après l’échéance",
+      silent: "Sans nouveau message",
+      beforeLast: "Avant le dernier jour",
+      beforeExpiry: "Avant l’expiration",
+      afterExpiry: "Après l’expiration",
+      afterPaid: "Après le dernier paiement",
     },
     megabytes: "Mo",
     untaxed: {
@@ -596,8 +614,15 @@ export const setup: StaffTexts["setup"] = {
     empty: "Aucune règle de taxation",
   },
   plugins: {
+    type: "Type",
+    from: "Origine",
+    version: "Version",
+    packed: "Paquet",
+    brings: "Contenu",
+    hears: "Événements",
+    failedAt: "Dernier échec",
+    failures: "Échecs en 30 jours",
     source: { bundled: "Fournie", npm: "npm", directory: "Répertoire" },
-    version: (version: string) => `Version ${version}`,
     on: "Activée",
     off: "Désactivée",
     kind: {
@@ -607,11 +632,8 @@ export const setup: StaffTexts["setup"] = {
       panel: "Panneau",
       registrar: "Bureau d’enregistrement",
       accessPoint: "Point d’accès",
+      listener: "Réaction aux événements",
     },
-    hears: (events) => `Événements : ${events}`,
-    failed: (time: string) => `Appel en échec le ${time}`,
-    switchOff: "Désactiver",
-    switchOn: "Activer",
     offQuestion: (name: string) => `Désactiver ${name}`,
     offConsequence: (brought) =>
       Array.join([...Array.map(brought, (one) => ended[one]), "paramètres et données conservés"], " ; "),
@@ -893,10 +915,10 @@ export const setup: StaffTexts["setup"] = {
   },
   roles: {
     add: "Nouveau rôle",
-    edit: "Modifier le rôle",
     permissions: "Autorisations",
-    arrange: "Organiser la synthèse",
-    arrangement: (name) => `Synthèse pour ${name}`,
+    role: "Rôle",
+    staff: "Équipe",
+    keys: "Clés d’API",
   },
   keys: {
     admin: "Titulaire",

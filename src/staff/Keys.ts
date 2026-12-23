@@ -51,7 +51,10 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
     empty: { add: null },
     columns: [
       { name: own.description, cell: ({ description }) => description },
-      ...(hasOwners ? [{ name: setup.keys.admin, cell: ({ admin }: ApiKeyView) => admin.name }] : []),
+      // Whose it is counts more than since when, and there is no room for both.
+      hasOwners
+        ? { name: setup.keys.admin, cell: ({ admin }: ApiKeyView) => admin.name }
+        : { name: own.createdAt, cell: ({ createdAt }: ApiKeyView) => Moment(h, words, createdAt) },
       {
         name: own.permissions,
         cell: ({ permissions }: ApiKeyView) => PermissionList(h, words, texts, permissions, own.asOwner),
@@ -63,7 +66,6 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
             ? own.anywhere
             : words.format.list(Array.map(networks, IpNetwork.format)),
       },
-      { name: own.createdAt, cell: ({ createdAt }: ApiKeyView) => Moment(h, words, createdAt) },
       {
         name: own.expiresAt,
         cell: ({ expiresAt }: ApiKeyView) => {

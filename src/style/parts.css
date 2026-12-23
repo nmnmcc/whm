@@ -207,6 +207,12 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
     font-weight: 700;
   }
 }
+/* Whoever may only read a form has all of its tabs in view, as nothing in it takes the focus to scroll them. */
+fieldset[disabled] .views {
+  flex-wrap: wrap;
+  gap: 0 1.75rem;
+  overflow: visible;
+}
 .views-count {
   color: var(--dim);
   font: 400 var(--size-14) var(--face);
@@ -544,15 +550,33 @@ div.empty {
     text-align: end;
   }
 }
-/* A few links or files in one place. */
+/* Many places to go to, by what they are about. In a small window the names of the groups are enough until one is wanted. */
 .directory {
-  columns: 22rem auto;
+  columns: 15.5rem auto;
   column-gap: var(--between);
   margin-block-end: calc(-1 * var(--sections));
 
   & > section {
     break-inside: avoid;
     margin-block-end: var(--sections);
+  }
+}
+.setup-part > .row-apart > :is(.icon-button, .setup-part-size) {
+  display: none;
+}
+@media (width < 600px) {
+  .setup-part {
+    & > .row-apart > .icon-button {
+      display: inline-grid;
+    }
+    & > .row-apart > .setup-part-size {
+      display: block;
+      margin-inline-start: auto;
+      color: var(--dim);
+    }
+    &:not(.setup-part-unfolded) > .lines {
+      display: none;
+    }
   }
 }
 
@@ -667,6 +691,16 @@ div.empty {
   }
   & .row {
     gap: 0 0.75rem;
+  }
+  /* The page tells more about this one. */
+  & tr[aria-current] {
+    background: var(--key);
+  }
+  & .switch {
+    vertical-align: middle;
+  }
+  & .short {
+    white-space: nowrap;
   }
   & .number {
     overflow-wrap: normal;
@@ -1015,7 +1049,13 @@ div.empty {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-l);
-  max-inline-size: var(--measure);
+
+  &:not(.form-pairs, .form-rows) {
+    max-inline-size: var(--measure);
+  }
+  &:is(.form-pairs, .form-rows) {
+    gap: var(--sections);
+  }
 }
 .finish {
   display: flex;

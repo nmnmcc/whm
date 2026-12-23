@@ -55,6 +55,13 @@ export const LinkButton = <M>(h: Html.H<M>, { href, icon, label, look = "side" }
     .attr("href", href)
     .children(icon !== undefined && Icon(h, icon), label);
 
+/** Something that is on or off as soon as it is pressed. What it switches has a name beside it, so that this one is only heard. */
+export const SwitchButton = <M>(
+  h: Html.H<M>,
+  { isOn, label, ...press }: Pressed<M> & { readonly label: string; readonly isOn: boolean },
+) =>
+  pressed(h, "switch", press).attrs({ role: "switch", "aria-checked": `${isOn}`, "aria-label": label, title: label });
+
 /** What an icon says to whoever does not see it, and to whoever points at it. */
 interface Named {
   readonly icon: IconName;

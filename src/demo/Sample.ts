@@ -1171,10 +1171,12 @@ const helper = Effect.fn("Sample.helper")(function* (
   const support = yield* Effect.orDie(
     Effect.fromOption(Array.findFirst(yield* admins.roles(), ({ name }) => name === "Support")),
   );
-  yield* admins.arrangeRole({
+  yield* admins.editRole({
     params: { id: support.id },
     payload: {
-      parts: [
+      name: support.name,
+      permissions: support.permissions,
+      overview: [
         { part: "you", look: "open" },
         { part: "board", look: "open" },
         { part: "waiting", look: "open" },

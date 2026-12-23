@@ -24,8 +24,8 @@ A key belongs to an administrator. Sign in as the one for whom the program works
 account, and press **New key**:
 
 - **Validity** is 30, 90 or 365 days, or until you delete it. A program that is told `expired` needs a new one.
-- **Permissions** takes [the same permissions as a role](security.md#roles), with one line for each part of wsctl: **Nothing**,
-  **See** or **Change**. What goes further, such as **Refund payments**, opens by the name of the part. **Read only** chooses
+- **Permissions** takes [the same permissions as a role](security.md#roles), in the same table: a row for each part of wsctl, with
+  boxes for **See**, **Change** and **Delete**, and beside them those for what goes further, such as **Refunds**. **Read only** chooses
   **See** everywhere, and **All permissions of the owner** follows your role. Choose only what the program needs: one that shows your products
   on a website needs **See** for the catalog, and no more. A key never may more than its owner may at the time.
 - **Allowed networks** takes addresses or networks. Enter them if the program has a fixed place.

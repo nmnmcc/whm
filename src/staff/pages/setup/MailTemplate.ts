@@ -1,6 +1,6 @@
 /** The words of a message, in one language at a time. */
 import { Array, Equal, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -62,9 +62,7 @@ const Menu = More.make("Menu", InLanguage, {
   reset: More.doing({ command: ResetDraft, args: inLanguage }),
 });
 
-const { MailTemplate: address } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Chosen: { language: Language }, Done: { name: Schema.String } });
+const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
 
 export const MailTemplate = Html.component({
   name: "MailTemplate",
@@ -80,8 +78,6 @@ export const MailTemplate = Html.component({
   .make({
     init: () => ({ resets: 0 }),
     update: {
-      Chosen: ($, { language }) =>
-        $.run(address.push({ params: $.props.route.params, search: { language } }).pipe(Command.asNoop)),
       Done: ({ model: { resets } }, { name }) => ({ resets: name === "reset" ? resets + 1 : resets }),
     },
     view: (h, { resets }) => {
@@ -136,7 +132,9 @@ export const MailTemplate = Html.component({
                     language,
                     written: replaced,
                     writtenLabel: own.isOwn,
-                    onSelect: (chosen) => Message.Chosen({ language: chosen }),
+                    open: (chosen) => ({
+                      href: StaffRoute.MailTemplate.href({ params: { message }, search: { language: chosen } }),
+                    }),
                   },
                   DraftForm(h, {
                     key: `${language} ${resets}`,

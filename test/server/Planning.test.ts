@@ -35,7 +35,7 @@ const note = (title: string, values: Partial<BoardNoteInput> = {}): BoardNoteInp
 });
 
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
-  operation(Staff.addRole({ name, permissions }));
+  operation(Staff.addRole({ name, permissions, overview: [] }));
 const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
 const titles = Effect.map(inquiry(Todos.list({})), ({ entries }) => Array.map(entries, Struct.get("title")));
 

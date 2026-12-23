@@ -100,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("The calendar", (test) => {
         [1, 2],
       );
 
-      const roleId = yield* operation(Staff.addRole({ name: "Helpers", permissions: ["support"] }));
+      const roleId = yield* operation(Staff.addRole({ name: "Helpers", permissions: ["support"], overview: [] }));
       const ben = Desk.asAdmin(yield* Desk.addAdmin("Ben", [], { roleId }));
       assert.deepStrictEqual(yield* ben(shown("2026-01-15", "2026-02-15")), [
         ["2026-02-01", "Todo", 1, "Call the bank"],

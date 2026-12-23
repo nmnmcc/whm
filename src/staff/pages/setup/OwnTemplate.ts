@@ -10,7 +10,6 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { TemplateId } from "#domain/Ids";
-import { Language } from "#domain/Language";
 import { OwnTemplateInput, usualDelivery } from "#domain/Templates";
 
 import { commands, queries } from "../../Client.ts";
@@ -19,7 +18,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { deliveryLayer, DeliveryPart } from "./Delivery.ts";
 import { draftLayers } from "./Drafts.ts";
-import { NameFields, Opened, TextFields } from "./OwnTemplateForm.ts";
+import { NameFields, TextFields } from "./OwnTemplateForm.ts";
 
 const group = "mailTemplates";
 
@@ -55,23 +54,22 @@ const Menu = More.make("Menu", TemplateId, {
 
 const { OwnTemplates: list } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Chosen: { language: Language }, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const OwnTemplate = Html.component({
   name: "OwnTemplate",
   props: Schema.Struct({ route: StaffRoute.subset(["OwnTemplate"]) }),
-  model: Opened,
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { template: { query: GetOwnTemplate, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
-    init: () => ({ language: null }),
+    init: () => null,
     update: {
-      Chosen: (_, { language }) => ({ language }),
       Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
     },
-    view: (h, { language }) => {
+    view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
       const { common } = words.messages;
@@ -110,8 +108,10 @@ export const OwnTemplate = Html.component({
                     TextFields(h, texts, words, {
                       form,
                       fields,
-                      language: language ?? words.house,
-                      onSelect: (chosen) => Message.Chosen({ language: chosen }),
+                      language: h.props.route.search.language ?? words.house,
+                      open: (language) => ({
+                        href: StaffRoute.OwnTemplate.href({ params: { id }, search: { language } }),
+                      }),
                     }),
                     fields.save(),
                   );

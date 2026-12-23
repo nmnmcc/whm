@@ -152,6 +152,8 @@ export const titles = {
   OwnTemplate: "Custom template",
   Admins: "Administrators",
   Roles: "Roles",
+  NewRole: "New role",
+  Role: "Role",
   ApiKeys: "API keys",
   Reports: "Reports",
   Report: "Report",

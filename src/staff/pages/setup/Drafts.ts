@@ -98,7 +98,7 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
   words: Wording,
   {
     language,
-    onSelect,
+    open,
     written,
     writtenLabel,
     wrong = [],
@@ -109,7 +109,8 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
     readonly writtenLabel: string;
     readonly wrong?: ReadonlyArray<Language>;
     readonly wrongLabel?: string;
-    readonly onSelect: (language: Language) => M;
+    /** An address opens a language for those as well who may not change anything, as a button in their form does nothing. */
+    readonly open: (language: Language) => { readonly href: string } | { readonly onPress: M };
   },
   ...panel: C
 ) =>
@@ -125,7 +126,7 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
             ? { icon: "check" as const, label: writtenLabel }
             : undefined,
         isCurrent: value === language,
-        onPress: onSelect(value),
+        ...open(value),
       })),
     ),
     h.div
