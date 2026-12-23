@@ -1,5 +1,5 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
-import { Schema } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
 import { AdminId, ApiKeyId, DepartmentId, PortraitId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -54,22 +54,55 @@ export const AdminView = Schema.Struct({
   picture: Schema.NullOr(PortraitId),
 });
 
-export const ApiKeyInput = Schema.Struct({
+/** For how many days a key can be made. */
+export const KeyDays = Schema.Literals([30, 90, 365]);
+
+const about = {
   description: Line,
-  /** What it may do at most. It never may what its owner may not. */
-  permissions: Schema.Array(Permission),
+  /** What it may do at most, where `all` is everything that its owner may. It never may what its owner may not. */
+  permissions: Schema.Array(Permission).check(Schema.isMinLength(1)),
   /** Where the key may be used from; without any from everywhere. */
   networks: Schema.Array(Network).check(Schema.isMaxLength(50)),
+};
+
+export const ApiKeyInput = Schema.Struct({
+  ...about,
+  /** For how many days it works. With null it does until somebody removes it. */
+  days: Schema.NullOr(KeyDays),
 });
 export type ApiKeyInput = typeof ApiKeyInput.Type;
 
+/**
+ * What a key looks like, so that whoever looks for leaked secrets finds it: a beginning that nothing else has, 32 random
+ * bytes in Base64 for addresses, and the CRC-32 of those 43 characters in base 62.
+ */
+export const keyShape = /^wsctl_[A-Za-z0-9_-]{43}[A-Za-z0-9]{6}$/;
+
 /** A new key, which is told only once. */
-export const ApiKeySecret = Schema.Struct({ id: ApiKeyId, key: Schema.Redacted(Schema.String) });
+export const ApiKeySecret = Schema.Struct({
+  id: ApiKeyId,
+  key: Schema.Redacted(Schema.String.check(Schema.isPattern(keyShape))),
+});
+export type ApiKeySecret = typeof ApiKeySecret.Type;
 
 export const ApiKeyView = Schema.Struct({
-  ...ApiKeyInput.fields,
+  ...about,
   id: ApiKeyId,
   admin: Schema.Struct({ id: AdminId, name: Schema.String }),
   createdAt: Schema.DateTimeUtc,
+  /** From when on it does nothing any more, if it has an end. */
+  expiresAt: Schema.NullOr(Schema.DateTimeUtc),
   lastUsedAt: Schema.NullOr(Schema.DateTimeUtc),
 });
+export type ApiKeyView = typeof ApiKeyView.Type;
+
+/** For so long before its end a key is said to end soon, which is time to put another one in its place. */
+const soon = Duration.days(7);
+
+/** How it stands with a key that works until then. */
+export const keyStateAt = (now: DateTime.Utc, expiresAt: DateTime.Utc | null): "valid" | "expiring" | "expired" =>
+  expiresAt === null || DateTime.isGreaterThan(expiresAt, DateTime.addDuration(now, soon))
+    ? "valid"
+    : DateTime.isGreaterThan(expiresAt, now)
+      ? "expiring"
+      : "expired";

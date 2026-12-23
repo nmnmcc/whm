@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Struct } from "effect";
+import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
@@ -87,9 +87,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
         answerOf(operation(Filing.edit(ticket.id, { ...values, seen })).pipe(as(who)));
       const person = { _tag: "Admin", id: admin, ip, program: null } as const;
       const { key } = yield* operation(
-        Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [] }),
+        Staff.addKey(admin, { description: "Robot", permissions: ["all"], networks: [], days: null }),
       ).pipe(as(person));
-      const { program: robot } = yield* known(Effect.map(Staff.ofKey(key, ip), Option.getOrUndefined));
+      const { program: robot } = yield* Staff.ofKey(key, ip);
       const program = { ...person, program: robot } as const;
 
       const opened = yield* latest;

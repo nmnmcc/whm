@@ -203,6 +203,8 @@ export const apiKeys = snakeCase.table(
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
+    /** From when on it does nothing any more. Without one it has no end. It stays, so that a program can be told why. */
+    expiresAt: instant(),
     lastUsedAt: instant(),
   },
   (t) => [unique("api_keys_digest_taken").on(t.digest)],

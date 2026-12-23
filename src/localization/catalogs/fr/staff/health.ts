@@ -15,6 +15,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "Aucune tâche n’a été abandonnée",
       SystemSilent: "Les autres systèmes répondent",
       HookFailing: "Les notifications arrivent",
+      KeyEnding: "Aucune clé d’API n’arrive à expiration",
       TestMode: "Les prestataires de paiement et les bureaux d’enregistrement fonctionnent en réel",
       BackupLate: "Les sauvegardes sont faites",
       DiskFull: "Il reste de la place sur le disque",
@@ -57,6 +58,12 @@ export const health: StaffTexts["health"] = {
         other: `${name} n’a pas répondu la dernière fois, et ${calls.text} fois en un jour.`,
       }),
     HookFailing: (name: string, moment: string) => `La notification « ${name} » n’arrive plus depuis le ${moment}.`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `La clé d’API « ${name} » de ${owner} expire le ${moment}. À partir de là, les programmes qui l’utilisent ne pourront plus rien faire. Remplacez-la à temps.`,
+      over: (name: string, owner: string, moment: string) =>
+        `La clé d’API « ${name} » de ${owner} a expiré le ${moment}. Les programmes qui l’utilisent ne peuvent rien faire. Remplacez-la, ou supprimez-la si personne n’en a plus besoin.`,
+    },
     TestMode: (name: string) => `${name} est en mode test. Rien de ce qui y passe n’est réel.`,
     BackupLate: {
       never: "wsctl n’a encore fait aucune sauvegarde, alors qu’il doit en faire une chaque jour.",

@@ -4,16 +4,16 @@
  * permissions than they have themselves.
  */
 import { and, eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
+import { Array, DateTime, Duration, Effect, Predicate, type Redacted } from "effect";
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
-import { Forbidden, NotFound } from "#domain/Errors";
+import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
 import type { AdminId, ApiKeyId, DepartmentId, RoleId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { common, covers, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
-import type { AdminInput, ApiKeyInput, OwnProfile, RoleInput } from "#domain/Staff";
+import { type AdminInput, type ApiKeyInput, keyStateAt, type OwnProfile, type RoleInput } from "#domain/Staff";
 
 import { Actor, type ActorKind } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
@@ -21,7 +21,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { isTwoStep } from "./Logins.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
@@ -178,14 +178,16 @@ export const changeProfile = Effect.fn("Staff.changeProfile")(function* (id: Adm
 });
 
 /** Makes a key with which a program acts for an administrator. */
-export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, input: ApiKeyInput) {
+export const addKey = Effect.fn("Staff.addKey")(function* (adminId: AdminId, { days, ...input }: ApiKeyInput) {
   const writer = yield* Writer;
-  const { digest, token } = yield* Tokens.make;
+  const { now } = yield* Office;
+  const { digest, token } = yield* Tokens.makeKey;
+  const expiresAt = days === null ? null : DateTime.add(now, { days });
   const { id } = yield* known(
     first(
       writer
         .insert(apiKeys)
-        .values({ ...input, adminId, digest })
+        .values({ ...input, adminId, digest, expiresAt })
         .returning({ id: apiKeys.id }),
     ),
   );
@@ -226,9 +228,10 @@ const mayComeFrom = (networks: ReadonlyArray<IpNetwork.IpNetwork>, ip: string): 
 /**
  * The administrator for whom a program acts that has the key, if it may be
  * used from where the program runs. It never may more than they may at the
- * time, whatever the key says.
+ * time, whatever the key says. Whoever has a key learns why it does not work.
  */
 export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted, ip: string) {
+  if (!Tokens.isWholeKey(key)) return yield* new Unauthorized({ why: "malformed" });
   const { read, transaction } = yield* Database;
   const digest = yield* Tokens.digestOf(key);
   const now = yield* DateTime.now;
@@ -239,6 +242,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
         name: apiKeys.description,
         most: apiKeys.permissions,
         networks: apiKeys.networks,
+        expiresAt: apiKeys.expiresAt,
         lastUsedAt: apiKeys.lastUsedAt,
         staff: staffColumns,
         permissions: roles.permissions,
@@ -248,7 +252,8 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
       .innerJoin(roles, eq(roles.id, admins.roleId))
       .where(eq(apiKeys.digest, digest)),
   ).pipe(Effect.orDie);
-  if (found === undefined) return Option.none();
+  if (found === undefined) return yield* new Unauthorized();
+  if (keyStateAt(now, found.expiresAt) === "expired") return yield* new Unauthorized({ why: "expired" });
   if (!mayComeFrom(found.networks, ip)) return yield* new Forbidden({ why: "network" });
   // It is enough to know the minute, so that not every request writes.
   const minuteAgo = DateTime.subtractDuration(now, Duration.minutes(1));
@@ -262,5 +267,5 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
     permissions: common(found.permissions, found.most),
     needsSecondStep: false,
   };
-  return Option.some({ session, program: { keyId: found.id, name: found.name, permissions: found.most } });
+  return { session, program: { keyId: found.id, name: found.name, permissions: found.most } };
 });

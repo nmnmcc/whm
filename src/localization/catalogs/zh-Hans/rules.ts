@@ -266,13 +266,18 @@ export const rule: Messages["rule"] = {
 export const denial: Messages["denial"] = {
   missing: "内容已不存在。",
   reused: "此 Idempotency-Key 已随另一个请求使用过。请为每个请求使用各自的键。",
-  unauthorized: "您尚未登录，或登录已失效。请登录。",
+  unauthorized: {
+    unknown: "您尚未登录，或登录已失效。请登录。",
+    malformed: "此密钥不完整，或并非由本系统签发。请重新完整复制。",
+    expired: "此密钥已过期。请创建新的密钥。",
+  },
   forbidden: {
     permission: "您没有执行此操作的权限。",
     owner: "只有账户的所有者才能执行此操作。",
     in_person: "此操作只能由本人执行，程序或代理人员均不能执行。",
     second_step: "请先设置登录的第二步验证。在此之前，您无法执行其他操作。",
     network: "此密钥不能在发出调用的网络中使用。",
+    read_only: "此密钥只能查看，而此操作会更改内容。",
     blocked: "无法从您所在的网络访问本网站。如果您认为有误，请联系我们。",
     other_site: "此请求来自其他网站，操作未执行。",
   },

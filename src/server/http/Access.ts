@@ -33,7 +33,7 @@ import {
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, Unauthorized, Unconfirmed } from "#domain/Errors";
 import { visitorAt } from "#domain/Network";
-import { grants, type Need } from "#domain/Permission";
+import { grants, type Need, onlyLooks } from "#domain/Permission";
 
 import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
@@ -43,6 +43,8 @@ import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
 import { byStranger, once } from "./Once.ts";
+
+const changesNothing = ["GET", "HEAD", "OPTIONS"];
 
 interface Called {
   readonly endpoint: HttpApiEndpoint.Top;
@@ -81,10 +83,10 @@ const staffIdentity = Layer.effect(
         }),
       key: (httpEffect, { credential: key }) =>
         Effect.gen(function* () {
+          if (Redacted.value(key) === "") return yield* new Unauthorized();
           const ip = yield* address;
-          const found = yield* supplied(given(key, Staff.ofKey(key, ip)));
-          if (Option.isNone(found)) return yield* new Unauthorized();
-          return yield* Effect.provideService(httpEffect, StaffCaller, { ...found.value, token: null, ip });
+          const known = yield* supplied(Staff.ofKey(key, ip));
+          return yield* Effect.provideService(httpEffect, StaffCaller, { ...known, token: null, ip });
         }),
     }),
   ),
@@ -107,6 +109,10 @@ const staffAccess = Layer.effect(
         if (need !== "self" && needsSecondStep) return yield* new Forbidden({ why: "second_step" });
         if (need !== "self" && need !== "any" && !Array.some(need, (each) => grants(permissions, each)))
           return yield* new Forbidden({ why: "permission", needs: need });
+        // What everybody may do for themselves needs no permission, but it changes something all the same.
+        const isIdle = call.program !== null && onlyLooks(call.program.permissions);
+        if (isIdle && !Array.contains(changesNothing, called.endpoint.method))
+          return yield* new Forbidden({ why: "read_only" });
         return yield* onlyOnce(callerOf(call), httpEffect).pipe(
           Effect.provideService(CurrentStaff, call),
           Effect.provideService(SessionToken, call.token),
@@ -234,8 +240,6 @@ const confirmed = Layer.effect(
       }),
   ),
 );
-
-const changesNothing = ["GET", "HEAD", "OPTIONS"];
 
 /**
  * Browsers tell from where a request comes. One that does not tell is no

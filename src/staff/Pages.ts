@@ -20,6 +20,7 @@ export const pages = {
   Profile: Component.lazy("Profile", () => import("./pages/profile/Profile.ts").then((file) => file.Profile)),
   Security: Component.lazy("Security", () => import("./pages/profile/Security.ts").then((file) => file.Security)),
   OwnKeys: Component.lazy("OwnKeys", () => import("./pages/profile/OwnKeys.ts").then((file) => file.OwnKeys)),
+  NewKey: Component.lazy("NewKey", () => import("./pages/profile/NewKey.ts").then((file) => file.NewKey)),
   Customers: Component.lazy("Customers", () => import("./pages/customers/Customers.ts").then((file) => file.Customers)),
   NewCustomer: Component.lazy("NewCustomer", () =>
     import("./pages/customers/NewCustomer.ts").then((file) => file.NewCustomer),
@@ -361,6 +362,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Profile: (route) => pages.Profile(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),
     OwnKeys: (route) => pages.OwnKeys(h, of(route)),
+    NewKey: (route) => pages.NewKey(h, of(route)),
     Customers: (route) => pages.Customers(h, of(route)),
     NewCustomer: (route) => pages.NewCustomer(h, of(route)),
     Customer: (route) => pages.Customer(h, of(route)),

@@ -15,6 +15,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "没有被放弃的任务",
       SystemSilent: "外部系统有响应",
       HookFailing: "通知正常送达",
+      KeyEnding: "没有即将过期的 API 密钥",
       TestMode: "支付平台和注册商处于正式环境",
       BackupLate: "备份正常进行",
       DiskFull: "磁盘空间充足",
@@ -38,6 +39,12 @@ export const health: StaffTexts["health"] = {
     SystemSilent: (name: string, calls: Count) =>
       plural(calls, { other: `${name} 上次没有响应，一天内共 ${calls.text} 次。` }),
     HookFailing: (name: string, moment: string) => `通知“${name}”自 ${moment} 起未能送达。`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `${owner} 的 API 密钥“${name}”将于 ${moment} 过期。届时，使用它的程序将无法执行任何操作。请及时更换。`,
+      over: (name: string, owner: string, moment: string) =>
+        `${owner} 的 API 密钥“${name}”已于 ${moment} 过期。使用它的程序无法执行任何操作。请更换；如不再需要，请将其删除。`,
+    },
     TestMode: (name: string) => `${name} 处于测试模式。经过它的一切都不是真实的。`,
     BackupLate: {
       never: "wsctl 应当每天备份一次，但至今尚未进行过备份。",

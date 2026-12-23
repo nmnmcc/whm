@@ -10,7 +10,7 @@
  * An administrator who acts for a customer has a session of that customer
  * besides their own. It names the administrator, and so does the log.
  */
-import { and, asc, eq, gt, isNotNull, isNull, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, eq, gt, isNotNull, isNull, lte, ne, or, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 
@@ -29,7 +29,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, contacts, customers, passkeys, portraits, roles, sessions, users } = tables;
+const { admins, apiKeys, contacts, customers, passkeys, portraits, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId" | "userId">;
@@ -42,6 +42,13 @@ const lifetimeOf = ({ adminId }: Seat) =>
   Predicate.isNullish(adminId)
     ? { unused: Duration.days(14), total: Duration.days(90) }
     : { unused: Duration.hours(12), total: Duration.days(7) };
+
+/** Whether a session has not come to its end. One that a program began has none after that of the key. */
+const lasts = (now: DateTime.Utc) =>
+  and(
+    gt(sessions.expiresAt, now),
+    sql`not exists (select from ${apiKeys} where ${and(eq(apiKeys.id, sessions.keyId), lte(apiKeys.expiresAt, now))})`,
+  );
 
 const start = Effect.fnUntraced(function* (seat: Seat, isShown: boolean) {
   const writer = yield* Writer;
@@ -181,7 +188,7 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
     read
       .select({ adminId: sessions.adminId, userId: sessions.userId })
       .from(sessions)
-      .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), gt(sessions.expiresAt, now))),
+      .where(and(eq(sessions.digest, yield* Tokens.digestOf(token)), lasts(now))),
   );
   return found === undefined
     ? Option.none<Person>()
@@ -266,7 +273,7 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
       .from(sessions)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
-      .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), gt(sessions.expiresAt, now))),
+      .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), lasts(now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<StaffSession>();
   yield* prolong(found.session, now);
@@ -298,7 +305,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       // Who came in by a link is in the account that it was for, and no more than that.
-      .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now), isNotNull(sessions.confirmedAt))),
+      .where(and(eq(sessions.digest, digest), lasts(now), isNotNull(sessions.confirmedAt))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<UserSession>();
   yield* prolong(found.session, now);
@@ -339,7 +346,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .leftJoin(contacts, and(eq(contacts.customerId, customers.id), eq(contacts.userId, sessions.userId)))
       .leftJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .leftJoin(roles, eq(roles.id, admins.roleId))
-      .where(and(eq(sessions.digest, digest), gt(sessions.expiresAt, now))),
+      .where(and(eq(sessions.digest, digest), lasts(now))),
   ).pipe(Effect.orDie);
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null) return Option.none<CustomerSession>();

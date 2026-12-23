@@ -74,7 +74,7 @@ const withFetch = (fetch: Fetch) => Effect.provideService(FetchHttpClient.Fetch,
 
 const addKey = Effect.gen(function* () {
   const { key } = yield* operation(
-    Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [] }),
+    Staff.addKey(yield* addAdmin("Ada"), { description: "Shop", permissions: ["all"], networks: [], days: null }),
   );
   return key;
 });

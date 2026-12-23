@@ -716,6 +716,65 @@
   .group-problem {
     color: var(--md-sys-color-error);
   }
+  /* What something may do has a line for each area: its name, how far it goes there, and below both what goes beyond. */
+  .permissions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 25rem), 1fr));
+    gap: 0 var(--gap-xl);
+  }
+  .permission {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--gap-m);
+    align-content: start;
+    align-items: center;
+    padding-block: var(--gap-xs);
+    border-block-end: 1px solid var(--md-sys-color-outline-variant);
+  }
+  .permission > .unfold {
+    display: contents;
+  }
+  .permission > .unfold > summary {
+    margin: 0;
+  }
+  .permission > .unfold::details-content {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .permission > .md-segmented-button {
+    grid-area: 1 / 2;
+  }
+  .permission-name {
+    font: var(--label-large);
+  }
+  /* Where nothing opens, the name is as high as the line of one that does. */
+  .permission > .permission-name {
+    display: grid;
+    align-content: center;
+    min-block-size: 2rem;
+  }
+  .permission-more {
+    display: block;
+    color: var(--faint);
+    font: var(--body-small);
+  }
+  .permission-beyond {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+    padding-block-end: var(--gap-s);
+  }
+  @media (width < 600px) {
+    .permission {
+      grid-template-columns: minmax(0, 1fr);
+      row-gap: var(--gap-xs);
+      padding-block: var(--gap-s);
+    }
+    .permission > .md-segmented-button {
+      grid-area: 2 / 1;
+    }
+    .permission > .unfold::details-content {
+      grid-area: 3 / 1;
+    }
+  }
   /* A field that grows with its text forgets with how many lines it begins. */
   textarea[rows="2"] {
     min-block-size: 2lh;

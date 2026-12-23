@@ -170,6 +170,7 @@ export const StaffRoute = Route.union({
   Profile: Route.make("/admin/profile"),
   Security: Route.make("/admin/profile/security", { search: { edit: Schema.optionalKey(SignInPart) } }),
   OwnKeys: Route.make("/admin/profile/keys"),
+  NewKey: Route.make("/admin/profile/keys/new"),
 
   Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),
   NewCustomer: Route.make("/admin/customers/new"),
@@ -590,6 +591,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Profile: "any",
   Security: "self",
   OwnKeys: "any",
+  NewKey: "any",
   Customers: "customers",
   NewCustomer: "customers.change",
   Customer: "customers",

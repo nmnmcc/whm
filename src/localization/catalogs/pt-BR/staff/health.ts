@@ -15,6 +15,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "Nenhuma tarefa foi abandonada",
       SystemSilent: "Os outros sistemas respondem",
       HookFailing: "As notificações chegam",
+      KeyEnding: "Nenhuma chave de API está para vencer",
       TestMode: "Provedores de pagamento e registradores operam de verdade",
       BackupLate: "Os backups são feitos",
       DiskFull: "Há espaço no disco",
@@ -57,6 +58,12 @@ export const health: StaffTexts["health"] = {
         other: `${name} não respondeu na última vez, e ${calls.text} vezes em um dia.`,
       }),
     HookFailing: (name: string, moment: string) => `A notificação “${name}” não chega desde ${moment}.`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `A chave de API “${name}” de ${owner} vence em ${moment}. A partir daí, os programas que a usam não podem fazer mais nada. Troque-a a tempo.`,
+      over: (name: string, owner: string, moment: string) =>
+        `A chave de API “${name}” de ${owner} venceu em ${moment}. Os programas que a usam não podem fazer nada. Troque-a, ou remova-a se ninguém mais precisar dela.`,
+    },
     TestMode: (name: string) => `${name} está em modo de teste. Nada do que passa por ele é real.`,
     BackupLate: {
       never: "O wsctl ainda não fez nenhum backup, embora deva fazer um por dia.",

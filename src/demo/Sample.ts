@@ -40,6 +40,7 @@ import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
+import { ApiKeyInput } from "#domain/Staff";
 import {
   CannedReplyInput,
   DepartmentInput,
@@ -299,6 +300,15 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         (payload) => staff.hooks.add({ payload }),
       ),
   );
+  // With it, the website says what everything costs.
+  yield* staff.staffSignIn.addKey({
+    payload: yield* given(ApiKeyInput, {
+      description: "Prices on the website",
+      permissions: ["catalog"],
+      networks: ["203.0.113.20"],
+      days: 365,
+    }),
+  });
   yield* setup.addServer({
     payload: yield* given(ServerInput, {
       name: "Tokyo 1",

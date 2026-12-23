@@ -9,6 +9,7 @@ export const titles: StaffTexts["titles"] = {
   Profile: "プロフィール",
   Security: "ログインとセキュリティ",
   OwnKeys: "自分の API キー",
+  NewKey: "新しい API キー",
   Customers: "顧客",
   NewCustomer: "顧客の登録",
   Customer: "顧客",

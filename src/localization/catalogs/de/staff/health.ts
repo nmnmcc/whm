@@ -15,6 +15,7 @@ export const health: StaffTexts["health"] = {
       WorkFailed: "Keine Aufgabe ist endgültig fehlgeschlagen",
       SystemSilent: "Andere Systeme antworten",
       HookFailing: "Benachrichtigungen kommen an",
+      KeyEnding: "Kein API-Schlüssel läuft bald ab",
       TestMode: "Zahlungsanbieter und Registrare arbeiten im Echtbetrieb",
       BackupLate: "Sicherungen werden erstellt",
       DiskFull: "Auf dem Datenträger ist Platz",
@@ -53,6 +54,12 @@ export const health: StaffTexts["health"] = {
         other: `${name} hat zuletzt nicht geantwortet, innerhalb eines Tages ${calls.text}-mal.`,
       }),
     HookFailing: (name: string, moment: string) => `Die Benachrichtigung „${name}“ kommt seit ${moment} nicht an.`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `Der API-Schlüssel „${name}“ von ${owner} läuft am ${moment} ab. Programme, die ihn benutzen, können ab dann nichts mehr tun. Ersetzen Sie ihn rechtzeitig.`,
+      over: (name: string, owner: string, moment: string) =>
+        `Der API-Schlüssel „${name}“ von ${owner} ist am ${moment} abgelaufen. Programme, die ihn benutzen, können nichts tun. Ersetzen Sie ihn, oder entfernen Sie ihn, wenn ihn niemand mehr braucht.`,
+    },
     TestMode: (name: string) => `${name} läuft im Testbetrieb. Nichts, was darüber geht, ist echt.`,
     BackupLate: {
       never: "wsctl hat noch keine Sicherung erstellt, obwohl es jeden Tag eine erstellen soll.",

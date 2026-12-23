@@ -80,9 +80,10 @@ export const Roles = Html.component({
         const fields = Fields.of(h, words, form);
         return fields.form(
           fields.text(fields.cell("name"), { label: setup.name }),
-          permissionFields(h, fields, texts, fields.cell("permissions"), {
+          permissionFields(h, words, fields, texts, fields.cell("permissions"), {
             label: own.permissions,
             may: visit.may,
+            everything: visit.may("all") ? { label: texts.permissions.everything } : null,
           }),
           fields.finish(common.save, StaffRoute.Roles.href()),
         );

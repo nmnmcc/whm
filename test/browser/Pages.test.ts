@@ -39,7 +39,7 @@ import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import type { Realm } from "#domain/Access";
 import { NetworkIssueInput } from "#domain/Content";
 import { PasswordReset } from "#domain/Credentials";
-import { Permission } from "#domain/Permission";
+import { looking } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
 import { StaffRoute } from "#staff/routes";
 
@@ -1369,6 +1369,41 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("make a key for a program by one choice, with a call that works at once", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/profile/keys")));
+      yield* asked(() => page.getByRole("link", { name: "New key" }).click());
+      yield* asked(() => page.waitForURL("**/keys/new"));
+      yield* asked(() => page.getByLabel("What is it for?").fill("Website"));
+      const areas = page.getByRole("radiogroup", { name: "Billing" });
+      assert.isTrue(yield* asked(() => areas.getByRole("radio", { name: "Nothing" }).isChecked()));
+      yield* asked(() => page.getByRole("radio", { name: "Read only" }).click());
+      assert.isTrue(yield* asked(() => areas.getByRole("radio", { name: "See" }).isChecked()));
+      // All of it is in view as long as nobody opens what goes beyond.
+      assert.strictEqual(yield* asked(() => page.evaluate(() => document.documentElement.scrollHeight)), wide.height);
+      yield* asked(() => page.getByRole("button", { name: "Create the key" }).click());
+
+      const command = page.locator("code", { hasText: "curl" }).locator(".copyable > span").first();
+      const [, authorization = "", address = ""] =
+        /^curl --header "Authorization: (.+)" (\S+)$/.exec(yield* asked(() => command.innerText())) ?? [];
+      const client = yield* HttpClient.HttpClient;
+      assert.strictEqual((yield* client.get(address, { headers: { authorization } })).status, 200);
+      const { href } = new URL(at("/api/staff/todos"), address);
+      assert.strictEqual((yield* client.post(href, { headers: { authorization } })).status, 403);
+
+      yield* asked(() => page.getByRole("link", { name: "I have copied it" }).click());
+      yield* asked(() => page.getByRole("rowheader", { name: "Website" }).waitFor());
+      // Whoever goes back does not find it any more.
+      yield* asked(() => page.goBack());
+      yield* asked(() => page.getByLabel("What is it for?").waitFor());
+      assert.notInclude(yield* asked(() => page.content()), String.takeRight(20)(authorization));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("offer what a mail can say to those who type a brace", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
@@ -1511,11 +1546,9 @@ layer(services, {
         const office = yield* open(url);
         yield* enter(office, "staff", staffEmail);
         const { admins } = office.staff;
-        const permissions = Array.filter(
-          Permission.literals,
-          (each) => each !== "all" && (!String.includes(".")(each) || String.startsWith("reports.")(each)),
-        );
-        const roleId = yield* admins.addRole({ payload: yield* given(RoleInput, { name: "Auditors", permissions }) });
+        const roleId = yield* admins.addRole({
+          payload: yield* given(RoleInput, { name: "Auditors", permissions: looking }),
+        });
         const email = "nia@example.com";
         yield* admins.add({
           payload: yield* given(AdminInput, {
@@ -1543,13 +1576,15 @@ layer(services, {
         yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
         assert.strictEqual(yield* asked(() => page.getByRole("switch").count()), 8);
         assert.strictEqual(yield* asked(() => page.locator("[role=switch][aria-readonly=true]").count()), 8);
-        // These are about themselves, and the planning of their own work, which every colleague does.
+        // These are about themselves, and the planning of their own work, which every colleague does. Whoever sees what
+        // payment providers hold also has them asked anew, which changes nothing there.
         assert.deepStrictEqual(offering, [
+          "Balances",
           "Board",
           "Calendar",
+          "NewKey",
           "Notebook",
           "Overview",
-          "OwnKeys",
           "Profile",
           "Security",
           "Todos",

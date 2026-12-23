@@ -266,6 +266,7 @@ A role is a list of permissions, and each administrator has one role. For each p
 **See** it, and others go further and include that one:
 
 - **Change** is for everything that has no permission of its own, and **Delete** for what is then gone.
+- **Read only** chooses **See** everywhere, with the reports, the disputes, the balances at payment providers and all projects.
 - For customers: **Close accounts**, **Decide who can sign in and who gets mails**, which covers contacts, owners, addresses and
   second steps, and **Act as a customer in their account**.
 - For billing: **Refund payments**.

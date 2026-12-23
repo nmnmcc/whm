@@ -15,6 +15,7 @@ export const health = {
       WorkFailed: "No work was given up",
       SystemSilent: "Other systems answer",
       HookFailing: "Notifications arrive",
+      KeyEnding: "No API key is about to end",
       TestMode: "Payment providers and registrars do real work",
       BackupLate: "Backups are made",
       DiskFull: "The disk has room",
@@ -53,6 +54,12 @@ export const health = {
         other: `${name} did not answer the last time, and ${calls.text} times within a day.`,
       }),
     HookFailing: (name: string, moment: string) => `The notification “${name}” has not arrived since ${moment}.`,
+    KeyEnding: {
+      soon: (name: string, owner: string, moment: string) =>
+        `The API key “${name}” of ${owner} ends on ${moment}. Programs that use it can do nothing from then on. Replace it in time.`,
+      over: (name: string, owner: string, moment: string) =>
+        `The API key “${name}” of ${owner} ended on ${moment}. Programs that use it can do nothing. Replace it, or remove it if nobody needs it any more.`,
+    },
     TestMode: (name: string) => `${name} is in test mode. Nothing that goes through it is real.`,
     BackupLate: {
       never: "wsctl has not made a backup yet, though it should make one every day.",
