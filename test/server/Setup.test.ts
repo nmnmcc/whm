@@ -2,8 +2,8 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Ref, Schema } from "effect";
 
 import { Price } from "#domain/Amount";
-import { GatewayView, RegistrarView } from "#domain/Modules";
-import { Fingerprint, ServerInput, ServerView } from "#domain/Servers";
+import { GatewayView, ModuleView } from "#domain/Modules";
+import { Fingerprint, type ServerInput, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
 import { Database } from "#server/database/Database";
@@ -151,11 +151,8 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       const cpanel = yield* operation(Servers.add(server));
       const kept = yield* Effect.flip(operation(Servers.edit(cpanel, { ...edit, username: "" })));
       World.isWith(kept, { _tag: "Refused", rule: "servers_username" });
-      const isInput = Schema.is(ServerInput);
-      assert.deepStrictEqual(
-        Array.map(["plesk", "hetzner", "cpanel"] as const, (module) => isInput({ ...server, username: "", module })),
-        [true, true, false],
-      );
+      const nameless = yield* Effect.flip(operation(Servers.add({ ...server, username: "" })));
+      World.isWith(nameless, { _tag: "Refused", rule: "servers_username" });
     }),
   );
 
@@ -200,6 +197,11 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         [false, 0],
       ]);
       World.isWith(yield* Effect.flip(operation(Servers.remove(used))), { rule: "in_use" });
+
+      // What has ended has nothing there any more.
+      yield* Provisioning.terminate(service, "asked");
+      yield* operation(Servers.remove(used));
+      World.isWith(yield* World.serviceNow(service.id), { status: "terminated", serverId: null });
     }),
   );
 });
@@ -238,7 +240,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
         ],
       );
       const registrars = yield* inquiry(Modules.registrarList);
-      yield* Schema.decodeEffect(Schema.toType(Schema.Array(RegistrarView)), exact)(registrars);
+      yield* Schema.decodeEffect(Schema.toType(Schema.Array(ModuleView)), exact)(registrars);
       World.isWith(registrars[1], { name: "namesilo", settings: { sandbox: false }, secrets: ["apiKey"] });
     }),
   );

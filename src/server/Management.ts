@@ -7,7 +7,6 @@ import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
-import { isAble, recordKinds } from "#domain/Modules";
 import {
   apart,
   Contacts,
@@ -38,6 +37,7 @@ import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
+import { abilitiesOf } from "./plugins/Registry.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 
@@ -177,7 +177,9 @@ const applyAnswers = (subject: Subject, answers: Answers) =>
 export const answerRegistry = Effect.fn("Management.answerRegistry")(function* (subject: Subject, answers: Answers) {
   const domain = yield* domainAt(subject);
   const { isNews } = yield* RegistryFields.answeredAt(domain, domain.registryValues, answers);
-  const isTold = isNews && Domains.isInState("contacts", domain) && isAble(domain.registrar, "contacts");
+  const abilities = yield* abilitiesOf(domain.registrar);
+  const isTold =
+    isNews && Domains.isInState("contacts", domain) && abilities !== null && Array.contains(abilities, "contacts");
   if (isTold) return yield* Effect.asVoid(applyAnswers(subject, answers));
   return yield* operation(
     withAccount(subject.customerId)(
@@ -199,10 +201,11 @@ const allowOwned = (extra: Exclude<DomainExtra, "idProtection">) => (domain: Dom
 
 /** Where the names below a domain lead, as far as its registrar answers for them. */
 export const records = (subject: Subject) =>
-  consult(subject, "get records", allowOwned("records"), (registrar, { name, registrar: module }) =>
-    Effect.flatMap(offered(registrar.records), ({ get }) =>
-      Effect.map(get(name), (zone): ZoneView => ({ ...zone, kinds: module === null ? [] : recordKinds[module] })),
-    ),
+  consult(subject, "get records", allowOwned("records"), (registrar, { name }, { recordKinds: kinds }) =>
+    Effect.gen(function* () {
+      const { get } = yield* offered(registrar.records);
+      return { ...(yield* get(name)), kinds } satisfies ZoneView;
+    }),
   );
 
 /** Has the registrar keep these records for a domain, and no others of their kinds. */

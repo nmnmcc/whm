@@ -11,6 +11,11 @@ const ended = {
   gateway:
     "Kunden können nicht mehr über sie bezahlen. Laufende Zahlungen gehen weiterhin ein und können erstattet werden.",
   authority: "Sie wird nicht mehr nach USt-IdNrn. gefragt.",
+  panel:
+    "Auf den Servern ihrer Panels wird nichts Neues mehr eingerichtet. Was dort schon ist, läuft weiter wie bisher.",
+  registrar:
+    "Über sie werden keine neuen Domains mehr registriert. wsctl erreicht auch die vorhandenen nicht mehr und verlängert sie deshalb nicht.",
+  accessPoint: "E-Rechnungen werden darüber nicht mehr zugestellt.",
   listener: "Sie reagiert nicht mehr auf das, was in wsctl geschieht.",
 };
 
@@ -391,6 +396,8 @@ export const setup: StaffTexts["setup"] = {
     empty: "Es gibt noch keinen Server. Ohne einen richtet Ihr Team jeden Dienst selbst ein.",
     panel: "Panel",
     panelHint: "Es lässt sich später nicht ändern.",
+    noPanels:
+      "Keine Erweiterung mit einem Panel ist eingeschaltet. Schalten Sie eine unter Einrichtung → Erweiterungen ein.",
     group: "Gruppe",
     groupHint:
       "Ein Produkt kann auf jedem Server einer Gruppe eingerichtet werden. Wie sich die Gruppe füllt, steht unter der Liste der Server.",
@@ -411,28 +418,6 @@ export const setup: StaffTexts["setup"] = {
     port: "Port",
     usualPort: "Der übliche",
     username: "Benutzername",
-    keyInstead: "Leer lassen, um einen geheimen Schlüssel zu verwenden.",
-    secretKey: "Geheimer Schlüssel",
-    secretKeyHint: "Auf dem Server erstellt mit „plesk bin secret_key --create“.",
-    tokenName: "Name des API-Tokens",
-    tokenNameHint: "Mit dem Benutzer davor, zum Beispiel root@pam!billing.",
-    token: "API-Token",
-    apiKey: "API-Schlüssel",
-    apiKeyHint: "In Virtualizor unter API Credentials > List API Pairs.",
-    apiPassword: "API-Passwort",
-    apiId: "API-ID",
-    apiIdHint: "In SolusVM unter Configuration > API Access, für die IP-Adresse dieses Servers angelegt.",
-    password: "Passwort",
-    passwordHint: "Besser ein Login-Schlüssel als das Passwort des Kontos.",
-    email: "E-Mail-Adresse",
-    apiKeyInstead: "Leer lassen, um einen API-Schlüssel zu verwenden.",
-    interworxKeyHint: "In NodeWorx unter NodeWorx › API Key erstellt, mit der ersten und der letzten Zeile.",
-    accessKey: "Zugriffsschlüssel",
-    hestiaKeyHint: "Mit dem ersten Administrationskonto unter „Access Keys“ erstellt, für alle Befehle.",
-    masterAdministrator: "Das Master-Administrationskonto, etwa root. Nur ihm erlaubt Virtualmin die Remote-API.",
-    organisationId: "Organisations-ID",
-    organisationIdHint: "Die ID Ihrer eigenen Organisation in Enhance, zu der die Kundschaft gehört.",
-    enhanceTokenHint: "Ein Zugriffstoken mit der Rolle SuperAdmin, im Control Panel von Enhance erstellt.",
     verified: "Zertifikat prüfen",
     verifiedHint:
       "Schalten Sie das nur aus, wenn der Server sein Zertifikat selbst erstellt hat. wsctl fragt Sie dann, ob Sie dem Zertifikat vertrauen, das er zeigt.",
@@ -573,11 +558,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "Noch nichts",
   },
   modules: {
-    about: {
-      namecheap: "Sie brauchen dort einen API-Schlüssel und müssen diesen Server zulassen.",
-      namesilo: "Sie brauchen dort einen API-Schlüssel.",
-      resellerclub: "Sie brauchen dort ein Konto als Reseller und einen API-Schlüssel.",
-    },
     unset: "Noch nicht eingerichtet",
     inUse: "In Gebrauch",
     way: {
@@ -736,7 +716,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `Version ${version}`,
     on: "Ein",
     off: "Aus",
-    kind: { plugin: "Erweiterung", gateway: "Zahlungsanbieter", authority: "Steuerbehörde" },
+    kind: {
+      plugin: "Erweiterung",
+      gateway: "Zahlungsanbieter",
+      authority: "Steuerbehörde",
+      panel: "Panel",
+      registrar: "Registrar",
+      accessPoint: "Zugangspunkt",
+    },
     hears: (events) => `Reagiert auf: ${events}`,
     failed: (time: string) => `Ein Aufruf ist am ${time} fehlgeschlagen`,
     switchOff: "Ausschalten",
@@ -764,10 +751,6 @@ export const setup: StaffTexts["setup"] = {
     use: "E-Rechnungen darüber zustellen",
     useHint:
       "Jedes Dokument wird übergeben, sobald es ausgestellt ist. Ob es angekommen ist, wird erfragt, bis es so weit ist. Eines, das nicht zugestellt werden konnte, steht unter Fehlgeschlagene Aufgaben, von wo es erneut gesendet werden kann.",
-    about: {
-      einvoicebe:
-        "Ein Zugangspunkt in Belgien mit dokumentierter API. Ein Sandbox-Unternehmen sendet dort jedes Dokument an seine eigene E-Mail-Adresse statt über Peppol.",
-    },
   },
   registration: {
     open: "Alle",

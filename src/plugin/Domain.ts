@@ -6,6 +6,10 @@
  */
 export type { Address } from "#domain/Address";
 export { CalendarDate } from "#domain/CalendarDate";
+export * as Days from "#domain/CalendarDate";
+export type { ServiceId } from "#domain/Ids";
 export { Language } from "#domain/Language";
-export { CountryCode, CurrencyCode, Email } from "#domain/Text";
+export * as Phone from "#domain/Phone";
+export { nameOf, namesOf } from "#domain/Registrant";
+export { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 export type { InEach, Translated } from "#domain/Translated";

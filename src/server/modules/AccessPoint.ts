@@ -4,12 +4,11 @@
  * the name it has there is kept before anything leaves: a send that is asked
  * for again, as after an answer that was lost, is not a second delivery.
  */
-import { Context, Effect, type Schema } from "effect";
+import type { Effect } from "effect";
 
 import type { Endpoint } from "#domain/Electronic";
-import { type AccessPointName, type AccessPointSettings, accessPoints } from "#domain/Modules";
 
-import { discreet, settingsIn } from "./Discretion.ts";
+import type { AccountModule } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** Who sends a document and who receives it, by their participant IDs. */
@@ -35,19 +34,5 @@ export interface AccessPoint {
   readonly progress: (reference: string) => Effect.Effect<Progress, ModuleError>;
 }
 
-/** How the core reaches an access point of any kind. */
-export interface AccessPointDriver {
-  readonly open: (settings: Schema.Json) => Effect.Effect<AccessPoint, ModuleError>;
-}
-
-/** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends AccessPointName>(
-  name: Name,
-  open: (settings: AccessPointSettings<Name>) => AccessPoint,
-): AccessPointDriver => ({
-  open: (settings) => Effect.map(settingsIn(accessPoints[name].settings, settings), (own) => discreet(open(own), own)),
-});
-
-export class AccessPoints extends Context.Service<AccessPoints, Readonly<Record<AccessPointName, AccessPointDriver>>>()(
-  "wsctl/server/modules/AccessPoints",
-) {}
+/** An access point of a plugin, of which there is nothing to know before it is opened. */
+export type AccessPointModule = AccountModule<null, AccessPoint>;

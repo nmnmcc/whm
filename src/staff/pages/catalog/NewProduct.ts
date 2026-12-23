@@ -1,5 +1,5 @@
 /** The short form in front of a page that puts a product on sale. The page of the product has everything else about it. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -10,7 +10,6 @@ import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ProductId } from "#domain/Ids";
-import { panels, planSetting } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
@@ -20,11 +19,11 @@ import { ProductKind } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
-import { blankSettings, catalogued, ModuleFields } from "../../ModuleFields.ts";
+import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCatalogChoices, ListProductGroups } from "./Parts.ts";
-import { fieldsIn, Plan } from "./ProductForm.ts";
+import { blankPlan } from "./ProductForm.ts";
 
 class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
@@ -32,11 +31,10 @@ class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/Start
   endpoint: "startProduct",
 }) {}
 
-const Input = ProductStart.mapFields(Struct.assign({ plan: Schema.NullOr(Plan) }));
-type Values = typeof Input.Encoded;
+type Values = typeof ProductStart.Encoded;
 
 const StartForm = Form.make("StartForm", {
-  input: Input,
+  input: ProductStart,
   command: StartProduct,
   args: (payload) => ({ payload }),
   needs: "catalog.change",
@@ -84,11 +82,12 @@ const StartInputs = <M>(
 
   /** What the plan is called at the panel. A panel without plans asks for all that it has to know. */
   const planOf = (chosen: NonNullable<Values["plan"]>) => {
-    const inputs = catalogued(texts, chosen.name, fieldsIn[chosen.name]);
-    const named = planSetting(chosen.name);
-    return ModuleFields(h, fields, Form.at({ ...cell("plan"), value: chosen }, "settings"), {
-      inputs: named === null ? inputs : Array.filter(inputs, ({ name }) => name === named),
-    });
+    const inputs = Array.flatMap(known, ({ fields: all, name, plan: named }) =>
+      name === chosen.name
+        ? brought(words, named === null ? all : Array.filter(all, (field) => field.name === named))
+        : [],
+    );
+    return ModuleFields(h, fields, Form.at({ ...cell("plan"), value: chosen }, "settings"), { inputs });
   };
 
   return fields.form(
@@ -103,16 +102,21 @@ const StartInputs = <M>(
         {
           path: "plan",
           value: plan?.name ?? null,
-          set: (name) => ({
+          set: (chosen) => ({
             ...form.whole.value,
-            plan: name === null ? null : { name, settings: blankSettings(fieldsIn[name]) },
+            plan: Option.getOrNull(
+              Option.map(
+                Array.findFirst(known, ({ name }) => name === chosen),
+                blankPlan,
+              ),
+            ),
           }),
         },
         {
           label: own.panel,
           hint: own.panelHint,
           none: own.noPanel,
-          options: Array.map(known, (value) => ({ value, label: panels[value].label })),
+          options: Array.map(known, ({ label, name }) => ({ value: name, label: words.translate(label) })),
         },
       ),
     plan !== null && planOf(plan),
@@ -183,12 +187,17 @@ export const NewProduct = Html.component({
             h,
             words,
             AsyncResult.all({ groups: h.queries.groups, others: h.queries.others }),
-            ({ groups, others: { panels: known } }) =>
+            ({ groups, others: { panels, served } }) =>
               StartForm(h, {
                 props: { subject: null, initial: blankStart(groups), success: texts.catalog.products.sold },
                 onEmit: { Sent: ({ result }) => Message.Started({ id: result }) },
                 view: (form) =>
-                  StartInputs(h, words, texts, form, { groups, panels: known, currencies, back: h.props.back }),
+                  StartInputs(h, words, texts, form, {
+                    groups,
+                    panels: Array.filter(panels, ({ enabled, name }) => enabled && Array.contains(served, name)),
+                    currencies,
+                    back: h.props.back,
+                  }),
               }),
           ),
       );

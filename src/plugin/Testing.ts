@@ -1,31 +1,17 @@
 /**
  * What the tests of a plugin need: the systems that its modules speak to,
  * played by functions, the services that wsctl gives a module, a database with
- * the tables of wsctl and of the plugin, and an invoice to be paid.
+ * the tables of wsctl and of the plugin, and what wsctl asks of modules: an
+ * invoice to be paid, an account to be made on a server (`Panels`), and a
+ * domain to be registered (`Registrars`).
  *
  * @since 0.1.0
  */
 import { fileURLToPath } from "node:url";
 
-import { NodeCrypto, NodeServices } from "@effect/platform-node";
+import { NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";
-import {
-  Array,
-  Context,
-  DateTime,
-  Effect,
-  Layer,
-  MutableHashMap,
-  Option,
-  pipe,
-  Record,
-  Ref,
-  Result,
-  Schema,
-  String,
-  Struct,
-} from "effect";
-import { HttpClient, type HttpClientRequest, HttpClientResponse } from "effect/http";
+import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
@@ -39,109 +25,17 @@ import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
 import type { Gateway, Payable, Visitor } from "#server/modules/Gateway";
-import { Http } from "#server/modules/Http";
-import type { ModuleError } from "#server/modules/ModuleError";
 import { type Placed, verifyArea } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
 import { type Heard, tell } from "./Activity.ts";
-import type { GatewayKind, Kind, Services, Settings } from "./Kinds.ts";
+import type { GatewayKind, Kind, Settings } from "./Kinds.ts";
 import type { Plugin } from "./Plugin.ts";
+import { type Received, type Reply, services, simulate } from "./Systems.ts";
 
-/**
- * A request as the other system received it.
- *
- * @since 0.1.0
- */
-export interface Received {
-  readonly method: string;
-  /** With the parameters of the request. */
-  readonly url: URL;
-  readonly headers: Readonly<Record<string, string | undefined>>;
-  readonly body: string;
-  /** Whether the certificate of the system had to be valid. */
-  readonly isVerified: boolean;
-  /** Whether it came by the way for addresses that someone typed in. */
-  readonly isGuarded: boolean;
-  /** Where it need not be, the certificate that was trusted. */
-  readonly pinned: string | null;
-}
-
-/**
- * What the other system answers.
- *
- * @since 0.1.0
- */
-export interface Reply {
-  readonly status?: number;
-  readonly headers?: Readonly<Record<string, string>>;
-  /** Nothing, for a status that has no content. */
-  readonly body: string | null;
-}
-
-/** A form is read as it goes over the wire, with the files in it. */
-const bodyOf = ({ body }: HttpClientRequest.HttpClientRequest): Effect.Effect<string> => {
-  if (body._tag === "Uint8Array") return Effect.succeed(new TextDecoder().decode(body.body));
-  if (body._tag === "FormData") return Effect.promise(() => new Response(body.formData).text());
-  return Effect.succeed("");
-};
-
-/**
- * The clients that modules speak through, led to `answer`, and what they have
- * sent so far. `answer` may be an effect, such as a fake of the provider that
- * keeps what it was told.
- *
- * @since 0.1.0
- */
-export const simulate = (answer: (received: Received) => Reply | Effect.Effect<Reply>) =>
-  Effect.map(Ref.make<ReadonlyArray<Received>>([]), (log) => {
-    const clientOf = ({
-      isVerified = true,
-      isGuarded = false,
-      pinned = null,
-    }: {
-      readonly isVerified?: boolean;
-      readonly isGuarded?: boolean;
-      readonly pinned?: string | null;
-    }) =>
-      HttpClient.make((request, url) =>
-        Effect.gen(function* () {
-          const received = {
-            method: request.method,
-            url,
-            headers: request.headers,
-            body: yield* bodyOf(request),
-            isVerified,
-            isGuarded,
-            pinned,
-          } satisfies Received;
-          yield* Ref.update(log, (before) => [...before, received]);
-          const given = answer(received);
-          const { status = 200, headers = {}, body } = Effect.isEffect(given) ? yield* given : given;
-          return HttpClientResponse.fromWeb(request, new Response(body, { status, headers }));
-        }),
-      );
-    return {
-      http: Layer.succeed(
-        Http,
-        Http.of({
-          verifying: clientOf({}),
-          pinned: (certificate) => clientOf({ isVerified: false, pinned: certificate }),
-          outward: clientOf({ isGuarded: true }),
-        }),
-      ),
-      received: Ref.get(log),
-    };
-  });
-
-/**
- * The services that wsctl gives a module, but the database: the clients of
- * `simulate`, and the cryptography of Node.js.
- *
- * @since 0.1.0
- */
-export const services = <E, R>(http: Layer.Layer<Http, E, R>): Layer.Layer<Exclude<Services, Database>, E, R> =>
-  Layer.merge(http, NodeCrypto.layer);
+export * as Panels from "./PlayedPanels.ts";
+export * as Registrars from "./PlayedRegistrars.ts";
+export * from "./Systems.ts";
 
 const migrated = Layer.effectDiscard(PgliteMigrations.migrations).pipe(
   Layer.provideMerge(PgliteClient.layer({ extensions })),
@@ -275,13 +169,6 @@ export const telephone: Visitor = {
 };
 
 /**
- * An answer of 200 with a body.
- *
- * @since 0.1.0
- */
-export const ok = (body: string): Reply => ({ body });
-
-/**
  * Answers by method and path, and by the name of the request for an API that
  * has one address and names what it is asked in the body, as `{"…Request": …}`.
  * Of several for the same request each is given once, and the last one from then on.
@@ -369,34 +256,6 @@ export const play = Effect.fnUntraced(function* (kind: GatewayKind, settings: Sc
     ),
   };
 });
-
-/**
- * Why something was not done.
- *
- * @since 0.1.0
- */
-export const failureOf = <A, R>(attempt: Effect.Effect<A, ModuleError, R>) =>
-  Effect.map(Effect.flip(attempt), Struct.pick(["reason", "detail"]));
-
-const Body = Schema.fromJsonString(Schema.Json);
-
-/**
- * An answer in JSON.
- *
- * @since 0.1.0
- */
-export const json = (body: Schema.Json, status = 200): Reply => ({
-  status,
-  body: Result.getOrThrow(Schema.encodeResult(Body)(body)),
-});
-
-/**
- * What requests said in JSON.
- *
- * @since 0.1.0
- */
-export const bodiesOf = (received: ReadonlyArray<Received>) =>
-  Effect.orDie(Effect.forEach(received, ({ body }) => Schema.decodeEffect(Body)(body)));
 
 /**
  * A VAT number as wsctl reads it from what someone entered.

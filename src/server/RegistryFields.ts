@@ -13,7 +13,7 @@ import type { Extension } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
 
 import { answering } from "./CustomFields.ts";
-import { Registrars } from "./modules/Registrar.ts";
+import { registrarOf } from "./plugins/Registry.ts";
 import type { Wording } from "./Wording.ts";
 
 /** Where something is asked: a domain, or an extension of which one is ordered. */
@@ -25,8 +25,8 @@ interface Place {
 /** The fields that the registrar has for an extension. Without a registrar, staff know what they have to tell. */
 export const askedAt = Effect.fn("RegistryFields.askedAt")(function* ({ extension, registrar }: Place) {
   if (Predicate.isNull(registrar)) return [];
-  const { fields } = (yield* Registrars)[registrar];
-  return Option.getOrElse(Record.get(fields, extension), (): ReadonlyArray<RegistryField> => []);
+  const { nature } = yield* registrarOf(registrar);
+  return Option.getOrElse(Record.get(nature.fields, extension), (): ReadonlyArray<RegistryField> => []);
 });
 
 const only = <A>({ find }: Pick<Wording, "find">, text: InEach<A>): InEach<A> => {

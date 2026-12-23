@@ -425,12 +425,18 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const news = yield* operation(Templates.add({ name: Line.make("News"), topic: "Customer", drafts }));
       const greeted = Products.add(yield* plan({ welcomeTemplateId: news }));
       World.isWith(yield* Effect.flip(operation(greeted)), { _tag: "NotFound" });
-      assert.deepStrictEqual(yield* inquiry(Catalog.choices), {
+      const { panels, ...choices } = yield* inquiry(Catalog.choices);
+      World.isWith(Array.findFirst(panels, ({ name }) => name === "cpanel").pipe(Option.getOrThrow), {
+        plugin: "cpanel",
+        enabled: true,
+        plan: "package",
+      });
+      assert.deepStrictEqual(choices, {
         serverGroups: [
           { name: "Shared", module: "cpanel" },
           { name: "Shared", module: "plesk" },
         ],
-        panels: ["cpanel", "plesk"],
+        served: ["cpanel", "plesk"],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
         registrars: ["namesilo", "resellerclub"],
         customerGroups: [],

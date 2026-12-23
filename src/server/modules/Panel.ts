@@ -3,17 +3,17 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import { Context, Effect, type Option, type Redacted, type Schema } from "effect";
+import type { Effect, Option, Redacted, Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
-import { type MachineAction, type PanelName, panels, type PanelSettings, type Shortcut } from "#domain/Modules";
+import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { Fingerprint } from "#domain/Servers";
 import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
-import { discreet, settingsIn } from "./Discretion.ts";
+import type { Module } from "../plugins/Module.ts";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** Where a panel is and how to sign in to it. */
@@ -132,6 +132,11 @@ export interface Panel {
   readonly addMailbox?: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
   /** The mailboxes of the account, of all its domains. */
   readonly mailboxes?: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  /**
+   * What the account uses of its server. A product can have a price for it. So
+   * traffic is what a counter of the panel shows, which grows until it begins
+   * anew, and never what came since the last call.
+   */
   readonly usage?: (account: Held) => Effect.Effect<Usage, ModuleError>;
   /** A link that signs the customer in, once. */
   readonly login?: (account: Held, to: Shortcut | null) => Effect.Effect<URL, ModuleError>;
@@ -143,13 +148,9 @@ export interface Panel {
 
 /** How the core reaches a panel of any kind. */
 export interface PanelDriver {
-  /** The longest name of an account. */
-  readonly usernameLength: number;
-  /** Beginnings of names that the panel keeps to itself. */
-  readonly reservedPrefixes: ReadonlyArray<string>;
   /** Whether it can be reached and lets wsctl in. */
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
-  /** All accounts of the server, those of resellers too. */
+  /** All accounts of the server, those of resellers too, where the panel lists them. */
   readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
   /**
    * A link that signs staff in to the panel itself as the user of wsctl, once.
@@ -159,53 +160,23 @@ export interface PanelDriver {
   readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
-/** A panel that is said to list its accounts has to. */
-type Listing<Name extends PanelName> = (typeof panels)[Name]["lists"] extends true
-  ? Required<Pick<PanelDriver, "accounts">>
-  : { readonly accounts?: never };
+/** What a panel is, apart from its servers. */
+export interface Nature {
+  /** The longest name of an account. */
+  readonly usernameLength: number;
+  /** Beginnings of names that the panel keeps to itself. */
+  readonly reservedPrefixes: ReadonlyArray<string>;
+  /** The setting that names the plan of an account, at panels where the operator sets up plans. */
+  readonly plan: string | null;
+  /** What options of a product may set: settings, which they override, limits, and add-on plans. */
+  readonly options: ReadonlyArray<string>;
+  /** What staff, and customers where the operator allows it, can do to a machine. */
+  readonly actions: ReadonlyArray<MachineAction>;
+  /** The parts of the panel that a customer can be signed in to directly. */
+  readonly shortcuts: ReadonlyArray<Shortcut>;
+}
 
-/** A panel that is said to sign staff in has to. */
-type Signing<Name extends PanelName> = (typeof panels)[Name] extends { readonly signsIn: true }
-  ? Required<Pick<PanelDriver, "signIn">>
-  : { readonly signIn?: never };
-
-/** A panel does what its description says can be done to its machines. */
-type Acting<Name extends PanelName> = (typeof panels)[Name]["actions"] extends readonly []
-  ? unknown
-  : {
-      readonly act: {
-        readonly [Action in (typeof panels)[Name]["actions"][number]]: (
-          account: Account,
-        ) => Effect.Effect<void, ModuleError>;
-      };
-    };
-
-/** A panel that is said to choose passwords itself has to, and takes none from outside. Others choose none. */
-type Renewing<Name extends PanelName> = (typeof panels)[Name] extends { readonly choosesPasswords: true }
-  ? Required<Pick<Panel, "newPassword">>
-  : Pick<Panel, "setPassword">;
-
-export type PanelDefinition<Name extends PanelName> = Pick<PanelDriver, "test" | "usernameLength"> &
-  Listing<Name> &
-  Signing<Name> & {
-    readonly reservedPrefixes?: ReadonlyArray<string>;
-    readonly open: (
-      server: Server,
-      settings: PanelSettings<Name>,
-    ) => Omit<Panel, "act" | "setPassword" | "newPassword"> & Acting<Name> & Renewing<Name>;
-  };
-
-/** Makes a driver whose settings are checked before it sees them. */
-export const define = <Name extends PanelName>(name: Name, definition: PanelDefinition<Name>): PanelDriver =>
-  discreet<PanelDriver>({
-    reservedPrefixes: [],
-    ...definition,
-    open: (server, settings) =>
-      Effect.map(settingsIn(panels[name].settings, settings), (own) =>
-        discreet<Panel>(definition.open(server, own), [server, own]),
-      ),
-  });
-
-export class Panels extends Context.Service<Panels, Readonly<Record<PanelName, PanelDriver>>>()(
-  "wsctl/server/modules/Panels",
-) {}
+/** A panel or hypervisor of a plugin. */
+export interface PanelModule extends Module<Nature & { readonly access: PanelAccess }> {
+  readonly driver: PanelDriver;
+}

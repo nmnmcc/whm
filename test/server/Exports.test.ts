@@ -235,7 +235,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
     assert.isFalse(isTaken(["nothing"]));
     assert.isFalse(isTaken(["domain"], [{ column: "company", test: "contains", value: "a" }]));
     assert.isFalse(isTaken(["domain"], [{ column: "recurring", test: "contains", value: "a" }]));
-    assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: "stripe" }]));
+    assert.isFalse(isTaken(["domain"], [{ column: "registrar", test: "is", value: "No Name" }]));
     assert.isFalse(isTaken(["domain"], [{ column: "expiresOn", test: "from", value: "soon" }]));
     assert.isFalse(isTaken(["domain"], Array.replicate({ column: "domain", test: "contains", value: "a" }, 6)));
   });

@@ -16,7 +16,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { Array, Schema } from "effect";
+import { Schema } from "effect";
 
 import { ProductCommission } from "#domain/Affiliates";
 import type { Amount } from "#domain/Amount";
@@ -41,7 +41,7 @@ import type {
   TraitId,
 } from "#domain/Ids";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
-import { hasSecretKeys, PanelName, type RegistrarName } from "#domain/Modules";
+import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
@@ -66,6 +66,7 @@ import {
 
 import type { KnownArea, KnownCountry } from "../../Places.ts";
 import { address, bytes, day, id, instant, json } from "../columns.ts";
+import { panels, registrars } from "./drivers.ts";
 import { mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
@@ -123,7 +124,10 @@ export const servers = snakeCase.table(
   {
     id: id<ServerId>(),
     name: text().notNull(),
-    module: text().$type<PanelName>().notNull(),
+    module: text()
+      .$type<PanelName>()
+      .notNull()
+      .references(() => panels.name),
     hostname: text().$type<HostName>().notNull(),
     ip: text().notNull().default(""),
     /** The module's own port if none is given. */
@@ -132,7 +136,7 @@ export const servers = snakeCase.table(
     verified: boolean().notNull().default(true),
     /** Where it need not be, the certificate that staff trust, as wsctl takes no other. */
     fingerprint: text().$type<Fingerprint>(),
-    /** Empty if the secret is a key that lets wsctl in by itself. */
+    /** Empty if the secret is a key that lets wsctl in by itself. Which panels have such keys their drivers say. */
     username: text().notNull(),
     secret: bytes().notNull(),
     nameservers: json(Schema.Array(HostName)).notNull(),
@@ -151,13 +155,6 @@ export const servers = snakeCase.table(
   },
   (t) => [
     index().on(t.module),
-    check(
-      "servers_username",
-      sql`${t.username} <> '' or ${t.module} in (${sql.join(
-        Array.map(Array.filter(PanelName.literals, hasSecretKeys), (name) => sql.raw(`'${name}'`)),
-        sql`, `,
-      )})`,
-    ),
     check("servers_fingerprint", sql`not ${t.verified} or ${t.fingerprint} is null`),
     check("servers_port", sql`${t.port} between 1 and 65535`),
     check("servers_max_accounts", sql`${t.maxAccounts} >= 0`),
@@ -230,7 +227,9 @@ export const products = snakeCase.table(
     searchTexts: json(SearchTexts).notNull().default(noSearchTexts),
     kind: productKind().notNull(),
     /** What sets it up. Without one there is nothing to set up, or staff do. */
-    module: text().$type<PanelName>(),
+    module: text()
+      .$type<PanelName>()
+      .references(() => panels.name),
     /** What the module is told, by its schema. */
     moduleSettings: json(Schema.Json).notNull().default({}),
     serverGroup: text().notNull().default(""),
@@ -531,7 +530,9 @@ export const tlds = snakeCase.table(
   {
     tld: text().$type<Extension>().primaryKey(),
     /** The module that registers its domains; staff do if there is none. */
-    registrar: text().$type<RegistrarName>(),
+    registrar: text()
+      .$type<RegistrarName>()
+      .references(() => registrars.name),
     authCodeRequired: boolean().notNull().default(true),
     /** Whether a domain waits until its order is accepted, beside its payment. */
     acceptanceRequired: boolean().notNull().default(false),

@@ -1,11 +1,11 @@
 /** The servers on which services are set up, as staff edit them. */
-import { Result, Schema, SchemaIssue } from "effect";
+import { Result, Schema } from "effect";
 import { NetAddress } from "effect/net";
 
 import { Price } from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
 import { ServerId } from "./Ids.ts";
-import { hasSecretKeys, PanelName, Secret } from "./Modules.ts";
+import { PanelName, Secret } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
 import { ServerCheck } from "./Vocabulary.ts";
@@ -27,7 +27,7 @@ const server = {
   port: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 65_535 }))),
   /** Whether its certificate must be valid. */
   verified: Schema.Boolean,
-  /** Empty if the secret is a key that lets wsctl in by itself. */
+  /** Empty if the secret is a key that lets wsctl in by itself, where the panel has such keys. */
   username: OptionalLine,
   nameservers: Nameservers,
   /** How many services it takes; no limit without a number. */
@@ -80,20 +80,13 @@ export const ServerHealth = Schema.Struct({
 });
 export type ServerHealth = typeof ServerHealth.Type;
 
-/** Wherever there are no such keys, a secret has to have a user. */
-export const hasUser = Schema.makeFilter(
-  ({ module, username }: { readonly module: PanelName; readonly username: string }) =>
-    username !== "" || hasSecretKeys(module) || { path: ["username"], issue: new SchemaIssue.MissingKey(undefined) },
-  { expected: "a user name", problem: { _tag: "Missing" } },
-);
-
 /** The panel of a server stays the same, as its accounts are known by the name they have there. */
 export const ServerInput = Schema.Struct({
   ...server,
   module: PanelName,
   /** The password or the API token of the user, or a secret key. */
   secret: Secret,
-}).check(hasUser);
+});
 export type ServerInput = typeof ServerInput.Type;
 
 export const ServerEdit = Schema.Struct({

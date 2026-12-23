@@ -6,6 +6,7 @@ import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
 import * as Postgres from "#server/database/Postgres";
+import * as Enrolment from "#server/plugins/Enrolment";
 import * as Installed from "#server/plugins/Installed";
 import * as Tables from "#server/plugins/Tables";
 
@@ -33,7 +34,12 @@ export const layerTemplate = Layer.effectDiscard(
   Effect.gen(function* () {
     const sql = yield* SqlClient.SqlClient;
     const bundled = yield* Installed.bundledHere;
-    yield* sql.withTransaction(Effect.andThen(Postgres.migrations, Tables.migrations(bundled, Postgres.migrate)));
+    yield* sql.withTransaction(
+      Postgres.migrations.pipe(
+        Effect.andThen(Tables.migrations(bundled, Postgres.migrate)),
+        Effect.andThen(Enrolment.run(bundled)),
+      ),
+    );
   }),
 ).pipe(Layer.provide([layerOf(template).pipe(Layer.provide(created)), NodeServices.layer]));
 

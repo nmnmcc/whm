@@ -9,17 +9,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
-import {
-  AccessPointInput,
-  AccessPointView,
-  AuthorityView,
-  GatewayName,
-  GatewayView,
-  ModuleInput,
-  ModuleName,
-  RegistrarInput,
-  RegistrarView,
-} from "../Modules.ts";
+import { GatewayName, GatewayView, ModuleInput, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
@@ -218,23 +208,28 @@ export class SetupApi extends HttpApiGroup.make("setup")
       payload: WaySettings,
       error,
     }).annotate(NeedsOfStaff, "settings.change"),
+    /**
+     * The panels that the plugins bring: with what each lets wsctl in to a server, and what a product tells it about
+     * the accounts of its services.
+     */
+    HttpApiEndpoint.get("panels", "/panels", { success: Schema.Array(PanelView), error }),
     /** The registrars, and which of them are set up. */
-    HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(RegistrarView), error }),
+    HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(ModuleView), error }),
     /** Sets up a registrar. Its secrets are sealed, and no answer has them. */
-    HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: RegistrarInput, error })
+    HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
 
     /** The tax authorities that check tax numbers, and which of them are set up. */
-    HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(AuthorityView), error }),
+    HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(ModuleView), error }),
     /** Sets up a tax authority. Its secrets are kept as those of a payment provider. */
     HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** The access points through which invoices are sent as data, and which of them are set up. */
-    HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(AccessPointView), error }),
+    HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(ModuleView), error }),
     /** Sets up an access point. */
-    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: AccessPointInput, error })
+    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: ModuleInput, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
 

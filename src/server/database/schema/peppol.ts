@@ -7,6 +7,7 @@ import type { AccessPointName } from "#domain/Modules";
 import { DeliveryState } from "#domain/Peppol";
 
 import { id, instant } from "../columns.ts";
+import { accessPoints } from "./drivers.ts";
 import { corrections, invoices } from "./sales.ts";
 
 export const deliveryState = pgEnum("delivery_state", DeliveryState.literals);
@@ -25,8 +26,10 @@ export const deliveries = snakeCase.table(
       .$type<CorrectionId>()
       .references(() => corrections.id),
     state: deliveryState().notNull(),
-    /** The access point that has it, and its name there, once it was handed over. */
-    accessPoint: text().$type<AccessPointName>(),
+    /** The access point that has it, and its name there, once it was handed over. The name outlives the access point. */
+    accessPoint: text()
+      .$type<AccessPointName>()
+      .references(() => accessPoints.name, { onDelete: "set null" }),
     reference: text(),
     /** When the access point is asked again what has become of it, as long as it is on its way. */
     dueAt: instant(),
@@ -34,7 +37,9 @@ export const deliveries = snakeCase.table(
   (t) => [
     unique().on(t.invoiceId, t.correctionId).nullsNotDistinct(),
     index().on(t.dueAt),
-    check("deliveries_reference", sql`(${t.accessPoint} is null) = (${t.reference} is null)`),
+    check("deliveries_reference", sql`${t.accessPoint} is null or ${t.reference} is not null`),
+    // An access point that is still asked about something cannot go.
+    check("deliveries_asked", sql`${t.state} <> 'transit' or ${t.accessPoint} is not null`),
     check("deliveries_handed_over", sql`${t.state} in ('waiting', 'failed') or ${t.reference} is not null`),
     check("deliveries_due", sql`(${t.state} = 'transit') = (${t.dueAt} is not null)`),
   ],

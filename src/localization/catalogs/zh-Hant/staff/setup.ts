@@ -10,6 +10,9 @@ const plural = pluralOf("zh-Hant");
 const ended = {
   gateway: "客戶將無法再透過它付款。處理中的付款仍會入帳，並可退款。",
   authority: "不再向它查詢增值稅號。",
+  panel: "不再於其面板的伺服器上開通新帳戶。已有的帳戶照常運作。",
+  registrar: "不再透過它註冊新網域。wsctl 也無法再存取已有的網域，因此不會為其續費。",
+  accessPoint: "不再透過它送達電子帳單。",
   listener: "它不再回應 wsctl 中發生的事件。",
 };
 
@@ -379,6 +382,7 @@ export const setup: StaffTexts["setup"] = {
     empty: "還沒有伺服器。沒有伺服器時，所有服務都由員工自行開通。",
     panel: "控制面板",
     panelHint: "之後無法變更。",
+    noPanels: "沒有啟用任何提供控制面板的擴充功能。請在「設定」→「擴充功能」中啟用一個。",
     group: "群組",
     groupHint: "產品可在群組內的任一伺服器上開通。群組的分配方式見伺服器列表下方。",
     location: "資料中心",
@@ -396,28 +400,6 @@ export const setup: StaffTexts["setup"] = {
     port: "連接埠",
     usualPort: "預設連接埠",
     username: "使用者名稱",
-    keyInstead: "留空則使用金鑰登入。",
-    secretKey: "金鑰",
-    secretKeyHint: "在伺服器上用「plesk bin secret_key --create」產生。",
-    tokenName: "API 權杖名稱",
-    tokenNameHint: "包含其使用者，例如 root@pam!billing。",
-    token: "API 權杖",
-    apiKey: "API 金鑰",
-    apiKeyHint: "位於 Virtualizor 的 API Credentials > List API Pairs。",
-    apiPassword: "API 密碼",
-    apiId: "API ID",
-    apiIdHint: "在 SolusVM 的 Configuration > API Access 中為本伺服器的 IP 位址新增。",
-    password: "密碼",
-    passwordHint: "建議使用登入金鑰，而不是帳戶密碼。",
-    email: "電子郵件地址",
-    apiKeyInstead: "留空則使用 API 金鑰登入。",
-    interworxKeyHint: "在 NodeWorx 的「NodeWorx › API Key」中產生，請連同第一行和最後一行一起填寫。",
-    accessKey: "存取金鑰",
-    hestiaKeyHint: "由第一位管理員在「Access Keys」中產生，並允許所有指令。",
-    masterAdministrator: "主管理員，例如 root。Virtualmin 的遠端 API 僅限主管理員使用。",
-    organisationId: "組織 ID",
-    organisationIdHint: "您在 Enhance 中自己的組織的 ID，客戶皆屬於該組織。",
-    enhanceTokenHint: "在 Enhance 控制台中建立、角色為 SuperAdmin 的存取權杖。",
     verified: "驗證憑證",
     verifiedHint: "只有伺服器使用自簽憑證時才關閉。關閉後，wsctl 會請您確認是否信任伺服器出示的憑證。",
     forCustomers: "客戶會得到的資訊",
@@ -547,11 +529,6 @@ export const setup: StaffTexts["setup"] = {
     doesNothing: "尚未使用",
   },
   modules: {
-    about: {
-      namecheap: "您需要那裡的 API 金鑰，並允許此伺服器存取。",
-      namesilo: "您需要那裡的 API 金鑰。",
-      resellerclub: "您需要那裡的經銷商帳戶及 API 金鑰。",
-    },
     unset: "尚未設定",
     inUse: "使用中",
     way: {
@@ -697,7 +674,14 @@ export const setup: StaffTexts["setup"] = {
     version: (version: string) => `版本 ${version}`,
     on: "已啟用",
     off: "已停用",
-    kind: { plugin: "擴充功能", gateway: "付款平台", authority: "稅務機關" },
+    kind: {
+      plugin: "擴充功能",
+      gateway: "付款平台",
+      authority: "稅務機關",
+      panel: "控制面板",
+      registrar: "註冊商",
+      accessPoint: "存取點",
+    },
     hears: (events) => `回應的事件：${events}`,
     failed: (time: string) => `${time} 有一次呼叫失敗`,
     switchOff: "停用",
@@ -722,10 +706,6 @@ export const setup: StaffTexts["setup"] = {
     use: "透過它送達電子帳單",
     useHint:
       "每份單據在開立時即被移交。之後會一直查詢是否已送達，直到送達為止。未能送達的單據列在「失敗的工作」中，可從那裡重新傳送。",
-    about: {
-      einvoicebe:
-        "位於比利時、API 有公開文件的存取點。那裡的沙箱公司會把每份單據傳送到自己的電子郵件地址，而不是透過 Peppol 傳送。",
-    },
   },
   registration: {
     open: "所有人",

@@ -5,9 +5,10 @@ import type { OrderId } from "#domain/Ids";
 import * as Acceptance from "#server/Acceptance";
 import { Database } from "#server/database/Database";
 import { ModuleError } from "#server/modules/ModuleError";
-import * as Panel from "#server/modules/Panel";
+import type * as Panel from "#server/modules/Panel";
 import { known, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import { Registry } from "#server/plugins/Registry";
 import * as Provisioning from "#server/Provisioning";
 import * as Withdrawals from "#server/Withdrawals";
 
@@ -16,13 +17,15 @@ import * as World from "../support/world.ts";
 /** Does all that waits, with a panel at which every account is created in another way. */
 const workWith = (create: (panel: Panel.Panel) => Panel.Panel["create"]) =>
   Effect.gen(function* () {
-    const panels = yield* Panel.Panels;
-    const cpanel: Panel.PanelDriver = {
-      ...panels.cpanel,
+    const modules = yield* Registry;
+    const cpanel = yield* Effect.fromNullishOr(modules.panel.get("cpanel"));
+    const driver: Panel.PanelDriver = {
+      ...cpanel.driver,
       open: (server, settings) =>
-        Effect.map(panels.cpanel.open(server, settings), (panel) => ({ ...panel, create: create(panel) })),
+        Effect.map(cpanel.driver.open(server, settings), (panel) => ({ ...panel, create: create(panel) })),
     };
-    yield* World.work.pipe(Effect.provideService(Panel.Panels, { ...panels, cpanel }));
+    const panel = new Map(modules.panel).set("cpanel", { ...cpanel, driver });
+    yield* World.work.pipe(Effect.provideService(Registry, { ...modules, panel }));
   });
 
 const failing = (reason: "Refused" | "Unreachable") =>

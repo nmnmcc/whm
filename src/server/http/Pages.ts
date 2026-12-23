@@ -34,6 +34,7 @@ import * as StaffTexts from "#staff/Texts";
 import * as Captcha from "../Captcha.ts";
 import { closedIn, frameOf } from "../Front.ts";
 import { escaped } from "../Markup.ts";
+import * as Modules from "../Modules.ts";
 import { office } from "../Operation.ts";
 import { admittedBy } from "../Others.ts";
 import * as Payments from "../Payments.ts";
@@ -86,6 +87,8 @@ interface Side<A extends { readonly _tag: string }, Viewer, Clients, R, Admittin
   readonly detour: (viewer: Viewer, route: A, here: string) => string | null;
   /** Where they are sent from a page that turns out to need more than they are, if anywhere. */
   readonly unwelcome: (viewer: Viewer, here: string) => string | null;
+  /** The names of modules that whoever looks may know. */
+  readonly names: (viewer: Viewer) => typeof Modules.named;
   /** Whether whoever asks finds the pages closed. */
   readonly isClosed: (viewer: Viewer, settings: Settings) => boolean;
   /** What of other makers may run on a page. Staff are never at the mercy of any of them. */
@@ -222,7 +225,12 @@ const answerOf = <A extends { readonly _tag: string }, Viewer, Clients, R, Admit
     const isClosed = side.isClosed(viewer, settings);
     if (isClosed && settings.maintenanceUrl !== null) return elsewhere(settings.maintenanceUrl.href, 302);
     const reading = readingOf(request, settings, side.preferences(viewer));
-    const visit = { ...viewer, site: yield* siteView(settings), reading, openedAt: yield* DateTime.now };
+    const visit = {
+      ...viewer,
+      site: yield* siteView(settings, yield* side.names(viewer)),
+      reading,
+      openedAt: yield* DateTime.now,
+    };
     const services = Context.merge(clients, yield* Layer.build(own(side.routes, here)));
     const { made: shown, status } = yield* Backend.inTheNameOf(
       request,
@@ -343,6 +351,7 @@ const customers = Effect.flatMap(Effect.tap(inMemory(CustomerTexts.load), preloa
         : person === null
           ? CustomerRoute.SignIn.href({ search: { next: here } })
           : CustomerRoute.Accounts.href({ search: { next: here } }),
+    names: () => Modules.namedOpenly,
     isClosed: isClosedTo,
     // The form of a payment provider may come on any page, as the pages change without loading anew.
     admitted: (viewer, route, settings) =>
@@ -395,6 +404,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
             ? StaffRoute.Overview.href()
             : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
+    names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),
     isClosed: () => false,
     admitted: () => Effect.succeed(nobody),
     folder: "staff",
