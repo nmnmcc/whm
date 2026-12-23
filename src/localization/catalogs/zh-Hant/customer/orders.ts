@@ -1,0 +1,28 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const orders: CustomerTexts["orders"] = {
+  order: "編號",
+  all: "全部",
+  part: "狀態",
+  parts: { open: "進行中", done: "已完成", withdrawn: "已取消" },
+  search: "編號、內容",
+  contents: "內容",
+  product: "產品",
+  placed: "訂購",
+  placedBy: "訂購人",
+  cycle: "週期",
+  invoice: "帳單",
+  empty: "沒有訂單",
+  title: (number: string) => `訂單 ${number}`,
+  checking: "已付款，審核中",
+  promotion: "優惠碼",
+  notes: "備註",
+  edit: "編輯",
+  saved: "備註已儲存",
+  cancel: "取消訂單",
+  withInvoice: "帳單一併取消",
+  cancelled: "訂單已取消",
+  givenUp: "自動取消",
+  made: "已生效",
+  unmade: "未生效",
+};

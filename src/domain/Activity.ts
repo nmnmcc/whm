@@ -251,6 +251,8 @@ export const Activity = Schema.TaggedUnion({
   OrderCancelled: Order,
   OrderMarkedFraud: Order,
   OrderReopened: Order,
+  /** The customer has changed what they say about it. */
+  OrderNoted: Order,
   OrderLabelled: { ...Order, label: Schema.NullOr(Text) },
   OrderReferred: { ...Order, affiliate: Text },
   OrderNotReferred: Order,

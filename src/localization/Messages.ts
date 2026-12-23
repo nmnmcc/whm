@@ -26,6 +26,7 @@ import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
+import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
@@ -62,6 +63,7 @@ import type {
   Metric,
   OptionKind,
   OrderStatus,
+  OwnOrderStatus,
   PayType,
   PlanLimit,
   PlanState,
@@ -122,6 +124,9 @@ export interface InvoiceWords {
   readonly renewal: (domain: string, years: Count) => string;
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
+  /** One period more of a service, and of a domain that stands beside it. */
+  readonly serviceGoesOn: (name: string) => string;
+  readonly domainGoesOn: string;
   /** Something that is measured, such as traffic, and of what. */
   readonly usage: (metric: string, what: string) => string;
   /**
@@ -286,6 +291,8 @@ export interface Vocabulary {
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
   readonly orderStatus: Names<OrderStatus>;
+  /** The same for whoever placed it. */
+  readonly ownOrderStatus: Names<OwnOrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
   readonly queueKind: Names<QueueKind>;
@@ -404,7 +411,7 @@ interface FeedWords {
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
-  readonly column: Names<ColumnName | ExportColumn | JournalColumn | OwnProductColumn>;
+  readonly column: Names<ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnProductColumn>;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;
@@ -502,7 +509,7 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages extends Pick<
   Messages,
-  "credit" | "denial" | "document" | "rule" | "statement" | "suspension" | "vocabulary"
+  "activity" | "credit" | "denial" | "document" | "invoice" | "rule" | "statement" | "suspension" | "vocabulary"
 > {
   readonly common: Common;
   readonly entrance: Entrance;

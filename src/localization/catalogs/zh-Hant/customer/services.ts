@@ -100,17 +100,4 @@ export const services: CustomerTexts["services"] = {
     asCredit: (amount: string) => `立即變更；${amount} 轉為餘額`,
     apply: "變更",
   },
-  orders: {
-    order: "訂單",
-    invoice: "帳單",
-    empty: "沒有訂單",
-    title: (number: string) => `訂單 ${number}`,
-    unpaid: "等待付款",
-    toInvoice: "帳單",
-    checking: "已付款，審核中",
-    promotion: "優惠碼",
-    notes: "備註",
-    items: "明細",
-    renewed: (period: string) => `續費期間：${period}`,
-  },
 };

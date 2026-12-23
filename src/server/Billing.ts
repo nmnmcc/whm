@@ -183,7 +183,7 @@ export const owed = Effect.gen(function* () {
           ...Struct.pick(invoice, ["id", "number", "dueOn"]),
           hold: invoice.hold?._tag ?? null,
           balance: yield* accountMoney(Ledger.balanceOf(invoice)),
-          about: purchasesIn(invoice.items),
+          about: purchasesIn(customer.id, invoice.items),
           charge: day === null || method === null ? null : { day, method },
           suspendsOn: yield* Ahead.suspensionOf(invoice),
         };

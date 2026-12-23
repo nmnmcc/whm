@@ -7,6 +7,7 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
 import { Cycle, Period } from "./Cycle.ts";
 import { Discount } from "./Discount.ts";
+import { Doer } from "./History.ts";
 import { Leading } from "./Hosted.ts";
 import { CustomerId, DomainId, OrderId, OrderLabelId, PromotionId, ServerId, ServiceId } from "./Ids.ts";
 import { FailureEntry } from "./Logs.ts";
@@ -14,12 +15,13 @@ import { GatewayName, PanelName, RegistrarName, Secret } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
 import { ordering } from "./Page.ts";
-import { Purchases } from "./Purchases.ts";
+import { Purchase, Purchases } from "./Purchases.ts";
 import { CustomerName, InvoiceName, OrderName, ServiceName } from "./Reference.ts";
 import { Registrant } from "./Registrant.ts";
 import { DomainState } from "./Store.ts";
 import { CountryCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
-import { DomainKind, DomainStatus, Hue, OrderStatus, ServiceStatus } from "./Vocabulary.ts";
+import { TranslatedLine } from "./Translated.ts";
+import { DomainKind, DomainStatus, Hue, OrderStatus, OwnOrderStatus, ServiceStatus } from "./Vocabulary.ts";
 
 export const Placement = Schema.Struct({
   cart: Cart,
@@ -124,16 +126,91 @@ const order = {
   invoice: Schema.NullOr(InvoiceName),
 };
 
+/** What a service is or becomes: so many of a product, paid for in a cycle. */
+export const PlanInOrder = Schema.Struct({ product: TranslatedLine, quantity: Schema.Int, cycle: Cycle });
+export type PlanInOrder = typeof PlanInOrder.Type;
+
+/** What something in an order is, without what it is for. */
+export const OrderContent = Schema.TaggedUnion({
+  /** A new service or add-on. */
+  Service: { product: TranslatedLine, quantity: Schema.Int },
+  /** A domain that is registered or comes from another registrar. */
+  Domain: { kind: DomainKind, years: Schema.Int },
+  /** A running service gets another plan, or other options of the same one. */
+  Change: { from: PlanInOrder, to: PlanInOrder },
+  /** One period more of a service that was there before. */
+  ServiceRenewal: { product: TranslatedLine },
+  DomainRenewal: {},
+});
+export type OrderContent = typeof OrderContent.Type;
+
 /** A line in the list of a customer's orders. */
-export const OrderEntry = Schema.Struct({ ...order, about: Purchases });
+export const OrderEntry = Schema.Struct({
+  ...order,
+  status: OwnOrderStatus,
+  /** The first of what is different in it, and how much that is. */
+  contents: Schema.Struct({ first: Schema.Array(OrderContent), count: Schema.Int }),
+  /** The services and domains that it is for. */
+  about: Purchases,
+});
 export type OrderEntry = typeof OrderEntry.Type;
+
+/** The parts of the list: what still waits for something, what was done, and what came to nothing. */
+export const OrderPart = Schema.Literals(["open", "done", "withdrawn"]);
+export type OrderPart = typeof OrderPart.Type;
+
+/** The orders that a part of the list has. */
+export const statusesIn = {
+  open: ["pending"],
+  done: ["active"],
+  withdrawn: ["cancelled", "fraud"],
+} as const satisfies Record<OrderPart, ReadonlyArray<OrderStatus>>;
+
+/** How many orders there are in each part of the list, and what they can be for. */
+export const OrderSummary = Schema.Struct({
+  all: Schema.Int,
+  parts: Schema.Struct({ open: Schema.Int, done: Schema.Int, withdrawn: Schema.Int }),
+  products: Schema.Array(Purchase),
+});
+export type OrderSummary = typeof OrderSummary.Type;
+
+/** The columns of the list as a file. */
+export const OrderColumn = Schema.Literals([
+  "order",
+  "contents",
+  "product",
+  "orderedOn",
+  "status",
+  "invoice",
+  "amount",
+]);
+export type OrderColumn = typeof OrderColumn.Type;
+
+/**
+ * What the invoice of an order says of one thing in it. The totals of all things add up to that of the invoice, and so
+ * do the taxes, whether they are added to the prices or contained in them.
+ */
+export const Billed = Schema.Struct({
+  period: Schema.NullOr(Period),
+  /** With what is paid once to set it up. */
+  price: Money,
+  discount: Money,
+  tax: Money,
+  total: Money,
+});
+export type Billed = typeof Billed.Type;
+
+/** Nothing, if it is not on the invoice. */
+const billing = { billed: Schema.NullOr(Billed) };
 
 const OrderedService = Schema.Struct({
   ...ServiceName.fields,
   status: ServiceStatus,
   quantity: Schema.Int,
+  cycle: Cycle,
   /** The service that it is an add-on for. */
   parentId: Schema.NullOr(ServiceId),
+  ...billing,
 });
 
 const OrderedDomain = Schema.Struct({
@@ -142,26 +219,50 @@ const OrderedDomain = Schema.Struct({
   kind: DomainKind,
   years: Schema.Int,
   status: DomainStatus,
+  ...billing,
 });
 
-const RenewedDomain = Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate });
+const RenewedDomain = Schema.Struct({ id: DomainId, name: HostName, until: CalendarDate, ...billing });
 
-const RenewedService = Schema.Struct({ ...ServiceName.fields, period: Period });
+const RenewedService = Schema.Struct({ ...ServiceName.fields, period: Period, ...billing });
+
+/** What becomes of a running service. It has that as soon as the order is paid. */
+const ChangedService = Schema.Struct({
+  service: ServiceName,
+  from: PlanInOrder,
+  to: PlanInOrder,
+  isMade: Schema.Boolean,
+  ...billing,
+});
 
 /** An order as its customer sees it, with what came of it. */
 export const OrderView = Schema.Struct({
   ...order,
+  status: OwnOrderStatus,
+  placedAt: Schema.DateTimeUtc,
+  /** Nobody, if whoever it was is not known any more. */
+  placedBy: Schema.NullOr(Doer),
   /** The code that was used. */
   promotion: Schema.NullOr(Schema.String),
   notes: Schema.String,
+  /** Whether the customer can still cancel it: nothing of it is paid, set up or on its way. */
+  isCancellable: Schema.Boolean,
+  /** The day on which it is cancelled by itself if it is not paid until then. */
+  givenUpOn: Schema.NullOr(CalendarDate),
   services: Schema.Array(OrderedService),
   domains: Schema.Array(OrderedDomain),
   /** The domains that it renews, with the day up to which they are paid then. */
   renewals: Schema.Array(RenewedDomain),
   /** Services that were there before and are paid for one period more. */
   renewedServices: Schema.Array(RenewedService),
+  /** The change of a service that was there before, if the order is for one. */
+  change: Schema.NullOr(ChangedService),
 });
 export type OrderView = typeof OrderView.Type;
+
+/** What a customer has to say about an order that is not dealt with yet. */
+export const OrderNotes = Schema.Struct({ notes: Notes });
+export type OrderNotes = typeof OrderNotes.Type;
 
 /** Who has placed an order: someone of the staff, the owner of the account, or a contact of it. */
 export const Placer = Schema.Struct({ as: Schema.Literals(["staff", "owner", "contact"]), name: Schema.String });
@@ -182,23 +283,6 @@ export const StaffOrderEntry = Schema.Struct({
   placedBy: Schema.NullOr(Placer),
 });
 export type StaffOrderEntry = typeof StaffOrderEntry.Type;
-
-/**
- * What the invoice of an order says of one thing in it. The totals of all things add up to that of the invoice, and so
- * do the taxes, whether they are added to the prices or contained in them.
- */
-export const Billed = Schema.Struct({
-  period: Schema.NullOr(Period),
-  /** With what is paid once to set it up. */
-  price: Money,
-  discount: Money,
-  tax: Money,
-  total: Money,
-});
-export type Billed = typeof Billed.Type;
-
-/** Nothing, if it is not on the invoice. */
-const billing = { billed: Schema.NullOr(Billed) };
 
 /** What staff may want to look at before they accept an order. None of it says that something is wrong. */
 export const Signal = Schema.TaggedUnion({
@@ -230,14 +314,10 @@ const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...OrderView.fields,
+  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "placedAt", "status"]),
   ...StaffOrderEntry.fields,
   /** The code that was used, with what it takes off. */
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
-  services: Schema.Array(Schema.Struct({ ...OrderedService.fields, cycle: Cycle, ...billing })),
-  domains: Schema.Array(Schema.Struct({ ...OrderedDomain.fields, ...billing })),
-  renewals: Schema.Array(Schema.Struct({ ...RenewedDomain.fields, ...billing })),
-  renewedServices: Schema.Array(Schema.Struct({ ...RenewedService.fields, ...billing })),
   /** Where mails about it go. */
   email: Schema.NullOr(Schema.String),
   /** The customer who brought it as an affiliate. */
@@ -275,10 +355,22 @@ export const StaffOrderView = Schema.Struct({
 });
 export type StaffOrderView = typeof StaffOrderView.Type;
 
-export const OrderFilter = Schema.Struct({
-  status: Schema.optionalKey(OrderStatus),
-  before: Schema.optionalKey(OrderId),
-});
+const narrowing = {
+  part: Schema.optionalKey(OrderPart),
+  /** Part of a number, of a domain, or of the name of a product. */
+  search: Schema.optionalKey(OptionalLine),
+  /** Only what is for this service or this domain. */
+  about: Schema.optionalKey(Schema.Union([ServiceId, DomainId])),
+  /** The first and the last day on which it was placed. */
+  from: Schema.optionalKey(CalendarDate),
+  until: Schema.optionalKey(CalendarDate),
+};
+
+/** What the file has of the list. */
+export const OrderSelection = Schema.Struct(narrowing);
+export type OrderSelection = typeof OrderSelection.Type;
+
+export const OrderFilter = Schema.Struct({ ...narrowing, before: Schema.optionalKey(OrderId) });
 export type OrderFilter = typeof OrderFilter.Type;
 
 /** The orders of customers in the order that staff ask for. */
@@ -288,7 +380,7 @@ export const OrderSequence = ordering({
 });
 
 export const StaffOrderFilter = Schema.Struct({
-  status: OrderFilter.fields.status,
+  status: Schema.optionalKey(OrderStatus),
   /** Part of a number, of a customer's name or address, or of a domain in it. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),

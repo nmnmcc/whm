@@ -1,0 +1,28 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const orders: CustomerTexts["orders"] = {
+  order: "番号",
+  all: "すべて",
+  part: "状態",
+  parts: { open: "処理中", done: "完了", withdrawn: "取消済み" },
+  search: "番号、内容",
+  contents: "内容",
+  product: "商品",
+  placed: "ご注文",
+  placedBy: "注文者",
+  cycle: "期間",
+  invoice: "請求書",
+  empty: "ご注文はありません",
+  title: (number: string) => `ご注文 ${number}`,
+  checking: "お支払い済み、確認中",
+  promotion: "プロモーションコード",
+  notes: "備考",
+  edit: "編集",
+  saved: "備考を保存しました",
+  cancel: "注文を取り消す",
+  withInvoice: "請求書も取り消されます",
+  cancelled: "注文を取り消しました",
+  givenUp: "自動取消",
+  made: "適用済み",
+  unmade: "未適用",
+};

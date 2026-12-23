@@ -28,6 +28,8 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `續費網域 ${domain}，${n.text} 年`,
   change: (from, to) => `由 ${from} 變更為 ${to}`,
   changedOptions: (name) => `變更 ${name} 的選項`,
+  serviceGoesOn: (name) => `${name} 續費`,
+  domainGoesOn: "續費",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
     average: (used, included) => `每日平均：${used}${included === null ? "" : `，已包含：${included}`}`,
@@ -233,6 +235,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCancelled: ({ order }) => `取消訂單 ${order}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
   OrderReopened: ({ order }) => `將訂單 ${order} 恢復為待處理`,
+  OrderNoted: ({ order }) => `修改訂單 ${order} 的備註`,
   OrderLabelled: ({ order, label }) =>
     label === null ? `移除訂單 ${order} 的狀態` : `將訂單 ${order} 的狀態設為「${label}」`,
   OrderReferred: ({ order, affiliate }) => `將訂單 ${order} 歸於推廣夥伴 ${affiliate}`,

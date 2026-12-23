@@ -28,6 +28,7 @@ import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { addressIn } from "#domain/Site";
 import { type StaffReplyView, StaffTicketView, TicketEdit, type TicketEvent, type TicketFiling } from "#domain/Support";
+import { activityText } from "#localization/ActivityText";
 
 import { addresses, commands } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
@@ -35,7 +36,6 @@ import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { StickyNotes } from "../customers/StickyNotes.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { Billing } from "./Billing.ts";
 import { Composer } from "./Composer.ts";
@@ -223,7 +223,7 @@ export const Talk = Html.component({
         h.li
           .key(event)
           .children(
-            activityText(h.reads, activity),
+            activityText(h.reads.words, activity),
             h.div
               .class("faint small")
               .children(name ?? vocabulary.actorKind[actor], " · ", Moment(h, words, createdAt)),
@@ -321,7 +321,7 @@ export const Talk = Html.component({
             key: event,
             when: words.format.instant(createdAt),
             who: name ?? vocabulary.actorKind[actor],
-            what: activityText(h.reads, activity),
+            what: activityText(h.reads.words, activity),
           })),
         ),
       );

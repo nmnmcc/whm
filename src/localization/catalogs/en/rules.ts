@@ -175,6 +175,7 @@ export const rule: Messages["rule"] = {
   option_value_not_offered: "Chosen option not available",
   option_quantity_out_of_range: "Chosen quantity out of range",
   order_not_pending: "Order already dealt with",
+  order_not_cancellable: "Order can no longer be cancelled",
   order_is_pending: "Order already pending",
   order_not_paid: "No payment to refund for this order",
   order_not_refunded: "Order cancelled, amount now credit of the account; refund by the payment provider failed",

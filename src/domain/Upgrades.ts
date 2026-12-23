@@ -73,7 +73,7 @@ export const AddonOffer = Schema.Struct({
 export type AddonOffer = typeof AddonOffer.Type;
 
 /** A change that was ordered. One that costs something is made when its invoice is paid. */
-export const UpgradeEntry = Schema.Struct({
+export const StaffUpgradeEntry = Schema.Struct({
   id: UpgradeId,
   service: ServiceName,
   product: ProductName,
@@ -82,20 +82,13 @@ export const UpgradeEntry = Schema.Struct({
   applied: Schema.Boolean,
   invoice: Schema.NullOr(InvoiceName),
   createdAt: Schema.DateTimeUtc,
+  customer: CustomerName,
 });
-export type UpgradeEntry = typeof UpgradeEntry.Type;
-
-export const StaffUpgradeEntry = Schema.Struct({ ...UpgradeEntry.fields, customer: CustomerName });
 export type StaffUpgradeEntry = typeof StaffUpgradeEntry.Type;
 
-export const UpgradeFilter = Schema.Struct({
+export const StaffUpgradeFilter = Schema.Struct({
   serviceId: Schema.optionalKey(ServiceId),
   before: Schema.optionalKey(UpgradeId),
-});
-export type UpgradeFilter = typeof UpgradeFilter.Type;
-
-export const StaffUpgradeFilter = Schema.Struct({
-  ...UpgradeFilter.fields,
   customerId: Schema.optionalKey(CustomerId),
 });
 export type StaffUpgradeFilter = typeof StaffUpgradeFilter.Type;

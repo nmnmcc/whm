@@ -52,7 +52,6 @@ import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
 import type { Trouble } from "#domain/Trouble";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
-import * as Accounts from "./Accounts.ts";
 import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
@@ -91,6 +90,7 @@ import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Standing from "./Standing.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
@@ -821,7 +821,7 @@ const resting = part({
       ),
   ),
   about: ({ id }) => ({ customerId: id }),
-  act: ({ id }) => withAccount(id)(Accounts.mark("inactive")),
+  act: ({ id }) => withAccount(id)(Standing.mark("inactive")),
 });
 
 /** Numbers that were confirmed long ago, or that nobody could say anything about yet, by who is asked about them. */

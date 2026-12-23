@@ -160,6 +160,11 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "取消",
     fraud: "不正",
   },
+  ownOrderStatus: {
+    pending: "処理中",
+    active: "完了",
+    cancelled: "取消済み",
+  },
   serviceStatus: {
     pending: "開設待ち",
     active: "稼働中",

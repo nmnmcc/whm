@@ -72,6 +72,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderAccepted: "已接受订单",
     OrderCancelled: "已取消订单",
     OrderReopened: "订单已恢复为待处理",
+    OrderNoted: "已修改订单备注",
     OrderLabelled: "订单的状态已更改",
     OrderReferred: "订单已归于推广伙伴",
     OrderNotReferred: "已取消订单的推广伙伴",

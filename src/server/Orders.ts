@@ -1,22 +1,29 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Predicate, Redacted, Result, Struct } from "effect";
+import { and, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, Stream, String, Struct } from "effect";
 
+import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CartDomain, CartProduct, saidLast } from "#domain/Cart";
-import { after as daysAfter, isRecurring } from "#domain/Cycle";
+import { type Cycle, after as daysAfter, isRecurring } from "#domain/Cycle";
 import { Refused } from "#domain/Errors";
-import type { CustomerId, DomainId, OrderId, ServiceId, UserId } from "#domain/Ids";
+import type { Hold } from "#domain/Hold";
+import { type CustomerId, DomainId, type OrderId, ServiceId, type UserId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
-import { visitorAt } from "#domain/Network";
 import {
   type Attribution,
   type Awaited,
   type Billed,
+  OrderColumn,
+  OrderContent,
   type OrderEntry,
   type OrderFilter,
+  type OrderNotes,
+  type OrderPart,
+  type OrderSelection,
   OrderSequence,
+  type OrderSummary,
   type OrderView,
   type PaymentState,
   type Placement,
@@ -24,24 +31,36 @@ import {
   type RenewalOrder,
   type StaffOrderFilter,
   type StaffOrderView,
+  statusesIn,
 } from "#domain/Orders";
 import type { PaidOrder } from "#domain/Others";
 import { pageOf, size } from "#domain/Page";
+import { givenUpOn } from "#domain/Pursuit";
 import { ownRegistrant, type Registrant } from "#domain/Registrant";
+import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
-import { resolve } from "#domain/Translated";
-import type { DomainStatus, InvoiceStatus, ServiceStatus, Setup } from "#domain/Vocabulary";
+import { resolve, type Translated } from "#domain/Translated";
+import type {
+  DomainStatus,
+  InvoiceStatus,
+  OrderStatus,
+  OwnOrderStatus,
+  ServiceStatus,
+  Setup,
+} from "#domain/Vocabulary";
+import { contentsName } from "#localization/Ordered";
+import { placesName } from "#localization/Purchases";
 
-import * as Accounts from "./Accounts.ts";
-import { Actor, type ActorKind } from "./Actor.ts";
+import { Actor } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
+import { encode } from "./Csv.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered as inSequence } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, isFrom, matching, searchable } from "./database/Search.ts";
+import { after, folded, given, isFrom, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
@@ -49,19 +68,21 @@ import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import * as Modules from "./Modules.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
+import * as Ordering from "./Ordering.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
 import * as Provisioning from "./Provisioning.ts";
-import { aboutDomain, aboutService, purchasesIn, ofPurchase } from "./Purchases.ts";
-import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
+import { aboutDomain, aboutService, ofOwnDomain, ofOwnService, ofPurchase, purchasesIn } from "./Purchases.ts";
+import { itemName, ofCustomer, ofInvoice, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
-import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
@@ -255,48 +276,26 @@ interface Booking extends Pick<Placement, "gateway" | "notes" | "registrant">, P
   readonly isPaid: boolean;
 }
 
-/** Who places an order, and from where if it is not staff, whose address says nothing of the customer. */
-const placedBy = (actor: ActorKind) => {
-  if (actor._tag === "Admin") return { adminId: actor.id };
-  return actor._tag === "User" ? { userId: actor.id, ip: Option.getOrNull(visitorAt(actor.ip)) } : {};
-};
-
 /** Records what comes of a cart that is priced: services and domains that wait to be set up, and the lines for them. */
 export const book = Effect.fn("Orders.book")(function* (
   { domains, products, promotion, renewals, renewedServices, totals }: Renewals.PricedCart,
   { asking, gateway, isPaid, notes, registrant }: Booking,
 ) {
-  const writer = yield* Writer;
-  const actor = yield* Actor;
   const { customer } = yield* Account;
-  const { settings, today } = yield* Office;
+  const { settings } = yield* Office;
   if (customer.status === "closed") return yield* Ledger.refuse("account_closed");
   yield* areNamed(products);
   yield* Stock.take(countedIn(products));
-  const order = yield* known(
-    first(
-      writer
-        .insert(tables.orders)
-        .values({
-          customerId: customer.id,
-          promotionId: promotion?.id ?? null,
-          number: yield* Tokens.text(10, "0123456789"),
-          total: totals.total,
-          placedOn: today,
-          ...placedBy(actor),
-          notes,
-          toTell: settings.statistics !== null,
-        })
-        .returning(),
-    ),
-  );
-  // Whoever orders is there again.
-  if (customer.status === "inactive") yield* Accounts.mark("active");
+  const order = yield* Ordering.enter({
+    total: totals.total,
+    promotionId: promotion?.id ?? null,
+    notes,
+    toTell: settings.statistics !== null,
+  });
   const ordered: Ordered = { record: { orderId: order.id, gateway }, isPaid, asking };
   const services = Array.flatten(yield* Effect.forEach(products, (item) => addItem(ordered, item)));
   const registered = yield* addDomains(ordered, domains, registrant);
   yield* Renewals.prepare({ renewals, renewedServices });
-  yield* auditAccount({ _tag: "OrderPlaced", orderId: order.id, order: order.number });
   if (!(yield* Newcomers.awaitsStaff(order.id))) {
     yield* Effect.forEach(
       Array.filter(services, ({ product }) => product.setup === "order"),
@@ -434,7 +433,8 @@ export const find = (id: OrderId) =>
     return yield* read.query.orders.findFirst({
       where: { id, customerId: customer.id },
       with: {
-        invoice: { columns: { id: true, status: true } },
+        invoice: { columns: { id: true, status: true, hold: true } },
+        upgrade: { columns: { applied: true } },
         services: {
           columns: { id: true, parentId: true, status: true, terminatedOn: true },
           with: {
@@ -443,7 +443,7 @@ export const find = (id: OrderId) =>
           },
         },
         domains: {
-          columns: { id: true, kind: true, status: true },
+          columns: { id: true, kind: true, status: true, orderedFrom: true },
           with: { tld: { columns: { acceptanceRequired: true } } },
         },
       },
@@ -469,34 +469,204 @@ export const reference = ({ id, number }: { readonly id: OrderId; readonly numbe
 
 export type Found = NonNullable<Effect.Success<ReturnType<typeof find>>>;
 
-/** The orders of the account, the newest first. */
-export const list = Effect.fn("Orders.list")(function* ({ before, status }: OrderFilter) {
+/** The names that something has in every language. */
+const named = (translated: SQLWrapper) => folded(sql`jsonb_path_query_array(${translated}, '$.*')::text`);
+
+/** Orders with something in them, whether that is new, changed or renewed. */
+const having = <Service, Domain>(service: Service, domain: Domain) => [
+  { services: service },
+  { domains: domain },
+  { upgrade: { service } },
+  { invoice: { items: { OR: [{ service }, { domain }] } } },
+];
+
+/** What a list reads of what an order changes. */
+const ofChange = {
+  columns: { cycle: true, quantity: true, previousCycle: true, previousQuantity: true, applied: true },
+  with: { product: ofProduct, previousProduct: ofProduct, service: ofOwnService },
+} as const;
+
+const changeFrom = ({
+  cycle,
+  previousCycle,
+  previousProduct,
+  previousQuantity,
+  product,
+  quantity,
+}: {
+  readonly cycle: Cycle;
+  readonly previousCycle: Cycle;
+  readonly previousProduct: { readonly name: Translated };
+  readonly previousQuantity: number;
+  readonly product: { readonly name: Translated };
+  readonly quantity: number;
+}) => ({
+  from: { product: previousProduct.name, cycle: previousCycle, quantity: previousQuantity },
+  to: { product: product.name, cycle, quantity },
+});
+
+/** Nobody is told what they were suspected of. */
+const toldStatus = ({ status }: { readonly status: OrderStatus }): OwnOrderStatus =>
+  status === "fraud" ? "cancelled" : status;
+
+/** Whether a service or a domain still belongs to a customer, as it can have been given to somebody else since. */
+const isOf =
+  (customerId: CustomerId) =>
+  <A extends { readonly customerId: CustomerId }>(one: A | null): one is A =>
+    one?.customerId === customerId;
+
+/** How many of the different things in an order a list names. */
+const mentioned = 3;
+
+/** The orders of the account that are asked for, the newest first: so many of them at most, or all. */
+const select = Effect.fnUntraced(function* (
+  { about, from, part, search = "", until }: OrderSelection,
+  before?: OrderId,
+  limit?: number,
+) {
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
+  const isOwn = isOf(customer.id);
+  const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, named(name))) };
   const found = yield* read.query.orders.findMany({
-    where: { id: after(before), customerId: customer.id, status: given(status) },
+    where: {
+      customerId: customer.id,
+      id: after(before),
+      status: given(part === undefined ? undefined : { in: [...statusesIn[part]] }),
+      placedOn: { gte: given(from), lte: given(until) },
+      OR: given(
+        String.isEmpty(search)
+          ? undefined
+          : [
+              { RAW: (order: typeof tables.orders) => given(matching(search, searchable.order(order))) },
+              { upgrade: { OR: [{ product: isNamed }, { previousProduct: isNamed }] } },
+              ...having(
+                {
+                  OR: [
+                    { RAW: (service: typeof tables.services) => given(matching(search, searchable.service(service))) },
+                    {
+                      RAW: ({ custom }: typeof tables.services) =>
+                        given(matching(search, named(sql`${custom} -> 'name'`))),
+                    },
+                    { product: isNamed },
+                  ],
+                },
+                { RAW: (domain: typeof tables.domains) => given(matching(search, searchable.domain(domain))) },
+              ),
+            ],
+      ),
+      AND: given(
+        about === undefined ? undefined : [{ OR: having({ id: ServiceId.make(about) }, { id: DomainId.make(about) }) }],
+      ),
+    },
     columns: { id: true, number: true, status: true, total: true, placedOn: true },
     with: {
-      invoice: { ...ofInvoice, with: { items: ofPurchase } },
-      services: { ...ofService, where: { parentId: { isNull: true } }, orderBy: { id: "asc" } },
-      domains: { columns: { id: true, name: true }, orderBy: { id: "asc" } },
+      invoice: {
+        ...ofInvoice,
+        with: { items: { ...ofPurchase, columns: { ...ofPurchase.columns, kind: true } } },
+      },
+      services: { ...ofService, columns: { ...ofService.columns, quantity: true }, orderBy: { id: "asc" } },
+      domains: { columns: { id: true, name: true, kind: true, years: true }, orderBy: { id: "asc" } },
+      upgrade: ofChange,
     },
     orderBy: { id: "desc" },
-    limit: size + 1,
+    ...(limit === undefined ? {} : { limit }),
   });
   const money = Struct.pick(currency, ["code", "decimals"]);
-  return pageOf(
-    Array.map(found, ({ domains, invoice, services, total: amount, ...order }): OrderEntry => ({
+  return Array.map(found, ({ domains, invoice, services, total: amount, upgrade: change, ...order }): OrderEntry => {
+    const upgrade = change !== null && isOwn(change.service) ? change : null;
+    const own = new Set<DomainId | ServiceId>(Array.map([...services, ...domains], Struct.get("id")));
+    const lines = invoice?.items ?? [];
+    const contents = Array.dedupeWith(
+      [
+        ...Array.map(services, (service): OrderContent => ({
+          _tag: "Service",
+          product: itemName(service),
+          quantity: service.quantity,
+        })),
+        ...Array.map(domains, ({ kind, years }): OrderContent => ({ _tag: "Domain", kind, years })),
+        ...(upgrade === null ? [] : [OrderContent.cases.Change.make(changeFrom(upgrade))]),
+        // What an order renews is only on its invoice.
+        ...Array.flatMap(lines, ({ domain, kind, service }): ReadonlyArray<OrderContent> => {
+          if (kind === "domain_renew" && isOwn(domain)) return [{ _tag: "DomainRenewal" }];
+          return kind === "service" && isOwn(service) && !own.has(service.id)
+            ? [{ _tag: "ServiceRenewal", product: itemName(service) }]
+            : [];
+        }),
+      ],
+      Equal.equals,
+    );
+    return {
       ...order,
+      status: toldStatus(order),
       invoice: invoice === null ? null : Struct.omit(invoice, ["items"]),
       total: { amount, currency: money },
-      // What an order renews is only on its invoice.
-      about: purchasesIn(invoice?.items ?? [], [
+      contents: { first: Array.take(contents, mentioned), count: contents.length },
+      about: purchasesIn(customer.id, lines, [
         ...Array.map(services, aboutService),
         ...Array.map(domains, aboutDomain),
+        ...(upgrade === null ? [] : [aboutService(upgrade.service)]),
       ]),
-    })),
-  );
+    };
+  });
+});
+
+/** The orders of the account, the newest first. */
+export const list = Effect.fn("Orders.list")(({ before, ...selection }: OrderFilter) =>
+  Effect.map(select(selection, before, size + 1), pageOf),
+);
+
+/** How many orders the account has, and what they can be for. */
+export const summary = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { orders } = tables;
+  const count = (part: OrderPart) =>
+    read.$count(orders, and(eq(orders.customerId, customer.id), inArray(orders.status, [...statusesIn[part]])));
+  const parts = yield* Effect.all({ open: count("open"), done: count("done"), withdrawn: count("withdrawn") });
+  const services = yield* read.query.services.findMany({
+    ...ofService,
+    where: { customerId: customer.id, parentId: { isNull: true } },
+    orderBy: { id: "asc" },
+  });
+  const domains = yield* read.query.domains.findMany({
+    where: { customerId: customer.id },
+    columns: { id: true, name: true },
+    orderBy: { id: "asc" },
+  });
+  return {
+    all: parts.open + parts.done + parts.withdrawn,
+    parts,
+    products: [...Array.map(services, aboutService), ...Array.map(domains, aboutDomain)],
+  } satisfies OrderSummary;
+}).pipe(Effect.withSpan("Orders.summary"));
+
+const text = (value: string): Cell => ({ _tag: "Text", value });
+
+/** The list as a file for a spreadsheet, all of it at once. */
+export const file = Effect.fn("Orders.file")(function* (session: CustomerSession, selection: OrderSelection) {
+  const { settings, today } = yield* Office;
+  const wording = wordingFor(session, settings);
+  const titles = OrderColumn.literals;
+  const rows = Array.map(yield* select(selection), (entry): Readonly<Record<OrderColumn, Cell>> => ({
+    order: text(entry.number),
+    contents: text(contentsName(wording, entry.contents)),
+    product: text(placesName(wording, entry.about)),
+    orderedOn: { _tag: "Day", value: entry.placedOn },
+    status: text(wording.messages.vocabulary.ownOrderStatus[entry.status]),
+    invoice: text(entry.invoice?.number ?? ""),
+    amount: { _tag: "Money", value: entry.total },
+  }));
+  return {
+    name: `orders-${today}.csv`,
+    type: "text/csv; charset=utf-8",
+    content: encode(
+      Array.map(titles, (title) => wording.messages.report.column[title]),
+      Stream.fromIterable(Array.map(rows, (cells) => Array.map(titles, (title) => cells[title]))),
+      wording,
+      yield* Modules.named,
+    ),
+  };
 });
 
 /** Who placed an order, as far as they are still known. */
@@ -612,6 +782,8 @@ const ofBill = {
   columns: {
     ...ofInvoice.columns,
     gateway: true,
+    dueOn: true,
+    hold: true,
     reverseCharge: true,
     tax1Name: true,
     tax1Rate: true,
@@ -627,9 +799,10 @@ const ofBill = {
       // What a debit note added is about something else.
       where: { correctionId: { isNull: true } },
       with: {
-        service: { columns: { ...ofService.columns, orderId: true }, with: ofService.with },
-        domain: { columns: { id: true, name: true } },
+        service: { ...ofOwnService, columns: { ...ofOwnService.columns, orderId: true } },
+        domain: ofOwnDomain,
         domainExtra: { columns: { domainId: true } },
+        upgrade: { columns: { serviceId: true } },
       },
       orderBy: { id: "asc" },
     },
@@ -679,66 +852,23 @@ const details = Effect.fnUntraced(function* (id: OrderId, customerId?: CustomerI
           orderBy: { id: "asc" },
         },
         domains: {
-          columns: { id: true, name: true, kind: true, years: true, status: true, registrar: true },
+          columns: {
+            id: true,
+            name: true,
+            kind: true,
+            years: true,
+            status: true,
+            registrar: true,
+            orderedFrom: true,
+          },
           orderBy: { id: "asc" },
         },
+        upgrade: ofChange,
       },
     }),
   );
 });
 type Details = Effect.Success<ReturnType<typeof details>>;
-
-/** The order as its customer sees it. */
-const ownView = ({
-  customer,
-  domains,
-  id,
-  invoice,
-  notes,
-  number,
-  placedOn,
-  promotion,
-  services,
-  status,
-  total,
-}: Details) => {
-  const items = invoice?.items ?? [];
-  return {
-    id,
-    number,
-    status,
-    placedOn,
-    notes,
-    total: { amount: total, currency: customer.money },
-    invoice: invoice === null ? null : Struct.pick(invoice, ["id", "number", "status"]),
-    promotion: promotion?.code ?? null,
-    renewals: Array.filterMap(items, ({ domain, kind, periodEnd }) =>
-      kind !== "domain_renew" || Predicate.isNull(domain) || Predicate.isNull(periodEnd)
-        ? Result.failVoid
-        : Result.succeed({ ...domain, until: periodEnd }),
-    ),
-    renewedServices: Array.filterMap(items, ({ kind, periodEnd: end, periodStart: start, service }) =>
-      kind !== "service" ||
-      Predicate.isNull(service) ||
-      service.orderId === id ||
-      Predicate.isNull(start) ||
-      Predicate.isNull(end)
-        ? Result.failVoid
-        : Result.succeed({ ...serviceName(service), period: { start, end } }),
-    ),
-    services: Array.map(services, (service) => ({
-      ...serviceName(service),
-      ...Struct.pick(service, ["parentId", "status", "quantity"]),
-    })),
-    domains: Array.map(domains, Struct.omit(["registrar"])),
-  } satisfies OrderView;
-};
-
-/** An order of the account as its customer sees it. */
-export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
-  const { customer } = yield* Account;
-  return ownView(yield* details(id, customer.id));
-});
 
 /**
  * What the invoice of an order says of each service and domain on it. The extras of a domain are with the domain, and
@@ -748,11 +878,14 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
   if (invoice === null) return () => null;
   const policy = Corrections.policyOf(invoice);
   const taxes = Tax.byLine(policy, invoice.items);
-  const lines = Array.map(Array.zip(invoice.items, taxes), ([{ domain, domainExtra, service, ...item }, tax]) => ({
-    ...item,
-    tax,
-    about: service?.id ?? domain?.id ?? domainExtra?.domainId,
-  }));
+  const lines = Array.map(
+    Array.zip(invoice.items, taxes),
+    ([{ domain, domainExtra, service, upgrade, ...item }, tax]) => ({
+      ...item,
+      tax,
+      about: service?.id ?? upgrade?.serviceId ?? domain?.id ?? domainExtra?.domainId,
+    }),
+  );
   const money = (amount: Amount.Amount) => ({ amount, currency });
   return (id: DomainId | ServiceId): Billed | null => {
     const own = Array.filter(lines, ({ about }) => about === id);
@@ -778,16 +911,109 @@ const bills = ({ customer: { money: currency }, invoice }: Details) => {
 
 const isPending = ({ status }: { readonly status: DomainStatus | ServiceStatus }) => status === "pending";
 
+/**
+ * Whether nothing of an order is paid, runs or is on its way. Only then can its customer cancel it, and only then does
+ * it end by itself if nobody pays.
+ */
+export const isUntouched = ({
+  domains,
+  invoice,
+  services,
+  status,
+}: {
+  readonly status: OrderStatus;
+  readonly invoice: { readonly status: InvoiceStatus; readonly hold: Hold | null } | null;
+  readonly services: ReadonlyArray<{ readonly status: ServiceStatus }>;
+  readonly domains: ReadonlyArray<{ readonly status: DomainStatus; readonly orderedFrom: string | null }>;
+}): boolean =>
+  status === "pending" &&
+  invoice?.status === "unpaid" &&
+  invoice.hold === null &&
+  Array.every(services, isPending) &&
+  Array.every(domains, (domain) => isPending(domain) && domain.orderedFrom === null);
+
+/** An order with what came of it, and what its invoice says of each thing in it. */
+const told = (order: Details) => {
+  const { customer, domains, id, invoice, notes, number, placedOn, services, total, upgrade } = order;
+  const items = invoice?.items ?? [];
+  const billOf = bills(order);
+  const isOwn = isOf(customer.id);
+  const billed = <A extends { readonly id: DomainId | ServiceId }>(one: A) => ({ ...one, billed: billOf(one.id) });
+  return {
+    id,
+    number,
+    placedOn,
+    notes,
+    total: { amount: total, currency: customer.money },
+    invoice: invoice === null ? null : Struct.pick(invoice, ["id", "number", "status"]),
+    renewals: Array.filterMap(items, ({ domain, kind, periodEnd }) =>
+      kind !== "domain_renew" || !isOwn(domain) || Predicate.isNull(periodEnd)
+        ? Result.failVoid
+        : Result.succeed(billed({ ...Struct.pick(domain, ["id", "name"]), until: periodEnd })),
+    ),
+    renewedServices: Array.filterMap(items, ({ kind, periodEnd: end, periodStart: start, service }) =>
+      kind !== "service" ||
+      !isOwn(service) ||
+      service.orderId === id ||
+      Predicate.isNull(start) ||
+      Predicate.isNull(end)
+        ? Result.failVoid
+        : Result.succeed(billed({ ...serviceName(service), period: { start, end } })),
+    ),
+    services: Array.map(services, (service) =>
+      billed({ ...serviceName(service), ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]) }),
+    ),
+    domains: Array.map(domains, (domain) => billed(Struct.omit(domain, ["registrar", "orderedFrom"]))),
+    change:
+      upgrade === null || !isOwn(upgrade.service)
+        ? null
+        : {
+            service: serviceName(upgrade.service),
+            ...changeFrom(upgrade),
+            isMade: upgrade.applied,
+            billed: billOf(upgrade.service.id),
+          },
+  };
+};
+
+/** An order of the account as its customer sees it. */
+export const view = Effect.fn("Orders.view")(function* (id: OrderId) {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const order = yield* details(id, customer.id);
+  const { admin, createdAt, invoice, promotion, user } = order;
+  const isCancellable = isUntouched(order);
+  return {
+    ...told(order),
+    status: toldStatus(order),
+    placedAt: createdAt,
+    placedBy:
+      admin === null && user === null ? null : { kind: user === null ? "admin" : "customer", name: user?.name ?? null },
+    promotion: promotion?.code ?? null,
+    isCancellable,
+    givenUpOn: invoice !== null && isCancellable ? givenUpOn(invoice.dueOn, settings) : null,
+  } satisfies OrderView;
+});
+
+/** Writes down what the customer has to say about an order, as long as nobody has dealt with it. */
+export const note = Effect.fn("Orders.note")(function* (id: OrderId, { notes }: OrderNotes) {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { orders } = tables;
+  const order = yield* asked(writer.query.orders.findFirst({ where: { id, customerId: customer.id } }));
+  if (order.status !== "pending") return yield* Ledger.refuse("order_not_pending");
+  if (order.notes === notes) return undefined;
+  yield* writer.update(orders).set({ notes }).where(eq(orders.id, id));
+  return yield* auditAccount({ _tag: "OrderNoted", ...reference(order) });
+});
+
 /** An order as staff see it. */
 export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
   const order = yield* details(id);
   const { admin, customer, domains, invoice, ip, label, promotion, services, user } = order;
-  const own = ownView(order);
-  const billOf = bills(order);
-  const billed = <A extends { readonly id: DomainId | ServiceId }>(all: ReadonlyArray<A>) =>
-    Array.map(all, (one) => ({ ...one, billed: billOf(one.id) }));
   return {
-    ...own,
+    ...told(order),
+    status: order.status,
     promotion,
     label,
     customer: Struct.pick(customer, ["id", "name", "group"]),
@@ -795,15 +1021,6 @@ export const staffView = Effect.fn("Orders.staffView")(function* (id: OrderId) {
     gateway: invoice?.gateway ?? null,
     placedBy: placerOf(admin, user, customer.ownerId),
     ip,
-    services: billed(
-      Array.map(services, (service) => ({
-        ...serviceName(service),
-        ...Struct.pick(service, ["parentId", "status", "quantity", "cycle"]),
-      })),
-    ),
-    domains: billed(own.domains),
-    renewals: billed(own.renewals),
-    renewedServices: billed(own.renewedServices),
     affiliate: pipe(
       services,
       Array.findFirst(({ referral }) => Predicate.isNotNullish(referral)),

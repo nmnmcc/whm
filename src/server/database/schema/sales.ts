@@ -152,6 +152,10 @@ export const orders = snakeCase.table(
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references((): AnyPgColumn => invoices.id),
+    /** The change of a running service that it is for. Such an order has no services and domains of its own. */
+    upgradeId: uuid()
+      .$type<UpgradeId>()
+      .references((): AnyPgColumn => upgrades.id, { onDelete: "set null" }),
     number: text().notNull(),
     status: orderStatus().notNull().default("pending"),
     labelId: uuid().$type<OrderLabelId>(),
@@ -183,6 +187,7 @@ export const orders = snakeCase.table(
       foreignColumns: [orderLabels.id, orderLabels.status],
     }),
     check("orders_placer", sql`${t.adminId} is null or (${t.userId} is null and ${t.ip} is null)`),
+    unique().on(t.upgradeId),
     index().on(t.customerId),
     index().on(t.promotionId),
     index().on(t.labelId),
@@ -549,6 +554,13 @@ export const upgrades = snakeCase.table(
       .references(() => products.id),
     cycle: cycle().notNull(),
     quantity: integer().notNull().default(1),
+    /** What the service was before. */
+    previousProductId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+    previousCycle: cycle().notNull(),
+    previousQuantity: integer().notNull(),
     choices: json(Choices).notNull(),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */

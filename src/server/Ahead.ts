@@ -9,7 +9,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { InvoiceId } from "#domain/Ids";
 import type { InvoiceWay } from "#domain/Invoices";
 import { hasEnded } from "#domain/Payments";
-import { chargeDays, following, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
+import { chargeDays, following, givenUpOn, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
 import { isLiveDomain, isLiveService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
@@ -77,8 +77,9 @@ const terminations = (invoice: Found, terminateAfter: number | null): ReadonlyAr
 /** The days on which an invoice is given up, and with it an order that waits for its payment. */
 const cancellations = (
   { credit, dueOn, items, orders, paid }: Found,
-  { cancelInvoicesAfter, cancelOrdersAfter }: Office["Service"]["settings"],
-): ReadonlyArray<CalendarDate.CalendarDate> => {
+  settings: Office["Service"]["settings"],
+): ReadonlyArray<CalendarDate.CalendarDate | null> => {
+  const { cancelInvoicesAfter } = settings;
   const goesOn = Array.some(
     items,
     ({ domainId, serviceId, upgradeId }) => domainId !== null || serviceId !== null || upgradeId !== null,
@@ -91,7 +92,7 @@ const cancellations = (
     ...(cancelInvoicesAfter === null || goesOn || paid !== 0 || credit !== 0
       ? []
       : [lateBy(dueOn, cancelInvoicesAfter)]),
-    ...(cancelOrdersAfter === null || !isWaiting ? [] : [CalendarDate.addDays(dueOn, cancelOrdersAfter)]),
+    ...(isWaiting ? [givenUpOn(dueOn, settings)] : []),
   ];
 };
 

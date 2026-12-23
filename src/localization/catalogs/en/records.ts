@@ -33,6 +33,8 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renewal of ${domain} for ${plural(n, { one: `${n.text} year`, other: `${n.text} years` })}`,
   change: (from, to) => `Change from ${from} to ${to}`,
   changedOptions: (name) => `Changed options of ${name}`,
+  serviceGoesOn: (name) => `Renewal of ${name}`,
+  domainGoesOn: "Renewal",
   usage: (metric, what) => `${metric}: ${what}`,
   used: {
     average: (used, included) => `Average of the days: ${used}${included === null ? "" : `, included: ${included}`}`,
@@ -171,6 +173,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCancelled: ({ order }) => `Cancelled order ${order}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
   OrderReopened: ({ order }) => `Set order ${order} back to pending`,
+  OrderNoted: ({ order }) => `Changed the notes of order ${order}`,
   OrderLabelled: ({ order, label }) =>
     label === null ? `Cleared the status of order ${order}` : `Set the status of order ${order} to “${label}”`,
   OrderReferred: ({ order, affiliate }) => `Assigned order ${order} to the affiliate ${affiliate}`,

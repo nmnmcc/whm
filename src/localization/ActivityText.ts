@@ -6,13 +6,15 @@ import type { Messages } from "./Messages.ts";
 
 /** What someone did, in the words of the reader. */
 export const activityText = (
+  {
+    format,
+    messages,
+    naming,
+  }: { readonly format: Format; readonly messages: Pick<Messages, "activity">; readonly naming: Naming },
   activity: Activity,
-  { activity: texts }: Pick<Messages, "activity">,
-  format: Format,
-  naming: Naming,
 ): string =>
   Activity.match(
     // The log keeps the name by which wsctl knows a processor.
     "gateway" in activity ? { ...activity, gateway: moduleName(activity.gateway, naming) } : activity,
-    texts(format),
+    messages.activity(format),
   );
