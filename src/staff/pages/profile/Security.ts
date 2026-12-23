@@ -105,7 +105,7 @@ export const Security = Html.component({
                     open: h.props.route.search.edit ?? null,
                     links: Entrance.linksBy((edit) => StaffRoute.Security.href({ search: { edit } })),
                     back: StaffRoute.Security.href(),
-                    onward: visit.session?.needsSecondStep === true ? StaffRoute.Overview.href() : null,
+                    onward: visit.session?.needsSecondStep === true ? StaffRoute.Queue.href() : null,
                   },
                   onEmit: { Finished: () => Message.Finished() },
                 }),

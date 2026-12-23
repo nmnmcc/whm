@@ -9,7 +9,8 @@ import type { Wording } from "#components/Words";
 import { StaffRoute } from "./routes.ts";
 
 export const pages = {
-  Overview: Component.lazy("Overview", () => import("./pages/overview/Overview.ts").then((file) => file.Overview)),
+  Queue: Component.lazy("Queue", () => import("./pages/overview/Queue.ts").then((file) => file.Queue)),
+  Done: Component.lazy("Done", () => import("./pages/overview/Done.ts").then((file) => file.Done)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
   ForgotPassword: Component.lazy("ForgotPassword", () =>
     import("./pages/entrance/ForgotPassword.ts").then((file) => file.ForgotPassword),
@@ -356,7 +357,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
   const fallback = arriving(h, words, StaffRoute.print(at));
   const of = <R extends StaffRoute>(route: R) => ({ key, props: { route }, fallback });
   return StaffRoute.match(at, {
-    Overview: (route) => pages.Overview(h, of(route)),
+    Queue: (route) => pages.Queue(h, of(route)),
+    Done: (route) => pages.Done(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
     ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
     Installation: (route) => pages.Installation(h, of(route)),

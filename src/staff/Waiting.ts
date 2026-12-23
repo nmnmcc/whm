@@ -19,6 +19,13 @@ export class CountTickets extends UiHttpApi.QueryService<CountTickets>()("staff/
   endpoint: "counts",
 }) {}
 
+/** How much there is of each kind in the queue of whoever looks. */
+export class CountQueue extends UiHttpApi.QueryService<CountQueue>()("staff/CountQueue", {
+  ...queries,
+  group: "planning",
+  endpoint: "queueCounts",
+}) {}
+
 type Waiting = Readonly<
   Record<"Orders" | "Services" | "DomainFindings" | "CancelRequests" | "Tickets" | "Failures", number>
 >;

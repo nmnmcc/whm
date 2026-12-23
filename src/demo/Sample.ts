@@ -1166,7 +1166,7 @@ export const signUp = Effect.fn("Sample.signUp")(function* (
     : yield* new Cause.NoSuchElementError(`The database has no ${person.email}. Is it that of ${baseUrl}?`);
 });
 
-/** A colleague who answers tickets, and whose first page has what that takes. She asks another one something in a note. */
+/** A colleague who answers tickets, and for whom nothing waits that others look after. She asks another one something in a note. */
 const helper = Effect.fn("Sample.helper")(function* (
   baseUrl: string,
   { staff: { admins } }: Browser,
@@ -1182,12 +1182,7 @@ const helper = Effect.fn("Sample.helper")(function* (
     payload: {
       name: support.name,
       permissions: support.permissions,
-      overview: [
-        { part: "you", look: "open" },
-        { part: "board", look: "open" },
-        { part: "waiting", look: "open" },
-        { part: "running", look: "hidden" },
-      ],
+      leavesOut: ["Domain"],
     },
   });
   const email = "grace@example.com";

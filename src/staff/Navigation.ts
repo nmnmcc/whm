@@ -39,6 +39,8 @@ export interface Page extends Entry {
   readonly group?: keyof StaffTexts["frame"]["groups"] | undefined;
   /** Itself and the others, if there are any. */
   readonly beside: ReadonlyArray<Entry>;
+  /** Pages below it, to which it leads by itself although their addresses do not say so. */
+  readonly below?: ReadonlyArray<Entry>;
 }
 
 export interface Section {
@@ -202,7 +204,10 @@ const all: ReadonlyArray<Section> = [
     area: "overview",
     icon: "home",
     pages: [
-      pages("queue", entry("Overview", StaffRoute.Overview), entry("Todos", StaffRoute.Todos)),
+      {
+        ...page("Queue", StaffRoute.Queue),
+        below: [entry("Done", StaffRoute.Done), entry("Todos", StaffRoute.Todos)],
+      },
       page("Calendar", StaffRoute.Calendar),
       pages("notes", entry("Board", StaffRoute.Board), entry("Notebook", StaffRoute.Notebook)),
     ],
@@ -445,7 +450,7 @@ export const madeBy = (session: Session) => {
 
 /** The pages to which keys lead from everywhere. */
 const jumps: ReadonlyArray<Entry & { readonly keys: Keys }> = [
-  { ...entry("Overview", StaffRoute.Overview), keys: ["g", "h"] },
+  { ...entry("Queue", StaffRoute.Queue), keys: ["g", "h"] },
   { ...entry("Customers", StaffRoute.Customers), keys: ["g", "u"] },
   { ...entry("Orders", StaffRoute.Orders), keys: ["g", "o"] },
   { ...entry("Invoices", StaffRoute.Invoices), keys: ["g", "i"] },
@@ -458,12 +463,12 @@ export const jumpsFor = (session: Session): typeof jumps => Array.filter(jumps, 
 
 /**
  * Whether a link leads to the page that is shown, or to the list that it belongs to, unless it has a link of its own.
- * The overview is the first page of all, but no list of them.
+ * The queue has the first address of all, but no list of them.
  */
 export const currentFor = ({ href }: Entry, path: string): "page" | "true" | undefined =>
   path === href()
     ? "page"
-    : href() !== StaffRoute.Overview.href() &&
+    : href() !== StaffRoute.Queue.href() &&
         String.startsWith(`${href()}/`)(path) &&
         !Array.some(own, (other) => other.href() === path)
       ? "true"
@@ -493,7 +498,7 @@ export interface Here {
 export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Here | null => {
   const path = StaffRoute.printPath(route);
   const isAt = (one: Page) =>
-    Array.some([one, ...one.beside], (each) => currentFor(each, path) !== undefined) ||
+    Array.some([one, ...one.beside, ...(one.below ?? [])], (each) => currentFor(each, path) !== undefined) ||
     (one.tag === "Setup" && Option.isSome(setupOf(route)));
   return pipe(
     sections,
@@ -572,14 +577,14 @@ export const waysOn = (
   return {
     links: [
       ...Array.map(
-        Array.filter(Option.toArray(near), ({ tag }) => tag !== "Overview"),
+        Array.filter(Option.toArray(near), ({ tag }) => tag !== "Queue"),
         ({ href, icon, tag }) => ({ label: titles[tag], icon, href: href() }),
       ),
-      { label: titles.Overview, icon: "home", href: StaffRoute.Overview.href() },
+      { label: titles.Queue, icon: "home", href: StaffRoute.Queue.href() },
       {
         label: titles.Search,
         icon: "search",
-        href: StaffRoute.Search.href({ search: { q: wordsIn(String.slice(StaffRoute.Overview.href().length)(path)) } }),
+        href: StaffRoute.Search.href({ search: { q: wordsIn(String.slice(StaffRoute.Queue.href().length)(path)) } }),
       },
     ],
     search: null,

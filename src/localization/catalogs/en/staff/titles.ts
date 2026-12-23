@@ -1,7 +1,8 @@
 /** What the pages are called, in their titles and in the links to them. */
 export const titles = {
   Setup: "Settings",
-  Overview: "Overview",
+  Queue: "To do",
+  Done: "Done",
   SignIn: "Sign in",
   ForgotPassword: "Forgot password",
   Installation: "Set up wsctl",

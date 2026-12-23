@@ -1,11 +1,9 @@
 /** What stands around every page. */
 export const frame = {
   consequences: {
-    title: "Effects",
     mails: "Mails",
     suspension: (service: string) => `Suspension of ${service}`,
     never: "Not suspended",
-    more: (count: string) => `${count} more`,
   },
   /** What else belongs to the thing that a page is about. */
   related: "Related",
@@ -22,7 +20,6 @@ export const frame = {
   },
   /** What pages that share a place in the menu are called there. */
   groups: {
-    queue: "To do",
     notes: "Notes",
     mailing: "Mailings",
     changes: "Changes and cancellations",

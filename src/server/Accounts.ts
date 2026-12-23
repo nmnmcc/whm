@@ -1,5 +1,5 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, eq, exists, gt, ilike, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -14,6 +14,7 @@ import {
   isComplete,
   isTold,
   type NewCustomer,
+  type OnlineCustomers,
   type Profile,
   type ProfileChange,
   type Registration,
@@ -45,6 +46,7 @@ import {
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
@@ -64,7 +66,7 @@ import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 
-const { contacts, currencies, customerGroups, customers, invoices, services } = tables;
+const { contacts, currencies, customerGroups, customers, invoices, services, sessions } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -596,6 +598,37 @@ const debtsOn = (today: CalendarDate) =>
       .groupBy(invoices.customerId)
       .as("debts"),
   );
+
+/** Those who are there, the latest first. Staff who act for a customer are not that customer. */
+export const present = Effect.gen(function* () {
+  // Sessions do not tell that they are used, so this is asked each time.
+  yield* beyond;
+  const { read } = yield* Database;
+  const here = read.$with("here").as(
+    read
+      .select({ id: sessions.customerId, seenAt: max(sessions.seenAt).as("seen_at") })
+      .from(sessions)
+      .where(and(isNotNull(sessions.customerId), isNull(sessions.adminId), gt(sessions.seenAt, yield* Sessions.lately)))
+      .groupBy(sessions.customerId),
+  );
+  const found = yield* read
+    .with(here)
+    .select({
+      customer: { id: customers.id, name: customers.name },
+      group: { name: customerGroups.name, hue: customerGroups.hue },
+      seenAt: sql`${here.seenAt}`.mapWith(sessions.seenAt),
+      count: sql`count(*) over ()`.mapWith(globalThis.Number),
+    })
+    .from(here)
+    .innerJoin(customers, eq(customers.id, here.id))
+    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
+    .orderBy(desc(here.seenAt))
+    .limit(size);
+  return {
+    count: Option.match(Array.head(found), { onNone: () => 0, onSome: Struct.get("count") }),
+    latest: Array.map(found, ({ customer, group, seenAt }) => ({ customer: { ...customer, group }, seenAt })),
+  } satisfies OnlineCustomers;
+}).pipe(Effect.withSpan("Accounts.present"));
 
 /** The customers that match, in the order that staff ask for. */
 export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter) {

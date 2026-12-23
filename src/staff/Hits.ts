@@ -134,6 +134,23 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
     }),
   });
 
+/** Whose it is, if it belongs to anybody. */
+export const holderOf: (hit: Hit) => string | null = Hit.match({
+  Customer: ({ customer }) => customer.name,
+  Contact: ({ customer }) => customer.name,
+  Service: ({ customer }) => customer.name,
+  Domain: ({ customer }) => customer.name,
+  Invoice: ({ customer }) => customer.name,
+  Order: ({ customer }) => customer.name,
+  Quote: ({ recipient }) => recipient,
+  Ticket: ({ requester }) => requester,
+  Project: ({ customer }) => customer?.name ?? null,
+  Server: () => null,
+  Payment: ({ customer }) => customer.name,
+  Card: ({ customer }) => customer.name,
+  Mistake: () => null,
+});
+
 /** A link to a hit, by its name. */
 export const HitLink = <M>(h: Html.H<M>, words: Wording, hit: Hit) => {
   const { href, name } = shown(words)(hit);

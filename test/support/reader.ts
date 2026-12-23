@@ -69,4 +69,4 @@ export const reader: Component.Props<typeof Words> = {
 };
 
 /** Where they are at first. */
-export const router = Router.memory({ routes: StaffRoute, url: StaffRoute.Overview.href() });
+export const router = Router.memory({ routes: StaffRoute, url: StaffRoute.Queue.href() });

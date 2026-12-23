@@ -2,11 +2,9 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   consequences: {
-    title: "影響",
     mails: "メール",
     suspension: (service: string) => `${service} の停止`,
     never: "停止なし",
-    more: (count: string) => `ほか ${count} 件`,
   },
   related: "関連",
   areas: {
@@ -21,7 +19,6 @@ export const frame: StaffTexts["frame"] = {
     setup: "設定",
   },
   groups: {
-    queue: "対応待ち",
     notes: "メモ",
     mailing: "一斉配信",
     changes: "変更と解約",

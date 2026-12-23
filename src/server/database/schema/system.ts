@@ -17,7 +17,6 @@ import {
 import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
-import { Arrangement } from "#domain/Arrangement";
 import { SftpTarget } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
@@ -47,7 +46,7 @@ import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
 import { Trouble } from "#domain/Trouble";
-import { type AfterAnswer, Counter, DocumentKind, StaffNotice } from "#domain/Vocabulary";
+import { type AfterAnswer, Counter, DocumentKind, QueueKind, StaffNotice } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 import { searchable } from "../Search.ts";
@@ -147,8 +146,8 @@ export const roles = snakeCase.table(
     id: id<RoleId>(),
     name: text().notNull(),
     permissions: json(Schema.Array(Permission)).notNull(),
-    /** How the first page is for those who have not arranged their own. What it does not name is there as at first. */
-    overview: json(Arrangement)
+    /** What does not wait for them, although they may see it. */
+    leavesOut: json(Schema.Array(QueueKind))
       .notNull()
       .default(sql`'[]'`),
   },
@@ -173,10 +172,6 @@ export const admins = snakeCase.table(
     timeZone: text(),
     /** What the administrator wants mails about. */
     notices: json(Schema.Array(StaffNotice)).notNull(),
-    /** How they like their first page. What it does not name is there as their role has it. */
-    overview: json(Arrangement)
-      .notNull()
-      .default(sql`'[]'`),
     /** What stands below each of their answers. */
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),

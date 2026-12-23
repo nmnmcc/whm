@@ -1,19 +1,18 @@
 /** The administrators, what they may do, and the keys of the programs that act for them. */
 import { DateTime, Duration, Schema } from "effect";
 
-import { Arrangement } from "./Arrangement.ts";
 import { AdminId, ApiKeyId, DepartmentId, PortraitId, RoleId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Network } from "./Network.ts";
 import { Permission } from "./Permission.ts";
 import { Email, Line, Notes, ZoneName } from "./Text.ts";
-import { AfterAnswer, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, QueueKind, StaffNotice } from "./Vocabulary.ts";
 
 export const RoleInput = Schema.Struct({
   name: Line,
   permissions: Schema.Array(Permission),
-  /** How the first page is for those who have not arranged their own. What it does not name is there as at first. */
-  overview: Arrangement,
+  /** What does not wait for them on their workbench, although they may see it, as others do that work. */
+  leavesOut: Schema.Array(QueueKind).check(Schema.isUnique()),
 });
 export type RoleInput = typeof RoleInput.Type;
 
@@ -45,6 +44,10 @@ export const OwnProfile = Schema.Struct({
   afterAnswer: AfterAnswer,
 });
 export type OwnProfile = typeof OwnProfile.Type;
+
+/** An administrator who was there a moment ago. */
+export const Present = Schema.Struct({ id: AdminId, name: Schema.String, seenAt: Schema.DateTimeUtc });
+export type Present = typeof Present.Type;
 
 /** An account for a colleague, who gets a link to choose a password. */
 export const AdminInput = Schema.Struct({

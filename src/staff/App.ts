@@ -31,6 +31,7 @@ import { outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
 import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
+import { Notices } from "./Notices.ts";
 import { show } from "./Pages.ts";
 import { neededName } from "./Permissions.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
@@ -39,7 +40,7 @@ import { SetupColumn } from "./SetupColumn.ts";
 import { caps, KeyList, leadingFor } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
-import { CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
+import { CountQueue, CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
 
 const Area = Schema.Literals(Navigation.areas);
 
@@ -87,6 +88,10 @@ const Frame = Html.component({
   queries: {
     counts: { query: GetCounts, args: ({ props: { visit } }) => (visit.session === null ? undefined : {}) },
     tickets: { query: CountTickets, args: ({ reads: { visit } }) => (visit.sees("Tickets") ? {} : undefined) },
+    queue: {
+      query: CountQueue,
+      args: ({ reads: { visit } }) => (visit.sees("Queue") ? { query: { assignee: "mine" as const } } : undefined),
+    },
   },
 }).make({
   init: ($) => ({
@@ -160,14 +165,22 @@ const Frame = Html.component({
 
     const sections = Navigation.sectionsFor(session, site);
     const here = Navigation.hereIn(sections, route);
-    const waiting: Record.ReadonlyRecord<string, number> = Option.match(AsyncResult.value(h.queries.counts), {
-      onNone: () => ({}),
-      onSome: (counts) =>
-        waitingOf(
-          counts,
-          Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+    const waiting: Record.ReadonlyRecord<string, number> = {
+      ...Option.match(AsyncResult.value(h.queries.counts), {
+        onNone: () => ({}),
+        onSome: (counts) =>
+          waitingOf(
+            counts,
+            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+          ),
+      }),
+      Queue: Number.sumAll(
+        Array.map(
+          Option.getOrElse(AsyncResult.value(h.queries.queue), () => []),
+          ({ entries }) => entries,
         ),
-    });
+      ),
+    };
     /** How much waits on some pages. */
     const countOf = (pages: ReadonlyArray<Pick<Navigation.Entry, "tag">>) =>
       Number.sumAll(Array.getSomes(Array.map(pages, ({ tag }) => Record.get(waiting, tag))));
@@ -258,7 +271,7 @@ const Frame = Html.component({
                 isBare: true,
                 onPress: Message.ToggledMenu({ isOpen: false }),
               }),
-              h.a.class("brand").attr("href", StaffRoute.Overview.href()).children(Sign(h), h.span(site.companyName)),
+              h.a.class("brand").attr("href", StaffRoute.Queue.href()).children(Sign(h), h.span(site.companyName)),
             ),
             h.ul.class("areas").children(...Array.map(sections, areaOf)),
           ),
@@ -279,6 +292,7 @@ const Frame = Html.component({
                   slots: { button: null, entries: [making(made), making(entered)] },
                 }),
               ),
+            Notices(h, {}),
             AccountMenu(h, {
               props: {
                 id: h.id("account"),
@@ -393,6 +407,7 @@ const Provided = Component.provide(Frame, [
   Side,
   Address.layer,
   GetCounts.layer,
+  CountQueue.layer,
   CountTickets.layer,
   FindEverything.layer,
   Undo.layer,

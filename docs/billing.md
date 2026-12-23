@@ -110,7 +110,7 @@ the payment provider that they chose. **Mail the first invoice** says whether th
 
 ### What staff do with an order
 
-The orders that are **Pending** are a queue. The overview leads to it, and so does the status in the list of orders: those
+The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does the status in the list of orders: those
 who have waited longest come first, and in a window with some room the order that comes next stands beside the list. **Accept**
 does the usual with one press: it sets up everything whose time has come, and the next order takes its place. What waits for its
 payment goes on waiting.

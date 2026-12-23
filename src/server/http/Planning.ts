@@ -28,6 +28,7 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     addTodo: ({ payload }) => operation(Todos.add(payload)),
     editTodo: ({ params, payload }) => operation(Todos.change(params.id, payload)),
     moveTodo: ({ params, payload }) => operation(Todos.change(params.id, payload)),
+    moveTodos: ({ payload }) => operation(Todos.moveAll(payload)),
     setTodoSteps: ({ params, payload }) => operation(Todos.setSteps(params.id, payload.steps)),
     removeTodo: ({ params }) => operation(Todos.remove(params.id)),
     calendar: ({ query }) => inquiry(Calendar.days(query)),

@@ -209,7 +209,7 @@ Under **Notes** among the pages of a customer, staff write for each other what t
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
 sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
 somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket, and finds it
-in **Personal** on their [overview](operating.md#the-first-page) until they tick it off. Who is named only once a note is changed
+at [the bell](operating.md#when-a-colleague-names-you) until they tick it off. Who is named only once a note is changed
 gets it then.
 
 ## Files of an account
@@ -245,7 +245,7 @@ wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply*
 
 | Meaning              | What wsctl does with such a ticket                                                 |
 | -------------------- | ---------------------------------------------------------------------------------- |
-| Needs reply          | It is among the waiting ones, and counts on the first page                         |
+| Needs reply          | It is among the waiting ones, and among [what waits](operating.md#what-waits)      |
 | In progress          | It is among the open ones                                                          |
 | Waiting for customer | It is among the open ones until it [has been silent for too long](#silent-tickets) |
 | Closed               | It is in no list but that of its status                                            |

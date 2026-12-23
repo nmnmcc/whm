@@ -11,7 +11,7 @@ providers, as one program with one PostgreSQL database. Free software under the 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://nmnmcc.github.io/wsctl/pictures/en/office-dark.png">
-  <img alt="The overview for staff" src="https://nmnmcc.github.io/wsctl/pictures/en/office-light.png">
+  <img alt="What waits for the staff" src="https://nmnmcc.github.io/wsctl/pictures/en/office-light.png">
 </picture>
 
 The demo is no video and no shared server: it is all of wsctl, with PostgreSQL in WebAssembly, in your browser. Press

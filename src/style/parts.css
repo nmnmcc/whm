@@ -228,6 +228,9 @@ fieldset[disabled] .views {
 }
 
 /* The pages of one view. */
+.within .views-count {
+  margin-inline-start: 0.375rem;
+}
 .within {
   display: flex;
   flex-wrap: wrap;
@@ -554,21 +557,6 @@ div.empty {
 .lines-bad {
   color: var(--bad-strong);
 }
-/* What follows from something, each in one line with what belongs to it at the end. */
-.effects {
-  display: grid;
-  gap: 0.75rem;
-
-  & > li {
-    display: flex;
-    align-items: start;
-    gap: 0.75rem;
-    overflow-wrap: anywhere;
-  }
-}
-.effects-name {
-  flex: 1;
-}
 .brief > li {
   justify-content: space-between;
 
@@ -617,9 +605,6 @@ div.empty {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
   gap: var(--gap-l);
-}
-.overview-all .tiles {
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
 }
 .tiles-l {
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
@@ -870,7 +855,7 @@ div.empty {
   overflow-wrap: break-word;
 }
 /* What comes of something that is about to be done: what it is, and beside it how much, when or for whom. */
-.consequences {
+.effects {
   padding: 1rem;
   background: var(--field);
 

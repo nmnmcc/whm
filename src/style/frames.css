@@ -1025,6 +1025,17 @@
     color: var(--dim);
   }
 }
+/* How many there are, at the upper corner of the icon. */
+.told {
+  position: relative;
+
+  & > .count {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 1.375rem;
+    pointer-events: none;
+  }
+}
 .cart {
   position: relative;
   display: grid;

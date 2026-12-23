@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { Arranged, ArrangementView, OnlineColleague, OnlineCustomers, Step, Trend } from "../Arrangement.ts";
+import { OnlineCustomers } from "../Accounts.ts";
 import {
   DailyDue,
   DailyEntryFilter,
@@ -35,6 +35,8 @@ import { MentionHandling, MentionView } from "../Mentions.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Search } from "../Search.ts";
+import { Present } from "../Staff.ts";
+import { Step, Trend } from "../Trend.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -94,10 +96,10 @@ export class LogsApi extends HttpApiGroup.make("logs")
   .middleware(StaffIdentity)
   .prefix("/staff") {}
 
-/** What the first page of the staff shows. */
+/** What the staff want to know wherever they are: what waits, who is there, and how the business goes. */
 export class OverviewApi extends HttpApiGroup.make("overview")
   .add(
-    /** What waits for somebody, as the first page of the staff shows it. */
+    /** How much waits for somebody, and how much there is of everything. */
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
     /** Records of any kind that have each word of what is looked for, as far as the one who asks may see them. */
     HttpApiEndpoint.get("search", "/search", { query: Search, success: Found, error }).annotate(NeedsOfStaff, "any"),
@@ -119,13 +121,6 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       NeedsOfStaff,
       "settings",
     ),
-    /** How the first page is arranged for the one who asks, with the parts that they may see. */
-    HttpApiEndpoint.get("arrangement", "/arrangement", { success: ArrangementView, error }).annotate(
-      NeedsOfStaff,
-      "any",
-    ),
-    /** Arranges the first page for the administrator who asks. Without any parts it is again as their role has it. */
-    HttpApiEndpoint.put("arrange", "/arrangement", { payload: Arranged, error }).annotate(NeedsOfStaff, "any"),
     /** What came in and what was ordered in the last days, months or years. */
     HttpApiEndpoint.get("trend", "/trend", { query: { step: Step }, success: Trend, error }).annotate(
       NeedsOfStaff,
@@ -136,8 +131,8 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       NeedsOfStaff,
       "customers",
     ),
-    /** The administrators who were there a moment ago. */
-    HttpApiEndpoint.get("onlineStaff", "/online-staff", { success: Schema.Array(OnlineColleague), error }).annotate(
+    /** The administrators who were there in the last quarter of an hour. */
+    HttpApiEndpoint.get("onlineStaff", "/online-staff", { success: Schema.Array(Present), error }).annotate(
       NeedsOfStaff,
       "any",
     ),

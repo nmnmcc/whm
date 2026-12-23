@@ -14,7 +14,7 @@ set there now, and beside the others stands the list of all of them.
 address of your company, a way for mails to leave, a way to pay, and a product. Each one asks for what it needs in front
 of the list, and leads to the next as soon as you save. Below them is what you may need later. A step is done once there
 is what it is about, wherever you entered it. Until the four are done, those that are left stand at the top of
-**Settings**, and the **Overview** reminds you of them.
+**Settings**, and **Workbench → To do** reminds you of them.
 
 Sign in at `/admin` first. Under your name there is **Sign-in and security**: set up two-step sign-in there before you
 enter the credentials of your servers.
