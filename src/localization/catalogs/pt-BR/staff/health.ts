@@ -118,7 +118,7 @@ export const health: StaffTexts["health"] = {
       "De uma instalação vazia ao primeiro pedido. Um passo está concluído quando existe aquilo de que ele trata, e você pode voltar a qualquer um mais tarde.",
     all: "Todas as etapas",
     done: "Concluído",
-    optional: "Opcional",
+    later: "Quando precisar",
     open: "A fazer",
     ready: "Os clientes podem vir. Tudo de que precisam está pronto.",
     left: (steps: Count) =>
@@ -139,7 +139,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "E-mails",
-        text: "Adicione uma conta de e-mail que envia ou peça a quem opera o wsctl que defina um servidor de e-mail com WSCTL_SMTP_HOST. Depois, envie um teste para você a partir de um modelo de e-mail.",
+        text: "A conta ou o servidor pelo qual o wsctl envia seus e-mails. Um teste mostra se eles chegam.",
       },
       taxes: {
         title: "Impostos",
@@ -151,7 +151,7 @@ export const health: StaffTexts["health"] = {
       },
       payment: {
         title: "Uma forma de pagamento",
-        text: "Ative pelo menos um provedor de pagamento ou a transferência bancária. Comece pelo modo de teste do provedor.",
+        text: "Pelo menos uma forma de pagamento para seus clientes. Outras podem vir a qualquer momento.",
       },
       server: {
         title: "Um servidor",
@@ -159,7 +159,7 @@ export const health: StaffTexts["health"] = {
       },
       product: {
         title: "Um produto",
-        text: "Adicione um grupo e, nele, um produto com seus preços. Ele aparece na loja imediatamente.",
+        text: "O que você vende, com seu preço. Aparece na loja imediatamente.",
       },
       registrar: {
         title: "Um registrador",

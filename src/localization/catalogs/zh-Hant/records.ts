@@ -379,6 +379,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationSecretRenewed: ({ name }) => `為 ${name} 重新產生了密鑰`,
   PhonePinCompared: ({ isRight }) => (isRight ? "報出的電話 PIN 碼正確" : "報出的電話 PIN 碼錯誤"),
   EntryLinksAllowed: ({ on }) => (on ? "允許了直接登入的連結" : "拒絕了直接登入的連結"),
+  MailsSwitched: ({ on }) => (on ? "恢復了郵件寄送" : "停止了所有郵件"),
   VisitorBlocked: ({ network }) => `失敗次數過多，暫時禁止從 ${network} 登入員工後台`,
   ActingBegun: () => "開始代客戶操作",
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,

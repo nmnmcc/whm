@@ -7,6 +7,7 @@ import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as MailDomains from "../MailDomains.ts";
+import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
@@ -46,6 +47,9 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     removeMailAccount: ({ params }) => operation(MailAccounts.remove(params.id)),
     askConsent: ({ params }) => explained(inquiry(MailAccounts.ask(params.id))),
     testMailAccount: ({ params }) => explained(inquiry(MailAccounts.test(params.id))),
+    mailSending: () => inquiry(MailSending.state),
+    switchMails: ({ payload }) => operation(MailSending.switchTo(payload.on)),
+    testMails: () => explained(inquiry(MailSending.test)),
 
     plugins: () => inquiry(Plugins.list),
     switchPlugin: ({ params, payload }) => Plugins.switchTo(params.name, payload.enabled),

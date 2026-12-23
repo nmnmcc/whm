@@ -7,7 +7,7 @@ import { CaptchaInput, CaptchaView } from "../Captcha.ts";
 import { CurrencyEdit, CurrencyInput, CurrencyView } from "../Currencies.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
-import { MailAccountEdit, MailAccountInput, MailAccountView } from "../MailAccounts.ts";
+import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import {
   AccessPointInput,
@@ -160,6 +160,19 @@ export class SetupApi extends HttpApiGroup.make("setup")
       NeedsOfStaff,
       "settings.change",
     ),
+
+    /** The way that the mails of wsctl take, and whether they get away. */
+    HttpApiEndpoint.get("mailSending", "/mail-sending", { success: MailSending, error }),
+    /**
+     * Stops all mails, or lets them go out again. Meanwhile they are only written down, those with a link for a new
+     * password as well, and they are not sent later.
+     */
+    HttpApiEndpoint.put("switchMails", "/mail-sending", {
+      payload: Schema.Struct({ on: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
+    /** Sends a mail to whoever asks, on the way that all mails take. It leaves even while the others are stopped. */
+    HttpApiEndpoint.post("testMails", "/mail-sending/tests", { error }).annotate(NeedsOfStaff, "settings.change"),
 
     /**
      * The plugins that the installation names, loaded or not, and what those that are gone left. A plugin that is

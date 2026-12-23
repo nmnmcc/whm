@@ -95,6 +95,9 @@ export const list = Effect.gen(function* () {
   }));
 }).pipe(Effect.withSpan("Extensions.list"));
 
+/** Whether the store sells domains at all. */
+export const areSold = Database.use(({ read }) => Effect.map(read.$count(tlds), (extensions) => extensions > 0));
+
 /** An extension with everything that staff edit of it. */
 export const view = Effect.fn("Extensions.view")(function* (extension: Extension) {
   const { read } = yield* Database;

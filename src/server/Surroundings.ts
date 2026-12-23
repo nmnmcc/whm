@@ -9,6 +9,7 @@ import type { SiteView, Surroundings } from "#domain/Site";
 
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
+import * as Extensions from "./Extensions.ts";
 import * as Identities from "./Identities.ts";
 import { shown } from "./look/Address.ts";
 import * as Modules from "./Modules.ts";
@@ -33,8 +34,9 @@ export const siteView = (settings: Settings) =>
       CustomFields.askedFields({ _tag: "Customers" }, "first"),
       Modules.named,
       Payments.keepers,
+      Extensions.areSold,
     ]),
-    ([currencies, { source, url: address }, signInWith, signUpFields, modules, keepers]): SiteView => ({
+    ([currencies, { source, url: address }, signInWith, signUpFields, modules, keepers, domains]): SiteView => ({
       url: address.href,
       companyName: settings.companyName,
       companyCountry: companyCountry(settings),
@@ -43,6 +45,7 @@ export const siteView = (settings: Settings) =>
       language: settings.language,
       timeZone: settings.timeZone,
       currencies: Array.map(currencies, ({ code, decimals }) => ({ code, decimals })),
+      domains,
       isClosed: settings.maintenance,
       termsUrl: settings.termsUrl?.href ?? null,
       files: limitsOf(settings),

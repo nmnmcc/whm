@@ -53,7 +53,15 @@ export const MailAccounts = Html.component({
                   ? Empty(h, { icon: "alternate_email", text: own.empty, add })
                   : h.div.class("stack").children(
                       !Array.some(accounts, ({ sends }) => sends) &&
-                        h.p.class("notice").children(Icon(h, "outgoing_mail"), h.span(own.sendsNowhere)),
+                        h.p
+                          .class("notice row")
+                          .children(
+                            Icon(h, "outgoing_mail"),
+                            h.span(own.sendsNowhere),
+                            h.a
+                              .attr("href", StaffRoute.Settings.href({ params: { section: "mails" } }))
+                              .children(setup.sending.title),
+                          ),
                       Table(h, words, {
                         rows: accounts,
                         key: ({ id }) => id,

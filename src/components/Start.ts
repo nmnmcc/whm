@@ -1,13 +1,13 @@
 /** Takes over a page that the server has made, in the browser. */
-import { Effect, Layer, Logger, Schema } from "effect";
+import { Effect, Layer, Logger, Option, Record, Schema } from "effect";
 import { Digest } from "effect/crypto";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { KeyValueStore } from "effect/persistence";
 
-import type { Reading, SiteView } from "#domain/Site";
+import type { SiteView } from "#domain/Site";
 
 import { Confirmer, confirming } from "./Confirming.ts";
-import { tell } from "./Cookie.ts";
+import type { Signal } from "./Early.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
 import { type Said, solver } from "./Widgets.ts";
@@ -57,43 +57,54 @@ export const storage = KeyValueStore.layerStorage(() => window.localStorage).pip
   Layer.catchCause(() => KeyValueStore.layerMemory),
 );
 
+const announce = (told: Signal) => Effect.sync(() => document.dispatchEvent(new Event(told)));
+
+/** Whoever has pressed something in a page that cannot be taken over learns that it will not be done. */
+export const orStuck = Effect.tapCause(() => announce("wsctl:stuck"));
+
 /**
  * After an update, the next page is asked for as a whole. The server keeps the
  * scripts of the version that is open here for a while. Once it does not have
- * them any more, the page is asked for again. If that one does not get its
- * scripts either, it says so and is not asked for again.
+ * them any more, the page is asked for again. One that does not get its scripts
+ * from the beginning says so, and is not asked for again.
  */
-export const replaceWhenOutdated = ({ adopted }: { readonly adopted: Effect.Effect<void> }) =>
-  Effect.gen(function* () {
-    yield* adopted;
-    yield* Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload()));
-    yield* Effect.forkScoped(renewing);
+const replaceWhenOutdated = Effect.gen(function* () {
+  yield* Effect.sync(() => window.addEventListener("vite:preloadError", () => window.location.reload()));
+  yield* Effect.forkScoped(renewing);
+});
+
+type Pages = Readonly<Record<string, { readonly preload: () => Promise<unknown> }>>;
+
+/** Whether the script of a page has come. An address that leads to no page has none. */
+const isLoaded = (pages: Pages, tag: string) =>
+  Option.match(Record.get(pages, tag), {
+    onNone: () => Effect.succeed(true),
+    onSome: (page) =>
+      Effect.callback<boolean>((resume, signal) => {
+        // `preload` ends in the same way if it has not come, and only Vite tells of it.
+        window.addEventListener("vite:preloadError", () => resume(Effect.succeed(false)), { once: true, signal });
+        void page.preload().then(() => resume(Effect.succeed(true)));
+      }),
   });
 
 /**
- * Tells the server what time it is here, for whoever has not chosen a time zone. A page that the server made in the
- * time of the operator, before it knew this one, is asked for again, so that no page shows times of two places. That
- * happens once in a session: where the server never sees the cookie, as in the demo, a page stays as it came.
+ * Takes a page over as a whole: the script of the page itself is there before the frame around it begins, so that no part
+ * of it can be pressed while another cannot. `Early.ts` hears when, and does then what somebody has done before. Without
+ * that script the page stays as it came, and says so.
  */
-export const isInOwnTime = ({ isOwnTime, timeZone: shown }: Reading) =>
+export const takeOver = <E, R>(
+  pages: Pages,
+  { _tag }: { readonly _tag: string },
+  hydrate: Effect.Effect<{ readonly adopted: Effect.Effect<void> }, E, R>,
+) =>
   Effect.gen(function* () {
-    const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
-    yield* tell("timeZone", timeZone);
-    if (isOwnTime || timeZone === shown) return true;
-    return yield* Effect.gen(function* () {
-      const kept = yield* KeyValueStore.KeyValueStore;
-      const wasAsked = yield* kept.has(askedAgain);
-      yield* kept.set(askedAgain, timeZone);
-      return wasAsked;
-    }).pipe(
-      // oxlint-disable-next-line effecttsgo/strict-effect-provide -- This is asked before the page starts, and the store is needed for nothing else.
-      Effect.provide(KeyValueStore.layerStorage(() => window.sessionStorage)),
-      // A browser that keeps nothing for a session would ask again and again.
-      Effect.catchCause(() => Effect.succeed(true)),
-    );
+    if (yield* isLoaded(pages, _tag)) {
+      yield* announce("wsctl:taking");
+      const { adopted } = yield* hydrate;
+      yield* adopted;
+      yield* announce("wsctl:ready");
+      yield* replaceWhenOutdated;
+    } else {
+      yield* announce("wsctl:stuck");
+    }
   });
-
-const askedAgain = "wsctl_asked_again_in_own_time";
-
-/** Asks for the page again, as it is. */
-export const askAgain = Effect.sync(() => window.location.reload());

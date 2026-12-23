@@ -295,6 +295,7 @@ export const hooks = {
     ExtensionsChanged: "Several extensions changed at once",
     ApplicationSecretRenewed: "New secret of an application made",
     EntryLinksAllowed: "Links into accounts allowed or forbidden",
+    MailsSwitched: "Mails stopped or let out again",
     NumberAdvanced: "Numbers of documents moved on",
     TextReworded: "Text of wsctl given other words",
     FileHomeChanged: "Where files are kept changed",

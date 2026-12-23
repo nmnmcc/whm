@@ -93,7 +93,7 @@ export const health: StaffTexts["health"] = {
       "空の状態から最初の注文までの手順です。必要なものがそろうと、その手順は完了になります。あとからいつでも戻れます。",
     all: "すべてのステップ",
     done: "完了",
-    optional: "任意",
+    later: "必要に応じて",
     open: "未完了",
     ready: "顧客を迎える準備が整いました。必要なものはすべてそろっています。",
     left: (steps: Count) => plural(steps, { other: `顧客を迎えるまで、あと ${steps.text} 件の手順が残っています。` }),
@@ -109,7 +109,7 @@ export const health: StaffTexts["health"] = {
       },
       mail: {
         title: "メール",
-        text: "送信用のメールアカウントを追加するか、wsctl の運用担当者に WSCTL_SMTP_HOST でメールサーバーを設定してもらいます。その後、メールテンプレートから自分宛てにテストを送信してください。",
+        text: "wsctl がメールを送信するためのアカウントまたはサーバーです。届くかどうかはテスト送信で確認できます。",
       },
       taxes: {
         title: "税",
@@ -121,7 +121,7 @@ export const health: StaffTexts["health"] = {
       },
       payment: {
         title: "支払い方法",
-        text: "決済サービスまたは銀行振込を 1 つ以上有効にしてください。まずは決済サービスのテストモードから始めてください。",
+        text: "顧客が利用できる支払い方法を 1 つ以上用意します。ほかの方法はいつでも追加できます。",
       },
       server: {
         title: "サーバー",
@@ -129,7 +129,7 @@ export const health: StaffTexts["health"] = {
       },
       product: {
         title: "商品",
-        text: "グループを追加し、その中に価格を設定した商品を追加してください。すぐにストアに表示されます。",
+        text: "販売する商品とその価格です。すぐにストアに表示されます。",
       },
       registrar: {
         title: "レジストラ",

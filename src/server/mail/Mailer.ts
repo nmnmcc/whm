@@ -34,6 +34,17 @@ export interface Route {
   readonly from: Email;
 }
 
+/** A route as people know it: the mail server with its port, and the address from which letters come. */
+export interface Named {
+  readonly address: string;
+  readonly from: Email;
+}
+
+export const named = ({ from, login: { hostname, port } }: Route): Named => ({
+  address: `${hostname}:${port}`,
+  from,
+});
+
 export class Mailer extends Context.Service<
   Mailer,
   {
@@ -41,7 +52,7 @@ export class Mailer extends Context.Service<
     readonly send: (route: Route | null, letter: Letter) => Effect.Effect<void, ModuleError>;
     /** Finds out whether a mail server lets wsctl in. */
     readonly check: (route: Route) => Effect.Effect<void, ModuleError>;
-    /** Whether the environment names a mail server. Without one, letters leave only on the route of a mail account. */
-    readonly isReal: boolean;
+    /** What the environment names. Without it, letters leave only on the route of a mail account. */
+    readonly usual: Named | null;
   }
 >()("wsctl/server/mail/Mailer") {}

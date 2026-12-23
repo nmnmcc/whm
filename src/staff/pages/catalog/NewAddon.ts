@@ -9,7 +9,7 @@ import { ProductId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { AddForm, AddProduct, blank, choiceLayers, choices, choicesIn, ProductInputs } from "./ProductForm.ts";
+import { AddForm, AddProduct, blankAddon, choiceLayers, choices, choicesIn, ProductInputs } from "./ProductForm.ts";
 
 const { Product: address } = Router.navigable(StaffRoute);
 
@@ -35,7 +35,7 @@ export const NewAddon = Html.component({
             page.title(h.h1),
             Loaded(h, words, choicesIn(h.queries), (data) =>
               AddForm(h, {
-                props: { subject: null, initial: blank(null) },
+                props: { subject: null, initial: blankAddon },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                 view: (form) => ProductInputs(h, words, texts, form, data),
               }),

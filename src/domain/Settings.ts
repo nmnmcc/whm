@@ -415,8 +415,6 @@ const usual = {
   /** How large a file can be that customers can download. */
   downloadMegabytes: setting(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2000 })), 100),
 
-  /** Otherwise all mails are only written down. */
-  sendMails: setting(Schema.Boolean, true),
   /** Gets a copy of every mail, which its readers do not see. */
   copyOfAll: setting(Schema.NullOr(Email), null),
   /** Who sends what goes to the staff. Without a name it is the company. */
@@ -499,10 +497,11 @@ export type RuleName = keyof typeof rules;
 
 export const Settings = Schema.Struct({
   ...rules,
-  /** The files that make the look. They are sent one by one, so that no form has them. */
   /** What is said in place of the texts of wsctl. */
   ownWords: setting(inEach(OwnWords), {}),
-
+  /** Otherwise all mails are only written down. This is switched by itself, so that no form that is saved later undoes it. */
+  sendMails: setting(Schema.Boolean, true),
+  /** The files that make the look. They are sent one by one, so that no form has them. */
   lookFiles: setting(forEachFile(Schema.NullOr(LookFile)), {
     logo: null,
     darkLogo: null,
@@ -719,7 +718,6 @@ export const sectionOf: Readonly<
   networkReaders: "content",
   shareOn: "content",
   downloadMegabytes: "content",
-  sendMails: "mails",
   copyOfAll: "mails",
   staffSender: "mails",
   mailHeader: "mails",

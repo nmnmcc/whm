@@ -198,6 +198,11 @@ export const common: Common = {
   providerUnavailable:
     "Le formulaire du prestataire de paiement ne peut pas être chargé. Veuillez réessayer plus tard.",
   loading: "Chargement…",
+  early: {
+    held: "Cette page est encore en cours de chargement. Votre action sera exécutée dès que la page sera prête.",
+    stuck:
+      "Les boutons et les formulaires de cette page ne fonctionnent pas, car JavaScript n’a pas pu être chargé ou est désactivé dans votre navigateur.",
+  },
   yes: "Oui",
   no: "Non",
   none: "Aucun",

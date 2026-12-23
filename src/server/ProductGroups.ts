@@ -4,11 +4,12 @@ import { Array, Effect, Predicate, Struct } from "effect";
 
 import type { ProductGroupId } from "#domain/Ids";
 import type { ProductGroupInput } from "#domain/ProductGroups";
+import { resolve } from "#domain/Translated";
 
-import { last, logged, placeIn } from "./Catalog.ts";
+import { freeSlug, last, logged, placeIn } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { productGroups, products, recommendations, traits } from "./database/schema/index.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import { asked, audit, first, known, Office } from "./Operation.ts";
 
 /** All groups in the order of the store. */
 export const list = Database.use(({ read }) =>
@@ -72,6 +73,22 @@ export const add = Effect.fn("ProductGroups.add")(function* (input: ProductGroup
   );
   yield* finish(id, input);
   return id;
+});
+
+/** Adds a group of which there is nothing to say yet but its name. */
+export const addNamed = Effect.fn("ProductGroups.addNamed")(function* (
+  name: ProductGroupInput["name"],
+  hidden: boolean,
+) {
+  const { settings } = yield* Office;
+  return yield* add({
+    name,
+    slug: yield* freeSlug(productGroups, resolve(name, [settings.language])),
+    headline: {},
+    hidden,
+    traits: [],
+    recommendation: null,
+  });
 });
 
 export const edit = Effect.fn("ProductGroups.edit")(function* (id: ProductGroupId, input: ProductGroupInput) {

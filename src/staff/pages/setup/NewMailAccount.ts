@@ -42,7 +42,11 @@ export const NewMailAccount = Html.component({
                 props: { subject: null, initial: blank },
                 onEmit: { Sent: ({ result }) => Message.Added({ id: result }) },
                 view: (form) =>
-                  MailAccountInputs(h, words, texts, form, { departments, isNew: true, site: visit.site }),
+                  MailAccountInputs(h, words, texts, form, {
+                    departments,
+                    site: visit.site,
+                    back: StaffRoute.MailAccounts.href(),
+                  }),
               }),
             ),
         }),
