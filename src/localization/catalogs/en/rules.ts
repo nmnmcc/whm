@@ -23,6 +23,10 @@ export const rule: Messages["rule"] = {
   products_feature: "Only an add-on without a module of its own can change the service that it is for.",
   services_depth: "An add-on cannot have add-ons of its own.",
   services_account_taken: "Another customer has this account at the server.",
+  services_panel:
+    "Product and server have different panels. One that services have already, ended ones included, keeps its panel. Add a new one instead.",
+  product_upgrades_panel:
+    "Customers can only switch between products that are set up in the same way, by the same panel.",
   products_in_stock: "This product is out of stock.",
   quantity_not_offered: "This product is not available in this quantity.",
   options_quantities: "The maximum quantity must not be less than the minimum.",

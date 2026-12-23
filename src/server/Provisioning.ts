@@ -175,9 +175,6 @@ const panelOf = Effect.fnUntraced(function* (service: Services.Service) {
   const server = Predicate.isNull(service.serverId)
     ? undefined
     : yield* read.query.servers.findFirst({ where: { id: service.serverId } });
-  if (server !== undefined && Predicate.isNotNull(module) && server.module !== module) {
-    return yield* refuse("module_unavailable");
-  }
   const place =
     server === undefined || Predicate.isNull(module)
       ? undefined
@@ -235,7 +232,11 @@ interface Action<A, E1, R1, E2, R2> {
   readonly leaves?: "off" | "on";
   /** Refuses what the state of the service does not allow, and prepares the rest. */
   readonly begin: (service: Services.Service) => Effect.Effect<unknown, E1, R1>;
-  readonly ask: (panel: Panel.Panel, account: Panel.Account) => Effect.Effect<A, ModuleError>;
+  readonly ask: (
+    panel: Panel.Panel,
+    account: Panel.Account,
+    service: Services.Service,
+  ) => Effect.Effect<A, ModuleError>;
   /** What counts as the answer if the service is at no panel. */
   readonly otherwise: A;
   /** Records the answer. The service may have changed since the action began. */
@@ -256,7 +257,15 @@ const errandOf = Effect.fnUntraced(function* <A>(
   const holder = yield* holderOf(service);
   if (holder === undefined) {
     const { account, byHand, place } = yield* placeOf(service);
-    return { account, place, action: name, ask, byHand: byHand ? service : undefined };
+    // Nobody has anything to do for a service that was never set up, unless this sets it up.
+    const isAnything = name === "create" || isLiveService(service.status);
+    return {
+      account,
+      place,
+      action: name,
+      ask: (panel: Panel.Panel) => ask(panel, account, service),
+      byHand: byHand && isAnything ? service : undefined,
+    };
   }
   const isOn = leaves === undefined ? isRunningService(service.status) : leaves === "on";
   const { account, byHand, place } = yield* placeOf(holder, { id, isOn });
@@ -289,7 +298,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
       place === undefined
         ? otherwise
         : yield* errand
-            .ask(place.panel, account)
+            .ask(place.panel)
             .pipe(logged(place.module, errand.action, `${account.username} (${account.domain ?? id})`, customerId));
     // Another customer may have taken it over in the meantime.
     yield* operation(
@@ -479,12 +488,12 @@ export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: 
     record: (service, created) =>
       Effect.gen(function* () {
         const { settings, today } = yield* Office;
+        // The order may have been withdrawn while the panel was at work.
+        if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
         if (created !== undefined) {
           const { username, data } = created;
           yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
         }
-        // The order may have been withdrawn while the panel was at work.
-        if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
         const product = yield* Services.productOf(service);
         yield* Services.update(service.id, {
           status: Services.runningStatus(service),
@@ -639,13 +648,27 @@ const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End)
   return Services.isPossible("terminate", service);
 });
 
+/**
+ * Deletes what attempts to set up a service that never ran have left at its
+ * panel. Staff may have chosen the name of somebody else's account, so only
+ * what the panel knows to be of this service is deleted.
+ */
+const clear = (panel: Panel.Panel, account: Panel.Account) =>
+  Effect.flatMap(
+    panel.earlier(account),
+    Option.match({
+      onNone: () => Effect.void,
+      onSome: ({ data, username }) => panel.terminate({ ...account, username, data: { ...account.data, ...data } }),
+    }),
+  );
+
 /** Deletes the account of a service with everything in it. */
 export const terminate = (subject: Subject, why: End) =>
   perform(subject, {
     name: "terminate",
     leaves: "off",
     begin: (service) => Effect.flatMap(mayEnd(service, why), allow),
-    ask: (panel, account) => panel.terminate(account),
+    ask: (panel, account, { status }) => (isLiveService(status) ? panel.terminate(account) : clear(panel, account)),
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {

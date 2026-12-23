@@ -318,7 +318,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "Verificar pedidos de novos clientes",
-      help: "Pedidos de clientes sem serviço ativo esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
+      help: "Pedidos de pessoas sem serviço ativo nem domínio registrado em nenhuma de suas contas esperam até que a equipe os aceite, mesmo pagos. Antes disso, nada é instalado nem registrado.",
     },
     afterOrder: {
       label: "Depois do pedido, mostrar",

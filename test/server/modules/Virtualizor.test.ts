@@ -1,6 +1,6 @@
 import { NodeCrypto } from "@effect/platform-node";
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Record, Redacted, type Schema, String, Struct } from "effect";
+import { Array, Effect, Layer, Option, Record, Redacted, type Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 
 import type { MachineAction } from "#domain/Modules";
@@ -248,6 +248,12 @@ describe("A machine of Virtualizor", () => {
       const { assertHeard, hypervisor } = yield* converse([owner, listing([machine(7, "example.com", 9), machine(7)])]);
       assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { vpsid: "7", uid: "3" } });
       yield* assertHeard;
+      // Without a user of its customer, nothing is made to look for it.
+      const left = yield* converse([owner, listing([machine(7)]), owner]);
+      const own = Option.some({ username: "root", data: { vpsid: "7", uid: "3" } });
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), own);
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(unproven(fresh)), Option.none());
+      yield* left.assertHeard;
     }),
   );
 

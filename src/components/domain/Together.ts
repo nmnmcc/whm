@@ -4,7 +4,9 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Delegation, DomainEntry, DomainOutcome, type DomainsChange, ManyDomains } from "#domain/Domains";
+import { Refused } from "#domain/Errors";
 import { Registrant } from "#domain/Registrant";
+import { refusalText } from "#localization/Refusals";
 
 import * as Action from "../Action.ts";
 import * as Fields from "../Fields.ts";
@@ -91,7 +93,7 @@ export const Together = Html.component({
     view: (h, { outcomes }) => {
       const { words } = h.reads;
       const { format } = words;
-      const { registry, rule } = words.messages;
+      const { registry } = words.messages;
       const own = registry.together;
       const { domains } = h.props;
       const ids = Array.map(domains, Struct.get("id"));
@@ -107,7 +109,9 @@ export const Together = Html.component({
           props: { subject: { ids, change }, label, ...(doubt === undefined ? {} : { doubt }) },
           onEmit: { Done: finished },
         });
-      const refused = Array.filter(outcomes ?? [], ({ refused: why }) => why !== null);
+      const refused = Array.flatMap(outcomes ?? [], ({ id, name, refused: why }) =>
+        why === null ? [] : [{ id, name, why: refusalText(new Refused(why), words.messages) }],
+      );
 
       return h.section.class("stack").children(
         h.h2(own.title),
@@ -172,8 +176,8 @@ export const Together = Html.component({
                     h.div(
                       h.p(own.notDone),
                       h.ul(
-                        ...Array.map(refused, ({ id, name, refused: why }) =>
-                          h.li.key(id).children(own.because(format.host(name), why === null ? "" : rule[why])),
+                        ...Array.map(refused, ({ id, name, why }) =>
+                          h.li.key(id).children(own.because(format.host(name), why)),
                         ),
                       ),
                     ),

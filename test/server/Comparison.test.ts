@@ -8,7 +8,7 @@ import { Takeover } from "#domain/Comparison";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
 import type { CustomerId, ProductId, ServerId } from "#domain/Ids";
-import { Email, HostName } from "#domain/Text";
+import { CurrencyCode, Email, HostName } from "#domain/Text";
 import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -194,6 +194,20 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
     }),
   );
 
+  test.effect("become services of whoever pays in another currency too, with a product made from their plan", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const email = Email.make("sakura@example.org");
+      const sakura = yield* World.addCustomer("Sakura", { email, currency: CurrencyCode.make("JPY") });
+      yield* putAccount("sakura", { package: "silver", email });
+      const result = yield* Comparison.takeOver(id, takeover([plan({ plan: "silver", accounts: ["sakura"] })]));
+      assert.deepStrictEqual(result, { taken: 1, left: [] });
+      const [service] = yield* servicesOf(id);
+      // A dollar is worth 150 yen, which have no smaller unit.
+      World.isWith(service, { customerId: sakura.id, recurringAmount: 1350 });
+    }),
+  );
+
   test.effect("stay as they are where something is missing, and say why", () =>
     Effect.gen(function* () {
       const { id } = yield* serverOf;
@@ -270,10 +284,9 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
 
   test.effect("cannot be read of a panel that does not tell them", () =>
     Effect.gen(function* () {
-      const { id } = yield* serverOf;
-      yield* operation(
-        Writer.use((writer) => writer.update(tables.servers).set({ module: "proxmox", username: "root@pam!wsctl" })),
-      );
+      yield* World.runningMachine;
+      const { read } = yield* Database;
+      const { id } = yield* known(read.query.servers.findFirst({ where: { module: "proxmox" } }));
       assert.strictEqual(yield* ruleOf(compare(id)), "module_unavailable");
     }),
   );

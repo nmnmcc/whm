@@ -9,7 +9,7 @@ import { NotFound } from "#domain/Errors";
 import type { CategoryId, DownloadId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
-import type { Readers } from "#domain/Vocabulary";
+import { type Readers, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import { sending, type StoredFile } from "./Attachments.ts";
@@ -141,7 +141,7 @@ export const record = Effect.fn("Downloads.record")(function* (id: DownloadId) {
   return recordOf(yield* asked(read.query.downloads.findFirst({ where: { id }, with: withOwners })));
 });
 
-/** The active services of which a file is. */
+/** The running services of which a file is. */
 const ownersOf = Effect.map(Database, ({ read }) => (which: SQL | undefined) => {
   const ofProduct = exists(
     read
@@ -149,7 +149,7 @@ const ownersOf = Effect.map(Database, ({ read }) => (which: SQL | undefined) => 
       .from(downloadProducts)
       .where(and(eq(downloadProducts.downloadId, downloads.id), eq(downloadProducts.productId, services.productId))),
   );
-  // The files of its active add-ons are those of a service as well.
+  // The files of its running add-ons are those of a service as well.
   const ofAddon = exists(
     read
       .select({ id: addons.id })
@@ -159,7 +159,7 @@ const ownersOf = Effect.map(Database, ({ read }) => (which: SQL | undefined) => 
         and(
           eq(downloadProducts.downloadId, downloads.id),
           eq(addons.parentId, services.id),
-          eq(addons.status, "active"),
+          inArray(addons.status, RunningServiceStatus.literals),
         ),
       ),
   );
@@ -167,7 +167,7 @@ const ownersOf = Effect.map(Database, ({ read }) => (which: SQL | undefined) => 
     read
       .select({ id: services.id })
       .from(services)
-      .where(and(which, eq(services.status, "active"), or(ofProduct, ofAddon))),
+      .where(and(which, inArray(services.status, RunningServiceStatus.literals), or(ofProduct, ofAddon))),
   );
 });
 

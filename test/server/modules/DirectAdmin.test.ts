@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, type Schema } from "effect";
+import { Array, Effect, Option, type Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
@@ -177,6 +177,22 @@ describe("DirectAdmin", () => {
       const reseller = { body: "domain=example.com&email=jo%40example.org&usertype=reseller" };
       assert.deepStrictEqual(yield* failureOf(create(reseller)), refused);
       assert.deepStrictEqual(yield* failureOf(create({ body: "error=1&text=No%20such%20user" })), refused);
+    }),
+  );
+
+  it.effect("knows what an earlier attempt has left, and leaves the account of someone else alone", () =>
+    Effect.gen(function* () {
+      const earlier = Effect.fnUntraced(function* (names: string, email: string) {
+        const { panel } = yield* open({
+          CMD_API_SHOW_USERS: { body: names },
+          CMD_API_SHOW_USER_CONFIG: { body: `domain=example.com&email=${email}&usertype=user` },
+        });
+        return yield* panel.earlier(account);
+      });
+      const own = Option.some({ username: "joshop", data: {} });
+      assert.deepStrictEqual(yield* earlier("list[]=bo&list[]=joshop", "jo%40example.org"), own);
+      assert.deepStrictEqual(yield* earlier("list[]=joshop", "someone%40example.net"), Option.none());
+      assert.deepStrictEqual(yield* earlier("list[]=bo", "jo%40example.org"), Option.none());
     }),
   );
 

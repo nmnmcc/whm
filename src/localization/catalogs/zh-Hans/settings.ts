@@ -255,7 +255,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "审核新客户的订单",
-      help: "没有运行中服务的客户，其订单即使已付款也要等员工接受，在此之前不会开通或注册任何内容。",
+      help: "如果客户的所有账户中都没有运行中的服务或已注册的域名，其订单即使已付款也要等员工接受，在此之前不会开通或注册任何内容。",
     },
     afterOrder: {
       label: "下单后显示",

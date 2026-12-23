@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Record, Redacted, type Schema, Struct } from "effect";
+import { Array, Effect, Layer, Option, Record, Redacted, type Schema, Struct } from "effect";
 
 import type { MachineAction } from "#domain/Modules";
 import type { Account, Panel, Server } from "#server/modules/Panel";
@@ -209,6 +209,22 @@ describe("SolusVM 1", () => {
         info(),
       ]);
       assert.deepStrictEqual((yield* hypervisor.create(fresh)).data, { vserverid: "412", clientid: "65" });
+      yield* assertHeard;
+    }),
+  );
+
+  it.effect("knows the machine that an earlier attempt has left, and makes no client for that", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse([
+        clients(),
+        nodes,
+        hosted("1", [[171, 1]]),
+        hosted("2", [[412, 65]]),
+        clients("someone@example.net"),
+      ]);
+      const left = Option.some({ username: "joshop", data: { vserverid: "412", clientid: "65" } });
+      assert.deepStrictEqual(yield* hypervisor.earlier(fresh), left);
+      assert.deepStrictEqual(yield* hypervisor.earlier(fresh), Option.none());
       yield* assertHeard;
     }),
   );

@@ -67,6 +67,12 @@ const settingsFor = ({ options }: Account, settings: Settings): Effect.Effect<Se
 
 const hostNameOf = ({ domain, username }: Account): string => domain ?? username;
 
+/** Whether a client is that of a service. One of the same name may be someone else. */
+const isOf =
+  ({ owner }: Account) =>
+  ({ email }: { readonly email: string }): boolean =>
+    String.toLowerCase(email) === String.toLowerCase(owner.email);
+
 const keptOf = ({ data }: Account) =>
   Schema.decodeUnknownEffect(Kept)(data).pipe(
     Effect.catchTag("SchemaError", () => refused("It is not known which machine the service has.")),
@@ -142,17 +148,28 @@ const connect = (http: Http["Service"], server: Server) => {
     return Option.map(Array.head(made), ({ vserverid }) => vserverid);
   });
 
+  /** What an earlier attempt made for a service. */
+  const earlier = Effect.fn("SolusVm1.earlier")(function* (account: Account, settings: Settings) {
+    const { username } = account;
+    const own = Option.filter(yield* clientNamed(username), isOf(account));
+    if (Option.isNone(own)) return Option.none();
+    const { id } = own.value;
+    return Option.map(yield* findMade(id, settings), (vserverid) => ({
+      username,
+      data: { vserverid: `${vserverid}`, clientid: `${id}` },
+    }));
+  });
+
   /**
    * The machine that an earlier attempt made for a service, if the client of
    * the service is there already. Otherwise the client is made.
    */
-  const earlier = Effect.fn("SolusVm1.earlier")(function* (account: Account, settings: Settings) {
+  const begin = Effect.fn("SolusVm1.begin")(function* (account: Account, settings: Settings) {
     const { owner, password, username } = account;
     const found = yield* clientNamed(username);
     if (Option.isSome(found)) {
-      const { email, id } = found.value;
-      return String.toLowerCase(email) === String.toLowerCase(owner.email)
-        ? yield* findMade(id, settings)
+      return isOf(account)(found.value)
+        ? yield* findMade(found.value.id, settings)
         : yield* refused(`The client ${username} of SolusVM belongs to someone else.`);
     }
     // SolusVM wants a name in two parts. A person with one name has it in both.
@@ -171,7 +188,7 @@ const connect = (http: Http["Service"], server: Server) => {
   const statusOf = (vserverid: number) =>
     Effect.map(ask("vserver-status", { vserverid }, Status), ({ statusmsg }) => statusmsg);
 
-  return { ask, earlier, existing, isThere, order, statusOf };
+  return { ask, begin, earlier, existing, isThere, order, statusOf };
 };
 
 export const solusvm1: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
@@ -180,11 +197,12 @@ export const solusvm1: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http
     usernameLength: 16,
     test: (server) => connect(http, server).order("listnodegroups", {}),
     open: (server, settings) => {
-      const { ask, earlier, existing, isThere, order, statusOf } = connect(http, server);
+      const { ask, begin, earlier, existing, isThere, order, statusOf } = connect(http, server);
       return {
+        earlier: (account) => Effect.flatMap(settingsFor(account, settings), (wanted) => earlier(account, wanted)),
         create: Effect.fn("SolusVm1.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
-          const made = yield* earlier(account, wanted);
+          const made = yield* begin(account, wanted);
           const { ips, node, nodeGroup, osTemplate, planName, virtualization } = wanted;
           const vserverid = Option.isSome(made)
             ? made.value

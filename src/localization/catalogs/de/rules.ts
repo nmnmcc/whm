@@ -24,6 +24,10 @@ export const rule: Messages["rule"] = {
   products_feature: "Nur eine Zusatzleistung ohne eigenes Modul kann den Dienst ändern, für den sie ist.",
   services_depth: "Eine Zusatzleistung kann keine eigenen Zusatzleistungen haben.",
   services_account_taken: "Dieses Konto auf dem Server gehört zu einem anderen Kundenkonto.",
+  services_panel:
+    "Produkt und Server haben verschiedene Panels. Was bereits Dienste hat, auch beendete, behält sein Panel. Legen Sie stattdessen ein neues Produkt oder einen neuen Server an.",
+  product_upgrades_panel:
+    "Ein Wechsel ist nur zwischen Produkten möglich, die auf dieselbe Weise und vom selben Panel eingerichtet werden.",
   products_in_stock: "Dieses Produkt ist ausverkauft.",
   quantity_not_offered: "Dieses Produkt ist in dieser Menge nicht erhältlich.",
   options_quantities: "Die Höchstmenge darf nicht kleiner sein als die Mindestmenge.",

@@ -115,7 +115,7 @@ export const catalog: StaffTexts["catalog"] = {
     farewell: "终止邮件",
     extras: "搭配",
     upgrades: "可更换为",
-    upgradesHint: "已有该产品的客户可以自行更换为这些产品。",
+    upgradesHint: "已有该产品的客户可以自行更换为这些产品。仅列出开通方式和面板都相同的产品。",
     addons: "可一同订购",
     addonsHint: "客户可在订购表单和自己的服务页面中找到。",
     sale: "销售",

@@ -10,6 +10,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import type { ServerId, ServiceId } from "#domain/Ids";
 import type { Usage, UsageDay } from "#domain/Services";
 import type { Span } from "#domain/Spans";
+import { RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -87,7 +88,10 @@ export const highest = (serviceId: ServiceId, span: Span) =>
 export const readServer = Effect.fn("Usage.readServer")(function* (serverId: ServerId, day: CalendarDate.CalendarDate) {
   const { read } = yield* Database;
   const services = yield* inquiry(
-    read.query.services.findMany({ where: { serverId, status: "active" }, columns: { id: true, customerId: true } }),
+    read.query.services.findMany({
+      where: { serverId, status: { in: [...RunningServiceStatus.literals] } },
+      columns: { id: true, customerId: true },
+    }),
   );
   yield* Effect.forEach(
     services,

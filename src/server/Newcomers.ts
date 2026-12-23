@@ -1,8 +1,8 @@
-/** Orders of customers who have nothing running yet. The operator may want to look at them before anything is set up. */
+/** Orders of people who have nothing running yet. The operator may want to look at them before anything is set up. */
 import { Effect, Predicate } from "effect";
 
 import type { OrderId } from "#domain/Ids";
-import { LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { Account, known, Office } from "./Operation.ts";
@@ -15,9 +15,16 @@ export const awaitsStaff = Effect.fn("Newcomers.awaitsStaff")(function* (orderId
   if (!settings.checkNewCustomers || Predicate.isNull(orderId)) return false;
   const order = yield* known(read.query.orders.findFirst({ where: { id: orderId }, columns: { status: true } }));
   if (order.status !== "pending") return false;
-  const running = yield* read.query.services.findFirst({
-    where: { customerId: customer.id, status: { in: [...LiveServiceStatus.literals] } },
+  // A person can have several accounts, and is known in all of them once something runs in one.
+  const trusted = yield* read.query.customers.findFirst({
+    where: {
+      ownerId: customer.ownerId,
+      OR: [
+        { services: { status: { in: [...LiveServiceStatus.literals] } } },
+        { domains: { status: { in: [...LiveDomainStatus.literals] } } },
+      ],
+    },
     columns: { id: true },
   });
-  return running === undefined;
+  return trusted === undefined;
 });

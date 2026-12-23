@@ -20,7 +20,7 @@ import {
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { HostName } from "#domain/Text";
-import { LiveDomainStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -51,7 +51,7 @@ const orderLooks = Effect.fnUntraced(function* (names: ReadonlyArray<HostName>) 
 /** The running hosting services that have a name. */
 const hostedServices = Database.use(({ read }) =>
   read.query.services.findMany({
-    where: { status: "active", domain: { isNotNull: true } },
+    where: { status: { in: [...RunningServiceStatus.literals] }, domain: { isNotNull: true } },
     columns: { id: true, domain: true },
     orderBy: { id: "asc" },
   }),
@@ -78,7 +78,13 @@ const forget = Effect.gen(function* () {
       writer
         .select({ id: services.id })
         .from(services)
-        .where(and(eq(services.id, hostedLooks.serviceId), eq(services.status, "active"), isNotNull(services.domain))),
+        .where(
+          and(
+            eq(services.id, hostedLooks.serviceId),
+            inArray(services.status, RunningServiceStatus.literals),
+            isNotNull(services.domain),
+          ),
+        ),
     ),
   );
   yield* writer.delete(looks).where(
@@ -165,7 +171,7 @@ const ownOf = Effect.fnUntraced(function* (
 const lookAt = Effect.fnUntraced(function* (name: HostName) {
   const { read } = yield* Database;
   const services = yield* read.query.services.findMany({
-    where: { domain: name, status: "active" },
+    where: { domain: name, status: { in: [...RunningServiceStatus.literals] } },
     columns: { id: true, ip: true },
     with: { server: { columns: { hostname: true, ip: true } } },
     orderBy: { id: "asc" },

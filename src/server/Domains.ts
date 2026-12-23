@@ -14,7 +14,7 @@ import {
   TogetherAction,
 } from "#domain/Domains";
 import { LateStage, type LateTerm } from "#domain/Extensions";
-import type { CustomerId, DomainId, OrderId } from "#domain/Ids";
+import type { CustomerId, DomainId } from "#domain/Ids";
 import type { ExpiryMessage } from "#domain/Message";
 import { Ability, isAble, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
@@ -22,7 +22,7 @@ import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
 import { isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
-import { type DomainExtra, isComingDomain, isLiveDomain } from "#domain/Vocabulary";
+import { type DomainExtra, isComingDomain, isLiveDomain, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -188,22 +188,6 @@ export const expiring = (
   nextInvoice === nextDue && yearsOwed(expiresOn, nextDue) === 0
     ? { expiresOn, nextDue: expiresOn, nextInvoice: expiresOn }
     : { expiresOn };
-
-/** The domains of an order that are paid for, and are ordered at their registrars only now that staff accept it. */
-export const accepted = Effect.fn("Domains.accepted")(function* (orderId: OrderId) {
-  const { read } = yield* Database;
-  const waiting = yield* read.query.domains.findMany({
-    columns: { id: true, kind: true },
-    where: {
-      orderId,
-      status: "pending",
-      tld: { acceptanceRequired: true },
-      lines: Invoices.settled,
-    },
-    orderBy: { id: "asc" },
-  });
-  yield* Effect.forEach(waiting, ({ id, kind }) => registrar(id, kind), { discard: true });
-});
 
 /** Whether a new domain has to wait for staff to accept its order. */
 const awaitsStaff = Effect.fnUntraced(function* (id: DomainId) {
@@ -517,7 +501,12 @@ const details = Effect.fnUntraced(function* (
   const { customer, due, money } = payerFrom(domain.customer, yield* Taxes.now);
   const what = yield* taxed;
   const hosting = yield* read.query.services.findFirst({
-    where: { customerId: customer.id, domain: domain.name, status: "active", server: true },
+    where: {
+      customerId: customer.id,
+      domain: domain.name,
+      status: { in: [...RunningServiceStatus.literals] },
+      server: true,
+    },
     columns: {},
     with: { server: { columns: { nameservers: true } } },
     orderBy: { id: "desc" },

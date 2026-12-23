@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Fiber, Layer, Record, Redacted, type Schema, String, Struct } from "effect";
+import { Array, Effect, Fiber, Layer, Option, Record, Redacted, type Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { MachineAction } from "#domain/Modules";
@@ -507,6 +507,17 @@ describe("A virtual machine", () => {
       );
       assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "jo", data: { vmid: "101" } });
       yield* assertHeard;
+    }),
+  );
+
+  it.effect("is known to be of the service as soon as it is cloned, when it has no tag yet", () =>
+    Effect.gen(function* () {
+      const { assertHeard, hypervisor } = yield* converse(lookup("qemu", `[{"vmid":101,"name":"${tag}"}]`), machine);
+      const left = Option.some({ username: "jo", data: { vmid: "101" } });
+      assert.deepStrictEqual(yield* hypervisor.earlier(fresh), left);
+      yield* assertHeard;
+      const nothing = yield* converse(lookup("qemu", `[{"vmid":101,"name":"shop"}]`), machine);
+      assert.deepStrictEqual(yield* nothing.hypervisor.earlier(fresh), Option.none());
     }),
   );
 

@@ -151,7 +151,8 @@ export const sales: StaffTexts["sales"] = {
     madeUp: "留空则自动生成。",
     withdrawHint: "尚未开通的内容和订单的未付账单都会取消，账单中已支付的部分会转为余额。",
     endsRunning: "删除其中已开通的服务",
-    endsRunningHint: "服务器上的账户及其全部内容都会删除。不勾选时，服务会继续运行并照常计费。已注册的域名始终保留。",
+    endsRunningHint:
+      "服务器上的账户及其全部内容都会删除。不勾选时，服务会继续运行并照常计费。已注册的域名，以及正在注册或转入的域名始终保留。",
     reopen: "恢复为待处理",
     reopenQuestion: (number: string) => `要将订单 ${number} 恢复为待处理吗？`,
     reopenConsequence: "随订单终止的内容会重新等待开通，未付款的会再次开具账单。已开通的内容继续运行。",

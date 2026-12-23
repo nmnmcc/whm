@@ -811,7 +811,7 @@ const busyServers = Effect.gen(function* () {
         read
           .select({ one: sql`1` })
           .from(services)
-          .where(and(eq(services.status, "active"), eq(services.serverId, servers.id))),
+          .where(and(inArray(services.status, RunningServiceStatus.literals), eq(services.serverId, servers.id))),
       ),
     );
 });

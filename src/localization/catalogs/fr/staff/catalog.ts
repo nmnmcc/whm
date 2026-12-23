@@ -123,7 +123,8 @@ export const catalog: StaffTexts["catalog"] = {
     farewell: "E-mail de fin",
     extras: "Ce qui va avec",
     upgrades: "Peut être remplacé par",
-    upgradesHint: "Les clients qui l’ont peuvent passer à ceux-ci eux-mêmes.",
+    upgradesHint:
+      "Les clients qui l’ont peuvent passer à ceux-ci eux-mêmes. Seuls les produits mis en place de la même façon, par le même panneau, sont proposés.",
     addons: "Peut être commandé avec lui",
     addonsHint: "Les clients les trouvent dans son formulaire de commande et auprès de leur service.",
     sale: "Vente",

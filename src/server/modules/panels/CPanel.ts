@@ -211,6 +211,15 @@ const connect = (http: Http["Service"], server: Server) => {
       Accounts,
     ).pipe(Effect.map(({ data }) => Array.findFirst(data.acct, ({ user }) => user === username)));
 
+  /** The account of a service, if it was made. One of the same name may be someone else's. */
+  const earlier = ({ domain, owner, username }: Account) =>
+    Effect.map(
+      find(username),
+      Option.flatMap((found) =>
+        found.domain === domain && found.email === owner.email ? Option.some({ username, data: {} }) : Option.none(),
+      ),
+    );
+
   /** Gives an account the limits that its options set instead of those of its package. */
   const limit = Effect.fn("CPanel.limit")(function* (username: string, { disk, traffic, ...others }: Limits) {
     if (disk !== undefined) yield* run("editquota", { user: username, quota: said(disk) });
@@ -224,7 +233,7 @@ const connect = (http: Http["Service"], server: Server) => {
     }
   });
 
-  return { run, ask, find, limit };
+  return { run, ask, earlier, find, limit };
 };
 
 export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (http) =>
@@ -261,7 +270,7 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
           ),
         ),
     open: (server, settings) => {
-      const { ask, find, limit, run } = connect(http, server);
+      const { ask, earlier, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Account): string => options["package"] || settings.package;
       const oversold = settings.oversell ? 1 : 0;
       // What a reseller may have in all, set again at every change as the product may have new limits.
@@ -302,17 +311,13 @@ export const cpanel: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, 
             ip: settings.dedicatedIp ? "y" : undefined,
             reseller: settings.reseller ? 1 : undefined,
           });
-          // An account of the same name may be someone else's.
-          const isCreated = Effect.map(
-            find(username),
-            Option.exists((found) => found.domain === domain && found.email === owner.email),
-          );
-          yield* once(request, isCreated);
+          yield* once(request, Effect.map(earlier(account), Option.isSome));
           yield* limit(username, limited);
           yield* limitReseller(username);
           yield* setFeatures(account);
           return { username, data: {} };
         }),
+        earlier,
         suspend: ({ username }, reason) =>
           once(
             run("suspendacct", { user: username, reason }),

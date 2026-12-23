@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Effect, Redacted, Result, Schema } from "effect";
+import { Effect, Option, Redacted, Result, Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { PanelPlan, type Shortcut } from "#domain/Modules";
@@ -211,11 +211,14 @@ describe("cPanel", () => {
       const again = yield* open({ createacct: denied(reason), listaccts: active });
       assert.deepStrictEqual(yield* again.panel.create(account), { username: "joshop", data: {} });
       assert.deepStrictEqual((yield* again.calls)[1], lookup);
+      assert.deepStrictEqual(yield* again.panel.earlier(account), Option.some({ username: "joshop", data: {} }));
       const refused = { reason: "Refused", detail: reason };
       const taken = yield* open({ createacct: denied(reason), listaccts: listed("someone@example.net", 0) });
       assert.deepStrictEqual(yield* failureOf(taken.panel.create(account)), refused);
+      assert.deepStrictEqual(yield* taken.panel.earlier(account), Option.none());
       const missing = yield* open({ createacct: denied(reason), listaccts: nobody });
       assert.deepStrictEqual(yield* failureOf(missing.panel.create(account)), refused);
+      assert.deepStrictEqual(yield* missing.panel.earlier(account), Option.none());
     }),
   );
 

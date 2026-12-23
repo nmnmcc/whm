@@ -212,7 +212,7 @@ const connect = (http: Http["Service"], server: Server) => {
     return results;
   });
 
-  return { add, all, list, localeOf, one, read, remove };
+  return { add, all, find, list, localeOf, one, read, remove };
 };
 
 type Connection = ReturnType<typeof connect>;
@@ -383,7 +383,7 @@ const resellerOf = ({ data: { resellerId }, username }: Account): Xml.Element =>
  * is made without a website, and so needs neither a domain nor an address.
  */
 const resellers = (
-  { add, localeOf, one, remove }: Connection,
+  { add, find, localeOf, one, remove }: Connection,
   planOf: (account: Account) => string,
 ): Omit<Panel, "act"> => {
   const setGeneral = Effect.fn("Plesk.setReseller")(function* (
@@ -393,6 +393,11 @@ const resellers = (
     yield* one("reseller", element("set", resellerOf(account), element("values", element("gen-info", ...values))));
   });
   return {
+    earlier: ({ id, username }) =>
+      Effect.map(
+        find("reseller", id),
+        Option.map((resellerId) => ({ username, data: { resellerId } })),
+      ),
     create: Effect.fn("Plesk.createReseller")(function* (account) {
       const { id, owner, username } = account;
       yield* withoutAddons(account);
@@ -477,7 +482,7 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
       const connection = connect(http, server);
       const planOf = ({ options }: Account): string => options["plan"] || settings.plan;
       if (settings.reseller) return resellers(connection, planOf);
-      const { add, all, localeOf, one, read, remove } = connection;
+      const { add, all, find, localeOf, one, read, remove } = connection;
       const ip = settings.ip || server.ip;
 
       const webspaceOf = (account: Account) =>
@@ -522,6 +527,13 @@ export const plesk: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http, (
       });
 
       return {
+        // The customer may be there without the subscription.
+        earlier: Effect.fn("Plesk.earlier")(function* ({ id, username }) {
+          const customerId = Option.getOrUndefined(yield* find("customer", id));
+          const webspaceId = Option.getOrUndefined(yield* find("webspace", id));
+          const data = Record.filter({ customerId, webspaceId }, Predicate.isNotUndefined);
+          return Record.isEmptyRecord(data) ? Option.none() : Option.some({ username, data });
+        }),
         create: Effect.fn("Plesk.create")(function* (account) {
           const { domain, id, owner, username } = account;
           if (domain === null) return yield* refused("A subscription needs a domain.");

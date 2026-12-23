@@ -118,7 +118,8 @@ export const catalog = {
     farewell: "Mail when it ends",
     extras: "What goes with it",
     upgrades: "Can be changed to",
-    upgradesHint: "Customers who have it can switch to these by themselves.",
+    upgradesHint:
+      "Customers who have it can switch to these by themselves. Only products that are set up in the same way, by the same panel, are listed.",
     addons: "Can be ordered with it",
     addonsHint: "Customers find these in its order form and at their service.",
     sale: "Sale",

@@ -318,7 +318,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "Vérifier les commandes des nouveaux clients",
-      help: "Les commandes des clients sans service en cours attendent que l’équipe les accepte, même payées. Rien n’est mis en place ni enregistré avant.",
+      help: "Les commandes des personnes qui n’ont, dans aucun de leurs comptes, ni service en cours ni domaine enregistré attendent que l’équipe les accepte, même payées. Rien n’est mis en place ni enregistré avant.",
     },
     afterOrder: {
       label: "Après la commande, afficher",

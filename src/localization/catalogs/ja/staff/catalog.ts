@@ -118,7 +118,8 @@ export const catalog: StaffTexts["catalog"] = {
     farewell: "終了時のメール",
     extras: "組み合わせ",
     upgrades: "変更できる商品",
-    upgradesHint: "利用中の顧客は、自分でこれらに変更できます。",
+    upgradesHint:
+      "利用中の顧客は、自分でこれらに変更できます。同じ方法、同じパネルで開設される商品だけが表示されます。",
     addons: "一緒に注文できるもの",
     addonsHint: "注文フォームとご利用中のサービスのページに表示されます。",
     sale: "販売",

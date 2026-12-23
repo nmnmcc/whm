@@ -19,10 +19,10 @@ import {
   type PriceChangeChoices,
   PriceChangeOrder,
   PriceChangePreview,
-  PricedDomainStatus,
   PricedServiceStatus,
 } from "#domain/PriceChanges";
 import { noNumber } from "#domain/Problem";
+import { OpenDomainStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -148,7 +148,7 @@ export const PriceChange = Html.component({
                 fields.checks(Form.at({ ...about, value: of }, "statuses"), {
                   label: texts.sales.state,
                   hint: own.all,
-                  options: Array.map(PricedDomainStatus.literals, (value) => ({
+                  options: Array.map(OpenDomainStatus.literals, (value) => ({
                     value,
                     label: vocabulary.domainStatus[value],
                   })),

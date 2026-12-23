@@ -312,7 +312,7 @@ export const settings: Messages["settings"] = {
     },
     checkNewCustomers: {
       label: "Bestellungen neuer Kundschaft prüfen",
-      help: "Bestellungen von Konten ohne laufenden Dienst warten, bis das Team sie annimmt, auch wenn sie bezahlt sind. Vorher wird nichts eingerichtet oder registriert.",
+      help: "Bestellungen von Personen, die in keinem ihrer Konten einen laufenden Dienst oder eine registrierte Domain haben, warten, bis das Team sie annimmt, auch wenn sie bezahlt sind. Vorher wird nichts eingerichtet oder registriert.",
     },
     afterOrder: {
       label: "Nach dem Bestellen anzeigen",

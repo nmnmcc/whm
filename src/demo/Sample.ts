@@ -1629,7 +1629,7 @@ export const placeHosting = Effect.fn("Sample.placeHosting")(function* ({
   staff: { catalog, setup, staffServices },
 }: Browser) {
   const hosting = Array.filter(yield* catalog.products(), ({ kind }) => kind === "hosting");
-  yield* Effect.forEach(hosting, ({ id, place }) =>
+  const placed = yield* Effect.forEach(hosting, ({ id, place }) =>
     Effect.gen(function* () {
       const params = { id };
       const before = yield* catalog.product({ params });
@@ -1644,9 +1644,12 @@ export const placeHosting = Effect.fn("Sample.placeHosting")(function* ({
         keepDns: false,
       };
       const delivery = { _tag: "Account", plan: { name: "cpanel", settings }, serverGroup: "shared" } as const;
-      yield* catalog.editProduct({ params, payload: { ...before, delivery } });
+      yield* catalog.editProduct({ params, payload: { ...before, delivery, upgrades: [] } });
+      return { params, payload: { ...before, delivery } };
     }),
   );
+  // Customers can switch between them once all are at the panel.
+  yield* Effect.forEach(placed, (product) => catalog.editProduct(product), { discard: true });
   const [server] = yield* setup.servers();
   const { entries } = yield* staffServices.list({ query: { search: "toechter.example", status: "active" } });
   yield* Effect.forEach(entries, ({ id }) =>

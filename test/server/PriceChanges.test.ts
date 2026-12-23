@@ -141,6 +141,12 @@ layer(World.layer, { buildPerTest: true })("New prices for what runs", (test) =>
       );
       const domain = yield* World.onlyDomain;
       World.isWith(yield* previewOf({ of: domains }), { count: 2, customers: 1 });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.domains).set({ status: "pending_registration" }).where(eq(tables.domains.id, domain.id)),
+        ),
+      );
+      World.isWith(yield* previewOf({ of: domains }), { count: 2 });
       World.isWith(yield* previewOf({ of: { ...domains, extensions: [".net"] } }), { count: 0 });
       World.isWith(yield* previewOf({ of: { ...domains, extensions: [".com"], years: [2] } }), { count: 1 });
       const single = { of: { ...domains, years: [domain.years] }, price: { _tag: "Raised", amount: 100 } } as const;

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Predicate, Record, Redacted, type Schema } from "effect";
+import { Array, Effect, Option, Predicate, Record, Redacted, type Schema } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
@@ -219,6 +219,10 @@ describe("HestiaCP", () => {
         ["v-list-web-domain", "joshop"],
       ]);
 
+      assert.deepStrictEqual(yield* again.panel.earlier(account), Option.some({ username: "joshop", data: {} }));
+      const nobody = yield* open({ "v-list-user": exit(3, "Error: user joshop doesn't exist") });
+      assert.deepStrictEqual(yield* nobody.panel.earlier(account), Option.none());
+
       const someone = yield* open({
         "v-add-user": exists,
         "v-list-user": users(userIn("joshop", { CONTACT: "bo@example.org" })),
@@ -227,6 +231,7 @@ describe("HestiaCP", () => {
         reason: "Refused",
         detail: "Error: user joshop exists (code 4)",
       });
+      assert.deepStrictEqual(yield* someone.panel.earlier(account), Option.none());
 
       const elsewhere = yield* open({
         "v-add-user": done,
