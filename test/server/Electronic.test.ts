@@ -1,6 +1,20 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, FileSystem, Layer, Redacted, Ref, Result, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Context,
+  Duration,
+  Effect,
+  FileSystem,
+  Layer,
+  Record,
+  Redacted,
+  Ref,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { TestClock } from "effect/testing";
 
@@ -128,18 +142,47 @@ const documents: ReadonlyArray<readonly [string, Source]> = [
   ...unusual,
 ];
 
-layer(NodeServices.layer, { timeout: "120 seconds" })("Electronic invoices", (it) => {
-  for (const [name, source] of documents) {
-    it.effect(`pass every schema and rule as ${name}`, () =>
-      Effect.gen(function* () {
-        const description = Result.getOrThrow(describe(source));
-        const { format, type } = description;
-        assert.deepStrictEqual(yield* problems(ubl(description), { format, syntax: "ubl", type }), []);
-        assert.deepStrictEqual(yield* problems(cii(description), { format, syntax: "cii", type }), []);
-      }).pipe(Effect.scoped),
-    );
-  }
+const documentOf = (description: Description, syntax: Syntax) => ({
+  ...description,
+  syntax,
+  xml: syntax === "ubl" ? ubl(description) : cii(description),
 });
+
+/** What is wrong with each of the documents, in both syntaxes. */
+class Verdicts extends Context.Service<Verdicts, Record.ReadonlyRecord<string, ReadonlyArray<ReadonlyArray<string>>>>()(
+  "test/server/Verdicts",
+) {
+  static readonly layer = Layer.effect(
+    this,
+    Effect.gen(function* () {
+      const all = Array.flatMap(documents, ([name, source]) =>
+        Array.map(["ubl", "cii"] as const, (syntax) => ({
+          name,
+          ...documentOf(Result.getOrThrow(describe(source)), syntax),
+        })),
+      );
+      const found = Array.zip(all, yield* problems(all));
+      return Record.map(
+        Array.groupBy(found, ([{ name }]) => name),
+        Array.map(([, broken]) => broken),
+      );
+    }),
+  );
+}
+
+layer(Verdicts.layer.pipe(Layer.provide(NodeServices.layer)), { timeout: "120 seconds" })(
+  "Electronic invoices",
+  (it) => {
+    for (const [name] of documents) {
+      it.effect(`pass every schema and rule as ${name}`, () =>
+        Effect.gen(function* () {
+          const verdicts = yield* Verdicts;
+          assert.deepStrictEqual(verdicts[name], [[], []]);
+        }),
+      );
+    }
+  },
+);
 
 /** The operator is in Germany, adds 19 %, exempts what it does not tax, and has all that e-invoices name. */
 const office = (invoiceFormat: Receiving["format"] & string) =>
@@ -220,7 +263,7 @@ const read = (file: { readonly content: Uint8Array }) => new TextDecoder().decod
 
 /** What breaks a rule in a description, in a syntax. */
 const broken = (description: Description, syntax: Syntax) =>
-  problems(syntax === "ubl" ? ubl(description) : cii(description), { ...description, syntax });
+  Effect.map(problems([documentOf(description, syntax)]), Array.flatten);
 
 /** What would be printed for an invoice. */
 const printed = (id: InvoiceId) =>

@@ -17,7 +17,7 @@
  *
  * The rules of Peppol BIS Billing 3.0 come without such a licence, so `devenv.nix` fetches them and names their place.
  */
-import { Array, Config, Effect, FileSystem, Result, String } from "effect";
+import { Array, Config, Effect, FileSystem, Record, Result, String } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
 import * as Amount from "#domain/Amount";
@@ -70,30 +70,71 @@ const brokenIn = (report: string): ReadonlyArray<string> =>
     },
   );
 
-/** Every rule that a document breaks, and every way in which it misses its schema. None, if it is right. */
-export const problems = Effect.fn("problems")(function* (
-  xml: string,
-  { format, syntax, type }: { readonly format: Format; readonly syntax: Syntax; readonly type: string },
-) {
+/** A document, and what it says it is. */
+export interface Written {
+  readonly xml: string;
+  readonly format: Format;
+  readonly syntax: Syntax;
+  readonly type: string;
+}
+
+/** The virtual machine ends as soon as it has begun, and what makes others fast only costs it time. */
+const brief = { JAVA_TOOL_OPTIONS: "-XX:TieredStopAtLevel=1 -XX:+UseSerialGC" };
+
+/**
+ * For each document, every rule that it breaks, and every way in which it misses its schema. None, if it is right. A
+ * check begins once for all of them, as beginning takes it longer than a document does.
+ */
+export const problems = Effect.fn("problems")(function* (documents: ReadonlyArray<Written>) {
   const fs = yield* FileSystem.FileSystem;
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   const peppol = yield* Config.String("PEPPOL_RULES");
-  const file = yield* fs.makeTempFileScoped({ suffix: ".xml" });
-  yield* fs.writeFileString(file, xml);
-  const found = yield* Effect.forEach(checksOf(syntax, format, syntax === "ubl" && type === "381", peppol), (check) =>
-    check._tag === "Schema"
-      ? Effect.gen(function* () {
-          const command = ChildProcess.make("xmllint", ["--noout", "--schema", check.file, file]);
-          const output = yield* spawner.string(command, { includeStderr: true });
-          return Array.filter(
-            String.split("\n")(output),
-            (line) => line !== "" && !String.endsWith(" validates")(line),
-          );
-        })
-      : Effect.map(spawner.string(ChildProcess.make("saxon-he", [`-s:${file}`, `-xsl:${check.file}`])), brokenIn),
+  const checks = Array.flatMap(documents, ({ format, syntax, type }, index) =>
+    Array.map(checksOf(syntax, format, syntax === "ubl" && type === "381", peppol), (check) => ({ ...check, index })),
   );
-  return Array.flatten(found);
-});
+  const found = yield* Effect.forEach(Record.values(Array.groupBy(checks, ({ file }) => file)), (same) =>
+    Effect.gen(function* () {
+      const [{ _tag, file }] = same;
+      const given = yield* fs.makeTempDirectoryScoped();
+      yield* Effect.forEach(same, ({ index }) =>
+        fs.writeFileString(`${given}/${index}.xml`, documents[index]?.xml ?? ""),
+      );
+      if (_tag === "Schema") {
+        const paths = Array.map(same, ({ index }) => `${given}/${index}.xml`);
+        const output = yield* spawner.string(ChildProcess.make("xmllint", ["--noout", "--schema", file, ...paths]), {
+          includeStderr: true,
+        });
+        const wrong = Array.filter(
+          String.split("\n")(output),
+          (line) => line !== "" && !String.endsWith(" validates")(line),
+        );
+        // What is of no document, such as a schema that cannot be read, is wrong with all of them.
+        return Array.map(same, ({ index }) => ({
+          index,
+          broken: Array.filter(wrong, (line) =>
+            Array.every(
+              same,
+              (other) => other.index === index || !String.startsWith(`${given}/${other.index}.xml`)(line),
+            ),
+          ),
+        }));
+      }
+      const reports = yield* fs.makeTempDirectoryScoped();
+      yield* spawner.string(
+        ChildProcess.make("saxon-he", [`-s:${given}`, `-o:${reports}`, `-xsl:${file}`], {
+          env: brief,
+          extendEnv: true,
+        }),
+      );
+      return yield* Effect.forEach(same, ({ index }) =>
+        Effect.map(fs.readFileString(`${reports}/${index}.xml`), (report) => ({ index, broken: brokenIn(report) })),
+      );
+    }),
+  );
+  return Array.map(documents, (_, at) =>
+    Array.flatMap(Array.flatten(found), ({ broken, index }) => (index === at ? broken : [])),
+  );
+}, Effect.scoped);
 
 const on = (day: string) => CalendarDate.make(day);
 const money = (amount: number) => Amount.Amount.make(amount);
