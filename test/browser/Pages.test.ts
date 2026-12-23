@@ -1698,16 +1698,7 @@ layer(services, {
         assert.strictEqual(yield* asked(() => page.getByRole("switch").count()), 8);
         assert.strictEqual(yield* asked(() => page.locator("[role=switch][aria-readonly=true]").count()), 8);
         // These are about themselves, and the planning of their own work, which every colleague does.
-        assert.deepStrictEqual(offering, [
-          "Board",
-          "Calendar",
-          "Notebook",
-          "Overview",
-          "OwnKeys",
-          "Profile",
-          "Security",
-          "Todos",
-        ]);
+        assert.deepStrictEqual(offering, ["Board", "Calendar", "Notebook", "OwnKeys", "Profile", "Security", "Todos"]);
       }),
     { timeout: walking },
   );
