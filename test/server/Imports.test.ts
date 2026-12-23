@@ -718,6 +718,20 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("reads yen from a system that writes decimals for every currency", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const customers = [{ ...customer, currency: "JPY", credit: "500.00" }];
+      const wrong = yield* run({ customers, invoices: [issued("1", { total: "1000.50" })] });
+      assert.deepEqual(problems(wrong), [["invoices:2 total", "Field"]]);
+      const done = yield* run({ customers, invoices: [issued("1", { total: "1,000.00", status: "unpaid" })] });
+      assert.deepEqual(problems(done), []);
+      World.isWith(yield* Database.use(({ read }) => read.query.invoices.findFirst()), { total: 1000 });
+      const [owner] = yield* Database.use(({ read }) => read.query.customers.findMany({ orderBy: { id: "desc" } }));
+      World.isWith(owner, { currency: "JPY", credit: 500 });
+    }),
+  );
+
   it.effect("looks at no record as long as a file cannot be read", () =>
     Effect.gen(function* () {
       assert.deepEqual(yield* faultsOf(new Uint8Array([0x69, 0x64, 0xfc])), [["customers:1 ", "NotUtf8"]]);
