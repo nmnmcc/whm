@@ -438,6 +438,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}の税率を ${format.rate(before)} から ${format.rate(rate)} に変更`,
   JobRetried: ({ task, subject }) => `失敗した処理を再実行：${vocabulary.task[task]}（${subject}）`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]}（${subject}）`;
+    if (to === null) return from === null ? `作業の担当を解除：${work}` : `作業を ${from} の担当から解除：${work}`;
+    return from === null ? `作業を ${to} に割り当て：${work}` : `作業を ${from} から ${to} に引き継ぎ：${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `作業の期日を解除：${vocabulary.queueKind[kind]}（${subject}）`
+      : `作業の期日を ${format.day(dueOn)} に設定：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,

@@ -28,7 +28,7 @@ import type {
 } from "#domain/Ids";
 import { Related } from "#domain/Matter";
 import { HandWork, TodoStatus, TodoStep } from "#domain/Todos";
-import type { Hue } from "#domain/Vocabulary";
+import { type Hue, QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customerNotes } from "./customers.ts";
@@ -38,6 +38,7 @@ import { admins, roles } from "./system.ts";
 
 export const repetition = pgEnum("repetition", Repetition.literals);
 export const todoStatus = pgEnum("todo_status", TodoStatus.literals);
+export const queueKind = pgEnum("queue_kind", QueueKind.literals);
 export const handWork = pgEnum("hand_work", HandWork.literals);
 
 export const todos = snakeCase.table(
@@ -72,6 +73,27 @@ export const todos = snakeCase.table(
     index("todos_open")
       .on(t.dueOn)
       .where(sql`${t.status} <> 'done'`),
+  ],
+);
+
+/**
+ * Who looks after something that waits for the staff, and until when they want to have done it. What waits is in tables of
+ * many kinds, so this names none of them. Tickets and to-dos say themselves who has them, and to-dos until when.
+ */
+export const assignments = snakeCase.table(
+  "assignments",
+  {
+    /** The ID of what waits. */
+    id: uuid().primaryKey(),
+    kind: queueKind().notNull(),
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    dueOn: day(),
+  },
+  (t) => [
+    check("assignments_said_once", sql`${t.kind} <> 'Todo' and (${t.kind} <> 'Ticket' or ${t.assigneeId} is null)`),
+    index().on(t.assigneeId),
   ],
 );
 

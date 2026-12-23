@@ -71,7 +71,7 @@ export const Todos = Html.component({
       query: ListTodos,
       args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
     },
-    assignees: { query: ListAssignees, args: () => ({}) },
+    assignees: { query: ListAssignees, args: () => ({ query: {} }) },
   },
 })
   .make({

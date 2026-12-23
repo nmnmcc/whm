@@ -21,6 +21,7 @@ import type {
 import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Incoming from "./Incoming.ts";
@@ -141,10 +142,10 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
           ? new NotFound()
           : ofAccount(ticket.customerId)(checkService(serviceId));
       }
+      const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
+      if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
       yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
-      if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId && assigneeId !== adminId) {
-        yield* tellAssignee(id, assigneeId);
-      }
+      if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
     }),
     seen,
   );

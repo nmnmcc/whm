@@ -221,6 +221,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "支払い可能な報酬額を超えています。",
   note_not_yours: "このメモは閲覧できますが、変更はできません。",
   permission_not_yours: "付与できるのは、ご自身が持つ権限のみです。",
+  not_for_assignee: "この担当者には閲覧権限がないため、割り当てられません。",
   copies_not_yours: "コピーを送れるのは、ご自身が内容を閲覧できるメールのみです。",
   price_changed: "その間に価格が変わりました。ご確認のうえ、もう一度ご注文ください。",
   price_change_outdated: "確認後に対象が変わりました。もう一度確認してください。",

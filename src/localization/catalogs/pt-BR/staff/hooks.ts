@@ -209,6 +209,8 @@ export const hooks: StaffTexts["hooks"] = {
     CertificateTrusted: "Certificado de um servidor marcado como confiável",
     RecordsArranged: "Ordem de uma lista alterada",
     JobRetried: "Tarefa com falha repetida",
+    WorkAssigned: "Trabalho atribuído",
+    WorkScheduled: "Prazo de trabalho definido",
     JobDismissed: "Tarefa com falha descartada",
     DailyWorkOrdered: "Tarefas diárias iniciadas manualmente",
     DailyWorkDone: "Tarefas diárias concluídas",

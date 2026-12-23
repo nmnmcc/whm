@@ -249,6 +249,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "So viel Provision kann nicht ausgezahlt werden.",
   note_not_yours: "Sie dürfen diese Notiz lesen, aber nicht ändern.",
   permission_not_yours: "Sie können nur Rechte vergeben, die Sie selbst haben.",
+  not_for_assignee: "Diese Person darf es nicht sehen und kann es daher nicht übernehmen.",
   copies_not_yours: "Sie können nur Kopien von Nachrichten senden lassen, deren Inhalt Sie selbst sehen dürfen.",
   price_changed: "Der Preis hat sich inzwischen geändert. Bitte prüfen Sie ihn und bestellen Sie noch einmal.",
   price_change_outdated:

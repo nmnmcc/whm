@@ -60,7 +60,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         const mine = yield* inquiry(Todos.list({ whose: "mine" }));
         assert.deepStrictEqual(Array.map(mine.entries, Struct.get("title")), ["Later", "Some day"]);
 
-        yield* operation(Todos.edit(id, todo("Soon", { assigneeId: bo, status: "done" })));
+        yield* operation(Todos.change(id, todo("Soon", { assigneeId: bo, status: "done" })));
         assert.deepStrictEqual(yield* titles, ["Later", "Some day"]);
         const done = yield* inquiry(Todos.list({ status: "done" }));
         assert.deepStrictEqual(Array.map(done.entries, Struct.get("title")), ["Soon"]);
@@ -133,14 +133,14 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         Array.map(own.entries, ({ about: record, id }) => ({ id, record })),
         [{ id: check, record: null }],
       );
-      World.isWith(yield* Effect.flip(operation(Todos.move(call, "done")).pipe(Desk.asAdmin(clerk))), {
+      World.isWith(yield* Effect.flip(operation(Todos.change(call, { status: "done" })).pipe(Desk.asAdmin(clerk))), {
         _tag: "NotFound",
       });
       World.isWith(
         yield* Effect.flip(operation(Todos.add({ ...todo("Call them"), about })).pipe(Desk.asAdmin(clerk))),
         { _tag: "NotFound" },
       );
-      yield* operation(Todos.move(call, "done")).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.change(call, { status: "done" })).pipe(Desk.asAdmin(ada));
       const left = yield* ofCustomer.pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(Array.map(left.entries, Struct.get("id")), [check]);
     }),
@@ -214,14 +214,14 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const id = yield* operation(Todos.add(todo("Call", { text: "In the morning.", status: "pending" }))).pipe(
         Desk.asAdmin(ada),
       );
-      yield* operation(Todos.move(id, "done")).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.change(id, { status: "done" })).pipe(Desk.asAdmin(ada));
       assert.isEmpty(yield* titles.pipe(Desk.asAdmin(ada)));
-      yield* operation(Todos.move(id, "pending")).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.change(id, { status: "pending" })).pipe(Desk.asAdmin(ada));
       const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(ada))).entries;
       assert(entry !== undefined);
       World.isWith(entry, { title: "Call", text: "In the morning.", status: "pending" });
       assert.strictEqual(
-        yield* Desk.answerOf(operation(Todos.move(TodoId.make(ada), "done")).pipe(Desk.asAdmin(ada))),
+        yield* Desk.answerOf(operation(Todos.change(TodoId.make(ada), { status: "done" })).pipe(Desk.asAdmin(ada))),
         "NotFound",
       );
     }),

@@ -30,6 +30,7 @@ import {
   DomainExtra,
   PlanState,
   ProjectField,
+  QueueKind,
   ServerCheck,
   TicketField,
 } from "./Vocabulary.ts";
@@ -162,6 +163,9 @@ export const ProjectChange = Schema.Struct({
   to: Schema.NullOr(Text),
 });
 export type ProjectChange = typeof ProjectChange.Type;
+
+/** Something that waits for the staff, by what they know it by. */
+const work = { kind: QueueKind, about: Schema.NullOr(Matter), subject: Text };
 
 export const Activity = Schema.TaggedUnion({
   /** A draft has no number yet. */
@@ -444,6 +448,10 @@ export const Activity = Schema.TaggedUnion({
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
+  /** Something that waits for the staff was given to an administrator, or taken from one. */
+  WorkAssigned: { ...work, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
+  /** It was decided until when something that waits has to be done, or left to itself again. */
+  WorkScheduled: { ...work, dueOn: Schema.NullOr(CalendarDate) },
   RecordSaved: { record: RecordKind, name: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */
   ServerSilent: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },

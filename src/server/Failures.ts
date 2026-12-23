@@ -1,6 +1,6 @@
 /** What wsctl could not do and staff have to look at: they are told by mail, and have it done again or do without. */
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import type { FailureId } from "#domain/Ids";
 import { matterOf, type Job, taskOf } from "#domain/Job";
@@ -13,6 +13,7 @@ import { isHandWork } from "#domain/Todos";
 import type { Trouble } from "#domain/Trouble";
 
 import { Database, Writer } from "./database/Database.ts";
+import { holderOf } from "./database/Holders.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given, naming } from "./database/Search.ts";
 import * as DomainWork from "./DomainWork.ts";
@@ -21,7 +22,7 @@ import * as JobStore from "./JobStore.ts";
 import { inLog } from "./Logs.ts";
 import { asked, audit, first } from "./Operation.ts";
 
-const { domains, failures, invoices, services } = tables;
+const { customers, failures } = tables;
 
 const nameOfPayment = (gateway: string, reference: string) => `${gateway}/Paid/${reference}`;
 
@@ -39,23 +40,14 @@ export const isUnbooked = Effect.fn("Failures.isUnbooked")(function* (gateway: s
   return (yield* read.$count(failures, eq(failures.moved, nameOfPayment(gateway, reference)))) > 0;
 });
 
-/** The records that jobs are about and that belong to an account. */
-const ofAccounts: Partial<Readonly<Record<Matter["_tag"], typeof domains | typeof invoices | typeof services>>> = {
-  Domain: domains,
-  Invoice: invoices,
-  Service: services,
-};
-
 /** Whose account it is that a job is about, as the job names the service or the invoice alone. */
-const holderOf = Effect.fnUntraced(function* (matter: Matter | null) {
-  const owned = matter === null ? undefined : ofAccounts[matter._tag];
-  if (matter === null || owned === undefined) return [];
-  const writer = yield* Writer;
-  const found = yield* writer
-    .select({ id: owned.customerId })
-    .from(owned)
-    .where(sql`${owned.id} = ${matter.id}`);
-  return Array.map(found, ({ id }) => id);
+const accountOf = Effect.fnUntraced(function* ({ id }: Matter) {
+  const { read } = yield* Database;
+  const found = yield* read
+    .select({ id: customers.id })
+    .from(customers)
+    .where(sql`${customers.id} = ${holderOf(sql`${id}::uuid`)}`);
+  return Array.map(found, Struct.get("id"));
 });
 
 /**
@@ -72,7 +64,7 @@ export const record = Effect.fn("Failures.record")(function* (job: Job, subject:
       .insert(failures)
       .values({
         job: sealed,
-        names: Array.union(names, yield* holderOf(matter)),
+        names: Array.union(names, matter === null ? [] : yield* accountOf(matter)),
         task: taskOf(job),
         matter,
         subject,

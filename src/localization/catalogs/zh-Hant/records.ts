@@ -426,6 +426,15 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `${format.country(country)}的稅率由 ${format.rate(before)} 變為 ${format.rate(rate)}`,
   JobRetried: ({ task, subject }) => `重試失敗的工作：${vocabulary.task[task]}（${subject}）`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]}（${subject}）`;
+    if (to === null) return from === null ? `取消了工作的負責人：${work}` : `取消由 ${from} 負責的工作：${work}`;
+    return from === null ? `將工作指派給 ${to}：${work}` : `將工作從 ${from} 轉交給 ${to}：${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `取消了工作的截止日期：${vocabulary.queueKind[kind]}（${subject}）`
+      : `將工作的截止日期設為 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,

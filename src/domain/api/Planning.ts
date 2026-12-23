@@ -3,11 +3,24 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
-import { NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts";
+import { ActivityEntry } from "../Logs.ts";
 import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
 import { Colleague, NewTodo, TodoFilter, TodoInput, TodoProgress, TodoSteps, TodoView } from "../Todos.ts";
+import {
+  AssigneeFilter,
+  Assigning,
+  DoneFilter,
+  Planning,
+  QueueCounts,
+  QueueCountsFilter,
+  QueueEntry,
+  QueueFilter,
+  QueueOrder,
+  QueueRefusals,
+} from "../Workbench.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -72,8 +85,37 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       NeedsOfStaff,
       "any",
     ),
-    /** Those to whom something can be given. */
-    HttpApiEndpoint.get("assignees", "/assignees", { success: Schema.Array(Colleague), error }),
+    /** Those to whom something can be given, or something that waits of a kind that not everybody sees. */
+    HttpApiEndpoint.get("assignees", "/assignees", {
+      query: AssigneeFilter,
+      success: Schema.Array(Colleague),
+      error,
+    }),
+    /**
+     * What waits for the one who asks, of every kind that they may see: what is due first, and then what waits longest.
+     * All invoices that are late are one entry for each administrator who looks after some, unless only invoices are
+     * asked for.
+     */
+    HttpApiEndpoint.get("queue", "/queue", { query: QueueFilter, success: QueueOrder.Part(QueueEntry), error }),
+    /** How much of each kind waits for the one who asks. */
+    HttpApiEndpoint.get("queueCounts", "/queue/counts", { query: QueueCountsFilter, success: QueueCounts, error }),
+    /** What the staff did on a day, the latest first, as far as the one who asks may see it. */
+    HttpApiEndpoint.get("queueDone", "/queue/done", { query: DoneFilter, success: Page(ActivityEntry), error }),
+    /**
+     * Gives some of what waits to an administrator who may see it, or to nobody. What does not wait any more is left as
+     * it is. It needs what it takes to do that work, such as `support.change` for a ticket. To-dos need nothing.
+     */
+    HttpApiEndpoint.put("assignWork", "/queue/assignee", {
+      payload: Assigning,
+      success: QueueRefusals,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
+    /** Says until which day some of what waits has to be done. It needs what it takes to do that work. */
+    HttpApiEndpoint.put("scheduleWork", "/queue/due", {
+      payload: Planning,
+      success: QueueRefusals,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
     /** The notes on the board that the one who asks may read. */
     HttpApiEndpoint.get("board", "/board", { query: BoardFilter, success: Schema.Array(BoardNoteView), error }),
     /** The roles that notes can be for. */

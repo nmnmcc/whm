@@ -472,6 +472,16 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]} (${subject})`;
+    if (to === null)
+      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from} zurückgenommen: ${work}`;
+    return from === null ? `Arbeit an ${to} übergeben: ${work}` : `Arbeit von ${from} an ${to} übergeben: ${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `Frist für Arbeit aufgehoben: ${vocabulary.queueKind[kind]} (${subject})`
+      : `Frist für Arbeit auf den ${format.day(dueOn)} gesetzt: ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null

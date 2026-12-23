@@ -208,6 +208,8 @@ export const hooks: StaffTexts["hooks"] = {
     CertificateTrusted: "サーバーの証明書の信頼",
     RecordsArranged: "一覧の並べ替え",
     JobRetried: "失敗した処理の再実行",
+    WorkAssigned: "作業の割り当て",
+    WorkScheduled: "作業の期日の設定",
     JobDismissed: "失敗した処理の破棄",
     DailyWorkOrdered: "日次処理の手動実行",
     DailyWorkDone: "日次処理の完了",

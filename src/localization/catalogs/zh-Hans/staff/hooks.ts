@@ -203,6 +203,8 @@ export const hooks: StaffTexts["hooks"] = {
     CertificateTrusted: "已信任服务器的证书",
     RecordsArranged: "已调整列表顺序",
     JobRetried: "已重试失败的任务",
+    WorkAssigned: "已分配工作",
+    WorkScheduled: "已设定工作截止日期",
     JobDismissed: "已放弃失败的任务",
     DailyWorkOrdered: "已手动启动每日任务",
     DailyWorkDone: "每日任务已完成",

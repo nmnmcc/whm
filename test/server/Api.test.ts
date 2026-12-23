@@ -617,6 +617,32 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("lets only those give work away who may change it, whatever they may look at", () =>
+    Effect.gen(function* () {
+      const { id: customer } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { order } = yield* World.order(customer, { products: [World.cartProduct(plan)] });
+      const statuses = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
+        const id = yield* makeAdmin(name, permissions);
+        const headers = yield* staffSession(id);
+        const entries = [{ kind: "Order", id: order.id }];
+        const given = yield* send("/api/staff/queue/assignee", {
+          method: "PUT",
+          headers,
+          body: { entries, assigneeId: id },
+        });
+        const planned = yield* send("/api/staff/queue/due", {
+          method: "PUT",
+          headers,
+          body: { entries, dueOn: "2030-01-01" },
+        });
+        return [given.status, planned.status];
+      });
+      assert.deepStrictEqual(yield* statuses("onlooker", ["orders", "support.change"]), [403, 403]);
+      assert.deepStrictEqual(yield* statuses("merchant", ["orders.change"]), [200, 200]);
+    }),
+  );
+
   test.effect("asks for more if what is sent lets somebody in or has something deleted", () =>
     Effect.gen(function* () {
       const { id: customer } = yield* World.addCustomer();

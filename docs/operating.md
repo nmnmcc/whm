@@ -131,6 +131,25 @@ about five minutes, and nothing about what they looked at. Income in several cur
 rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on
 [**Billing → Balances**](integrations.md#what-the-providers-hold).
 
+## The queue
+
+The API has [all that waits for somebody](api.md) in one list, `GET /api/staff/queue`, for a program that shows it to your
+staff. The pages of wsctl do not show it yet. In it are
+
+- tickets in which the customer has written last,
+- orders that somebody has to look at,
+- services whose order is accepted and that have to be set up by hand,
+- cancellations that customers ask for, and disputes that the bank wants to have answered,
+- invoices that are late, as one entry for each colleague who looks after some,
+- domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
+
+What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
+nobody has to put anything into the list. Everyone gets only what their role may see.
+
+Any of it can be given to a colleague who may see it, and can get a day until which it has to be done. For that one needs the
+permission to do the work oneself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
+which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. `GET /api/staff/queue/done` has what was done on a day, from the activity log.
+
 ## Finding things
 
 The field **Search everything** stands in the bar at the top of every page of the staff, and in a narrow window it is the

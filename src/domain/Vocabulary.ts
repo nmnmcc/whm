@@ -157,6 +157,20 @@ export const isLiveService = Schema.is(LiveServiceStatus);
 export const OpenServiceStatus = ServiceStatus.pick(["pending", ...LiveServiceStatus.literals]);
 export const isOpenService = Schema.is(OpenServiceStatus);
 
+/** The kinds of what waits for the staff. */
+export const QueueKind = Schema.Literals([
+  "Ticket",
+  "Order",
+  "Service",
+  "Cancellation",
+  "Invoice",
+  "Domain",
+  "Dispute",
+  "Todo",
+  "Failure",
+]);
+export type QueueKind = typeof QueueKind.Type;
+
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;
 

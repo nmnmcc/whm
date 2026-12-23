@@ -75,6 +75,7 @@ import type {
   SignInChange,
   Setup,
   ProjectField,
+  QueueKind,
   ProjectMeaning,
   ProjectPart,
   TicketField,
@@ -283,6 +284,7 @@ export interface Vocabulary {
   readonly orderStatus: Names<OrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
   readonly cancelKind: Names<CancelKind>;
+  readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
   readonly domainStatus: Names<DomainStatus>;

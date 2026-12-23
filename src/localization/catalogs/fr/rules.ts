@@ -244,6 +244,7 @@ export const rule: Messages["rule"] = {
   payout_exceeds_commission: "Le montant dépasse la commission disponible.",
   note_not_yours: "Vous pouvez lire cette note, mais pas la modifier.",
   permission_not_yours: "Vous ne pouvez accorder que les droits dont vous disposez.",
+  not_for_assignee: "Cette personne n’a pas le droit de le voir et ne peut donc pas s’en charger.",
   copies_not_yours:
     "Vous ne pouvez faire envoyer que des copies de messages dont vous pouvez vous-même voir le contenu.",
   price_changed: "Le prix a changé entre-temps. Veuillez le vérifier et commander à nouveau.",

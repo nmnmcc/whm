@@ -17,7 +17,7 @@ import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState, QueueKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -28,6 +28,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
+  about: [{ _tag: "Order", id }],
   addon: ["Backups"],
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
@@ -47,6 +48,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
+  dueOn: ["2026-03-01", null],
   email: ["ada@example.org"],
   endsOn: ["2026-03-01"],
   extensions: [1, 340],
@@ -70,7 +72,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
   keepDays: [14],
-  kind: CancelKind.literals,
+  kind: [...CancelKind.literals, ...QueueKind.literals],
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],

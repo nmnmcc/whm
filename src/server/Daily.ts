@@ -98,6 +98,7 @@ import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
+import * as Workbench from "./Workbench.ts";
 
 /** The time that is being worked on, under which it is written down what is done. */
 class Run extends Context.Service<
@@ -941,7 +942,8 @@ const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } = tables;
+  const { accessTokens, assignments, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } =
+    tables;
   const {
     domainFindings: findings,
     incomingMails,
@@ -975,6 +977,7 @@ const outdated = Effect.gen(function* () {
     [mistakes, lt(mistakes.createdAt, old)],
     [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
+    [assignments, yield* Workbench.settled],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   const missed: ReadonlyArray<Rows> = [

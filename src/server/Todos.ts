@@ -7,9 +7,10 @@ import { RelatedKind } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
-import type { NewTodo, TodoFilter, TodoInput, TodoStatus, TodoStep, TodoSteps, TodoView } from "#domain/Todos";
+import type { NewTodo, TodoFilter, TodoInput, TodoStep, TodoSteps, TodoView } from "#domain/Todos";
 
 import { Actor, adminId } from "./Actor.ts";
+import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
@@ -99,19 +100,10 @@ export const view = Effect.fn("Todos.view")(function* (id: TodoId) {
   return yield* known(Effect.succeed(found));
 });
 
-/** Those to whom something can be given. */
-export const assignees = Effect.gen(function* () {
-  const { read } = yield* Database;
-  return yield* read.query.admins.findMany({
-    where: { disabled: false },
-    columns: { id: true, name: true },
-    orderBy: { name: "asc" },
-  });
-}).pipe(Effect.withSpan("Todos.assignees"));
-
 /** Writes to whoever has something to do now because a colleague says so. */
 const hand = Effect.fnUntraced(function* (todoId: TodoId, assigneeId: TodoInput["assigneeId"]) {
   if (assigneeId === null || Option.contains(adminId(yield* Actor), assigneeId)) return;
+  yield* Colleagues.requireAble(assigneeId, "Todo");
   yield* mailAdmin(assigneeId, { _tag: "StaffTodo", todoId });
 });
 
@@ -136,19 +128,13 @@ export const add = Effect.fn("Todos.add")(function* ({ about = null, steps = [],
   return id;
 });
 
-export const edit = Effect.fn("Todos.edit")(function* (id: TodoId, input: TodoInput) {
+/** Changes what is said of a to-do. Whatever else a colleague may have changed about it meanwhile stays. */
+export const change = Effect.fn("Todos.change")(function* (id: TodoId, said: Partial<TodoInput>) {
   const writer = yield* Writer;
-  const { assigneeId } = yield* seen(id);
-  yield* writer.update(todos).set(input).where(eq(todos.id, id));
-  if (input.assigneeId !== assigneeId && input.status !== "done") yield* hand(id, input.assigneeId);
-  yield* saved(input.title);
-});
-
-/** Says how far it is. Whatever else a colleague may have changed about it meanwhile stays. */
-export const move = Effect.fn("Todos.move")(function* (id: TodoId, status: TodoStatus) {
-  const writer = yield* Writer;
-  const { title } = yield* seen(id);
-  yield* writer.update(todos).set({ status }).where(eq(todos.id, id));
+  const before = yield* seen(id);
+  const { assigneeId, status, title } = { ...before, ...said };
+  yield* writer.update(todos).set(said).where(eq(todos.id, id));
+  if (assigneeId !== before.assigneeId && status !== "done") yield* hand(id, assigneeId);
   yield* saved(title);
 });
 

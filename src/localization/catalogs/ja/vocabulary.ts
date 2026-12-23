@@ -194,6 +194,17 @@ export const vocabulary: Messages["vocabulary"] = {
     immediate: "即時",
     end_of_period: "期間満了時",
   },
+  queueKind: {
+    Ticket: "チケット",
+    Order: "確認待ちの注文",
+    Service: "設定待ちのサービス",
+    Cancellation: "解約申請",
+    Invoice: "支払期限を過ぎた請求書",
+    Domain: "相違のあるドメイン",
+    Dispute: "異議申し立て",
+    Todo: "タスク",
+    Failure: "失敗した処理",
+  },
   domainKind: {
     register: "新規登録",
     transfer: "移管",

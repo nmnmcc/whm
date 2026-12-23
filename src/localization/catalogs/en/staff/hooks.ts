@@ -207,6 +207,8 @@ export const hooks = {
     CertificateTrusted: "Certificate of a server trusted",
     RecordsArranged: "Order of a list changed",
     JobRetried: "Failed work repeated",
+    WorkAssigned: "Work given to someone",
+    WorkScheduled: "Day set for work",
     JobDismissed: "Failed work dismissed",
     DailyWorkOrdered: "Daily work started by hand",
     DailyWorkDone: "Daily work finished",
