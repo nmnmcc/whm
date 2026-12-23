@@ -86,12 +86,9 @@ reference and `/api/openapi.json` say of it: write it for whoever reads only tha
 does one for which `src/server/http/Examples.ts` finds no example. A link that leads nowhere, or an example in a comment that is wrong, stops
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
-The first page (`Landing.ts`, with a style of its own in `landing.css`) is for a provider who has been let down before. Each
-of its screens answers one doubt, and every claim is tied to what proves it: the refusals to a test that tries them, the names
-of the connections to the plugins, the speed to the newest file in `bench/results`, the command to the program. A claim that
-nothing proves does not get onto the page, and what was never tried is said to be so. Its grounds are the same by day and by
-night. The pictures and fonts that it needs lie in `src/website/public`, and `arrivals.ts` draws the ten thousand customers,
-without whom nothing is missing. The manual and the demo lead back to it by the same name.
+What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have. The
+page is `Landing.ts` with `landing.css`, its pictures and fonts lie in `src/website/public`, and what proves its claims is
+tried in `test/website`.
 
 ## Style
 
