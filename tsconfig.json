@@ -4,7 +4,8 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "target": "ESNext",
-    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    // The pages are made for Baseline 2025, and what JavaScript has learnt since then does not compile.
+    "lib": ["ES2025", "DOM", "DOM.Iterable"],
     "types": ["node", "vite/client", "effect/ui/html/HtmlServerViteDocument"],
 
     "noEmit": true,
