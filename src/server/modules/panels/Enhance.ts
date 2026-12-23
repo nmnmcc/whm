@@ -111,6 +111,11 @@ const placeOf = ({
     : Effect.succeed({ orgId, subscription: subscriptionId });
 };
 
+const createdAs = ({ owner }: Account, orgId: string, subscription: number) => ({
+  username: owner.email,
+  data: { orgId, subscriptionId: `${subscription}` },
+});
+
 const { bodyJsonUnsafe, delete: del, get, patch, post, put } = HttpClientRequest;
 
 /** A path of the API, with the IDs in it as they are. */
@@ -303,6 +308,13 @@ export const enhance = Effect.map(Http, (http) =>
       const subscribe = (orgId: string, subscription: string, changes: object) =>
         order(patch(at`/orgs/${orgId}/subscriptions/${subscription}`).pipe(bodyJsonUnsafe(changes)));
 
+      /** The subscription that an earlier attempt made for a service in an organization. */
+      const madeIn = (orgId: string, { id }: Held) =>
+        Effect.map(
+          all(at`/orgs/${orgId}/subscriptions`, Subscription),
+          Array.findFirst((subscription) => isActive(subscription) && subscription.friendlyName === id),
+        );
+
       /** The owner of the organization of a service. */
       const ownedBy = Effect.fn("Enhance.ownedBy")(function* (account: Held) {
         const { orgId } = yield* placeOf(account);
@@ -313,14 +325,25 @@ export const enhance = Effect.map(Http, (http) =>
       });
 
       return {
+        earlier: Effect.fn("Enhance.earlier")(function* (account) {
+          const customers = Array.filter(yield* all(at`/orgs/${main}/customers`, Org), isActive);
+          const kept = Array.map(account.others, ({ orgId }) => orgId);
+          const theirs = Array.filter(
+            customers,
+            ({ id, ownerEmail }) => isOf(account.owner.email)(ownerEmail) || Array.contains(kept, id),
+          );
+          const made = yield* Effect.forEach(theirs, ({ id }) =>
+            Effect.map(
+              madeIn(id, account),
+              Option.map((subscription) => createdAs(account, id, subscription.id)),
+            ),
+          );
+          return Option.firstSomeOf(made);
+        }),
         create: Effect.fn("Enhance.create")(function* (account) {
           const planId = yield* planIdOf(account);
           const orgId = yield* customerOf(connection, account);
-          const subscriptions = yield* all(at`/orgs/${orgId}/subscriptions`, Subscription);
-          const made = Array.findFirst(
-            subscriptions,
-            (subscription) => isActive(subscription) && subscription.friendlyName === account.id,
-          );
+          const made = yield* madeIn(orgId, account);
           const subscriptionId = Option.isSome(made)
             ? made.value.id
             : (yield* ask(
@@ -339,7 +362,7 @@ export const enhance = Effect.map(Http, (http) =>
               ),
             );
           }
-          return { username: account.owner.email, data: { orgId, subscriptionId: `${subscriptionId}` } };
+          return createdAs(account, orgId, subscriptionId);
         }),
         // Enhance keeps no reason.
         suspend: Effect.fn("Enhance.suspend")(function* (account) {

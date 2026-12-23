@@ -272,6 +272,13 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
       });
       return { username: account.username, data: { home: `/home/${account.username}` } };
     }),
+  earlier: ({ domain, username }) =>
+    Effect.map(Ref.get(outside.accounts), (accounts) =>
+      HashMap.get(accounts, username).pipe(
+        Option.filter((found) => found.domain === domain),
+        Option.as({ username, data: { home: `/home/${username}` } }),
+      ),
+    ),
   suspend: (account) => changeAccount(outside, "suspend", account, { isSuspended: true }),
   unsuspend: (account) => changeAccount(outside, "unsuspend", account, { isSuspended: false }),
   terminate: (account) =>

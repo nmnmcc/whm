@@ -165,6 +165,7 @@ const panels = Effect.map(
         accounts
           .set(username, { plan: options["package"] ?? plan, isSuspended: false, domain })
           .pipe(Effect.orDie, Effect.as({ username, data: {} })),
+      earlier: ({ username }) => Effect.map(Effect.orDie(accounts.get(username)), Option.as({ username, data: {} })),
       suspend: ({ username }) => change(username, { isSuspended: true }),
       unsuspend: ({ username }) => change(username, { isSuspended: false }),
       terminate: ({ username }) => Effect.orDie(accounts.remove(username)),

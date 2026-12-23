@@ -347,7 +347,17 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
           { discard: true },
         );
       const limit = reseller ? single : customize;
+      /** Whether an account is that of the service. One of the same name may be someone else's, or of another kind. */
+      const isOf = ({ domain, owner, username }: Account) =>
+        Effect.map(
+          read("CMD_API_SHOW_USER_CONFIG", { user: username }, Config),
+          (found) => found.domain === domain && found.email === owner.email && found.usertype === kind,
+        );
       return {
+        earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
+          const isThere = Array.contains(yield* users(command.list), account.username) && (yield* isOf(account));
+          return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();
+        }),
         create: Effect.fn("DirectAdmin.create")(function* (account) {
           const { domain, owner, password, username } = account;
           if (Predicate.isNull(domain)) return yield* refused("An account of DirectAdmin needs a domain.");
@@ -365,12 +375,7 @@ export const directadmin: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
             ip,
             notify: "no",
           });
-          // An account of the same name may be someone else's, or of another kind.
-          const isCreated = Effect.map(
-            read("CMD_API_SHOW_USER_CONFIG", { user: username }, Config),
-            (found) => found.domain === domain && found.email === owner.email && found.usertype === kind,
-          );
-          yield* once(request, isCreated);
+          yield* once(request, isOf(account));
           yield* limit(username, limited);
           return { username, data: {} };
         }),

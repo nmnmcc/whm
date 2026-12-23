@@ -103,6 +103,8 @@ const userDataFor = (password: Redacted.Redacted) =>
 /** Whether a machine is of a type, which the product may name by its name or by its ID. */
 const isOfType = ({ server_type: { id, name } }: Machine, type: string): boolean => name === type || `${id}` === type;
 
+const createdAs = ({ id }: Machine) => ({ username: "root", data: { id: `${id}` } });
+
 const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
 
 const on = ({ id }: Machine, action: string) => post(`/servers/${id}/actions/${action}`);
@@ -211,16 +213,19 @@ export const hetzner: Effect.Effect<PanelDriver, never, Services> = Effect.map(E
     open: (server, settings) => {
       const { ask, existing, find, findMade, perform, settle, shutDown } = connect(Context.get(services, Http), server);
 
+      const earlier = ({ id }: Account) => Effect.map(findMade(id), Option.map(createdAs));
+
       const start = Effect.fn("Hetzner.start")(function* (account: Account) {
         const machine = yield* existing(account);
         if (machine.status !== "running") yield* perform(on(machine, "poweron"));
       });
 
       return {
+        earlier,
         create: Effect.fn("Hetzner.create")(function* (account) {
           const { image, location, serverType } = yield* settingsFor(account, settings);
-          const made = yield* findMade(account.id);
-          if (Option.isSome(made)) return { username: "root", data: { id: `${made.value.id}` } };
+          const made = yield* earlier(account);
+          if (Option.isSome(made)) return made.value;
           const {
             action,
             next_actions,
@@ -240,7 +245,7 @@ export const hetzner: Effect.Effect<PanelDriver, never, Services> = Effect.map(E
           );
           // The machine is made, and then started.
           yield* Effect.forEach([action, ...next_actions], settle, { discard: true });
-          return { username: "root", data: { id: `${machine.id}` } };
+          return createdAs(machine);
         }, Effect.provideContext(services)),
         // There is nothing in between. To suspend turns the machine off, hard.
         suspend: Effect.fn("Hetzner.suspend")(function* (account) {

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { Email, HostName } from "#domain/Text";
@@ -247,6 +247,7 @@ describe("Virtualmin", () => {
       const [creation, ...others] = yield* again.programs;
       assert.strictEqual(creation?.[0], "create-domain");
       assert.deepStrictEqual(others, [lookedUp]);
+      assert.deepStrictEqual(yield* again.panel.earlier(account), Option.some({ username: "joshop", data: {} }));
 
       const someone = yield* open({
         "create-domain": hosted,
@@ -256,6 +257,7 @@ describe("Virtualmin", () => {
         reason: "Refused",
         detail: "You are already hosting this domain",
       });
+      assert.deepStrictEqual(yield* someone.panel.earlier(account), Option.none());
     }),
   );
 

@@ -301,6 +301,23 @@ describe("An account of Plesk", () => {
         `<customer><get><filter><external-id>${account.id}</external-id></filter>` +
           "<dataset><gen_info></gen_info></dataset></get></customer>",
       );
+      const left = { username: "jo", data: { customerId: "7", webspaceId: "12" } };
+      assert.deepStrictEqual(yield* panel.earlier(fresh), Option.some(left));
+    }),
+  );
+
+  it.effect("leaves a customer behind if its creation broke off before the subscription, or nothing", () =>
+    Effect.gen(function* () {
+      const earlier = Effect.fnUntraced(function* (customer: string) {
+        const { panel } = yield* open({
+          "customer get": customer,
+          "webspace get": failed(1013, "Domain does not exist."),
+        });
+        return yield* panel.earlier(fresh);
+      });
+      const some = Option.some({ username: "jo", data: { customerId: "7" } });
+      assert.deepStrictEqual(yield* earlier(done("<id>7</id>")), some);
+      assert.deepStrictEqual(yield* earlier(failed(1013, "Client does not exist.")), Option.none());
     }),
   );
 
@@ -688,6 +705,7 @@ describe("A reseller at Plesk", () => {
               "<dataset><gen-info></gen-info></dataset></get></reseller>",
           ),
         );
+        assert.deepStrictEqual(yield* panel.earlier(fresh), Option.some(made));
         return made;
       });
       const own = done("<filter-id>s</filter-id><id>3</id><data><gen-info><login>jo</login></gen-info></data>");

@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Schema } from "effect";
 
 import type { MachineAction } from "#domain/Modules";
 import { HostName } from "#domain/Text";
@@ -270,6 +270,10 @@ describe("A server of Pterodactyl", () => {
       assert.deepStrictEqual(yield* panel.create(account), { username: "exampleuser", data: { userId: "9" } });
       assert.deepStrictEqual(yield* panel.create(account), { username: "exampleuser", data: { userId: "9" } });
       yield* assertHeard;
+      const left = yield* converse([reading(), gone]);
+      const own = Option.some({ username: "joshop", data: { userId: "9" } });
+      assert.deepStrictEqual(yield* left.panel.earlier(account), own);
+      assert.deepStrictEqual(yield* left.panel.earlier(account), Option.none());
     }),
   );
 

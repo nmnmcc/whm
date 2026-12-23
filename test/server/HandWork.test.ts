@@ -1,8 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 
+import * as Acceptance from "#server/Acceptance";
 import { Database } from "#server/database/Database";
+import { known, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Provisioning from "#server/Provisioning";
+import * as Withdrawals from "#server/Withdrawals";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -48,6 +52,24 @@ layer(World.layer, { buildPerTest: true })("Work by hand", (test) => {
         Array.map(yield* ticketsNow, ({ subject: about }) => about),
         ["To be set up: example.com", "To be reactivated: example.com"],
       );
+    }),
+  );
+
+  test.effect("is not to delete what was never set up", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ handWork: yield* Desk.addDepartment("Technik"), acceptPaidOrders: false });
+      const { id: customerId } = yield* World.addCustomer();
+      const { order } = yield* World.order(customerId, { products: [World.cartProduct(yield* byHand)] });
+      const { read } = yield* Database;
+      const server = yield* known(read.query.servers.findFirst());
+      const { id } = yield* known(read.query.services.findFirst({ where: { orderId: order.id } }));
+      const services = [{ id, serverId: server.id, username: "", isSetUp: false, isWelcomed: false }];
+      yield* World.onAccount(customerId, Acceptance.accept(order.id, { services, domains: [] }));
+      yield* operation(
+        Orders.withOwnerOf(order.id)(Withdrawals.withdraw(order.id, { as: "cancelled", endsRunning: false })),
+      );
+      yield* World.work;
+      assert.deepStrictEqual(yield* ticketsNow, []);
     }),
   );
 

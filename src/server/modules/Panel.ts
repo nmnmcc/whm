@@ -3,7 +3,7 @@
  * When something is done, whether it is tried again and what it means for
  * the records is decided elsewhere.
  */
-import { Context, Effect, type Redacted, type Schema } from "effect";
+import { Context, Effect, type Option, type Redacted, type Schema } from "effect";
 
 import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
@@ -112,9 +112,15 @@ export interface Panel {
    * driver that finds the very account it was to create reports success.
    */
   readonly create: (account: Account) => Effect.Effect<Created, ModuleError>;
+  /**
+   * What an attempt to create the account has left, even if that broke off, by
+   * the same signs by which `create` finds it. An account of the same name
+   * that is someone else's is not it. Changes nothing.
+   */
+  readonly earlier: (account: Account) => Effect.Effect<Option.Option<Created>, ModuleError>;
   readonly suspend: (account: Account, reason: string) => Effect.Effect<void, ModuleError>;
   readonly unsuspend: (account: Account) => Effect.Effect<void, ModuleError>;
-  /** Deletes an account. One that does not exist any more is deleted. */
+  /** Deletes an account that was created, or what is left of it. One that does not exist any more is deleted. */
   readonly terminate: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Makes the limits of the account those of the product and the options. */
   readonly change: (account: Account) => Effect.Effect<void, ModuleError>;

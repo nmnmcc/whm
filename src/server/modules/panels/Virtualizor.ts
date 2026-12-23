@@ -46,7 +46,7 @@ import { type Account, define, type Held, type PanelDriver, type Server } from "
 import { endpoint } from "./Endpoint.ts";
 import { limitsOf } from "./Limits.ts";
 import { once } from "./Once.ts";
-import { personFor } from "./Person.ts";
+import { personAt, personFor } from "./Person.ts";
 
 const usualPort = 4085;
 
@@ -239,12 +239,27 @@ const connect = (
       ),
     );
 
+  const usersOf = ({ owner }: Account) => ({
+    named: userWith(owner.email),
+    known: (data: Account["data"]) => Effect.option(Effect.map(keptOf({ data }), ({ uid }) => uid)),
+  });
+
+  /** What an earlier attempt made for a service. */
+  const earlier = Effect.fn("Virtualizor.earlier")(function* (account: Account) {
+    const { person } = yield* personAt(account, usersOf(account));
+    if (Option.isNone(person)) return Option.none();
+    const uid = person.value;
+    return Option.map(yield* findMade(uid, hostNameOf(account)), (vpsid) => ({
+      username: "root",
+      data: { vpsid: `${vpsid}`, uid: `${uid}` },
+    }));
+  });
+
   /** The user of a customer, who is made with their first machine. */
   const userOf = (account: Account) => {
     const { owner, password } = account;
     return personFor(account, {
-      named: userWith(owner.email),
-      known: (data) => Effect.option(Effect.map(keptOf({ data }), ({ uid }) => uid)),
+      ...usersOf(account),
       add: Effect.map(
         ask(
           order(
@@ -269,7 +284,7 @@ const connect = (
   const power = (vpsid: number, action: "start" | "stop" | "restart") =>
     Effect.asVoid(ask(command("vs", { action, serid: 0, vpsid }), Schema.Unknown));
 
-  return { ask, existing, find, findMade, isRunning, power, userOf };
+  return { ask, earlier, existing, find, findMade, isRunning, power, userOf };
 };
 
 export const virtualizor: Effect.Effect<PanelDriver, never, Digest.Digest | Http | SecureRandom.SecureRandom> =
@@ -282,7 +297,7 @@ export const virtualizor: Effect.Effect<PanelDriver, never, Digest.Digest | Http
       test: (server) =>
         Effect.asVoid(connect(http, signing, server).ask(command("vs", { page: 1, reslen: 1 }), Machines)),
       open: (server, settings) => {
-        const { ask, existing, find, findMade, isRunning, power, userOf } = connect(http, signing, server);
+        const { ask, earlier, existing, find, findMade, isRunning, power, userOf } = connect(http, signing, server);
 
         const start = Effect.fn("Virtualizor.start")(function* (account: Account) {
           const vpsid = yield* existing(account);
@@ -290,6 +305,7 @@ export const virtualizor: Effect.Effect<PanelDriver, never, Digest.Digest | Http
         });
 
         return {
+          earlier,
           create: Effect.fn("Virtualizor.create")(function* (account) {
             const wanted = yield* settingsFor(account, settings);
             const resources = yield* resourcesOf(account, wanted);

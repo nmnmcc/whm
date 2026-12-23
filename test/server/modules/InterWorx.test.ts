@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Option, Predicate, Record, Redacted, type Schema, String } from "effect";
+import { Array, Effect, Exit, Layer, Option, Predicate, Record, Redacted, type Schema, String } from "effect";
 import type { Xml } from "effect/encoding";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -445,13 +445,16 @@ describe("A SiteWorx account", () => {
           "/nodeworx/siteworx add": failed(902, "Domain already exists"),
           "/nodeworx/siteworx listAccounts": accounts,
         });
-        const created = yield* panel.create(account);
+        const found = yield* open({ "/nodeworx/siteworx listAccounts": accounts });
+        const left = yield* found.panel.earlier(account);
+        const created = yield* Effect.exit(panel.create(account));
+        assert.deepStrictEqual(left, Exit.isSuccess(created) ? Option.some(created.value) : Option.none());
         assert.deepStrictEqual(yield* routes, [
           "/nodeworx/packages listDetails",
           "/nodeworx/siteworx add",
           "/nodeworx/siteworx listAccounts",
         ]);
-        return created;
+        return yield* created;
       });
       assert.deepStrictEqual(yield* create(listed(summary())), { username: "joshop", data: {} });
       const refusal = { reason: "Refused", detail: "Domain already exists (status 902)" };

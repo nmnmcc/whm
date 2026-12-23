@@ -31,7 +31,15 @@ const GuestType = Schema.Literals(["lxc", "qemu"]);
 const Tags = Schema.optionalKey(Schema.String);
 
 /** The guests of all nodes. */
-const Guests = Schema.Array(Schema.Struct({ node: Schema.String, type: GuestType, vmid: GuestId, tags: Tags }));
+const Guests = Schema.Array(
+  Schema.Struct({
+    node: Schema.String,
+    type: GuestType,
+    vmid: GuestId,
+    name: Schema.optionalKey(Schema.String),
+    tags: Tags,
+  }),
+);
 
 /** The guests of one type on one node. */
 const Neighbours = Schema.Array(Schema.Struct({ vmid: GuestId, name: Schema.optionalKey(Schema.String), tags: Tags }));
@@ -87,8 +95,11 @@ const settingsFor = ({ options, quantity }: Account, settings: Settings): Effect
 
 const tagOf = (service: ServiceId): string => `wsctl-${service}`;
 
-const isTagged = (service: ServiceId, tags = ""): boolean =>
-  Array.contains(String.split(/[;, ]/)(tags), tagOf(service));
+/** Whether a guest is that of a service. As long as it is being made it has no tag, but the name of the tag. */
+const isOf =
+  (service: ServiceId) =>
+  ({ name, tags = "" }: { readonly name?: string; readonly tags?: string | undefined }): boolean =>
+    name === tagOf(service) || Array.contains(String.split(/[;, ]/)(tags), tagOf(service));
 
 const hostNameOf = ({ domain }: Account, vmid: number): string => domain ?? `vm${vmid}`;
 
@@ -239,7 +250,7 @@ const connect = (http: Http["Service"], server: Server) => {
     const guests = yield* ask(get("/cluster/resources", { urlParams: { type: "vm" } }), Guests);
     const found = Array.findFirst(guests, (guest) => `${guest.vmid}` === vmid);
     if (Option.isSome(found)) {
-      return isTagged(id, found.value.tags)
+      return isOf(id)(found.value)
         ? found
         : yield* refused(`The guest ${vmid} does not have the tag ${tagOf(id)}. It may belong to someone else.`);
     }
@@ -268,10 +279,7 @@ const connect = (http: Http["Service"], server: Server) => {
     );
     yield* Effect.forEach(tasks, ({ upid }) => endOf(node, upid), { concurrency: "unbounded", discard: true });
     const neighbours = yield* ask(get(pathOf("nodes", node, guest)), Neighbours);
-    return Option.map(
-      Array.findFirst(neighbours, ({ name, tags }) => name === tagOf(service) || isTagged(service, tags)),
-      ({ vmid }) => vmid,
-    );
+    return Option.map(Array.findFirst(neighbours, isOf(service)), ({ vmid }) => vmid);
   });
 
   const make = Effect.fn("Proxmox.make")(function* (account: Account, wanted: Settings, source: number | string) {
@@ -354,6 +362,10 @@ export const proxmox: Effect.Effect<PanelDriver, never, Http> = Effect.map(Http,
       });
 
       return {
+        earlier: Effect.fn("Proxmox.earlier")(function* (account) {
+          const made = yield* findMade(account.id, yield* settingsFor(account, settings));
+          return Option.map(made, (vmid) => ({ username: account.username, data: { vmid: `${vmid}` } }));
+        }),
         create: Effect.fn("Proxmox.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
           const { guest: type, node } = wanted;

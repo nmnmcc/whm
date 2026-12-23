@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Schema, String } from "effect";
 import { Digest, SecureRandom } from "effect/crypto";
 
 import type { MachineAction } from "#domain/Modules";
@@ -230,6 +230,10 @@ describe("A machine of Hetzner Cloud", () => {
       const { assertHeard, hypervisor } = yield* converse([lookup(machine())]);
       assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" } });
       yield* assertHeard;
+      const left = yield* converse([lookup(machine()), lookup()]);
+      const own = Option.some({ username: "root", data: { id: "42" } });
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), own);
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), Option.none());
     }),
   );
 

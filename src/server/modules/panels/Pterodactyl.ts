@@ -204,6 +204,11 @@ export const pterodactyl: Effect.Effect<PanelDriver, never, Http> = Effect.map(H
       const { ask, existing, find, order, power, userNumbered, userOf } = connect(http, server);
 
       return {
+        earlier: (account) =>
+          Effect.map(
+            find(account),
+            Option.map(({ user }) => ({ username: account.username, data: { userId: `${user}` } })),
+          ),
         create: Effect.fn("Pterodactyl.create")(function* (account) {
           const wanted = yield* settingsFor(account, settings);
           const environment = yield* environmentOf(wanted);

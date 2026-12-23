@@ -69,8 +69,15 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
     .update(services)
     .set({ status })
     .where(and(eq(services.orderId, id), eq(services.status, "pending")))
-    .returning({ id: services.id, productId: services.productId, quantity: services.quantity });
+    .returning({
+      id: services.id,
+      productId: services.productId,
+      quantity: services.quantity,
+      serverId: services.serverId,
+    });
   yield* Effect.forEach(ended, Services.endAddons, { discard: true });
+  // An attempt to set it up may have left something at its server.
+  const begun = Array.filter(ended, ({ serverId }) => Predicate.isNotNull(serverId));
   const unregistered = yield* writer
     .update(domains)
     .set({ status })
@@ -79,9 +86,11 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   yield* Effect.forEach(unregistered, (domain) => Domains.endExtras(domain.id), { discard: true });
   yield* Stock.giveBack(ended);
   const running = Array.map(Array.filter(order.services, isRunning), Struct.get("id"));
-  if (endsRunning) {
-    yield* Effect.forEach(running, (service) => provision(service, "terminateWithdrawn"), { discard: true });
-  }
+  yield* Effect.forEach(
+    [...Array.map(begun, Struct.get("id")), ...(endsRunning ? running : [])],
+    (service) => provision(service, "terminateWithdrawn"),
+    { discard: true },
+  );
   const gone: Part = {
     services: new Set([...Array.map(ended, Struct.get("id")), ...(endsRunning ? running : [])]),
     domains: new Set(Array.map(unregistered, Struct.get("id"))),

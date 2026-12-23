@@ -1,5 +1,5 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Array, Effect, Layer, Redacted, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Redacted, Schema, String } from "effect";
 
 import type { MachineAction } from "#domain/Modules";
 import type { Account, Panel, Server } from "#server/modules/Panel";
@@ -167,6 +167,11 @@ describe("A machine of SolusVM 2", () => {
       ]);
       assert.deepStrictEqual(yield* hypervisor.create(fresh), { username: "root", data: { id: "42" } });
       yield* assertHeard;
+      const web = machine({ id: 41, description: "web" });
+      const left = yield* converse([project(web, machine()), project(web)]);
+      const own = Option.some({ username: "root", data: { id: "42" } });
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), own);
+      assert.deepStrictEqual(yield* left.hypervisor.earlier(fresh), Option.none());
     }),
   );
 
