@@ -56,8 +56,6 @@ export const tags = (url: URL, settings: Settings): string => {
     [
       `<link rel="stylesheet" href="${at(versioned(paths.colors, colorsOf(settings)))}">`,
       `<link rel="icon" type="${iconType}" href="${at(iconPath)}">`,
-      // The only one that does without a manifest, and it takes no drawings.
-      icon?.type === "png" ? `<link rel="apple-touch-icon" href="${at(iconPath)}">` : "",
       `<link rel="manifest" href="${at(versioned(paths.app, [settings.companyName, ...colorsOf(settings)]))}">`,
       `<meta name="theme-color" media="(prefers-color-scheme: light)" content="${colorsIn(settings, false).surface}">`,
       `<meta name="theme-color" media="(prefers-color-scheme: dark)" content="${colorsIn(settings, true).surface}">`,
