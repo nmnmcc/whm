@@ -4,10 +4,12 @@ import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
 import { CustomerRoute } from "#customer/routes";
+import type { Realm } from "#domain/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
 import type {
   AnnouncementId,
+  CampaignId,
   CustomerId,
   DailyRunId,
   DisputeId,
@@ -108,6 +110,10 @@ export const payMethodsPage = (side: Side, id: CustomerId) =>
 /** Where customers sign in. */
 export const signInPage = link(() => CustomerRoute.SignIn.href());
 
+/** Where somebody sees how and where they are signed in. */
+export const securityPage = (realm: Realm) =>
+  link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
+
 export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.href({ params: { id } }));
 export const domainPage = (id: DomainId) => link(() => CustomerRoute.Domain.href({ params: { id } }));
 export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));
@@ -186,6 +192,7 @@ export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute
 export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute.Transaction.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));
 export const staffMailPage = (id: EmailLogId) => link(() => StaffRoute.Mails.href({ search: { open: id } }));
+export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campaign.href({ params: { id } }));
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 

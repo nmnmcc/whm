@@ -134,6 +134,25 @@ about five minutes, and nothing about what they looked at. Income in several cur
 rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on [**Billing →
 Credit and corrections → Balances**](integrations.md#what-the-providers-hold).
 
+## The queue
+
+The API has [all that waits for somebody](api.md) in one list, `GET /api/staff/queue`, for a program that shows it to your
+staff. The pages of wsctl do not show it yet. In it are
+
+- tickets in which the customer has written last,
+- orders that somebody has to look at,
+- services whose order is accepted and that have to be set up by hand,
+- cancellations that customers ask for, and disputes that the bank wants to have answered,
+- invoices that are late, as one entry for each colleague who looks after some,
+- domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
+
+What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
+nobody has to put anything into the list. Everyone gets only what their role may see.
+
+Any of it can be given to a colleague who may see it, and can get a day until which it has to be done. For that one needs the
+permission to do the work oneself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
+which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. `GET /api/staff/queue/done` has what was done on a day, from the activity log.
+
 ## Finding things
 
 The field **Search everything** stands in the bar at the top of every page of the staff, and in a narrow window it is the
@@ -158,7 +177,9 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
 - **To-do list** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
-  cannot do about a domain, and takes it off the list once the domain says that it is done.
+  cannot do about a domain, and takes it off the list once the domain says that it is done. A program can add one about any
+  record, such as a customer, a service or a ticket, and divide it into steps. Whoever may not see such records finds it only
+  if it was given to them.
 - **Board** has notes for everyone, or for the roles that you choose. Whoever wrote a note, and whoever may do everything,
   can always change it.
 - **Notebook** belongs to one person. Those who may do everything can read it too, in **Settings → Administrators**.
@@ -207,6 +228,13 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 **The pages** under **Operations → Records** say what people and wsctl did (**Activity log**), what other systems were
 asked (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
+
+**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID.
+[The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
+service, what its panel was asked and answered, which mails went out about it, and which work for it was given up. It
+answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`.
+`GET /api/staff/timeline` has everything of everyone, by days or by words. Whoever may not read the logs gets from a
+history only what was done, as far as they may see such things.
 
 **A code** such as `4f2a1b3c` is what people see when wsctl itself fails. Enter it in the search at the top of the pages: it
 leads to **Errors of wsctl**, which has the page or the call, the time and the trace. The cause is only in the journal, as it can
@@ -645,7 +673,7 @@ Two things are for each process itself. It opens its [own connections](configura
 `WSCTL_DATA_DIR` has to be one directory that all of them share, unless every kind of file lies in a
 [bucket](#where-files-are-kept).
 
-For an update, stop all of them, and migrate once.
+For an update, migrate once, while they run. Each of them then [ends by itself](#updates), and starts again as the new version.
 
 ## Locked out
 
@@ -657,6 +685,9 @@ sudo -u wsctl bash -c 'set -a; . /etc/wsctl/wsctl.env; cd /opt/wsctl; exec node 
 
 This removes two-step sign-in from the administrator with that address and prints a link to choose a new password, which
 works for an hour. Other administrators can be helped on the pages, in **Settings → Administrators**.
+
+If staff get in [only from certain networks](security.md#how-long-and-where), and none of them is left, `unlock` in place of
+`recover ada@example.com` lets them in from everywhere again.
 
 ## When something is wrong
 

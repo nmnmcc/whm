@@ -16,6 +16,7 @@ import type * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import type { Enclosure } from "./mail/Enclosures.ts";
 import { office } from "./Operation.ts";
+import { withoutTraces } from "./PictureData.ts";
 import * as Stores from "./stores/Stores.ts";
 
 /** A file that someone sends. */
@@ -65,6 +66,12 @@ const limitsFor = {
 } satisfies Record<Exclude<FileKind, "look">, FilePurpose>;
 
 /**
+ * Whether pictures lose what tells where and with what they were taken. What staff put up for download, or keep with an
+ * account, stays as it is to the last bit.
+ */
+const losesTraces: Readonly<Record<FilePurpose, boolean>> = { messages: true, pictures: true, downloads: false };
+
+/**
  * Puts files where their kind goes and has an operation record them. They are
  * removed unless it succeeds. Once they are written, nothing but the
  * operation itself decides about that, not even a visitor who leaves.
@@ -75,24 +82,24 @@ export const withFiles = Effect.fn("Attachments.withFiles")(function* <E, R, A, 
   kind: keyof typeof limitsFor,
 ) {
   const { settings } = yield* office;
-  const { megabytes, most, types } = limitsOf(settings)[limitsFor[kind]];
+  const purpose = limitsFor[kind];
+  const { megabytes, most, types } = limitsOf(settings)[purpose];
   if (uploads.length > most) return yield* refuse("attachments_too_many");
   const random = yield* SecureRandom.SecureRandom;
   const storeId = yield* Stores.homeOf(kind);
   const named = yield* Effect.forEach(uploads, ({ content, name }) =>
     Effect.map(random.uuidV4(), (storedAs) => ({ content, name: cleanName(name), storedAs })),
   );
-  const store = Effect.forEach(named, ({ content, name, storedAs }) =>
-    isAcceptedType(name, types)
-      ? Effect.map(
-          Stores.write(
-            { storedAs, storeId },
-            Stream.limitBytes<E | Refused, R>(content, ByteSize.mebibytes(megabytes), () => Stream.fail(refusal(name))),
-          ),
-          (size): StoredFile => ({ name, size, storedAs, storeId }),
-        )
-      : Effect.fail(refusal(name)),
-  );
+  const store = Effect.forEach(named, ({ content, name, storedAs }) => {
+    if (!isAcceptedType(name, types)) return Effect.fail(refusal(name));
+    const limited = Stream.limitBytes<E | Refused, R>(content, ByteSize.mebibytes(megabytes), () =>
+      Stream.fail(refusal(name)),
+    );
+    return Effect.map(
+      Stores.write({ storedAs, storeId }, losesTraces[purpose] ? withoutTraces(limited) : limited),
+      (size): StoredFile => ({ name, size, storedAs, storeId }),
+    );
+  });
   return yield* Effect.uninterruptibleMask((restore) =>
     restore(store).pipe(
       Effect.flatMap(record),

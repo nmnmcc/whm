@@ -180,7 +180,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       const id = yield* known(Effect.succeed(one?.id));
       assert.strictEqual((yield* Provisioning.enter(id)).href, "https://whm.example/session");
       const entered = yield* lastActivity;
-      assert.deepStrictEqual(entered, { _tag: "ServerEntered", name: "One" });
+      assert.deepStrictEqual(entered, { _tag: "ServerEntered", serverId: id, name: "One" });
     }),
   );
 

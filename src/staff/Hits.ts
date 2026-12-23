@@ -7,6 +7,7 @@ import {
   DomainBadge,
   InvoiceBadge,
   OrderBadge,
+  ProjectBadge,
   QuoteBadge,
   ServiceBadge,
   TicketBadge,
@@ -28,6 +29,8 @@ export const kindNames = ({ search, titles }: StaffTexts): Readonly<Record<HitKi
   Order: titles.Orders,
   Quote: titles.Quotes,
   Ticket: titles.Tickets,
+  Project: titles.Projects,
+  Server: titles.Servers,
   Payment: titles.Transactions,
   Card: search.cards,
   Mistake: titles.Mistakes,
@@ -42,6 +45,8 @@ const lists = {
   Order: StaffRoute.Orders,
   Quote: StaffRoute.Quotes,
   Ticket: StaffRoute.Tickets,
+  Project: StaffRoute.Projects,
+  Server: null,
   Payment: StaffRoute.Transactions,
   Card: null,
   Mistake: StaffRoute.Mistakes,
@@ -102,6 +107,16 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       name: subject,
       about: joined(number, requester),
     }),
+    Project: ({ customer, id, title }) => ({
+      href: StaffRoute.Project.href({ params: { id } }),
+      name: title,
+      about: customer?.name ?? "",
+    }),
+    Server: ({ hostname, id, name }) => ({
+      href: StaffRoute.Server.href({ params: { id } }),
+      name,
+      about: format.host(hostname),
+    }),
     Payment: ({ amount, customer, id, reference }) => ({
       href: StaffRoute.Transaction.href({ params: { id } }),
       name: reference,
@@ -119,6 +134,12 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
     }),
   });
 
+/** A link to a hit, by its name. */
+export const HitLink = <M>(h: Html.H<M>, words: Wording, hit: Hit) => {
+  const { href, name } = shown(words)(hit);
+  return h.a.attr("href", href).children(name);
+};
+
 /** The state of a hit, for those that have one. */
 export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
   Hit.match(hit, {
@@ -130,6 +151,8 @@ export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
     Order: ({ status }) => OrderBadge(h, words, status),
     Quote: ({ stage }) => QuoteBadge(h, words, stage),
     Ticket: ({ status }) => TicketBadge(h, words, status),
+    Project: ({ status }) => ProjectBadge(h, words, status),
+    Server: () => null,
     Payment: () => null,
     Card: () => null,
     Mistake: () => null,

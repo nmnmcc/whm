@@ -52,6 +52,8 @@ export const needOfCustomer = needOf(NeedsOfCustomer, AreaOfCustomer);
 /** Browsers take these cookies only over an encrypted connection, and only for this host. */
 export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-customer" });
 export const staffCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-staff" });
+/** What a browser keeps of who has signed in with it before. It lets nobody in. */
+export const knownCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-known" });
 /** What a browser keeps while it signs in at another service. */
 export const elsewhereCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-elsewhere" });
 /** What a browser keeps while a payment method is given at a payment provider. */

@@ -5,6 +5,7 @@ import {
   bigint,
   boolean,
   check,
+  foreignKey,
   index,
   integer,
   pgEnum,
@@ -17,6 +18,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import { ActorKind } from "#domain/Actor";
 import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
 import type {
@@ -35,21 +37,26 @@ import type {
   NetworkIssueId,
   PictureId,
   ProductId,
+  ReplyReminderId,
+  RoleId,
   ServerId,
   ServiceId,
   TicketId,
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
+  TicketViewId,
 } from "#domain/Ids";
-import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
+import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import type { TicketNumber } from "#domain/Support";
-import { Email, Tag } from "#domain/Text";
+import { StaffReplyInput, type TicketNumber } from "#domain/Support";
+import { Email, Tag, Tags } from "#domain/Text";
+import { ListConditions, TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
+import { Trouble } from "#domain/Trouble";
 import {
   Closers,
   type Hue,
@@ -61,21 +68,26 @@ import {
   Priority,
   Readers,
   ReplyAuthor,
+  TicketSource,
   TicketMeaning,
 } from "#domain/Vocabulary";
+import { RestDays, WorkWeek } from "#domain/WorkTime";
 
 import { address, bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { services } from "./sales.ts";
-import { admins, storeOf } from "./system.ts";
+import { admins, roles, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
 export const issueKind = pgEnum("issue_kind", IssueKind.literals);
 export const issueStatus = pgEnum("issue_status", IssueStatus.literals);
 export const priority = pgEnum("priority", Priority.literals);
 export const replyAuthor = pgEnum("reply_author", ReplyAuthor.literals);
+export const ticketSource = pgEnum("ticket_source", TicketSource.literals);
+/** By what somebody is chosen to whom a ticket is given. */
+export const ticketSharing = pgEnum("ticket_sharing", ["InTurn", "FewestOpen"]);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
 export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
 export const closers = pgEnum("closers", Closers.literals);
@@ -95,6 +107,8 @@ export const departments = snakeCase.table(
     confirms: boolean().notNull().default(true),
     closedBy: closers().notNull().default("requester"),
     asksOpinion: boolean().notNull().default(false),
+    /** Within which time its tickets are answered, where that is not as for all. */
+    targets: json(ReplyTargets).notNull().default(noTargets),
     position: integer().notNull().default(0),
   },
   (t) => [
@@ -179,6 +193,7 @@ export const tickets = snakeCase.table(
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
+    source: ticketSource().notNull(),
     status: text()
       .$type<TicketStatusId>()
       .notNull()
@@ -266,21 +281,85 @@ export const ticketScores = snakeCase.table(
   ],
 );
 
+/** Somebody of the staff in a ticket. */
+const atTicket = () => ({
+  ticketId: uuid()
+    .$type<TicketId>()
+    .notNull()
+    .references(() => tickets.id, { onDelete: "cascade" }),
+  adminId: uuid()
+    .$type<AdminId>()
+    .notNull()
+    .references(() => admins.id, { onDelete: "cascade" }),
+});
+
 /** Who gets a mail about everything that happens to a ticket. */
-export const ticketWatchers = snakeCase.table(
-  "ticket_watchers",
+export const ticketWatchers = snakeCase.table("ticket_watchers", atTicket(), (t) => [
+  primaryKey({ columns: [t.ticketId, t.adminId] }),
+]);
+
+/** What someone has begun to write in a ticket and not sent yet. */
+export const ticketDrafts = snakeCase.table(
+  "ticket_drafts",
   {
-    ticketId: uuid()
-      .$type<TicketId>()
-      .notNull()
-      .references(() => tickets.id, { onDelete: "cascade" }),
-    adminId: uuid()
-      .$type<AdminId>()
-      .notNull()
-      .references(() => admins.id, { onDelete: "cascade" }),
+    ...atTicket(),
+    message: text().notNull(),
+    internal: boolean().notNull(),
+    note: text().notNull(),
+    begunAt: instant().notNull(),
+    changedAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
 );
+
+/** An answer that is sent in a moment. Until then whoever has written it can take it back. */
+export const ticketSendings = snakeCase.table(
+  "ticket_sendings",
+  {
+    ...atTicket(),
+    /** Who is to be named as the one who has answered, with the program that they used. */
+    actor: json(ActorKind).notNull(),
+    answer: json(StaffReplyInput).notNull(),
+    orderedAt: instant().notNull(),
+    sendsAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.sendsAt)],
+);
+
+/** The files of an answer that is sent in a moment. */
+export const sendingFiles = snakeCase.table(
+  "sending_files",
+  {
+    id: id<AttachmentId>(),
+    ticketId: uuid().$type<TicketId>().notNull(),
+    adminId: uuid().$type<AdminId>().notNull(),
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+  },
+  (t) => [
+    foreignKey({
+      columns: [t.ticketId, t.adminId],
+      foreignColumns: [ticketSendings.ticketId, ticketSendings.adminId],
+    }).onDelete("cascade"),
+    index().on(t.ticketId, t.adminId),
+    unique().on(t.storedAs),
+    index().on(t.storeId),
+  ],
+);
+
+/** Who has a ticket open. Whoever has not been seen for some minutes has left it. */
+export const ticketVisits = snakeCase.table(
+  "ticket_visits",
+  { ...atTicket(), begunAt: instant().notNull(), seenAt: instant().notNull() },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
+);
+
+/** When someone has looked at a ticket after something was written there. Visits change far more often than this. */
+export const ticketLooks = snakeCase.table("ticket_looks", { ...atTicket(), at: instant().notNull() }, (t) => [
+  primaryKey({ columns: [t.ticketId, t.adminId] }),
+]);
 
 /** One message of a ticket. Who wrote it is the administrator or contact it names, or else the requester. */
 export const ticketReplies = snakeCase.table(
@@ -369,20 +448,29 @@ const action = () => ({
    */
   fieldId: uuid().$type<FieldId>(),
   fieldValue: json(FieldSetting.fields.value),
+  /** By what somebody of the department is chosen to take care of it, if not one person is named. */
+  sharing: ticketSharing(),
+  tags: json(Tags).notNull().default([]),
 });
 
 /** A field that is set has a value to be set to. */
 const settingHasValue = (table: string, { fieldId, fieldValue }: { fieldId: AnyPgColumn; fieldValue: AnyPgColumn }) =>
   check(`${table}_field_value`, sql`${fieldId} is null or ${fieldValue} is not null`);
 
-/** What is done with every ticket that is left waiting for too long. */
+/** A ticket is given to one person, or to somebody who is chosen. */
+const givenOnce = (table: string, { assigneeId, sharing }: { assigneeId: AnyPgColumn; sharing: AnyPgColumn }) =>
+  check(`${table}_given_once`, sql`num_nonnulls(${assigneeId}, ${sharing}) < 2`);
+
+/** What is done with every ticket that is as a rule says. */
 export const ticketRules = snakeCase.table(
   "ticket_rules",
   {
     id: id<TicketRuleId>(),
     name: text().notNull(),
-    priorities: json(Schema.Array(Priority)).notNull(),
-    silentMinutes: integer().notNull(),
+    enabled: boolean().notNull(),
+    /** They are followed in this order, each with what the one before has left. */
+    position: integer().notNull(),
+    conditions: json(TicketConditions).notNull(),
     ...action(),
     /** Somebody to whom a rule gives tickets cannot be deleted before that is settled. */
     assigneeId: uuid()
@@ -390,14 +478,34 @@ export const ticketRules = snakeCase.table(
       .references(() => admins.id),
     tellsDepartment: boolean().notNull(),
     /** Tickets that are older are not its matter. */
-    createdAt: instant()
+    since: instant()
       .notNull()
       .default(sql`now()`),
   },
+  (t) => [settingHasValue("ticket_rules", t), givenOnce("ticket_rules", t), index().on(t.fieldId)],
+);
+
+/**
+ * A list of tickets that somebody has kept: for themselves, for a role, or for everyone if it names neither. What it
+ * asks may name something that is gone since. Then it finds nothing by that, and keeps nobody from deleting.
+ */
+export const ticketViews = snakeCase.table(
+  "ticket_views",
+  {
+    id: id<TicketViewId>(),
+    name: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    roleId: uuid()
+      .$type<RoleId>()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    conditions: json(ListConditions).notNull(),
+  },
   (t) => [
-    check("ticket_rules_silent_minutes", sql`${t.silentMinutes} > 0`),
-    settingHasValue("ticket_rules", t),
-    index().on(t.fieldId),
+    check("ticket_views_reader", sql`num_nonnulls(${t.adminId}, ${t.roleId}) < 2`),
+    index().on(t.adminId),
+    index().on(t.roleId),
   ],
 );
 
@@ -406,35 +514,6 @@ const ofRule = () =>
     .$type<TicketRuleId>()
     .notNull()
     .references(() => ticketRules.id, { onDelete: "cascade" });
-
-/**
- * The departments that a rule is about. One of them cannot be deleted without
- * another in its place, as a rule without any is about all.
- */
-export const ticketRuleDepartments = snakeCase.table(
-  "ticket_rule_departments",
-  {
-    ruleId: ofRule(),
-    departmentId: uuid()
-      .$type<DepartmentId>()
-      .notNull()
-      .references(() => departments.id),
-  },
-  (t) => [primaryKey({ columns: [t.ruleId, t.departmentId] })],
-);
-
-/** The statuses that a rule is about. */
-export const ticketRuleStatuses = snakeCase.table(
-  "ticket_rule_statuses",
-  {
-    ruleId: ofRule(),
-    status: text()
-      .$type<TicketStatusId>()
-      .notNull()
-      .references(() => ticketStatuses.id),
-  },
-  (t) => [primaryKey({ columns: [t.ruleId, t.status] })],
-);
 
 /** Who gets a mail when a rule has done something. */
 export const ticketRuleReaders = snakeCase.table(
@@ -449,17 +528,27 @@ export const ticketRuleReaders = snakeCase.table(
   (t) => [primaryKey({ columns: [t.ruleId, t.adminId] })],
 );
 
-/** The tickets with which a rule is done, until somebody writes in them again. */
+/** With which tickets a rule has done something, and when. It is done with one until somebody writes there again. */
 export const ticketRuleRuns = snakeCase.table(
   "ticket_rule_runs",
   {
+    id: id<string>(),
     ruleId: ofRule(),
     ticketId: uuid()
       .$type<TicketId>()
       .notNull()
       .references(() => tickets.id, { onDelete: "cascade" }),
+    ranAt: instant().notNull(),
+    /** Whether the rule looks at the ticket anew. */
+    isOver: boolean().notNull().default(false),
   },
-  (t) => [primaryKey({ columns: [t.ruleId, t.ticketId] }), index().on(t.ticketId)],
+  (t) => [
+    uniqueIndex("ticket_rule_runs_done")
+      .on(t.ruleId, t.ticketId)
+      .where(sql`not ${t.isOver}`),
+    index().on(t.ruleId, t.ranAt),
+    index().on(t.ticketId),
+  ],
 );
 
 /** What is done once with one ticket. */
@@ -495,8 +584,84 @@ export const ticketPlans = snakeCase.table(
       .where(sql`${t.state} = 'planned'`),
     check("ticket_plans_failed", sql`${t.state} <> 'failed' or ${t.trouble} is not null`),
     settingHasValue("ticket_plans", t),
+    givenOnce("ticket_plans", t),
     index().on(t.fieldId),
   ],
+);
+
+/** Within which time staff answer, and when they are there, in one row once the operator has said so. */
+export const replyTimes = snakeCase.table(
+  "reply_times",
+  {
+    /** There is only one. */
+    id: boolean().primaryKey().default(true),
+    week: json(WorkWeek).notNull(),
+    restDays: json(RestDays).notNull(),
+    targets: json(ReplyTargets).notNull(),
+    showsTargets: boolean().notNull(),
+    showsHours: boolean().notNull(),
+  },
+  (t) => [check("reply_times_one", sql`${t.id}`)],
+);
+
+/** Who is reminded of an answer, and how many minutes of working time after it was due. */
+export const replyReminders = snakeCase.table(
+  "reply_reminders",
+  {
+    id: id<ReplyReminderId>(),
+    minutes: integer().notNull(),
+    /** Whether everybody in the department is reminded, and not who takes care of the ticket or one person. */
+    isForAll: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+  },
+  (t) => [
+    unique("reply_reminders_once").on(t.minutes, t.isForAll, t.adminId).nullsNotDistinct(),
+    check("reply_reminders_reader", sql`not ${t.isForAll} or ${t.adminId} is null`),
+    index().on(t.adminId),
+  ],
+);
+
+/**
+ * That somebody waited for an answer, known by the first message that was not answered then. It moves along with that
+ * message when tickets are merged or split.
+ */
+export const ticketWaits = snakeCase.table(
+  "ticket_waits",
+  {
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .primaryKey()
+      .references(() => ticketReplies.id, { onDelete: "cascade" }),
+    /** Whether nobody had answered in the ticket before. */
+    isFirst: boolean().notNull(),
+    /** How urgent it was when it was settled until when an answer is due. */
+    priority: priority().notNull(),
+    dueAt: instant(),
+    answeredAt: instant(),
+  },
+  (t) => [
+    index("ticket_waits_open")
+      .on(t.dueAt)
+      .where(sql`${t.answeredAt} is null`),
+  ],
+);
+
+/** Of which answers somebody was reminded. */
+export const ticketReminders = snakeCase.table(
+  "ticket_reminders",
+  {
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .notNull()
+      .references(() => ticketWaits.replyId, { onDelete: "cascade" }),
+    reminderId: uuid()
+      .$type<ReplyReminderId>()
+      .notNull()
+      .references(() => replyReminders.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.replyId, t.reminderId] }), index().on(t.reminderId)],
 );
 
 /** An answer staff can insert. */
@@ -504,8 +669,24 @@ export const cannedReplies = snakeCase.table("canned_replies", {
   id: id<CannedReplyId>(),
   category: text().notNull().default(""),
   name: text().notNull(),
-  message: text().notNull(),
+  message: json(TranslatedBody).notNull(),
 });
+
+/** Into which messages a canned reply was put, by which staff see which ones are of use. */
+export const cannedReplyUses = snakeCase.table(
+  "canned_reply_uses",
+  {
+    cannedReplyId: uuid()
+      .$type<CannedReplyId>()
+      .notNull()
+      .references(() => cannedReplies.id, { onDelete: "cascade" }),
+    replyId: uuid()
+      .$type<TicketReplyId>()
+      .notNull()
+      .references(() => ticketReplies.id, { onDelete: "cascade" }),
+  },
+  (t) => [primaryKey({ columns: [t.cannedReplyId, t.replyId] }), index().on(t.replyId)],
+);
 
 export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),

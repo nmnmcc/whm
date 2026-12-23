@@ -96,10 +96,14 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
   const route = yield* routeOf(description);
   const { number } = documentOf(delivery);
   const { accessPoint, name } = yield* holder(delivery.accessPoint);
+  const concern: Modules.Concern = {
+    customerId: delivery.invoice.customerId,
+    matters: [{ _tag: "Invoice", id: delivery.invoiceId }],
+  };
   // What an access point has that is gone nobody can send any more.
   const kept = delivery.accessPoint === null ? null : delivery.reference;
   const reference =
-    kept ?? (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number, null)));
+    kept ?? (yield* accessPoint.upload(ubl(description)).pipe(Modules.logged(name, "upload", number, concern)));
   if (kept === null) {
     yield* operation(
       Writer.use((writer) =>
@@ -107,7 +111,7 @@ const send = Effect.fnUntraced(function* (delivery: Found, description: Descript
       ),
     );
   }
-  yield* accessPoint.send(reference, route).pipe(Modules.logged(name, "send", number, null));
+  yield* accessPoint.send(reference, route).pipe(Modules.logged(name, "send", number, concern));
   yield* change(delivery, "transit", null);
 });
 

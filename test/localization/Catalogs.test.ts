@@ -17,7 +17,7 @@ import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
 import { Term } from "#domain/Terms";
 import { CountryCode, HostName } from "#domain/Text";
-import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState } from "#domain/Vocabulary";
+import { CancelKind, CustomerStatus, DocumentKind, DomainExtra, PlanState, QueueKind } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import * as Format from "#localization/Format";
 import { categories } from "#localization/Plural";
@@ -28,6 +28,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
+  about: [{ _tag: "Order", id }],
   added: [1, 1200],
   addon: ["Backups"],
   address: ["info@example.org"],
@@ -45,9 +46,15 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   customers: [1, 1200],
   day: ["2026-03-01"],
   description: ["Moving the mailboxes"],
+  device: [
+    { browser: "Firefox", system: "Windows" },
+    { browser: null, system: "iOS" },
+    { browser: null, system: null },
+  ],
   document: DocumentKind.literals,
   domain: ["xn--bcher-kva.example"],
   due: ["2026-03-01"],
+  dueOn: ["2026-03-01", null],
   email: ["ada@example.org"],
   endsOn: ["2026-03-01"],
   extensions: [1, 340],
@@ -62,6 +69,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   fields: [["Domain", "Operating system"]],
   from: ["Lena Brandt", null],
   gateway: ["Stripe"],
+  matter: [{ _tag: "Service", id }],
   method: ["Visa •••• 4242", ""],
   group: ["Agencies", null],
   hold: HoldKind.literals,
@@ -70,7 +78,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
   keepDays: [14],
-  kind: CancelKind.literals,
+  kind: [...CancelKind.literals, ...QueueKind.literals],
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],
@@ -104,6 +112,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],
+  sessions: [1, 3],
   service: ["example.org"],
   services: [1, 75],
   shared: [true, false],

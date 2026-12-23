@@ -1,11 +1,13 @@
 /** How whoever is signed in does that. It is the same on both sides. */
+import { Schema } from "effect";
 import { HttpApiEndpoint } from "effect/http-api";
 
 import { PasswordChange, SignInView, TotpActivation, TotpProposal } from "../Credentials.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { PasskeyId } from "../Ids.ts";
+import { PasskeyId, SessionId } from "../Ids.ts";
 import { NewPasskey, PasskeyOffer } from "../Passkeys.ts";
 import { RecoveryCodes } from "../Password.ts";
+import { SessionView } from "../Sessions.ts";
 import { Confirmed } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -13,6 +15,12 @@ const error = [Refused, NotFound];
 export const signInEndpoints = [
   /** How somebody signs in: with an authenticator or passkeys, and how many recovery codes are left. */
   HttpApiEndpoint.get("signIn", "/sign-in", { success: SignInView, error }),
+  /** Everywhere that somebody is signed in, the place used last first. */
+  HttpApiEndpoint.get("sessions", "/sign-in/sessions", { success: Schema.Array(SessionView), error }),
+  /** Signs somebody out everywhere except here. */
+  HttpApiEndpoint.delete("endOtherSessions", "/sign-in/sessions", { error }),
+  /** Signs somebody out in one place. */
+  HttpApiEndpoint.delete("endSession", "/sign-in/sessions/:id", { params: { id: SessionId }, error }),
   /** Changes the password of whoever is signed in, and ends their other sessions. */
   HttpApiEndpoint.put("changePassword", "/sign-in/password", { payload: PasswordChange, error }).middleware(Confirmed),
   /** Proposes a secret for an authenticator, which counts once a code of it was entered. */

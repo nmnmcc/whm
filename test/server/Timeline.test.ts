@@ -1,0 +1,161 @@
+import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
+import { Array, DateTime, Effect, Schema } from "effect";
+
+import { CalendarDate } from "#domain/CalendarDate";
+import { TransactionId } from "#domain/Ids";
+import type { ActivityFilter, HistoryFilter, TimelineEntry, TimelineFilter } from "#domain/Logs";
+import type { RelatedKind } from "#domain/Matter";
+import { Network } from "#domain/Network";
+import type { Permission } from "#domain/Permission";
+import { Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
+import * as Failures from "#server/Failures";
+import * as Logs from "#server/Logs";
+import * as Modules from "#server/Modules";
+import { refused } from "#server/modules/ModuleError";
+import { auditAccount, inquiry, operation } from "#server/Operation";
+import * as Staff from "#server/Staff";
+import * as Timeline from "#server/Timeline";
+
+import * as Desk from "../support/desk.ts";
+import * as World from "../support/world.ts";
+
+/** What an entry of any log says, in one word. */
+const wordOf = (entry: TimelineEntry) =>
+  entry._tag === "Activity"
+    ? entry.activity._tag
+    : entry._tag === "Call"
+      ? entry.action
+      : entry._tag === "Mail"
+        ? entry.message
+        : entry.task;
+const words = ({ entries }: { readonly entries: ReadonlyArray<TimelineEntry> }) => Array.map(entries, wordOf);
+
+const timeline = (filter: TimelineFilter) => Effect.map(inquiry(Timeline.list(filter)), words);
+const history = (kind: RelatedKind, id: string, filter: HistoryFilter = {}) =>
+  Effect.map(inquiry(Timeline.of(kind, id, filter)), words);
+const activities = (filter: ActivityFilter) =>
+  Effect.map(inquiry(Logs.activities(filter)), ({ entries }) => Array.map(entries, ({ activity }) => activity._tag));
+
+/** An administrator who may do no more than this. */
+const addClerk = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
+  const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions }));
+  return yield* Desk.addAdmin(name, [], { roleId });
+});
+
+const away = { _tag: "Elsewhere", detail: "It is away." } as const;
+
+/** A service that was created, in whose panel something went wrong, and another one without that. */
+const troubled = Effect.gen(function* () {
+  const { id: customerId } = yield* World.addCustomer();
+  const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+  const service = yield* World.running(customerId, productId);
+  const other = yield* World.running(customerId, productId);
+  const about = { customerId, matters: [{ _tag: "Service", id: service.id }] } as const;
+  yield* Effect.exit(refused("No room.").pipe(Modules.logged("cpanel", "change password", "ada", about)));
+  yield* operation(Failures.record({ _tag: "Provision", serviceId: service.id, work: "suspendOverdue" }, "ada", away));
+  return { customerId, service, other };
+});
+
+layer(World.layer, { buildPerTest: true })("What happened", (test) => {
+  test.effect("to a record is found in every log by its ID", () =>
+    Effect.gen(function* () {
+      const { customerId, other, service } = yield* troubled;
+      const own = yield* timeline({ about: service.id });
+      assert.deepStrictEqual(Array.take(own, 2), ["suspendOverdue", "change password"]);
+      assert.include(own, "ServiceActed");
+      const others = yield* timeline({ about: other.id });
+      assert.include(others, "ServiceActed");
+      assert.notInclude(others, "change password");
+      assert.notInclude(others, "suspendOverdue");
+      // What is about a customer is all that happened on their account.
+      const all = yield* timeline({ about: customerId });
+      assert.include(all, "change password");
+      assert.include(all, "suspendOverdue");
+      assert.include(all, "OrderPlaced");
+      assert.deepStrictEqual(yield* timeline({ about: service.id, kind: "Call", search: "room" }), ["change password"]);
+    }),
+  );
+
+  test.effect("is read in parts, whichever log an entry is from", () =>
+    Effect.gen(function* () {
+      const { service } = yield* troubled;
+      const whole = yield* inquiry(Timeline.list({ about: service.id }));
+      const [first, second] = whole.entries;
+      assert(first !== undefined && second !== undefined);
+      assert.isTrue(whole.isLast);
+      const rest = yield* inquiry(Timeline.list({ about: service.id, before: second.id }));
+      assert.deepStrictEqual(rest.entries, Array.drop(whole.entries, 2));
+    }),
+  );
+
+  test.effect("to a record is told as far as whoever asks may know it", () =>
+    Effect.gen(function* () {
+      const { customerId, service } = yield* troubled;
+      const all = yield* Desk.addAdmin("Grete");
+      const clerk = yield* addClerk("Clara", ["services", "customers"]);
+      const writer = yield* addClerk("Wilma", ["support"]);
+      const asked = history("Service", service.id);
+      assert.deepStrictEqual(Array.take(yield* asked.pipe(Desk.asAdmin(all)), 2), [
+        "suspendOverdue",
+        "change password",
+      ]);
+      const seen = yield* asked.pipe(Desk.asAdmin(clerk));
+      assert.include(seen, "ServiceActed");
+      assert.notInclude(seen, "change password");
+      assert.notInclude(seen, "suspendOverdue");
+      World.isWith(yield* Effect.flip(asked.pipe(Desk.asAdmin(writer))), { _tag: "NotFound" });
+      // Whoever sees customers and not what they pay learns nothing of that either.
+      yield* World.onAccount(customerId, auditAccount({ _tag: "ProfileChanged" }));
+      yield* World.onAccount(
+        customerId,
+        auditAccount({ _tag: "InvoicesGathered", invoices: "1, 2", amount: World.dollars(2) }),
+      );
+      const ofCustomer = yield* history("Customer", customerId).pipe(Desk.asAdmin(clerk));
+      assert.include(ofCustomer, "ProfileChanged");
+      assert.notInclude(ofCustomer, "InvoicesGathered");
+      World.isWith(
+        yield* Effect.flip(
+          history("Payment", TransactionId.make("0194a5b0-0000-7000-8000-000000000001")).pipe(Desk.asAdmin(all)),
+        ),
+        { _tag: "NotFound" },
+      );
+    }),
+  );
+
+  test.effect("is found in the log by words, by days, by its part and by the network it came from", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Grete");
+      const amount = World.dollars(2);
+      yield* World.onAccount(id, auditAccount({ _tag: "InvoicesGathered", invoices: "RE-7, RE-8", amount })).pipe(
+        Desk.asAdmin(admin),
+      );
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.activities)
+            .set({ createdAt: DateTime.makeUnsafe("2025-03-01T12:00:00Z") })
+            .where(eq(tables.activities.actorId, admin)),
+        ),
+      );
+      yield* World.onAccount(id, auditAccount({ _tag: "ProfileChanged" })).pipe(Desk.asAdmin(admin));
+
+      const [gathered, changed] = [["InvoicesGathered"], ["ProfileChanged"]];
+      assert.deepStrictEqual(yield* activities({ search: "re-7" }), gathered);
+      assert.deepStrictEqual(yield* activities({ search: "re-7 re-9" }), []);
+      // What the parts of an entry are called is no word of it.
+      assert.deepStrictEqual(yield* activities({ search: "currency" }), []);
+      assert.deepStrictEqual(yield* activities({ adminId: admin, from: CalendarDate.make("2025-03-02") }), changed);
+      const first = CalendarDate.make("2025-03-01");
+      assert.deepStrictEqual(yield* activities({ from: first, until: first }), gathered);
+      assert.deepStrictEqual(yield* activities({ customerId: id, area: "billing" }), gathered);
+      assert.deepStrictEqual(yield* activities({ event: "ProfileChanged" }), changed);
+      const from = (text: string) =>
+        Effect.flatMap(Schema.decodeEffect(Network)(text), (network) => activities({ network }));
+      assert.deepStrictEqual(yield* from("192.0.2.0/24"), [...changed, ...gathered]);
+      assert.deepStrictEqual(yield* from("198.51.100.7"), []);
+    }),
+  );
+});

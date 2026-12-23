@@ -69,6 +69,8 @@ export const tickets = Effect.fn("Tickets.tickets")(function* (
         guestEmail,
         guestName: guestEmail === null ? null : (record.guestName ?? guestEmail),
         copies: [],
+        // The other system does not say how somebody asked. Whom staff wrote to first did not ask at all.
+        source: Array.lastNonEmpty(said).author === "staff" ? "staff" : "web",
         language: record.language ?? owner?.language ?? settings.language,
         subject: record.subject,
         status: status.id,

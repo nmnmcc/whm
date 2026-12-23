@@ -2,12 +2,13 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Record, Redacted, Schema } from "effect";
 import { TestClock } from "effect/testing";
 
-import { noAction, type TicketRuleInput } from "#domain/Automation";
+import { noAction } from "#domain/Automation";
 import { type Answers, type FieldInput, FieldKey, type FilledField } from "#domain/CustomFields";
 import { besideFiles } from "#domain/Files";
 import type { AdminId, CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { type StaffTicketView, TicketInput, type TicketNumber, type TicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
+import type { TicketCondition } from "#domain/TicketConditions";
 import * as Automation from "#server/Automation";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
@@ -299,7 +300,9 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
 
       const canned = (message: string) =>
         answerOf(
-          operation(Support.addCannedReply({ category: "Servers", name: "Which", message })).pipe(asAdmin(admin)),
+          operation(
+            Support.addCannedReply({ category: "Servers", name: "Which", message: { en: "Which?", de: message } }),
+          ).pipe(asAdmin(admin)),
         );
       assert.strictEqual(yield* canned("Your {{fields.plan_name}} plan, {{name}}."), "done");
       assert.strictEqual(yield* canned("{{fields.root_password}}"), "placeholder_unknown");
@@ -350,20 +353,27 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       ]);
       assert.deepStrictEqual(changesOf(seen), [["risk"], ["server_name"]]);
 
-      const rule = (when: Partial<TicketRuleInput["when"]>, fieldId: typeof fieldIds.server) =>
+      const rule = (of: ReadonlyArray<TicketCondition>, fieldId: typeof fieldIds.server) =>
         answerOf(
           operation(
             Automation.addRule({
               name: "Server unknown",
-              when: { departmentIds: [], statuses: [], priorities: [], silentMinutes: 60, ...when },
+              enabled: true,
+              conditions: { needs: "all", of },
               does: { ...noAction, field: { fieldId, value: "unknown" } },
               tells: { adminIds: [], department: false },
             }),
           ),
         );
-      assert.strictEqual(yield* rule({}, fieldIds.risk), "field_setting_department");
-      assert.strictEqual(yield* rule({ departmentIds: [sales] }, fieldIds.risk), "field_not_settable");
-      assert.strictEqual(yield* rule({ departmentIds: [desk] }, fieldIds.risk), "done");
+      assert.strictEqual(yield* rule([], fieldIds.risk), "field_setting_department");
+      assert.strictEqual(
+        yield* rule([{ _tag: "Department", isNot: false, departments: [sales] }], fieldIds.risk),
+        "field_not_settable",
+      );
+      assert.strictEqual(
+        yield* rule([{ _tag: "Department", isNot: false, departments: [desk] }], fieldIds.risk),
+        "done",
+      );
       // Nothing can become of a field that the rule could not set any more.
       const change = (shape: FieldInput["shape"]) =>
         answerOf(

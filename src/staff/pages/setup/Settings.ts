@@ -577,6 +577,11 @@ export const Settings = Html.component({
               fields.checkbox(cell("entryLinks"), said("entryLinks")),
               fields.checkbox(cell("phonePin"), said("phonePin")),
               fields.checkbox(cell("staffReset"), said("staffReset")),
+              fields.lines(cell("staffNetworks"), said("staffNetworks")),
+              fields.integer(cell("staffIdleMinutes"), said("staffIdleMinutes")),
+              fields.integer(cell("staffSessionHours"), said("staffSessionHours")),
+              fields.integer(cell("customerIdleHours"), said("customerIdleHours")),
+              fields.integer(cell("customerSessionDays"), said("customerSessionDays")),
             ),
             group(
               "passwords",

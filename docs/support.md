@@ -20,11 +20,21 @@ see the ticket.
 
 ## In which order they stand
 
-Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and
-then all others, with whoever has waited longest at the top. Somebody who writes again does not lose their place: what
-counts is the first message that nobody has answered. If the last message shall count, turn off **Keep the place in the
-queue** under **Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the
-latest message first. The list renews itself while it is open.
+Under **Support → Tickets**, the tickets that wait for staff begin with those that are pinned. Then come your own, and then all
+others, with the answer that is [due](#when-an-answer-is-due) first at the top, and where none is due whoever has waited longest. Somebody who writes again does not lose their place: what counts is the
+first message that nobody has answered. If the last message shall count, turn off **Keep the place in the queue** under
+**Settings → Support**. Open tickets that do not wait for staff stand in the same order, but with the latest message
+first. The list renews itself while it is open.
+
+The API has more to look at them by. `GET /api/staff/ticket-desk` says how many tickets wait and since when the first one
+does, how many of these you take care of and how many nobody does, and how many are late. `GET /api/staff/ticket-desks`
+says for each colleague what they have open, how many answers they have given today, and how soon their first answers of the
+last seven days came; it needs the right to see the report **Answers**.
+
+What you look for again and again can be a list of its own (`POST /api/staff/ticket-views`). It asks what a
+[rule](#tickets-left-waiting) can ask, all of it or any, and besides that whether you take care of a ticket or watch it. Each list
+says how many tickets are in it, and `GET /api/staff/tickets?view=` has them. Whoever may change settings also makes lists for a
+role or for everyone. Everybody finds in them what they may see, no more.
 
 Tick some tickets to close, pin, merge or delete them, all at once. **Block senders and delete** is
 for unwanted mail: wsctl ignores mail from those who asked there from now on, as **Settings → Unwanted mail** shows.
@@ -100,7 +110,8 @@ A message that came by mail is shown as it was written, as nobody thinks of Mark
 
 Staff can also insert:
 
-- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names,
+- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names. It has a
+  text in as many languages as you like, and a ticket gets the one in its own language, or else the one in yours,
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
 
@@ -123,7 +134,39 @@ Beside a ticket stands what you may see of its customer elsewhere: what is unpai
 services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
 may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
+An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
+the `note` of `POST /api/staff/tickets/{id}/replies`.
+
+## Opening a ticket for somebody
+
+Staff can write first, to a customer or to somebody without an account. In the API they can say at once who gets copies, who
+takes care of the ticket, by which words it is found again, and a note for their colleagues. If the message is `internal`,
+such as for what somebody said on the telephone, it is a note itself: nobody gets a mail, the ticket waits for your staff, and the
+customer hears of it once somebody answers. A ticket also says how it came (`source`): from the pages, by mail, on the
+telephone, from your staff, or from wsctl for something to do by hand.
+
+## Drafts
+
+The API keeps what each of your staff has begun to write in a ticket (`PUT /api/staff/tickets/{id}/draft`), so that it is there
+again on another device. It is gone once they have answered. A colleague can go on with it: it comes below what they have
+written themselves, and is a note if one of the two was meant as one. What nobody has touched for 90 days is deleted.
+
+## Taking an answer back
+
+An answer can wait for half a minute before it is sent (`PUT /api/staff/tickets/{id}/sending`). Until then its writer can take
+it back (`DELETE` of the same address), and it is a draft again. Files have to be added once more. The page can be closed in the
+meantime, and the ticket can be given to somebody else: the answer goes out all the same.
+
+If somebody else writes in the ticket in this time, be it the customer or a colleague, the answer is not sent, as it may be wrong
+by then. It becomes a draft, and whoever has written it gets a mail that says so. The same happens if it cannot be sent for
+another reason. An answer that goes to the usual address (`POST /api/staff/tickets/{id}/replies`) is sent at once.
+
 ## Two who answer at once
+
+A program that shows tickets to your staff says that somebody has one open with `PUT /api/staff/tickets/{id}/presence`, every
+minute or so, and gets back which colleagues have it open as well, and who of them is writing an answer or a note. Whoever has
+not been heard of for two minutes counts as gone. In the list of tickets, `isNew` says for each of your staff in which of them
+something was written since they had it open.
 
 If somebody else does something to a ticket while you have it open, the page says so, above the field in which you write, and lists
 what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
@@ -210,12 +253,50 @@ wsctl sets four statuses by itself: **Open** for a new ticket, **Customer-Reply*
 If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned and in the conditions
 of [notifications](notifications.md#conditions). The same goes for a department.
 
+## When an answer is due
+
+You can say within which time your staff answer. In the API, all of this is one record, `PUT /api/staff/reply-times`:
+
+- the **hours** in which somebody is there on each day of the week, and the **rest days** with a name each, on which nobody is
+  there or only for some hours. They are on the clocks of your time zone, also when these are changed for summer. Until you say
+  something else, somebody is always there.
+- the **times**, in minutes of these hours: one for the first answer in a ticket of high, medium and low priority, and one for each
+  answer after that. A department can have others. Without a time, no answer is due.
+- the **reminders**: how long before or after an answer is due somebody gets a mail about it. That is whoever takes care of
+  the ticket, or the whole department if nobody does; always the whole department; or one person, such as whoever leads the team.
+- whether customers see until when they get an answer, and whether customers and visitors see your hours.
+
+An answer within four hours, asked for on a Friday an hour before you close, is due on Monday three hours after you open.
+The time runs from the first message that nobody has answered, and a note of your staff is no answer. What was promised stays: other
+hours, other times or another department change nothing for somebody who waits already. Only another priority does,
+from the moment at which they wrote. While a ticket is put off, or waits for the customer, nothing is due in it.
+
+The same record says how many answers were due in the last 30 days and how many of them came in time, for each department and for all.
+Somebody who still waits after an answer was due counts as one that came too late. A ticket that was closed without an answer
+does not count.
+
 ## Tickets left waiting
 
-Under **Settings → Rules for tickets** you say what happens when nobody has written in a ticket for some minutes. A rule
-can look at the department, the status and the priority. It can change all of these, give the ticket to somebody, pin it
-to the top of the list, set a [custom field](#what-a-department-asks), leave a note, answer the requester, and tell
-people by mail: those whom you choose, the whole department, or both.
+Under **Settings → Rules for tickets** you say what happens with tickets that nobody has to look at first, such as those in which
+nobody has written for some minutes. wsctl looks once a minute. A rule asks for some of these, and is about a ticket if all of
+them are so, or any of them, as you choose:
+
+- its department, status, priority, tags and language, and how it came: from the pages, by mail, on the telephone, or from staff
+- the group of its customer, the product that it is about, and how many of their tickets are open
+- words in its subject or in what the requester has written
+- whether somebody takes care of it, or one of some people does, whether staff have answered in it, and whether an answer
+  was [due](#when-an-answer-is-due) before now
+- for how long nobody has written in it, or how long ago it was opened, by the clock or by the hours of your staff
+
+Each of these can also be turned around, such as “none of these departments”. A rule that does not ask for the status is about all
+tickets that are not closed. The page sets up those by department, status, priority and time, and leaves the others of a rule
+as they are; the API has all of them.
+
+A rule can change the department, the status and the priority, add tags, pin the ticket to the top of the list, set a
+[custom field](#what-a-department-asks), leave a note, answer the requester, and tell people by mail: those whom you choose, the
+whole department, or both. It can give the ticket to one person, or to somebody of its department: **in turn**, to whoever has
+waited longest for one, or to **whoever takes care of the fewest**. These two leave a ticket alone that somebody takes care of
+already. If nobody belongs to the department, everybody who sees it counts.
 
 A rule or a plan can set a field of the department that the ticket is in by then, but no password. For a rule, that is one
 department: the one that it moves the tickets to, or the only one that it is about. The value has to fit the field when the rule
@@ -226,7 +307,12 @@ change the rule or the plan first. If a field is removed, rules and plans do the
 - It is about tickets that were **opened after the rule was made**, so a new rule does not write to everybody who has ever
   asked something.
 - Its answers have no name on them but that of your company, and no signature. [Placeholders](#writing) work.
-- If several rules fit, the oldest comes first, and the next one looks at what that has left.
+- Rules are followed one after the other, and each looks at what the one before has left. The API puts them in another order
+  (`PUT /api/staff/ticket-rules`).
+- A rule that is **switched off** rests. When you switch it on again, it is about the tickets that are opened from then on.
+- To see what a rule would do before you save it, let the API try it (`POST /api/staff/ticket-rule-trials`) with the tickets of up
+  to 90 past days. It says which ones it would have been about, and which the rule as it is now, and does nothing to them. What
+  nobody knows of the past is left out, such as the status that a ticket had then, and the answer names it.
 
 ## Planning something
 
@@ -240,9 +326,9 @@ done, what was dropped, and what has failed and why.
 
 ## Silent tickets
 
-A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough.
-They get a mail that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings →
-Support** says after how many hours. Without it, nothing closes by itself.
+A ticket whose status **waits for the customer** closes by itself once its requester has been silent for long enough. They get a mail
+that says so, with the way back: any answer opens it again. **Close silent tickets** under **Settings → Support** says after how
+many hours. Without it, nothing closes by itself. The ticket says when that is, to your staff and to whoever asked.
 
 ## Numbers
 

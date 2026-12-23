@@ -13,6 +13,9 @@ import { vocabulary } from "./vocabulary.ts";
 const plural = pluralOf("de");
 const years = (n: Count) => plural(n, { one: `${n.text} Jahr`, other: `${n.text} Jahre` });
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Unbekanntes Gerät") : `${browser} unter ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Rechnung ${number} – ${company}`,
   keeping: (company) => `Zahlungsmittel für ${company}`,
@@ -148,6 +151,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "Steuerregel",
   template: "E-Mail-Vorlage",
   ticketRule: "Regel für Anfragen",
+  ticketView: "Liste von Anfragen",
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
   todo: "Aufgabe",
@@ -431,8 +435,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
-  SignedIn: () => "Angemeldet",
-  SignInFailed: () => "Anmeldung fehlgeschlagen",
+  SignedIn: ({ device: from }) => `Angemeldet: ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Anmeldung fehlgeschlagen: ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `${name} an ${plural(format.count(sessions), { one: `${format.number(sessions)} Ort`, other: `${format.number(sessions)} Orten` })} abgemeldet`,
   EntryLinkMade: ({ name }) => `Anmeldelink für ${name} erstellt`,
   PhonePinMade: () => "Telefon-PIN erstellt",
   IdentityConnected: ({ name }) => `Konto bei ${name} verbunden`,
@@ -440,6 +446,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Anwendung ${name} zugelassen`,
   ApplicationWithdrawn: ({ name }) => `Erlaubnis für ${name} widerrufen`,
   ApplicationSecretRenewed: ({ name }) => `Geheimnis von ${name} erneuert`,
+  SigningKeyReplaced: () => "Signaturschlüssel für Anwendungen ersetzt",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telefon-PIN richtig" : "Telefon-PIN falsch"),
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
@@ -471,6 +478,16 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `Steuersatz für ${format.country(country)} von ${format.rate(before)} auf ${format.rate(rate)} geändert`,
   JobRetried: ({ task, subject }) => `Fehlgeschlagene Aufgabe erneut gestartet: ${vocabulary.task[task]} (${subject})`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]} (${subject})`;
+    if (to === null)
+      return from === null ? `Arbeit für alle freigegeben: ${work}` : `Arbeit von ${from} zurückgenommen: ${work}`;
+    return from === null ? `Arbeit an ${to} übergeben: ${work}` : `Arbeit von ${from} an ${to} übergeben: ${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `Frist für Arbeit aufgehoben: ${vocabulary.queueKind[kind]} (${subject})`
+      : `Frist für Arbeit auf den ${format.day(dueOn)} gesetzt: ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null

@@ -31,6 +31,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
 | Address for signing in changed                                            | As the name says. It goes to the old address                                                                                 |
 | Sign-in changed                                                           | A password or a second step was changed, or a recovery code used                                                             |
+| Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                             |
 | Order confirmation                                                        | An order was placed                                                                                                          |
 | New invoice                                                               | An invoice was issued on which something is left to pay                                                                      |
@@ -63,12 +64,15 @@ back**. They are not sent later. The links to reset a password are held back as 
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |
+| To staff: answer due                                                      | An answer is due soon, or was, and you want [reminders](support.md#when-an-answer-is-due)                                    |
+| To staff: answer not sent                                                 | Your answer waited to be sent, and [something came in between](support.md#taking-an-answer-back)                             |
 | To staff: ticket left waiting                                             | [A rule](support.md#tickets-left-waiting) says so                                                                            |
 | To staff: news in a watched ticket                                        | Something has happened to a [ticket that they watch](support.md#watching-a-ticket)                                           |
 | To staff: named in a note                                                 | A colleague has named them with an `@`                                                                                       |
 | To staff: mail to a ticket from someone who has no part in it             | It [waits for the staff](#mails-from-others)                                                                                 |
 | To staff: server no longer available, or available again                  | wsctl [looks at the server every minute](content.md#how-the-servers-are)                                                     |
 | To staff: mail came back                                                  | A mail to somebody outside of the staff [could not be delivered](#mails-that-come-back)                                      |
+| To staff: stopped campaign                                                | wsctl has [paused a campaign](#campaigns), or could not begin it                                                             |
 | To staff: disputed payment                                                | A customer [disputes a payment](billing.md#disputes-and-payments-taken-back)                                                 |
 | To staff: decided dispute                                                 | A dispute is won or lost. The mail says what that means for the payment                                                      |
 | To staff: failed refund                                                   | A provider tells that a refund it took has failed, such as one to a closed account                                           |
@@ -281,6 +285,12 @@ for each customer what became of the mail and why it failed. You can **Pause** a
 which nobody else gets it. **Send failed mails again** offers the same mail once more to those for whom it did not get
 away, and nobody gets it twice. **Duplicate** starts a new draft with the same conditions and text, so a campaign can be
 sent again to whoever is meant then.
+
+A campaign pauses by itself if too many of its mails do not arrive, as mail servers think less of a sender whose mails often
+reach nobody. A new campaign does so when ten percent have failed or come back, once ten mails or more are through. The field
+`failureLimit` of the API is that percentage, and `null` lets a campaign go on whatever happens. After **Go on** it counts anew.
+It also pauses if the next mails cannot be prepared, and one that cannot begin at its time is a draft again. The staff who want to
+know of failed tasks get a mail with the reason each time.
 
 ### Follow-ups
 

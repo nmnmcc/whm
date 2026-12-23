@@ -67,6 +67,14 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht waren, legen Sie bitte umgehend ein neues Passwort fest und wenden Sie sich an uns. Möglicherweise kann sich jemand anderes in Ihrem Namen anmelden.",
       ),
     },
+    NewSignIn: {
+      subject: "Neue Anmeldung bei {{company}}",
+      body: letter(
+        "jemand hat sich in Ihrem Namen bei {{company}} angemeldet, mit einem Browser, den Sie dort noch nicht verwendet haben.",
+        "Zeit: {{at}}\nGerät: {{device}}\nNetzadresse: {{origin}}",
+        "Wenn Sie das waren, ist nichts zu tun. Falls nicht, legen Sie bitte umgehend ein neues Passwort fest und melden Sie sich überall sonst ab:\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "Ihre E-Mail-Adresse wurde geändert",
       body: letter(
@@ -453,6 +461,24 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "Antwort fällig bis {{dueBy}}: {{subject}}",
+      body: paragraphs(
+        "Die Anfrage {{ticket}} ist bis {{dueBy}} zu beantworten. Darauf wartet eine Antwort, von {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffAnswerUnsent: {
+      subject: "Nicht gesendet: Antwort zu {{subject}}",
+      body: paragraphs(
+        "Ihre Antwort auf die Anfrage {{ticket}} von {{customer}} wurde nicht gesendet. Sie wartet dort als Entwurf.",
+        "Grund: {{reason}}",
+        "Die letzte Nachricht in der Anfrage:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Neues: {{subject}}",
       body: paragraphs(
@@ -573,6 +599,14 @@ export const mail: Messages["mail"] = {
         "Vermutlich liest niemand, was an diese Adresse geht. Weitere E-Mails, die von dort zurückkommen, werden Ihnen einen Monat lang nicht gemeldet. Hier finden Sie die E-Mail:\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Kampagne angehalten: {{event}}",
+      body: paragraphs(
+        "Die Kampagne „{{event}}“ läuft nicht weiter.",
+        "Grund: {{reason}}",
+        "Sobald das geklärt ist, können Sie sie hier beginnen oder fortsetzen:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
       body: paragraphs(
@@ -613,11 +647,13 @@ export const mail: Messages["mail"] = {
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
     see_mail: "E-Mail ansehen",
+    see_campaign: "Kampagne öffnen",
     see_servers: "Server ansehen",
     see_statement: "Kontoauszug ansehen",
     see_ticket: "Anfrage öffnen",
     see_todo: "Aufgabe öffnen",
     sign_in: "Anmelden",
+    see_sign_ins: "Anmeldungen ansehen",
   },
   greeting: (name) => (name === null ? "Guten Tag," : `Guten Tag ${name},`),
   signature: (company) => `Mit freundlichen Grüßen\n${company}`,
@@ -642,6 +678,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
   fault: "Fehler in wsctl; Einzelheiten im Protokoll des Programms",
+  undelivered: (failed, of) => `${failed} von ${of} E-Mails nicht zugestellt`,
   renewal: {
     automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",

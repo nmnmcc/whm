@@ -54,7 +54,8 @@ interface Called {
 /** What an endpoint says of itself comes before what its group says of all. */
 const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
 
-const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
+/** Where a call comes from. */
+export const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
   Option.getOrElse(Option.flatMap(remoteAddress, visitorAt), () => ""),
 );
 
@@ -76,9 +77,10 @@ const staffIdentity = Layer.effect(
     StaffIdentity.of({
       staffSession: (httpEffect, { credential: token }) =>
         Effect.gen(function* () {
-          const found = yield* supplied(given(token, Sessions.staffOf(token)));
+          const ip = yield* address;
+          const found = yield* supplied(given(token, Sessions.staffOf(token, ip)));
           if (Option.isNone(found)) return yield* new Unauthorized();
-          const call = { session: found.value, token, program: null, ip: yield* address };
+          const call = { session: found.value, token, program: null, ip };
           return yield* Effect.provideService(httpEffect, StaffCaller, call);
         }),
       key: (httpEffect, { credential: key }) =>
@@ -146,13 +148,13 @@ const customerAccess = Layer.effect(
     CustomerAccess.of({
       customerSession: (httpEffect, { credential: token, ...called }) =>
         Effect.gen(function* () {
-          const found = yield* supplied(given(token, Sessions.customerOf(token)));
+          const ip = yield* address;
+          const found = yield* supplied(given(token, Sessions.customerOf(token, ip)));
           if (Option.isNone(found)) return yield* new Unauthorized();
           const session = found.value;
           const need = Option.getOrNull(needOfCustomer(called.endpoint.method, annotationsOf(called)));
           if (Predicate.isNull(need)) return yield* new Forbidden({ why: "permission" });
           yield* admitted(session, need);
-          const ip = yield* address;
           return yield* onlyOnce(token, httpEffect).pipe(
             Effect.provideService(CurrentCustomer, { session, token, ip }),
             Effect.provideService(SessionToken, token),
@@ -172,7 +174,7 @@ const visitorAccess = Layer.effect(
         Effect.gen(function* () {
           const token = yield* HttpApiBuilder.securityDecode(customerCookie);
           const ip = yield* address;
-          const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token))));
+          const customer = Option.getOrNull(yield* supplied(given(token, Sessions.customerOf(token, ip))));
           if (Predicate.isNull(customer)) yield* byStranger;
           return yield* (Predicate.isNull(customer) ? httpEffect : onlyOnce(token, httpEffect)).pipe(
             Effect.provideService(CurrentVisitor, { customer, ip }),

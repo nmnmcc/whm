@@ -305,7 +305,7 @@ const follow = Effect.fnUntraced(function* (from: Quoted, to: Quoted) {
 const published = Effect.gen(function* () {
   const { latest } = yield* ExchangeRates;
   const { today } = yield* office;
-  return yield* latest.pipe(Modules.logged(bank, "rates", today, null));
+  return yield* latest.pipe(Modules.logged(bank, "rates", today, Modules.nothing));
 });
 
 /**

@@ -6,6 +6,7 @@ import { CampaignId, CustomerId, EmailLogId } from "./Ids.ts";
 import { TranslatedDraft } from "./Message.ts";
 import { CustomerName } from "./Reference.ts";
 import { Line } from "./Text.ts";
+import { Halt } from "./Trouble.ts";
 
 /** Whom it is for is settled when it begins. Until then it can be changed. */
 export const CampaignStatus = Schema.Literals(["draft", "scheduled", "sending", "paused", "sent", "cancelled"]);
@@ -21,6 +22,11 @@ export const CampaignInput = Schema.Struct({
   /** How many customers get it at once, and how many minutes pass until the next do. */
   portion: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_000 })),
   minutes: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1440 })),
+  /**
+   * It pauses before the next portion if so many percent of its mails did not arrive, or never by itself. Mail servers
+   * think less of a sender whose mails often reach nobody.
+   */
+  failureLimit: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))),
 });
 export type CampaignInput = typeof CampaignInput.Type;
 
@@ -68,6 +74,8 @@ export const CampaignEntry = Schema.Struct({
   endedAt: Schema.NullOr(Schema.DateTimeUtc),
   /** How many customers it is for, once it has begun. */
   recipients: Schema.Int,
+  /** What stopped it, if wsctl did and it has not gone on since. */
+  halt: Schema.NullOr(Halt),
 });
 export type CampaignEntry = typeof CampaignEntry.Type;
 

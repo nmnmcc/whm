@@ -203,14 +203,16 @@ const lived = Effect.gen(function* () {
       { id: admin, permissions: ["all"] },
     ),
   ).pipe(Desk.asAdmin(admin));
-  yield* Modules.log({
-    module: "stripe",
-    action: "charge",
-    request: "Zenobia Quill",
-    response: "",
-    failed: false,
-    customerId: id,
-  });
+  yield* Modules.log(
+    { customerId: id, matters: [] },
+    {
+      module: "stripe",
+      action: "charge",
+      request: "Zenobia Quill",
+      response: "",
+      failed: false,
+    },
+  );
   yield* logMail(id, email, { _tag: "Welcome" });
   yield* logMail(null, Email.make("ida@example.com"), { _tag: "OwnerChanged", customerId: id });
   yield* operation(
@@ -401,14 +403,16 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
       const { id } = yield* lived;
       yield* World.onAccount(id, Erasure.erase(true));
       yield* logMail(id, email, { _tag: "Welcome" });
-      yield* Modules.log({
-        module: "stripe",
-        action: "charge",
-        request: "Zenobia Quill",
-        response: "",
-        failed: false,
-        customerId: id,
-      });
+      yield* Modules.log(
+        { customerId: id, matters: [] },
+        {
+          module: "stripe",
+          action: "charge",
+          request: "Zenobia Quill",
+          response: "",
+          failed: false,
+        },
+      );
       assert.deepStrictEqual(yield* tablesWith(personal), inBooks);
     }),
   );

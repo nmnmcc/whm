@@ -8,10 +8,10 @@ import type { MailAccountId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Collecting from "#server/Collecting";
 import { Database } from "#server/database/Database";
+import * as Failures from "#server/Failures";
 import * as Inbound from "#server/Inbound";
 import * as Incoming from "#server/Incoming";
 import { maxAttempts } from "#server/Jobs";
-import * as Logs from "#server/Logs";
 import * as MailAccounts from "#server/MailAccounts";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
@@ -159,10 +159,10 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
 
       const broken = { _tag: "File", accountId, validity: 1n, uid: 1, size: mail("Broken").length } as const;
       yield* Worker.handle(broken, maxAttempts);
-      const [failure] = (yield* inquiry(Logs.failures({}))).entries;
+      const [failure] = (yield* inquiry(Failures.list({}))).entries;
       World.isWith(failure ?? {}, { task: "file", subject: desk, matter: { _tag: "MailAccount", id: accountId } });
       yield* sql`alter table tickets drop constraint whole`;
-      yield* operation(Logs.retryAll);
+      yield* operation(Failures.retryAll);
       yield* World.work;
       yield* rounds;
       assert.deepStrictEqual(yield* subjects, ["One", "Two", "Broken"]);
@@ -171,7 +171,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       yield* World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, mails: [] })));
       yield* Worker.handle({ ...broken, uid: 2 }, 1);
       yield* Worker.handle({ ...broken, uid: 2 }, 1);
-      assert.deepStrictEqual((yield* inquiry(Logs.failures({}))).entries, []);
+      assert.deepStrictEqual((yield* inquiry(Failures.list({}))).entries, []);
     }),
   );
 
@@ -212,7 +212,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
         ],
       );
       World.isWith(yield* view(id), { trouble: "Nothing is deleted here." });
-      assert.lengthOf((yield* inquiry(Logs.failures({}))).entries, 1, "the staff are told once");
+      assert.lengthOf((yield* inquiry(Failures.list({}))).entries, 1, "the staff are told once");
       // One that stays keeps no other from being deleted.
       yield* keep(false);
       yield* hold([1], false);

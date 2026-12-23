@@ -15,7 +15,7 @@ import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
 import type { MailFilter, MailState, StaffMailFilter } from "#domain/Mail";
 import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
-import { type Draft, kinds, Matter, type OpenMessage } from "#domain/Message";
+import { About, type Draft, kinds, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -30,6 +30,7 @@ import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import { inLog } from "./Logs.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
@@ -88,7 +89,7 @@ export const count = Effect.fn("Mails.count")(function* (meant: Meant) {
   return { customers: readers.length, names: Array.map(Array.take(readers, named), ({ name }) => name) };
 });
 
-const isMatter = Schema.is(Matter);
+const isAbout = Schema.is(About);
 
 /** Makes sure that the people and the files chosen for a mail belong to its account. */
 const belong = Effect.fnUntraced(function* (
@@ -118,7 +119,7 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   yield* checkAll(written.draft, variablesOf(topic));
   if (written.templateId !== null) yield* ownTemplate(written.templateId, topic);
   const readers = yield* readersOf(mailing);
-  const one = isMatter(audience) ? audience : undefined;
+  const one = isAbout(audience) ? audience : undefined;
   const { files = [], to } = one ?? {};
   if (one !== undefined) yield* Effect.forEach(readers, ({ id }) => belong(id, to ?? [], files), { discard: true });
   yield* Effect.forEach(
@@ -133,10 +134,7 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   );
   if (Array.isArrayNonEmpty(readers)) {
     const subject = find(written.draft, [settings.language])?.text.subject ?? "";
-    yield* audit(
-      { _tag: "MessageSent", subject, customers: readers.length },
-      isMatter(audience) ? readers[0].id : null,
-    );
+    yield* audit({ _tag: "MessageSent", subject, customers: readers.length }, isAbout(audience) ? readers[0].id : null);
   }
   return { customers: readers.length };
 });
@@ -219,11 +217,10 @@ const outcomes = {
 } as const satisfies Record<MailState, unknown>;
 
 /** All mails, or those about one customer, also if they could not be sent. */
-export const log = Effect.fn("Mails.log")(function* (
-  { before, search, state }: StaffMailFilter,
-  customerId?: CustomerId,
-) {
+export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, customerId?: CustomerId) {
   const { read } = yield* Database;
+  const { before, search, state } = filter;
+  const isMeant = yield* inLog(filter);
   const like = { ilike: containing(search ?? "") };
   return pageOf(
     yield* read.query.emailLogs.findMany({
@@ -233,6 +230,7 @@ export const log = Effect.fn("Mails.log")(function* (
         customerId: given(customerId),
         ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
         ...(state === undefined ? {} : outcomes[state]),
+        RAW: (kept) => given(isMeant(kept)),
       },
       orderBy: { id: "desc" },
       limit: size + 1,
@@ -252,7 +250,7 @@ export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerI
 });
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */
-export const belongings = Effect.fn("Mails.belongings")(function* (about: Matter) {
+export const belongings = Effect.fn("Mails.belongings")(function* (about: About) {
   const { read } = yield* Database;
   const [reader] = yield* readersOf({ audience: about, isMarketing: false });
   if (reader === undefined) return yield* new NotFound();

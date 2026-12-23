@@ -6,12 +6,14 @@ import { Api } from "#domain/api/Api";
 import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import { beyond } from "../database/Changes.ts";
+import * as Failures from "../Failures.ts";
 import * as FirstPage from "../FirstPage.ts";
 import * as Health from "../Health.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
+import * as Timeline from "../Timeline.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
@@ -19,10 +21,11 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     activities: ({ query }) => inquiry(Logs.activities(query)),
     calls: ({ query }) => inquiry(Logs.calls(query)),
     mistakes: ({ query }) => inquiry(Logs.mistakes(query)),
-    failures: ({ query }) => inquiry(Logs.failures(query)),
-    retry: ({ params }) => operation(Logs.retry(params.id)),
-    retryAll: () => operation(Logs.retryAll),
-    dismiss: ({ params }) => operation(Logs.dismiss(params.id)),
+    timeline: ({ query }) => inquiry(Timeline.list(query)),
+    failures: ({ query }) => inquiry(Failures.list(query)),
+    retry: ({ params }) => operation(Failures.retry(params.id)),
+    retryAll: () => operation(Failures.retryAll),
+    dismiss: ({ params }) => operation(Failures.dismiss(params.id)),
     dailyRuns: ({ query }) => inquiry(DailyHistory.runs(query)),
     dailyLatest: () => inquiry(DailyHistory.latest),
     dailyRun: ({ params, query }) => inquiry(DailyHistory.report(params.id, query)),
@@ -37,6 +40,7 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
   handlers.handleAll({
     counts: () => inquiry(Reports.overview),
     search: ({ query }) => inquiry(Search.find(query)),
+    history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),
     firstSteps: () => inquiry(Health.firstSteps),
     arrangement: () => inquiry(FirstPage.arrangement),

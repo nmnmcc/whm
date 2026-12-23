@@ -170,6 +170,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "Unverändert",
+    inTurn: "Reihum",
+    fewestOpen: "Wenigste offene Anfragen",
     pin: "Platz in der Liste",
     pinned: "Angeheftet",
     unpinned: "Nicht angeheftet",
@@ -182,6 +184,7 @@ export const support: StaffTexts["support"] = {
     add: "Neue Regel",
     edit: "Regel bearbeiten",
     name: "Name",
+    enabled: "Aktiv",
     when: "Bedingungen",
     silent: "Zeit ohne Nachricht",
     minutes: "Minuten",

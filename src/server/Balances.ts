@@ -29,7 +29,7 @@ const ask = Effect.fnUntraced(function* (gateway: GatewayName) {
       balance === undefined
         ? Effect.succeedNone
         : balance.pipe(
-            Modules.logged(gateway, "balance", "", null),
+            Modules.logged(gateway, "balance", "", Modules.nothing),
             Effect.map((balances) => Option.some<ProviderBalances>({ _tag: "Told", gateway, askedAt, balances })),
           ),
     ),

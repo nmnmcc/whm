@@ -68,7 +68,7 @@ const follow = (entry: Redacted.Redacted) => operation(EntryLinks.follow(entry))
 /** In which account the holder of a session is, and as what. */
 const place = (token: Redacted.Redacted) =>
   Effect.map(
-    Sessions.customerOf(token),
+    Sessions.customerOf(token, ""),
     Option.match({ onNone: () => null, onSome: ({ as: who, id, permissions }) => ({ id, as: who._tag, permissions }) }),
   );
 

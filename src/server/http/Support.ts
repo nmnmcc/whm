@@ -5,13 +5,20 @@ import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Automation from "../Automation.ts";
+import * as Desk from "../Desk.ts";
+import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as ReplyTimes from "../ReplyTimes.ts";
+import * as RuleTrial from "../RuleTrial.ts";
+import * as Sendings from "../Sendings.ts";
 import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
 import * as TicketFields from "../TicketFields.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
+import * as TicketViews from "../TicketViews.ts";
+import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
 
@@ -44,6 +51,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
       Effect.flatMap(CurrentVisitor, ({ customer }) =>
         inquiry(Support.departmentChoices(Predicate.isNull(customer) ? "guest" : "customer")),
       ),
+    hours: () => inquiry(ReplyTimes.hours),
     open: ({ payload }) => Effect.flatMap(uploadsOf(payload), (uploads) => Support.openAsGuest(payload.input, uploads)),
     get: ({ params, query }) => inquiry(Support.asGuest(query.key)(Support.view(params.number))),
     reply: ({ params, payload, query }) =>
@@ -66,6 +74,12 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
   handlers.handleAll({
     list: ({ query }) => inquiry(Support.staffList(query)),
     counts: () => inquiry(Support.counts),
+    desk: () => inquiry(Desk.own),
+    desks: () => inquiry(Desk.ofColleagues),
+    views: () => inquiry(Desk.views),
+    addView: ({ payload }) => operation(TicketViews.add(payload)),
+    editView: ({ params, payload }) => operation(TicketViews.edit(params.id, payload)),
+    removeView: ({ params }) => operation(TicketViews.remove(params.id)),
     openFor: ({ params, payload }) =>
       keeping(
         payload,
@@ -91,6 +105,15 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     removeReply: ({ params }) => operation(Filing.removeReply(params.id, params.replyId)),
     answer: ({ params, payload }) =>
       keeping(payload, (input, files) => operation(Support.answer(params.id, input, files)), "attachments"),
+    answerSoon: ({ params, payload }) =>
+      keeping(payload, (input, files) => operation(Sendings.add(params.id, input, files)), "attachments"),
+    takeBack: ({ params }) => operation(Sendings.undo(params.id)),
+    drafts: ({ params }) => inquiry(Drafts.view(params.id)),
+    saveDraft: ({ params, payload }) => operation(Drafts.save(params.id, payload)),
+    takeDraft: ({ params, payload }) => operation(Drafts.take(params.id, payload.adminId)),
+    arrive: ({ params }) => operation(Drafts.arrive(params.id)),
+    leave: ({ params }) => operation(Drafts.leave(params.id)),
+    present: () => inquiry(Drafts.present),
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     bill: ({ params, payload }) => operation(TicketBills.bill(params.id, payload)),
@@ -106,6 +129,8 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
     editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
     removeDepartment: ({ params, query }) => operation(Support.removeDepartment(params.id, query)),
+    replyTimes: () => inquiry(ReplyTimes.view),
+    setReplyTimes: ({ payload }) => operation(ReplyTimes.save(payload)),
     colleagues: () => inquiry(Support.colleagueList),
     statuses: () => inquiry(TicketStatuses.list),
     addStatus: ({ payload }) => operation(TicketStatuses.add(payload)),
@@ -113,6 +138,9 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     removeStatus: ({ params, query }) => operation(TicketStatuses.remove(params.id, query)),
     rules: () => inquiry(Automation.ruleList),
     addRule: ({ payload }) => operation(Automation.addRule(payload)),
+    arrangeRules: ({ payload }) => operation(Automation.arrangeRules(payload)),
+    // Whoever tries a rule reads what the tickets are about.
+    tryRule: ({ payload }) => Effect.andThen(permitted("support"), inquiry(RuleTrial.trial(payload))),
     editRule: ({ params, payload }) => operation(Automation.editRule(params.id, payload)),
     removeRule: ({ params }) => operation(Automation.removeRule(params.id)),
     cannedReplies: () => inquiry(Support.cannedReplyList),

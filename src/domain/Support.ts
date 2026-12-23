@@ -18,15 +18,27 @@ import {
   ServiceId,
   TicketId,
   TicketReplyId,
+  TicketViewId,
   UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { GroupName, ServiceName } from "./Reference.ts";
+import { ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
+import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
-import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { ActorKind, Closers, MailFilterKind, Notation, Priority, ReplyAuthor, TicketMeaning } from "./Vocabulary.ts";
+import { TranslatedBody, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import {
+  ActorKind,
+  Closers,
+  MailFilterKind,
+  Notation,
+  Priority,
+  ReplyAuthor,
+  TicketMeaning,
+  TicketSource,
+} from "./Vocabulary.ts";
 
 /** Characters that nobody takes for one another. */
 export const numberAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -109,7 +121,7 @@ const subject = {
   answers: Answers,
 };
 
-/** A question of a customer, or one that staff ask a customer. */
+/** A question of a customer. */
 export const TicketInput = Schema.Struct({
   ...subject,
   /** The service it is about. */
@@ -127,8 +139,45 @@ export const GuestTicketInput = Schema.Struct({
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
 
+/** How many people can get copies of a ticket. */
+export const maxCopies = 20;
+
+/** Who gets a copy of each answer and may answer by mail. */
+const Copies = Schema.Array(Email).check(
+  Schema.isMaxLength(maxCopies),
+  Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
+);
+
+/** The canned replies that were put into a message, which counts how often each is used. */
+const canned = Schema.optionalKey(Schema.Array(CannedReplyId).check(Schema.isMaxLength(20), Schema.isUnique()));
+
+/** A note to colleagues, which only staff see. */
+const note = Schema.optionalKey(Notes);
+
+/** What staff can say at once of a ticket that they open for somebody. */
+const byStaff = {
+  copies: Schema.optionalKey(Copies),
+  assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
+  tags: Schema.optionalKey(Tags),
+  /** Whether they were called, or thought of it themselves. */
+  source: Schema.optionalKey(TicketSource.pick(["phone", "staff"])),
+  /** Only staff see the message, and nobody gets a mail, such as for what was said on the telephone. */
+  internal: Schema.optionalKey(Schema.Boolean),
+  note,
+  canned,
+};
+
+/** A question that staff ask a customer, or what they write down for one. */
+export const TicketForCustomerInput = Schema.Struct({
+  ...TicketInput.fields,
+  ...byStaff,
+  /** The contact who asks for the customer. Without one it is the owner of the account. */
+  contactId: Schema.optionalKey(Schema.NullOr(ContactId)),
+});
+export type TicketForCustomerInput = typeof TicketForCustomerInput.Type;
+
 /** A question that staff ask someone without an account. */
-export const TicketForGuestInput = Schema.Struct({ ...GuestTicketInput.fields, priority: Priority });
+export const TicketForGuestInput = Schema.Struct({ ...GuestTicketInput.fields, priority: Priority, ...byStaff });
 export type TicketForGuestInput = typeof TicketForGuestInput.Type;
 
 /** Where staff find a new ticket. The key of a guest is not theirs, as whoever has it writes as the guest. */
@@ -164,17 +213,10 @@ export const StaffReplyInput = Schema.Struct({
   internal: Schema.optionalKey(Schema.Boolean),
   /** What becomes of the ticket. Left out, an answer makes it answered and a note changes nothing. */
   status: Schema.optionalKey(TicketStatusId),
+  note,
+  canned,
 });
 export type StaffReplyInput = typeof StaffReplyInput.Type;
-
-/** How many people can get copies of a ticket. */
-export const maxCopies = 20;
-
-/** Who gets a copy of each answer and may answer by mail. */
-const Copies = Schema.Array(Email).check(
-  Schema.isMaxLength(maxCopies),
-  Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
-);
 
 /** Who else gets the answers in a ticket. It replaces those who got them so far. */
 export const CopiesInput = Schema.Struct({ copies: Copies });
@@ -290,6 +332,12 @@ export const TicketEntry = Schema.Struct({
   status: TicketStatus,
   priority: Priority,
   lastReplyAt: Schema.DateTimeUtc,
+  /** Until when staff are to answer, if somebody waits for that. Whoever asked sees it if the operator lets them. */
+  dueAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The name of who takes care of it. */
+  assignee: Schema.NullOr(Schema.String),
+  /** When it is closed unless somebody writes before. */
+  closesAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type TicketEntry = typeof TicketEntry.Type;
 
@@ -406,6 +454,8 @@ export const StaffTicketEntry = Schema.Struct({
   assignee: Schema.NullOr(Colleague),
   pinned: Schema.Boolean,
   tags: Schema.Array(Tag),
+  /** Whether something was written there since the one who asks has had it open, and it is not done yet. */
+  isNew: Schema.Boolean,
 });
 export type StaffTicketEntry = typeof StaffTicketEntry.Type;
 
@@ -441,8 +491,10 @@ export const StaffFieldsInput = Schema.Struct({ ...TicketFieldsInput.fields, see
 export type StaffFieldsInput = typeof StaffFieldsInput.Type;
 
 export const StaffTicketView = Schema.Struct({
-  ...StaffTicketEntry.fields,
+  ...Struct.omit(StaffTicketEntry.fields, ["isNew"]),
   ...filled(TicketField),
+  /** How it came. */
+  source: TicketSource,
   departmentId: DepartmentId,
   copies: Schema.Array(Email),
   closedBy: Schema.NullOr(Closers),
@@ -474,6 +526,10 @@ export const TicketFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),
   tag: Schema.optionalKey(Tag),
+  /** A list that somebody has kept. */
+  view: Schema.optionalKey(TicketViewId),
+  /** What such a list would ask, as JSON, to look at one before it is kept. */
+  conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),
   before: Schema.optionalKey(TicketId),
 });
 export type TicketFilter = typeof TicketFilter.Type;
@@ -490,6 +546,8 @@ export const DepartmentChoice = Schema.Struct({
   name: TranslatedLine,
   description: TranslatedNotes,
   fields: Schema.Array(AskedField),
+  /** Within how many minutes of working time the first answer comes, if the operator says so. */
+  targets: Schema.NullOr(Schema.Struct(Struct.pick(ReplyTargets.fields, ["high", "medium", "low"]))),
 });
 
 export const DepartmentInput = Schema.Struct({
@@ -552,16 +610,25 @@ export type MailFilterInput = typeof MailFilterInput.Type;
 export const MailFilterView = Schema.Struct({ ...MailFilterInput.fields, id: MailFilterId });
 export type MailFilterView = typeof MailFilterView.Type;
 
-/** An answer that staff can insert. */
+/** An answer that staff can insert, in the language of whoever asks. */
 export const CannedReplyInput = Schema.Struct({
   /** Those of one category stand together. There are as many as there are words for them. */
   category: OptionalLine,
   name: Line,
-  message: Body,
+  message: TranslatedBody,
 });
 export type CannedReplyInput = typeof CannedReplyInput.Type;
 
-export const CannedReplyView = Schema.Struct({ ...CannedReplyInput.fields, id: CannedReplyId });
+/** Over how many days the uses of a canned reply are counted. */
+export const usesDays = 30;
+
+export const CannedReplyView = Schema.Struct({
+  ...CannedReplyInput.fields,
+  id: CannedReplyId,
+  /** In how many messages of the last 30 days it was put. */
+  uses: Schema.Int,
+});
+export type CannedReplyView = typeof CannedReplyView.Type;
 
 /** A custom field whose value a placeholder puts into what staff write, such as `{{fields.server_name}}`. */
 export const FieldPlaceholder = Schema.Struct({ key: FieldKey, name: TranslatedLine });

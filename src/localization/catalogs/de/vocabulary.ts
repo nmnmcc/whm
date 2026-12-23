@@ -189,6 +189,17 @@ export const vocabulary: Messages["vocabulary"] = {
     immediate: "Sofort",
     end_of_period: "Zum Ende der Laufzeit",
   },
+  queueKind: {
+    Ticket: "Anfrage",
+    Order: "Zu prüfende Bestellung",
+    Service: "Einzurichtender Dienst",
+    Cancellation: "Kündigung",
+    Invoice: "Überfällige Rechnung",
+    Domain: "Abweichende Domain",
+    Dispute: "Streitfall",
+    Todo: "Aufgabe",
+    Failure: "Fehlgeschlagene Aufgabe",
+  },
   domainKind: {
     register: "Registrierung",
     transfer: "Transfer",

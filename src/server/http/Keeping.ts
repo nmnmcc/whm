@@ -17,7 +17,9 @@ import {
 
 import { proofHeader } from "#domain/Captcha";
 
+import * as Blocks from "../Blocks.ts";
 import { Changes, type Evidence, longest } from "../database/Changes.ts";
+import type { Database } from "../database/Database.ts";
 
 /** In bytes, of one answer and of all. The oldest goes first. */
 const largest = 256 * 1024;
@@ -58,6 +60,7 @@ export const layer = HttpRouter.middleware(
   Effect.gen(function* () {
     const changes = yield* Changes;
     const clock = yield* Clock.Clock;
+    const services = yield* Effect.context<Database>();
     const all = MutableHashMap.empty<string, Kept>();
     const taken = MutableRef.make(0);
 
@@ -84,11 +87,16 @@ export const layer = HttpRouter.middleware(
         if (request.method !== "GET") return yield* httpEffect;
 
         const { headers, remoteAddress, url } = request;
-        // Keys of the API may be tied to networks. Others are answered the same wherever they are.
-        const address = headers["authorization"] === undefined ? "" : Option.getOrElse(remoteAddress, () => "");
-        const key = Array.join([url, address, ...Array.map(deciding, (name) => headers[name] ?? "")], "\n");
-
         const since = yield* changes.now;
+        const ip = Option.getOrElse(remoteAddress, () => "");
+        const [isStaffPlace] = yield* changes.witnessed(
+          since,
+          Effect.provideContext(Blocks.isStaffPlace(ip), services),
+        );
+        // Keys of the API may be tied to networks, and staff may be. Others are answered the same wherever they are.
+        const place = headers["authorization"] === undefined ? `${isStaffPlace}` : ip;
+        const key = Array.join([url, place, ...Array.map(deciding, (name) => headers[name] ?? "")], "\n");
+
         const found = MutableHashMap.get(all, key);
         const now = clock.currentTimeMillisUnsafe();
         if (Option.isSome(found) && now < found.value.until && changes.holds(found.value.evidence)) {

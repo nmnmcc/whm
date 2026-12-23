@@ -1,8 +1,13 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Option, pipe, String } from "effect";
+import { Array, Effect, FileSystem, Number, Option, pipe, Result, String } from "effect";
 
+import { limitsOf } from "#domain/Files";
 import { texts } from "#localization/catalogs/en/staff/index";
+import { labelOf } from "#server/Modules";
+import { decodeSettings } from "#server/Operation";
+import { bundled } from "#server/plugins/Bundled";
+import { brought } from "#server/plugins/Loader";
 import * as Navigation from "#staff/Navigation";
 
 const all = { permissions: ["all"], needsSecondStep: false } as const;
@@ -23,6 +28,34 @@ const settings: ReadonlyArray<string> = Array.flatMap(Navigation.setupFor(all, e
 
 describe("The manual", () => {
   layer(NodeServices.layer)((it) => {
+    it.effect("names every way to pay that comes with wsctl, and no other", () =>
+      Effect.gen(function* () {
+        const index = yield* FileSystem.FileSystem.use((files) => files.readFileString("docs/index.md"));
+        const [, listed = ""] = /\*\*It comes with these ways to pay:\*\*([^.]*(?:\.net[^.]*)*)\./.exec(index) ?? [];
+        assert.sameMembers(
+          Array.map(String.split(String.replace(/\s+/g, " ")(listed), /, | and /), String.trim),
+          Array.filterMap(brought(bundled), ({ kind, label, name }) =>
+            kind === "gateway" ? Result.succeed(labelOf(label, name, "en")) : Result.failVoid,
+          ),
+        );
+      }),
+    );
+
+    it.effect("lets through uploads as large as those that wsctl takes, wherever it shows a web server", () =>
+      Effect.gen(function* () {
+        const guide = yield* FileSystem.FileSystem.use((files) => files.readFileString("docs/installation.md"));
+        const sizes = Array.map(
+          Array.fromIterable(String.matchAll(/client_max_body_size (\d+)m;/g)(guide)),
+          ([, size]) => Number.Number(size),
+        );
+        const { downloads, messages } = limitsOf(yield* decodeSettings([]));
+        // The text around the files takes a little too.
+        const needed = Math.max(downloads.megabytes, messages.megabytes * messages.most) + 1;
+        assert.isNotEmpty(sizes);
+        assert.deepStrictEqual(Array.filter(sizes, Number.isLessThan(needed)), []);
+      }),
+    );
+
     it.effect("leads only to places that are in the menu", () =>
       Effect.gen(function* () {
         const files = yield* FileSystem.FileSystem;

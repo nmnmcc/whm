@@ -18,10 +18,9 @@ import { TodoId } from "#domain/Ids";
 import { type Colleague, TodoInput, TodoStatus } from "#domain/Todos";
 
 import { commands, queries } from "../../Client.ts";
-import { DomainLink } from "../../Links.ts";
+import { HitLink } from "../../Hits.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { ListTodos } from "./List.ts";
 
 const group = "planning";
@@ -66,20 +65,20 @@ export const Todos = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Todos"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: {
     todos: {
       query: ListTodos,
       args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
     },
-    assignees: { query: ListAssignees, args: () => ({}) },
+    assignees: { query: ListAssignees, args: () => ({ query: {} }) },
   },
 })
   .make({
     init: () => null,
     update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { format, messages } = words;
       const { common } = messages;
       const { todos: own } = texts.planning;
@@ -174,13 +173,13 @@ export const Todos = Html.component({
                     columns: [
                       {
                         name: own.what,
-                        cell: ({ domain, id, text, title }) =>
+                        cell: ({ about, id, text, title }) =>
                           h.div(
                             h.a
                               .attr("href", StaffRoute.Todos.href({ search: { ...filter, edit: id } }))
                               .children(title),
                             text !== "" && h.div.class("written small").children(text),
-                            domain !== null && h.div.class("small").children(DomainLink(h, words, visit, domain)),
+                            about !== null && h.div.class("small").children(HitLink(h, words, about)),
                           ),
                       },
                       {

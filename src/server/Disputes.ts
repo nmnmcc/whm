@@ -306,6 +306,11 @@ const answerable = Effect.fnUntraced(function* (id: DisputeId) {
   return dispute.state === "answer" ? dispute : yield* Ledger.refuse("dispute_not_answerable");
 });
 
+const about = ({ customerId, transactionId }: typeof tables.disputes.$inferSelect): Modules.Concern => ({
+  customerId,
+  matters: [{ _tag: "Payment", id: transactionId }],
+});
+
 /** Two of the staff do not tell the provider different things at the same time. */
 const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, id: DisputeId) => exclusively(`dispute:${id}`)(effect);
 
@@ -321,11 +326,12 @@ const books = Effect.fnUntraced(function* (gateway: GatewayName, events: Readonl
 
 /** Gives the provider evidence for the bank, and sends it if `submit` is set. After that, it changes no more. */
 export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evidence: Evidence, submit: boolean) {
-  const { customerId, gateway, reference, submittedAt } = yield* answerable(id);
+  const dispute = yield* answerable(id);
+  const { customerId, gateway, reference, submittedAt } = dispute;
   const { answer: answering } = yield* operation(Modules.formerGateway(gateway));
   if (answering === undefined || submittedAt !== null) return yield* Ledger.refuse("dispute_not_answerable");
   const events = yield* answering(reference, evidence, submit).pipe(
-    Modules.logged(gateway, submit ? "submit evidence" : "save evidence", reference, customerId),
+    Modules.logged(gateway, submit ? "submit evidence" : "save evidence", reference, about(dispute)),
   );
   yield* operation(
     withAccount(customerId)(
@@ -345,10 +351,11 @@ export const answer = Effect.fn("Disputes.answer")(function* (id: DisputeId, evi
 
 /** Gives a dispute up: the payer keeps the money, and the payment leaves the books. */
 export const accept = Effect.fn("Disputes.accept")(function* (id: DisputeId) {
-  const { customerId, gateway, reference } = yield* answerable(id);
+  const dispute = yield* answerable(id);
+  const { customerId, gateway, reference } = dispute;
   const { accept: accepting } = yield* operation(Modules.formerGateway(gateway));
   if (accepting === undefined) return yield* Ledger.refuse("dispute_not_answerable");
-  const events = yield* accepting(reference).pipe(Modules.logged(gateway, "accept dispute", reference, customerId));
+  const events = yield* accepting(reference).pipe(Modules.logged(gateway, "accept dispute", reference, about(dispute)));
   yield* operation(withAccount(customerId)(auditAccount({ _tag: "DisputeAccepted", reference })));
   return yield* books(gateway, events);
 }, alone);

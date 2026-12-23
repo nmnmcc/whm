@@ -10,7 +10,6 @@ import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
-import { Trouble } from "./Job.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -20,6 +19,7 @@ import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+import { Trouble } from "./Trouble.ts";
 import { CancelKind, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
 
 /** Something that a customer has and that is none of the products, in the words of the staff. */
