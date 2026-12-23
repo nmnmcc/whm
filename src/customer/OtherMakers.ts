@@ -6,8 +6,9 @@
  */
 import { BottomSheet } from "@nmnmcc/material/BottomSheet";
 import { Button } from "@nmnmcc/material/Button";
-import { Array, Effect, Schema } from "effect";
-import { Command, UiHttpApi, UiSchema } from "effect/ui";
+import { Array, Effect, Option, Schema } from "effect";
+import { KeyValueStore } from "effect/persistence";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Words } from "#components/Words";
@@ -34,7 +35,7 @@ const Message = UiSchema.TaggedEnum({
 type Script = OthersView["scripts"][number];
 
 /** The name under which the browser keeps the answer. */
-const kept = "wsctl_consent";
+const key = "wsctl_consent";
 
 const askingOf = ({ scripts }: OthersView) => Array.filter(scripts, ({ asks }) => asks);
 
@@ -46,20 +47,33 @@ const questionOf = (others: OthersView) =>
   );
 
 /** A browser that keeps nothing asks on every page. */
-const Recall = Command.make("Recall", { args: { question: Schema.String } }, ({ question }) =>
-  Effect.try({ try: () => window.localStorage.getItem(kept), catch: () => null }).pipe(
-    Effect.catch(Effect.succeed),
-    Effect.map((answer) =>
-      Message.Recalled({
-        answer: answer === `granted: ${question}` ? "granted" : answer === `denied: ${question}` ? "denied" : "none",
-      }),
+class Recall extends Command.Service<Recall>()("customer/OtherMakers/Recall", {
+  args: { question: Schema.String },
+  success: Answer,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      KeyValueStore.KeyValueStore,
+      (store) =>
+        ({ question }) =>
+          Effect.map(Effect.option(store.get(key)), (found) => {
+            const said = Option.getOrUndefined(found);
+            return said === `granted: ${question}` ? "granted" : said === `denied: ${question}` ? "denied" : "none";
+          }),
     ),
-  ),
-);
+  );
+}
 
-const Keep = Command.make("Keep", { args: { answer: Schema.String } }, ({ answer }) =>
-  Effect.try({ try: () => window.localStorage.setItem(kept, answer), catch: () => null }).pipe(Effect.ignore),
-);
+class Keep extends Command.Service<Keep>()("customer/OtherMakers/Keep", { args: { said: Schema.String } }) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      KeyValueStore.KeyValueStore,
+      (store) =>
+        ({ said }) =>
+          Effect.ignore(store.set(key, said)),
+    ),
+  );
+}
 
 const Person = Schema.Struct({ name: Schema.String, email: Schema.String });
 
@@ -116,7 +130,7 @@ export class TellPaid extends UiHttpApi.CommandService<TellPaid>()("customer/Tel
   invalidates: () => [],
 }) {}
 
-export const OtherMakers = Html.component({
+const Choice = Html.component({
   name: "OtherMakers",
   props: Schema.Struct({ others: OthersView }),
   model: Schema.Struct({ answer: Answer, isOpen: Schema.Boolean }),
@@ -127,7 +141,9 @@ export const OtherMakers = Html.component({
     const { others } = $.props;
     const unknown = $.set({ answer: "none", isOpen: false });
     return Array.isReadonlyArrayNonEmpty(others.scripts)
-      ? unknown.run(Recall.make({ question: questionOf(others) }))
+      ? unknown.run(
+          Recall.make({ question: questionOf(others) }).pipe(Command.map((answer) => Message.Recalled({ answer }))),
+        )
       : unknown;
   },
   update: {
@@ -141,7 +157,7 @@ export const OtherMakers = Html.component({
       const { others, session } = $.reads.visit;
       const answer = isGranted ? "granted" : "denied";
       const answered = $.set({ answer, isOpen: false }).run(
-        Keep.make({ answer: `${answer}: ${questionOf(others)}` }).pipe(Command.asNoop),
+        Keep.make({ said: `${answer}: ${questionOf(others)}` }).pipe(Command.asNoop),
       );
       const wasGranted = $.model.answer === "granted";
       if (wasGranted && !isGranted) return answered.run(Reload.make({}).pipe(Command.asNoop));
@@ -202,3 +218,5 @@ export const OtherMakers = Html.component({
     );
   },
 });
+
+export const OtherMakers = Component.provide(Choice, [Recall.layer, Keep.layer]);
