@@ -24,13 +24,20 @@ import * as TestDatabase from "./database.ts";
 
 export type Environment = Readonly<Record<string, string>>;
 
-/** Starts a command in an environment that has nothing else. It ends with the scope. */
+/**
+ * Starts a command in an environment that has nothing else but where Node.js keeps what it has compiled, as most of a
+ * command would be compiling. It ends with the scope.
+ */
 export const start = Effect.fnUntraced(function* (args: ReadonlyArray<string>, env: Environment, directory = ".") {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
   return yield* spawner.spawn(
     ChildProcess.make("node", ["src/main.ts", ...args], {
       cwd: directory,
-      env: { PATH: yield* Config.String("PATH"), ...env },
+      env: {
+        PATH: yield* Config.String("PATH"),
+        NODE_COMPILE_CACHE: yield* Config.String("NODE_COMPILE_CACHE"),
+        ...env,
+      },
       extendEnv: false,
       stdin: "ignore",
     }),

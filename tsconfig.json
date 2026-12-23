@@ -9,6 +9,8 @@
     "types": ["node", "vite/client", "effect/ui/html/HtmlServerViteDocument"],
 
     "noEmit": true,
+    // Each checker makes the types of Effect for itself, so more than one costs far more than it saves.
+    "checkers": 1,
     "allowImportingTsExtensions": true,
     "erasableSyntaxOnly": true,
 

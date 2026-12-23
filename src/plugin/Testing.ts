@@ -11,7 +11,7 @@ import { fileURLToPath } from "node:url";
 
 import { NodeServices } from "@effect/platform-node";
 import { PgliteClient } from "@effect/sql-pglite";
-import { Array, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
+import { Array, Context, DateTime, Effect, Layer, MutableHashMap, Option, pipe, Record, Schema, String } from "effect";
 
 import type { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
@@ -37,6 +37,21 @@ export * as Panels from "./PlayedPanels.ts";
 export * as Registrars from "./PlayedRegistrars.ts";
 export * from "./Systems.ts";
 
+const migrated = Layer.effectDiscard(PgliteMigrations.migrations).pipe(
+  Layer.provideMerge(PgliteClient.layer({ extensions })),
+  Layer.provide(NodeServices.layer),
+);
+
+/** The tables of wsctl, made when the first test needs them. A copy of them opens in a fraction of the time that they take. */
+const tables = Layer.build(migrated).pipe(
+  Effect.flatMap((context) => Context.get(context, PgliteClient.PgliteClient).dumpDataDir("none")),
+  Effect.scoped,
+  Effect.orDie,
+  Effect.uninterruptible,
+  Effect.cached,
+  Effect.runSync,
+);
+
 /**
  * A database in memory, which a test gives the modules that it opens, with
  * the tables of wsctl, and with those that the migrations in a folder make,
@@ -45,13 +60,12 @@ export * from "./Systems.ts";
  * @since 0.1.0
  */
 export const database = (migrations?: URL): Layer.Layer<Database> => {
-  const migrated = Effect.andThen(
-    PgliteMigrations.migrations,
-    migrations === undefined ? Effect.void : PgliteMigrations.migrate({ migrationsFolder: fileURLToPath(migrations) }),
-  );
+  const added =
+    migrations === undefined ? Effect.void : PgliteMigrations.migrate({ migrationsFolder: fileURLToPath(migrations) });
+  const copied = Effect.map(tables, (loadDataDir) => PgliteClient.layer({ extensions, loadDataDir }));
   return Database.layer.pipe(
-    Layer.provide(Layer.merge(Layer.effect(Queries, PgliteMigrations.drizzle), Layer.effectDiscard(migrated))),
-    Layer.provide(Layer.merge(PgliteClient.layer({ extensions }), NodeServices.layer)),
+    Layer.provide(Layer.merge(Layer.effect(Queries, PgliteMigrations.drizzle), Layer.effectDiscard(added))),
+    Layer.provide(Layer.merge(Layer.unwrap(copied), NodeServices.layer)),
     Layer.orDie,
   );
 };
