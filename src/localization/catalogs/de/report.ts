@@ -276,6 +276,7 @@ export const report: Messages["report"] = {
     dueOn: "Fällig am",
     paidOn: "Bezahlt am",
     proforma: "Proformarechnung",
+    past: "Aus einem früheren System",
     adjusted: "Rechnungskorrekturen und Nachbelastungen",
     subtotal: "Zwischensumme",
     taxes: "Steuern",

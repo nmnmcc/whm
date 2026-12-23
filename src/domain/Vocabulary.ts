@@ -64,6 +64,10 @@ export type Quantities = typeof Quantities.Type;
 export const OptionKind = Schema.Literals(["select", "toggle", "quantity"]);
 export type OptionKind = typeof OptionKind.Type;
 
+/** How an invoice stood that came here from another system: it was still to be paid, or nothing was left to do. */
+export const PastStanding = Schema.Literals(["open", "settled"]);
+export type PastStanding = typeof PastStanding.Type;
+
 export const InvoiceStatus = Schema.Literals(["draft", "unpaid", "paid", "cancelled", "refunded"]);
 export type InvoiceStatus = typeof InvoiceStatus.Type;
 

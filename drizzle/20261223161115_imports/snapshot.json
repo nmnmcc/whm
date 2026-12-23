@@ -1,0 +1,788 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "aa66af3b-1a0f-47f8-b229-bf99f3186880",
+  "prevIds": [
+    "9a302f2a-ef16-46b1-a185-dc08195bdeea",
+    "8810cc5e-16d3-4ba3-83dd-b5bf4da9cab6",
+    "6a21c405-0780-42d7-b104-c4cb621812b9"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "import_kind"
+      ],
+      "writes": [
+        "s|enum|public.import_kind",
+        "n|enum|public.import_kind",
+        "e|enum|public.import_kind",
+        "n|type|public.import_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "past_standing"
+      ],
+      "writes": [
+        "s|enum|public.past_standing",
+        "n|enum|public.past_standing",
+        "e|enum|public.past_standing",
+        "n|type|public.past_standing"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "imports"
+      ],
+      "writes": [
+        "s|tbl|public.imports",
+        "n|tbl|public.imports",
+        "e|tbl|public.imports",
+        "n|rel|public.imports",
+        "n|type|public.imports",
+        "n|rel|public.imports_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "origins"
+      ],
+      "writes": [
+        "s|tbl|public.origins",
+        "n|tbl|public.origins",
+        "e|tbl|public.origins",
+        "n|rel|public.origins",
+        "n|type|public.origins",
+        "n|rel|public.origins_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.import_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "past"
+      ],
+      "writes": [
+        "s|col|public.invoices.past",
+        "n|col|public.invoices.past",
+        "e|col|public.invoices.past"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|enum|public.past_standing"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "is_past"
+      ],
+      "writes": [
+        "s|col|public.transactions.is_past",
+        "n|col|public.transactions.is_past",
+        "e|col|public.transactions.is_past"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "transactions",
+        "transactions_reference_taken"
+      ],
+      "writes": [
+        "s|idx|public.transactions_reference_taken",
+        "n|idx|public.transactions_reference_taken",
+        "e|idx|public.transactions_reference_taken",
+        "n|rel|public.transactions_reference_taken"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public",
+        "n|col|public.transactions.gateway",
+        "n|col|public.transactions.reference"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b88a5f565aa5095d"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "imports",
+        "imports_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.imports_admin_id_index",
+        "n|idx|public.imports_admin_id_index",
+        "e|idx|public.imports_admin_id_index",
+        "n|rel|public.imports_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.imports",
+        "n|sch|public",
+        "n|col|public.imports.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "origins",
+        "origins_record_id_index"
+      ],
+      "writes": [
+        "s|idx|public.origins_record_id_index",
+        "n|idx|public.origins_record_id_index",
+        "e|idx|public.origins_record_id_index",
+        "n|rel|public.origins_record_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.origins",
+        "n|sch|public",
+        "n|col|public.origins.record_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "origins",
+        "origins_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.origins_customer_id_index",
+        "n|idx|public.origins_customer_id_index",
+        "e|idx|public.origins_customer_id_index",
+        "n|rel|public.origins_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.origins",
+        "n|sch|public",
+        "n|col|public.origins.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "origins",
+        "origins_import_id_kind_foreign_id_index"
+      ],
+      "writes": [
+        "s|idx|public.origins_import_id_kind_foreign_id_index",
+        "n|idx|public.origins_import_id_kind_foreign_id_index",
+        "e|idx|public.origins_import_id_kind_foreign_id_index",
+        "n|rel|public.origins_import_id_kind_foreign_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.origins",
+        "n|sch|public",
+        "n|col|public.origins.import_id",
+        "n|col|public.origins.kind",
+        "n|col|public.origins.foreign_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "imports"
+      ],
+      "writes": [
+        "s|fk|public.imports.imports_admin_id_admins_id_fkey",
+        "n|fk|public.imports.imports_admin_id_admins_id_fkey",
+        "e|fk|public.imports.imports_admin_id_admins_id_fkey",
+        "n|con|public.imports.imports_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.imports",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.imports.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "origins"
+      ],
+      "writes": [
+        "s|fk|public.origins.origins_customer_id_customers_id_fkey",
+        "n|fk|public.origins.origins_customer_id_customers_id_fkey",
+        "e|fk|public.origins.origins_customer_id_customers_id_fkey",
+        "n|con|public.origins.origins_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.origins",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.origins.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "origins"
+      ],
+      "writes": [
+        "s|fk|public.origins.origins_import_id_imports_id_fkey",
+        "n|fk|public.origins.origins_import_id_imports_id_fkey",
+        "e|fk|public.origins.origins_import_id_imports_id_fkey",
+        "n|con|public.origins.origins_import_id_imports_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.origins",
+        "n|sch|public",
+        "n|tbl|public.imports",
+        "n|sch|public",
+        "n|col|public.origins.import_id",
+        "n|col|public.imports.id",
+        "e|uniqueness|public.imports.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "imports",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "origins",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "import_kind",
+        "values": [
+          "customers",
+          "contacts",
+          "services",
+          "domains",
+          "invoices",
+          "payments",
+          "tickets",
+          "messages"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "past_standing",
+        "values": [
+          "open",
+          "settled"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "counts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "sums",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "done_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "kind",
+        "type": "import_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "foreign_id",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "record_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "import_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "digest",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "past",
+        "type": "past_standing",
+        "typeSchema": "public",
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "is_past",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "imports_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_record_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "record_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_import_id_kind_foreign_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "import_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "kind",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "foreign_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "imports_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_import_id_imports_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "import_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "imports",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "origins",
+        "name": "origins_pkey",
+        "columns": [
+          "source",
+          "kind",
+          "foreign_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "imports",
+        "name": "imports_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"transactions_reference_taken\"]",
+      "set": {
+        "where": "\"strike_of\" is null and \"restore_of\" is null and not \"is_past\"\n        and (\"admin_id\" is null or not \"is_struck\")"
+      }
+    }
+  ]
+}

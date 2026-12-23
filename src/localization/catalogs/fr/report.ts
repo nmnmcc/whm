@@ -271,6 +271,7 @@ export const report: Messages["report"] = {
     dueOn: "Échéance",
     paidOn: "Payée le",
     proforma: "Facture pro forma",
+    past: "D’un ancien système",
     adjusted: "Avoirs et notes de débit",
     subtotal: "Sous-total",
     taxes: "Taxes",

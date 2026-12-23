@@ -67,6 +67,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
   Downgraded: ({ service }) => `${service} の未使用期間分`,
   Commission: () => "アフィリエイト報酬",
+  Imported: () => "以前のシステムからの引き継ぎ",
   Adjusted: ({ note }) => note,
 });
 
@@ -441,6 +442,7 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "バックアップサーバーへのサインイン用に新しい鍵を作成",
   BackupMade: ({ name, size }) => `バックアップを作成：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `バックアップをダウンロード：${name}`,
+  ImportDone: ({ added, source }) => `${source} から ${format.number(added)} 件のデータを引き継ぎ`,
   VersionChanged: ({ backup, from, to }) =>
     `${from === null ? `wsctl ${to} のプラグインを更新` : `wsctl を ${from} から ${to} に更新`}（直前のバックアップ：${backup}）`,
   NoteAdded: ({ sticky }) => (sticky ? "ピン留めしたメモを追加" : "メモを追加"),

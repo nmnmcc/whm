@@ -3,6 +3,7 @@ export * from "./catalog.ts";
 export * from "./customers.ts";
 export * from "./daily.ts";
 export * from "./fields.ts";
+export * from "./imports.ts";
 export * from "./mailings.ts";
 export * from "./peppol.ts";
 export * from "./planning.ts";

@@ -145,6 +145,8 @@ export const issue = Effect.fn("Issuing.issue")(function* (invoice: Invoice, pol
       dueOn: due,
       dueAsIssued: due,
       electronic,
+      // What an earlier system has only asked for is an invoice of this one.
+      past: null,
     })
     .where(eq(tables.invoices.id, invoice.id));
   yield* Electronic.orderDelivery(electronic, invoice.id, null);

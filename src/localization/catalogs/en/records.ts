@@ -72,6 +72,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
+  Imported: () => "Taken over from our earlier system",
   Adjusted: ({ note }) => note,
 });
 
@@ -400,6 +401,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Made a new key for signing in to the backup server",
   BackupMade: ({ name, size }) => `Made a backup: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Downloaded a backup: ${name}`,
+  ImportDone: ({ added, source }) =>
+    `Took over ${plural(format.count(added), { one: `${format.number(added)} record`, other: `${format.number(added)} records` })} from ${source}`,
   VersionChanged: ({ backup, from, to }) =>
     `${from === null ? `Updated the plugins of wsctl ${to}` : `Updated wsctl from ${from} to ${to}`}. The backup ${backup} was made before`,
   NoteAdded: ({ sticky }) => (sticky ? "Added a sticky note" : "Added a note"),

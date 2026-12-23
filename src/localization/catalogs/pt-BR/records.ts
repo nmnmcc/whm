@@ -71,6 +71,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
+  Imported: () => "Trazido do nosso sistema anterior",
   Adjusted: ({ note }) => note,
 });
 
@@ -474,6 +475,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Nova chave criada para entrar no servidor de backup",
   BackupMade: ({ name, size }) => `Backup feito: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Backup baixado: ${name}`,
+  ImportDone: ({ added, source }) =>
+    `${plural(format.count(added), { one: `${format.number(added)} registro trazido`, many: `${format.number(added)} de registros trazidos`, other: `${format.number(added)} registros trazidos` })} de ${source}`,
   VersionChanged: ({ backup, from, to }) =>
     `${from === null ? `Plugins do wsctl ${to} atualizados` : `wsctl atualizado de ${from} para ${to}`}. Antes disso, foi feito o backup ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "Nota fixada adicionada" : "Nota adicionada"),

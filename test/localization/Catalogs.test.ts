@@ -28,6 +28,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
+  added: [1, 1200],
   addon: ["Backups"],
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
@@ -104,6 +105,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   services: [1, 75],
   shared: [true, false],
   size: [52_428_800],
+  source: ["old-system"],
   span: [{ from: "2026-01-01", until: "2026-03-31" }],
   status: [...CustomerStatus.literals, ...CampaignStatus.literals],
   sticky: [true, false],

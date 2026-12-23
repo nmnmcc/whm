@@ -67,6 +67,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `沖銷：退款 ${refund} 中含有已使用的餘額`,
   Downgraded: ({ service }) => `${service} 未使用的時間`,
   Commission: () => "推廣佣金",
+  Imported: () => "從原有系統轉入",
   Adjusted: ({ note }) => note,
 });
 
@@ -426,6 +427,7 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "建立了登入備份伺服器的新金鑰",
   BackupMade: ({ name, size }) => `建立了備份：${name}（${format.fileSize(size)}）`,
   BackupTaken: ({ name }) => `下載了備份：${name}`,
+  ImportDone: ({ added, source }) => `從 ${source} 匯入了 ${format.number(added)} 筆記錄`,
   VersionChanged: ({ backup, from, to }) =>
     `${from === null ? `更新了 wsctl ${to} 的擴充功能` : `將 wsctl 從 ${from} 更新到 ${to}`}，更新前建立了備份 ${backup}`,
   NoteAdded: ({ sticky }) => (sticky ? "新增了置頂備註" : "新增了備註"),

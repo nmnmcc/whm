@@ -71,6 +71,7 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Ausgebucht: Erstattung ${refund} enthielt bereits verbrauchtes Guthaben`,
   Downgraded: ({ service }) => `Nicht genutzte Laufzeit von ${service}`,
   Commission: () => "Partnerprovision",
+  Imported: () => "Aus unserem früheren System übernommen",
   Adjusted: ({ note }) => note,
 });
 
@@ -481,6 +482,8 @@ export const activity: Messages["activity"] = (format) => ({
   BackupKeyMade: () => "Neuen Schlüssel für die Anmeldung beim Sicherungsserver erstellt",
   BackupMade: ({ name, size }) => `Sicherung erstellt: ${name} (${format.fileSize(size)})`,
   BackupTaken: ({ name }) => `Sicherung heruntergeladen: ${name}`,
+  ImportDone: ({ added, source }) =>
+    `${plural(format.count(added), { one: `${format.number(added)} Datensatz`, other: `${format.number(added)} Datensätze` })} aus ${source} übernommen`,
   VersionChanged: ({ backup, from, to }) =>
     `${from === null ? `Erweiterungen von wsctl ${to} aktualisiert` : `wsctl von ${from} auf ${to} aktualisiert`}. Zuvor wurde die Sicherung ${backup} erstellt`,
   NoteAdded: ({ sticky }) => (sticky ? "Angeheftete Notiz hinzugefügt" : "Notiz hinzugefügt"),

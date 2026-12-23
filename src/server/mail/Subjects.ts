@@ -134,7 +134,7 @@ const mostFindings = 50;
 
 const costOfInvoice = (invoice: Omit<Invoice, "corrections">, currency: Currency, wording: Wording) => {
   const policy = policyOf(invoice);
-  const taxes = Tax.charges(policy, invoice.items, wording.translate);
+  const taxes = Tax.charges(policy, invoice.items, wording.translate, invoice);
   return costOf(shown(invoice, invoice.items, wording), taxes, policy.inclusive, currency, wording);
 };
 
