@@ -27,7 +27,7 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Language } from "#domain/Language";
-import { Matter, Message, type Purpose, type Returned } from "#domain/Message";
+import { About as Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import type { QuoteView } from "#domain/Quotes";
@@ -47,11 +47,12 @@ import {
 } from "#domain/Vocabulary";
 import { differencesOf, moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
-import { troubleText } from "#localization/Refusals";
+import { haltText, troubleText } from "#localization/Refusals";
 import { projectStatusName } from "#localization/Statuses";
 import { shown } from "#localization/Sums";
 
 import * as Affiliates from "../Affiliates.ts";
+import * as Ahead from "../Ahead.ts";
 import type { StoredFile } from "../Attachments.ts";
 import * as Books from "../Books.ts";
 import { policyOf } from "../Corrections.ts";
@@ -72,7 +73,6 @@ import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
-import * as Services from "../Services.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
@@ -434,7 +434,13 @@ const lastReplyOf = Effect.fnUntraced(function* (ticketId: TicketId) {
       orderBy: { id: "desc" },
       columns: { id: true },
     });
-  const { id } = (yield* last({ ne: "staff" })) ?? (yield* asked(last("staff")));
+  // Where nobody has said anything yet, there is what staff noted as they opened the ticket.
+  const noted = read.query.ticketReplies.findFirst({
+    where: { ticketId },
+    orderBy: { id: "asc" },
+    columns: { id: true },
+  });
+  const { id } = (yield* last({ ne: "staff" })) ?? (yield* last("staff")) ?? (yield* asked(noted));
   return id;
 });
 
@@ -551,6 +557,17 @@ const abouts = {
   EmailChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   SignInChanged: ({ change }) =>
     Effect.succeed({ facts: ({ messages }) => ({ change: messages.mail.signInChange[change] }) }),
+  NewSignIn: Effect.fnUntraced(function* ({ at, device, ip, realm }) {
+    const { href: link } = yield* Site.securityPage(realm);
+    return {
+      facts: ({ format, messages }) => ({
+        at: format.instantWithZone(at),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
+  }),
   AddressChanged: ({ email }) => Effect.succeed({ facts: () => ({ email }) }),
   OwnerChanged: Effect.fnUntraced(function* ({ customerId: id }) {
     const { read } = yield* Database;
@@ -570,7 +587,7 @@ const abouts = {
     const { today } = yield* Office;
     // It may have another day meanwhile.
     if (invoice.dueOn >= today) return yield* new NotFound();
-    const suspendOn = yield* Services.suspensionFor(invoice);
+    const suspendOn = yield* Ahead.suspensionOf(invoice);
     return {
       facts: (wording) => ({
         ...facts(wording),
@@ -761,10 +778,25 @@ const abouts = {
   StaffTicket: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffHeldMail: ({ replyId }) => aboutTicketForStaff(replyId),
   StaffAssignment: ({ ticketId }) => Effect.flatMap(lastReplyOf(ticketId), aboutTicketForStaff),
+  StaffReplyDue: Effect.fnUntraced(function* ({ dueAt, replyId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(replyId);
+    // The whole department is told, whoever takes care of the ticket.
+    return {
+      ticket: { ...ticket, assigneeId: null },
+      facts: ({ format }) => ({ ...facts(), dueBy: format.instantWithZone(dueAt) }),
+    };
+  }),
   StaffTicketRule: Effect.fnUntraced(function* ({ rule, ticketId }) {
     const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
     // The whole department is told, whoever takes care of the ticket.
     return { ticket: { ...ticket, assigneeId: null }, facts: () => ({ ...facts(), rule }) };
+  }),
+  StaffAnswerUnsent: Effect.fnUntraced(function* ({ rule, ticketId }) {
+    const { facts, ticket } = yield* aboutTicketForStaff(yield* lastReplyOf(ticketId));
+    return {
+      ticket: { ...ticket, assigneeId: null },
+      facts: ({ messages }) => ({ ...facts(), reason: messages.rule[rule] }),
+    };
   }),
   StaffTicketNews: Effect.fnUntraced(function* ({ activityId: id, replyId, ticketId }) {
     const { read } = yield* Database;
@@ -1069,9 +1101,15 @@ const abouts = {
       facts: () => ({ customer: customer?.name ?? "", email: recipient, subject, reason: returned ?? "", link }),
     };
   }),
-  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name }) {
+  StaffCampaignHalted: Effect.fnUntraced(function* ({ campaignId: id, halt }) {
+    const { read } = yield* Database;
+    const { name } = yield* asked(read.query.campaigns.findFirst({ columns: { name: true }, where: { id } }));
+    const { href: link } = yield* Site.staffCampaignPage(id);
+    return { facts: (wording) => ({ event: name, reason: haltText(halt, wording), link }) };
+  }),
+  StaffServer: Effect.fnUntraced(function* ({ checks, isAnswering, name, serverId }) {
     const { href: link } = yield* Site.staffServersPage;
-    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ name, checks });
+    const activity = Activity.cases[isAnswering ? "ServerAnswering" : "ServerSilent"].make({ serverId, name, checks });
     return { facts: ({ format, messages }) => ({ event: Activity.match(activity, messages.activity(format)), link }) };
   }),
   StaffVisitorBlocked: Effect.fnUntraced(function* ({ email, network, until }) {

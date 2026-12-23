@@ -173,6 +173,17 @@ export const vocabulary: Messages["vocabulary"] = {
     immediate: "立即",
     end_of_period: "到期时",
   },
+  queueKind: {
+    Ticket: "工单",
+    Order: "待审核的订单",
+    Service: "待开通的服务",
+    Cancellation: "取消申请",
+    Invoice: "逾期账单",
+    Domain: "信息不一致的域名",
+    Dispute: "争议",
+    Todo: "待办事项",
+    Failure: "失败的任务",
+  },
   domainKind: {
     register: "注册",
     transfer: "转入",

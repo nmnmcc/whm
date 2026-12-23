@@ -6,7 +6,20 @@
  * notification or both.
  */
 import { and, eq, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Order,
+  pipe,
+  Predicate,
+  Redacted,
+  Result,
+  Schema,
+  Struct,
+} from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { Address } from "#domain/Address";
@@ -45,7 +58,7 @@ import * as Currencies from "./Currencies.ts";
 import { beyond, remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { given } from "./database/Search.ts";
+import { given, naming } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as Failures from "./Failures.ts";
 import * as Holds from "./Holds.ts";
@@ -361,8 +374,8 @@ const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: Gateway
   const latest = yield* writer.query.activities.findFirst({
     columns: { activity: true },
     where: {
-      RAW: ({ activity }) =>
-        sql`${Ledger.isAbout(activity, id)}
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, [id])}
           and ${activity}->>'_tag' in ('PaymentBegun', 'PaymentFailed', 'ChargeFailed')`,
     },
     orderBy: { id: "desc" },
@@ -415,6 +428,25 @@ const referenceOf = (event: Event) => {
   return "kept" in event ? event.kept.label : "lapsed";
 };
 
+/** What an event is about, as far as the books know it: the invoices that are to be paid, or the payment. */
+const concernOf = Effect.fnUntraced(function* (gateway: GatewayName, event: Event) {
+  if (event._tag === "Kept") return { customerId: event.customerId, matters: [] } satisfies Modules.Concern;
+  if (event._tag === "Renewed" || event._tag === "Lapsed") return Modules.nothing;
+  const payment = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.transactions.findFirst({
+        columns: { id: true, customerId: true },
+        where: Ledger.called(gateway, "payment" in event ? event.payment : event.reference),
+      }),
+    ),
+  );
+  const { customerId, matters } = "payableId" in event ? yield* Payables.concernOf(event.payableId) : Modules.nothing;
+  return {
+    customerId: customerId ?? payment?.customerId ?? null,
+    matters: payment === undefined ? matters : [...matters, { _tag: "Payment", id: payment.id }],
+  } satisfies Modules.Concern;
+});
+
 /** What staff know some money by that a processor told of. */
 export const subjectOf = (gateway: GatewayName, { reference }: MoneyMoved) =>
   Effect.map(Modules.nameOf(gateway), (name) => `${name} ${reference}`);
@@ -463,7 +495,7 @@ const bookOrKeep = Effect.fnUntraced(function* (gateway: GatewayName, event: Eve
     Effect.asSome,
     Effect.catch(
       Effect.fnUntraced(function* (error) {
-        yield* Modules.log({
+        yield* Modules.log(yield* concernOf(gateway, event), {
           module: gateway,
           action: "booking",
           request: referenceOf(event),
@@ -646,7 +678,7 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   }
   const begun = yield* opened
     .checkout(payable, visitor)
-    .pipe(Modules.logged(gateway, "checkout", payable.number, subject.customerId));
+    .pipe(Modules.logged(gateway, "checkout", payable.number, yield* Payables.concernOf(subject.id)));
   // Whoever reads where to send money has not begun yet, and nobody would tell what came of it.
   if (begun._tag === "Instructions") return { ...begun, number: payable.number, amount } satisfies Checkout;
   yield* noteBegun(subject, gateway);
@@ -745,7 +777,7 @@ const finish = Effect.fnUntraced(function* (
   if (opened.returned === undefined) return "pending";
   const events = yield* opened
     .returned(payable.value, parameters)
-    .pipe(Modules.logged(gateway, "return", payable.value.number, subject.customerId));
+    .pipe(Modules.logged(gateway, "return", payable.value.number, yield* Payables.concernOf(subject.id)));
   if (yield* book(gateway, events)) return null;
   const unpaid: Unpaid = Array.some(events, ({ _tag }) => _tag === "Failed") ? "failed" : "pending";
   return unpaid;
@@ -788,7 +820,8 @@ export const scanned = Effect.fn("Payments.scanned")(function* (subject: Subject
 const turnedAway = (gateway: GatewayName) =>
   Effect.fnUntraced(function* ({ detail }: ModuleError) {
     if (!(yield* Limits.isFirst(["turned away", gateway], "1 hour"))) return;
-    yield* Modules.log({ module: gateway, action: "notification", request: "", response: detail, failed: true });
+    const call = { module: gateway, action: "notification", request: "", response: detail, failed: true };
+    yield* Modules.log(Modules.nothing, call);
   });
 
 /**
@@ -796,9 +829,16 @@ const turnedAway = (gateway: GatewayName) =>
  * sign nothing, so that anyone can have them tell the same again, and it is
  * written at most once in a while.
  */
-const noteTold = Effect.fnUntraced(function* (gateway: GatewayName, request: string, response: string) {
-  const isNews = yield* Limits.isFirst(["told", gateway, request, response], request === "" ? "1 hour" : "1 minute");
-  if (isNews) yield* Modules.log({ module: gateway, action: "notification", request, response, failed: false });
+const noteTold = Effect.fnUntraced(function* (
+  gateway: GatewayName,
+  request: string,
+  response: string,
+  event: Event | null,
+) {
+  const isNews = yield* Limits.isFirst(["told", gateway, request, response], event === null ? "1 hour" : "1 minute");
+  if (!isNews) return;
+  const concern = event === null ? Modules.nothing : yield* concernOf(gateway, event);
+  yield* Modules.log(concern, { module: gateway, action: "notification", request, response, failed: false });
 });
 
 /** Whether the money of which a processor tells is in the books already. */
@@ -825,7 +865,7 @@ const bookTold = Effect.fnUntraced(function* (gateway: GatewayName, event: Event
     " ",
   );
   const made = money === null ? "Noted." : "Booked.";
-  yield* noteTold(gateway, request, Option.isNone(done) ? "Not booked." : isKnown ? "Known already." : made);
+  yield* noteTold(gateway, request, Option.isNone(done) ? "Not booked." : isKnown ? "Known already." : made, event);
 });
 
 /** Takes a notification of a processor. It fails only if the processor shall send it again. */
@@ -838,7 +878,7 @@ export const notified = Effect.fn("Payments.notified")(function* (
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.notified === undefined) return yield* Ledger.refuse("gateway_disabled");
   const events = yield* opened.notified(notification).pipe(Effect.tapErrorTag("ModuleError", turnedAway(gateway)));
-  if (Array.isReadonlyArrayEmpty(events)) return yield* noteTold(gateway, "", "Nothing in it is for wsctl.");
+  if (Array.isReadonlyArrayEmpty(events)) return yield* noteTold(gateway, "", "Nothing in it is for wsctl.", null);
   return yield* Effect.forEach(events, (event) => bookTold(gateway, event), { discard: true });
 });
 
@@ -880,7 +920,7 @@ const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token
   const secret = yield* PaymentTokens.open(token);
   const events = yield* opened
     .charge(payable, secret, started)
-    .pipe(Modules.logged(gateway, "charge", payable.number, subject.customerId));
+    .pipe(Modules.logged(gateway, "charge", payable.number, yield* Payables.concernOf(subject.id)));
   return yield* book(gateway, events);
 });
 
@@ -920,19 +960,35 @@ const declined = <E, R>(
     ),
   );
 
+type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
+
+const byChoice = Order.combine(
+  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
+  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
+);
+
 /**
- * The kept payment method that pays in a way, beginning with the one that the
- * customer chose. In no particular way, any of them does.
+ * Which of the payment methods that a customer has left pays in a way,
+ * beginning with the one that they chose. In no particular way, any of them does.
  */
-export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
-  const { read } = yield* Database;
-  const usable = yield* available;
+export const methodAmong = <A extends Choosable>(
+  kept: ReadonlyArray<A>,
+  gateway: GatewayName | null,
+  usable: ReadonlyArray<GatewayName>,
+): A | undefined => {
   // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
   const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
-  return yield* read.query.payMethods.findFirst({
-    where: { customerId, gateway: { in: [...ways] } },
-    orderBy: { isDefault: "desc", id: "desc" },
-  });
+  return Array.sort(
+    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
+    byChoice,
+  )[0];
+};
+
+/** The payment method of a customer that pays in a way. */
+export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
+  const { read } = yield* Database;
+  const kept = yield* read.query.payMethods.findMany({ where: { customerId } });
+  return methodAmong(kept, gateway, yield* available);
 });
 
 /**
@@ -1085,7 +1141,7 @@ const refundThroughGateway = Effect.fnUntraced(function* (
   // What is left tells a second refund of the same amount from a repeated call.
   const events = yield* opened
     .refund(reference, money, `${id}:${left}`)
-    .pipe(Modules.logged(gateway, "refund", reference, customerId));
+    .pipe(Modules.logged(gateway, "refund", reference, { customerId, matters: [{ _tag: "Payment", id }] }));
   return yield* bookAll(gateway, events, terms);
 });
 
@@ -1319,7 +1375,9 @@ export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   if (opened.keep === undefined || (side === "staff" && opened.keepsFromHolder === true))
     return yield* Ledger.refuse("gateway_disabled");
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
-  const { held, ...way } = yield* opened.keep(keeping).pipe(Modules.logged(gateway, "keep", customerId, customerId));
+  const { held, ...way } = yield* opened
+    .keep(keeping)
+    .pipe(Modules.logged(gateway, "keep", customerId, { customerId, matters: [] }));
   const begun: KeepingView = way._tag === "Posted" ? yield* forwarded(way, keeping.customer.language) : way;
   return { begun, note: held === undefined ? null : yield* noteOf(gateway, customerId, held) };
 });
@@ -1342,7 +1400,7 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   const held = yield* heldIn(note, gateway, customerId);
   const events = yield* opened
     .kept(customer, parameters, held)
-    .pipe(Modules.logged(gateway, "kept", customerId, customerId));
+    .pipe(Modules.logged(gateway, "kept", customerId, { customerId, matters: [] }));
   yield* book(gateway, events);
   const outcome: KeptOutcome = Array.some(events, ({ _tag }) => _tag === "Kept") ? "kept" : "pending";
   return outcome;
@@ -1372,7 +1430,7 @@ export const edit = Effect.fn("Payments.edit")(function* (
     const token = yield* PaymentTokens.open(method.token);
     yield* opened
       .change(token, changed)
-      .pipe(Modules.logged(method.gateway, "change", method.label, method.customerId));
+      .pipe(Modules.logged(method.gateway, "change", method.label, { customerId: method.customerId, matters: [] }));
   }
   const { payMethods } = tables;
   yield* operation(

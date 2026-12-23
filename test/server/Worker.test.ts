@@ -8,8 +8,8 @@ import type { Job } from "#domain/Job";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
+import * as Failures from "#server/Failures";
 import { Unsettled } from "#server/Jobs";
-import * as Logs from "#server/Logs";
 import { ModuleError } from "#server/modules/ModuleError";
 import { Probe } from "#server/modules/Probe";
 import { operation } from "#server/Operation";
@@ -52,7 +52,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       assert.include(failure.subject, "example.com");
 
       yield* Ref.set(trouble, undefined);
-      yield* operation(Logs.retry(failure.id));
+      yield* operation(Failures.retry(failure.id));
       assert.lengthOf(yield* failures, 0);
       yield* World.work;
       World.isWith(yield* World.serviceNow(service.id), { status: "active" });
@@ -68,8 +68,8 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       yield* Worker.handle(job, 1);
       const [failure] = yield* failures;
       assert(failure !== undefined);
-      yield* operation(Logs.dismiss(failure.id));
-      World.isWith(yield* Effect.flip(operation(Logs.dismiss(failure.id))), { _tag: "NotFound" });
+      yield* operation(Failures.dismiss(failure.id));
+      World.isWith(yield* Effect.flip(operation(Failures.dismiss(failure.id))), { _tag: "NotFound" });
     }),
   );
 

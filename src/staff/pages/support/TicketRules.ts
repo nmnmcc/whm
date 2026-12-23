@@ -1,5 +1,5 @@
 /** What wsctl does with tickets that are left waiting. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,8 +13,10 @@ import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { noAction, soleDepartment, TicketRuleInput } from "#domain/Automation";
+import { noAction } from "#domain/Automation";
 import { TicketRuleId } from "#domain/Ids";
+import type { TicketCondition } from "#domain/TicketConditions";
+import { TicketRuleInput } from "#domain/TicketRules";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
@@ -63,9 +65,34 @@ const RemoveButton = Action.make("RemoveButton", TicketRuleId, {
 
 const blank: typeof TicketRuleInput.Encoded = {
   name: "",
-  when: { departmentIds: [], statuses: [], priorities: [], silentMinutes: 240 },
+  enabled: true,
+  conditions: { needs: "all", of: [{ _tag: "Silence", isNot: false, minutes: 240, inWorkTime: false }] },
   does: noAction,
   tells: { adminIds: [], department: false },
+};
+
+type Condition = typeof TicketCondition.Encoded;
+type Kind = "Department" | "Priority" | "Silence" | "Status";
+
+const isKind =
+  <K extends Kind>(kind: K) =>
+  (condition: Condition): condition is Extract<Condition, { readonly _tag: K }> =>
+    condition._tag === kind && !condition.isNot;
+
+/** What a rule asks for in one way. */
+const askedIn = <K extends Kind>(conditions: ReadonlyArray<Condition>, kind: K) =>
+  Option.getOrUndefined(Array.findFirst(conditions, isKind(kind)));
+
+/** The conditions with another one of a kind, or without any. Those that this page does not show stay. */
+const asking = (conditions: ReadonlyArray<Condition>, kind: Kind, condition: Condition | null) => [
+  ...Array.filter(conditions, (each) => !isKind(kind)(each)),
+  ...Array.fromNullishOr(condition),
+];
+
+/** The only department that a rule asks for. */
+const departmentOf = (conditions: ReadonlyArray<Condition>) => {
+  const departments = askedIn(conditions, "Department")?.departments ?? [];
+  return departments.length === 1 ? Option.getOrNull(Array.head(departments)) : null;
 };
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
@@ -103,21 +130,45 @@ export const TicketRules = Html.component({
 
       const inputs = (form: Fields.Parts<typeof TicketRuleInput.Encoded>, offered: Choices) => {
         const fields = Fields.of(h, words, form);
-        const when = fields.cell("when");
-        const departmentIds = Form.at(when, "departmentIds");
+        const conditions = fields.cell("conditions");
+        const of = Form.at(conditions, "of");
         const tells = fields.cell("tells");
+        const isNot = false;
         return fields.form(
           fields.text(fields.cell("name"), { label: own.name }),
+          fields.checkbox(fields.cell("enabled"), { label: own.enabled }),
           h.h3(own.when),
-          fields.integer(Form.at(when, "silentMinutes"), { label: own.silent, unit: own.minutes }),
+          fields.optionalInteger(
+            {
+              path: of.path,
+              value: askedIn(of.value, "Silence")?.minutes ?? null,
+              set: (minutes) =>
+                of.set(
+                  asking(
+                    of.value,
+                    "Silence",
+                    minutes === null ? null : { _tag: "Silence", isNot, minutes, inWorkTime: false },
+                  ),
+                ),
+            },
+            { label: own.silent, unit: own.minutes },
+          ),
           fields.checks(
             {
-              ...departmentIds,
+              path: of.path,
+              value: askedIn(of.value, "Department")?.departments ?? [],
               // The field that a rule sets is one of its only department, unless it moves the tickets elsewhere.
-              set: (ids) => {
+              set: (chosen) => {
                 const { does, ...rule } = form.whole.value;
                 const field = does.departmentId === null ? null : does.field;
-                return { ...rule, when: { ...when.value, departmentIds: ids }, does: { ...does, field } };
+                const condition = Array.isReadonlyArrayNonEmpty(chosen)
+                  ? ({ _tag: "Department", isNot, departments: chosen } as const)
+                  : null;
+                return {
+                  ...rule,
+                  conditions: { ...conditions.value, of: asking(of.value, "Department", condition) },
+                  does: { ...does, field },
+                };
               },
             },
             {
@@ -126,18 +177,38 @@ export const TicketRules = Html.component({
               options: departmentsIn(words, offered.departments),
             },
           ),
-          fields.checks(Form.at(when, "statuses"), {
-            label: own.statuses,
-            hint: own.everyOpen,
-            options: statusesIn(words, offered.statuses),
-          }),
-          fields.checks(Form.at(when, "priorities"), {
-            label: own.priorities,
-            hint: own.every,
-            options: priorities,
-          }),
+          fields.checks(
+            {
+              path: of.path,
+              value: askedIn(of.value, "Status")?.ticketStatuses ?? [],
+              set: (chosen) =>
+                of.set(
+                  asking(
+                    of.value,
+                    "Status",
+                    Array.isReadonlyArrayNonEmpty(chosen) ? { _tag: "Status", isNot, ticketStatuses: chosen } : null,
+                  ),
+                ),
+            },
+            { label: own.statuses, hint: own.everyOpen, options: statusesIn(words, offered.statuses) },
+          ),
+          fields.checks(
+            {
+              path: of.path,
+              value: askedIn(of.value, "Priority")?.priorities ?? [],
+              set: (chosen) =>
+                of.set(
+                  asking(
+                    of.value,
+                    "Priority",
+                    Array.isReadonlyArrayNonEmpty(chosen) ? { _tag: "Priority", isNot, priorities: chosen } : null,
+                  ),
+                ),
+            },
+            { label: own.priorities, hint: own.every, options: priorities },
+          ),
           h.h3(own.does),
-          ActionFields(h, h.reads, form, fields.cell("does"), offered, soleDepartment(when.value.departmentIds)),
+          ActionFields(h, h.reads, form, fields.cell("does"), offered, departmentOf(of.value)),
           h.h3(own.tells),
           fields.checkbox(Form.at(tells, "department"), { label: own.tellsDepartment }),
           fields.checks(Form.at(tells, "adminIds"), {
@@ -195,13 +266,24 @@ export const TicketRules = Html.component({
                       },
                       {
                         name: own.when,
-                        cell: ({ when }) =>
-                          Facts(h, [
-                            [own.silent, words.format.minutes(when.silentMinutes)],
-                            [own.departments, namesOf(departmentsIn(words, offered.departments), when.departmentIds)],
-                            [own.statuses, namesOf(statusesIn(words, offered.statuses), when.statuses)],
-                            [own.priorities, namesOf(priorities, when.priorities)],
-                          ]),
+                        cell: ({ conditions: { of } }) => {
+                          const silence = askedIn(of, "Silence");
+                          return Facts(h, [
+                            [own.silent, silence === undefined ? null : words.format.minutes(silence.minutes)],
+                            [
+                              own.departments,
+                              namesOf(
+                                departmentsIn(words, offered.departments),
+                                askedIn(of, "Department")?.departments ?? [],
+                              ),
+                            ],
+                            [
+                              own.statuses,
+                              namesOf(statusesIn(words, offered.statuses), askedIn(of, "Status")?.ticketStatuses ?? []),
+                            ],
+                            [own.priorities, namesOf(priorities, askedIn(of, "Priority")?.priorities ?? [])],
+                          ]);
+                        },
                       },
                       { name: own.does, cell: ({ does }) => Doings(h, h.reads, does, offered) },
                       {

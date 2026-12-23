@@ -7,6 +7,7 @@ import { CustomerConditions } from "#domain/Conditions";
 import { FollowUpConditions } from "#domain/FollowUps";
 import type { CampaignId, CustomerId, FollowUpId, MailId } from "#domain/Ids";
 import { TranslatedDraft } from "#domain/Message";
+import { Halt } from "#domain/Trouble";
 
 import { day, id, instant, json } from "../columns.ts";
 import { customers } from "./customers.ts";
@@ -30,13 +31,17 @@ export const campaigns = snakeCase.table(
     isMarketing: boolean().notNull(),
     portion: integer().notNull(),
     minutes: integer().notNull(),
+    failureLimit: integer(),
     status: campaignStatus().notNull().default("draft"),
     startsAt: instant(),
     /** How many customers it was for when it began. */
     recipients: integer().notNull().default(0),
     /** When the next portion goes out. */
     nextAt: instant(),
+    /** Since when it goes out without a rest. How many mails fail is counted from then on. */
+    goesOnSince: instant(),
     endedAt: instant(),
+    halt: json(Halt),
   },
   (t) => [
     index("campaigns_open")
@@ -45,8 +50,10 @@ export const campaigns = snakeCase.table(
     check(
       "campaigns_times",
       sql`(${t.startsAt} is null) = (${t.status} = 'draft') and (${t.nextAt} is null) = (${t.status} <> 'sending')
+        and (${t.goesOnSince} is null) = (${t.status} <> 'sending')
         and (${t.endedAt} is null) = (${t.status} not in ('sent', 'cancelled'))`,
     ),
+    check("campaigns_halt", sql`${t.halt} is null or ${t.status} in ('draft', 'paused')`),
   ],
 );
 

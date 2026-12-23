@@ -7,8 +7,9 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { EmailChange, LinkToken } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CustomerId, UserId } from "../Ids.ts";
+import { CustomerId, SessionId, UserId } from "../Ids.ts";
 import { Page } from "../Page.ts";
+import { SessionView } from "../Sessions.ts";
 import {
   AccountOpening,
   HeardPin,
@@ -122,6 +123,18 @@ export class UsersApi extends HttpApiGroup.make("users")
     HttpApiEndpoint.post("sendReset", "/users/:id/password", { params, error })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
+    /** Everywhere that somebody is signed in, the place used last first. */
+    HttpApiEndpoint.get("sessions", "/users/:id/sessions", { params, success: Schema.Array(SessionView), error }),
+    /** Signs somebody out everywhere. */
+    HttpApiEndpoint.delete("endSessions", "/users/:id/sessions", { params, error }).annotate(
+      NeedsOfStaff,
+      "customers.access",
+    ),
+    /** Signs somebody out in one place. */
+    HttpApiEndpoint.delete("endSession", "/users/:id/sessions/:sessionId", {
+      params: { ...params, sessionId: SessionId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.access"),
     /** Says whether somebody on the phone has said the right PIN. */
     HttpApiEndpoint.post("comparePhonePin", "/users/:id/phone-pin", {
       params,

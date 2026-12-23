@@ -124,7 +124,7 @@ layer(World.layer, { buildPerTest: true })("The first order of somebody new", (t
       World.isWith(customer, { name: "Mia Journey", email: mia });
       World.isWith(order, { customerId: customer.id, notes: "Hi", userId: customer.ownerId, ip: "198.51.100.7" });
       World.isWith(invoice, { customerId: customer.id, total: 1000, status: "unpaid" });
-      World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token)), { id: customer.id });
+      World.isWith(Option.getOrUndefined(yield* Sessions.customerOf(token, "")), { id: customer.id });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("Welcome"), 1);
       assert.strictEqual(yield* World.mailsOf("OrderConfirmation"), 1);

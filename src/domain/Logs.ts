@@ -1,11 +1,16 @@
 /** What happened, for the staff: who did what, what other systems were asked, and which work was given up. */
-import { Schema, String } from "effect";
+import { Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
+import { EventArea, EventName } from "./Hooks.ts";
 import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, UserId } from "./Ids.ts";
-import { Matter, Task, Trouble } from "./Job.ts";
+import { Task } from "./Job.ts";
+import { StaffMailEntry } from "./Mail.ts";
+import { LogFilter, Matter, RecordId } from "./Matter.ts";
+import { Network } from "./Network.ts";
 import { CustomerName, UserName } from "./Reference.ts";
 import { Line, OptionalLine } from "./Text.ts";
+import { Trouble } from "./Trouble.ts";
 import { ActorKind } from "./Vocabulary.ts";
 
 export const ActivityEntry = Schema.Struct({
@@ -26,6 +31,14 @@ export const ActivityEntry = Schema.Struct({
 export type ActivityEntry = typeof ActivityEntry.Type;
 
 export const ActivityFilter = Schema.Struct({
+  ...LogFilter.fields,
+  /** Each of these words has to be in the entry, such as the number of an invoice or part of a name. */
+  search: Schema.optionalKey(OptionalLine),
+  /** Only what belongs to a part of wsctl, or only what is of one kind. */
+  area: Schema.optionalKey(EventArea),
+  event: Schema.optionalKey(EventName),
+  /** Only what was done from this address, or from one in this network. */
+  network: Schema.optionalKey(Network),
   customerId: Schema.optionalKey(CustomerId),
   actor: Schema.optionalKey(ActorKind),
   /** Only what this administrator did. */
@@ -41,6 +54,9 @@ export type ActivityFilter = typeof ActivityFilter.Type;
 /** What a panel, a registrar or a processor was asked, and what it answered, without secrets. */
 export const ModuleLogEntry = Schema.Struct({
   id: ModuleLogId,
+  /** The records that it was about. */
+  matters: Schema.Array(Matter),
+  customerId: Schema.NullOr(CustomerId),
   module: Schema.String,
   action: Schema.String,
   request: Schema.String,
@@ -51,6 +67,7 @@ export const ModuleLogEntry = Schema.Struct({
 export type ModuleLogEntry = typeof ModuleLogEntry.Type;
 
 export const ModuleLogFilter = Schema.Struct({
+  ...LogFilter.fields,
   /** Part of what was done, asked or answered, such as a domain name. */
   search: Schema.optionalKey(OptionalLine),
   module: Schema.optionalKey(Line),
@@ -72,7 +89,12 @@ export const FailureEntry = Schema.Struct({
 });
 export type FailureEntry = typeof FailureEntry.Type;
 
-export const FailureFilter = Schema.Struct({ before: Schema.optionalKey(FailureId) });
+export const FailureFilter = Schema.Struct({
+  ...LogFilter.fields,
+  /** Part of the name of what it was about. */
+  search: Schema.optionalKey(OptionalLine),
+  before: Schema.optionalKey(FailureId),
+});
 export type FailureFilter = typeof FailureFilter.Type;
 
 /** Something at which wsctl itself has failed. Why, stands in the log of the program alone. */
@@ -96,3 +118,31 @@ export const MistakeFilter = Schema.Struct({
   before: Schema.optionalKey(MistakeId),
 });
 export type MistakeFilter = typeof MistakeFilter.Type;
+
+/** An entry of any log, so that one can read in one list what happened to a record. */
+export const TimelineEntry = Schema.TaggedUnion({
+  /** Somebody did something, or wsctl did. */
+  Activity: ActivityEntry.fields,
+  /** Another system was asked. */
+  Call: ModuleLogEntry.fields,
+  Mail: StaffMailEntry.fields,
+  /** A job was given up, and nobody has decided about it yet. */
+  Failure: FailureEntry.fields,
+});
+export type TimelineEntry = typeof TimelineEntry.Type;
+
+export const TimelineKind = Schema.Literals(Struct.keys(TimelineEntry.cases));
+export type TimelineKind = typeof TimelineKind.Type;
+
+export const TimelineFilter = Schema.Struct({
+  ...LogFilter.fields,
+  search: Schema.optionalKey(OptionalLine),
+  kind: Schema.optionalKey(TimelineKind),
+  /** The ID of the last entry that one has, whichever log it is from. */
+  before: Schema.optionalKey(RecordId),
+});
+export type TimelineFilter = typeof TimelineFilter.Type;
+
+/** What happened to one record. */
+export const HistoryFilter = Schema.Struct({ before: Schema.optionalKey(RecordId) });
+export type HistoryFilter = typeof HistoryFilter.Type;

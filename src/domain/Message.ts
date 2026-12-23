@@ -4,13 +4,16 @@
  */
 import { Array, type Redacted, Schema, Struct } from "effect";
 
+import { Realm } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { DisputeOutcome } from "./Disputes.ts";
+import { Rule } from "./Errors.ts";
 import {
   ActivityId,
   AffiliateId,
   CancelRequestId,
   ContactId,
+  CampaignId,
   CorrectionId,
   CustomerFileId,
   CustomerId,
@@ -30,6 +33,7 @@ import {
   ProjectId,
   ProjectMessageId,
   QuoteId,
+  ServerId,
   ServiceId,
   TaxIdCheckId,
   TemplateId,
@@ -38,12 +42,15 @@ import {
   TodoId,
   TransactionId,
 } from "./Ids.ts";
+import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
+import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
 import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
+import { Halt } from "./Trouble.ts";
 import {
   LockableField,
   type MailKind,
@@ -64,20 +71,12 @@ export type Drafts = typeof Drafts.Type;
 
 export const TranslatedDraft = Drafts.check(inSomeLanguage);
 
-export const matters = {
-  /** A customer, and all that they have. */
-  Customer: { id: CustomerId },
-  Service: { id: ServiceId },
-  Domain: { id: DomainId },
-  Invoice: { id: InvoiceId },
-  Project: { id: ProjectId },
-};
-
 /** What a mail that staff write is about. Its text can name the facts of that. */
-export const Matter = Schema.TaggedUnion(matters);
-export type Matter = typeof Matter.Type;
+export const topics = Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Project"]);
+export const About = Schema.TaggedUnion(topics);
+export type About = typeof About.Type;
 
-export const Topic = Schema.Literals(Struct.keys(Matter.cases));
+export const Topic = Schema.Literals(Struct.keys(About.cases));
 export type Topic = typeof Topic.Type;
 
 /** It lets its reader in, so it is as secret as a password. */
@@ -97,6 +96,8 @@ export const Message = Schema.TaggedUnion({
   EmailChanged: { email: Schema.String },
   /** Goes to the one whose sign-in was changed. */
   SignInChanged: { change: SignInChange },
+  /** Somebody signed in with a browser that they have not used before. */
+  NewSignIn: { realm: Realm, at: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Goes to where everything about an account was sent before. */
   AddressChanged: { email: Schema.String },
   /** Goes to both the former owner of an account and the new one. */
@@ -165,7 +166,7 @@ export const Message = Schema.TaggedUnion({
   /** Written by staff for one occasion. */
   Custom: {
     draft: TranslatedDraft,
-    about: Matter,
+    about: About,
     /** The template that it began with, which says who sends it and what goes along. */
     templateId: Schema.NullOr(TemplateId),
     /** News and offers, which only those get who want them. */
@@ -188,6 +189,10 @@ export const Message = Schema.TaggedUnion({
     customerId: CustomerId,
     changes: Schema.Array(Schema.Struct({ field: LockableField, before: Schema.String, after: Schema.String })),
   },
+  /** Somebody waits for an answer that is due soon, or was. */
+  StaffReplyDue: { replyId: TicketReplyId, dueAt: Schema.DateTimeUtc },
+  /** An answer of the reader was not sent after all, for this reason, and waits as a draft. */
+  StaffAnswerUnsent: { ticketId: TicketId, rule: Rule },
   /** A rule of the operator has found a ticket that is left waiting. */
   StaffTicketRule: { ticketId: TicketId, rule: Schema.String },
   /** Something has happened to a ticket that the reader watches. The message is named if one was written. */
@@ -217,8 +222,15 @@ export const Message = Schema.TaggedUnion({
   StaffDelivery: { deliveryId: DeliveryId, state: DeliveryState.pick(["delivered", "failed"]) },
   /** A mail to somebody outside of the staff could not be delivered. */
   StaffMailReturned: { logId: EmailLogId },
+  /** A campaign did not begin, or rests, although nobody has stopped it. */
+  StaffCampaignHalted: { campaignId: CampaignId, halt: Halt },
   /** A server no longer takes connections where it is looked at, or does again. */
-  StaffServer: { name: Schema.String, checks: Schema.NonEmptyArray(ServerCheck), isAnswering: Schema.Boolean },
+  StaffServer: {
+    serverId: ServerId,
+    name: Schema.String,
+    checks: Schema.NonEmptyArray(ServerCheck),
+    isAnswering: Schema.Boolean,
+  },
   /** Someone has tried to sign in as an administrator, and cannot go on for a while. */
   StaffVisitorBlocked: { network: Schema.String, email: Schema.String, until: Schema.DateTimeUtc },
   /** Where registrars knew something else of domains than what was recorded here, as it was summed up on a day. */
@@ -245,6 +257,7 @@ export const noticeOf = {
   StaffQuoteAnswered: "orders",
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
+  StaffReplyDue: "tickets",
   StaffFailure: "failures",
   StaffTodo: "todos",
   StaffSummary: "summary",
@@ -253,6 +266,7 @@ export const noticeOf = {
   StaffRefundFailed: "failures",
   StaffDelivery: "einvoices",
   StaffMailReturned: "mails",
+  StaffCampaignHalted: "failures",
   StaffServer: "servers",
   StaffVisitorBlocked: "security",
   StaffDomains: "domains",
@@ -272,6 +286,7 @@ export const kinds: Record<Purpose, MailKind> = {
   AccountInvitation: "general",
   EmailChanged: "general",
   SignInChanged: "general",
+  NewSignIn: "general",
   AddressChanged: "general",
   OwnerChanged: "general",
   OrderConfirmation: "product",
@@ -328,6 +343,8 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffCancellation: "staff",
   StaffQuoteAnswered: "staff",
   StaffProfileChanged: "staff",
+  StaffReplyDue: "staff",
+  StaffAnswerUnsent: "staff",
   StaffTicketRule: "staff",
   StaffTicketNews: "staff",
   StaffMention: "staff",
@@ -343,6 +360,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffRefundFailed: "staff",
   StaffDelivery: "staff",
   StaffMailReturned: "staff",
+  StaffCampaignHalted: "staff",
   StaffServer: "staff",
   StaffVisitorBlocked: "staff",
   StaffDomains: "staff",

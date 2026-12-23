@@ -62,6 +62,14 @@ export const mail: Messages["mail"] = {
         "Se não foi você, escolha imediatamente uma nova senha e entre em contato conosco, pois outra pessoa pode conseguir entrar em seu nome.",
       ),
     },
+    NewSignIn: {
+      subject: "Novo acesso à {{company}}",
+      body: letter(
+        "Alguém entrou em seu nome na {{company}} com um navegador que você ainda não tinha usado lá.",
+        "Horário: {{at}}\nDispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se foi você, não é preciso fazer nada. Se não foi, escolha imediatamente uma nova senha e saia de todos os outros lugares:\n{{link}}",
+      ),
+    },
     AddressChanged: {
       subject: "Seu endereço de e-mail foi alterado",
       body: letter(
@@ -445,6 +453,24 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffReplyDue: {
+      subject: "Resposta até {{dueBy}}: {{subject}}",
+      body: paragraphs(
+        "O chamado {{ticket}} deve ser respondido até {{dueBy}}. A mensagem que espera resposta, de {{customer}}:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
+    StaffAnswerUnsent: {
+      subject: "Não enviada: resposta a {{subject}}",
+      body: paragraphs(
+        "Sua resposta no chamado {{ticket}} de {{customer}} não foi enviada. Ela ficou lá como rascunho.",
+        "Motivo: {{reason}}",
+        "A última mensagem no chamado:",
+        "{{message}}",
+        "{{link}}",
+      ),
+    },
     StaffTicketNews: {
       subject: "Novidade: {{subject}}",
       body: paragraphs(
@@ -561,6 +587,14 @@ export const mail: Messages["mail"] = {
         "Provavelmente ninguém lê o que é enviado a este endereço. Você não será avisado de outros que forem devolvidos de lá durante um mês. O e-mail está aqui:\n{{link}}",
       ),
     },
+    StaffCampaignHalted: {
+      subject: "Campanha interrompida: {{event}}",
+      body: paragraphs(
+        "A campanha “{{event}}” não está avançando.",
+        "Motivo: {{reason}}",
+        "Depois de resolver isso, você pode iniciá-la ou retomá-la aqui:\n{{link}}",
+      ),
+    },
     StaffVisitorBlocked: {
       subject: "Tentativas demais de acesso como {{email}}",
       body: paragraphs(
@@ -601,11 +635,13 @@ export const mail: Messages["mail"] = {
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
     see_mail: "Ver e-mail",
+    see_campaign: "Abrir campanha",
     see_servers: "Ver servidores",
     see_statement: "Ver extrato",
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",
     sign_in: "Entrar",
+    see_sign_ins: "Ver seus acessos",
   },
   greeting: (name) => (name === null ? "Olá!" : `Olá, ${name}!`),
   signature: (company) => `Atenciosamente,\n${company}`,
@@ -628,6 +664,7 @@ export const mail: Messages["mail"] = {
   changed: (what, before, after) => `${what}: ${before} → ${after}`,
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
   fault: "Erro no wsctl; detalhes no log do programa",
+  undelivered: (failed, of) => `${failed} de ${of} e-mails não entregues`,
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",

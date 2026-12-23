@@ -179,12 +179,10 @@ layer(World.layer, { buildPerTest: true })("An invoice that somebody else collec
       World.isWith(yield* World.invoiceNow(id), { payable: 1000, lateFeeAdded: false });
       World.isWith(yield* World.serviceNow(service.id), { status: "suspended" });
 
-      const listed = Effect.fnUntraced(function* (kind: "Collections" | "Payment") {
-        const { entries } = yield* inquiry(InvoiceList.list({ hold: kind }));
-        return Array.map(entries, Struct.pick(["id", "hold"]));
-      });
-      assert.deepStrictEqual(yield* listed("Collections"), [{ id, hold: "Collections" }]);
-      assert.deepStrictEqual(yield* listed("Payment"), []);
+      const { entries } = yield* inquiry(InvoiceList.list({ status: "held" }));
+      assert.deepStrictEqual(Array.map(entries, Struct.pick(["id", "hold", "next"])), [
+        { id, hold: "Collections", next: { step: "termination", on: CalendarDate.make("2025-02-25") } },
+      ]);
 
       // The customer may still pay here.
       yield* World.pay(invoice, "late");

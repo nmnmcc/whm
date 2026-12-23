@@ -66,7 +66,14 @@ export const Tag = Schema.String.pipe(Schema.decode(folded))
   .pipe(Schema.brand("Tag"));
 export type Tag = typeof Tag.Type;
 
-export const Tags = Schema.Array(Tag).check(Schema.isMaxLength(20), Schema.isUnique());
+/** How many words something can be found by. */
+const maxTags = 20;
+
+export const Tags = Schema.Array(Tag).check(Schema.isMaxLength(maxTags), Schema.isUnique());
+
+/** The same with others, as far as there is room. */
+export const withTags = (tags: ReadonlyArray<Tag>, more: ReadonlyArray<Tag>): ReadonlyArray<Tag> =>
+  Array.take(Array.dedupe([...tags, ...more]), maxTags);
 
 /** The last part of a page's address, in any script. */
 export const Slug = Schema.String.pipe(Schema.decode(folded))

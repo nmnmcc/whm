@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Applications from "../Applications.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as SigningKeys from "../SigningKeys.ts";
 
 export const ConsentsLive = HttpApiBuilder.group(Api, "consents", (handlers) =>
   handlers.handleAll({
@@ -26,6 +27,7 @@ export const ApplicationsLive = HttpApiBuilder.group(Api, "applications", (handl
     add: ({ payload }) => operation(Applications.add(payload)),
     edit: ({ params, payload }) => operation(Applications.edit(params.id, payload)),
     renew: ({ params }) => operation(Applications.renew(params.id)),
+    replaceKey: () => operation(SigningKeys.replace),
     remove: ({ params }) => operation(Applications.remove(params.id)),
   }),
 );

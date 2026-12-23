@@ -14,6 +14,7 @@ import { LiveDomainStatus, LiveServiceStatus, OpenCustomerStatus, RunningService
 
 import { isOwnCredit } from "./Books.ts";
 import * as tables from "./database/schema/index.ts";
+import { within } from "./database/Search.ts";
 import type { Relieved } from "./Taxes.ts";
 
 const {
@@ -82,11 +83,6 @@ export interface Query<Name extends ReportName> {
   /** Where the rows come from, how they are grouped, and their order. */
   readonly from: SQL;
 }
-
-/** Whether a moment is in the period. Written so that an index on the column is of use. */
-export const within = (moment: SQLWrapper, { from, until, zone }: Pick<Question, "from" | "until" | "zone">) =>
-  sql`(${moment} >= ${from}::date::timestamp at time zone ${zone}
-    and ${moment} < (${until}::date + 1)::timestamp at time zone ${zone})`;
 
 export const dayOf = (moment: SQLWrapper, { zone }: Pick<Question, "zone">) =>
   sql`(${moment} at time zone ${zone})::date`;
@@ -802,7 +798,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         where ${activities.customerId} = ${services.customerId}
           and ${activities.activity} ->> '_tag' = 'ServiceActed'
           and ${activities.activity} ->> 'action' = 'suspend'
-          and ${activities.activity} ->> 'serviceId' = ${services.id}::text
+          and ${activities.names} ? ${services.id}::text
       ) as suspended
       where ${services.status} = 'suspended'
       order by suspended.at nulls first, ${services.id}`,

@@ -1,5 +1,5 @@
 /** The calendar of the staff: events that they write down, and everything that is due on a day. */
-import { and, between, eq, inArray, isNull, ne, type SQL, sql } from "drizzle-orm";
+import { and, between, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream } from "effect";
 
@@ -22,6 +22,7 @@ import * as tables from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 import { places } from "./Search.ts";
 import { self } from "./Staff.ts";
+import * as Todos from "./Todos.ts";
 
 const { calendarEvents, domains, services, todos } = tables;
 
@@ -74,11 +75,10 @@ const due = Effect.fnUntraced(function* (kinds: ReadonlyArray<typeof DueKind.Typ
   const { from, to, each = 5 } = window;
   if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const { stream } = yield* Database;
-  const { permissions } = yield* self;
+  const isTodoSeen = yield* Todos.seeing;
   const queries = Array.map(kinds, (kind, rank) => {
     const { day, table, which } = sources[kind];
-    // To-dos about domains are only for staff who may see domains.
-    const isSeen = kind === "Todo" && !grants(permissions, "services") ? isNull(todos.domainId) : undefined;
+    const isSeen = kind === "Todo" ? isTodoSeen(todos) : undefined;
     return sql`(select ${kind}::text as kind, ${rank}::int as rank, id, day::text, count, place from (
       select ${table.id} as id, ${day} as day, (count(*) over (partition by ${day}))::int as count,
         row_number() over (partition by ${day} order by ${table.id}) as place

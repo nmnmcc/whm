@@ -804,6 +804,14 @@ div.empty {
       background: linear-gradient(var(--edge) 0 0) 1rem 0.375rem / calc(100% - 2rem) 1px no-repeat;
     }
   }
+  /* What all of the list comes to stands on the ground of its head. */
+  & .totals {
+    background: var(--head);
+
+    & :is(th, td) {
+      font-weight: 700;
+    }
+  }
   & .action {
     vertical-align: middle;
   }
@@ -821,6 +829,12 @@ div.empty {
 }
 .list-fixed :is(th, td) {
   overflow-wrap: break-word;
+}
+.totals-amounts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  gap: 0 1.5rem;
 }
 /* A column by which the list can be put in order. */
 .sorts {

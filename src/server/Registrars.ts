@@ -84,7 +84,7 @@ export const perform = <P, A, E1, R1, E2, R2>(
       ),
     );
     const { name: module, opened } = yield* registrarAt(domain);
-    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name, domain.customerId));
+    const answer = yield* ask(opened, prepared).pipe(Modules.logged(module, name, domain.name, about(domain)));
     // Another customer may have taken it over in the meantime.
     yield* operation(
       Domains.withOwnerOf(id)(
@@ -98,6 +98,11 @@ export const perform = <P, A, E1, R1, E2, R2>(
     return answer;
   }).pipe(exclusively(`domain:${id}`), Effect.withSpan(`Registrars.${name}`));
 
+const about = ({ customerId, id }: Domains.Domain): Modules.Concern => ({
+  customerId,
+  matters: [{ _tag: "Domain", id }],
+});
+
 /** Asks the registrar of a domain about it, if that is allowed. Nothing changes. The log has it as `action`. */
 export const consult = Effect.fn("Registrars.consult")(function* <A, E, R>(
   { customerId, id }: Subject,
@@ -107,7 +112,7 @@ export const consult = Effect.fn("Registrars.consult")(function* <A, E, R>(
 ) {
   const domain = yield* inquiry(ofAccount(customerId)(Effect.tap(Domains.domainOf(id), check)));
   const { name: module, nature, opened } = yield* registrarAt(domain);
-  return yield* ask(opened, domain, nature).pipe(Modules.logged(module, action, domain.name, domain.customerId));
+  return yield* ask(opened, domain, nature).pipe(Modules.logged(module, action, domain.name, about(domain)));
 });
 
 /** A domain of the account, as whoever does something with it finds it. */

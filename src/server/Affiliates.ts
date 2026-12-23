@@ -31,7 +31,7 @@ import { billedOf, policyOf } from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching, searchable } from "./database/Search.ts";
+import { after, given, matching, searchable, within } from "./database/Search.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -48,7 +48,6 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
-import { within } from "./ReportQueries.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { affiliateLink } from "./Site.ts";
 

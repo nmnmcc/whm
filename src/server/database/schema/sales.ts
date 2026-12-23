@@ -68,7 +68,6 @@ import type {
   UpgradeId,
   UserId,
 } from "#domain/Ids";
-import { Trouble } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { ExpiryMessage } from "#domain/Message";
 import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
@@ -83,6 +82,7 @@ import { CustomItem } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { type CountryCode, type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
+import { Trouble } from "#domain/Trouble";
 import {
   CancelKind,
   type CorrectionKind,

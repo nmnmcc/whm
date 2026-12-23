@@ -46,10 +46,10 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
 import type { DailyRunId } from "#domain/Ids";
-import type { Trouble } from "#domain/Job";
 import { size } from "#domain/Page";
 import type { Month } from "#domain/Payments";
-import type { Settings } from "#domain/Settings";
+import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
+import type { Trouble } from "#domain/Trouble";
 import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
@@ -98,6 +98,7 @@ import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
+import * as Workbench from "./Workbench.ts";
 
 /** The time that is being worked on, under which it is written down what is done. */
 class Run extends Context.Service<
@@ -347,13 +348,6 @@ const premiumPrices = part({
   act: ({ customerId, ...domain }) => withAccount(customerId)(Premiums.reprice(domain)),
 });
 
-/** How many of the days on which something is done about an invoice have come. Each is counted from when it is due. */
-const daysReached = (
-  dueOn: CalendarDate.CalendarDate,
-  day: CalendarDate.CalendarDate,
-  offsets: ReadonlyArray<number>,
-): number => Array.countBy(offsets, (offset) => CalendarDate.addDays(dueOn, offset) <= day);
-
 /** Invoices about which something is done when they are not paid in time. */
 const pursued = { status: "unpaid", hold: { isNull: true } } as const;
 
@@ -378,28 +372,6 @@ const missingPayments = part({
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
-/** The days on which its customer is reminded of an invoice, counted from when it is due. */
-const reminderDays = ({ overdueNoticeDays, remindDaysBefore }: Settings): ReadonlyArray<number> => [
-  ...(remindDaysBefore === null ? [] : [-remindDaysBefore]),
-  ...overdueNoticeDays,
-];
-
-/** The days on which an invoice is charged, counted from when it is due. Processors count declined tries. */
-const chargeDays = ({ chargeAgain, chargeDaysBefore }: Settings): ReadonlyArray<number> => [
-  -chargeDaysBefore,
-  ...(chargeAgain === null
-    ? []
-    : Array.makeBy(chargeAgain.times, (index) => (index + 1) * chargeAgain.every - chargeDaysBefore)),
-];
-
-/** What is set down of an invoice that another system has reminded of until today, so that nothing is said twice. */
-export const reminded = (settings: Settings, dueOn: CalendarDate.CalendarDate, today: CalendarDate.CalendarDate) => ({
-  remindersSent: daysReached(dueOn, today, reminderDays(settings)),
-  overdueNotices: daysReached(dueOn, today, settings.overdueNoticeDays),
-  chargesTried: daysReached(dueOn, today, chargeDays(settings)),
-  lateFeeAdded: settings.lateFee !== null && daysReached(dueOn, today, [settings.lateFee.after]) > 0,
-});
-
 /**
  * Charges an invoice on its days with what is kept for its way to pay. If
  * nothing is kept for a way in which something could be, the customer learns
@@ -409,7 +381,6 @@ const charges = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const offsets = chargeDays(settings);
     const keepers = yield* Payments.keepers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
@@ -426,7 +397,7 @@ const charges = part({
       invoices,
       Array.map((invoice) => ({
         ...invoice,
-        reached: daysReached(invoice.dueOn, today, offsets),
+        reached: reachedBy(chargeDays(invoice.dueOn, settings), today),
         canKeep: invoice.gateway !== null && Array.contains(keepers, invoice.gateway),
       })),
       Array.filter(({ chargesTried, reached }) => reached > chargesTried),
@@ -496,7 +467,6 @@ const reminders = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
-    const offsets = reminderDays(settings);
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
       where: {
@@ -507,13 +477,16 @@ const reminders = part({
     });
     return pipe(
       invoices,
-      Array.map(({ issuedOn, remindersSent, ...invoice }) => ({
-        ...invoice,
-        reached: daysReached(invoice.dueOn, today, offsets),
-        // The mail with the invoice stands for the notices of the days before.
-        sent: Math.max(remindersSent, daysReached(invoice.dueOn, issuedOn, offsets)),
-        isOverdue: CalendarDate.isBefore(invoice.dueOn, today),
-      })),
+      Array.map(({ issuedOn, remindersSent, ...invoice }) => {
+        const days = noticeDays(invoice.dueOn, settings);
+        return {
+          ...invoice,
+          reached: reachedBy(days, today),
+          // The mail with the invoice stands for the notices of the days before.
+          sent: Math.max(remindersSent, reachedBy(days, issuedOn)),
+          isOverdue: CalendarDate.isBefore(invoice.dueOn, today),
+        };
+      }),
       Array.filter(({ reached, sent }) => reached > sent),
     );
   }),
@@ -954,7 +927,8 @@ const outdated = Effect.gen(function* () {
   const { read } = yield* Database;
   const { now, settings, today } = yield* Office;
   const { activities, attachments, emailLogs, ticketReplies, tickets } = tables;
-  const { accessTokens, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } = tables;
+  const { accessTokens, assignments, authorizationCodes, blocks, changes, dailyRuns, failures, hookDeliveries } =
+    tables;
   const {
     domainFindings: findings,
     incomingMails,
@@ -964,6 +938,8 @@ const outdated = Effect.gen(function* () {
     moduleLogs,
     premiumNames,
     sessions,
+    ticketDrafts,
+    ticketVisits,
     tokens,
     tries,
   } = tables;
@@ -988,6 +964,10 @@ const outdated = Effect.gen(function* () {
     [mistakes, lt(mistakes.createdAt, old)],
     [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
+    [assignments, yield* Workbench.settled],
+    [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    // What nobody has gone on with for so long nobody will send.
+    [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],
   ];
   const missed: ReadonlyArray<Rows> = [

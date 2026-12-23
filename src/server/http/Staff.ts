@@ -47,6 +47,10 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
     add: ({ payload }) => operation(Staff.add(payload)),
     edit: ({ params, payload }) => operation(Staff.edit(params.id, payload)),
     sendReset: ({ params }) => operation(Staff.sendReset(params.id)),
+    sessions: ({ params }) => Effect.flatMap(CurrentStaff, ({ token }) => inquiry(Staff.sessions(params.id, token))),
+    endSessions: ({ params }) =>
+      Effect.flatMap(CurrentStaff, ({ token }) => operation(Staff.endSessions(params.id, token))),
+    endSession: ({ params }) => operation(Staff.endSession(params.id, params.sessionId)),
     removeSecondSteps: ({ params }) => operation(Staff.removeSecondSteps(params.id)),
     roles: () => inquiry(Staff.roleList),
     role: ({ params }) => inquiry(Staff.roleBy(params.id)),

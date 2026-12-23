@@ -158,6 +158,8 @@ export const support: StaffTexts["support"] = {
   },
   actions: {
     unchanged: "変更なし",
+    inTurn: "順番",
+    fewestOpen: "未完了のお問い合わせが最少の担当者",
     pin: "一覧での位置",
     pinned: "ピン留め",
     unpinned: "ピン留めなし",
@@ -170,6 +172,7 @@ export const support: StaffTexts["support"] = {
     add: "ルールを追加",
     edit: "ルールを編集",
     name: "名前",
+    enabled: "有効",
     when: "条件",
     silent: "書き込みがない時間",
     minutes: "分",

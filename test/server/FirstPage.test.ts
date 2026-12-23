@@ -287,7 +287,7 @@ layer(World.layer, { buildPerTest: true })("The first page of the staff", (test)
       assert.deepStrictEqual(yield* colleagues, []);
 
       // Using the session again tells that its customer is back.
-      yield* Sessions.customerOf(Redacted.make(Redacted.value(token)));
+      yield* Sessions.customerOf(Redacted.make(Redacted.value(token)), "");
       assert.deepStrictEqual(yield* names, [1, "Alan Turing"]);
     }),
   );

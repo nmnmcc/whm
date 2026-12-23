@@ -1,0 +1,116 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "10e021ec-e56c-4881-9cbc-bf26f5cfea7b",
+  "prevIds": [
+    "4378cf0c-0cde-4988-be3d-db99485338c1",
+    "dd1732cc-27eb-403f-a38d-a2da613a81fd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.sessions.id",
+        "n|col|public.sessions.id",
+        "e|col|public.sessions.id"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "device"
+      ],
+      "writes": [
+        "s|col|public.sessions.device",
+        "n|col|public.sessions.device",
+        "e|col|public.sessions.device"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_unique",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|uq|public.sessions.sessions_id_key",
+        "n|uq|public.sessions.sessions_id_key",
+        "e|uq|public.sessions.sessions_id_key",
+        "n|con|public.sessions.sessions_id_key",
+        "n|rel|public.sessions_id_key"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.sessions.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "device",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_id_key",
+        "nameExplicit": false,
+        "columns": [
+          "id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    }
+  ]
+}

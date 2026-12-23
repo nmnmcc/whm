@@ -79,6 +79,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
   const count = perhaps(format.number);
   const days = perhaps(format.days);
   const hours = perhaps(format.hours);
+  const minutes = perhaps(format.minutes);
   const megabytes = (value: number) => line(`${format.number(value)} ${own.megabytes}`);
   const amount = perhaps(money);
   const onOff = (isOn: boolean) => line(isOn ? setup.isOn : setup.isOff);
@@ -350,8 +351,13 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     phonePin: onOff,
     staffReset: onOff,
     blockStaffAfter: count,
-    blockStaffFor: (minutes) => line(format.minutes(minutes)),
+    blockStaffFor: minutes,
     trustedNetworks: each(IpNetwork.format),
+    staffNetworks: each(IpNetwork.format),
+    staffIdleMinutes: minutes,
+    staffSessionHours: hours,
+    customerIdleHours: hours,
+    customerSessionDays: days,
 
     indexed: onOff,
     statistics: perhaps(({ _tag }) => nameOfStatistics[_tag]),

@@ -243,6 +243,7 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
                 .insert(tables.tickets)
                 .values({
                   number: TicketNumber.make("ABCD2345"),
+                  source: "web",
                   departmentId: department.id,
                   customerId: id,
                   copies: [],

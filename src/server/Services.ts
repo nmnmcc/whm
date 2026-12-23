@@ -78,7 +78,6 @@ import {
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
 import * as Taxes from "./Taxes.ts";
-import { termsOf } from "./Terms.ts";
 
 export type Service = typeof tables.services.$inferSelect;
 
@@ -290,41 +289,6 @@ export const lateSince = (
   { applied, dueOn, kind }: Pick<Unpaid, "applied" | "dueOn" | "kind">,
 ): CalendarDate.CalendarDate | null =>
   kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || isMade({ applied }) ? dueOn : null;
-
-/**
- * The day on which the daily work suspends the first service of an unpaid
- * invoice if nobody pays until then. There is none if all of them go on.
- */
-export const suspensionFor = Effect.fn("Services.suspensionFor")(function* ({
-  customerId,
-  dueOn,
-  id,
-}: Pick<typeof tables.invoices.$inferSelect, "customerId" | "dueOn" | "id">) {
-  const { read } = yield* Database;
-  const {
-    settings: { suspendAfter },
-    today,
-  } = yield* Office;
-  const customer = yield* known(read.query.customers.findFirst({ where: { id: customerId } }));
-  if (Predicate.isNull(suspendAfter) || (yield* termsOf(customer)).overdueExempt) return null;
-  const lines = yield* read.query.invoiceItems.findMany({
-    where: { invoiceId: id, standing: "billed" },
-    with: { service: true, upgrade: { with: { service: true } }, meter: { with: { service: true } } },
-  });
-  const days = Array.flatMap(lines, ({ kind, meter, service: own, upgrade }) => {
-    const service = own ?? upgrade?.service ?? meter?.service;
-    if (service?.status !== "active" || service.overdueExempt) return [];
-    const { spareUntil } = service;
-    const since = lateSince(service, { applied: upgrade?.applied ?? null, dueOn, kind });
-    if (Predicate.isNull(since)) return [];
-    // On the day itself nobody is late yet, and on the last day that a service is spared it still runs.
-    const late = CalendarDate.addDays(since, Math.max(1, suspendAfter));
-    return [Predicate.isNull(spareUntil) ? late : CalendarDate.max(late, CalendarDate.addDays(spareUntil, 1))];
-  });
-  return Array.isReadonlyArrayNonEmpty(days)
-    ? CalendarDate.max(today, Array.reduce(days, days[0], CalendarDate.min))
-    : null;
-});
 
 /** Takes back the time that lines were to pay for. What is paid for once has none, and is owed for with its invoice. */
 export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, lines: ReadonlyArray<Invoices.Item>) {

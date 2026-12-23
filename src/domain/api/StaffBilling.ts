@@ -31,13 +31,13 @@ import {
   Deferral,
   DueInvoicing,
   InvoiceEdit,
-  InvoiceFiguresFilter,
   InvoiceInput,
   InvoiceMerger,
   InvoiceOrder,
   InvoiceReplacement,
   InvoiceSplit,
-  InvoiceTally,
+  InvoiceSums,
+  InvoiceSumsFilter,
   StaffInvoiceEntry,
   StaffInvoiceFilter,
   StaffInvoiceView,
@@ -85,16 +85,16 @@ const payMethod = { id: CustomerId, method: PayMethodId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
-    /** The invoices, the newest first. */
+    /** The invoices, the newest first. Of those that are unpaid it says how they are to be paid and what comes next. */
     HttpApiEndpoint.get("invoices", "/invoices", {
       query: StaffInvoiceFilter,
       success: InvoiceOrder.Part(StaffInvoiceEntry),
       error,
     }),
-    /** What is overdue, what is due soon and what was paid this month, of the invoices that match and for each currency by itself. */
-    HttpApiEndpoint.get("invoiceTallies", "/invoice-tallies", {
-      query: InvoiceFiguresFilter,
-      success: Schema.Array(InvoiceTally),
+    /** How many invoices are unpaid, overdue, on hold or drafts, and what is owed for those that match. */
+    HttpApiEndpoint.get("invoiceSums", "/invoice-sums", {
+      query: InvoiceSumsFilter,
+      success: InvoiceSums,
       error,
     }),
     /** Writes a draft. */

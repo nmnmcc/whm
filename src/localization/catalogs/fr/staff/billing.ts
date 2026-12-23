@@ -18,13 +18,35 @@ export const billing: StaffTexts["billing"] = {
   },
   invoices: {
     search: "Numéro, client ou montant",
-    dueBefore: "À payer avant le",
     hold: "En attente",
     draft: "Brouillon",
-    upcoming: (days: string) => `À payer sous ${days} jours`,
-    paidThisMonth: "Payées ce mois-ci",
-    count: (n: Count) =>
-      plural(n, { one: `${n.text} facture`, many: `${n.text} de factures`, other: `${n.text} factures` }),
+    late: (n: Count) =>
+      plural(n, {
+        one: `${n.text} jour de retard`,
+        many: `${n.text} de jours de retard`,
+        other: `${n.text} jours de retard`,
+      }),
+    drafts: "Brouillons",
+    views: "Parties de la liste",
+    ended: (method: string) => `${method}, expiré`,
+    next: "Prévu",
+    lateBy: "Jours de retard",
+    lateFor: (n: Count) =>
+      plural(n, {
+        one: `${n.text} jour ou plus`,
+        many: `${n.text} de jours ou plus`,
+        other: `${n.text} jours ou plus`,
+      }),
+    step: {
+      charge: "Prélèvement",
+      reminder: "Rappel",
+      notice: "Relance",
+      late_fee: "Frais de retard",
+      suspension: "Suspension",
+      termination: "Suppression",
+      cancellation: "Annulation",
+      expiry: "Expiration du nom de domaine",
+    },
   },
   many: {
     cancel: "Annuler les factures",

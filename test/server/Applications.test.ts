@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Layer, Redacted, Ref, Schema } from "effect";
-import { Base64 } from "effect/encoding";
+import { Array, Duration, Effect, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Base64, Base64Url } from "effect/encoding";
 import { HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { Jwks, Jwt } from "effect/jose";
 import { TestClock } from "effect/testing";
@@ -13,6 +13,7 @@ import * as Applications from "#server/Applications";
 import * as Provider from "#server/http/Provider";
 import { inquiry, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
+import * as SigningKeys from "#server/SigningKeys";
 
 import * as World from "../support/world.ts";
 
@@ -224,6 +225,44 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         const info = yield* ask("/oauth/userinfo", { headers: { authorization: `Bearer ${tokens.access_token}` } });
         assert.strictEqual(info.status, 401);
         assert.strictEqual(where(yield* asked()).pathname, "/consent");
+      }),
+    );
+
+    test.effect("changes its key after a while, which programs can learn of before anything is signed with it", () =>
+      Effect.gen(function* () {
+        const { asked, exchange, person } = yield* forum;
+        const names = Effect.map(Effect.flatMap(ask("/oauth/keys"), bodyOf(Jwks.KeySet)), ({ keys }) =>
+          Array.map(keys, ({ kid }) => kid),
+        );
+        /** The name of the key that has signed for somebody now. */
+        const signer = Effect.gen(function* () {
+          const code = yield* allowed(person, yield* asked({ prompt: "consent" }));
+          const { id_token } = yield* Effect.flatMap(exchange(redeemed(code)), bodyOf(Applications.TokenAnswer));
+          const [header] = String.split(id_token, ".");
+          const Header = Schema.fromJsonString(Schema.Struct({ kid: Schema.String }));
+          return (yield* Schema.decodeEffect(Header)(yield* Effect.fromResult(Base64Url.decodeString(header)))).kid;
+        });
+        const [first] = yield* names;
+        assert.strictEqual(yield* signer, first);
+
+        yield* TestClock.adjust(Duration.days(90));
+        // The one that has come beside it signs a day later.
+        assert.strictEqual(yield* signer, first);
+        const [second, ...others] = yield* names;
+        assert.deepStrictEqual(others, [first]);
+        yield* TestClock.adjust(Duration.hours(25));
+        assert.strictEqual(yield* signer, second);
+        assert.deepStrictEqual(yield* names, [second, first]);
+        yield* TestClock.adjust(Duration.days(2));
+        assert.strictEqual(yield* signer, second);
+        assert.deepStrictEqual(yield* names, [second]);
+
+        // Whoever fears for the key has another one at once.
+        yield* operation(SigningKeys.replace);
+        const replaced = yield* names;
+        assert.lengthOf(replaced, 1);
+        assert.notDeepEqual(replaced, [second]);
+        assert.deepStrictEqual([yield* signer], replaced);
       }),
     );
 

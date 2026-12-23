@@ -230,7 +230,15 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const conditions = { ...anyCustomer, fields: [{ field: office, is: [] }] };
       const draft = { en: { subject: "Offices", body: "News" } };
       yield* operation(
-        Campaigns.add({ name: "Offices", conditions, draft, isMarketing: false, portion: 10, minutes: 1 }),
+        Campaigns.add({
+          name: "Offices",
+          conditions,
+          draft,
+          isMarketing: false,
+          portion: 10,
+          minutes: 1,
+          failureLimit: null,
+        }),
       ).pipe(Desk.asAdmin(ada));
       const remove = (one: FieldId) =>
         Desk.answerOf(operation(CustomFields.remove({ _tag: "Customers" }, one)).pipe(Desk.asAdmin(ada)));

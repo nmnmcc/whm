@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Struct } from "effect";
+import { Array, DateTime, Effect, Ref, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { type RoleId, TodoId } from "#domain/Ids";
@@ -37,6 +38,8 @@ const note = (title: string, values: Partial<BoardNoteInput> = {}): BoardNoteInp
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
   operation(Staff.addRole({ name, permissions, overview: [] }));
 const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
+const steps = (...done: ReadonlyArray<boolean>) =>
+  Array.zipWith(["Copy", "Compare"], done, (title, isDone) => ({ title, isDone }));
 const titles = Effect.map(inquiry(Todos.list({})), ({ entries }) => Array.map(entries, Struct.get("title")));
 
 layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
@@ -57,7 +60,7 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
         const mine = yield* inquiry(Todos.list({ whose: "mine" }));
         assert.deepStrictEqual(Array.map(mine.entries, Struct.get("title")), ["Later", "Some day"]);
 
-        yield* operation(Todos.edit(id, todo("Soon", { assigneeId: bo, status: "done" })));
+        yield* operation(Todos.change(id, todo("Soon", { assigneeId: bo, status: "done" })));
         assert.deepStrictEqual(yield* titles, ["Later", "Some day"]);
         const done = yield* inquiry(Todos.list({ status: "done" }));
         assert.deepStrictEqual(Array.map(done.entries, Struct.get("title")), ["Soon"]);
@@ -106,6 +109,56 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       );
       assert.isEmpty((yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(all))).entries);
     }),
+  );
+
+  test.effect("can be about a record, and is there for those who may see that or have to do it", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const clerk = yield* addClerk("Clara", yield* addRole("Clerks", ["billing"]));
+      const { id: customerId } = yield* World.addCustomer();
+      const about = { _tag: "Customer", id: customerId } as const;
+      const [call, check] = yield* Effect.all([
+        operation(Todos.add({ ...todo("Call them"), about })),
+        operation(Todos.add({ ...todo("Check the payment", { assigneeId: clerk }), about })),
+      ]).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.add(todo("Buy tea"))).pipe(Desk.asAdmin(ada));
+
+      const ofCustomer = inquiry(Todos.list({ about: customerId }));
+      const { entries } = yield* ofCustomer.pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("id")), [call, check]);
+      World.isWith(entries[0]?.about ?? undefined, { _tag: "Customer", company: "" });
+      // Whoever may not see customers has to do it all the same, and learns nothing else of them.
+      const own = yield* ofCustomer.pipe(Desk.asAdmin(clerk));
+      assert.deepStrictEqual(
+        Array.map(own.entries, ({ about: record, id }) => ({ id, record })),
+        [{ id: check, record: null }],
+      );
+      World.isWith(yield* Effect.flip(operation(Todos.change(call, { status: "done" })).pipe(Desk.asAdmin(clerk))), {
+        _tag: "NotFound",
+      });
+      World.isWith(
+        yield* Effect.flip(operation(Todos.add({ ...todo("Call them"), about })).pipe(Desk.asAdmin(clerk))),
+        { _tag: "NotFound" },
+      );
+      yield* operation(Todos.change(call, { status: "done" })).pipe(Desk.asAdmin(ada));
+      const left = yield* ofCustomer.pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(Array.map(left.entries, Struct.get("id")), [check]);
+    }),
+  );
+
+  test.effect("consists of steps, and says since when each is done", () =>
+    Effect.gen(function* () {
+      const id = yield* operation(Todos.add({ ...todo("Move a website"), steps: steps(false, false) }));
+      const kept = Effect.map(inquiry(Todos.view(id)), (view) => Array.map(view.steps, Struct.get("doneAt")));
+      assert.deepStrictEqual(yield* kept, [null, null]);
+      const first = yield* DateTime.now;
+      yield* operation(Todos.setSteps(id, steps(true, false)));
+      yield* TestClock.adjust("1 hour");
+      yield* operation(Todos.setSteps(id, steps(true, true)));
+      assert.deepStrictEqual(yield* kept, [first, DateTime.add(first, { hours: 1 })]);
+      yield* operation(Todos.setSteps(id, steps(false, true)));
+      assert.deepStrictEqual(yield* kept, [null, DateTime.add(first, { hours: 1 })]);
+    }).pipe((effect) => Effect.flatMap(Desk.addAdmin("Ada"), (ada) => Desk.asAdmin(ada)(effect))),
   );
 
   test.effect("is on the board for the roles that a note names", () =>
@@ -161,14 +214,14 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const id = yield* operation(Todos.add(todo("Call", { text: "In the morning.", status: "pending" }))).pipe(
         Desk.asAdmin(ada),
       );
-      yield* operation(Todos.move(id, "done")).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.change(id, { status: "done" })).pipe(Desk.asAdmin(ada));
       assert.isEmpty(yield* titles.pipe(Desk.asAdmin(ada)));
-      yield* operation(Todos.move(id, "pending")).pipe(Desk.asAdmin(ada));
+      yield* operation(Todos.change(id, { status: "pending" })).pipe(Desk.asAdmin(ada));
       const [entry] = (yield* inquiry(Todos.list({})).pipe(Desk.asAdmin(ada))).entries;
       assert(entry !== undefined);
       World.isWith(entry, { title: "Call", text: "In the morning.", status: "pending" });
       assert.strictEqual(
-        yield* Desk.answerOf(operation(Todos.move(TodoId.make(ada), "done")).pipe(Desk.asAdmin(ada))),
+        yield* Desk.answerOf(operation(Todos.change(TodoId.make(ada), { status: "done" })).pipe(Desk.asAdmin(ada))),
         "NotFound",
       );
     }),

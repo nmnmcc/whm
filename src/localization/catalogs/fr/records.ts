@@ -13,6 +13,9 @@ import { vocabulary } from "./vocabulary.ts";
 const plural = pluralOf("fr");
 const years = (n: Count) => plural(n, { one: `${n.text} an`, many: `${n.text} d’années`, other: `${n.text} ans` });
 
+export const device: Messages["device"] = ({ browser, system }) =>
+  browser === null || system === null ? (browser ?? system ?? "Appareil inconnu") : `${browser} sous ${system}`;
+
 export const invoice: Messages["invoice"] = {
   payment: (number, company) => `Facture ${number} – ${company}`,
   keeping: (company) => `Moyen de paiement pour ${company}`,
@@ -147,6 +150,7 @@ const records: Readonly<Record<RecordKind, string>> = {
   taxRule: "règle de taxe",
   template: "modèle d’e-mail",
   ticketRule: "règle pour les demandes",
+  ticketView: "liste de demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
   todo: "tâche",
@@ -434,8 +438,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Création de nouveaux codes de récupération",
   RecoveryCodeUsed: () => "Utilisation d’un code de récupération",
   SecondStepsRemoved: () => "Retrait de la connexion en deux étapes",
-  SignedIn: () => "Connexion",
-  SignInFailed: () => "Échec de la connexion",
+  SignedIn: ({ device: from }) => `Connexion : ${device(from)}`,
+  SignInFailed: ({ device: from }) => `Échec de la connexion : ${device(from)}`,
+  SessionsEnded: ({ name, sessions }) =>
+    `Déconnexion de ${name} à ${plural(format.count(sessions), { one: `${format.number(sessions)} endroit`, many: `${format.number(sessions)} d’endroits`, other: `${format.number(sessions)} endroits` })}`,
   EntryLinkMade: ({ name }) => `Création d’un lien de connexion pour ${name}`,
   PhonePinMade: () => "Création d’un code téléphonique",
   IdentityConnected: ({ name }) => `Association d’un compte ${name}`,
@@ -443,6 +449,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Autorisation de l’application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Retrait de l’autorisation de ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renouvellement du secret de ${name}`,
+  SigningKeyReplaced: () => "Remplacement de la clé de signature pour les applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Code téléphonique exact" : "Code téléphonique erroné"),
   EntryLinksAllowed: ({ on }) =>
     on ? "Autorisation des liens de connexion" : "Retrait de l’autorisation des liens de connexion",
@@ -473,6 +480,16 @@ export const activity: Messages["activity"] = (format) => ({
   TaxRateChanged: ({ before, country, rate }) =>
     `Taux de taxe passé de ${format.rate(before)} à ${format.rate(rate)} (${format.country(country)})`,
   JobRetried: ({ task, subject }) => `Nouvelle tentative : ${vocabulary.task[task]} (${subject})`,
+  WorkAssigned: ({ from, kind, subject, to }) => {
+    const work = `${vocabulary.queueKind[kind]} (${subject})`;
+    if (to === null)
+      return from === null ? `Travail laissé à toute l’équipe : ${work}` : `Travail retiré à ${from} : ${work}`;
+    return from === null ? `Travail confié à ${to} : ${work}` : `Travail transféré de ${from} à ${to} : ${work}`;
+  },
+  WorkScheduled: ({ dueOn, kind, subject }) =>
+    dueOn === null
+      ? `Échéance du travail retirée : ${vocabulary.queueKind[kind]} (${subject})`
+      : `Échéance du travail fixée au ${format.day(dueOn)} : ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null

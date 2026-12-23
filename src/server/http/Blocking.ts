@@ -13,7 +13,8 @@ import { readingOf } from "./Reader.ts";
 
 const forPrograms = HttpServerResponse.schemaJson(Forbidden);
 
-const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
+/** What somebody gets who may not be here from where they are. */
+export const refusal = Effect.fnUntraced(function* (request: HttpServerRequest.HttpServerRequest) {
   const { settings } = yield* office;
   const reading = readingOf(request, settings, null);
   const message = wordingFor(reading, settings).messages.denial.forbidden.blocked;

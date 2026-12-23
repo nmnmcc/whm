@@ -195,7 +195,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
           assert.strictEqual(yield* withPasskey(proof), "passkey_refused");
           const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
           const token = yield* alone(device.show(request));
-          assert.isTrue(Option.isSome(yield* Sessions.customerOf(token)));
+          assert.isTrue(Option.isSome(yield* Sessions.customerOf(token, "")));
         }),
       );
       const { lastUsedAt, name } = yield* passkeyOf(person);
@@ -319,7 +319,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const proof = device.show(forStaff);
       assert.strictEqual(yield* answer(alone(proof)), "passkey_refused");
       const token = yield* alone(proof, "staff");
-      assert.isTrue(Option.isSome(yield* Sessions.staffOf(token)));
+      assert.isTrue(Option.isSome(yield* Sessions.staffOf(token, "")));
     }),
   );
 
@@ -392,10 +392,10 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const staffToken = yield* World.entered("staff", { email: root, password, code: null }).pipe(fromHere);
       const needs = Effect.gen(function* () {
         const user = yield* Sessions.userOf(ownToken);
-        const staff = yield* Sessions.staffOf(staffToken);
+        const staff = yield* Sessions.staffOf(staffToken, "");
         return {
           customer: Option.exists(user, ({ needsSecondStep }) => needsSecondStep),
-          isInAccount: Option.isSome(yield* Sessions.customerOf(ownToken)),
+          isInAccount: Option.isSome(yield* Sessions.customerOf(ownToken, "")),
           staff: Option.exists(staff, ({ needsSecondStep }) => needsSecondStep),
         };
       });

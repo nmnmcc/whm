@@ -61,6 +61,12 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
     sendReset: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), Credentials.sendReset)),
     comparePhonePin: ({ params, payload }) =>
       Effect.map(operation(PhonePins.compare(params.id, payload.pin)), (isRight) => ({ isRight })),
+    sessions: ({ params }) =>
+      inquiry(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.list(person, null))),
+    endSessions: ({ params }) =>
+      operation(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.endOthers(person, null))),
+    endSession: ({ params }) =>
+      operation(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.endOne(person, params.sessionId))),
     removeSecondSteps: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), SecondSteps.removeAll)),
   }),
 );

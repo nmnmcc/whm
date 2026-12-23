@@ -6,6 +6,7 @@ import { eq, inArray, max, sql } from "drizzle-orm";
 import { Array, Effect, Equal, Option, Record, Schema, Struct } from "effect";
 
 import type { AdminId } from "#domain/Ids";
+import { isWithin } from "#domain/Network";
 import { pageOf, size } from "#domain/Page";
 import { misfits } from "#domain/Settings";
 import {
@@ -18,7 +19,7 @@ import {
   type SettingsVersionView,
 } from "#domain/SettingsVersions";
 
-import { Actor, adminId } from "./Actor.ts";
+import { Actor, adminId, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -36,6 +37,7 @@ import {
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
 import { verifyArea, verifyRegistrant } from "./Places.ts";
+import * as Sessions from "./Sessions.ts";
 
 const encode = Schema.encodeEffect(KeptSettings);
 const decode = Schema.decodeUnknownEffect(KeptSettings);
@@ -188,6 +190,14 @@ export const keep = Effect.fnUntraced(function* (
   return number;
 });
 
+/** The rules that say how long people stay signed in. */
+const lifetimes: ReadonlyArray<RuleName> = [
+  "customerIdleHours",
+  "customerSessionDays",
+  "staffIdleMinutes",
+  "staffSessionHours",
+];
+
 /** Saves some of the rules, or all, which makes a version if any is another than before. The log names those. */
 export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given }: GuardedPublication) {
   const { format, messages } = yield* officeWording;
@@ -198,9 +208,14 @@ export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given 
   const after = yield* store(next);
   const changed = differing(before, after);
   if (Array.isReadonlyArrayEmpty(changed)) return yield* latest;
+  // Whoever is not there could not take it back.
+  const { ip } = columns(yield* Actor);
+  const isAway = Array.isReadonlyArrayNonEmpty(next.staffNetworks) && !isWithin(next.staffNetworks, ip);
+  if (Array.contains(changed, "staffNetworks") && isAway) return yield* refuse("staff_networks_without_own");
   const number = yield* keep(after, { author: yield* actingAdmin, rules: changed, note });
   // What is now as it was to be does not wait any more.
   yield* drop(met(yield* waiting, after));
+  if (Array.isReadonlyArrayNonEmpty(Array.intersection(changed, lifetimes))) yield* Sessions.shorten(next);
   const names = Array.map(changed, (rule) => messages.settings.setting[rule].label);
   if (Array.contains(changed, "panelLinks")) yield* PanelLinks.renewAll;
   yield* audit({ _tag: "RecordSaved", record: "settings", name: format.list(names) });

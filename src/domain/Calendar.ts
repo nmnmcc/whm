@@ -2,19 +2,14 @@
 import { DateTime, Option, Predicate, Schema, Struct } from "effect";
 
 import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, isAfter, isBefore } from "./CalendarDate.ts";
+import { ClockTime } from "./ClockTime.ts";
 import { AdminId, CalendarEventId, DomainId, TodoId } from "./Ids.ts";
 import type { Permission } from "./Permission.ts";
-import { expects, fitting } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { HostName, Line, Notes } from "./Text.ts";
 import { TodoStatus } from "./Todos.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
-
-/** A time on the clocks of the operator, written `HH:MM`. Times in this form compare as text. */
-export const ClockTime = Schema.String.check(
-  Schema.isPattern(/^(?:[01]\d|2[0-3]):[0-5]\d$/, expects("clock_time")),
-).pipe(Schema.brand("ClockTime"));
-export type ClockTime = typeof ClockTime.Type;
 
 export const Repetition = Schema.Literals(["daily", "weekly", "fortnightly", "monthly", "quarterly", "yearly"]);
 export type Repetition = typeof Repetition.Type;

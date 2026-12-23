@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Order, String, Struct } from "effect";
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
@@ -30,6 +30,7 @@ const campaign = (values: Partial<CampaignInput> = {}): CampaignInput => ({
   isMarketing: false,
   portion: 2,
   minutes: 5,
+  failureLimit: null,
   ...values,
 });
 
@@ -59,6 +60,23 @@ const progressOf = (id: CampaignId) =>
     const { failed, sent, skipped, waiting } = progress;
     return [status, { waiting, sent, failed, skipped }] as const;
   });
+
+/** How a campaign rests, whether it has no beginning any more, why, and how many are waiting. */
+const restOf = (id: CampaignId) =>
+  Effect.map(inquiry(Campaigns.find(id)), ({ halt, progress, startsAt, status }) => [
+    status,
+    startsAt === null,
+    halt,
+    progress.waiting,
+  ]);
+
+/** What the staff were told of campaigns that wsctl has stopped. */
+const stopped = Effect.map(Post.letters, (letters) =>
+  Array.filter(
+    Array.map(letters, ({ subject }) => subject),
+    String.startsWith("Campaign stopped"),
+  ),
+);
 
 /** Lets minutes pass, with what they bring. */
 const pass = (minutes: number) =>
@@ -221,6 +239,59 @@ layer(Post.layer, { buildPerTest: true })("Campaigns", (test) => {
       yield* operation(Campaigns.step(id, "cancel"));
       yield* pass(60);
       assert.deepStrictEqual(yield* progressOf(id), ["cancelled", { waiting: 1, sent: 2, failed: 0, skipped: 0 }]);
+    }),
+  );
+
+  test.effect("pause when too many mails do not arrive, and count anew once they go on", () =>
+    Effect.gen(function* () {
+      yield* Desk.addAdmin("Grace", [], { notices: ["failures"] });
+      const customers = yield* Effect.forEach(Array.range(1, 36), (number) => World.addCustomer(`Customer ${number}`));
+      yield* Effect.forEach(Array.take(customers, 3), ({ email }) => Post.answer(email, "Refused"));
+      const id = yield* operation(Campaigns.add(campaign({ portion: 12, failureLimit: 25 })));
+      yield* operation(Campaigns.start(id, null));
+      yield* World.work;
+      yield* pass(5);
+      const { halt, progress, status } = yield* inquiry(Campaigns.find(id));
+      assert.deepStrictEqual(halt, { _tag: "Failures", failed: 3, of: 12, detail: "Not now." });
+      assert.deepStrictEqual([status, progress.waiting], ["paused", 24]);
+      yield* World.work;
+      assert.deepStrictEqual(yield* stopped, ["Campaign stopped: Spring"]);
+
+      yield* operation(Campaigns.step(id, "resume"));
+      assert.isNull((yield* inquiry(Campaigns.find(id))).halt);
+      yield* pass(0);
+      yield* pass(5);
+      assert.deepStrictEqual(yield* progressOf(id), ["sent", { waiting: 0, sent: 33, failed: 3, skipped: 0 }]);
+    }),
+  );
+
+  test.effect("rest and say why if they cannot go on, and are drafts again if they could not begin", () =>
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient;
+      yield* Desk.addAdmin("Grace", [], { notices: ["failures"] });
+      yield* Effect.forEach(Array.range(1, 4), (number) => World.addCustomer(`Customer ${number}`));
+      const begun = yield* operation(Campaigns.add(campaign()));
+      const planned = yield* operation(Campaigns.add(campaign({ name: "Summer" })));
+      yield* operation(Campaigns.start(begun, null));
+      const soon = DateTime.addDuration(yield* DateTime.now, Duration.minutes(5));
+      yield* operation(Campaigns.start(planned, soon));
+      yield* sql`alter table campaign_recipients add constraint broken check (ordered_at is null) not valid`;
+      yield* pass(5);
+      const halt = { _tag: "Trouble", trouble: { _tag: "Fault" } } as const;
+      assert.deepStrictEqual(yield* restOf(begun), ["paused", false, halt, 2]);
+      assert.deepStrictEqual(yield* restOf(planned), ["draft", true, halt, 0]);
+      yield* World.work;
+      assert.deepStrictEqual(Array.sort(yield* stopped, Order.String), [
+        "Campaign stopped: Spring",
+        "Campaign stopped: Summer",
+      ]);
+
+      yield* sql`alter table campaign_recipients drop constraint broken`;
+      yield* operation(Campaigns.step(begun, "resume"));
+      yield* operation(Campaigns.start(planned, null));
+      yield* pass(5);
+      assert.strictEqual((yield* progressOf(begun))[0], "sent");
+      assert.strictEqual((yield* progressOf(planned))[0], "sent");
     }),
   );
 

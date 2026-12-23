@@ -140,6 +140,11 @@ export const settings: Messages["settings"] = {
     blockStaffAfter: { label: "Failed sign-ins of staff before a pause" },
     blockStaffFor: { label: "Length of the pause (minutes)" },
     trustedNetworks: { label: "Networks that are never blocked", help: "One per line, such as 198.51.100.0/24" },
+    staffNetworks: { label: "Networks from which staff get in", help: "One per line; empty for anywhere" },
+    staffIdleMinutes: { label: "Staff signed out after inactivity (minutes)" },
+    staffSessionHours: { label: "Staff signed out in any case (hours)" },
+    customerIdleHours: { label: "Customers signed out after inactivity (hours)" },
+    customerSessionDays: { label: "Customers signed out in any case (days)" },
 
     projects: { label: "Projects" },
     projectRate: { label: "Rate per hour" },
@@ -211,6 +216,7 @@ export const settings: Messages["settings"] = {
     untaxedReason: { label: "Reason for no tax" },
     peppolId: { label: "Peppol ID" },
   },
+  replyTimes: "Reply times",
   lookFile: {
     logo: { label: "Logo", help: "SVG, PNG or JPEG" },
     darkLogo: { label: "Logo on dark pages", help: "SVG, PNG or JPEG" },
