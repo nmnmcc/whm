@@ -212,7 +212,7 @@ export const SearchField = Html.component({
                     ),
                     h.button
                       .class("tag")
-                      .attrs({ type: "button", "aria-label": common.close })
+                      .attrs({ type: "button", title: common.close })
                       .on("click", Message.Closed())
                       .children("Esc"),
                   ),

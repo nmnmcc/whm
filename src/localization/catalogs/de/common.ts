@@ -319,6 +319,7 @@ export const common: Common = {
     quote: "Zitat",
     preview: "Vorschau",
     quoteFrom: "Nachricht zitieren",
+    insert: "Einfügen",
     kept: "Entwurf in diesem Browser gespeichert",
   },
   change: {

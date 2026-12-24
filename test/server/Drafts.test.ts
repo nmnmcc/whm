@@ -97,6 +97,25 @@ layer(World.layer, { buildPerTest: true })("What staff write", (test) => {
     }),
   );
 
+  test.effect("goes to the ticket that stays, from whoever still has the other one open", () =>
+    Effect.gen(function* () {
+      const { ada, bo, customerId, departmentId, ticket } = yield* asked;
+      const { id: later } = yield* Desk.open(customerId, departmentId);
+      yield* arrive(ada, later);
+      yield* operation(Filing.merge({ tickets: [ticket.id, later] })).pipe(Desk.asAdmin(bo));
+      yield* save(ada, later, { message: "Dear Mary," });
+      World.isWith((yield* draftsFor(ada, later)).own ?? {}, { message: "Dear Mary," });
+      World.isWith((yield* draftsFor(ada, ticket.id)).own ?? {}, { message: "Dear Mary," });
+      yield* arrive(ada, later);
+      assert.lengthOf(yield* arrive(bo, ticket.id), 1);
+      // They have gone from the one that is no more, and not from the one that stays.
+      yield* operation(Drafts.leave(later)).pipe(Desk.asAdmin(ada));
+      assert.lengthOf(yield* arrive(bo, ticket.id), 1);
+      yield* operation(Drafts.leave(ticket.id)).pipe(Desk.asAdmin(ada));
+      assert.lengthOf(yield* arrive(bo, ticket.id), 0);
+    }),
+  );
+
   test.effect("can be an answer with a note, and says which canned replies it was made with", () =>
     Effect.gen(function* () {
       const { ada, customerId, departmentId, ticket } = yield* asked;

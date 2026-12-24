@@ -312,6 +312,7 @@ export const common: Common = {
     quote: "引用",
     preview: "プレビュー",
     quoteFrom: "メッセージを引用",
+    insert: "挿入",
     kept: "下書きをこのブラウザーに保存",
   },
   change: {

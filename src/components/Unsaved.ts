@@ -3,16 +3,19 @@
  * leave a page with such a form is asked first. The forms tell of themselves,
  * so that no page has to think of it.
  */
-import { Array, Context, Effect, Exit, Schema, Scope, Stream } from "effect";
+import { Array, Context, Effect, Exit, Option, pipe, Schema, Scope, Stream } from "effect";
 import { Command, Component, Router, Subscription, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Doubting } from "./Doubt.ts";
 import { Words } from "./Words.ts";
 
-/** What goes when what holds it is left: nothing, what is on the page, or what is in front of it and goes with any step. */
-export const Holding = Schema.Literals(["nothing", "page", "front"]);
-type Holding = typeof Holding.Type;
+/**
+ * What is lost with a step: nothing, what is kept for as long as the window is open, what is on the page, or what is in
+ * front of it and goes with any step.
+ */
+export const Holding = Schema.Literals(["nothing", "window", "page", "front"]);
+export type Holding = typeof Holding.Type;
 
 /** A step that was stopped, and whether it leads to another page, and not only to another view of this one. */
 const Step = Schema.Struct({ attempt: Router.Attempt, isElsewhere: Schema.Boolean });
@@ -51,18 +54,28 @@ const holding = Subscription.direct(
   },
 );
 
+/** Whether it leads out of what this window has open. */
+const isOutside = (attempt: Router.Attempt) =>
+  attempt._tag === "Load" || (attempt._tag === "Navigate" && URL.canParse(attempt.href));
+
 /** The browser takes the way back and the way to other sites some time later, and would be stopped again until then. */
-const isTakenLater = (attempt: Router.Attempt) => attempt._tag !== "Navigate" || URL.canParse(attempt.href);
+const isTakenLater = (attempt: Router.Attempt) => attempt._tag === "Go" || isOutside(attempt);
 
 const moving = Subscription.make(
   "moving",
   Stream.unwrap(Router.Router.useSync(({ changes }) => Stream.drop(changes, 1))).pipe(Stream.map(() => Message.Gone())),
 );
 
+/** What stops the most steps comes last. */
 const most = (told: ReadonlyArray<Holding>): Holding =>
-  Array.contains(told, "front") ? "front" : Array.contains(told, "page") ? "page" : "nothing";
+  pipe(
+    Array.findLast(Holding.literals, (one) => Array.contains(told, one)),
+    Option.getOrElse(() => "nothing" as const),
+  );
 
-const stops = (holds: Holding, { isElsewhere }: Step) => holds === "front" || (holds === "page" && isElsewhere);
+/** Closing the window is no step that anybody hears of. The browser asks then, as long as there is something to stop. */
+const stops = (holds: Holding, { attempt, isElsewhere }: Step) =>
+  ({ nothing: false, window: isOutside(attempt), page: isElsewhere, front: true })[holds];
 
 export const Unsaved = Component.define({
   name: "Unsaved",
@@ -80,7 +93,8 @@ export const Unsaved = Component.define({
   message: Message,
   shares: {
     value: ({ model }: { readonly model: { readonly holds: Holding; readonly asked: Step | null } }) => ({
-      asksFor: model.asked === null ? "nothing" : model.holds,
+      // What the window keeps is on the page as well.
+      asksFor: model.asked === null ? "nothing" : model.holds === "window" ? "page" : model.holds,
     }),
     /** What somebody is about to leave. */
     schema: Schema.Struct({ asksFor: Holding }),
@@ -91,7 +105,7 @@ export const Unsaved = Component.define({
     around: {
       provider: "self",
       optional: true,
-      report: ({ holds }): Holding => (holds === "nothing" ? "nothing" : "front"),
+      report: ({ holds }): Holding => (holds === "nothing" || holds === "window" ? holds : "front"),
     },
   },
 }).make({
