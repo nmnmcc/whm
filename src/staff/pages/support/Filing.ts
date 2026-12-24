@@ -4,7 +4,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { IconButton } from "#components/Button";
-import { SelectField, TextField } from "#components/Control";
+import { TextField } from "#components/Control";
 import { Rights } from "#components/Rights";
 import { serviceChoices } from "#components/ServiceChoices";
 import { Words } from "#components/Words";
@@ -14,6 +14,7 @@ import { Tags } from "#domain/Text";
 import { Closers, Priority } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
+import { Property } from "../../Properties.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerServices } from "../customers/Records.ts";
@@ -42,9 +43,6 @@ const Message = UiSchema.TaggedEnum({
 const Events = UiSchema.TaggedEnum({ Changed: { filing: TicketEdit } });
 
 const readTags = Schema.decodeOption(Tags);
-
-/** The key of the choice of none, as an empty one would stand for a choice that was not made yet. */
-const nothing = "-";
 
 export const Filing = Html.component({
   name: "Filing",
@@ -99,19 +97,12 @@ export const Filing = Html.component({
         options: ReadonlyArray<{ readonly value: A; readonly label: string }>,
         change: (value: A) => TicketEdit,
       ) =>
-        SelectField(h, words, {
-          id: h.id(name),
+        Property(h, words, {
           name,
           label,
-          isRequired: true,
-          options: Array.map(options, (option) => ({ value: option.value ?? nothing, label: option.label })),
-          value: value ?? nothing,
-          onPick: (picked) =>
-            pipe(
-              Array.findFirst(options, (option) => (option.value ?? nothing) === picked),
-              Option.map((option) => Message.Chosen({ filing: change(option.value) })),
-              Option.getOrUndefined,
-            ),
+          value,
+          options,
+          onChosen: (chosen) => Message.Chosen({ filing: change(chosen) }),
         });
 
       const shown = h.fieldset

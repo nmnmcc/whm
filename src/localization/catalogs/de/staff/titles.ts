@@ -86,6 +86,8 @@ export const titles: StaffTexts["titles"] = {
   Projects: "Projekte",
   NewProject: "Neues Projekt",
   Project: "Projekt",
+  ProjectTime: "Arbeitszeit im Projekt",
+  ProjectLog: "Verlauf des Projekts",
   CannedReplies: "Textbausteine",
   TicketStatuses: "Status für Anfragen",
   ProjectStatuses: "Status für Projekte",

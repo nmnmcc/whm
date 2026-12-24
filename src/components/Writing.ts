@@ -126,7 +126,7 @@ export interface Ready {
 }
 
 /** What was said in a ticket, the latest first, to be answered part by part. */
-export const quotesIn = <A extends ReplyView>(
+export const quotesIn = <A extends Pick<ReplyView, "createdAt" | "message"> & { readonly id: string }>(
   { format, messages }: Wording,
   replies: ReadonlyArray<A>,
   authorOf: (reply: A) => string,

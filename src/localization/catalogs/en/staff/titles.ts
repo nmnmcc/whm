@@ -85,6 +85,8 @@ export const titles = {
   Projects: "Projects",
   NewProject: "New project",
   Project: "Project",
+  ProjectTime: "Time of project",
+  ProjectLog: "History of project",
   CannedReplies: "Canned replies",
   TicketStatuses: "Statuses of tickets",
   ProjectStatuses: "Statuses of projects",

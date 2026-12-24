@@ -86,6 +86,8 @@ export const titles: StaffTexts["titles"] = {
   Projects: "プロジェクト",
   NewProject: "新しいプロジェクト",
   Project: "プロジェクト",
+  ProjectTime: "プロジェクトの作業時間",
+  ProjectLog: "プロジェクトの履歴",
   CannedReplies: "定型文",
   TicketStatuses: "お問い合わせのステータス",
   ProjectStatuses: "プロジェクトのステータス",

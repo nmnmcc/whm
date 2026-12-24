@@ -28,6 +28,15 @@ service are those of the ticket. The pages of a customer, of a ticket and of an
 invoice show their
 projects.
 
+## The page of a project
+
+**Overview** has all that you need while you work: the tasks, the messages, and beside them how the project stands. What you
+change under **Properties**, such as the status, who is responsible, the due day and the billing, holds at once, and
+**Undo** takes it back. **Costs** adds up what was billed, what is not billed yet, and what a timer that runs has come
+to until now. Above the tasks a line shows what was done last, what is due next, and when it is billed.
+
+**Time** lists all that was worked, and **History** every change, as the log does.
+
 ## Status and tasks
 
 wsctl gives the statuses **Open** and **Done** by itself. Under **Settings → Statuses of projects** you give them other names and
@@ -95,9 +104,10 @@ currency. If a project goes over to another customer, its price or rate is conve
 
 ## Time
 
-**Start timer** on a project or a task begins to count, and **Stop timer** ends it. Everyone has one timer at most: a second
-one is refused until the first one stops, also if both are started at the same moment. Time can also be entered afterwards,
-up to a day at a time and never in the future, for yourself, or for others by whoever may edit projects.
+The button at the end of a task starts a timer, and stops it again. **Start timer** in the menu of the project counts time that
+belongs to no task. Everyone has one timer at most: when you start another one, here or in another project, the first one
+ends. While a timer runs, the time and the costs on the page go on with it. Time can also be entered afterwards, up to
+a day at a time and never in the future, for yourself, or for others by whoever may edit projects.
 
 **Bill time** makes billable items of time that has ended, one for each task, at a rate per hour in the currency of the
 customer. Only a project that is billed by the hour has it, and only with a customer. The form offers the rate of the
@@ -113,20 +123,21 @@ itself refuses it. Once the billable item is deleted, the time can be billed aga
 
 Hours that a customer accepts [in a ticket](support.md#billing-from-a-ticket) become a project that is linked to the ticket. It
 is billed by the hour at the rate that they accepted, and has the hours as agreed ones. **Agreed limit** says what they
-pay at most, and **Billed so far** how much of it is used up. Further hours that they accept in the same ticket at the same
+pay at most, and **Costs** how much of it is used up. Further hours that they accept in the same ticket at the same
 rate are added, as long as the project is open. Hours at another rate become a project of their own.
 
 ## Messages, files and mails
 
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the
-project from then on. A message that the customer reads too is marked so. If you show them messages, they get it by mail,
-find it on the page of the project, and can answer there. **Write mail**, in the menu of a project, writes a mail from
+project from then on. What you write is a note, unless you choose **To the customer** above it. If you show them messages,
+they get such a message by mail, find it on the page of the project, and can answer there. Files can come with both, and
+customers never see those of a note. **Write mail**, in the menu of a project, writes a mail from
 your [templates](mail.md), with the title, the status and the due day of the project at hand.
 
 Files are kept like the files of tickets, with the same limits of size and type, under **Settings → Support**.
 
 Whoever watches a project gets a mail about everything that others do there, its customer included. The person responsible, whoever has a task, and
-whoever is named watch it by themselves. **History** on the page of a project lists every change, as the log does.
+whoever is named watch it by themselves.
 
 ## What customers see
 
@@ -135,7 +146,9 @@ their account, as soon as they have one: the status, who is responsible, the ser
 tickets that it came from, and the fee. That is the price of all of it, or the rate and the limit, and what was billed so
 far.
 
-You choose what else they see: the tasks, the time worked, the files, and the messages to them. Where they see messages they also
+You choose what else they see: the tasks, the time worked, the files, and the messages to them. **Visible to customer** on the
+page of a project says it for this one alone, whatever the settings say later. Tasks cannot be hidden as long as one waits
+for the customer. Where they see messages they also
 write some, and where they see files they add their own, with the same limits as in tickets. Notes of staff are never among
 them, and the projects of others are not there for them. The contacts of an account see the projects if the owner lets them,
 as with the other parts of the account.

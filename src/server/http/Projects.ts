@@ -34,6 +34,7 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     edit: ({ params, payload }) => change((who) => Projects.edit(params.id, payload, who)),
     remove: ({ params }) => change((who) => Projects.remove(params.id, who)),
     setCosts: ({ params, payload }) => change((who) => Projects.setCosts(params.id, payload, who)),
+    show: ({ params, payload }) => change((who) => Projects.show(params.id, params.part, payload.isShown, who)),
     log: ({ params, query }) => look((who) => Projects.log(params.id, who, query.before)),
     watch: ({ params, payload }) => change((who) => Projects.watch(params.id, payload.watches, who)),
     colleagues: () => inquiry(workers),
@@ -50,7 +51,10 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     editTime: ({ params, payload }) => change((who) => ProjectTime.edit(params.id, params.entryId, payload, who)),
     removeTime: ({ params }) => change((who) => ProjectTime.remove(params.id, params.entryId, who)),
     bill: ({ params, payload }) => change((who) => ProjectTime.bill(params.id, payload, who)),
-    post: ({ params, payload }) => change((who) => Projects.post(params.id, payload, who)),
+    post: ({ params, payload }) =>
+      Effect.flatMap(member, (who) =>
+        keeping(payload, (input, files) => operation(Projects.post(params.id, input, files, who)), "attachments"),
+      ),
     addFiles: ({ params, payload }) =>
       Effect.flatMap(member, (who) =>
         keeping(

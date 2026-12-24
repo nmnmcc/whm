@@ -91,6 +91,7 @@ const build = (reader: Reader) => {
     signDisplay: "exceptZero",
   });
   const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
+  const twoDigits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2 });
   const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15, useGrouping: false });
   const ratios = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false });
   const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
@@ -139,6 +140,8 @@ const build = (reader: Reader) => {
     minutes: (count: number): string => minutes.format(count),
     /** What is left of some minutes, as they are counted down. */
     countdown: (seconds: number): string => `${Math.trunc(seconds / 60)}:${String.padStart(2, "0")(`${seconds % 60}`)}`,
+    /** Hours and minutes of work, such as 7:04, which stand below each other in a list. */
+    worked: (count: number): string => `${numbers.format(Math.floor(count / 60))}:${twoDigits.format(count % 60)}`,
     /** How long something took, as exact as that matters. */
     duration: (took: Duration.Duration): string => {
       const millis = Duration.toMillis(took);

@@ -65,7 +65,7 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
       const project = yield* operation(Projects.create({ ...blank, title: "Relaunch" }, member)).pipe(
         Desk.asAdmin(ada),
       );
-      yield* operation(Projects.post(project, { message: "Ready, @Grace?", toCustomer: false }, member)).pipe(
+      yield* operation(Projects.post(project, { message: "Ready, @Grace?", toCustomer: false }, [], member)).pipe(
         Desk.asAdmin(ada),
       );
 

@@ -6,7 +6,7 @@ import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
 
-import { Button, Look, SwitchButton } from "./Button.ts";
+import { Button, IconButton, Look, SwitchButton } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
@@ -54,6 +54,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       label: Schema.String,
       look: Schema.optionalKey(Look),
       icon: Schema.optionalKey(IconName),
+      /** In a row that says what it is about, its icon is enough, and its label is only heard. */
+      isBare: Schema.optionalKey(Schema.Boolean),
       /** It switches something that is on or off now. Its label says what that is. */
       isOn: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
@@ -94,7 +96,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         },
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, icon, isOn, label, look = "side" } = h.props;
+      const { doubt, icon, isBare = false, isOn, label, look = "side" } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
       const press = {
@@ -102,7 +104,12 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         isBusy: submission._tag === "Pending",
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       };
-      const trigger = isOn === undefined ? Button(h, { ...press, look, icon }) : SwitchButton(h, { ...press, isOn });
+      const trigger =
+        isOn !== undefined
+          ? SwitchButton(h, { ...press, isOn })
+          : isBare && icon !== undefined
+            ? IconButton(h, { ...press, icon, isBare })
+            : Button(h, { ...press, look, icon });
       return h.div.class("action").children(
         trigger,
         Outcome(h, words, submission),

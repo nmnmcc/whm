@@ -2223,6 +2223,10 @@ summary {
     }
   }
 }
+/* One is told at a time. The one before waits, and nobody could press it meanwhile. */
+.toast[data-limited] {
+  display: none;
+}
 .toast-action,
 .toast a {
   padding: 0;

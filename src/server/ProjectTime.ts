@@ -4,7 +4,7 @@
  * member of staff has one timer at most, and time that was billed stays as it
  * was billed.
  */
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull } from "drizzle-orm";
 import { Array, DateTime, Effect, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -33,7 +33,7 @@ import {
 import { worker } from "./ProjectStaff.ts";
 import * as Renewals from "./Renewals.ts";
 
-const { timeEntries } = tables;
+const { admins, timeEntries } = tables;
 
 const fitting = Effect.fnUntraced(function* (project: Project, { adminId, endedAt, taskId }: TimeInput) {
   const { now } = yield* Office;
@@ -42,31 +42,59 @@ const fitting = Effect.fnUntraced(function* (project: Project, { adminId, endedA
   return DateTime.isGreaterThan(endedAt, now) ? yield* refuse("time_in_future") : undefined;
 });
 
-/** Begins to count the time that whoever acts works on a project, perhaps on one of its tasks. */
+/**
+ * Ends the timer of somebody, on whatever they work. They are locked until the operation ends, so that a timer that they
+ * start in two windows at once runs once.
+ */
+const ended = Effect.fnUntraced(function* ({ id: adminId }: Member, on?: ProjectId) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  yield* writer.select({ id: admins.id }).from(admins).where(eq(admins.id, adminId)).for("no key update");
+  const running = and(
+    eq(timeEntries.adminId, adminId),
+    isNull(timeEntries.endedAt),
+    on === undefined ? undefined : eq(timeEntries.projectId, on),
+  );
+  // One that ran for no time has counted nothing.
+  const empty = yield* writer
+    .delete(timeEntries)
+    .where(and(running, gte(timeEntries.startedAt, now)))
+    .returning();
+  return [...empty, ...(yield* writer.update(timeEntries).set({ endedAt: now }).where(running).returning())];
+});
+
+/**
+ * Begins to count the time that whoever acts works on a project, perhaps on one of its tasks. They work on one thing at
+ * a time, so their timer on another ends.
+ */
 export const start = Effect.fn("ProjectTime.start")(function* (id: ProjectId, { taskId }: TimerInput, member: Member) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const project = yield* locked(id, member);
   if (taskId !== null) yield* taskOf(project, taskId);
+  yield* Effect.forEach(
+    yield* ended(member),
+    Effect.fnUntraced(function* ({ projectId, startedAt }) {
+      const other = yield* asked(writer.query.projects.findFirst({ where: { id: projectId } }));
+      yield* record(other, { _tag: "TimerStopped", ...named(other), minutes: minutesBetween(startedAt, now) });
+    }),
+    { discard: true },
+  );
   yield* writer.insert(timeEntries).values({ projectId: id, taskId, adminId: member.id, startedAt: now });
   yield* record(project, { _tag: "TimerStarted", ...named(project) });
 });
 
 /** Stops the timer of whoever acts on a project. */
 export const stop = Effect.fn("ProjectTime.stop")(function* (id: ProjectId, member: Member) {
-  const writer = yield* Writer;
   const { now } = yield* Office;
   const project = yield* locked(id, member);
-  const entry = yield* asked(
-    first(
-      writer
-        .update(timeEntries)
-        .set({ endedAt: now })
-        .where(and(eq(timeEntries.projectId, id), eq(timeEntries.adminId, member.id), isNull(timeEntries.endedAt)))
-        .returning(),
-    ),
-  );
-  yield* record(project, { _tag: "TimerStopped", ...named(project), minutes: minutesBetween(entry.startedAt, now) });
+  const [entry] = yield* ended(member, id);
+  if (entry === undefined) return yield* new NotFound();
+  return yield* record(project, {
+    _tag: "TimerStopped",
+    ...named(project),
+    minutes: minutesBetween(entry.startedAt, now),
+  });
 });
 
 /** Records time that was worked. Only those who may edit projects can do so for others. */

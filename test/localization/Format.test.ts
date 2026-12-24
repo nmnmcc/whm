@@ -33,6 +33,15 @@ describe("Format", () => {
     assert.strictEqual(plain(formatFor("fr").fileSize(1.5 * 1024 ** 2)), "1,5 Mo");
   });
 
+  it("writes hours of work with their minutes", () => {
+    assert.deepStrictEqual(Array.map([0, 5, 424, 60_600], formatFor("de").worked), [
+      "0:00",
+      "0:05",
+      "7:04",
+      "1.010:00",
+    ]);
+  });
+
   it("writes amounts as the reader does", () => {
     const told = Array.map(
       [formatFor("en", "IN"), formatFor("de"), formatFor("de", "CH"), formatFor("fr"), formatFor("pt-BR")],

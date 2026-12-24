@@ -4,9 +4,9 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import { enclosing, Enclosures, Files } from "#components/Files";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
-import { worked } from "#components/Projects";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
@@ -27,19 +27,17 @@ import { Invoicing } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
-import { StaffRoute } from "../../routes.ts";
+import { ProjectForm, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
-import { CostsFields } from "./CostsFields.ts";
+import { CostsFields, listed } from "./CostsFields.ts";
 import { customerOf, ProjectAbout, projectFields } from "./ProjectFields.ts";
-import { isEnded } from "./ProjectTime.ts";
+import { EditProject, SetCosts } from "./Queries.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
-class EditProject extends UiHttpApi.CommandService<EditProject>()("staff/EditProject", { ...of, endpoint: "edit" }) {}
-class SetCosts extends UiHttpApi.CommandService<SetCosts>()("staff/SetCosts", { ...of, endpoint: "setCosts" }) {}
 class BillTime extends UiHttpApi.CommandService<BillTime>()("staff/BillTime", { ...of, endpoint: "bill" }) {}
 class KeepList extends UiHttpApi.CommandService<KeepList>()("staff/KeepList", { ...of, endpoint: "keepList" }) {}
 class TakeList extends UiHttpApi.CommandService<TakeList>()("staff/TakeList", { ...of, endpoint: "takeList" }) {}
@@ -50,6 +48,12 @@ class LinkTicket extends UiHttpApi.CommandService<LinkTicket>()("staff/LinkTicke
 class LinkInvoice extends UiHttpApi.CommandService<LinkInvoice>()("staff/LinkInvoice", {
   ...of,
   endpoint: "linkInvoice",
+}) {}
+class AddFiles extends UiHttpApi.CommandService<AddFiles>()("staff/AddProjectFiles", {
+  ...of,
+  endpoint: "addFiles",
+  args: { params: Schema.Struct({ id: ProjectId }), files: Files },
+  request: ({ files, params }) => ({ params, payload: enclosing(files) }),
 }) {}
 
 const about = <A, Whole extends object, Args, Sent, R>(
@@ -75,11 +79,14 @@ const TakeForm = about("TakeListForm", TaskListChoice, TakeList, toProject);
 const TicketForm = about("LinkTicketForm", TicketLink, LinkTicket, toProject, "projects.edit");
 const InvoiceForm = about("LinkInvoiceForm", InvoiceLink, LinkInvoice, toProject, "projects.edit");
 
+const FilesForm = Form.about("ProjectFilesForm", ProjectId, {
+  input: Schema.Struct({ enclosures: Enclosures }),
+  command: AddFiles,
+  args: ({ enclosures: { files } }, id) => ({ params: { id }, files }),
+});
+
 const filled = Form.filled(ProjectAbout);
 const priced = Form.filled(ProjectCosts);
-
-export const ProjectForm = Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"]);
-export type ProjectForm = typeof ProjectForm.Type;
 
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 const Events = UiSchema.TaggedEnum({ Finished: {} });
@@ -171,9 +178,9 @@ export const ProjectForms = Html.component({
           },
         });
 
-      const costing = () =>
+      const costing = (initial: typeof ProjectCosts.Encoded) => () =>
         CostsForm(h, {
-          props: { subject: id, initial: priced(costs) },
+          props: { subject: id, initial },
           onEmit: finished,
           view: (sent) =>
             Fields.of(h, words, sent).form(
@@ -187,7 +194,9 @@ export const ProjectForms = Html.component({
 
       const billingForm = () => {
         if (billing === null) return h.div();
-        const unbilled = Array.filter(Array.filter(time, isEnded), (entry) => entry.billableId === null);
+        const unbilled = Array.flatMap(time, ({ endedAt, ...entry }) =>
+          endedAt === null || entry.billableId !== null ? [] : [{ ...entry, endedAt }],
+        );
         const labelOf = (entry: (typeof unbilled)[number]) =>
           Array.join(
             [
@@ -199,7 +208,7 @@ export const ProjectForms = Html.component({
                 ),
               ),
               format.instant(entry.startedAt),
-              worked(words, minutesBetween(entry.startedAt, entry.endedAt)),
+              format.worked(minutesBetween(entry.startedAt, entry.endedAt)),
             ],
             " · ",
           );
@@ -308,9 +317,29 @@ export const ProjectForms = Html.component({
             ),
         );
 
+      const adding = () =>
+        FilesForm(h, {
+          props: {
+            subject: id,
+            success: texts.projects.files.kept,
+            initial: { enclosures: { files: [], limits: visit.site.files.messages } },
+          },
+          onEmit: finished,
+          view: (sent) => {
+            const fields = Fields.of(h, words, sent);
+            return fields.form(
+              fields.files(fields.cell("enclosures")),
+              fields.finish(texts.projects.files.upload, back),
+            );
+          },
+        });
+
       const shown = {
         edit: editing,
-        costs: costing,
+        costs: costing(priced(costs)),
+        // Whoever has chosen a price finds the field for it.
+        price: costing({ ...listed("Fixed", null, true), hours: costs.hours }),
+        files: adding,
         bill: billingForm,
         keep: keeping,
         list: taking,
@@ -328,6 +357,7 @@ export const ProjectForms = Html.component({
       TakeList.layer,
       LinkTicket.layer,
       LinkInvoice.layer,
+      AddFiles.layer,
       ListCustomerTickets.layer,
       ListCustomerInvoices.layer,
       customerQueries,

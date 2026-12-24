@@ -201,6 +201,12 @@ export const pages = {
     import("./pages/projects/NewProject.ts").then((file) => file.NewProject),
   ),
   Project: Component.lazy("Project", () => import("./pages/projects/Project.ts").then((file) => file.Project)),
+  ProjectTime: Component.lazy("ProjectTime", () =>
+    import("./pages/projects/ProjectTime.ts").then((file) => file.ProjectTime),
+  ),
+  ProjectLog: Component.lazy("ProjectLog", () =>
+    import("./pages/projects/ProjectLog.ts").then((file) => file.ProjectLog),
+  ),
   ProjectStatuses: Component.lazy("ProjectStatuses", () =>
     import("./pages/projects/ProjectStatuses.ts").then((file) => file.ProjectStatuses),
   ),
@@ -491,6 +497,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Projects: (route) => pages.Projects(h, of(route)),
     NewProject: (route) => pages.NewProject(h, of(route)),
     Project: (route) => pages.Project(h, of(route)),
+    ProjectTime: (route) => pages.ProjectTime(h, of(route)),
+    ProjectLog: (route) => pages.ProjectLog(h, of(route)),
     ProjectStatuses: (route) => pages.ProjectStatuses(h, of(route)),
     TaskLists: (route) => pages.TaskLists(h, of(route)),
     TicketRules: (route) => pages.TicketRules(h, of(route)),

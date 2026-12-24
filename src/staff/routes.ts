@@ -171,6 +171,10 @@ export type ProfilePart = typeof ProfilePart.Type;
 export const TicketForm = Schema.Literals(["description", "fields", "hand", "people", "plan", "bill", "merge"]);
 export type TicketForm = typeof TicketForm.Type;
 
+/** The forms that can be in front of a project. */
+export const ProjectForm = Schema.Literals(["edit", "costs", "price", "bill", "keep", "list", "link", "files"]);
+export type ProjectForm = typeof ProjectForm.Type;
+
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
@@ -484,14 +488,23 @@ export const StaffRoute = Route.union({
   Project: Route.make("/admin/projects/:id", {
     params: { id: ProjectId },
     search: {
-      /** What is filled in in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"])),
+      form: Schema.optionalKey(ProjectForm),
       /** The task that is added or changed. */
       edit: editing(ProjectTaskId),
+    },
+  }),
+  ProjectTime: Route.make("/admin/projects/:id/time", {
+    params: { id: ProjectId },
+    search: {
       /** The time that is entered or changed. */
-      time: editing(TimeEntryId),
+      edit: editing(TimeEntryId),
+    },
+  }),
+  ProjectLog: Route.make("/admin/projects/:id/log", {
+    params: { id: ProjectId },
+    search: {
       /** Where the log goes on. */
-      log: Schema.optionalKey(ActivityId),
+      before: Schema.optionalKey(ActivityId),
     },
   }),
   CannedReplies: Route.make("/admin/canned-replies", { search: { edit: editing(CannedReplyId) } }),
@@ -894,6 +907,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Projects: "projects",
   NewProject: "projects.create",
   Project: "projects",
+  ProjectTime: "projects",
+  ProjectLog: "projects",
   ProjectStatuses: "settings",
   TaskLists: "projects.edit",
   CannedReplies: "support",

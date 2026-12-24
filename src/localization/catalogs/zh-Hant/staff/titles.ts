@@ -86,6 +86,8 @@ export const titles: StaffTexts["titles"] = {
   Projects: "專案",
   NewProject: "新增專案",
   Project: "專案",
+  ProjectTime: "專案工時",
+  ProjectLog: "專案歷程記錄",
   CannedReplies: "預設回覆",
   TicketStatuses: "工單狀態",
   ProjectStatuses: "專案狀態",

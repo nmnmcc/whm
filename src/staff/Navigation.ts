@@ -354,6 +354,8 @@ const ofProjects: ReadonlyArray<StaffRoute["_tag"]> = [
   "Projects",
   "NewProject",
   "Project",
+  "ProjectTime",
+  "ProjectLog",
   "ProjectStatuses",
   "TaskLists",
 ];

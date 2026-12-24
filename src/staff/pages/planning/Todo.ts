@@ -152,6 +152,7 @@ export const Todo = Html.component({
                         isOff: false,
                         label: own.tick(step.title),
                         isBox: true,
+                        isBare: true,
                         told: { on: texts.overview.queue.finished, off: common.saved },
                       },
                     }),

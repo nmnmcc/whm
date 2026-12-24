@@ -50,6 +50,7 @@ import {
   Workdays,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
+import { ProjectPart } from "../Vocabulary.ts";
 import {
   AreaOfCustomer,
   AreaOfStaff,
@@ -81,8 +82,8 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     HttpApiEndpoint.get("payer", "/project-payers/:id", { params: { id: CustomerId }, success: ProjectPayer, error }),
     /** A project with its tasks, its time, its messages and its files. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: ProjectView, error }),
-    /** Changes a project. */
-    HttpApiEndpoint.put("edit", "/projects/:id", { params, payload: ProjectEdit, error }).annotate(
+    /** Changes what a project is about. What is left out stays as it is. */
+    HttpApiEndpoint.patch("edit", "/projects/:id", { params, payload: ProjectEdit, error }).annotate(
       NeedsOfStaff,
       "projects.edit",
     ),
@@ -96,6 +97,12 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.bill",
     ),
+    /** Says whether the customer sees a part of a project, whatever the settings say of all of them. */
+    HttpApiEndpoint.put("show", "/projects/:id/parts/:part", {
+      params: { ...params, part: ProjectPart },
+      payload: Schema.Struct({ isShown: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "projects.edit"),
     /** What has happened to it, the latest first. */
     HttpApiEndpoint.get("log", "/projects/:id/log", {
       params,
@@ -183,13 +190,15 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.bill",
     ),
-    /** Writes a message in a project. */
+    /** Writes a message in a project. Only staff see a note and its files. */
     HttpApiEndpoint.post("post", "/projects/:id/messages", {
       params,
-      payload: ProjectMessageInput,
+      payload: withFiles(ProjectMessageInput),
       success: ProjectMessageId,
       error,
-    }).annotate(NeedsOfStaff, "projects.change"),
+    })
+      .annotate(NeedsOfStaff, "projects.change")
+      .middleware(UploadLimit),
     /** Puts files into a project. */
     HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
       .annotate(NeedsOfStaff, "projects.change")

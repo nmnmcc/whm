@@ -36,6 +36,7 @@ import type {
   TimeEntryId,
 } from "#domain/Ids";
 import {
+  ProjectParts,
   type ProjectStatusId,
   ProjectTerms,
   type ProjectWay,
@@ -124,6 +125,8 @@ export const projects = snakeCase.table(
       .references(() => services.id, { onDelete: "set null" }),
     /** Where the customer sees how far the work is. */
     draft: text(),
+    /** What the customer sees of it. Without it, that is what the operator shows them of all projects. */
+    shown: json(ProjectParts),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -134,6 +137,7 @@ export const projects = snakeCase.table(
       "projects_priced",
       sql`${t.customerId} is not null or ${t.terms} ->> '_tag' = 'Free' or ${t.terms} = '{"_tag": "Hours", "rate": null}'`,
     ),
+    check("projects_due", sql`${t.dueOn} is null or ${t.dueOn} >= ${t.startsOn}`),
     index().on(t.customerId, t.id),
     index().on(t.assigneeId),
     index().on(t.serviceId),
@@ -281,6 +285,10 @@ export const projectFiles = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     ...fromCustomer(),
+    /** The message that it came with. Only staff see the files of their notes. */
+    messageId: uuid()
+      .$type<ProjectMessageId>()
+      .references(() => projectMessages.id, { onDelete: "cascade" }),
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),
@@ -291,7 +299,7 @@ export const projectFiles = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId), unique().on(t.storedAs), index().on(t.storeId)],
+  (t) => [index().on(t.projectId), index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /** The tickets that a project came from, or that are about it. */

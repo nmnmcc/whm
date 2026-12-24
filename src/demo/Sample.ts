@@ -1930,7 +1930,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   }
   yield* projects.post({
     params: { id: moving },
-    payload: yield* given(ProjectMessageInput, {
+    payload: yield* written(ProjectMessageInput, {
       message: "Die Kopie Ihrer Websites ist eingerichtet. Die Zugangsdaten zum Prüfen kommen gleich per E-Mail.",
       toCustomer: true,
     }),

@@ -1,5 +1,6 @@
 /** The time that was worked on a project: by whom, on which task, from when until when, and whether it was billed. */
 import { Array, DateTime, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,20 +9,18 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Opening } from "#components/Opening";
-import { worked } from "#components/Projects";
-import { Part } from "#components/Record";
 import { Status, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectId, TimeEntryId } from "#domain/Ids";
-import { minutesBetween, ProjectView, type TimeEntryView, TimeInput } from "#domain/Projects";
-import { Colleague } from "#domain/Support";
+import { minutesBetween, type ProjectView, type TimeEntryView, TimeInput } from "#domain/Projects";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { workersIn } from "./Queries.ts";
+import { GetProject, ProjectPage } from "./Frame.ts";
+import { ListWorkers, workersIn } from "./Queries.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
@@ -48,57 +47,41 @@ const RemoveButton = Action.make("RemoveTimeButton", Of, { command: RemoveTime, 
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
-const { Project: address } = Router.navigable(StaffRoute);
+const { ProjectTime: address } = Router.navigable(StaffRoute);
 
-/** Time that has ended. Only that can be billed and changed. */
-export const isEnded = (entry: TimeEntryView): entry is TimeEntryView & { readonly endedAt: DateTime.Utc } =>
+/** Time that has ended. Only that can be changed. */
+const isEnded = (entry: TimeEntryView): entry is TimeEntryView & { readonly endedAt: DateTime.Utc } =>
   entry.endedAt !== null;
-
-export const minutesOf = (entries: ReadonlyArray<TimeEntryView>): number =>
-  Array.reduce(
-    Array.filter(entries, isEnded),
-    0,
-    (sum, { endedAt, startedAt }) => sum + minutesBetween(startedAt, endedAt),
-  );
 
 export const ProjectTime = Html.component({
   name: "ProjectTime",
-  props: Schema.Struct({
-    project: ProjectView,
-    /** The time that is entered or changed. */
-    time: Schema.UndefinedOr(Schema.String),
-    workers: Schema.Array(Colleague),
-  }),
+  props: Schema.Struct({ route: StaffRoute.subset(["ProjectTime"]) }),
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    project: { query: GetProject, args: ({ props: { route } }) => ({ params: route.params }) },
+    workers: { query: ListWorkers, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push({ params: { id: $.props.project.id } }).pipe(Command.asNoop)) },
+    update: { Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common } = words.messages;
+      const { format, messages } = words;
+      const { common } = messages;
       const { project: shown } = common;
       const { time: own } = texts.projects;
-      const { project, workers } = h.props;
-      const { id, tasks, time } = project;
-      const params = { id };
-      const back = StaffRoute.Project.href({ params });
+      const { params, search } = h.props.route;
+      const { edit: editing } = search;
+      const { id } = params;
+      const workers = Option.getOrElse(AsyncResult.value(h.queries.workers), Array.empty);
+      const back = StaffRoute.ProjectTime.href({ params });
       const me = visit.session?.id;
       const mayChange = (entry: TimeEntryView) =>
         entry.billableId === null && (entry.admin?.id === me || visit.may("projects.edit"));
-      const taskOf = (entry: TimeEntryView) =>
-        Option.getOrNull(Array.findFirst(tasks, (task) => task.id === entry.taskId));
-      const editing = h.props.time;
-      const entry = Option.getOrUndefined(Array.findFirst(time, (each) => each.id === editing && isEnded(each)));
-      // Where a price is agreed on for all of it, or nothing, no time is billed.
-      const unbilled =
-        project.costs.terms._tag === "Hours"
-          ? Array.filter(time, (each) => isEnded(each) && each.billableId === null)
-          : [];
-
-      const inputs = (form: Fields.Parts<typeof TimeInput.Encoded>) => {
+      const inputs = (tasks: ProjectView["tasks"]) => (form: Fields.Parts<typeof TimeInput.Encoded>) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
           // Who may only enter their own time has nobody to choose.
@@ -119,7 +102,8 @@ export const ProjectTime = Html.component({
         );
       };
 
-      const form = () => {
+      const formOf = ({ tasks, time }: ProjectView) => {
+        const entry = Option.getOrUndefined(Array.findFirst(time, (each) => each.id === editing));
         if (editing === "new" && me !== undefined) {
           const { openedAt } = words;
           return EnterForm(h, {
@@ -133,7 +117,7 @@ export const ProjectTime = Html.component({
               },
             },
             onEmit: { Sent: () => Message.Saved() },
-            view: inputs,
+            view: inputs(tasks),
           });
         }
         if (entry !== undefined && isEnded(entry) && entry.admin !== null) {
@@ -148,108 +132,79 @@ export const ProjectTime = Html.component({
               },
             },
             onEmit: { Sent: () => Message.Saved() },
-            view: inputs,
+            view: inputs(tasks),
           });
         }
         return null;
       };
 
-      return Part(
-        h,
-        {
-          title: words.messages.vocabulary.projectPart.time,
-          more: h.div.class("row").children(
-            project.billing !== null &&
-              Array.isReadonlyArrayNonEmpty(unbilled) &&
-              Opening(h, {
-                key: "bill",
-                props: {
-                  label: own.bill,
-                  icon: "file",
-                  look: "text",
-                  href: StaffRoute.Project.href({ params, search: { form: "bill" } }),
-                  needs: "projects.bill",
-                },
-              }),
-            Opening(h, {
-              key: "enter",
-              props: {
-                label: own.enter,
-                icon: "schedule",
-                look: "text",
-                href: StaffRoute.Project.href({ params, search: { time: "new" } }),
+      return ProjectPage(h, h.reads, h.queries.project, "ProjectTime", (project) => {
+        const { tasks, time } = project;
+        const taskOf = (entry: TimeEntryView) =>
+          Option.getOrNull(Array.findFirst(tasks, (task) => task.id === entry.taskId));
+        const isThere = Array.some(time, (entry) => entry.id === editing && isEnded(entry));
+        return h.div(
+          Table(h, words, {
+            rows: time,
+            key: (each) => each.id,
+            empty: { text: own.empty, add: null },
+            columns: [
+              {
+                name: own.who,
+                cell: (each) =>
+                  h.div(
+                    each.admin?.name ?? own.former,
+                    h.div.class("faint small").children(taskOf(each)?.title ?? own.noTask),
+                  ),
               },
-            }),
-          ),
-        },
-        Table(h, words, {
-          rows: time,
-          key: (each) => each.id,
-          empty: { text: own.empty, add: null },
-          columns: [
-            {
-              name: own.who,
-              cell: (each) =>
-                h.div(
-                  each.admin?.name ?? own.former,
-                  h.div.class("faint small").children(taskOf(each)?.title ?? own.noTask),
-                ),
-            },
-            { name: shown.began, cell: ({ startedAt }) => Moment(h, words, startedAt) },
-            {
-              name: shown.duration,
-              isNumber: true,
-              cell: (each) =>
-                isEnded(each)
-                  ? worked(words, minutesBetween(each.startedAt, each.endedAt))
-                  : Status(h, "warn", own.running),
-            },
-            {
-              name: null,
-              cell: (each) =>
-                each.billableId !== null
-                  ? visit.sees("Billable")
-                    ? h.a
-                        .attr("href", StaffRoute.Billable.href({ params: { id: each.billableId } }))
-                        .children(own.billed)
-                    : h.span.class("faint").children(own.billed)
-                  : isEnded(each) &&
-                    mayChange(each) &&
-                    h.div.class("row").children(
-                      Opening(h, {
-                        key: `edit-${each.id}`,
-                        props: {
-                          label: common.edit,
-                          look: "text",
-                          href: StaffRoute.Project.href({ params, search: { time: each.id } }),
-                        },
-                      }),
-                      RemoveButton(h, {
-                        key: each.id,
-                        props: {
-                          subject: { id, entryId: each.id },
-                          label: common.remove,
-                          look: "text",
-                          doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
-                        },
-                      }),
-                    ),
-            },
-          ],
-        }),
-        Array.isReadonlyArrayNonEmpty(time) &&
-          h.p
-            .class("row-apart")
-            .children(
-              h.span(shown.altogether, " ", h.strong(worked(words, minutesOf(time)))),
-              Array.isReadonlyArrayNonEmpty(unbilled) &&
-                h.span.class("faint").children(own.unbilled(worked(words, minutesOf(unbilled)))),
-            ),
-        Front(h, {
-          props: { name: "time", title: editing === "new" ? own.enter : entry === undefined ? null : own.edit },
-          slots: { form: h.div.key(editing ?? "none").children(form()) },
-        }),
-      );
+              { name: shown.began, cell: ({ startedAt }) => Moment(h, words, startedAt) },
+              {
+                name: shown.duration,
+                isNumber: true,
+                cell: (each) =>
+                  isEnded(each)
+                    ? format.worked(minutesBetween(each.startedAt, each.endedAt))
+                    : Status(h, "warn", own.running),
+              },
+              {
+                name: null,
+                cell: (each) =>
+                  each.billableId !== null
+                    ? visit.sees("Billable")
+                      ? h.a
+                          .attr("href", StaffRoute.Billable.href({ params: { id: each.billableId } }))
+                          .children(own.billed)
+                      : h.span.class("faint").children(own.billed)
+                    : isEnded(each) &&
+                      mayChange(each) &&
+                      h.div.class("row").children(
+                        Opening(h, {
+                          key: `edit-${each.id}`,
+                          props: {
+                            label: common.edit,
+                            look: "text",
+                            href: StaffRoute.ProjectTime.href({ params, search: { edit: each.id } }),
+                          },
+                        }),
+                        RemoveButton(h, {
+                          key: each.id,
+                          props: {
+                            subject: { id, entryId: each.id },
+                            label: common.remove,
+                            look: "text",
+                            doubt: { question: own.removeQuestion, consequence: own.removeConsequence },
+                          },
+                        }),
+                      ),
+              },
+            ],
+          }),
+          Front(h, {
+            props: { name: "edit", title: editing === "new" ? own.enter : isThere ? own.edit : null },
+            slots: { form: h.div.key(editing ?? "none").children(formOf(project)) },
+          }),
+        );
+      });
     },
   })
-  .pipe(Component.provide([EnterTime.layer, EditTime.layer, RemoveTime.layer]));
+  .pipe(Component.provide([GetProject.layer, ListWorkers.layer, EnterTime.layer, EditTime.layer, RemoveTime.layer]));

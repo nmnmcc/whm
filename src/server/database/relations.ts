@@ -449,6 +449,8 @@ export const relations = defineRelations(schema, (r) => ({
       from: r.billables.id.through(r.ticketBillables.billableId),
       to: r.tickets.id.through(r.ticketBillables.ticketId),
     }),
+    project: r.one.projects({ from: r.billables.id, to: r.projects.billableId }),
+    time: r.many.timeEntries(),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
@@ -605,11 +607,13 @@ export const relations = defineRelations(schema, (r) => ({
     project: r.one.projects({ from: r.projectMessages.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectMessages.adminId, to: r.admins.id }),
     contact: r.one.contacts({ from: r.projectMessages.contactId, to: r.contacts.id }),
+    files: r.many.projectFiles(),
   },
   projectFiles: {
     project: r.one.projects({ from: r.projectFiles.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
     contact: r.one.contacts({ from: r.projectFiles.contactId, to: r.contacts.id }),
+    message: r.one.projectMessages({ from: r.projectFiles.messageId, to: r.projectMessages.id }),
   },
   categories: { articles: r.many.articles() },
   announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },

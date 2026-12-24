@@ -2,7 +2,7 @@
  * Work for a customer, or for nobody yet: what is to be done in it, the time
  * that was worked, what was said and kept there, and what it was billed.
  */
-import { Array, DateTime, Duration, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Number, Record, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
 import { costOf, Hours } from "./Billables.ts";
@@ -30,7 +30,15 @@ import { Colleague, TicketNumber } from "./Support.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { Hue, Invoicing, PriceInvoicing, ProjectMeaning, TaskState, UsualProjectStatus } from "./Vocabulary.ts";
+import {
+  Hue,
+  Invoicing,
+  PriceInvoicing,
+  ProjectMeaning,
+  ProjectPart,
+  TaskState,
+  UsualProjectStatus,
+} from "./Vocabulary.ts";
 import { RestDays, workday, type WorkTime, WorkWeek } from "./WorkTime.ts";
 
 export const ProjectStatusId = Schema.Union([UsualProjectStatus, OwnProjectStatusId]);
@@ -135,15 +143,29 @@ const about = {
   draft: Schema.NullOr(WebAddress),
 };
 
+interface Span {
+  readonly startsOn: CalendarDate;
+  readonly dueOn: CalendarDate | null;
+}
+
 /** Nothing is due before it begins. */
-export const dueAfterStart = fitting<Pick<ProjectEdit, "dueOn" | "startsOn">>(
+export const dueAfterStart = fitting<Span>(
   "dueOn",
   "end_after_start",
   ({ dueOn, startsOn }) => dueOn === null || dueOn >= startsOn,
 );
 
-export const ProjectEdit = Schema.Struct(about).check(dueAfterStart);
+/** All that is said of what a project is about. */
+export const ProjectBrief = Schema.Struct(about);
+export type ProjectBrief = typeof ProjectBrief.Type;
+
+/** What staff change of that. What is left out stays as it is. */
+export const ProjectEdit = ProjectBrief.mapFields(Struct.map(Schema.optionalKey));
 export type ProjectEdit = typeof ProjectEdit.Type;
+
+/** What the customer of a project sees of it. */
+export const ProjectParts = Schema.Array(ProjectPart);
+export type ProjectParts = typeof ProjectParts.Type;
 
 /** How many of the tasks are done. */
 export const Progress = Schema.Struct({ tasks: Schema.Int, done: Schema.Int });
@@ -332,6 +354,54 @@ export type TimeBilling = typeof TimeBilling.Type;
  */
 export const hoursOf = (minutes: number): number => Math.ceil((minutes * 100) / 60) / 100;
 
+/** Some time, and what it comes to. */
+export interface Worked {
+  readonly minutes: number;
+  readonly amount: Amount.Amount;
+}
+
+/**
+ * How much time was worked, and what it costs. A timer that runs counts until now. Each task is one item, as time is
+ * billed.
+ *
+ * **Example** (Twice ten minutes of a task are twenty)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { DateTime } from "effect";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { workedIn } from "#domain/Projects";
+ *
+ * const at = (time: string) => DateTime.makeUnsafe(`2026-05-04T${time}Z`);
+ * const time = [
+ *   { taskId: null, startedAt: at("09:00"), endedAt: at("09:10") },
+ *   { taskId: null, startedAt: at("10:00"), endedAt: null },
+ * ];
+ * deepStrictEqual(workedIn(time, Amount.make(6000), at("10:10")), { minutes: 20, amount: 2040 });
+ * ```
+ */
+export const workedIn = (
+  time: ReadonlyArray<Pick<TimeEntryView, "endedAt" | "startedAt" | "taskId">>,
+  rate: Amount.Amount,
+  now: DateTime.Utc,
+): Worked => {
+  const tasks = Array.map(Record.values(Array.groupBy(time, ({ taskId }): string => taskId ?? "")), (entries) =>
+    Array.reduce(
+      entries,
+      0,
+      (sum, { endedAt, startedAt }) =>
+        // Whoever looks may have a clock that is behind.
+        sum + Math.max(0, minutesBetween(startedAt, endedAt ?? now)),
+    ),
+  );
+  return {
+    minutes: Number.sumAll(tasks),
+    amount: Amount.sumAll(Array.map(tasks, (minutes) => costOf({ _tag: "Hours", hours: hoursOf(minutes), rate }))),
+  };
+};
+
 export const ProjectMessageInput = Schema.Struct({
   message: Body,
   /** Whether the customer reads it too, as far as the operator shows them messages. Otherwise only staff do. */
@@ -365,8 +435,10 @@ export type OwnProjectMessageView = typeof OwnProjectMessageView.Type;
 
 export const ProjectMessageView = Schema.Struct({
   ...written,
-  /** Whether customer and staff both read it. Otherwise it stays among staff. */
+  /** Whether customer and staff both read it. Otherwise it stays among staff, with its files. */
   toCustomer: Schema.Boolean,
+  /** What came with it. */
+  files: Schema.Array(Schema.Struct({ id: ProjectFileId, name: Schema.String, size: Schema.Int })),
 });
 export type ProjectMessageView = typeof ProjectMessageView.Type;
 
@@ -408,8 +480,8 @@ export const ProjectView = Schema.Struct({
   startsOn: CalendarDate,
   service: Schema.NullOr(ServiceName),
   draft: Schema.NullOr(Schema.String),
-  /** Whether a task can be given to the customer: there is one, and the operator shows them the tasks. */
-  asksCustomer: Schema.Boolean,
+  /** What its customer sees of it. None if there is no customer, or if the operator shows them no projects. */
+  shown: Schema.NullOr(ProjectParts),
   watchers: Schema.Array(Colleague),
   tasks: Schema.Array(TaskView),
   time: Schema.Array(TimeEntryView),
@@ -420,6 +492,8 @@ export const ProjectView = Schema.Struct({
       ...ProjectFileView.fields,
       /** The member of staff who has added it. They may remove it again. */
       adminId: Schema.NullOr(AdminId),
+      /** Whether it came with a note, which the customer does not see. */
+      isNote: Schema.Boolean,
     }),
   ),
   /** None for those who may not see tickets. */
@@ -432,6 +506,10 @@ export const ProjectView = Schema.Struct({
     Schema.Struct({
       ...usually,
       billed: Amount.Amount,
+      /** How many billable items that makes. */
+      items: Schema.Int,
+      /** When they get their next invoice, if anything is invoiced to them by itself. */
+      nextInvoiceOn: Schema.NullOr(CalendarDate),
       /** Whether the price of all of it was billed, which cannot change any more then. */
       isPriceBilled: Schema.Boolean,
     }),

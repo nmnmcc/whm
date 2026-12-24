@@ -341,11 +341,80 @@ layer(services, {
       yield* asked(() => about.getByRole("link", { name: "Switch both domains" }).waitFor());
 
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Edit" }).click());
-      const front = page.locator("dialog[open]");
-      yield* asked(() => front.getByRole("combobox", { name: "Status" }).selectOption({ label: "Done" }));
-      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => about.getByRole("combobox", { name: "Status" }).selectOption({ label: "Done" }));
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).waitFor());
+      yield* asked(() => about.getByRole("link", { name: "History" }).click());
       yield* asked(() => page.getByText(/^Billed the project .* for €49\.00$/u).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("work on a project: time its tasks, tick them off, write a note, and change how it stands in place", () =>
+    Effect.gen(function* () {
+      const staff = yield* Office;
+      const page = yield* opened(staff);
+      const problems = listenTo(page);
+      const about = page.locator("main");
+      yield* asked(() => page.goto(at("/admin/projects/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByRole("textbox", { name: "Title" }).fill("A new menu"));
+      yield* asked(() => about.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.waitForURL(/\/projects\/[\da-f-]{36}$/u));
+      const front = page.locator("dialog[open]");
+      const add = Effect.fnUntraced(function* (title: string) {
+        yield* asked(() => page.locator("main .head").getByRole("link", { name: "Add task" }).click());
+        yield* asked(() => front.getByRole("textbox", { name: "Task" }).fill(title));
+        yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+        yield* asked(() => about.getByRole("link", { name: title }).waitFor());
+      });
+      yield* add("Draw it");
+      yield* add("Build it");
+
+      // Whoever begins with something else has ended the first.
+      const lineOf = (title: string) => about.getByRole("row", { name: title });
+      const start = (title: string) => lineOf(title).getByRole("button", { name: "Start timer" });
+      const stop = (title: string) => lineOf(title).getByRole("button", { name: "Stop timer" });
+      yield* asked(() => start("Draw it").click());
+      yield* asked(() => stop("Draw it").waitFor());
+      yield* asked(() => start("Build it").click());
+      yield* asked(() => stop("Build it").waitFor());
+      yield* asked(() => start("Draw it").waitFor());
+      yield* asked(() => stop("Build it").click());
+      yield* asked(() => start("Build it").waitFor());
+
+      yield* asked(() => lineOf("Draw it").getByRole("checkbox").check());
+      yield* asked(() => start("Draw it").waitFor({ state: "detached" }));
+
+      const due = about.getByLabel("Due", { exact: true });
+      yield* asked(() => due.fill("2020-01-01"));
+      yield* asked(() => due.blur());
+      yield* asked(() => about.getByText("Due before it begins").waitFor());
+      yield* asked(() => due.fill("2030-03-01"));
+      // What was told before waits below, where nobody can press it, so only one can be taken back.
+      const undo = page
+        .locator(".toast:not([data-limited])", { hasText: "Saved" })
+        .getByRole("button", { name: "Undo" });
+      yield* asked(() => undo.waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Undo" }).count()), 1);
+      yield* asked(() => undo.click());
+      yield* asked(() => page.getByText("Undone").first().waitFor());
+      const left = yield* asked(() => due.inputValue()).pipe(
+        Effect.repeat({ until: String.isEmpty, schedule: Schedule.spaced("200 millis"), times: 50 }),
+      );
+      assert.strictEqual(left, "");
+
+      yield* asked(() => about.locator("textarea").fill("The colours are not decided."));
+      yield* asked(() =>
+        about
+          .locator('input[type="file"]')
+          .setInputFiles({ name: "colours.txt", mimeType: "text/plain", buffer: Buffer.from("Red") }),
+      );
+      yield* asked(() => about.locator(".composer").getByRole("button", { name: "Save" }).click());
+      const note = about.getByRole("log").getByRole("listitem").filter({ hasText: "The colours are not decided." });
+      yield* asked(() => note.getByRole("link", { name: "colours.txt" }).waitFor());
+
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
