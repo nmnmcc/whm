@@ -199,13 +199,6 @@ export const occasionally = (occasion: Occasion) => ({ "wsctl/occasion": occasio
 const occasionOf = (ast: SchemaAST.AST): Occasion | null =>
   Option.getOrNull(Schema.decodeUnknownOption(Occasion)(markOf(ast, "wsctl/occasion")));
 
-/** The settings of a module in the order of its form. */
-export const fieldsOf = <F extends Schema.Struct.Fields>({ fields }: { readonly fields: F }) =>
-  Array.map(Struct.keys(fields), (name) => {
-    const { ast } = Struct.get(fields, name);
-    return { name, input: inputOf(ast), occasion: occasionOf(ast) };
-  });
-
 /** What a setting can be in a form, whichever module it belongs to. The schema of the module says what is right. */
 const SettingValue = Schema.Union([
   Schema.String,
@@ -232,6 +225,28 @@ const blankOf = (input: Input): Option.Option<ModuleSettings[string]> =>
     Translated: () => Option.some({}),
   });
 
+/** The settings of a module by their names. They need no services to be read. */
+export type SettingFields = Readonly<Record<string, Schema.Top & { readonly DecodingServices: never }>>;
+
+/**
+ * Whether a setting is refused when nothing is entered. A form begins a choice with its first value, but that does not
+ * mean that there could be none.
+ */
+const refusesBlank = (setting: SettingFields[string], input: Input): boolean =>
+  Option.match(input._tag === "Choice" ? Option.some("") : blankOf(input), {
+    onNone: () => true,
+    onSome: (blank) => Option.isNone(Schema.decodeOption(setting)(blank)),
+  });
+
+/** The settings of a module in the order of its form. */
+export const fieldsOf = <F extends SettingFields>({ fields }: { readonly fields: F }) =>
+  Array.map(Struct.keys(fields), (name) => {
+    const setting = Struct.get(fields, name);
+    const input = inputOf(setting.ast);
+    const occasion = occasionOf(setting.ast);
+    return { name, input, isRequired: occasion?.isDemanded === true || refusesBlank(setting, input), occasion };
+  });
+
 /** What a module is told before anyone has filled in anything. */
 export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name">>): ModuleSettings =>
   pipe(
@@ -246,7 +261,7 @@ export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name"
  * which needs no services to be read.
  */
 export type SettingsSchema = Schema.Top & {
-  readonly fields: Schema.Struct.Fields;
+  readonly fields: SettingFields;
   readonly DecodingServices: never;
   readonly EncodingServices: never;
 };
@@ -298,6 +313,8 @@ export const Field = Schema.Struct({
   hint: Schema.NullOr(Words),
   /** The names of the choices that have any, by their values. */
   choices: Schema.Record(Schema.String, Words),
+  /** Whether it has to be filled in wherever it is asked for. */
+  isRequired: Schema.Boolean,
   /** When it is asked for, if not always. */
   occasion: Schema.NullOr(Occasion),
 });
