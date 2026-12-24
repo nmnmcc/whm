@@ -426,6 +426,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "Konto geschlossen",
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
   CustomersMerged: ({ from }) => `Konto ${from} mit diesem zusammengeführt`,
+  DuplicateIgnored: () => "Als nicht derselbe Kunde wie ein anderes Konto gekennzeichnet",
+  DuplicateRestored: () => "Wieder als mögliche Dublette eines anderen Kontos geführt",
   AccountMarked: ({ status }) =>
     ({ active: "Als aktiv gekennzeichnet", inactive: "Als inaktiv gekennzeichnet" })[status],
   AccountEntered: () => "In dieses Konto gewechselt",

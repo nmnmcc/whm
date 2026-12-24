@@ -223,6 +223,34 @@ export const customerNotes = snakeCase.table(
   (t) => [index().on(t.customerId, t.id), index().on(t.adminId)],
 );
 
+/** Two accounts of which somebody has said that they do not belong to the same customer, whatever is alike. */
+export const ignoredDuplicates = snakeCase.table(
+  "ignored_duplicates",
+  {
+    olderId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    newerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    /** Who has said so, if it was somebody who is still there. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    ignoredAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    primaryKey({ columns: [t.olderId, t.newerId] }),
+    index().on(t.newerId),
+    index().on(t.adminId),
+    check("ignored_duplicates_order", sql`${t.olderId} < ${t.newerId}`),
+  ],
+);
+
 /** Files that staff keep with an account, such as a contract. Those that are shared, the customer sees too. */
 export const customerFiles = snakeCase.table(
   "customer_files",

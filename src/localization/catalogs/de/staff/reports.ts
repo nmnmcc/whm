@@ -52,6 +52,7 @@ export const reports: StaffTexts["reports"] = {
     value: "Wert",
     amountHint: "In der Währung der jeweiligen Zeile",
     download: "Herunterladen (CSV)",
+    export: "Exportieren",
   },
   present: (value: string) => `Stand: ${value}`,
   download: "Tabelle herunterladen (CSV)",

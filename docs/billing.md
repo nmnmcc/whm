@@ -1454,7 +1454,13 @@ To forget a customer for good, [erase](security.md#erasing-a-customer) the accou
 
 ## Two accounts of one customer
 
-Some people sign up twice. **Merge with another account** on the page of a customer makes one account of two. You choose
+Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same e-mail
+address, phone number or postal address, and says what else is the same. Spaces, capitals and accents make no difference.
+What more than ten accounts have in common, such as the number of an agency, says nothing and is left out. If two of them
+are not the same customer, press **Ignore**. They stand below the others from then on, with who has decided it, and
+**Restore** lists them again.
+
+**Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose
 the other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices,
 payments, credit, quotes, tickets, mails, notes, files, projects, contacts, payment methods and [custom
 fields](fields.md). Invoices keep the name and address that they were issued with. The owner of the account that goes
@@ -1472,7 +1478,10 @@ an account by it, the one to **Sign-in and contacts**.
 ## Customer groups
 
 A group in **Customers → Customer groups** says what holds for all customers in it. You put them into it one by one on
-their page, or several at once: tick them in **Customers → Customers** and choose **Add to group**.
+their page, or several at once: tick them in **Customers → Customers** and choose **Add to group**. The form says what each of
+them pays in a month for all that renews, now and in the other group, and which terms of the former group end for whom. With
+**Keep terms of the former group** these are agreed with each of them from then on. Invoices that are issued stay as they
+are.
 
 - **Discount**, as above.
 - **No suspension when overdue**: their services are neither suspended nor ended, and they still get their reminders.

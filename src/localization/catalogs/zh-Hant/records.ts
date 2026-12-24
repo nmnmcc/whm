@@ -385,6 +385,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "關閉帳戶",
   CustomerErased: () => "清除客戶資料；保留帳務紀錄",
   CustomersMerged: ({ from }) => `將帳戶 ${from} 合併到此帳戶`,
+  DuplicateIgnored: () => "標記為與另一帳戶不是同一客戶",
+  DuplicateRestored: () => "重新列為另一帳戶的疑似重複",
   AccountMarked: ({ status }) => ({ active: "將客戶標記為正常", inactive: "將客戶標記為未使用" })[status],
   AccountEntered: () => "切換到此帳戶",
   AccountJoined: () => "接受加入帳戶的邀請",

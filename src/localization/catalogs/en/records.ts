@@ -349,6 +349,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "Closed the account",
   CustomerErased: () => "Erased the customer; accounting records kept",
   CustomersMerged: ({ from }) => `Merged account ${from} into this one`,
+  DuplicateIgnored: () => "Marked as not the same customer as another account",
+  DuplicateRestored: () => "Listed as a possible duplicate of another account again",
   AccountMarked: ({ status }) =>
     ({ active: "Marked the customer as active", inactive: "Marked the customer as inactive" })[status],
   AccountEntered: () => "Switched to this account",

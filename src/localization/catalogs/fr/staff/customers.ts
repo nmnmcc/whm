@@ -63,9 +63,15 @@ export const customers: StaffTexts["customers"] = {
     done: "Adresse changée",
   },
   list: {
-    search: "Nom, entreprise ou adresse e-mail",
+    search: "Nom, entreprise, e-mail, domaine ou numéro fiscal",
     status: "État",
-    running: "Services actifs",
+    fresh: "Nouveaux",
+    late: (n: Count) =>
+      plural(n, {
+        one: `${n.text} jour de retard`,
+        many: `${n.text} de jours de retard`,
+        other: `${n.text} jours de retard`,
+      }),
     owing: "Avec un reste à payer",
     product: "Utilise le produit",
     join: "Ajouter à un groupe",
@@ -74,6 +80,43 @@ export const customers: StaffTexts["customers"] = {
     due: "Échéance",
     dueIn: (n: Count) =>
       plural(n, { one: `sous ${n.text} jour`, many: `sous ${n.text} de jours`, other: `sous ${n.text} jours` }),
+    joinedIn: (n: Count) =>
+      plural(n, {
+        one: `depuis ${n.text} jour au plus`,
+        many: `depuis ${n.text} de jours au plus`,
+        other: `depuis ${n.text} jours au plus`,
+      }),
+  },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "Doublons",
+    field: "Champ",
+    older: "Plus ancien",
+    newer: "Plus récent",
+    found: "Champs identiques",
+    foundBy: (fields: string) => `Champs identiques : ${fields}`,
+    traits: { email: "Adresse e-mail", phone: "Téléphone", address: "Adresse" },
+    domains: (n: Count) =>
+      plural(n, { one: `${n.text} domaine`, many: `${n.text} de domaines`, other: `${n.text} domaines` }),
+    compared: "Comparaison",
+    same: "Identique",
+    differs: "Différent",
+    merge: "Fusionner",
+    ignore: "Ignorer",
+    ignored: "Ignorés",
+    open: "À traiter",
+    restore: "Rétablir",
+    by: "Par",
+    at: "Date",
+    none: "Aucun doublon",
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}, ${discount}`,
+    former: "Ancien groupe",
+    before: "Par mois avant",
+    after: "Par mois après",
+    keep: "Garder les conditions de l’ancien groupe",
   },
   add: {
     save: "Créer et inviter",

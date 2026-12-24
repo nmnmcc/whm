@@ -30,3 +30,5 @@ export type Term = typeof Term.Type;
 
 /** Those that can hold for everyone in a group too, whatever their own account says. */
 export const GroupTerms = Terms.mapFields(Struct.pick(["overdueExempt", "separateInvoices", "separateLines"]));
+export const GroupTerm = Schema.Literals(Struct.keys(GroupTerms.fields));
+export type GroupTerm = typeof GroupTerm.Type;

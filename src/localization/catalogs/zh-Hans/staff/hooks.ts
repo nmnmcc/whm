@@ -253,6 +253,8 @@ export const hooks: StaffTexts["hooks"] = {
     ProjectTicketUnlinked: "已取消工单与项目的关联",
     ProjectInvoiceLinked: "已将账单关联到项目",
     ProjectInvoiceUnlinked: "已取消账单与项目的关联",
+    DuplicateIgnored: "已忽略疑似重复客户",
+    DuplicateRestored: "已恢复疑似重复客户",
     AccountMarked: "客户已标为活跃或未使用",
     AccountEntered: "已进入账户",
     AccountJoined: "已接受账户邀请",

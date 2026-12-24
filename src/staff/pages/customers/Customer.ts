@@ -464,7 +464,7 @@ export const Customer = Html.component({
                     ? null
                     : search.form === "due"
                       ? DueInvoices(h, { props: { id: params.id } })
-                      : Endings(h, { props: { customer: found, form: search.form } }),
+                      : Endings(h, { props: { customer: found, form: search.form, otherId: search.other ?? null } }),
               },
             }),
           ),

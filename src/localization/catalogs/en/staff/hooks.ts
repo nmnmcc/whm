@@ -252,6 +252,8 @@ export const hooks = {
     ProjectTicketUnlinked: "Ticket unlinked from a project",
     ProjectInvoiceLinked: "Invoice linked to a project",
     ProjectInvoiceUnlinked: "Invoice unlinked from a project",
+    DuplicateIgnored: "Possible duplicate ignored",
+    DuplicateRestored: "Possible duplicate restored",
     AccountMarked: "Customer marked as active or inactive",
     AccountEntered: "Account entered",
     AccountJoined: "Invitation to an account accepted",

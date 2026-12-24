@@ -253,6 +253,8 @@ export const hooks: StaffTexts["hooks"] = {
     ProjectTicketUnlinked: "プロジェクトとお問い合わせの関連付けの解除",
     ProjectInvoiceLinked: "プロジェクトへの請求書の関連付け",
     ProjectInvoiceUnlinked: "プロジェクトと請求書の関連付けの解除",
+    DuplicateIgnored: "重複の可能性を無視",
+    DuplicateRestored: "重複の可能性を再表示",
     AccountMarked: "顧客の有効・未利用の切り替え",
     AccountEntered: "アカウントへの切り替え",
     AccountJoined: "アカウントへの招待の承諾",

@@ -1,18 +1,20 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Result, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Record, Result, Schema, Stream, String, Struct } from "effect";
 
-import { CustomerFilter } from "#domain/Accounts";
+import { type CustomerCountsFilter, CustomerFilter, type CustomersInFile } from "#domain/Accounts";
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { CustomerGroupId, type CustomerId } from "#domain/Ids";
 import { size } from "#domain/Page";
-import { CountryCode, CurrencyCode } from "#domain/Text";
+import * as Rate from "#domain/Rate";
+import { CountryCode, CurrencyCode, HostName } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Exports from "#server/Exports";
 import { inquiry, operation } from "#server/Operation";
+import * as Regrouping from "#server/Regrouping";
 import * as Several from "#server/Several";
 
 import { answerOf } from "../support/desk.ts";
@@ -55,6 +57,16 @@ const owing = (id: CustomerId, amount: number, currency = World.usd) =>
     return product;
   });
 
+const counted = (filter: CustomerCountsFilter = {}) => inquiry(Accounts.counts(filter));
+
+const fileOf = (which: CustomersInFile) =>
+  inquiry(
+    Effect.gen(function* () {
+      const file = yield* Exports.ofCustomers(which, { language: "en", timeZone: null });
+      return { name: file.name, text: yield* file.content.pipe(Stream.decodeText, Stream.mkString) };
+    }),
+  );
+
 const join = (customers: ReadonlyArray<CustomerId>, groupId: CustomerGroupId | null) =>
   Several.each(customers, (id) => World.onAccount(id, Accounts.join(groupId)));
 
@@ -69,20 +81,24 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
       yield* seen(ben.id, "2025-01-02T10:00:00.5Z");
       yield* owing(emile.id, 900);
       yield* owing(ben.id, 10_000);
+      const product = yield* World.addProduct({ prices: { monthly: 500, annually: 5000 } });
+      yield* World.running(zoe.id, product, {}, "annually");
+      yield* World.running(ben.id, product);
 
       const expected = {
         name: ["Ada", "ben", "Émile", "Zoë"],
         owed: ["Zoë", "Ada", "Émile", "ben"],
         // Whoever has never come in is away the longest.
         lastSignIn: ["Émile", "Ada", "Zoë", "ben"],
-        since: ["Zoë", "Émile", "ben", "Ada"],
+        // Whoever has nothing to pay again comes after all others.
+        nextDue: ["ben", "Zoë", "Émile", "Ada"],
       };
       for (const order of Struct.keys(expected)) {
         const names = expected[order];
         assert.deepStrictEqual(yield* all({ order }), [names], order);
         assert.deepStrictEqual(yield* all({ order: `-${order}` }), [Array.reverse(names)], `-${order}`);
       }
-      assert.deepStrictEqual(yield* all({}), [Array.reverse(expected.since)]);
+      assert.deepStrictEqual(yield* all({}), [Array.reverse(expected.lastSignIn)]);
     }),
   );
 
@@ -93,7 +109,7 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
         // Three names for all of them, one of which is longer than what decides about its place.
         World.addCustomer(["Ada", "Émile", String.repeat(150)("z")][at % 3]),
       );
-      for (const order of ["name", "-name", "owed", "-lastSignIn", "since", "-since"] as const) {
+      for (const order of ["name", "-name", "owed", "-lastSignIn", "nextDue", "-nextDue"] as const) {
         const parts = yield* all({ order }, "id");
         assert.deepStrictEqual(Array.map(parts, Array.length), [size, size, 5], order);
         assert.strictEqual(new Set(Array.flatten(parts)).size, count, order);
@@ -162,22 +178,55 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
 
       const { entries } = yield* part({ order: "name" });
       assert.deepStrictEqual(
-        Array.map(entries, ({ isOverdue, name, owed, services }) => [
+        Array.map(entries, ({ name, nextDue, overdueSince, owed, products }) => [
           name,
           owed.amount > Amount.zero,
-          isOverdue,
-          services,
+          overdueSince,
+          Array.map(products, Struct.get("count")),
+          nextDue,
         ]),
         [
-          ["Early", true, false, 0],
-          ["Late", true, true, 0],
-          ["Paid", false, false, 1],
+          ["Early", true, null, [], null],
+          ["Late", true, World.begin, [], null],
+          ["Paid", false, null, [1], "2025-02-15"],
         ],
       );
 
       const { countries, products } = yield* inquiry(Accounts.choices);
       assert.sameMembers([...countries], ["DE", World.registrant.address.country]);
       assert.deepStrictEqual(Array.map(products, Struct.get("id")), [product]);
+    }),
+  );
+
+  test.effect("finds customers by their domains and numbers, and counts how many of them are in each part", () =>
+    Effect.gen(function* () {
+      const { id: lena } = yield* World.addCustomer("Lena", { taxId: "DE 811 569 869" });
+      const joao = yield* World.addCustomer("João");
+      const grace = yield* World.addCustomer("Grace", { status: "inactive" });
+      yield* change(grace.id, { createdAt: DateTime.makeUnsafe("2024-12-01T10:00:00Z") });
+      yield* World.addCustomer("Noah", { status: "closed" });
+      yield* World.order(lena, { domains: [World.cartDomain("lenas-shop.com")] });
+      const product = yield* World.addProduct({ prices: { monthly: 500 } });
+      yield* World.running(joao.id, product, {
+        products: [{ ...World.cartProduct(product), domain: HostName.make("xn--padro-dra.example") }],
+      });
+      yield* owing(lena, 700);
+
+      assert.deepStrictEqual(yield* all({ search: "lenas-shop" }), [["Lena"]]);
+      assert.deepStrictEqual(yield* all({ search: "811 569" }), [["Lena"]]);
+      assert.deepStrictEqual(yield* all({ search: "Padrão.ex" }), [["João"]]);
+
+      assert.deepStrictEqual(yield* counted(), { all: 4, overdue: 0, recent: 3, inactive: 1, closed: 1 });
+      assert.deepStrictEqual(yield* all({ joinedWithin: 60, status: "inactive" }), [["Grace"]]);
+      yield* World.setDay("2025-03-15");
+      assert.deepStrictEqual(yield* counted(), { all: 4, overdue: 1, recent: 3, inactive: 1, closed: 1 });
+      assert.deepStrictEqual(yield* counted({ search: "noah" }), {
+        all: 1,
+        overdue: 0,
+        recent: 1,
+        inactive: 0,
+        closed: 1,
+      });
     }),
   );
 
@@ -216,23 +265,67 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
     }),
   );
 
-  test.effect("gives those that are chosen for a spreadsheet, and nobody else", () =>
+  test.effect("says what another group changes for customers, and lets them keep what was agreed with theirs", () =>
+    Effect.gen(function* () {
+      const { id: agencies } = yield* World.addGroup("Agencies", {
+        discount: Rate.Rate.make(Rate.whole * 0.15),
+        separateLines: true,
+        overdueExempt: true,
+      });
+      const { id: clubs } = yield* World.addGroup("Clubs", { overdueExempt: true });
+      const { id: lena } = yield* World.addCustomer("Lena", { groupId: agencies });
+      const { id: noah } = yield* World.addCustomer("Noah", { separateLines: true, groupId: agencies });
+      const { id: joao } = yield* World.addCustomer("João");
+      const product = yield* World.addProduct({ prices: { monthly: 500, annually: 12_000 } });
+      yield* World.running(lena, product);
+      yield* World.running(lena, product, {}, "annually");
+      yield* World.order(joao, { domains: [World.cartDomain("joao.com")] });
+      yield* operation(Writer.use((writer) => writer.update(tables.domains).set({ status: "active" })));
+
+      const foreseen = (groupId: CustomerGroupId | null) =>
+        Effect.map(
+          inquiry(Regrouping.foresee([lena, noah, joao], groupId)),
+          Record.fromIterableWith(({ after, before, id, lost }) => [
+            id,
+            { before: Number(before.amount), after: Number(after.amount), lost },
+          ]),
+        );
+      assert.deepStrictEqual(yield* foreseen(clubs), {
+        [lena]: { before: 1275, after: 1500, lost: ["separateLines"] },
+        [noah]: { before: 0, after: 0, lost: [] },
+        [joao]: { before: 100, after: 100, lost: [] },
+      });
+      assert.deepStrictEqual((yield* foreseen(null))[lena]?.lost, ["overdueExempt", "separateLines"]);
+      assert.strictEqual((yield* foreseen(agencies))[joao]?.after, 85);
+
+      const agreed = Effect.gen(function* () {
+        const { read } = yield* Database;
+        const customer = yield* read.query.customers.findFirst({ where: { id: lena } });
+        return Option.map(Option.fromNullishOr(customer), Struct.pick(["overdueExempt", "separateLines"]));
+      });
+      yield* World.onAccount(lena, Regrouping.move({ groupId: clubs, keepsTerms: true }));
+      assert.deepStrictEqual(yield* agreed, Option.some({ overdueExempt: false, separateLines: true }));
+      yield* World.onAccount(lena, Regrouping.move({ groupId: null, keepsTerms: false }));
+      assert.deepStrictEqual(yield* agreed, Option.some({ overdueExempt: false, separateLines: true }));
+    }),
+  );
+
+  test.effect("gives those that are chosen or that match for a spreadsheet, and nobody else", () =>
     Effect.gen(function* () {
       const one = yield* World.addCustomer("One", { company: "=1+1" });
       yield* World.addCustomer("Two");
       const three = yield* World.addCustomer("Three");
-      const { name, text } = yield* inquiry(
-        Effect.gen(function* () {
-          const file = yield* Exports.ofCustomers([one.id, three.id], { language: "en", timeZone: null });
-          return { name: file.name, text: yield* file.content.pipe(Stream.decodeText, Stream.mkString) };
-        }),
-      );
+      const { name, text } = yield* fileOf({ customers: [one.id, three.id] });
       assert.strictEqual(name, `customers ${World.begin}.csv`);
       const rows = String.split(text, "\r\n");
       assert.strictEqual(rows.length, 4);
       assert.include(rows[0], "Customer,Company,Email");
       assert.isTrue(Array.some(rows, String.startsWith("One,'=1+1,")));
       assert.isTrue(Array.some(rows, String.startsWith("Three,")));
+
+      const matching = String.split((yield* fileOf({ search: "two" })).text, "\r\n");
+      assert.strictEqual(matching.length, 3);
+      assert.include(matching[1], "Two,");
     }),
   );
 });
