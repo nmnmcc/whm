@@ -201,6 +201,7 @@ export const ProgramRule = Schema.Literals([
   "payment_without_reference",
   "payment_under_way",
   "transfer_not_awaited",
+  "charge_not_movable",
   "iban_wrong",
   "payment_unknown",
   "commission_worthless",

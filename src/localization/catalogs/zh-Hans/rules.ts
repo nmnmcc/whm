@@ -205,6 +205,7 @@ export const rule: Messages["rule"] = {
   payment_without_reference: "缺少银行或支付平台的流水号",
   payment_under_way: "账单已有付款正在处理中",
   transfer_not_awaited: "不再等待此账单的转账",
+  charge_not_movable: "扣款不能再改到这一天",
   iban_wrong: "IBAN 校验码有误",
   payment_unknown: "付款不在账簿中",
   commission_worthless: "佣金对应的付款已无余额",

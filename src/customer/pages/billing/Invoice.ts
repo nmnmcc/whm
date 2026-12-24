@@ -8,6 +8,7 @@ import { DownloadButton, LinkButton } from "#components/Button";
 import { ElectronicLinks } from "#components/Electronic";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
@@ -18,6 +19,7 @@ import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
+import { InvoiceId } from "#domain/Ids";
 import type { OwnInvoiceView } from "#domain/Invoices";
 import { addressIn } from "#domain/Site";
 import { moduleName, paidWith } from "#localization/Cells";
@@ -30,6 +32,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
 import { Charged, methodName } from "./Charged.ts";
+import { ChargeDay } from "./ChargeDay.ts";
 import { isLate, StandingOf } from "./Owed.ts";
 import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
@@ -58,7 +61,10 @@ const canBePaid = ({ ways }: OwnInvoiceView) =>
     Array.isReadonlyArrayNonEmpty(ways.gateways) ||
     Array.some(ways.payMethods, ({ isUsable }) => isUsable));
 
-const Message = UiSchema.TaggedEnum({ Begun: {}, Paid: {} });
+/** It only leads to the forms in front of the page, so it needs nothing itself. */
+const InvoiceMenu = More.make<InvoiceId, string, Readonly<Record<string, never>>>("InvoiceMenu", InvoiceId, {});
+
+const Message = UiSchema.TaggedEnum({ Begun: {}, Finished: {} });
 
 const { Invoice: address } = Router.navigable(CustomerRoute);
 
@@ -84,7 +90,7 @@ export const Invoice = Html.component({
     update: {
       Begun: ($) =>
         $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
-      Paid: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
+      Finished: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -117,13 +123,14 @@ export const Invoice = Html.component({
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
         const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, payments, status } = invoice;
-        const { together, ways } = invoice;
+        const { movable, together, ways } = invoice;
         const { amount: total, currency } = invoice.total;
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
         const late = isLate(words, invoice);
         // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
         const isPayable = canBePaid(invoice) && payment !== "pending";
+        const isMovable = movable !== null && charge !== null && isPayable;
         const title = invoice.isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
           : own.title(number ?? "");
@@ -213,6 +220,18 @@ export const Invoice = Html.component({
                     label: own.pdf,
                     path: addresses.documents.invoice({ params: { id } }),
                   }),
+                  InvoiceMenu(h, {
+                    props: {
+                      subject: id,
+                      entries: [
+                        isMovable && {
+                          label: own.later.title,
+                          icon: "schedule",
+                          href: CustomerRoute.Invoice.href({ params: { id }, search: { form: "later" } }),
+                        },
+                      ],
+                    },
+                  }),
                 ],
                 notices: [
                   h.div.attr("role", "status").children(notice(invoice)),
@@ -230,7 +249,26 @@ export const Invoice = Html.component({
                             charge,
                             back: CustomerRoute.Invoice.href({ params: { id } }),
                           },
-                          onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Paid() },
+                          onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Finished() },
+                        }),
+                    },
+                  }),
+                  Front(h, {
+                    key: "later",
+                    props: { title: isMovable && form === "later" ? own.later.title : null, name: "form" },
+                    slots: {
+                      form:
+                        movable !== null &&
+                        charge !== null &&
+                        ChargeDay(h, {
+                          props: {
+                            id,
+                            balance: invoice.balance,
+                            charge,
+                            movable,
+                            back: CustomerRoute.Invoice.href({ params: { id } }),
+                          },
+                          onEmit: { Saved: () => Message.Finished() },
                         }),
                     },
                   }),

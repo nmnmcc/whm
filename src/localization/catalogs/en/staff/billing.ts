@@ -84,6 +84,8 @@ export const billing = {
     awaitHint: "No reminders, late fees or suspensions until the payment arrives",
     transferHint: (day: string) =>
       `Transfer announced by the customer; no reminders, charges or suspensions up to and including ${day}`,
+    postponedHint: (day: string) =>
+      `Charge moved by the customer; no reminders or suspensions up to and including ${day}`,
     promiseHint: (day: string) => `No reminders, charges or suspensions up to and including ${day}`,
     awaitUntil: "Wait until",
     awaitNoMore: "Stop waiting",

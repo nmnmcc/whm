@@ -5,7 +5,7 @@ import { Array, Effect, Number, Redacted, Ref, String, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { CustomerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
@@ -15,7 +15,8 @@ import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
-import { operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Worker from "#server/Worker";
@@ -345,6 +346,88 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       yield* absentOnly(Worker.handle({ _tag: "Charge", invoiceId: id }, 1));
       World.isWith(yield* World.invoiceNow(id), { status: "paid" });
       assert.lengthOf(yield* charges, 1);
+    }),
+  );
+});
+
+/** Moves the charge of an invoice as its customer does. */
+const move = (customerId: CustomerId, id: InvoiceId, on: string) =>
+  World.onAccount(customerId, OwnInvoices.moveCharge(id, CalendarDate.make(on)));
+
+const seen = (customerId: CustomerId, id: InvoiceId) => inquiry(ofAccount(customerId)(OwnInvoices.view(id)));
+
+/** A renewal that is charged on the 15th, and whose service would be suspended on the 18th. */
+const charging = Effect.gen(function* () {
+  const { id: customerId } = yield* renewing();
+  yield* World.addPayMethod(customerId);
+  yield* World.liveThrough("2025-02-10");
+  const [invoice] = yield* World.unpaid(customerId);
+  const { id } = yield* known(Effect.succeed(invoice));
+  return { customerId, id };
+});
+
+layer(World.layer, { buildPerTest: true })("A charge that its customer moves", (test) => {
+  test.effect("comes on the day that they chose, and nothing is said or done before", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* charging;
+      const { charge, movable } = yield* seen(customerId, id);
+      assert.strictEqual(charge?.day, "2025-02-15");
+      assert.deepStrictEqual(movable, {
+        from: CalendarDate.make("2025-02-15"),
+        until: CalendarDate.make("2025-02-17"),
+      });
+
+      yield* move(customerId, id, "2025-02-17");
+      const moved = yield* seen(customerId, id);
+      World.isWith(moved, { hold: "Postponed" });
+      assert.strictEqual(moved.charge?.day, "2025-02-17");
+      assert.deepStrictEqual(yield* mailsThrough("InvoiceOverdue", ["2025-02-15", "2025-02-16"]), [0, 0]);
+      World.isWith(yield* World.invoiceNow(id), { status: "unpaid" });
+      yield* World.liveThrough("2025-02-17");
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", paidOn: "2025-02-17" });
+    }),
+  );
+
+  test.effect("can be moved back, and paid before", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* charging;
+      yield* move(customerId, id, "2025-02-16");
+      yield* move(customerId, id, "2025-02-15");
+      World.isWith(yield* World.invoiceNow(id), { hold: null });
+      yield* move(customerId, id, "2025-02-17");
+      yield* World.pay(yield* World.invoiceNow(id), "by hand");
+      World.isWith(yield* World.invoiceNow(id), { status: "paid", hold: null });
+    }),
+  );
+
+  test.effect("stays before the day on which the delay would cost anything, and within the days of the operator", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* charging;
+      const refused = { rule: "charge_not_movable" };
+      yield* Effect.forEach(["2025-02-14", "2025-02-18"], (day) =>
+        Effect.gen(function* () {
+          World.isWith(yield* Effect.flip(move(customerId, id, day)), refused);
+        }),
+      );
+      const { id: stranger } = yield* World.addCustomer();
+      World.isWith(yield* Effect.flip(move(stranger, id, "2025-02-16")), { _tag: "NotFound" });
+
+      yield* World.setRules({ postponeDays: 1 });
+      assert.strictEqual((yield* seen(customerId, id)).movable?.until, "2025-02-16");
+      yield* World.setRules({ suspendAfter: null });
+      assert.strictEqual((yield* seen(customerId, id)).movable?.until, "2025-02-22");
+      yield* World.setRules({ postponeDays: null });
+      World.isWith(yield* Effect.flip(move(customerId, id, "2025-02-16")), refused);
+    }),
+  );
+
+  test.effect("is one that comes by itself", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* renewing();
+      yield* World.liveThrough("2025-02-10");
+      const [invoice] = yield* World.unpaid(customerId);
+      const { id } = yield* known(Effect.succeed(invoice));
+      World.isWith(yield* seen(customerId, id), { charge: null, movable: null });
     }),
   );
 });

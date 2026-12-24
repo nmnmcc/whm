@@ -57,6 +57,11 @@ export const expect = Effect.fn("Holds.expect")(function* (
   yield* hold(invoice, { _tag: "Transfer", gateway, until });
 });
 
+/** Leaves an invoice alone until the day before the one on which its customer wants it to be charged. */
+export const postpone = Effect.fn("Holds.postpone")(function* (invoice: Ledger.Invoice, on: CalendarDate.CalendarDate) {
+  yield* hold(invoice, { _tag: "Postponed", until: CalendarDate.addDays(on, -1) });
+});
+
 /** Goes on with an invoice as with any other that is unpaid. */
 export const release = Effect.fn("Holds.release")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
@@ -100,14 +105,16 @@ export const fail = Effect.fn("Holds.fail")(function* (id: InvoiceId, { gateway,
   return true;
 });
 
-/** Stops waiting for a payment that did not arrive in time. */
+/** Stops waiting on the day after the last one. Whatever should have arrived by then did not. */
 export const lapse = Effect.fn("Holds.lapse")(function* (id: InvoiceId) {
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const until = waitsUntil(invoice.hold);
   if (Predicate.isNull(until) || until >= today) return;
   yield* set(invoice, null);
-  yield* auditAccount({ _tag: "PaymentMissing", ...Ledger.reference(invoice) });
+  // A charge that was moved has its day only now.
+  const isMissing = invoice.hold?._tag !== "Postponed";
+  yield* auditAccount({ _tag: isMissing ? "PaymentMissing" : "InvoiceReleased", ...Ledger.reference(invoice) });
 });
 
 /** Refuses what would end an invoice that is on hold without anybody noticing. */

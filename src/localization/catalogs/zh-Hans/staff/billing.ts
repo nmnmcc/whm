@@ -80,6 +80,7 @@ export const billing: StaffTexts["billing"] = {
     await: "等待付款",
     awaitHint: "到账前不催款、不收逾期费用、不暂停服务",
     transferHint: (day: string) => `客户已登记转账；${day}（含）之前不提醒、不扣款、不暂停`,
+    postponedHint: (day: string) => `客户已推迟扣款；${day}（含）之前不提醒、不暂停`,
     promiseHint: (day: string) => `${day}（含）之前不提醒、不扣款、不暂停`,
     awaitUntil: "等待至",
     awaitNoMore: "停止等待",

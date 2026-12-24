@@ -173,6 +173,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Payment: "Paiement en cours",
     Transfer: "Virement annoncé",
     Promise: "Paiement promis",
+    Postponed: "Prélèvement reporté",
     Collections: "En recouvrement",
   },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },

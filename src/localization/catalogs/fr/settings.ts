@@ -87,6 +87,7 @@ export const settings: Messages["settings"] = {
     groupLines: { label: "Regrouper les lignes identiques" },
     jointPayments: { label: "Paiement groupé de plusieurs factures" },
     transferDays: { label: "Attendre les virements annoncés" },
+    postponeDays: { label: "Report d’un prélèvement par les clients" },
     chargeDaysBefore: { label: "Débiter les moyens enregistrés" },
     cancelInvoicesAfter: { label: "Annuler les factures impayées" },
     chargeAgain: { label: "Débiter de nouveau après un refus" },

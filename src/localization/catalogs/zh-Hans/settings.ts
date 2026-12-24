@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     groupLines: { label: "合并相同的明细" },
     jointPayments: { label: "合并支付账单" },
     transferDays: { label: "等待客户登记的转账" },
+    postponeDays: { label: "客户推迟扣款" },
     chargeDaysBefore: { label: "从已保存的付款方式扣款" },
     chargeAgain: { label: "被拒后再次扣款" },
     gatewayChoice: { label: "按账单选择支付平台" },

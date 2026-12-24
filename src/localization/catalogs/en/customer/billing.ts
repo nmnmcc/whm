@@ -54,6 +54,12 @@ export const billing = {
     chargeOff: "Cancelled",
     rate: "Exchange rate",
     rateOf: (one: string, other: string) => `${one} = ${other}`,
+    later: {
+      title: "Change the charge day",
+      planned: "Planned day",
+      day: "New day",
+      span: (from: string, until: string) => `${from} to ${until}`,
+    },
     transfer: {
       holder: "Account holder",
       iban: "IBAN",

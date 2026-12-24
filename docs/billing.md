@@ -611,6 +611,12 @@ one here removes it at the provider as well. wsctl charges the preferred one:
 - and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
   Providers count declined tries and may block a card after too many, so wsctl does not try every day.
 
+Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponing a charge by
+customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
+first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
+suspended or ends. Until the new day the invoice shows **Charge postponed**, the customer gets no reminders, and can still pay by
+themselves.
+
 It charges what a customer owes: renewals, and invoices that staff wrote. It does not charge the invoice of an order, of a
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.

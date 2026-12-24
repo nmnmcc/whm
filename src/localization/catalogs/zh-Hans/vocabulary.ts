@@ -153,7 +153,13 @@ export const vocabulary: Messages["vocabulary"] = {
   documentKind: { invoice: "账单", proforma: "形式账单", credit_note: "贷项通知单", debit_note: "借项通知单" },
   transactionKind: { payment: "收款", payout: "付款", refund: "退款", strike: "冲销", restore: "撤销冲销" },
   standing: { billed: "已计费", withdrawn: "已撤回", waived: "已免除" },
-  hold: { Payment: "付款处理中", Transfer: "已登记转账", Promise: "已约定付款日", Collections: "已委托催收" },
+  hold: {
+    Payment: "付款处理中",
+    Transfer: "已登记转账",
+    Promise: "已约定付款日",
+    Postponed: "已推迟扣款",
+    Collections: "已委托催收",
+  },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
   restart: { never: "连续编号", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },
   quoteStage: {

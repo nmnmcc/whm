@@ -175,6 +175,7 @@ export const Settings = Html.component({
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
+            | "postponeDays"
             | "remindQuotes"
             | "transferDays",
           start: number,
@@ -268,6 +269,7 @@ export const Settings = Html.component({
                 }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
               possibly("transferDays", 7, "days"),
+              possibly("postponeDays", 7, "days", "afterDue"),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
             group(

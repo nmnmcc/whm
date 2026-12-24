@@ -59,6 +59,12 @@ export const billing: CustomerTexts["billing"] = {
     chargeOff: "Cancelada",
     rate: "Taxa de câmbio",
     rateOf: (one: string, other: string) => `${one} = ${other}`,
+    later: {
+      title: "Mudar o dia da cobrança",
+      planned: "Dia previsto",
+      day: "Novo dia",
+      span: (from: string, until: string) => `${from} a ${until}`,
+    },
     transfer: {
       holder: "Titular da conta",
       iban: "IBAN",

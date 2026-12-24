@@ -46,6 +46,12 @@ export const InvoiceEntry = Schema.Struct({
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
+/** A charge that comes by itself, and what is charged. */
+export const Charge = Schema.Struct({ day: CalendarDate, method: KeptMethod });
+
+/** The first and the last of some days on which something can be charged. */
+export const ChargeSpan = Schema.Struct({ from: CalendarDate, until: CalendarDate });
+
 /** A line in the list of a customer's own invoices: what it is for, how it was or will be paid, and what comes if it is not. */
 export const OwnInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
@@ -55,7 +61,7 @@ export const OwnInvoiceEntry = Schema.Struct({
   /** Whether some of it was paid with the credit of the account. */
   usesCredit: Schema.Boolean,
   /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
-  charge: Schema.NullOr(Schema.Struct({ day: CalendarDate, method: KeptMethod })),
+  charge: Schema.NullOr(Charge),
   /** The day on which the first service on it is suspended if nobody pays until then. */
   suspendsOn: Schema.NullOr(CalendarDate),
 });
@@ -133,6 +139,8 @@ export const OwnInvoiceView = Schema.Struct({
       until: CalendarDate,
     }),
   ),
+  /** The days to which its customer can move the next charge, from the one on which it would be by itself. */
+  movable: Schema.NullOr(ChargeSpan),
   /** The attempts to pay it that failed, the latest first. */
   failures: Schema.Array(FailedPayment),
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */

@@ -61,6 +61,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       }),
     transfer: ({ params }) => summarized(readOwn(BankTransfers.view(params.id, params.gateway))),
     announceTransfer: ({ params }) => summarized(changeOwn(BankTransfers.announce(params.id, params.gateway))),
+    moveCharge: ({ params, payload }) => changeOwn(OwnInvoices.moveCharge(params.id, payload.on)),
     withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),

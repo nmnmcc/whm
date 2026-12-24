@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Positive } from "../Amount.ts";
 import { BankTransfer } from "../BankTransfers.ts";
+import { CalendarDate } from "../CalendarDate.ts";
 import {
   OwnCorrectionEntry,
   OwnCorrectionFilter,
@@ -119,6 +120,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
      */
     HttpApiEndpoint.post("announceTransfer", "/payables/:id/transfers/:gateway", {
       params: transfer,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Moves the next automatic charge of an invoice to another day. `movable` of the invoice has the days that there are
+     * to choose from. The first of them is the one on which it would be by itself.
+     */
+    HttpApiEndpoint.put("moveCharge", "/invoices/:id/charge-day", {
+      params: invoice,
+      payload: Schema.Struct({ on: CalendarDate }),
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /** Takes the announcement back, so that the invoices can be paid in another way. */

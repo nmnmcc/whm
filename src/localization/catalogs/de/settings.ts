@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     groupLines: { label: "Gleiche Posten zusammenfassen" },
     jointPayments: { label: "Gemeinsame Zahlung mehrerer Rechnungen" },
     transferDays: { label: "Auf angekündigte Überweisungen warten" },
+    postponeDays: { label: "Aufschub von Abbuchungen durch Kunden" },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten" },
     chargeAgain: { label: "Nach einer Ablehnung erneut abbuchen" },
     gatewayChoice: { label: "Wahl des Zahlungsanbieters je Rechnung" },

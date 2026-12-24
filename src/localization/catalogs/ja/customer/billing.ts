@@ -51,6 +51,12 @@ export const billing: CustomerTexts["billing"] = {
     chargeOff: "取り消し",
     rate: "為替レート",
     rateOf: (one: string, other: string) => `${one} = ${other}`,
+    later: {
+      title: "引き落とし日の変更",
+      planned: "予定日",
+      day: "新しい日",
+      span: (from: string, until: string) => `${from}～${until}`,
+    },
     transfer: {
       holder: "口座名義",
       iban: "IBAN",

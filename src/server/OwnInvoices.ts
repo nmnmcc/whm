@@ -30,8 +30,10 @@ import * as Billing from "./Billing.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, folded, given, matching, naming, searchable } from "./database/Search.ts";
+import * as Holds from "./Holds.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Invoices from "./Invoices.ts";
+import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
@@ -185,9 +187,18 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     ...(yield* entryOf(invoice)),
     orders,
     awaited: awaitedOf(invoice.hold),
+    movable: yield* Ahead.chargeSpan(id),
     failures: yield* failuresOf(id),
     steps: yield* Ahead.stepsOf(id),
   } satisfies OwnInvoiceView;
+});
+
+/** Moves the next charge of an invoice to another day, or back to the one on which it would be by itself. */
+export const moveCharge = Effect.fn("OwnInvoices.moveCharge")(function* (id: InvoiceId, on: CalendarDate.CalendarDate) {
+  const invoice = yield* Ledger.invoiceOf(id);
+  const span = yield* Ahead.chargeSpan(id);
+  if (span === null || on < span.from || on > span.until) return yield* Ledger.refuse("charge_not_movable");
+  return yield* on === span.from ? Holds.release(id) : Holds.postpone(invoice, on);
 });
 
 const byDue = Order.combine(

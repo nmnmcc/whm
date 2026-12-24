@@ -353,6 +353,7 @@ export const Invoice = Html.component({
                         Hold.match(hold, {
                           Payment: () => own.awaitHint,
                           Transfer: ({ until }) => own.transferHint(format.day(until)),
+                          Postponed: ({ until }) => own.postponedHint(format.day(until)),
                           Promise: ({ until }) => own.promiseHint(format.day(until)),
                           Collections: () => own.collectHint,
                         }),

@@ -339,6 +339,11 @@ const usual = {
   jointPayments: setting(Schema.Boolean, true),
   /** For how many days wsctl waits for a transfer that a customer has announced, once for each invoice. */
   transferDays: setting(Schema.NullOr(Days), 7),
+  /**
+   * By how many days after the one on which an invoice is due customers can move its charge. They never can as far as the
+   * day on which a late fee, a suspension or an end would come. With null they cannot move it.
+   */
+  postponeDays: setting(Schema.NullOr(Days), 7),
   chargeDaysBefore: setting(Days, 0),
   /** Counted from the first try. Processors count declined tries, so they are not made every day. */
   chargeAgain: setting(
@@ -673,6 +678,7 @@ export const sectionOf: Readonly<
   groupLines: "invoices",
   jointPayments: "invoices",
   transferDays: "invoices",
+  postponeDays: "invoices",
   chargeDaysBefore: "flow",
   chargeAgain: "flow",
   gatewayChoice: "invoices",

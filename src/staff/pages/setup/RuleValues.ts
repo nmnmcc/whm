@@ -121,6 +121,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     groupLines: onOff,
     jointPayments: onOff,
     transferDays: days,
+    postponeDays: days,
     chargeDaysBefore: days,
     chargeAgain: (again) =>
       again === null

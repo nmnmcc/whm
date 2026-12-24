@@ -84,6 +84,7 @@ export const settings: Messages["settings"] = {
     groupLines: { label: "Agrupar linhas iguais" },
     jointPayments: { label: "Pagamento conjunto de várias faturas" },
     transferDays: { label: "Aguardar transferências avisadas" },
+    postponeDays: { label: "Adiamento de cobranças pelos clientes" },
     chargeDaysBefore: { label: "Cobrar formas de pagamento salvas" },
     chargeAgain: { label: "Cobrar de novo após uma recusa" },
     gatewayChoice: { label: "Escolha do provedor de pagamento por fatura" },

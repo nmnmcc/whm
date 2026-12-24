@@ -3,7 +3,7 @@
  * are to be paid, and what the daily work does about them on which day. The
  * days are those of `Pursuit`, by which the daily work goes as well.
  */
-import { Array, Effect, HashMap, Option, Order, Predicate, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
@@ -294,6 +294,35 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   return Array.flatMap(plan(invoice, isCharged, settings, today), ({ on, step }): ReadonlyArray<Pursuit> =>
     step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
   );
+});
+
+/** What costs the customer something, or ends something of theirs. */
+const harms: ReadonlyArray<Planned["step"]> = ["late_fee", "suspension", "termination", "cancellation", "expiry"];
+
+/**
+ * The days to which a customer can move the next charge of an invoice: from the one on which it would be by itself, and
+ * for as long as the operator allows and nothing comes of the delay.
+ */
+export const chargeSpan = Effect.fn("Ahead.chargeSpan")(function* (id: InvoiceId) {
+  const { settings, today } = yield* Office;
+  const { postponeDays } = settings;
+  const usable = yield* Payments.available;
+  const [invoice] = yield* find({ id: { in: [id] } });
+  if (invoice === undefined || postponeDays === null || !invoice.owed) return null;
+  const { chargesTried, customer, dueOn, hold } = invoice;
+  const isMoved = hold?._tag === "Postponed";
+  const day = following(chargeDays(dueOn, settings), chargesTried);
+  if (day === null || customer.chargeExempt || methodFor(invoice, usable) === undefined) return null;
+  if (hold !== null && !isMoved) return null;
+  // The daily work may be over for today, so that what was put off is not charged before tomorrow.
+  const from = CalendarDate.max(day, isMoved ? CalendarDate.addDays(today, 1) : today);
+  const until = pipe(
+    plan({ ...invoice, hold: null }, true, settings, today),
+    Array.filter(({ on, step }) => on > today && Array.contains(harms, step)),
+    Array.map(({ on }) => CalendarDate.addDays(on, -1)),
+    Array.reduce(CalendarDate.addDays(dueOn, postponeDays), CalendarDate.min),
+  );
+  return from < until ? { from, until } : null;
 });
 
 /** The day on which the daily work suspends the first service of an invoice, by whatever rules. */
