@@ -4,7 +4,7 @@
  * withdrawn is on hold no more.
  */
 import { eq } from "drizzle-orm";
-import { Effect, Predicate } from "effect";
+import { Context, Effect, Predicate } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { type Hold, type HoldInput, usualWait, waitsUntil } from "#domain/Hold";
@@ -15,6 +15,14 @@ import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Ledger from "./Ledger.ts";
 import { accountMoney, auditAccount, Office } from "./Operation.ts";
+
+/**
+ * Those on hold that will not be any more when something is done. There are some only for whoever asks what the daily work
+ * does on a later day, as nobody has released them yet.
+ */
+export const Released = Context.Reference<ReadonlyArray<InvoiceId>>("wsctl/server/Holds/Released", {
+  defaultValue: () => [],
+});
 
 const set = Effect.fnUntraced(function* ({ id }: Pick<Ledger.Invoice, "id">, hold: Hold | null) {
   const writer = yield* Writer;

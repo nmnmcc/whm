@@ -1,6 +1,7 @@
 /** Whether wsctl is well, and whether it is ready for customers. */
 import { Array, pipe, Schema, Struct } from "effect";
 
+import { LimitedTask } from "./DailyWork.ts";
 import { HookId, ServerId } from "./Ids.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
@@ -19,6 +20,8 @@ export const Finding = Schema.TaggedUnion({
   },
   /** The daily work has not ended when it should have. */
   DailyWorkLate: { endedAt: Schema.NullOr(Schema.DateTimeUtc) },
+  /** A task of the daily work has more to do than it may do by itself, and waits until staff have it done. */
+  TaskHeldBack: { task: LimitedTask, count: Schema.Int, limit: Schema.Int },
   /** Jobs are not begun with, as if nobody were there to do them. */
   JobsWaiting: { jobs: Schema.Int, since: Schema.DateTimeUtc },
   /** Less than a tenth of the disk is free that has the directory of data. In bytes. */

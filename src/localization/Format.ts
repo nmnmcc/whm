@@ -219,6 +219,9 @@ const build = (reader: Reader) => {
     /** The month that a day is in, in few letters and without the year, where many stand beside each other. */
     monthInShort: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "short", ...utc }).format(midnight(day)),
+    /** A day without its year, where many stand beside each other. */
+    dayInShort: (day: CalendarDate.CalendarDate): string =>
+      new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", ...utc }).format(midnight(day)),
     /** The name of the month that a day is in, without the year, such as for the end of a card. */
     monthOfYear: (day: CalendarDate.CalendarDate): string =>
       new Intl.DateTimeFormat(locale, { month: "long", ...utc }).format(midnight(day)),

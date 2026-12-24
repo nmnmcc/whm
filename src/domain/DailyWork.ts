@@ -53,6 +53,14 @@ export const DailyTask = Schema.Literals([
 ]);
 export type DailyTask = typeof DailyTask.Type;
 
+/**
+ * Those that take something from customers. They can wait for staff if there is more to do for them than the operator
+ * finds usual, as after a mistake in a rule or an outage of a payment provider.
+ */
+export const LimitedTask = DailyTask.pick(["give_up", "suspend", "terminate", "withdraw", "erase"]);
+export type LimitedTask = typeof LimitedTask.Type;
+export const isLimited = Schema.is(LimitedTask);
+
 /** Some tasks, in whatever order. They are done in that of the daily work. */
 export const SomeTasks = Schema.NonEmptyArray(DailyTask).check(Schema.isUnique());
 
@@ -100,6 +108,8 @@ export const DailyRun = Schema.Struct({
   cause: DailyCause,
   orderedAt: Schema.DateTimeUtc,
   progress: DailyProgress,
+  /** When it began the last time, or `null` if it waits for that. */
+  beganAt: Schema.NullOr(Schema.DateTimeUtc),
   /** When it ended the last time. What has failed is tried again, so it may end more than once. */
   endedAt: Schema.NullOr(Schema.DateTimeUtc),
   /** For how many things something was done. */
@@ -114,6 +124,8 @@ export const DailyCount = Schema.Struct({
   task: DailyTask,
   done: Schema.Int,
   failed: Schema.Int,
+  /** For how many it was to be done, if that was more than it may do by itself. Then it waits until staff have it done. */
+  heldBack: Schema.NullOr(Schema.Int),
   /** How long it took, in milliseconds. */
   took: Schema.DurationFromMillis,
 });
@@ -136,6 +148,17 @@ export const DailyEntry = Schema.Struct({
   subject: Schema.NullOr(DailySubject),
   /** Why it was not done. */
   trouble: Schema.NullOr(Trouble),
+  /** What became of that since, or `null` if it was done then or nobody has tried again. */
+  later: Schema.NullOr(
+    Schema.Struct({
+      /** How often it was tried after that. */
+      tries: Schema.Int,
+      /** When the last of them was begun, and why. */
+      lastAt: Schema.DateTimeUtc,
+      cause: DailyCause,
+      isDone: Schema.Boolean,
+    }),
+  ),
 });
 export type DailyEntry = typeof DailyEntry.Type;
 
@@ -155,28 +178,30 @@ export const DailyReport = Schema.Struct({
 });
 export type DailyReport = typeof DailyReport.Type;
 
-/** What the daily work consists of, and when it is done. */
-export const DailyPlan = Schema.Struct({
-  /** When all of it begins the next time by itself. */
-  nextAt: Schema.DateTimeUtc,
-  tasks: Schema.Array(
+/** One of the last days, and how the daily work went then. */
+export const DailyDay = Schema.Struct({
+  day: CalendarDate,
+  /** The last time that all of it was done, or `null` if it was not. */
+  run: Schema.NullOr(
     Schema.Struct({
-      task: DailyTask,
-      /** How it went the last time, if that is not too long ago to be known. */
-      last: Schema.NullOr(
-        Schema.Struct({
-          runId: DailyRunId,
-          endedAt: Schema.DateTimeUtc,
-          done: Schema.Int,
-          failed: Schema.Int,
-          /** How long it took, in milliseconds. */
-          took: Schema.DurationFromMillis,
-        }),
-      ),
+      id: DailyRunId,
+      progress: DailyProgress,
+      failed: Schema.Int,
+      /** How many tasks wait for staff. */
+      heldBack: Schema.Int,
     }),
   ),
 });
-export type DailyPlan = typeof DailyPlan.Type;
+export type DailyDay = typeof DailyDay.Type;
+
+/** What a task has done lately. */
+export const DailyTaskHistory = Schema.Struct({
+  /** For how much it was done in each of the last weeks, the oldest first. The last ends today. */
+  weeks: Schema.Array(Schema.Struct({ from: CalendarDate, done: Schema.Int })),
+  /** The records for which it did something the last times, the latest first. */
+  entries: Schema.Array(Schema.Struct({ ...DailyEntry.fields, runId: DailyRunId, day: CalendarDate })),
+});
+export type DailyTaskHistory = typeof DailyTaskHistory.Type;
 
 /** What a task would be done for if it began now. */
 export const DailyDue = Schema.Struct({

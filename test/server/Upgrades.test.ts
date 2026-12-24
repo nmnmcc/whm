@@ -1,4 +1,5 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Ref, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -272,6 +273,40 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert.strictEqual(yield* World.mailsOf("ServiceChanged"), 1);
       yield* World.liveThrough("2025-03-10");
       World.isWith((yield* World.unpaid(id))[0], { total: 4000, dueOn: "2025-03-15" });
+    }),
+  );
+
+  test.effect("come with a renewal that is billed as early and as long as the new plan is", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 30, domains: 5 } });
+      const { id } = yield* World.addCustomer();
+      const monthly = yield* World.running(
+        id,
+        yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } }),
+      );
+      yield* decide(id, monthly.id, "renewal", { cycle: "annually" });
+      yield* World.liveThrough("2025-01-16");
+      World.isWith((yield* World.unpaid(id))[0], { total: 10_000, dueOn: "2025-02-15" });
+
+      // The old plan would be paid in full with that renewal. The new one goes on.
+      const lena = yield* World.addCustomer("Lena");
+      const { small, big } = yield* plans;
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.products).set({ periods: 2 }).where(eq(tables.products.id, small))),
+      );
+      const service = yield* World.running(lena.id, small);
+      World.isWith(service, { nextDue: "2025-02-16", completesOn: "2025-03-16" });
+      yield* decide(lena.id, service.id, "renewal", { productId: big });
+      yield* World.liveThrough("2025-02-11");
+      const [renewal] = yield* World.unpaid(lena.id);
+      assert(renewal !== undefined);
+      World.isWith(renewal, { total: 4000 });
+      yield* World.pay(renewal, "renewal");
+      World.isWith(yield* World.serviceNow(service.id), { productId: small, status: "active", nextDue: "2025-03-16" });
+      yield* World.liveThrough("2025-02-16");
+      World.isWith(yield* World.serviceNow(service.id), { productId: big, status: "active", completesOn: null });
+      yield* World.liveThrough("2025-03-11");
+      World.isWith((yield* World.unpaid(lena.id))[0], { total: 4000, dueOn: "2025-03-16" });
     }),
   );
 

@@ -494,6 +494,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? `取消了工作的截止日期：${vocabulary.queueKind[kind]}（${subject}）`
       : `將工作的截止日期設為 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放棄失敗的工作：${vocabulary.task[task]}（${subject}）`,
+  TaskPostponed: ({ name, note, task, until }) => {
+    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `：${note}`}`;
+    return until === null ? `略過一次：${what}` : `延後到 ${format.day(until)}：${what}`;
+  },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,

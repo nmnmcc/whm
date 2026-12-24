@@ -203,6 +203,7 @@ export const hooks: StaffTexts["hooks"] = {
     WorkAssigned: "已分配工作",
     WorkScheduled: "已设定工作截止日期",
     JobDismissed: "已放弃失败的任务",
+    TaskPostponed: "推迟自动任务",
     DailyWorkOrdered: "已手动启动每日任务",
     DailyWorkDone: "每日任务已完成",
     InvoiceDeferred: "账单付款期限已延后",

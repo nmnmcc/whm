@@ -50,7 +50,7 @@ import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
-import { isPlanned, plannedFor } from "./PlannedChanges.ts";
+import { isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofInvoice, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -550,7 +550,7 @@ export const agreeOn = Effect.fn("Upgrades.agreeOn")(function* (
 ) {
   if (Predicate.isNull(changesOn)) return yield* Services.update(id, { promotionId: null, recurringAmount });
   const writer = yield* Writer;
-  return yield* writer.update(tables.upgrades).set({ recurringAmount }).where(plannedFor(id));
+  return yield* writer.update(tables.upgrades).set({ recurringAmount }).where(plannedOn(id));
 });
 
 /** Makes a change, once. Answers whether it was made only now. */
@@ -571,6 +571,10 @@ const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.Cale
   // Only what is paid at once begins a period of its own.
   const isAnew = starts === "paid" && cycle !== service.cycle;
   yield* Stock.takeLast([{ productId, quantity: moreOf(service, upgrade) }]);
+  const nextDue = isAnew ? end : service.nextDue;
+  const ends = Predicate.isNull(startsOn)
+    ? yield* limits(service, upgrade, { on: today, paidUntil: nextDue })
+    : yield* limitsFrom(service, upgrade, startsOn);
   yield* Services.update(serviceId, {
     productId,
     cycle,
@@ -578,10 +582,12 @@ const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.Cale
     choices,
     recurringAmount,
     anchorDay,
-    ...(isAnew ? { nextDue: end, nextInvoice: end } : {}),
-    ...(Predicate.isNull(startsOn)
-      ? yield* limits(service, upgrade, { on: today, paidUntil: isAnew ? end : service.nextDue })
-      : yield* limitsFrom(service, upgrade, startsOn)),
+    ...(isAnew ? { nextDue, nextInvoice: nextDue } : {}),
+    ...ends,
+    // What is paid for already may be all that the new plan asks for.
+    ...(service.status === "active"
+      ? { status: Services.runningStatus({ completesOn: service.completesOn, nextDue, ...ends }) }
+      : {}),
   });
   yield* changePlan(serviceId, id);
   yield* mailCustomer(service.customerId, { _tag: "ServiceChanged", serviceId });

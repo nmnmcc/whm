@@ -1,0 +1,557 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f0a794b3-3f4a-4d23-b34c-256eb083603b",
+  "prevIds": [
+    "e2d9ed41-d863-4449-a2b3-1cd5d5c7dc88"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|tbl|public.postponements",
+        "n|tbl|public.postponements",
+        "e|tbl|public.postponements",
+        "n|rel|public.postponements",
+        "n|type|public.postponements",
+        "n|rel|public.postponements_pkey",
+        "n|rel|public.postponements_once"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.daily_task"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "postponements",
+        "postponements_invoice_id_index"
+      ],
+      "writes": [
+        "s|idx|public.postponements_invoice_id_index",
+        "n|idx|public.postponements_invoice_id_index",
+        "e|idx|public.postponements_invoice_id_index",
+        "n|rel|public.postponements_invoice_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|col|public.postponements.invoice_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "postponements",
+        "postponements_order_id_index"
+      ],
+      "writes": [
+        "s|idx|public.postponements_order_id_index",
+        "n|idx|public.postponements_order_id_index",
+        "e|idx|public.postponements_order_id_index",
+        "n|rel|public.postponements_order_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|col|public.postponements.order_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "postponements",
+        "postponements_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.postponements_service_id_index",
+        "n|idx|public.postponements_service_id_index",
+        "e|idx|public.postponements_service_id_index",
+        "n|rel|public.postponements_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|col|public.postponements.service_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|fk|public.postponements.postponements_customer_id_customers_id_fkey",
+        "n|fk|public.postponements.postponements_customer_id_customers_id_fkey",
+        "e|fk|public.postponements.postponements_customer_id_customers_id_fkey",
+        "n|con|public.postponements.postponements_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.postponements.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|fk|public.postponements.postponements_invoice_id_invoices_id_fkey",
+        "n|fk|public.postponements.postponements_invoice_id_invoices_id_fkey",
+        "e|fk|public.postponements.postponements_invoice_id_invoices_id_fkey",
+        "n|con|public.postponements.postponements_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.postponements.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|fk|public.postponements.postponements_order_id_orders_id_fkey",
+        "n|fk|public.postponements.postponements_order_id_orders_id_fkey",
+        "e|fk|public.postponements.postponements_order_id_orders_id_fkey",
+        "n|con|public.postponements.postponements_order_id_orders_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.postponements.order_id",
+        "n|col|public.orders.id",
+        "e|uniqueness|public.orders.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|fk|public.postponements.postponements_service_id_services_id_fkey",
+        "n|fk|public.postponements.postponements_service_id_services_id_fkey",
+        "e|fk|public.postponements.postponements_service_id_services_id_fkey",
+        "n|con|public.postponements.postponements_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.postponements.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "postponements"
+      ],
+      "writes": [
+        "s|fk|public.postponements.postponements_domain_id_domains_id_fkey",
+        "n|fk|public.postponements.postponements_domain_id_domains_id_fkey",
+        "e|fk|public.postponements.postponements_domain_id_domains_id_fkey",
+        "n|con|public.postponements.postponements_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.postponements",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.postponements.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "postponements",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "task",
+        "type": "daily_task",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "order_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_invoice_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "invoice_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_order_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "order_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_order_id_orders_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "order_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "orders",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_once",
+        "nameExplicit": true,
+        "columns": [
+          "task",
+          "customer_id",
+          "invoice_id",
+          "order_id",
+          "service_id",
+          "domain_id"
+        ],
+        "nullsNotDistinct": true,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "postponements",
+        "name": "postponements_one_subject",
+        "value": "num_nonnulls(\"customer_id\", \"invoice_id\", \"order_id\", \"service_id\", \"domain_id\") = 1",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

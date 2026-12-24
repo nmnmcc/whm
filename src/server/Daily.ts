@@ -9,6 +9,7 @@
  * done, and what could not be, is written down each time.
  */
 import {
+  aliasedTable,
   and,
   count,
   eq,
@@ -19,10 +20,12 @@ import {
   lt,
   lte,
   ne,
+  notExists,
   notInArray,
   or,
   type SQL,
   sql,
+  type SQLWrapper,
 } from "drizzle-orm";
 import type { PgTable } from "drizzle-orm/pg-core";
 import {
@@ -31,20 +34,23 @@ import {
   DateTime,
   Duration,
   Effect,
+  HashMap,
   Number,
   Option,
   Order,
-  pipe,
   Predicate,
+  Record,
   Result,
   String,
   Struct,
+  pipe,
 } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
-import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
+import type { ScheduledTask } from "#domain/DailySchedule";
+import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
 import { waitsUntil } from "#domain/Hold";
 import type { DailyRunId } from "#domain/Ids";
 import { size } from "#domain/Page";
@@ -84,14 +90,15 @@ import {
   provision,
   registrar,
 } from "./Jobs.ts";
-import { quietUntil, serviceIn, suspendedAfter, unpaidFor } from "./LateServices.ts";
+import { type Condition, quietUntil, serviceIn, suspendedAfter, unawaited, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
-import { isPlanned } from "./PlannedChanges.ts";
+import { isPlanned, plannedOn } from "./PlannedChanges.ts";
+import * as Postponements from "./Postponements.ts";
 import * as Premiums from "./Premiums.ts";
 import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
@@ -112,6 +119,8 @@ class Run extends Context.Service<
   Run,
   {
     readonly id: DailyRunId;
+    /** Whether staff want just these tasks. They are done for however many it is. */
+    readonly isWanted: boolean;
     /** What was done for many at once in a try before this one, and is not done again. */
     readonly settled: ReadonlyArray<DailyTask>;
   }
@@ -167,12 +176,12 @@ interface Due {
  * whoever only asks is told what would be done, and nothing is changed by that: what finds has no `Writer`.
  */
 interface Part<E, R1, R2> {
-  readonly due: Effect.Effect<Due, E, R1>;
+  readonly due: (task: DailyTask) => Effect.Effect<Due, E, R1>;
   /** Does it, and answers for how many things that have no entry of their own. Nothing if that is known already. */
   readonly work: (task: DailyTask) => Effect.Effect<number | null, never, R2>;
 }
 
-/** A part that is done for each on its own, so that the trouble of one does not stop the others. */
+/** A part that is done for each on its own, so that the trouble of one does not stop the others. What staff put off waits. */
 const forEach = <A, E1, R1, E2, R2>({
   about,
   find,
@@ -181,17 +190,23 @@ const forEach = <A, E1, R1, E2, R2>({
   readonly find: Effect.Effect<ReadonlyArray<A>, E1, R1>;
   readonly about: (item: A) => Subject;
   readonly work: (item: A, task: DailyTask) => Effect.Effect<unknown, E2, R2>;
-}) => ({
-  due: Effect.map(find, (items) => allOf(Array.map(items, about))),
-  work: (task: DailyTask) =>
-    Effect.flatMap(attempt(task, null, inquiry(find)), (found) =>
-      Effect.forEach(
-        Option.getOrElse(found, () => []),
-        (item) => attempt(task, about(item), work(item, task)),
-        { discard: true },
-      ),
-    ).pipe(Effect.as(0)),
-});
+}) => {
+  const now = Effect.fnUntraced(function* (task: DailyTask) {
+    const isLeft = yield* Postponements.leftAlone(task);
+    return Array.filter(yield* find, (item) => !isLeft(about(item)));
+  });
+  return {
+    due: (task: DailyTask) => Effect.map(now(task), (items) => allOf(Array.map(items, about))),
+    work: (task: DailyTask) =>
+      Effect.flatMap(attempt(task, null, inquiry(now(task))), (found) =>
+        Effect.forEach(
+          Option.getOrElse(found, () => []),
+          (item) => attempt(task, about(item), work(item, task)),
+          { discard: true },
+        ),
+      ).pipe(Effect.as(0)),
+  };
+};
 
 /** A part whose work for each is one operation, which notes what it was done for. */
 const part = <A, E1, R1, B, E2, R2>({
@@ -236,7 +251,7 @@ const atOnce = <E1, R1, E2, R2>({
   /** Does it, and answers for how many it was done. */
   readonly act: Effect.Effect<number, E2, R2>;
 }) => ({
-  due: found,
+  due: () => found,
   work: (task: DailyTask) =>
     Effect.flatMap(Run, ({ settled }) =>
       Array.contains(settled, task)
@@ -284,19 +299,68 @@ const exchangeRates = atOnce({
 const renewals = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
-    const { billables, customers, domains, meters, services } = tables;
-    const { today } = yield* Office;
+    const { billables, cancelRequests, customers, domains, invoiceItems, invoices, meters, services } = tables;
+    const { settings, today } = yield* Office;
     const last = yield* Renewals.horizon;
     const begins = ({ cycle, nextInvoice }: typeof services) =>
       or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(renewedAs(each))))));
+    // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
+    const parents = aliasedTable(services, "parents");
+    const goesOn = and(
+      // What gets another plan or term is billed by the rules of that.
+      notExists(
+        read
+          .select({ one: sql`1` })
+          .from(tables.upgrades)
+          .where(plannedOn(services.id)),
+      ),
+      or(isNull(services.completesOn), lt(services.nextInvoice, services.completesOn)),
+      or(isNull(services.endsOn), lt(services.nextInvoice, services.endsOn)),
+      notExists(
+        read
+          .select({ one: sql`1` })
+          .from(parents)
+          .where(and(eq(parents.id, services.parentId), lte(parents.endsOn, services.nextInvoice))),
+      ),
+      notExists(
+        read
+          .select({ one: sql`1` })
+          .from(cancelRequests)
+          .where(
+            and(
+              eq(cancelRequests.done, false),
+              or(eq(cancelRequests.serviceId, services.id), eq(cancelRequests.serviceId, services.parentId)),
+              lte(cancelRequests.endsOn, services.nextInvoice),
+            ),
+          ),
+      ),
+    );
+    const isFree = (what: typeof invoiceItems.serviceId | typeof invoiceItems.domainId, id: SQLWrapper) =>
+      settings.onlyOneUnpaid
+        ? notExists(
+            read
+              .select({ one: sql`1` })
+              .from(invoiceItems)
+              .innerJoin(invoices, eq(invoices.id, invoiceItems.invoiceId))
+              .where(and(eq(what, id), eq(invoiceItems.standing, "billed"), eq(invoices.status, "unpaid"))),
+          )
+        : undefined;
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
     const isRunning = sql`${services.status} in ('active', 'suspended')`;
-    return yield* having(
+    const found = yield* having(
       read
         .select({ one: sql`1` })
         .from(services)
-        .where(and(eq(services.customerId, customers.id), isRunning, begins(services))),
+        .where(
+          and(
+            eq(services.customerId, customers.id),
+            isRunning,
+            begins(services),
+            goesOn,
+            isFree(invoiceItems.serviceId, services.id),
+          ),
+        ),
     )
       .union(
         having(
@@ -309,6 +373,7 @@ const renewals = part({
                 eq(domains.autoRenew, true),
                 sql`${domains.status} in ('active', 'grace')`,
                 lte(domains.nextInvoice, last("domains")),
+                isFree(invoiceItems.domainId, domains.id),
               ),
             ),
         ),
@@ -330,6 +395,8 @@ const renewals = part({
             .where(and(eq(services.customerId, customers.id), Metering.isUnbilled(meters, read))),
         ),
       );
+    const changing = Array.map(yield* Renewals.billedAnew, (id) => ({ id }));
+    return Array.dedupeWith([...found, ...changing], (one, other) => one.id === other.id);
   }),
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Renewals.invoice),
@@ -367,28 +434,33 @@ const premiumPrices = part({
 });
 
 /** Invoices about which something is done when they are not paid in time. */
-const pursued = { status: "unpaid", hold: { isNull: true } } as const;
+const pursued = Effect.map(Holds.Released, (released): Condition => ({
+  status: "unpaid",
+  AND: [{ OR: [{ hold: { isNull: true } }, { id: { in: [...released] } }] }],
+}));
 
-/** Payments that were waited for long enough. */
+/** Invoices whose payment was waited for long enough. */
+const unanswered = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const waiting = yield* read.query.invoices.findMany({
+    columns: { id: true, customerId: true, hold: true },
+    where: { status: "unpaid", hold: { isNotNull: true } },
+  });
+  const late = Array.filter(waiting, ({ hold }) => {
+    const until = waitsUntil(hold);
+    return until !== null && until < today;
+  });
+  // One that has arrived and is not booked waits until staff have decided.
+  return yield* Effect.filter(late, ({ hold }) =>
+    hold?._tag === "Payment" && hold.gateway !== null && hold.reference !== null
+      ? Effect.map(Failures.isUnbooked(hold.gateway, hold.reference), (isThere) => !isThere)
+      : Effect.succeed(true),
+  );
+});
+
 const missingPayments = part({
-  find: Effect.gen(function* () {
-    const { read } = yield* Database;
-    const { today } = yield* Office;
-    const waiting = yield* read.query.invoices.findMany({
-      columns: { id: true, customerId: true, hold: true },
-      where: { status: "unpaid", hold: { isNotNull: true } },
-    });
-    const late = Array.filter(waiting, ({ hold }) => {
-      const until = waitsUntil(hold);
-      return until !== null && until < today;
-    });
-    // One that has arrived and is not booked waits until staff have decided.
-    return yield* Effect.filter(late, ({ hold }) =>
-      hold?._tag === "Payment" && hold.gateway !== null && hold.reference !== null
-        ? Effect.map(Failures.isUnbooked(hold.gateway, hold.reference), (isThere) => !isThere)
-        : Effect.succeed(true),
-    );
-  }),
+  find: unanswered,
   about: ({ id }) => ({ invoiceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
@@ -400,7 +472,7 @@ const announcedCharges = part({
     const { settings, today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
       where: {
-        ...pursued,
+        ...(yield* pursued),
         owed: true,
         chargesTried: 0,
         chargeTold: false,
@@ -455,7 +527,7 @@ const charges = part({
       },
       with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
       where: {
-        ...pursued,
+        ...(yield* pursued),
         owed: true,
         dueOn: { lte: CalendarDate.addDays(today, settings.chargeDaysBefore) },
         customer: { chargeExempt: false },
@@ -548,7 +620,7 @@ const reminders = part({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
       with: { items: ofSpared },
       where: {
-        ...pursued,
+        ...(yield* pursued),
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
         OR: [{ dueOn: { gte: today } }, { customer: { noticeExempt: false } }],
       },
@@ -597,17 +669,18 @@ const lateFees = part({
   find: onlyIf(
     ({ settings }) => settings.lateFee?.after ?? null,
     (after, { today }) =>
-      Database.use(({ read }) =>
-        read.query.invoices.findMany({
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        return yield* read.query.invoices.findMany({
           columns: { id: true, customerId: true },
           where: {
-            ...pursued,
+            ...(yield* pursued),
             owed: true,
             lateFeeAdded: false,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
           },
-        }),
-      ),
+        });
+      }),
   ),
   about: ({ id }) => ({ invoiceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Invoices.addLateFee(id)),
@@ -622,11 +695,12 @@ const unpaidInvoices = part({
   find: onlyIf(
     ({ settings }) => settings.cancelInvoicesAfter,
     (after, { today }) =>
-      Database.use(({ read }) =>
-        read.query.invoices.findMany({
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        return yield* read.query.invoices.findMany({
           columns: { id: true, customerId: true },
           where: {
-            ...pursued,
+            ...(yield* pursued),
             paid: Amount.zero,
             credit: Amount.zero,
             dueOn: { lt: today, lte: CalendarDate.addDays(today, -after) },
@@ -641,8 +715,8 @@ const unpaidInvoices = part({
               },
             },
           },
-        }),
-      ),
+        });
+      }),
   ),
   about: ({ id }) => ({ invoiceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Invoices.giveUp(id)),
@@ -717,12 +791,13 @@ const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
     (after, { today }) =>
-      Database.use(({ read }) =>
-        read.query.services.findMany({
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        return yield* read.query.services.findMany({
           columns: { id: true },
-          where: suspendedAfter(after, today, { isToday: true }),
-        }),
-      ),
+          where: suspendedAfter(after, today, yield* Holds.Released),
+        });
+      }),
   ),
   about: ({ id }) => ({ serviceId: id }),
   act: ({ id }) => provision(id, "suspendOverdue"),
@@ -736,7 +811,7 @@ const terminations = part({
         const { read } = yield* Database;
         const services = yield* read.query.services.findMany({
           columns: { id: true, suspension: true },
-          where: { status: "suspended", ...unpaidFor(after, today) },
+          where: { status: "suspended", ...unpaidFor(after, today, unawaited(yield* Holds.Released)) },
         });
         // Staff decide about what staff have suspended.
         return Array.filter(services, ({ suspension }) => suspension?._tag === "Overdue");
@@ -751,16 +826,17 @@ const unpaidOrders = part({
   find: onlyIf(
     ({ settings }) => settings.cancelOrdersAfter,
     (after, { today }) =>
-      Database.use(({ read }) =>
-        read.query.orders.findMany({
+      Effect.gen(function* () {
+        const { read } = yield* Database;
+        return yield* read.query.orders.findMany({
           columns: { id: true, customerId: true },
           where: {
             status: "pending",
-            invoice: { ...pursued, dueOn: { lte: CalendarDate.addDays(today, -after) } },
+            invoice: { ...(yield* pursued), dueOn: { lte: CalendarDate.addDays(today, -after) } },
             NOT: { services: { status: { in: [...LiveServiceStatus.literals] } } },
           },
-        }),
-      ),
+        });
+      }),
   ),
   about: ({ id }) => ({ orderId: id }),
   act: ({ customerId, id }) =>
@@ -1018,6 +1094,7 @@ const outdated = Effect.gen(function* () {
     mistakes,
     moduleLogs,
     paymentLinks,
+    postponements,
     premiumNames,
     sessions,
     ticketDrafts,
@@ -1044,6 +1121,7 @@ const outdated = Effect.gen(function* () {
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [formerSettings, lt(formerSettings.until, now)],
+    [postponements, lte(postponements.until, today)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],
@@ -1165,25 +1243,89 @@ const parts = {
 
 /** What a task would be done for if it began now. */
 export const due = Effect.fn("Daily.due")(function* (task: DailyTask) {
-  const { count: amount, subjects } = yield* parts[task].due;
-  return { task, count: amount, subjects: yield* DailyHistory.named(Array.take(subjects, size)) };
+  const { count: amount, subjects } = yield* parts[task].due(task);
+  const shown = Array.take(subjects, size);
+  return { task, count: amount, subjects: Array.getSomes(Array.map(shown, yield* DailyHistory.named(shown))) };
+});
+
+/** Something that a task will do for a record, and when. */
+export interface Foreseen {
+  readonly task: ScheduledTask;
+  readonly subject: Subject;
+  readonly day: CalendarDate.CalendarDate;
+  readonly at: DateTime.Utc;
+}
+
+/**
+ * What some tasks will do each of the next times, if nothing else happens until then: for each record the first time, as
+ * it is over after that. Nobody foretells what comes of something that is still to be done, such as the reminders of an
+ * invoice that is not issued yet.
+ */
+export const ahead = Effect.fn("Daily.ahead")(function* (tasks: ReadonlyArray<ScheduledTask>, many: number) {
+  const found = yield* Effect.forEach(yield* DailyHistory.times(many), (then) =>
+    Effect.gen(function* () {
+      const released = Array.map(yield* unanswered, Struct.get("id"));
+      return yield* Effect.forEach(tasks, (task) =>
+        Effect.map(parts[task].due(task), ({ subjects }) =>
+          Array.map(subjects, (subject): Foreseen => ({ task, subject, day: then.today, at: then.now })),
+        ),
+      ).pipe(Effect.provideService(Holds.Released, released));
+    }).pipe(Effect.provideService(Office, then)),
+  );
+  const all = Array.flatten(Array.flatten(found));
+  return Array.map(
+    Record.values(Array.groupBy(all, ({ subject, task }) => `${task} ${DailyHistory.idOf(subject)}`)),
+    Array.headNonEmpty,
+  );
+});
+
+/** Which files nothing refers to is only known to whoever looks at all of them, wherever they lie. */
+type Countable = Exclude<DailyTask, "sweep">;
+export const isCountable = (task: DailyTask): task is Countable => task !== "sweep";
+
+/** For how much each of some tasks does something the next time, by what is known now. */
+export const counted = Effect.fn("Daily.counted")(function* (tasks: ReadonlyArray<Countable>) {
+  const [then] = yield* DailyHistory.times(1);
+  const amounts = yield* Effect.forEach(
+    tasks,
+    Effect.fnUntraced(function* (task) {
+      const { count: amount } = yield* parts[task].due(task);
+      return [task, amount] as const;
+    }),
+  ).pipe(Effect.provideService(Office, then));
+  return HashMap.fromIterable<DailyTask, number>(amounts);
 });
 
 const does = Effect.fnUntraced(function* (task: DailyTask) {
   return yield* parts[task].work(task);
 });
 
+/** For how many a task has more to do than it may do by itself, if it has. */
+const tooMuch = Effect.fnUntraced(function* (task: DailyTask) {
+  if (!isLimited(task)) return null;
+  const { settings } = yield* Office;
+  const limit = settings.taskLimits[task];
+  if (limit === null) return null;
+  const { count: amount } = yield* parts[task].due(task);
+  return amount > limit ? amount : null;
+});
+
 /** Does a task, and writes down how it went. */
 const perform = Effect.fnUntraced(function* (task: DailyTask) {
-  const { id: runId } = yield* Run;
-  const [took, counted] = yield* Effect.timed(Effect.withSpan(does(task), `Daily.${task}`));
-  if (Predicate.isNull(counted)) return;
+  const { id: runId, isWanted } = yield* Run;
+  // If nobody can tell, the task itself says why.
+  const heldBack = isWanted ? null : yield* Effect.catchCause(inquiry(tooMuch(task)), () => Effect.succeed(null));
+  const [took, amount] =
+    heldBack === null
+      ? yield* Effect.timed(Effect.withSpan(does(task), `Daily.${task}`))
+      : ([Duration.zero, 0] as const);
+  if (Predicate.isNull(amount)) return;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { dailyResults: results } = tables;
       const { now } = yield* Office;
-      const result = { counted, endedAt: now, took: Math.round(Duration.toMillis(took)) };
+      const result = { counted: amount, heldBack, endedAt: now, took: Math.round(Duration.toMillis(took)) };
       yield* writer
         .insert(results)
         .values({ runId, task, ...result })
@@ -1240,7 +1382,7 @@ const follow = Effect.fnUntraced(function* (id: DailyRunId) {
   yield* Effect.provideService(
     Effect.forEach(inOrder(run.tasks), perform, { discard: true }),
     Run,
-    Run.of({ id, settled }),
+    Run.of({ id, settled, isWanted: run.cause === "staff" && run.tasks !== null }),
   );
   return yield* operation(end(run));
 });

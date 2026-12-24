@@ -42,11 +42,17 @@ const withoutSavepoints = (client: PgClient.PgClient): PgClient.PgClient =>
 /**
  * Runs the migrations that are in a folder, such as those of a plugin, as a part of a transaction: either all of what is
  * in it is done, or nothing.
+ *
+ * PostgreSQL alters no table for which a rule still waits for the end of the transaction, so what a migration has changed
+ * would keep it, or a later one, from altering the table. So each rule is checked with the statement meanwhile, and a
+ * migration that has to break one for a moment says so itself.
  */
 export const migrate = Effect.fnUntraced(function* (config: MigrationConfig) {
   const client = withoutSavepoints(yield* PgClient.PgClient);
   const database = yield* Effect.provideService(drizzle, PgClient.PgClient, client);
+  yield* client`set constraints all immediate`;
   yield* migrateWith(database, config);
+  yield* client`set constraints all deferred`;
 });
 
 const folder = Path.Path.use((path) => path.fromFileUrl(new URL("../../../drizzle", import.meta.url)));

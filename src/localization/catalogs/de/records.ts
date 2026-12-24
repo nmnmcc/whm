@@ -554,6 +554,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Frist für Arbeit aufgehoben: ${vocabulary.queueKind[kind]} (${subject})`
       : `Frist für Arbeit auf den ${format.day(dueOn)} gesetzt: ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Fehlgeschlagene Aufgabe verworfen: ${vocabulary.task[task]} (${subject})`,
+  TaskPostponed: ({ name, note, task, until }) => {
+    const what = `${vocabulary.scheduledTask[task]}, ${name}${note === "" ? "" : ` – ${note}`}`;
+    return until === null ? `Einmal ausgelassen: ${what}` : `Bis ${format.day(until)} verschoben: ${what}`;
+  },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null
       ? "Tägliche Arbeiten von Hand gestartet"

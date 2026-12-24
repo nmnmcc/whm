@@ -1,7 +1,27 @@
+import type { TaskMark } from "#domain/DailyRules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("pt-BR");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "da renovação",
+  due: "do vencimento",
+  expiry: "da expiração",
+  end: "do último dia",
+  sign_in: "do último acesso",
+  entry: "da criação",
+};
+const onMarks: Readonly<Record<TaskMark, string>> = {
+  renewal: "No dia da renovação",
+  due: "No dia do vencimento",
+  expiry: "No dia da expiração",
+  end: "No último dia",
+  sign_in: "No dia do último acesso",
+  entry: "No dia da criação",
+};
 
 export const logs: StaffTexts["logs"] = {
   noneOpen: "Nenhum registro selecionado",
@@ -144,7 +164,7 @@ export const logs: StaffTexts["logs"] = {
         other: `${count.text} tarefas`,
       }),
     allTasks: "Todas as tarefas",
-    how: "Início",
+    how: "Origem",
     by: {
       hour: "Automático",
       staff: (name: string) => `Por ${name}`,
@@ -192,6 +212,88 @@ export const logs: StaffTexts["logs"] = {
     onlyFailed: "Só com falha",
     late: "Tarefas diárias atrasadas; sem faturas, lembretes ou suspensões até lá",
     see: "Mostrar tarefas diárias",
+    /** What a task is about, and when it does something. */
+    topic: "Área",
+    topics: {
+      billing: "Cobrança",
+      prices: "Preços e impostos",
+      customers: "Clientes",
+      services: "Serviços e pedidos",
+      domains: "Domínios",
+      system: "Sistema",
+    },
+    condition: {
+      name: "Condição",
+      daily: "Todos os dias",
+      monthly: "Primeiro dia do mês",
+      ownDay: "Dia definido no item",
+      monthDay: (day: string) => `Dia ${day} do mês`,
+      months: (months: Count) =>
+        plural(months, {
+          one: `${months.text} mês após o último pagamento`,
+          many: `${months.text} de meses após o último pagamento`,
+          other: `${months.text} meses após o último pagamento`,
+        }),
+      before: (days: string, mark: TaskMark) => `${days} antes ${marks[mark]}`,
+      on: (mark: TaskMark) => onMarks[mark],
+      after: (days: string, mark: TaskMark) => `${days} depois ${marks[mark]}`,
+    },
+    lastCount: "Itens, última execução",
+    nextCount: "Itens, próxima execução",
+    weekly: "Itens por semana",
+    recent: "Últimos itens",
+    rule: "Regra",
+    limit: "Limite por execução",
+    unlimited: "Nenhum",
+    /** A task that has more to do than it may do by itself. */
+    waits: "Aguardando aprovação",
+    heldBack: (count: string) => `Aguardando aprovação: ${count}`,
+    /** How it went on a day. */
+    lately: "Últimos 30 dias",
+    onDay: {
+      well: (day: string) => `${day}: concluído`,
+      failed: (day: string, count: string) => `${day}: ${count} com falha`,
+      waits: (day: string) => `${day}: aguardando aprovação`,
+      none: (day: string) => `${day}: sem execução`,
+    },
+    started: "Início",
+    objects: "Objetos",
+    failures: "Falhas",
+    /** What became of something that failed. */
+    since: {
+      name: "Situação",
+      tries: "Tentativas posteriores",
+      last: "Última tentativa",
+      done: (by: string) => `Concluído, ${by}`,
+      failed: (by: string) => `Nova falha, ${by}`,
+      none: "Sem nova tentativa",
+    },
+    again: "Executar novamente",
+    switched: { on: "Tarefa ativada", off: "Tarefa desativada" },
+    /** What will be done in the days ahead, and putting it off. */
+    plan: {
+      search: "Cliente, domínio, fatura",
+      period: "Período",
+      nextRun: "Próxima execução",
+      nextDays: (count: Count) => `Próximos ${count.text} dias`,
+      date: "Data",
+      amount: "Valor",
+      nothing: "Nada programado",
+      overdueNotice: "Enviar aviso de atraso",
+      about: (task: string, object: string) => `${task}: ${object}`,
+      /** What an invoice renews, and from which day. */
+      from: (names: string, day: string) => `${names}, a partir de ${day}`,
+      more: (names: string, count: Count) => `${names} e mais ${count.text}`,
+      others: "Outros itens",
+      invoice: (number: string) => `Fatura ${number}`,
+      order: (number: string) => `Pedido ${number}`,
+      postpone: "Adiar",
+      once: "Pular uma vez",
+      way: "Ação",
+      until: "Nova data",
+      note: "Nota",
+      plannedFor: "Data programada",
+    },
   },
   today: "Hoje",
   yesterday: "Ontem",

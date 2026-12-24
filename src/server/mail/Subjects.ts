@@ -8,6 +8,7 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
@@ -1280,18 +1281,25 @@ const abouts = {
     const { counts, run } = yield* DailyHistory.summary(runId);
     const { href: link } = yield* Site.staffDailyRunPage(runId);
     return {
-      facts: ({ format, messages }) => ({
-        day: format.day(run.day),
-        details: Array.join(
-          Array.map(
-            Array.filter(counts, ({ done }) => done > 0),
-            ({ done, task }) => `${messages.vocabulary.dailyTask[task]}: ${format.number(done)}`,
-          ),
-          "\n",
-        ),
-        failures: run.failed === 0 ? "" : format.number(run.failed),
-        link,
-      }),
+      facts: ({ format, messages }) => {
+        const lines = (of: (count: DailyCount) => number | null) =>
+          Array.join(
+            Array.flatMap(counts, (one) => {
+              const many = of(one);
+              return many === null || many === 0
+                ? []
+                : [`${messages.vocabulary.dailyTask[one.task]}: ${format.number(many)}`];
+            }),
+            "\n",
+          );
+        return {
+          day: format.day(run.day),
+          details: lines(({ done }) => done),
+          failures: run.failed === 0 ? "" : format.number(run.failed),
+          heldBack: lines(({ heldBack }) => heldBack),
+          link,
+        };
+      },
     };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {

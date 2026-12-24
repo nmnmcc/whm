@@ -111,6 +111,20 @@ export const forNextInvoice = Effect.gen(function* () {
   return Array.flatten(yield* Effect.forEach(found, (billable) => bill(billable, [null])));
 }).pipe(Effect.withSpan("Billables.forNextInvoice"));
 
+/** Whether the next invoices of the account have any, if they are issued on a day. */
+export const isNext = Effect.fn("Billables.isNext")(function* (day: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.billables.findFirst({
+    where: {
+      customerId: customer.id,
+      RAW: (billables) => sql`(${isDue(billables, day)} or ${billables.plan}->>'_tag' = 'NextInvoice')`,
+    },
+    columns: { id: true },
+  });
+  return found !== undefined;
+});
+
 /** One of the account, at once and once, whatever its plan says. */
 export const now = Effect.fn("Billables.now")(function* (id: BillableId) {
   const billable = yield* billableOf(id);

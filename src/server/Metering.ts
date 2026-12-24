@@ -493,6 +493,17 @@ export const isUnbilled = (
   return sql`${gt(amount, Amount.zero)} and ${notExists(billed)}`;
 };
 
+/** Whether the account has used something that its next invoice bills. */
+export const isNext = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.meters.findFirst({
+    where: { service: { customerId: customer.id }, RAW: (meters) => isUnbilled(meters, read) },
+    columns: { id: true },
+  });
+  return found !== undefined;
+}).pipe(Effect.withSpan("Metering.isNext"));
+
 /** Lets go what an account has used and no invoice bills. */
 export const letGo = Effect.gen(function* () {
   const writer = yield* Writer;

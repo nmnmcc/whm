@@ -27,6 +27,7 @@ export const health: StaffTexts["health"] = {
       ProxyUnknown: "wsctl の前段の Web サーバー",
       ClocksApart: "時計",
       OneStepOnly: "フルアクセスの 2 段階認証",
+      TaskHeldBack: "日次処理の上限",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `サーバー「${name}」が ${moment} から応答なし（${checks}）`,
@@ -59,6 +60,8 @@ export const health: StaffTexts["health"] = {
       never: "バックアップがまだありません（毎日の予定）",
       since: (moment: string) => `最後のバックアップは ${moment} です（毎日の予定）`,
     },
+    TaskHeldBack: (task: string, count: string, limit: string) =>
+      `${task}：${count} 件が承認待ちです（上限 ${limit} 件）`,
     OneStepOnly: (admins: Count) =>
       plural(admins, { other: `フルアクセスの管理者 ${admins.text} 人がパスワードだけでログインしています` }),
     DiskFull: (free: string, size: string) => `wsctl のファイルがあるディスクの空きは ${size} のうち ${free} だけです`,

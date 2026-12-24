@@ -602,6 +602,7 @@ export const mail: Messages["mail"] = {
         "{{day}} 完成了以下工作：",
         "{{details}}",
         given("failures", "失敗：{{failures}}"),
+        given("heldBack", "等待確認：\n{{heldBack}}"),
         "檢視全部詳情：\n{{link}}",
       ),
     },

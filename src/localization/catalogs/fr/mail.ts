@@ -657,6 +657,7 @@ export const mail: Messages["mail"] = {
         "Voici ce qui a été fait le {{day}} :",
         "{{details}}",
         given("failures", "En échec : {{failures}}"),
+        given("heldBack", "En attente de validation :\n{{heldBack}}"),
         "Tous les détails :\n{{link}}",
       ),
     },

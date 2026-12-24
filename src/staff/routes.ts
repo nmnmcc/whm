@@ -16,6 +16,8 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { TaskTopic } from "#domain/DailyRules";
+import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
@@ -737,23 +739,20 @@ export const StaffRoute = Route.union({
   }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
   Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
-  DailyWork: Route.make("/admin/daily-work", {
+  /** What the daily work will do, with what is put off in front of it: what is chosen in the list, or one thing. */
+  Automation: Route.make("/admin/automation", {
     search: {
-      ...DailyFilter.fields,
-      /** The time that stands beside the others, with what was done then. */
-      open: Schema.optionalKey(DailyRunId),
-      task: DailyEntryFilter.fields.task,
-      only: DailyEntryFilter.fields.only,
-      /** Where the entries of that time go on. */
-      earlier: DailyEntryFilter.fields.before,
+      ...ScheduleFilter.fields,
+      postpone: Schema.optionalKey(Schema.Union([Schema.Literal("chosen"), PostponableId])),
     },
   }),
-  DailyTasks: Route.make("/admin/daily-work/tasks", {
-    search: {
-      /** The task that stands beside the others, with what there is to do for it. */
-      open: Schema.optionalKey(DailyTask),
-    },
+  DailyWork: Route.make("/admin/automation/runs", { search: DailyFilter.fields }),
+  DailyRun: Route.make("/admin/automation/runs/:id", {
+    params: { id: DailyRunId },
+    search: DailyEntryFilter.fields,
   }),
+  DailyTasks: Route.make("/admin/automation/tasks", { search: { topic: Schema.optionalKey(TaskTopic) } }),
+  DailyTask: Route.make("/admin/automation/tasks/:task", { params: { task: DailyTask } }),
 
   NotFound: Route.make("/admin/*"),
 });
@@ -959,8 +958,11 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   FirstSteps: "settings",
   IncomingMails: "logs",
   Failures: "logs",
+  Automation: "logs",
   DailyWork: "logs",
+  DailyRun: "logs",
   DailyTasks: "logs",
+  DailyTask: "logs",
   NotFound: "any",
 };
 

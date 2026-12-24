@@ -303,7 +303,8 @@ const giveTime = Effect.fnUntraced(function* ({ anchorDay, completesOn, id, next
     where: { serviceId: id, kind: "service", ...Invoices.settled },
   });
   const days = Invoices.advance({ nextDue, nextInvoice }, lines);
-  const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue });
+  // What it becomes with a renewal is paid for as often as that says.
+  const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue }) && !(yield* PlannedChanges.isComing(id));
   yield* update(id, {
     ...days,
     anchorDay: Cycle.anchorFrom(days.nextDue, anchorDay),

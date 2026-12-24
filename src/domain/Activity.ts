@@ -7,6 +7,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CampaignStatus } from "./Campaigns.ts";
 import { DataPart } from "./CustomerData.ts";
+import { PostponableTask } from "./DailySchedule.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
@@ -549,6 +550,14 @@ export const Activity = Schema.TaggedUnion({
   JobDismissed: { task: Task, subject: Text, matter: Schema.NullOr(Matter) },
   /** An administrator tried whether a hook gets through. */
   HookTested: { hook: Text },
+  /** Staff have said until when the daily work leaves something alone, or that it leaves it out once if there is no day. */
+  TaskPostponed: {
+    matters: Schema.Array(Related),
+    task: PostponableTask,
+    name: Text,
+    until: Schema.NullOr(CalendarDate),
+    note: Text,
+  },
   /** Someone wanted it at once, only some tasks of it or, with `null`, all. */
   DailyWorkOrdered: { tasks: Schema.NullOr(SomeTasks) },
   DailyWorkDone: { day: CalendarDate, tasks: Schema.NullOr(SomeTasks), failures: Schema.Int },

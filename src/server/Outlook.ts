@@ -330,6 +330,23 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   );
 });
 
+/** What the daily work of a day invoices again, and what that comes to for the account with its taxes. */
+export const issuedBy = Effect.fn("Outlook.issuedBy")(function* (day: CalendarDate.CalendarDate) {
+  const { customer } = yield* Account;
+  const buyer = yield* Pricing.buyerOf(customer);
+  const repeated = [...Array.flatten(yield* services([], buyer)), ...(yield* domains([], buyer))];
+  const issued = Array.flatMap(repeated, ({ coming, isAutomatic, what }) => {
+    const comes = isAutomatic ? Array.filter(coming, ({ invoicedOn }) => invoicedOn <= day) : [];
+    return Array.isReadonlyArrayNonEmpty(comes) ? [{ what, comes }] : [];
+  });
+  const all = Array.sort(Array.flatMap(issued, Struct.get("comes")), byDay);
+  return {
+    renews: Array.map(issued, Struct.get("what")),
+    total: Amount.sumAll(Array.map(all, Struct.get("amount"))),
+    dueOn: Option.getOrNull(Option.map(Array.head(all), ({ day: first }) => first)),
+  };
+});
+
 /** What the account pays for again, as far as whoever asks may see it. */
 const seenBy = Effect.fnUntraced(function* (session: CustomerSession) {
   const { customer } = yield* Account;

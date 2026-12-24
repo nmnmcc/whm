@@ -57,6 +57,7 @@ import {
 } from "./Operation.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
+import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -92,12 +93,22 @@ export const horizon = Effect.gen(function* () {
   return (kind: Kind) => CalendarDate.addDays(today, days(kind));
 });
 
-/** The day on which the invoice for a period is issued. What should have been before is issued next. */
+/**
+ * The day on which the account gets the invoice for a period. What should have been before is issued next, or when staff
+ * have said.
+ */
 export const invoicedOn = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
   const { today } = yield* Office;
   const days = yield* lead;
+  const postponed = yield* read.query.postponements.findMany({
+    ...Postponements.ofPostponements,
+    where: { customerId: customer.id },
+  });
+  const from = Postponements.movedBy(postponed, "invoice")(today);
   return (kind: Kind, start: CalendarDate.CalendarDate) =>
-    CalendarDate.max(today, CalendarDate.addDays(start, -days(kind)));
+    CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
 });
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
@@ -145,6 +156,26 @@ const periodsToday = Effect.fnUntraced(function* ({ kind, limits, next, start, w
   const periods = Predicate.isNull(start) ? [] : periodsUntil(lastStart(limits, last(kind)), start, next);
   if (!settings.onlyOneUnpaid || !Array.isReadonlyArrayNonEmpty(periods)) return periods;
   return (yield* Invoices.isOwed(what)) ? [] : Array.take(periods, 1);
+});
+
+/**
+ * The customers of services that are to get another plan or term with a renewal which is invoiced today. How early that
+ * is, and until when they are billed, is as it is with the new plan.
+ */
+export const billedAnew = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const services = yield* read.query.services.findMany({
+    where: { status: { in: [...BilledServiceStatus.literals] }, upgrades: PlannedChanges.isPlanned },
+  });
+  const found = yield* Effect.forEach(
+    yield* Upgrades.asRenewed(services),
+    Effect.fnUntraced(function* (service) {
+      const of = yield* ofAccount(service.customerId)(repeated(service));
+      const periods = Option.isNone(of) ? [] : yield* periodsToday(of.value);
+      return Array.isReadonlyArrayNonEmpty(periods) ? [service.customerId] : [];
+    }),
+  );
+  return Array.dedupe(Array.flatten(found));
 });
 
 /** The next period, however far away it is. Nobody has to pay two in advance because of a mistake. */

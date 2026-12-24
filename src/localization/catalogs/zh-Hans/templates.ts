@@ -127,6 +127,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "银行账户的户名",
     reference: "转账附言",
     failures: "失败次数（如有）",
+    heldBack: "因超过上限而等待确认的任务",
     fields: "收件人在其账户的自定义字段中填写的内容，按字段的键指定，例如 {{fields.origin}}",
     email: "用于登录的电子邮箱",
     endsOn: "服务的终止日（立即终止时为空）",
