@@ -143,6 +143,7 @@ export const cii = (description: Electronic.Description): string => {
             endpointOf(buyer.endpoint),
             registrationOf(buyer.vatId, "VA"),
           ),
+          ram("BuyerOrderReferencedDocument", text("IssuerAssignedID", description.purchaseOrder)),
         ),
         required("ram:ApplicableHeaderTradeDelivery", {}),
         ram(

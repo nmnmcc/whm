@@ -371,6 +371,9 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Pagamento de ${format.money(amount)} de comissão registrado (${reference})`,
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
+  QuoteMessaged: ({ quote }) => `Mensagem sobre o orçamento ${quote}`,
+  QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
+  QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
   CampaignMoved: ({ name, status }) => `Campanha “${name}”: ${vocabulary.campaignStatus[status]}`,

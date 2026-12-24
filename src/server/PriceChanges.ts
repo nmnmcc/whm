@@ -241,7 +241,8 @@ const heldServices = Effect.fnUntraced(function* (
     .innerJoin(customers, eq(customers.id, services.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(parents, eq(parents.id, services.parentId))
-    .where(ofServices(scope));
+    .where(ofServices(scope))
+    .orderBy(services.id);
   const listed = yield* listedServices(found);
   return Array.flatMap(found, (service): ReadonlyArray<Held> => {
     const { anchorDay, choices: chosen, completesOn, cycle, nextInvoice, productId, quantity } = service;
@@ -291,7 +292,8 @@ const heldDomains = Effect.fnUntraced(function* (
     .from(domains)
     .innerJoin(customers, eq(customers.id, domains.customerId))
     .innerJoin(currencies, eq(currencies.code, customers.currency))
-    .where(ofDomains(scope));
+    .where(ofDomains(scope))
+    .orderBy(domains.id);
   const buyers = Array.dedupe(Array.map(found, ({ groupId, money: { code } }) => ({ currency: code, groupId })));
   const offered = HashMap.fromIterable(
     yield* Effect.forEach(buyers, (buyer) =>

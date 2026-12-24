@@ -1686,6 +1686,9 @@ product** fills in a line with the name, the description and the price of a prod
 nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind of open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
+**Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
+on the page and in the PDF.
+
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the
 recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless
 staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
@@ -1693,11 +1696,21 @@ share of the deposit, due at once, and one for the rest, due the given number of
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
 from those of the whole. The quote shows both amounts before it is accepted.
 
+Whoever accepts a quote can give the number of their own order. The invoices name it as **Purchase order number**, on
+paper and in electronic invoices, and keep it when they are merged or split.
+
 Staff can **Put on hold**, **Mark as lost** or **Withdraw** a quote that was sent, and the customer can decline it. Then
 nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
 A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see
 the changed quote before they can accept it, so nobody accepts what they have not read.
+
+Below the quote both sides write to each other. A customer can also **Request a change**: another quantity of a line,
+or a day for the work, with a message and files. That changes nothing by itself, and the quote can be accepted as it is until
+you change it. When a quote has expired or is not offered any more, its customer can **Request again** what it offered.
+Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
+answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
+account.
 
 ## Affiliates
 

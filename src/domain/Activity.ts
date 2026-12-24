@@ -334,6 +334,10 @@ export const Activity = Schema.TaggedUnion({
   PayoutDeclined: { amount: Money, reason: Text },
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** A customer or staff have written to the other side about it. */
+  QuoteMessaged: { quoteId: QuoteId, quote: Text },
+  QuoteChangeRequested: { quoteId: QuoteId, quote: Text },
+  QuoteRenewalRequested: { quoteId: QuoteId, quote: Text },
   QuoteAccepted: { quoteId: QuoteId, quote: Text, ...Invoice },
   QuoteDeclined: { quoteId: QuoteId, quote: Text },
   QuoteHeld: { quoteId: QuoteId, quote: Text },

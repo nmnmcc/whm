@@ -40,6 +40,7 @@ import type {
   BillableId,
   CancelRequestId,
   CommissionId,
+  ContactId,
   CorrectionId,
   CreditEntryId,
   CustomerId,
@@ -60,8 +61,10 @@ import type {
   PayoutRequestId,
   ProductId,
   PromotionId,
+  QuoteFileId,
   QuoteId,
   QuoteItemId,
+  QuoteMessageId,
   ReferralId,
   ServerId,
   ServiceId,
@@ -76,7 +79,7 @@ import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
 import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
-import { Prospect } from "#domain/Quotes";
+import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
@@ -113,9 +116,9 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
-import { customers, users } from "./customers.ts";
+import { contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
-import { admins, documentKind } from "./system.ts";
+import { admins, documentKind, storeOf } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
@@ -290,6 +293,8 @@ export const invoices = snakeCase.table(
       .$type<GatewayName>()
       .references(() => gateways.name),
     notes: text().notNull().default(""),
+    /** The number of the customer's own order, which the invoice names. */
+    purchaseOrder: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
       .$type<InvoiceId>()
@@ -1333,6 +1338,15 @@ export const quotes = snakeCase.table(
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
     staffNotes: text().notNull().default(""),
+    /** In which steps the work is done. */
+    steps: json(Schema.Array(QuoteStep)).notNull().default([]),
+    /** When it was sent for the last time, and by whom. */
+    sentAt: instant(),
+    senderId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Since when the customer waits for an answer to what they have written. */
+    askedAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1343,6 +1357,9 @@ export const quotes = snakeCase.table(
     index().on(t.customerId),
     index().on(t.invoiceId),
     index().on(t.depositInvoiceId),
+    index()
+      .on(t.askedAt)
+      .where(sql`${t.askedAt} is not null`),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
     check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
     check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
@@ -1378,6 +1395,52 @@ export const quoteItems = snakeCase.table(
     check("quote_items_quantity", sql`${t.quantity} > 0`),
     check("quote_items_discount", sql`${t.discount} between 0 and 100000`),
   ],
+);
+
+/** What a customer and staff write to each other about a quote. */
+export const quoteMessages = snakeCase.table(
+  "quote_messages",
+  {
+    id: id<QuoteMessageId>(),
+    quoteId: uuid()
+      .$type<QuoteId>()
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    /** Whether the operator says it, and not the customer. */
+    isStaff: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Whom the customer has let in, if it was one of them. */
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "set null" }),
+    wish: json(QuoteWish),
+    message: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.quoteId, t.id)],
+);
+
+/** A file that came with such a message. It lies where the files of tickets lie. */
+export const quoteFiles = snakeCase.table(
+  "quote_files",
+  {
+    id: id<QuoteFileId>(),
+    messageId: uuid()
+      .$type<QuoteMessageId>()
+      .notNull()
+      .references(() => quoteMessages.id, { onDelete: "cascade" }),
+    /** What the sender called it. */
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+  },
+  (t) => [index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
 );
 
 /**

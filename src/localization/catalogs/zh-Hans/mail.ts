@@ -404,6 +404,14 @@ export const mail: Messages["mail"] = {
         "您可以在此查看并支付账单：\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "报价单 {{quote}}：{{actor}} 的回复",
+      body: letter(
+        "{{actor}} 就报价单“{{subject}}”给您留言：",
+        "{{message}}",
+        "您可以在此查看报价单并回复：\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
@@ -533,6 +541,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} 已答复以下报价单：{{subject}}",
         "报价单：{{quote}}\n答复：{{event}}\n合计：{{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "报价单 {{quote}}（{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 的消息{{/event}}）",
+      body: paragraphs(
+        "{{customer}} 就此报价单留言：{{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

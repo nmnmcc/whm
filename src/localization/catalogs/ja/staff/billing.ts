@@ -253,6 +253,11 @@ export const billing: StaffTexts["billing"] = {
     removeQuestion: (name: string) => `「${name}」を削除する`,
     removeConsequence: "顧客側からも消え、元に戻せません",
     save: "見積書を保存する",
+    addStep: "段階を追加",
+    messages: "メッセージ",
+    asked: "回答待ち",
+    answer: "回答",
+    version: "版",
   },
   affiliates: {
     search: "名前またはコード",

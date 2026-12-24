@@ -76,6 +76,7 @@ export const ubl = (description: Electronic.Description): string => {
       cbc("Note", description.note),
       cbc("DocumentCurrencyCode", currency),
       cbc("BuyerReference", description.buyerReference),
+      cac("OrderReference", cbc("ID", description.purchaseOrder)),
       description.preceding === null
         ? null
         : cac(

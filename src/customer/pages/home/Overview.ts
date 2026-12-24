@@ -78,7 +78,7 @@ export const Overview = Html.component({
     },
     quotes: {
       query: ListQuotes,
-      args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { stage: "delivered" } as const }),
+      args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { state: "open" } as const }),
     },
   },
 })

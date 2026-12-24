@@ -124,6 +124,7 @@ of and that [could not be booked](integrations.md#payment-providers) stays until
 - orders that somebody has to look at,
 - services whose order is accepted and that have to be set up by hand,
 - payouts to their bank account and cancellations that customers ask for, and disputes that the bank wants to have answered,
+- quotes about which a customer has written, as long as nobody has answered,
 - invoices that are late, as one entry for each colleague who looks after some,
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 

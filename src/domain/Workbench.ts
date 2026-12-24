@@ -49,6 +49,8 @@ export const Waiting = Schema.TaggedUnion({
   Dispute: { reason: Schema.String },
   /** A customer wants to have money on a bank account. */
   Payout: { source: PayoutSource, amount: Money },
+  /** A customer has written about a quote, and nobody has answered. */
+  Quote: { wish: Schema.NullOr(Schema.Literals(["Change", "Again"])) },
   Todo: { title: Schema.String },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
@@ -79,6 +81,7 @@ export const needsOfWaiting: Readonly<Record<QueueKind, Permission | "any">> = {
   Domain: "services",
   Dispute: "billing.disputes",
   Payout: "billing",
+  Quote: "billing",
   Todo: "any",
   Failure: "logs",
 };
@@ -93,6 +96,7 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Domain: "services.change",
   Dispute: "billing.disputes.answer",
   Payout: "billing.change",
+  Quote: "billing.change",
   Todo: "any",
   Failure: "settings.change",
 };
@@ -118,6 +122,7 @@ export const ListedKind = QueueKind.pick([
   "Domain",
   "Dispute",
   "Payout",
+  "Quote",
   "Failure",
 ]);
 export type ListedKind = typeof ListedKind.Type;

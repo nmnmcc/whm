@@ -173,6 +173,7 @@ export const sample = (format: Format, kind: Source["kind"]): Source => ({
   dueOn: kind === "credit_note" ? null : on("2027-01-04"),
   currency: { code: CurrencyCode.make("EUR"), decimals: 2 },
   note: kind === "invoice" ? "" : "Because <it> & more\nAbteilung: IT",
+  purchaseOrder: "PO-2026-17",
   preceding: kind === "invoice" ? null : { number: "RE-2026-0001", issuedOn: on("2026-12-01") },
   seller: {
     name: "Hosting GmbH",

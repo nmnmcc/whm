@@ -160,6 +160,24 @@ export const QuoteFields = <M>(h: Html.H<M>, { texts, visit, words }: Reads, for
             label: own.restAfter,
           }),
         ),
+      fields.entries(fields.cell("steps"), {
+        label: document.steps,
+        add: own.addStep,
+        blank: { name: "", begins: "", takes: "" },
+        isOrdered: true,
+        entry: (step) =>
+          h.div
+            .class("stack")
+            .children(
+              fields.text(Form.at(step, "name"), { label: document.step }),
+              h.div
+                .class("row")
+                .children(
+                  fields.text(Form.at(step, "begins"), { label: document.begins }),
+                  fields.text(Form.at(step, "takes"), { label: document.takes }),
+                ),
+            ),
+      }),
       fields.area(fields.cell("notes"), { label: document.notes }),
       fields.area(fields.cell("staffNotes"), { label: own.staffNotes }),
     );

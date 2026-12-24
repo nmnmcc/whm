@@ -1685,6 +1685,11 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
         },
       ],
       deposit: { share: 30_000, restAfter: 14 },
+      steps: [
+        { name: "Kopie einrichten", begins: "Zahlung der Anzahlung", takes: "2 Werktage" },
+        { name: "Prüfen", begins: "Kopie ist fertig", takes: "1 Woche" },
+        { name: "Domains umstellen", begins: "Freigabe", takes: "1 Wochenende" },
+      ],
       notes: "Der Umzug findet an einem Wochenende statt.",
       staffNotes: "Die Zugangsdaten schickt uns die bisherige Agentur.",
     }),

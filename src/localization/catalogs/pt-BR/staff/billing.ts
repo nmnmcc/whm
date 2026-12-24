@@ -283,6 +283,11 @@ export const billing: StaffTexts["billing"] = {
     removeQuestion: (name: string) => `Excluir “${name}”`,
     removeConsequence: "Também some para o cliente; não pode ser desfeito",
     save: "Salvar orçamento",
+    addStep: "Adicionar etapa",
+    messages: "Mensagens",
+    asked: "Aguarda resposta",
+    answer: "Resposta",
+    version: "Versão",
   },
   affiliates: {
     search: "Nome ou código",

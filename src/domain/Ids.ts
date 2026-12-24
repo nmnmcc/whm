@@ -254,6 +254,12 @@ export type BillableId = typeof BillableId.Type;
 export const QuoteId = id().pipe(Schema.brand("QuoteId"));
 export type QuoteId = typeof QuoteId.Type;
 
+export const QuoteMessageId = id().pipe(Schema.brand("QuoteMessageId"));
+export type QuoteMessageId = typeof QuoteMessageId.Type;
+
+export const QuoteFileId = id().pipe(Schema.brand("QuoteFileId"));
+export type QuoteFileId = typeof QuoteFileId.Type;
+
 export const QuoteItemId = id().pipe(Schema.brand("QuoteItemId"));
 export type QuoteItemId = typeof QuoteItemId.Type;
 

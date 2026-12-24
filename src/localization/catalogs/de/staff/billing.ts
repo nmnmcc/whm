@@ -268,6 +268,11 @@ export const billing: StaffTexts["billing"] = {
     removeQuestion: (name: string) => `„${name}“ löschen`,
     removeConsequence: "Auch aus dem Kundenkonto; nicht rückgängig zu machen",
     save: "Angebot speichern",
+    addStep: "Schritt hinzufügen",
+    messages: "Nachrichten",
+    asked: "Wartet auf Antwort",
+    answer: "Antwort",
+    version: "Version",
   },
   affiliates: {
     search: "Name oder Code",

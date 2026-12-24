@@ -425,6 +425,14 @@ export const mail: Messages["mail"] = {
         "請求書のご確認とお支払いはこちらからお願いします。\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "見積書 {{quote}}：{{actor}} からの回答",
+      body: letter(
+        "見積書「{{subject}}」について、{{actor}} からメッセージが届いています。",
+        "{{message}}",
+        "見積書の確認と返信はこちらから行えます。\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "アフィリエイト報酬：{{amount}}",
       body: letter(
@@ -588,6 +596,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} 様から次の見積書に回答がありました：{{subject}}",
         "見積書：{{quote}}\n回答：{{event}}\n合計：{{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "見積書 {{quote}}（{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 様からのメッセージ{{/event}}）",
+      body: paragraphs(
+        "{{customer}} 様からこの見積書についてメッセージがありました：{{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

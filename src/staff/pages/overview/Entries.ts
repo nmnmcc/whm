@@ -42,6 +42,7 @@ export const placeOf = (
       name: texts.billing.payouts.title(words.format.money(amount)),
       href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
     }),
+    Quote: () => found,
     Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
@@ -80,6 +81,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Domain: own,
     Dispute: ({ reason }) => (reason === "" ? null : Status(h, "warn", reason)),
     Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
+    Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
     Todo: () => texts.planning.todos.open,
     Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
   });

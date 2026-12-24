@@ -373,6 +373,9 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Versement de ${format.money(amount)} de commission consigné (${reference})`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
+  QuoteMessaged: ({ quote }) => `Message au sujet du devis ${quote}`,
+  QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
+  QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
   CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,

@@ -253,6 +253,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
     paid,
     paidOn,
     proforma,
+    purchaseOrder,
     seller,
     status,
     total,
@@ -286,6 +287,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       ...(Predicate.isNull(paidOn) || status === "unpaid"
         ? []
         : [{ label: document.paidOn, value: format.day(paidOn) }]),
+      ...(purchaseOrder === "" ? [] : [{ label: document.purchaseOrder, value: purchaseOrder }]),
     ],
     subject: "",
     introduction: isFinal && Predicate.isNotNull(invoice.past) ? document.past : "",
@@ -308,7 +310,7 @@ const invoiceSheet = Effect.fn("Documents.invoiceSheet")(function* (id: InvoiceI
       ),
       ...settlementOf({ corrections, credit, currency, paid, payments, status, total }, wording),
     ],
-    payments: Array.isReadonlyArrayEmpty(payments)
+    further: Array.isReadonlyArrayEmpty(payments)
       ? null
       : {
           title: document.payments,
@@ -436,7 +438,7 @@ export const samplePdf = Effect.fn("Documents.samplePdf")(function* (language: L
     },
     sums: sumsOf({ currency, subtotal: total, taxes: [], taxInclusive: false, total }, wording),
     payTo: titled(document.payTo, wording.translate(settings.payTo)),
-    payments: null,
+    further: null,
     notes: null,
   });
 });
@@ -501,7 +503,7 @@ const correctionSheet = Effect.fn("Documents.correctionSheet")(function* (id: Co
       },
       wording,
     ),
-    payments: null,
+    further: null,
     payTo: null,
     notes: null,
   } satisfies Sheet;
@@ -583,7 +585,19 @@ export const quotePdf = Effect.fn("Documents.quotePdf")(function* (id: QuoteId, 
       ]),
     },
     sums: [...sumsOf(own, wording), ...depositOf(own, wording)],
-    payments: null,
+    further: Array.isReadonlyArrayEmpty(own.steps)
+      ? null
+      : {
+          title: document.steps,
+          table: {
+            columns: [
+              { title: document.step, kind: "text" },
+              { title: document.begins, kind: "text" },
+              { title: document.takes, kind: "word" },
+            ],
+            rows: Array.map(own.steps, ({ begins, name, takes }) => [name, begins, takes]),
+          },
+        },
     payTo: null,
     notes: titled(document.notes, own.notes),
   });
@@ -636,7 +650,7 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
       { label: own.opening, value: format.money(opening), isTotal: false },
       { label: own.closing, value: format.money(closing), isTotal: true },
     ],
-    payments: null,
+    further: null,
     payTo: closing.amount > 0 ? titled(messages.document.payTo, wording.translate(settings.payTo)) : null,
     notes: closing.amount < 0 ? { title: messages.document.notes, text: own.inFavour } : null,
   });

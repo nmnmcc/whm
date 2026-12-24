@@ -17,7 +17,6 @@ import { answersOf, questionOf } from "#domain/CustomFields";
 import type { GatewayName } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import type { WayToPay } from "#domain/Payments";
-import { expects } from "#domain/Problem";
 import { Questions } from "#domain/Questions";
 import type { Registrant } from "#domain/Registrant";
 import type { SiteView } from "#domain/Site";
@@ -29,8 +28,7 @@ import { moduleName, ownWayName } from "#localization/Cells";
 import { CustomerRoute } from "../../routes.ts";
 import { renewalsOf } from "./Price.ts";
 import { Additions, type Asked, laterOf, Ordered, refusalOf, Total } from "./Quoted.ts";
-
-const isTrue = (value: boolean): boolean => value;
+import { Agreed, Terms } from "./Terms.ts";
 
 export const OrderInput = Schema.Struct({
   ...Struct.pick(Placement.fields, ["registrant", "gateway", "notes"]),
@@ -38,7 +36,7 @@ export const OrderInput = Schema.Struct({
   products: Schema.Array(Schema.Struct({ questions: Questions, ...Struct.pick(CartProduct.fields, ["rootPassword"]) })),
   /** What the registry of each domain of the cart asks, in the same way. */
   domains: Schema.Array(Schema.Struct({ questions: Questions })),
-  isAgreed: Schema.Boolean.check(Schema.makeFilter(isTrue, expects("terms_accepted"))),
+  isAgreed: Agreed,
 });
 export type OrderWritten = typeof OrderInput.Encoded;
 
@@ -225,28 +223,25 @@ export const Bill = <M, Whole extends object, C extends View.Children<M>[number]
     .class("card sum")
     .attr("aria-label", store.cart.sum)
     .children(
-      h.div
-        .class("stack sum-lines")
-        .children(
-          h.div
-            .class("row-apart")
-            .children(
-              h.h2(store.cart.sum),
-              LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
-            ),
-          Ordered(h, words, quote),
-          Additions(h, words, quote),
-          Array.isReadonlyArrayNonEmpty(later) &&
-            h.p.class("faint small").children(laterOf(store, quote, words.format.list(later))),
-          note,
-          site.termsUrl !== null &&
-            h.div
-              .class("stack")
-              .children(
-                fields.checkbox(Form.at(order, "isAgreed"), { label: own.agree }),
-                h.p(h.a.attrs({ href: site.termsUrl, target: "_blank" }).children(frame.terms)),
-              ),
-        ),
+      h.div.class("stack sum-lines").children(
+        h.div
+          .class("row-apart")
+          .children(
+            h.h2(store.cart.sum),
+            LinkButton(h, { label: own.toCart, look: "text", href: CustomerRoute.Cart.href() }),
+          ),
+        Ordered(h, words, quote),
+        Additions(h, words, quote),
+        Array.isReadonlyArrayNonEmpty(later) &&
+          h.p.class("faint small").children(laterOf(store, quote, words.format.list(later))),
+        note,
+        site.termsUrl !== null &&
+          Terms(h, {
+            url: site.termsUrl,
+            label: frame.terms,
+            box: fields.checkbox(Form.at(order, "isAgreed"), { label: own.agree }),
+          }),
+      ),
       h.div.class("sum-bar").children(
         // What came of pressing the button says the same as the price, and more.
         submission._tag === "Failed"

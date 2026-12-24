@@ -34,7 +34,7 @@ import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
-import { QuoteFilter } from "#domain/Quotes";
+import { OwnQuoteFilter } from "#domain/Quotes";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
@@ -248,8 +248,12 @@ export const CustomerRoute = Route.union({
     search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literals(["add", "payout"])) },
   }),
   Statement: Route.make("/statement", { search: SpanFilter.fields }),
-  Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
-  Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
+  Quotes: Route.make("/quotes", { search: OwnQuoteFilter.fields }),
+  /** With `form` there is in front of it what the customer accepts, or what they want to have changed. */
+  Quote: Route.make("/quotes/:id", {
+    params: { id: QuoteId },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "change"])) },
+  }),
 
   Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
   /** What the message is about, if a page leads here that is about it. */

@@ -368,4 +368,37 @@ layer(services, {
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("ask for a change of a quote, and accept it with the number of an order of their own", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      const front = page.locator("dialog[open]");
+      yield* asked(() => page.goto(at("/quotes"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator(".list tbody th a").first().click());
+      yield* asked(() => page.waitForURL("**/quotes/*"));
+      yield* asked(() => main.locator("textarea[name=message]").fill("Does mail go on meanwhile?"));
+      yield* asked(() => main.locator("aside form button[type=submit]").click());
+      yield* asked(() => main.locator(".message").filter({ hasText: "Does mail go on meanwhile?" }).waitFor());
+
+      const { pathname } = new URL(page.url());
+      yield* asked(() => page.goto(`${pathname}?form=change`, { waitUntil: "networkidle" }));
+      yield* asked(() => front.locator("input[name=quantity]").fill("4"));
+      yield* asked(() => front.locator("textarea[name=message]").fill("There is one more."));
+      yield* asked(() => front.locator(".button-main").click());
+      yield* asked(() => front.waitFor({ state: "hidden" }));
+      yield* asked(() => main.locator(".message").filter({ hasText: "There is one more." }).waitFor());
+
+      yield* asked(() => main.locator(".head a[href*='form=accept']").click());
+      yield* asked(() => front.locator("input[name=purchaseOrder]").fill("KA-2026-31"));
+      yield* asked(() => front.locator(".button-main").click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* asked(() => page.getByText("KA-2026-31").first().waitFor({ state: "attached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

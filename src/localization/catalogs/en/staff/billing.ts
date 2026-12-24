@@ -267,6 +267,11 @@ export const billing = {
     removeQuestion: (name: string) => `Delete “${name}”`,
     removeConsequence: "Also gone for the customer; cannot be undone",
     save: "Save quote",
+    addStep: "Add step",
+    messages: "Messages",
+    asked: "Waits for an answer",
+    answer: "Answer",
+    version: "Version",
   },
   affiliates: {
     search: "Name or code",

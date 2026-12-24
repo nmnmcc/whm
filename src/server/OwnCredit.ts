@@ -1,6 +1,6 @@
 /** The credit of an account as its customer sees it: how it came about, what of it is used by itself, and how to add to it. */
-import { desc, eq, inArray, type SQLWrapper, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Order, pipe, Predicate, Struct } from "effect";
+import { desc, eq, inArray, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, pipe, Predicate, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -36,16 +36,7 @@ import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as PayoutRequests from "./PayoutRequests.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
-
-const newestYear = Order.flip(Order.String);
-
-/** The year of a moment, on the clocks of the operator. */
-const yearOf = Effect.map(
-  Office,
-  ({ settings }) =>
-    (moment: SQLWrapper) =>
-      sql<string>`to_char(${moment} at time zone ${DateTime.zoneToString(settings.timeZone)}, 'YYYY')`,
-);
+import { newestYear, yearOf } from "./Years.ts";
 
 /** What the changes are about. */
 const find = Effect.fnUntraced(function* ({ before, kind, search = "", year }: OwnCreditFilter, limit?: number) {

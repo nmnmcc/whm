@@ -35,6 +35,7 @@ import type { PanelPage } from "#domain/PanelLinks";
 import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { PursuitStep } from "#domain/Pursuit";
+import type { QuoteWish } from "#domain/Quotes";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
@@ -191,6 +192,13 @@ export interface DocumentWords {
   readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
+  /** In which steps the work of a quote is done, what each begins with, and how long it takes. */
+  readonly steps: string;
+  readonly step: string;
+  readonly begins: string;
+  readonly takes: string;
+  /** The number of the customer's own order. */
+  readonly purchaseOrder: string;
   readonly validUntil: string;
   readonly description: string;
   readonly quantity: string;
@@ -300,6 +308,7 @@ export interface Vocabulary {
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
   readonly commissionState: Names<CommissionState>;
+  readonly quoteWish: Names<QuoteWish["_tag"]>;
   readonly payoutSource: Names<PayoutSource>;
   readonly payoutState: Names<PayoutState>;
   readonly disputeState: Names<DisputeState>;

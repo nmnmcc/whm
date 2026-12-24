@@ -11,6 +11,8 @@ import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
+import { QuoteMessages } from "#components/QuoteMessages";
+import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Head, Part } from "#components/Record";
 import { Facts, Status } from "#components/Show";
 import { QuoteBadge } from "#components/Status";
@@ -32,6 +34,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
+import { QuoteAnswer } from "./QuoteAnswer.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("staff/GetQuote", {
@@ -101,7 +104,7 @@ const EditForm = Form.about("QuoteForm", QuoteId, {
 const AcceptanceForm = Form.about("QuoteAcceptanceForm", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
   input: Schema.Struct(Struct.omit(QuoteAcceptance.fields, ["version"])),
   command: AcceptQuote,
-  args: ({ notify }, { id, version }) => ({ params: { id }, payload: { notify, version } }),
+  args: (acceptance, { id, version }) => ({ params: { id }, payload: { ...acceptance, version } }),
 });
 
 const filled = Form.filled(QuoteInput);
@@ -116,7 +119,7 @@ const { Invoice: invoices, Quote: address } = Router.navigable(StaffRoute);
 
 /** The quote as its form holds it. */
 const inputOf = ({ currency, deposit, recipient, ...quote }: StaffQuoteView): QuoteInput => ({
-  ...Struct.pick(quote, ["introduction", "lines", "notes", "staffNotes", "subject", "validUntil"]),
+  ...Struct.pick(quote, ["introduction", "lines", "notes", "staffNotes", "steps", "subject", "validUntil"]),
   recipient:
     recipient._tag === "Customer"
       ? { _tag: "Customer", id: recipient.id }
@@ -217,11 +220,12 @@ export const Quote = Html.component({
         h.div.class("stack").children(
           h.p(consequence(quote)),
           AcceptanceForm(h, {
-            props: { subject: Struct.pick(quote, ["id", "version"]), initial: { notify: true } },
+            props: { subject: Struct.pick(quote, ["id", "version"]), initial: { purchaseOrder: "", notify: true } },
             onEmit: { Sent: ({ result }) => Message.Accepted({ invoice: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
+                fields.text(fields.cell("purchaseOrder"), { label: document.purchaseOrder }),
                 fields.checkbox(fields.cell("notify"), { label: billing.refunding.notify }),
                 fields.finish(own.accept, StaffRoute.Quote.href({ params: { id: quote.id } })),
               );
@@ -278,6 +282,7 @@ export const Quote = Html.component({
                             : recipient.prospect.name,
                         ],
                         [own.number, quote.number],
+                        [own.version, format.number(quote.version)],
                         [document.total, format.money({ amount: quote.total, currency: quote.currency })],
                       ]),
                       timeline: Timeline(h, words, null, [
@@ -317,6 +322,25 @@ export const Quote = Html.component({
                     },
                     introduction !== "" && Prose(h, introduction),
                     QuoteLines(h, words, quote),
+                    Array.isReadonlyArrayNonEmpty(quote.steps) &&
+                      Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
+                    recipient._tag === "Customer" &&
+                      stage !== "draft" &&
+                      Part(
+                        h,
+                        { title: own.messages, more: quote.isAsked && Status(h, "warn", own.asked) },
+                        Array.isReadonlyArrayNonEmpty(quote.messages) &&
+                          QuoteMessages(h, words, quote.messages, {
+                            href: (fileId) =>
+                              addressIn(
+                                visit.site,
+                                addresses.staffQuotes.download({ params: { id: quote.id, fileId } }),
+                              ),
+                            isStaff: true,
+                            operator: visit.site.companyName,
+                          }),
+                        QuoteAnswer(h, { props: { id: quote.id } }),
+                      ),
                     notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
                   ),
               Front(h, {

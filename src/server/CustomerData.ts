@@ -37,7 +37,9 @@ const {
   paymentLinks,
   payMethods,
   payoutRequests,
+  quoteFiles,
   quoteItems,
+  quoteMessages,
   quotes,
   services,
   taxIdChecks,
@@ -70,6 +72,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   const invoicesOf = sql`select ${invoices.id} from ${invoices} where ${invoices.customerId} = ${id}`;
   const repliesOf = sql`select ${ticketReplies.id} from ${ticketReplies}
     join ${tickets} on ${tickets.id} = ${ticketReplies.ticketId} where ${tickets.customerId} = ${id}`;
+  const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
   const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
   const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
   return {
@@ -100,10 +103,12 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       invoiceItems: of(invoiceItems, invoiceItems.invoiceId, invoicesOf),
       corrections: of(corrections, corrections.invoiceId, invoicesOf),
       quotes: own(quotes, quotes.customerId),
-      quoteItems: of(
-        quoteItems,
-        quoteItems.quoteId,
-        sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`,
+      quoteItems: of(quoteItems, quoteItems.quoteId, quotesOf),
+      quoteMessages: of(quoteMessages, quoteMessages.quoteId, quotesOf),
+      quoteFiles: of(
+        quoteFiles,
+        quoteFiles.messageId,
+        sql`select ${quoteMessages.id} from ${quoteMessages} where ${quoteMessages.quoteId} in (${quotesOf})`,
       ),
       transactions: own(transactions, transactions.customerId),
       allocations: of(allocations, allocations.invoiceId, invoicesOf),

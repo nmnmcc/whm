@@ -427,6 +427,14 @@ export const mail: Messages["mail"] = {
         "Vous pouvez consulter et payer la facture ici :\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "Devis {{quote}} : réponse de {{actor}}",
+      body: letter(
+        "{{actor}} vous a écrit au sujet du devis « {{subject}} » :",
+        "{{message}}",
+        "Vous pouvez consulter le devis et répondre ici :\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Votre commission : {{amount}}",
       body: letter(
@@ -586,6 +594,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} a répondu à ce devis : {{subject}}",
         "Devis : {{quote}}\nRéponse : {{event}}\nTotal : {{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "Devis {{quote}} – {{#event}}{{event}}{{/event}}{{^event}}message de {{customer}}{{/event}}",
+      body: paragraphs(
+        "{{customer}} a écrit au sujet de ce devis : {{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

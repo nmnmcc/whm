@@ -380,6 +380,7 @@ export const Invoice = Html.component({
                       messages.common.payMethods.way,
                       invoice.gateway === null ? null : moduleName(invoice.gateway, words.naming),
                     ],
+                    [document.purchaseOrder, invoice.purchaseOrder],
                     [document.total, format.money(total)],
                     [
                       document.balance,

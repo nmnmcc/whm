@@ -57,11 +57,13 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Quote                                                                     | Staff sent it                                                                                                                |
 | Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
+| Answer about a quote                                                      | Staff have written about a [quote](billing.md#quotes)                                                                        |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                 |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |
 | To staff: cancellation requested, To staff: account details changed       | A customer did that. Staff who do it themselves cause no mail                                                                |
 | To staff: quote answered                                                  | The customer has accepted a quote or does not want it. Staff who note that themselves cause no mail                          |
+| To staff: message about a quote                                           | A customer has written about a quote, or wants to have it changed or offered again                                           |
 | To staff: something to do                                                 | A domain needs work by hand, as no registrar does it                                                                         |
 | To staff: summary of the daily work                                       | The daily work that began at its hour has ended                                                                              |
 | To staff: ticket given to someone                                         | A colleague has chosen who looks after a ticket                                                                              |

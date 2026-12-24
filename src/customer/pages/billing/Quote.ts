@@ -1,27 +1,33 @@
-/** A quote, which the customer accepts or declines. */
+/** A quote, which the customer accepts, declines, or wants to have changed. */
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { DownloadButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
+import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { PartyLines } from "#components/PartyLines";
 import { Prose } from "#components/Prose";
 import { QuoteLines } from "#components/QuoteLines";
+import { QuoteMessages } from "#components/QuoteMessages";
+import { QuoteSteps } from "#components/QuoteSteps";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day } from "#components/Show";
+import { Day, Facts, Status } from "#components/Show";
 import { Words } from "#components/Words";
-import type { Amount } from "#domain/Amount";
-import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
-import { QuoteRead, type QuoteView } from "#domain/Quotes";
+import type { QuoteView } from "#domain/Quotes";
+import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Ask } from "../support/Ask.ts";
+import { AcceptQuote } from "./AcceptQuote.ts";
+import { ChangeQuote } from "./ChangeQuote.ts";
+import { QuoteReply } from "./QuoteReply.ts";
 import { QuoteState } from "./QuoteState.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("customer/GetQuote", {
@@ -29,29 +35,32 @@ class GetQuote extends UiHttpApi.QueryService<GetQuote>()("customer/GetQuote", {
   group: "quotes",
   endpoint: "get",
 }) {}
-class AcceptQuote extends UiHttpApi.CommandService<AcceptQuote>()("customer/AcceptQuote", {
-  ...commands,
-  group: "quotes",
-  endpoint: "accept",
-}) {}
 class DeclineQuote extends UiHttpApi.CommandService<DeclineQuote>()("customer/DeclineQuote", {
   ...commands,
   group: "quotes",
   endpoint: "decline",
 }) {}
+class AskAgain extends UiHttpApi.CommandService<AskAgain>()("customer/AskAgain", {
+  ...commands,
+  group: "quotes",
+  endpoint: "askAgain",
+}) {}
 
-const AcceptButton = Action.make("AcceptButton", Schema.Struct({ id: QuoteId, ...QuoteRead.fields }), {
-  command: AcceptQuote,
-  args: ({ id, ...payload }) => ({ params: { id }, payload }),
-});
 const DeclineButton = Action.make("DeclineButton", QuoteId, {
   command: DeclineQuote,
   args: (id) => ({ params: { id } }),
 });
+const AskAgainButton = Action.make("AskAgainButton", QuoteId, {
+  command: AskAgain,
+  args: (id) => ({ params: { id } }),
+});
 
-const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId } });
+/** It only leads to the form in front of the page, so it needs nothing itself. */
+const QuoteMenu = More.make<QuoteId, string, Readonly<Record<string, never>>>("QuoteMenu", QuoteId, {});
 
-const { Invoice: address } = Router.navigable(CustomerRoute);
+const Message = UiSchema.TaggedEnum({ Accepted: { invoice: InvoiceId }, Asked: {} });
+
+const { Invoice: invoicePage, Quote: address } = Router.navigable(CustomerRoute);
 
 export const Quote = Html.component({
   name: "Quote",
@@ -64,51 +73,55 @@ export const Quote = Html.component({
   .make({
     init: () => null,
     update: {
-      Accepted: ($, { invoice }) => $.run(address.push({ params: { id: invoice } }).pipe(Command.asNoop)),
+      // Its invoice is there only now, and is paid there.
+      Accepted: ($, { invoice }) =>
+        $.run(invoicePage.push({ params: { id: invoice }, search: { form: "pay" } }).pipe(Command.asNoop)),
+      Asked: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { document } = words.messages;
-      const { quotes: own } = texts.billing;
+      const { format, messages } = words;
+      const { document } = messages;
+      const { invoice, quotes: own } = texts.billing;
+      const { form } = h.props.route.search;
 
       /** What the customer can still do about it. */
-      const answers = ({ currency, deposit, id, isExpired, stage, total, version }: QuoteView) => {
-        const money = (amount: Amount) => format.money({ amount, currency });
-        return stage === "delivered" && !isExpired
-          ? ([
-              AcceptButton(h, {
-                props: {
-                  subject: { id, version },
+      const answers = ({ id, isAsked, isExpired, stage }: QuoteView) =>
+        stage === "accepted"
+          ? []
+          : stage === "delivered" && !isExpired
+            ? ([
+                LinkButton(h, {
                   label: own.accept,
                   look: "main",
-                  doubt: {
-                    question: own.acceptQuestion,
-                    consequence:
-                      deposit === null
-                        ? own.acceptConsequence(money(total))
-                        : own.acceptInTwo(
-                            money(deposit.now),
-                            money(deposit.rest),
-                            format.day(CalendarDate.addDays(words.today, deposit.restAfter)),
-                          ),
+                  href: CustomerRoute.Quote.href({ params: { id }, search: { form: "accept" } }),
+                }),
+                DeclineButton(h, {
+                  props: {
+                    subject: id,
+                    label: own.decline,
+                    doubt: { question: own.declineQuestion, consequence: own.declineConsequence },
                   },
-                },
-                onEmit: { Done: ({ result }) => Message.Accepted({ invoice: result }) },
-              }),
-              DeclineButton(h, {
-                props: {
-                  subject: id,
-                  label: own.decline,
-                  doubt: { question: own.declineQuestion, consequence: own.declineConsequence },
-                },
-              }),
-            ] as const)
-          : [];
-      };
+                }),
+              ] as const)
+            : isAsked
+              ? []
+              : ([AskAgainButton(h, { props: { subject: id, label: own.askAgain, look: "main" } })] as const);
+
+      const paidIn = ({ deposit }: QuoteView) =>
+        deposit === null
+          ? own.atOnce
+          : h.div(
+              h.div(document.deposit(format.rate(deposit.share))),
+              h.div(document.rest(format.count(deposit.restAfter))),
+            );
 
       return LoadedPage(h, words, h.queries.quote, (quote) => {
-        const { createdOn, id, introduction, notes, number, subject, validUntil } = quote;
+        const { currency, id, introduction, isExpired, notes, number, stage, subject, total, validUntil } = quote;
+        const isOpen = stage === "delivered" && !isExpired;
+        const isAccepting = isOpen && form === "accept";
+        const isChanging = isOpen && form === "change";
+        const back = CustomerRoute.Quote.href({ params: { id } });
         return Page(h, {
           props: { title: subject, isPrivate: true },
           view: (page) =>
@@ -116,48 +129,101 @@ export const Quote = Html.component({
               h,
               {
                 title: page.title(h.h1),
-                state: QuoteState(h, words, own, quote),
+                state: QuoteState(h, words, texts, quote),
                 actions: [
                   ...answers(quote),
                   DownloadButton(h, visit.site, {
-                    label: texts.billing.invoice.pdf,
+                    label: invoice.pdf,
                     path: addresses.documents.quote({ params: { id } }),
+                  }),
+                  QuoteMenu(h, {
+                    props: {
+                      subject: id,
+                      entries: [
+                        isOpen && {
+                          label: own.change,
+                          icon: "edit",
+                          href: CustomerRoute.Quote.href({ params: { id }, search: { form: "change" } }),
+                        },
+                      ],
+                    },
+                  }),
+                ],
+                notices: [
+                  Front(h, {
+                    key: "accept",
+                    props: { title: isAccepting ? own.acceptTitle(number) : null, name: "form" },
+                    slots: {
+                      form: isAccepting
+                        ? AcceptQuote(h, { props: { quote, back }, onEmit: { Accepted: Message.Accepted } })
+                        : null,
+                    },
+                  }),
+                  Front(h, {
+                    key: "change",
+                    props: { title: isChanging ? own.change : null, name: "form" },
+                    slots: {
+                      form: isChanging
+                        ? ChangeQuote(h, {
+                            props: { id, version: quote.version, lines: quote.lines, back },
+                            onEmit: { Asked: () => Message.Asked() },
+                          })
+                        : null,
+                    },
                   }),
                 ],
                 figures: Figures(h, [
                   [own.number, number],
-                  [document.quotedOn, Day(h, words, createdOn)],
+                  [own.sentOn, quote.sentOn === null ? null : Day(h, words, quote.sentOn)],
                   [document.validUntil, Day(h, words, validUntil)],
-                  [document.total, format.money({ amount: quote.total, currency: quote.currency })],
+                  [own.version, format.number(quote.version)],
+                  [document.total, format.money({ amount: total, currency })],
                 ]),
                 aside: [
-                  Array.isReadonlyArrayNonEmpty(quote.invoices) &&
-                    Part(
-                      h,
-                      { title: texts.titles.Invoices },
-                      h.ul
-                        .class("lines")
-                        .children(
-                          ...Array.map(quote.invoices, ({ id: invoice, number: raised }) =>
-                            h.li
-                              .key(invoice)
-                              .children(
+                  Part(
+                    h,
+                    { title: own.details },
+                    Facts(h, [
+                      [own.contact, quote.contact],
+                      [own.payment, paidIn(quote)],
+                      [document.billTo, PartyLines(h, words, quote.buyer)],
+                      [invoice.issuer, PartyLines(h, words, quote.seller)],
+                      [
+                        texts.titles.Invoices,
+                        Array.isReadonlyArrayEmpty(quote.invoices)
+                          ? null
+                          : h.div.class("row").children(
+                              ...Array.map(quote.invoices, ({ id: raised, number: numbered }) =>
                                 h.a
-                                  .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice } }))
-                                  .children(raised ?? texts.titles.Invoice),
+                                  .key(raised)
+                                  .attr("href", CustomerRoute.Invoice.href({ params: { id: raised } }))
+                                  .children(numbered ?? texts.titles.Invoice),
                               ),
-                          ),
-                        ),
-                    ),
-                  Ask(h, { props: { about: { subject } } }),
+                            ),
+                      ],
+                    ]),
+                  ),
+                  Part(
+                    h,
+                    { title: own.messages, more: quote.isAsked && Status(h, "info", own.asked) },
+                    Array.isReadonlyArrayNonEmpty(quote.messages) &&
+                      QuoteMessages(h, words, quote.messages, {
+                        href: (fileId) => addressIn(visit.site, addresses.quotes.download({ params: { id, fileId } })),
+                        isStaff: false,
+                        operator: visit.site.companyName,
+                      }),
+                    QuoteReply(h, { props: { id } }),
+                  ),
                 ],
               },
-              introduction !== "" && Prose(h, introduction),
-              QuoteLines(h, words, quote),
+              introduction !== "" && Part(h, { title: own.about }, Prose(h, introduction)),
+              Part(h, { title: own.items }, QuoteLines(h, words, quote)),
+              Array.isReadonlyArrayNonEmpty(quote.steps) &&
+                Part(h, { title: document.steps }, QuoteSteps(h, words, quote.steps)),
               notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(notes)),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetQuote.layer, AcceptQuote.layer, DeclineQuote.layer]));
+  .pipe(Component.provide([GetQuote.layer, DeclineQuote.layer, AskAgain.layer]));

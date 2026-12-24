@@ -250,6 +250,11 @@ export const billing: StaffTexts["billing"] = {
     removeQuestion: (name: string) => `删除“${name}”`,
     removeConsequence: "客户也不再可见；无法撤销",
     save: "保存报价单",
+    addStep: "添加阶段",
+    messages: "消息",
+    asked: "等待回复",
+    answer: "回复",
+    version: "版本",
   },
   affiliates: {
     search: "姓名或代码",

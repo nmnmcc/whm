@@ -300,6 +300,9 @@ export const activity: Messages["activity"] = (format) => ({
   CommissionSettled: ({ amount, reference }) =>
     `Recorded the payout of ${format.money(amount)} of commission (${reference})`,
   QuoteDelivered: ({ quote }) => `Sent quote ${quote}`,
+  QuoteMessaged: ({ quote }) => `Wrote about quote ${quote}`,
+  QuoteChangeRequested: ({ quote }) => `Requested a change of quote ${quote}`,
+  QuoteRenewalRequested: ({ quote }) => `Requested quote ${quote} again`,
   QuoteAccepted: ({ quote, invoice: number }) => `Accepted quote ${quote}, invoice ${number}`,
   QuoteDeclined: ({ quote }) => `Declined quote ${quote}`,
   CampaignMoved: ({ name, status }) => `Campaign “${name}”: ${vocabulary.campaignStatus[status]}`,

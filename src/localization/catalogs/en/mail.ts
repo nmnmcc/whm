@@ -424,6 +424,14 @@ export const mail: Messages["mail"] = {
         "You can see and pay the invoice here:\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "Quote {{quote}}: answer from {{actor}}",
+      body: letter(
+        "{{actor}} has written about your quote “{{subject}}”:",
+        "{{message}}",
+        "You can see the quote and answer here:\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Your commission: {{amount}}",
       body: letter(
@@ -583,6 +591,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} has answered this quote: {{subject}}",
         "Quote: {{quote}}\nAnswer: {{event}}\nTotal: {{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "Quote {{quote}} – {{#event}}{{event}}{{/event}}{{^event}}message from {{customer}}{{/event}}",
+      body: paragraphs(
+        "{{customer}} has written about this quote: {{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

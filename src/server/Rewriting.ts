@@ -24,7 +24,7 @@ import { accountWording, among, auditAccount, Office } from "./Operation.ts";
 /** Writes a draft with the lines of an invoice. It sells nothing twice: its lines are only words and amounts. */
 export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
   const { today } = yield* Office;
-  const { items, notes } = yield* Ledger.invoiceOf(id);
+  const { items, notes, purchaseOrder } = yield* Ledger.invoiceOf(id);
   const draft = yield* Invoices.raise({
     lines: pipe(
       items,
@@ -33,6 +33,7 @@ export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
     ),
     due: today,
     notes,
+    purchaseOrder,
     draft: true,
     owed: true,
   });
@@ -93,7 +94,7 @@ const refer = Effect.fnUntraced(function* (old: ReadonlyArray<Ledger.Invoice>, i
 /** Issues an invoice in place of others, and pays it with what they held. */
 const replaceAll = Effect.fnUntraced(function* (
   old: Array.NonEmptyReadonlyArray<Ledger.Invoice>,
-  bill: Pick<Invoices.Bill, "due" | "lines" | "notes">,
+  bill: Pick<Invoices.Bill, "due" | "lines" | "notes" | "purchaseOrder">,
   reason: string,
 ) {
   const writer = yield* Writer;
@@ -143,7 +144,11 @@ export const replace = Effect.fn("Rewriting.replace")(function* (
       return { ...subjectOf(yield* among(billed, lineId)), ...content };
     }),
   );
-  const newId = yield* replaceAll([invoice], { due, lines: written, notes }, reason);
+  const newId = yield* replaceAll(
+    [invoice],
+    { due, lines: written, notes, purchaseOrder: invoice.purchaseOrder },
+    reason,
+  );
   const kept = HashSet.fromIterable(Array.map(lines, Struct.get("id")));
   yield* Billing.rebillAll(Array.filter(billed, (item) => !HashSet.has(kept, item.id)));
   return newId;
@@ -165,13 +170,11 @@ export const merge = Effect.fn("Rewriting.merge")(function* ({ invoices: ids }: 
       amount: restOf(item),
     })),
   );
-  const notes = pipe(
-    Array.map(old, ({ notes: written }) => written),
-    Array.filter(String.isNonEmpty),
-    (written) => Array.join(Array.dedupe(written), "\n"),
-  );
+  const joined = (what: "notes" | "purchaseOrder", between: string) =>
+    pipe(old, Array.map(Struct.get(what)), Array.filter(String.isNonEmpty), Array.dedupe, Array.join(between));
   const due = Array.reduce(old, old[0].dueOn, (day, { dueOn }) => CalendarDate.min(day, dueOn));
-  return yield* replaceAll(old, { due, lines, notes }, "");
+  const notes = joined("notes", "\n");
+  return yield* replaceAll(old, { due, lines, notes, purchaseOrder: joined("purchaseOrder", ", ") }, "");
 });
 
 /** Moves chosen lines of a draft to a draft of their own. */
@@ -185,6 +188,7 @@ export const split = Effect.fn("Rewriting.split")(function* (id: InvoiceId, { li
     lines: [],
     due: draft.dueOn,
     notes: draft.notes,
+    purchaseOrder: draft.purchaseOrder,
     gateway: draft.gateway ?? undefined,
     draft: true,
     owed: draft.owed,

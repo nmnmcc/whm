@@ -63,16 +63,18 @@ const {
   pictures,
   portraits,
   projectFiles,
+  quoteFiles,
   sendingFiles,
   stores,
   templateFiles,
 } = tables;
 
-/** The tables whose rows are files of a kind. Projects keep theirs as the desk does. The files of the look are in the settings. */
+/** The tables whose rows are files of a kind. Projects and quotes keep theirs as the desk does. The files of the look are in the settings. */
 type Recorded = Exclude<FileKind, "look">;
 type Table =
   | typeof attachments
   | typeof projectFiles
+  | typeof quoteFiles
   | typeof sendingFiles
   | typeof templateFiles
   | typeof downloads
@@ -80,7 +82,7 @@ type Table =
   | typeof customerFiles
   | typeof portraits;
 const records: { readonly [kind in Recorded]: ReadonlyArray<Table> } = {
-  attachments: [attachments, sendingFiles, projectFiles],
+  attachments: [attachments, sendingFiles, projectFiles, quoteFiles],
   mails: [templateFiles],
   downloads: [downloads],
   pictures: [pictures],

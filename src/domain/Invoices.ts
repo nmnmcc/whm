@@ -123,6 +123,8 @@ export const InvoiceView = Schema.Struct({
   credit: Amount,
   payments: Schema.Array(PaymentView),
   notes: Schema.String,
+  /** The number of the customer's own order, if they have named one. */
+  purchaseOrder: Schema.String,
   /** Nothing unless it is unpaid, and no payment for it is under way. */
   ways: Schema.NullOr(WaysToPay),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
