@@ -337,6 +337,9 @@ export const common: Common = {
     none: "Aucune autre formule ni durée",
     options: "Options",
     priced: (name: string, price: string) => `${name} (${price})`,
+    atLeast: (least: string): string => `Au moins ${least}`,
+    between: (least: string, most: string): string => `De ${least} à ${most}`,
+    inSteps: (range: string, step: string): string => `${range}, par pas de ${step}`,
     each: (price: string) => `${price} l’unité`,
   },
   files: {

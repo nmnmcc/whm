@@ -24,7 +24,7 @@ import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
-import { TranslatedLine } from "./Translated.ts";
+import { MaybeLine, TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
 import { CancelKind, EndCause, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
 
@@ -355,6 +355,8 @@ export const ChosenOption = Schema.Struct({
   kind: OptionKind,
   value: TranslatedLine,
   quantity: Schema.Int,
+  /** What is counted by a quantity. */
+  unit: MaybeLine,
 });
 
 /** Another plan or term that a service gets with a renewal. */

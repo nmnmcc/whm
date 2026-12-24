@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Record, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -10,7 +10,6 @@ import { due } from "#domain/Discount";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { CustomerId, ProductId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
-import type { ProductInput } from "#domain/Products";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
@@ -119,37 +118,33 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
         slug: Slug.make("websites"),
         headline: {},
         hidden: false,
-        traits: Array.map(["Certificate", "Storage", "Root access"], (name) => ({ id: null, name: { en: name } })),
-        recommendation: null,
+        traits: [],
       };
       const groupId = yield* operation(ProductGroups.add(group));
-      const groups = yield* inquiry(ProductGroups.list);
-      const traits = Array.flatMap(groups, ({ id, traits: all }) => (id === groupId ? all : []));
-      const [certificate, storage, root] = Array.map(traits, Struct.get("id"));
-      assert(certificate !== undefined && storage !== undefined && root !== undefined);
-      const add = Effect.fnUntraced(function* (
-        status: ProductStatus,
-        had: NonNullable<ProductInput["place"]>["traits"],
-      ) {
-        const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { status, groupId } });
-        const rows = Array.map(Record.toEntries(had), ([traitId, value]) => ({ productId, groupId, traitId, value }));
-        yield* operation(Writer.use((writer) => writer.insert(tables.productTraits).values(rows)));
-        return productId;
-      });
-      const small = yield* add("listed", { [certificate]: {}, [storage]: { en: "10 GB", fr: "10 Go" } });
-      yield* add("listed", { [certificate]: {} });
-      const secret = yield* add("unlisted", { [certificate]: {}, [root]: {} });
-      const recommend = (productId: ProductId) =>
-        operation(ProductGroups.edit(groupId, { ...group, traits, recommendation: { productId, text: {} } }));
-      const shown = Effect.map(inquiry(Store.front({ ...guest, language: "fr" })), (front) => front.groups[0]);
-
-      yield* recommend(small);
-      const section = yield* shown;
+      const add = (status: ProductStatus) =>
+        World.addProduct({ prices: { monthly: 1000 }, values: { status, groupId } });
+      const small = yield* add("listed");
+      const large = yield* add("listed");
+      const secret = yield* add("unlisted");
+      yield* operation(
+        ProductGroups.edit(groupId, {
+          ...group,
+          traits: [
+            World.trait("Certificate", { [small]: {}, [large]: {}, [secret]: {} }),
+            World.trait("Storage", { [small]: { en: "10 GB", fr: "10 Go" } }),
+            World.trait("Root access", { [secret]: {} }),
+          ],
+        }),
+      );
+      const { traits } = yield* inquiry(ProductGroups.view(groupId));
+      const [certificate, storage] = Array.map(traits, Struct.get("id"));
+      assert(certificate !== undefined && storage !== undefined);
+      const { groups } = yield* inquiry(Store.front({ ...guest, language: "fr" }));
+      const [section] = groups;
       assert.deepStrictEqual(
         Array.map(section?.traits ?? [], ({ name }) => name.text),
         ["Storage", "Certificate"],
       );
-      assert.deepStrictEqual(section?.recommendation, { productId: small, text: null });
       assert.deepStrictEqual(section?.products[0]?.traits, {
         [certificate]: null,
         [storage]: { text: "10 Go", language: "fr" },
@@ -159,9 +154,6 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
         { name: { text: "Certificate", language: "en" }, value: null },
         { name: { text: "Storage", language: "en" }, value: { text: "10 GB", language: "en" } },
       ]);
-
-      yield* recommend(secret);
-      assert.isNull((yield* shown)?.recommendation);
     }),
   );
 

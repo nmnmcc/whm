@@ -6,15 +6,17 @@ import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
+import type { OptionInput } from "#domain/Options";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { Slug } from "#domain/Text";
 import { type ServiceChange, StaffPlans } from "#domain/Upgrades";
 import type { ChangeStart } from "#domain/Vocabulary";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
 import { first, inquiry, known, operation } from "#server/Operation";
+import * as Options from "#server/Options";
 import * as Orders from "#server/Orders";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Renewals from "#server/Renewals";
@@ -48,6 +50,20 @@ const upgrade = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceC
 
 const quote = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceChange>) =>
   Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.quote(id, change)));
+
+/** A disk that can only grow, which costs 10 cents for each gigabyte. */
+const disk = (values: { readonly minimum: number; readonly maximum: number; readonly step: number }) =>
+  ({
+    id: null,
+    name: { en: "Storage" },
+    moduleKey: "",
+    hidden: false,
+    kind: "quantity",
+    unit: { en: "GB" },
+    onlyMore: true,
+    prices: [{ currency: World.usd, cycle: "monthly", price: Amount.Amount.make(10), setupFee: Amount.zero }],
+    ...values,
+  }) satisfies OptionInput;
 
 /** The same by staff, who decide when it holds. */
 const decide = (customerId: CustomerId, id: ServiceId, starts: ChangeStart, values: Partial<ServiceChange>) =>
@@ -365,26 +381,23 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         slug: Slug.make("websites"),
         headline: {},
         hidden: false,
-        traits: Array.map(["Storage", "Certificate"], (name) => ({ id: null, name: { en: name } })),
-        recommendation: null,
+        traits: [],
       };
       const groupId = yield* operation(ProductGroups.add(group));
-      const traits = Array.flatMap(yield* inquiry(ProductGroups.list), (one) => (one.id === groupId ? one.traits : []));
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ groupId })));
+      yield* operation(
+        ProductGroups.edit(groupId, {
+          ...group,
+          traits: [
+            World.trait("Storage", { [small]: { en: "10 GB" }, [big]: { en: "100 GB" } }),
+            // What a plan has without more to say of it has no text.
+            World.trait("Certificate", { [big]: {} }),
+          ],
+        }),
+      );
+      const { traits } = yield* inquiry(ProductGroups.view(groupId));
       const [storage, certificate] = Array.map(traits, Struct.get("id"));
       assert(storage !== undefined && certificate !== undefined);
-      yield* operation(
-        Writer.use((writer) =>
-          Effect.gen(function* () {
-            yield* writer.update(tables.products).set({ groupId });
-            yield* writer.insert(tables.productTraits).values([
-              { productId: small, groupId, traitId: storage, value: { en: "10 GB" } },
-              { productId: big, groupId, traitId: storage, value: { en: "100 GB" } },
-              // What a plan has without more to say of it has no text.
-              { productId: big, groupId, traitId: certificate, value: {} },
-            ]);
-          }),
-        ),
-      );
       const found = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
       assert.isTrue(Schema.is(StaffPlans)(found), "what the API may answer");
       assert.deepStrictEqual(
@@ -419,6 +432,63 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       for (const productId of [small, big]) {
         yield* refusal(upgrade(id, service.id, { productId, cycle: "free" }), "cycle_not_offered");
       }
+    }),
+  );
+
+  test.effect("take a quantity in its steps, and only upwards where it cannot shrink", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000, quarterly: 3000 } });
+      const group = (option: OptionInput) => ({
+        name: { en: "Extras" },
+        description: {},
+        products: [plan],
+        options: [option],
+      });
+      const groupId = yield* operation(Options.add(group(disk({ minimum: 20, maximum: 100, step: 20 }))));
+      const {
+        options: [option],
+      } = yield* inquiry(Options.view(groupId));
+      assert(option !== undefined && option.id !== null);
+      const { read } = yield* Database;
+      const { id: value } = yield* known(read.query.optionValues.findFirst({ where: { optionId: option.id } }));
+      const choose = (quantity: number): Choices => [{ value, quantity }];
+
+      const { id } = yield* World.addCustomer();
+      const order = (quantity: number) =>
+        World.order(id, { products: [{ ...World.cartProduct(plan), choices: choose(quantity) }] });
+      for (const quantity of [10, 30, 120]) yield* refusal(order(quantity), "option_quantity_out_of_range");
+      const service = yield* World.running(id, plan, {
+        products: [{ ...World.cartProduct(plan), choices: choose(40) }],
+      });
+      World.isWith(service, { recurringAmount: 1400 });
+      const items = yield* read.query.invoiceItems.findMany({ where: { serviceId: service.id } });
+      assert.include(Array.join(Array.map(items, Struct.get("description")), "\n"), "Storage: 40 GB");
+
+      // The plan that it has comes first, in its cycle.
+      const offered = Effect.map(World.onAccount(id, Upgrades.plans(service.id)), (all) =>
+        Array.map(
+          Array.flatMap(Array.take(all, 1), ({ options }) => options),
+          Struct.pick(["minimum", "maximum", "step", "unit"]),
+        ),
+      );
+      assert.deepStrictEqual(yield* offered, [{ minimum: 40, maximum: 100, step: 20, unit: { en: "GB" } }]);
+      for (const quantity of [20, 50, 120]) {
+        yield* refusal(quote(id, service.id, { choices: choose(quantity) }), "option_quantity_out_of_range");
+      }
+      World.isWith(yield* quote(id, service.id, { choices: choose(80) }), { recurring: World.dollars(1800) });
+
+      // What a service has stays possible when the limits are others.
+      yield* operation(
+        Options.edit(groupId, group({ ...option, ...disk({ minimum: 5, maximum: 30, step: 25 }), id: option.id })),
+      );
+      assert.deepStrictEqual(yield* offered, [{ minimum: 40, maximum: 40, step: 25, unit: { en: "GB" } }]);
+      World.isWith(yield* quote(id, service.id, { cycle: "quarterly", choices: choose(40) }), {
+        recurring: World.dollars(3000),
+      });
+
+      // So nobody can delete it, neither by itself nor with its group.
+      yield* refusal(operation(Options.edit(groupId, { ...group(option), options: [] })), "in_use");
+      yield* refusal(operation(Options.remove(groupId)), "in_use");
     }),
   );
 

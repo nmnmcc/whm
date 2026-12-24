@@ -30,7 +30,6 @@ export const frame: StaffTexts["frame"] = {
     payments: "收款",
     balances: "余额与更正",
     files: "文件",
-    extras: "选项与附加服务",
     health: "状态",
     work: "自动任务",
     records: "记录",

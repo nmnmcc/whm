@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import type { CatalogChoices, ServerChoice } from "#domain/Catalog";
 import { ServerId } from "#domain/Ids";
 import { PackageImport, type PackageView } from "#domain/Packages";
+import { limitText } from "#localization/Measures";
 
 import { commands, outside } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -111,9 +112,6 @@ export const ImportPackages = Html.component({
       const { currencies } = visit.site;
       const back = StaffRoute.Products.href();
 
-      const most = (limit: number | null | undefined, write: (limit: number) => string) =>
-        limit === undefined ? "" : limit === null ? own.unlimited : write(limit);
-
       const rows = (
         fields: Fields.Fields<(typeof Message)["Type"], Values>,
         packages: ReadonlyArray<PackageView>,
@@ -154,14 +152,12 @@ export const ImportPackages = Html.component({
                         ),
                   ),
               },
-              { name: own.websites, isNumber: true, cell: ({ limits }) => most(limits.websites, format.number) },
-              {
-                name: messages.vocabulary.metric.disk,
+              ...Array.map(["websites", "disk", "mailboxes", "databases"] as const, (measure) => ({
+                name: messages.vocabulary.metric[measure],
                 isNumber: true,
-                cell: ({ limits }) => most(limits.disk, (megabytes) => format.fileSize(megabytes * 1024 * 1024)),
-              },
-              { name: own.mailboxes, isNumber: true, cell: ({ limits }) => most(limits.mailboxes, format.number) },
-              { name: own.databases, isNumber: true, cell: ({ limits }) => most(limits.databases, format.number) },
+                cell: ({ limits: { [measure]: most } }: PackageView) =>
+                  most === undefined ? "" : limitText(words, measure, most),
+              })),
               {
                 name: own.accounts,
                 isNumber: true,

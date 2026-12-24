@@ -924,6 +924,7 @@ export const setup: StaffTexts["setup"] = {
     topicHint: "後から変更不可",
     topics: { Customer: "顧客", Service: "サービス", Domain: "ドメイン", Invoice: "請求書", Project: "プロジェクト" },
     hasText: "入力済み",
+    incomplete: "未入力あり",
     empty: "テンプレートなし",
     text: "本文",
   },

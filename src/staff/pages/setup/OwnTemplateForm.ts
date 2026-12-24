@@ -74,7 +74,7 @@ export const TextFields = <M>(
           Language.literals,
           (each) => each !== language && form.problem(`${drafts.path}.${each}`) !== undefined,
         ),
-        wrongLabel: texts.catalog.options.incomplete,
+        wrongLabel: own.incomplete,
         open,
       },
       h.div.children(

@@ -3,6 +3,7 @@ import { Array, Option, pipe, Record, Schema } from "effect";
 
 import type { Choices } from "#domain/Choice";
 import { OptionId, OptionValueId } from "#domain/Ids";
+import type { Range } from "#domain/Options";
 import type { ServiceOption } from "#domain/Upgrades";
 
 import type * as Fields from "./Fields.ts";
@@ -34,12 +35,20 @@ export const settingsOf = (options: ReadonlyArray<ServiceOption>, choices: Choic
     ]),
   );
 
+/** How many there can be of something, in words. */
+export const rangeText = ({ format, messages }: Wording, { maximum, minimum, step }: Range): string => {
+  const { change } = messages.common;
+  const least = format.number(minimum);
+  const range = maximum === null ? change.atLeast(least) : change.between(least, format.number(maximum));
+  return step === 1 ? range : change.inSteps(range, format.number(step));
+};
+
 /** One option, with what it adds to the price of a service. */
 export const ChoiceField = <M, Whole extends object>(
   words: Wording,
   fields: Fields.Fields<M, Whole>,
   settings: Form.Cell<Settings, Whole>,
-  { id, kind, name, values }: ServiceOption,
+  { id, kind, name, unit, values, ...range }: ServiceOption,
 ) => {
   const { change } = words.messages.common;
   const setting = Form.at(settings, id);
@@ -64,5 +73,9 @@ export const ChoiceField = <M, Whole extends object>(
         { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
         { label: only.price.amount > 0 ? change.priced(label, price(only)) : label },
       )
-    : fields.integer(quantity, { label, hint: only.price.amount > 0 ? change.each(price(only)) : undefined });
+    : fields.integer(quantity, {
+        label: only.price.amount > 0 ? change.priced(label, change.each(price(only))) : label,
+        hint: rangeText(words, range),
+        unit: words.translate(unit),
+      });
 };

@@ -332,6 +332,9 @@ export const common: Common = {
     none: "Kein anderer Tarif und keine andere Laufzeit",
     options: "Optionen",
     priced: (name: string, price: string) => `${name} (${price})`,
+    atLeast: (least: string): string => `Mindestens ${least}`,
+    between: (least: string, most: string): string => `Von ${least} bis ${most}`,
+    inSteps: (range: string, step: string): string => `${range}, in Schritten von ${step}`,
     each: (price: string) => `Je ${price}`,
   },
   files: {

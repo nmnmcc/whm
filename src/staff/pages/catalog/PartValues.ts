@@ -116,25 +116,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
         : [
             { about: own.group, text: nameIn(groups)(place.groupId) },
             { about: common.address, text: place.slug },
-            ...pipe(
-              groups,
-              Array.findFirst(({ id }) => id === place.groupId),
-              Option.match({
-                onNone: () => [],
-                onSome: ({ traits }) =>
-                  Array.flatMap(traits, ({ id, name }) => {
-                    const had = place.traits[id];
-                    return had === undefined
-                      ? []
-                      : [
-                          {
-                            about: translate(name),
-                            text: translate(had) === "" ? setup.isOn : translate(had),
-                          },
-                        ];
-                  }),
-              }),
-            ),
           ],
     kind: named(vocabulary.productKind),
     requireDomain: onOff,

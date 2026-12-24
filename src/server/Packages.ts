@@ -1,30 +1,18 @@
 /** The packages that an operator has set up at the panel of a server, and the products that they become. */
-import { Array, Effect, Option, pipe, Predicate, Schema, Struct } from "effect";
+import { Array, Effect, Option, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
-import type { PackageChoice, PackageImport, Packages, PackageView } from "#domain/Packages";
+import { Measure, type PackageChoice, type PackageImport, type Packages, type PackageView } from "#domain/Packages";
 
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
+import * as PanelPackages from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { ofProduct } from "./Reference.ts";
-
-const Stored = Schema.Record(Schema.String, Schema.Unknown);
-
-/** The package that a product names, if its panel has packages. */
-export const packageOf = (setting: string | null, settings: unknown): string =>
-  pipe(
-    Option.fromNullishOr(setting),
-    Option.flatMap((key) =>
-      Option.flatMap(Schema.decodeUnknownOption(Stored)(settings), (stored) => Option.fromNullishOr(stored[key])),
-    ),
-    Option.filter(Predicate.isString),
-    Option.getOrElse(() => ""),
-  );
 
 const serverFor = (id: ServerId) => Database.use(({ read }) => asked(read.query.servers.findFirst({ where: { id } })));
 
@@ -39,7 +27,7 @@ const productsOf = Effect.fnUntraced(function* (module: PanelName) {
   });
   return Array.map(products, ({ moduleSettings, ...product }) => ({
     product,
-    name: packageOf(plan, moduleSettings),
+    name: PanelPackages.packageOf(plan, moduleSettings),
   }));
 });
 
@@ -75,7 +63,7 @@ const pricesOf = ({ annually, monthly }: PackageChoice) => [
 /**
  * Makes a draft of a product of each of some packages, for the servers of the
  * same group. The server is asked again, so that no product names a package
- * that is gone.
+ * that is gone. A new section of the store compares them by what they hold.
  */
 export const take = Effect.fn("Packages.take")(function* (id: ServerId, { currency, packages, place }: PackageImport) {
   const there = yield* Provisioning.packages(id);
@@ -88,8 +76,12 @@ export const take = Effect.fn("Packages.take")(function* (id: ServerId, { curren
       const { settings } = yield* Office;
       const { groupName, module } = yield* serverFor(id);
       const { fields, name: panel, nature } = yield* panelOf(module);
+      yield* PanelPackages.keep(id, there);
       const own = yield* asked(read.query.currencies.findFirst({ where: { code: currency } }));
-      const groupId = yield* Products.shelfOf(place);
+      const groupId = yield* Products.shelfOf(
+        place,
+        Array.filter(Measure.literals, (measure) => Array.some(there, ({ limits }) => limits[measure] !== undefined)),
+      );
       return yield* Effect.forEach(packages, (one) =>
         Effect.gen(function* () {
           const plan = planNamed({ fields, name: panel, plan: nature.plan }, one.package);

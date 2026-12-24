@@ -4,13 +4,16 @@
  */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Function, HashMap, Option, pipe, String } from "effect";
+import { Array, Effect, FileSystem, Function, HashMap, Option, pipe, Result, String } from "effect";
 import { HttpApi } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 
 interface Call {
   readonly name: string;
+  /** The file that makes it, and whether others can have it from there. */
+  readonly origin: string;
+  readonly isShared: boolean;
   readonly body: string;
   readonly method: string;
   readonly path: string;
@@ -28,7 +31,8 @@ const calls = HashMap.fromIterable(
   }),
 );
 
-const definition = /class (\w+) extends UiHttpApi\.(?:Query|Command)Service<\w+>\(\)\("[^"]+", (\{[\s\S]*?\})\) \{/gu;
+const definition =
+  /(export )?class (\w+) extends UiHttpApi\.(?:Query|Command)Service<\w+>\(\)\("[^"]+", (\{[\s\S]*?\})\) \{/gu;
 const groupIn = /\bgroup(?: =|:) "(\w+)"/u;
 const endpointIn = /\bendpoint: "(\w+)"/u;
 /** A button, a form or an entry of a menu that says where it leads once its thing is gone, and the command of it. */
@@ -58,20 +62,36 @@ layer(NodeServices.layer)("What takes away the thing that a page is about", (it)
         const files = yield* Effect.forEach(names, (name) =>
           Effect.map(fileSystem.readFileString(`src/${side}/${name}`), (text) => ({ name, text })),
         );
-        const made = Array.flatMap(files, ({ text }) =>
-          Array.flatMap(matchesOf(definition, text), ([, name = "", body = ""]): ReadonlyArray<Call> => {
+        const made = Array.flatMap(files, ({ name: origin, text }) =>
+          Array.flatMap(matchesOf(definition, text), ([, shared, name = "", body = ""]): ReadonlyArray<Call> => {
             const call = Option.all({
               endpoint: firstOf(endpointIn, body),
               group: Option.orElse(firstOf(groupIn, body), () => firstOf(groupIn, text)),
             }).pipe(Option.flatMap(({ endpoint, group }) => HashMap.get(calls, `${group}.${endpoint}`)));
-            return Option.match(call, { onNone: () => [], onSome: (found) => [{ name, body, ...found }] });
+            return Option.match(call, {
+              onNone: () => [],
+              onSome: (found) => [{ name, origin, isShared: shared !== undefined, body, ...found }],
+            });
           }),
         );
         assert.isNotEmpty(made);
         // A page often has its deeds in files of their own, so it counts what the whole side asks for.
         const asked = Array.filter(made, ({ method }) => method === "GET");
         const wrong = Array.flatMap(files, ({ name: file, text }) => {
-          const used = Array.filter(made, ({ name }) => new RegExp(`\\b${name}\\b`, "u").test(text));
+          const [others, own] = Array.partition(made, (call) =>
+            call.origin === file ? Result.fail(call) : Result.succeed(call),
+          );
+          // Two files can have commands of one name, and each means its own.
+          const used = [
+            ...own,
+            ...Array.filter(
+              others,
+              ({ isShared, name }) =>
+                isShared &&
+                !Array.some(own, (call) => call.name === name) &&
+                new RegExp(`\\b${name}\\b`, "u").test(text),
+            ),
+          ];
           const last = Array.map(matchesOf(lastDeed, text), ([, name]) => name);
           return pipe(
             used,

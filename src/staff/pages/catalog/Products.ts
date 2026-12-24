@@ -1,7 +1,7 @@
 /** The products in the groups and the order of the store, with what they cost, how many have them and what they bring in. */
 import { Array, Option, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -9,27 +9,42 @@ import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { ProductId } from "#domain/Ids";
+import { ProductGroupId, ProductId } from "#domain/Ids";
 import type { ProductEntry } from "#domain/Products";
 import { PayType, type ProductStatus, Setup } from "#domain/Vocabulary";
 
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { NewProduct } from "./NewProduct.ts";
+import { NewProductGroup } from "./NewProductGroup.ts";
 import { ListProductGroups, ListProducts, type Shelves } from "./Parts.ts";
 import { ArrangeProducts, GetProductIncomes, incomeOf, ProductTable } from "./ProductTable.ts";
 
-const { Product: address } = Router.navigable(StaffRoute);
+class ArrangeGroups extends UiHttpApi.CommandService<ArrangeGroups>()("staff/ArrangeProductGroups", {
+  ...commands,
+  group: "catalog",
+  endpoint: "arrangeGroups",
+}) {}
 
-const Message = UiSchema.TaggedEnum({ Started: { id: ProductId } });
+const GroupOrder = Order.make(
+  "GroupOrder",
+  { id: ProductGroupId, about: Schema.Null },
+  { command: ArrangeGroups, args: (payload) => ({ payload }) },
+);
+
+const { Product: address, ProductGroup: groupAddress } = Router.navigable(StaffRoute);
+
+const Message = UiSchema.TaggedEnum({ Started: { id: ProductId }, GroupAdded: { id: ProductGroupId } });
 
 export const Products = Html.component({
   name: "Products",
@@ -45,7 +60,10 @@ export const Products = Html.component({
 })
   .make({
     init: () => null,
-    update: { Started: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    update: {
+      Started: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+      GroupAdded: ($, { id }) => $.run(groupAddress.push({ params: { id } }).pipe(Command.asNoop)),
+    },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, titles } = texts;
@@ -70,12 +88,13 @@ export const Products = Html.component({
         // Those that are sold with others have a list of their own.
         const products = Array.filter(all, ({ place }) => place !== null);
         const wanted = Array.filter(products, isWanted);
+        const isWhole = wanted.length === products.length;
         const count = (status: ProductStatus) => Array.filter(products, (one) => one.status === status).length;
         const shelves = pipe(
           groups,
           Array.map((group) => ({ group, rows: Array.filter(wanted, ({ place }) => place?.groupId === group.id) })),
           // A group without products is told of too, but not where something is looked for.
-          Array.filter(({ rows }) => rows.length > 0 || wanted.length === products.length),
+          Array.filter(({ rows }) => rows.length > 0 || isWhole),
         );
         if (Array.isReadonlyArrayEmpty(groups)) return Empty(h, { text: own.none, add });
         return h.div.class("stack stack-l").children(
@@ -132,14 +151,27 @@ export const Products = Html.component({
                         title: translate(group.name),
                         more:
                           mayChange &&
-                          h.a
-                            .attr("href", StaffRoute.ProductGroups.href({ search: { edit: group.id } }))
-                            .children(catalog.groups.edit),
+                          h.div.class("with-icon").children(
+                            isWhole &&
+                              groups.length > 1 &&
+                              GroupOrder(h, {
+                                key: group.id,
+                                props: {
+                                  id: group.id,
+                                  about: null,
+                                  all: Array.map(groups, ({ id }) => id),
+                                  label: translate(group.name),
+                                },
+                              }),
+                            h.a
+                              .attr("href", StaffRoute.ProductGroup.href({ params: { id: group.id } }))
+                              .children(catalog.groups.edit),
+                          ),
                       },
                       ProductTable(h, words, texts, rows, {
                         visit,
                         incomes,
-                        isWhole: wanted.length === products.length,
+                        isWhole,
                         empty: { text: own.none, add: null },
                       }),
                     ),
@@ -161,7 +193,7 @@ export const Products = Html.component({
                   key: "group",
                   props: {
                     label: catalog.groups.add,
-                    href: StaffRoute.ProductGroups.href({ search: { edit: "new" } }),
+                    href: at({ ...search, edit: "group" }),
                   },
                 }),
                 visit.sees("ImportPackages") &&
@@ -169,7 +201,10 @@ export const Products = Html.component({
               ],
             }),
             Front(h, {
-              props: { title: edit === "new" ? own.add : null, name: "edit" },
+              props: {
+                title: edit === "new" ? own.add : edit === "group" ? catalog.groups.add : null,
+                name: "edit",
+              },
               slots: {
                 form:
                   edit === "new"
@@ -177,7 +212,12 @@ export const Products = Html.component({
                         props: { isAddon: false, status: "draft", back },
                         onEmit: { Started: ({ id }) => Message.Started({ id }) },
                       })
-                    : null,
+                    : edit === "group"
+                      ? NewProductGroup(h, {
+                          props: { back },
+                          onEmit: { Added: ({ id }) => Message.GroupAdded({ id }) },
+                        })
+                      : null,
               },
             }),
             Loaded(h, words, AsyncResult.all({ groups: h.queries.groups, products: h.queries.products }), list),
@@ -191,6 +231,7 @@ export const Products = Html.component({
       ListProducts.layer,
       GetProductIncomes.layer,
       ArrangeProducts.layer,
+      ArrangeGroups.layer,
       PatchAddress.layer,
     ]),
   );

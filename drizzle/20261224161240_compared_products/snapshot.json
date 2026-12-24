@@ -1,0 +1,252 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f3f451c1-6a46-4bd7-9ec5-88b87eb31f7e",
+  "prevIds": [
+    "50a5a9be-a07c-4993-a6a5-d19848bfa697"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_packages"
+      ],
+      "writes": [
+        "s|tbl|public.server_packages",
+        "n|tbl|public.server_packages",
+        "e|tbl|public.server_packages",
+        "n|rel|public.server_packages",
+        "n|type|public.server_packages",
+        "n|rel|public.server_packages_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "recommendations"
+      ],
+      "writes": [
+        "s|tbl|public.recommendations",
+        "n|tbl|public.recommendations",
+        "e|tbl|public.recommendations",
+        "n|rel|public.recommendations",
+        "n|type|public.recommendations"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "traits",
+        "measure"
+      ],
+      "writes": [
+        "s|col|public.traits.measure",
+        "n|col|public.traits.measure",
+        "e|col|public.traits.measure"
+      ],
+      "reads": [
+        "n|tbl|public.traits",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_packages"
+      ],
+      "writes": [
+        "s|fk|public.server_packages.server_packages_server_id_servers_id_fkey",
+        "n|fk|public.server_packages.server_packages_server_id_servers_id_fkey",
+        "e|fk|public.server_packages.server_packages_server_id_servers_id_fkey",
+        "n|con|public.server_packages.server_packages_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_packages",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_packages.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "traits"
+      ],
+      "writes": [
+        "s|ck|public.traits.traits_named",
+        "n|ck|public.traits.traits_named",
+        "e|ck|public.traits.traits_named",
+        "n|con|public.traits.traits_named"
+      ],
+      "reads": [
+        "n|tbl|public.traits",
+        "n|sch|public",
+        "n|col|public.traits.measure",
+        "n|col|public.traits.name"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_packages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_packages",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_packages",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_packages",
+        "name": "limits",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "traits",
+        "name": "measure",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_packages",
+        "name": "server_packages_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_packages",
+        "name": "server_packages_pkey",
+        "columns": [
+          "server_id",
+          "name"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "traits",
+        "name": "traits_named",
+        "value": "\"measure\" is not null or \"name\" <> '{}'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "tables\u0000[\"public\",\"recommendations\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"recommendations\",\"group_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"recommendations\",\"product_id\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"recommendations\",\"text\"]"
+    },
+    {
+      "op": "drop",
+      "key": "fks\u0000[\"public\",\"recommendations\",\"recommendations_product_id_group_id_products_id_group_id_fkey\"]"
+    },
+    {
+      "op": "drop",
+      "key": "pks\u0000[\"public\",\"recommendations\",\"recommendations_pkey\"]"
+    }
+  ]
+}

@@ -109,7 +109,7 @@ export const Shelf = <M>(
     readonly heading: (name: View.Content<M>) => View.Content<M>;
   },
 ) => {
-  const { products, recommendation, slug: section, traits } = group;
+  const { products, slug: section, traits } = group;
   return h.div
     .class("plans")
     .style({ "--plans": `${products.length}`, "--traits": `${traits.length}` })
@@ -118,17 +118,11 @@ export const Shelf = <M>(
         const { description, id, isSoldOut, name, offers, slug, traits: own } = product;
         const [first, ...others] = offers;
         const price = priceOf(words, texts, currency, first);
-        const isRecommended = recommendation?.productId === id;
         return h.article
           .key(id)
-          .class("card plan", isRecommended && "plan-recommended")
+          .class("card plan")
           .children(
-            h.div
-              .class("row")
-              .children(
-                heading(h.span.attr("lang", foreign(words, name)).children(name.text)),
-                isRecommended && Status(h, "good", recommendation.text?.text ?? texts.recommended),
-              ),
+            heading(h.span.attr("lang", foreign(words, name)).children(name.text)),
             h.div
               .attr("lang", foreign(words, description))
               .children(description.text !== "" && Prose(h, description.text)),

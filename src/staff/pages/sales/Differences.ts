@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import type { Wording } from "#components/Words";
 import type { ServicePlan } from "#domain/Transitions";
 import { counted } from "#localization/Counted";
+import { choiceText } from "#localization/Measures";
 
 interface Difference {
   /** Nothing if it had none of that before. */
@@ -13,11 +14,8 @@ interface Difference {
 }
 
 /** What was chosen for each option. */
-export const optionTexts = ({ format, translate }: Wording, { options }: Pick<ServicePlan, "options">) =>
-  Array.map(options, ({ kind, name, quantity, value }) => ({
-    name: translate(name),
-    value: kind === "quantity" ? format.number(quantity) : translate(value),
-  }));
+export const optionTexts = (words: Wording, { options }: Pick<ServicePlan, "options">) =>
+  Array.map(options, (option) => ({ name: words.translate(option.name), value: choiceText(words, option) }));
 
 /** Of its product, its cycle and its options only what changes. If nothing does, there is only the product. */
 export const differencesOf = (

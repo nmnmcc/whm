@@ -82,12 +82,14 @@ interface Leading extends Labelled {
   readonly wrong?: Problem | undefined;
 }
 
-export interface Texted extends Labelled {
+export interface Texted extends Leading {
   readonly type?: "email" | "search" | "tel" | "text" | "time" | "url";
   /** What the browser may fill in, by the names of the HTML standard. */
   readonly autocomplete?: string;
   /** What stands behind each of them, such as the domain after a name below it. */
   readonly unit?: string;
+  /** What it means that there is no text, such as the usual name. It stands in the empty field. */
+  readonly none?: string;
 }
 
 export interface Offered<A> extends Labelled {
@@ -247,6 +249,7 @@ export const of = <M, Whole extends object>(
   const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
     plainly(cell, options, form.isRequired(cell, ""), {
       type: options.type ?? "text",
+      placeholder: options.none,
       ...Struct.pick(options, ["autocomplete", "unit"]),
     });
 
@@ -433,6 +436,32 @@ export const of = <M, Whole extends object>(
       { type: "datetime-local" },
     );
 
+  /** One of its languages, with an empty text where it has none. */
+  const textIn = (cell: Form.Cell<InEach<string>, Whole>, language: Language): Form.Cell<string, Whole> => ({
+    path: `${cell.path}.${language}`,
+    value: cell.value[language] ?? "",
+    // A language without a text is left out.
+    set: (next) => cell.set(next === "" ? Struct.omit(cell.value, [language]) : { ...cell.value, [language]: next }),
+  });
+
+  /** Whether a text is needed in this language, as it has none in another one. What is missing then is the text as a whole. */
+  const isOnlyOne = (cell: Form.Cell<InEach<string>, Whole>, language: Language) =>
+    form.isRequired(cell, Struct.omit(cell.value, [language]));
+
+  /** A translated text in a cell of a table that is in one language. What is wrong with all of the text stands there too. */
+  const textCell = (cell: Form.Cell<InEach<string>, Whole>, language: Language, options: Texted) =>
+    h.div
+      .key(language)
+      .class("cell-field")
+      .attr("lang", language)
+      .children(
+        text(textIn(cell, language), {
+          ...options,
+          isDemanded: isOnlyOne(cell, language),
+          wrong: form.ownProblem(cell.path),
+        }),
+      );
+
   /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
   const translated = (
     cell: Form.Cell<InEach<string>, Whole>,
@@ -447,13 +476,7 @@ export const of = <M, Whole extends object>(
     },
   ) => {
     const inLanguage = (language: Language, labelled: Leading) => {
-      const each: Form.Cell<string, Whole> = {
-        path: `${cell.path}.${language}`,
-        value: cell.value[language] ?? "",
-        // A language without a text is left out.
-        set: (next) =>
-          cell.set(next === "" ? Struct.omit(cell.value, [language]) : { ...cell.value, [language]: next }),
-      };
+      const each = textIn(cell, language);
       return h.div
         .key(language)
         .attr("lang", language)
@@ -473,9 +496,7 @@ export const of = <M, Whole extends object>(
       inLanguage(words.house, {
         ...options,
         // It may be blank as soon as another language has a text.
-        isDemanded:
-          (options.isDemanded === true && Array.isArrayEmpty(others)) ||
-          form.isRequired(cell, Struct.omit(cell.value, [words.house])),
+        isDemanded: (options.isDemanded === true && Array.isArrayEmpty(others)) || isOnlyOne(cell, words.house),
         wrong: form.ownProblem(cell.path),
       }),
       Unfold(
@@ -1028,6 +1049,7 @@ export const of = <M, Whole extends object>(
     drawn,
     switched,
     rowSwitch,
+    textCell,
     radios,
     optionalRadios,
     segments,

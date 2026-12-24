@@ -1,27 +1,112 @@
 /** The configurable options of products: what staff see and change of them. */
-import { and, eq, inArray, notInArray, sql } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
+import { and, count, countDistinct, eq, inArray, notInArray, sql } from "drizzle-orm";
+import { Array, Effect, Number, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
+import { Amount } from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import type { OptionGroupId, OptionId, OptionValueId } from "#domain/Ids";
-import type { OptionGroupInput, OptionGroupView, OptionInput, ValueInput } from "#domain/Options";
+import type { Currency } from "#domain/Money";
+import {
+  highest,
+  type OptionGroupEntry,
+  type OptionGroupInput,
+  type OptionGroupView,
+  type OptionInput,
+  type ValueInput,
+} from "#domain/Options";
+import { PaidCycle } from "#domain/Prices";
+import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import { logged, savePrices, shownPrice } from "./Catalog.ts";
+import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { optionGroupProducts, optionGroups, options, optionValues } from "./database/schema/index.ts";
+import { optionGroupProducts, optionGroups, options, optionValues, services } from "./database/schema/index.ts";
 import { asked, first, known } from "./Operation.ts";
 
-export const list = Database.use(({ read }) =>
-  read
-    .select({
-      id: optionGroups.id,
-      name: optionGroups.name,
-      options: read.$count(options, eq(options.groupId, optionGroups.id)),
-      products: read.$count(optionGroupProducts, eq(optionGroupProducts.groupId, optionGroups.id)),
-    })
-    .from(optionGroups)
-    .orderBy(optionGroups.id),
-).pipe(Effect.withSpan("Options.list"));
+type Priced = Effect.Success<typeof pricedGroups>[number];
+
+/** The groups with what can be chosen of them now, and what that costs in the default currency. */
+const pricedGroups = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { code: currency } = yield* Currencies.standard;
+  return yield* read.query.optionGroups.findMany({
+    orderBy: { id: "asc" },
+    with: {
+      products: { columns: { id: true } },
+      options: {
+        where: { hidden: false },
+        orderBy: { position: "asc", id: "asc" },
+        with: { values: { where: { hidden: false }, with: { prices: { where: { currency } } } } },
+      },
+    },
+  });
+});
+
+const total = (amounts: ReadonlyArray<number>, currency: Currency) => ({
+  amount: Amount.make(Number.sumAll(amounts)),
+  currency,
+});
+
+/** What the options of a group add to a price at least and at most, in the shortest cycle in which one has a price. */
+const adds = ({ options: all }: Priced, currency: Currency): OptionGroupEntry["adds"] => {
+  const prices = Array.flatMap(all, ({ values }) => Array.flatMap(values, Struct.get("prices")));
+  return pipe(
+    PaidCycle.literals,
+    Array.findFirst((cycle) => Array.some(prices, (price) => price.cycle === cycle)),
+    Option.map((cycle) => {
+      const each = Array.flatMap(all, ({ kind, values, ...range }) => {
+        const costs = Array.map(values, (value) =>
+          Option.match(
+            Array.findFirst(value.prices, (price) => price.cycle === cycle),
+            { onNone: () => 0, onSome: Struct.get("price") },
+          ),
+        );
+        if (!Array.isReadonlyArrayNonEmpty(costs)) return [];
+        const [cost] = costs;
+        const most = highest(range);
+        return [
+          {
+            select: { least: Array.min(costs, Order.Number), most: Array.max(costs, Order.Number) },
+            toggle: { least: 0, most: cost },
+            quantity: { least: cost * range.minimum, most: cost === 0 ? 0 : most === null ? null : cost * most },
+          }[kind],
+        ];
+      });
+      const limits = Array.map(each, Struct.get("most"));
+      return {
+        cycle,
+        least: total(Array.map(each, Struct.get("least")), currency),
+        most: Array.every(limits, Predicate.isNotNull) ? total(limits, currency) : null,
+      };
+    }),
+    Option.getOrNull,
+  );
+};
+
+export const list = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const standard = yield* Currencies.standard;
+  const groups = yield* pricedGroups;
+  const id = sql<OptionGroupId>`${options.groupId}`;
+  const having = yield* read
+    .select({ id, services: countDistinct(services.id) })
+    .from(services)
+    .crossJoin(sql`lateral jsonb_array_elements(${services.choices}) as choice`)
+    .innerJoin(optionValues, sql`${optionValues.id} = (choice ->> 'value')::uuid`)
+    .innerJoin(options, eq(options.id, optionValues.optionId))
+    .where(inArray(services.status, LiveServiceStatus.literals))
+    .groupBy(id);
+  return Array.map(groups, (group) => ({
+    ...Struct.pick(group, ["id", "name"]),
+    options: Array.map(group.options, Struct.get("name")),
+    products: Array.map(group.products, Struct.get("id")),
+    services: Option.match(
+      Array.findFirst(having, (one) => one.id === group.id),
+      { onNone: () => 0, onSome: Struct.get("services") },
+    ),
+    adds: adds(group, Struct.pick(standard, ["code", "decimals"])),
+  })) satisfies ReadonlyArray<OptionGroupEntry>;
+}).pipe(Effect.withSpan("Options.list"));
 
 /** An ID for the database to keep, unless it shall make one. */
 const kept = <Id>(id: Id | null) => (Predicate.isNull(id) ? {} : { id });
@@ -42,8 +127,8 @@ const saveOptions = Effect.fnUntraced(function* (groupId: OptionGroupId, given: 
         ...kept(option.id),
         ...Struct.pick(option, ["name", "kind", "moduleKey", "hidden"]),
         ...(option.kind === "quantity"
-          ? { minimum: option.minimum, maximum: option.maximum }
-          : { minimum: 0, maximum: null }),
+          ? Struct.pick(option, ["minimum", "maximum", "step", "unit", "onlyMore"])
+          : { minimum: 0, maximum: null, step: 1, unit: {}, onlyMore: false }),
         groupId,
         position,
       })),
@@ -56,6 +141,9 @@ const saveOptions = Effect.fnUntraced(function* (groupId: OptionGroupId, given: 
         hidden: sql`excluded.hidden`,
         minimum: sql`excluded.minimum`,
         maximum: sql`excluded.maximum`,
+        step: sql`excluded.step`,
+        unit: sql`excluded.unit`,
+        onlyMore: sql`excluded.only_more`,
         position: sql`excluded.position`,
       },
       setWhere: sql`${options.groupId} = ${groupId} and ${options.kind} = excluded.kind`,
@@ -182,6 +270,20 @@ export const edit = Effect.fn("Options.edit")(function* (id: OptionGroupId, inpu
   yield* finish(id, input);
 });
 
+/** How many services have each of some values. */
+const servicesWith = Effect.fnUntraced(function* (values: ReadonlyArray<OptionValueId>) {
+  if (values.length === 0) return {};
+  const { read } = yield* Database;
+  const value = sql<OptionValueId>`choice ->> 'value'`;
+  const found = yield* read
+    .select({ value, services: count() })
+    .from(services)
+    .crossJoin(sql`lateral jsonb_array_elements(${services.choices}) as choice`)
+    .where(and(inArray(value, values), inArray(services.status, LiveServiceStatus.literals)))
+    .groupBy(value);
+  return Record.fromEntries(Array.map(found, (one) => [one.value, one.services] as const));
+});
+
 /** A group with all its options, and everything that staff edit of them. */
 export const view = Effect.fn("Options.view")(function* (id: OptionGroupId) {
   const { read } = yield* Database;
@@ -207,8 +309,10 @@ export const view = Effect.fn("Options.view")(function* (id: OptionGroupId) {
     name: group.name,
     description: group.description,
     products: Array.map(group.products, Struct.get("id")),
-    options: yield* Effect.forEach(group.options, ({ values, kind, minimum, maximum, ...option }) => {
+    services: yield* servicesWith(Array.flatMap(group.options, ({ values }) => Array.map(values, Struct.get("id")))),
+    options: yield* Effect.forEach(group.options, ({ values, kind, ...option }) => {
       const common = Struct.pick(option, ["id", "name", "moduleKey", "hidden"]);
+      const counted = Struct.pick(option, ["minimum", "maximum", "step", "unit", "onlyMore"]);
       const shown = Array.map(values, ({ prices, ...value }) => ({
         ...Struct.pick(value, ["id", "name", "moduleValue", "hidden"]),
         prices: Array.map(prices, shownPrice),
@@ -221,7 +325,7 @@ export const view = Effect.fn("Options.view")(function* (id: OptionGroupId) {
         {
           select: { ...common, kind: "select", values: shown } as const,
           toggle: { ...common, kind: "toggle", moduleValue, prices } as const,
-          quantity: { ...common, kind: "quantity", minimum, maximum, prices } as const,
+          quantity: { ...common, ...counted, kind: "quantity", prices } as const,
         }[kind],
       );
     }),

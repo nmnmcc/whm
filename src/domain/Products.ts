@@ -4,14 +4,14 @@ import { Schema, Struct } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
-import { OptionGroupId, ProductGroupId, ProductId, TemplateId, TraitId } from "./Ids.ts";
+import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
-import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { PayType, ProductKind, ProductStatus, PublishedProductStatus, Quantities, Setup } from "./Vocabulary.ts";
 
 /** How a product is paid for, with the prices that fit. */
@@ -44,13 +44,6 @@ export const Stock = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_
 export const Place = Schema.Struct({ groupId: ProductGroupId, slug: Slug });
 export type Place = typeof Place.Type;
 
-/** The same, with what the product has there of everything that the section compares its products by. */
-const ComparedPlace = Schema.Struct({
-  ...Place.fields,
-  /** How much it has of a trait, such as "10 GB". Without a text it simply has it, and what is missing it has not. */
-  traits: Schema.Record(TraitId, MaybeLine),
-});
-
 /** A setting of the account of a service, which an add-on for it changes. */
 export const Feature = Schema.Struct({
   /** The name of the setting at the panel. */
@@ -73,7 +66,7 @@ export type Delivery = typeof Delivery.Type;
 
 const parts = {
   /** What has no place in the store is an add-on: it is sold with other products only. */
-  place: Schema.NullOr(ComparedPlace),
+  place: Schema.NullOr(Place),
   name: TranslatedLine,
   description: TranslatedNotes,
   kind: ProductKind,
@@ -244,8 +237,10 @@ export const ProductEntry = Schema.Struct({
   name: TranslatedLine,
   kind: ProductKind,
   module: Schema.NullOr(PanelName),
-  /** Whether it changes the account of the service that it is for, instead of having one. */
-  isFeature: Schema.Boolean,
+  /** What it changes in the account of the service that it is for, if it does that instead of having one. */
+  feature: Schema.NullOr(Schema.String),
+  /** The products that it can be added to. */
+  parents: Schema.Array(ProductId),
   payType: PayType,
   setup: Setup,
   /** What it costs in the default currency. */

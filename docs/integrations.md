@@ -124,7 +124,8 @@ Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its acco
 packages or plans they have. **Import packages** in **Products → Products** lists those of a server, with what each allows, how many
 accounts have it, and the products that use it already. Tick what you sell, give it a name and a price per month or per
 year, and choose the product group. Each package becomes a [draft](billing.md#changes-of-a-product) that names it, asks for a domain and is set up on
-the servers of the same group. Nothing changes at the panel.
+the servers of the same group. If you choose a new product group, the store compares its products by [what the packages
+limit](customizing.md#plans-side-by-side). Nothing changes at the panel.
 
 If a server has a certificate that it made itself, switch off **Check certificate** for it. wsctl then speaks to it only
 through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint of
@@ -532,7 +533,8 @@ whose user it takes for a new service:
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
 or an add-on plan, and the form offers those that the modules of its products know. The **Value at the panel** of each
-choice is the value. For a quantity, the panel is told the number.
+choice is the value. For a quantity, the panel is told the number, without the unit that customers see: the unit has to
+be the one that the panel counts in.
 
 - **cPanel & WHM**: the package, as limits disk space, traffic, domains, subdomains, parked domains, mailboxes, mailing
   lists, databases, FTP accounts, CGI and shell, and `feature.` with the name of a feature in WHM, such as

@@ -10,6 +10,7 @@ import type { Cycle, Recurring } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
+import type { Measure } from "#domain/Packages";
 import {
   Delivery,
   Payment,
@@ -40,7 +41,6 @@ import {
   productTraits,
   productTrials,
   productUpgrades,
-  recommendations,
   services,
 } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
@@ -49,6 +49,7 @@ import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
 import { ownTemplate } from "./Templates.ts";
+import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 
 /** Where a product stands in the store, unless it is an add-on. */
@@ -71,7 +72,7 @@ export const list = Effect.gen(function* () {
       slug: products.slug,
       kind: products.kind,
       module: products.module,
-      isFeature: sql<boolean>`${products.feature} is not null`,
+      feature: products.feature,
       payType: products.payType,
       setup: products.setup,
       stock: products.stock,
@@ -83,8 +84,11 @@ export const list = Effect.gen(function* () {
     })
     .from(products)
     .orderBy(asc(products.position), asc(products.id));
-  return Array.map(found, ({ groupId, slug, ...product }) => ({
+  const addons = yield* read.select().from(productAddons);
+  return Array.map(found, ({ feature, groupId, slug, ...product }) => ({
     ...product,
+    feature: feature?.key ?? null,
+    parents: Array.flatMap(addons, ({ addonId, productId }) => (addonId === product.id ? [productId] : [])),
     place: placeOf({ groupId, slug }),
     prices: Array.map(
       Array.filter(priced, ({ productId }) => productId === product.id),
@@ -175,15 +179,11 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
       .insert(optionGroupProducts)
       .values(Array.map(input.optionGroups, (groupId) => ({ productId, groupId })));
   }
-  if (input.place === null) return;
-  const { groupId, traits } = input.place;
-  const had = Array.map(Record.toEntries(traits), ([traitId, value]) => ({ productId, traitId, groupId, value }));
-  if (had.length > 0) yield* writer.insert(productTraits).values(had);
 });
 
 /**
- * Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on.
- * What can be changed to it stays only as long as both are set up in the same way.
+ * Takes a product out of what its section compares it by, if it moves on. What can be changed to it stays only as long as
+ * both are set up in the same way.
  */
 const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductEdit) {
   const writer = yield* Writer;
@@ -204,13 +204,12 @@ const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, pla
         ),
       ),
     );
-  yield* writer.delete(productTraits).where(eq(productTraits.productId, productId));
   yield* writer
-    .delete(recommendations)
+    .delete(productTraits)
     .where(
       and(
-        eq(recommendations.productId, productId),
-        place === null ? undefined : ne(recommendations.groupId, place.groupId),
+        eq(productTraits.productId, productId),
+        place === null ? undefined : ne(productTraits.groupId, place.groupId),
       ),
     );
 });
@@ -218,6 +217,7 @@ const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, pla
 const finish = Effect.fnUntraced(function* (productId: ProductId, input: ProductEdit) {
   yield* connect(productId, input);
   yield* savePrices([{ owner: { productId }, prices: pricesOf(input.payment) }]);
+  if (input.place !== null) yield* Traits.learn(input.place.groupId);
   yield* logged("RecordSaved", "product", input.name);
 });
 
@@ -233,12 +233,9 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
         addons: { columns: { id: true } },
         parents: { columns: { id: true } },
         optionGroups: { columns: { id: true } },
-        traits: { columns: { traitId: true, value: true } },
       },
     }),
   );
-  const place = placeOf(product);
-  const traits = Record.fromIterableWith(product.traits, ({ traitId, value }) => [traitId, value]);
   const prices = Array.map(product.prices, shownPrice);
   const rules = Struct.pick(product, ["billingDay", "chargeNextDays", "periods", "renewAhead"]);
   const payments = {
@@ -267,7 +264,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     retirement: Predicate.isNull(product.retiresOn)
       ? null
       : { on: product.retiresOn, replacementId: product.replacementId },
-    place: place === null ? null : { ...place, traits },
+    place: placeOf(product),
     delivery: yield* deliveryOf(product),
     payment: yield* Effect.orDie(Schema.decodeUnknownEffect(Payment)(payments[product.payType])),
     upgrades: Array.map(product.upgrades, Struct.get("id")),
@@ -356,9 +353,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
   return yield* add({
     ...said,
     place:
-      groupId === null
-        ? null
-        : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
+      groupId === null ? null : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])) },
     description: {},
     suspendsParent: false,
     quantities: "one",
@@ -375,11 +370,12 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
   });
 });
 
-/** The group where new products belong, which may be new as well. */
-export const shelfOf = Shelf.match({
-  Group: ({ id }) => Effect.succeed(id),
-  NewGroup: ({ name }) => ProductGroups.addNamed(name, false),
-});
+/** The group where new products belong. One that is new as well can compare them by what their packages hold. */
+export const shelfOf = (shelf: Shelf, measures: ReadonlyArray<Measure> = []) =>
+  Shelf.match(shelf, {
+    Group: ({ id }) => Effect.succeed(id),
+    NewGroup: ({ name }) => ProductGroups.addNamed(name, { measures }),
+  });
 
 /** Begins with a product, in a group that may be new as well, or with an add-on. */
 export const start = Effect.fn("Products.start")(function* ({
@@ -559,12 +555,24 @@ export const setCommission = Effect.fn("Products.setCommission")(function* (
 
 /** Makes a copy of a product, which nobody sees until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
+  const writer = yield* Writer;
   const { id: _, place, ...original } = yield* view(id);
   const copy = yield* add({
     ...original,
     place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(products, place.slug) },
     status: "draft",
   });
+  yield* writer.insert(productTraits).select(
+    writer
+      .select({
+        productId: sql`${copy}::uuid`.as("product_id"),
+        traitId: productTraits.traitId,
+        groupId: productTraits.groupId,
+        value: productTraits.value,
+      })
+      .from(productTraits)
+      .where(eq(productTraits.productId, id)),
+  );
   const byUse = yield* UsagePrices.view(id);
   if (Array.some(Record.values(byUse), Predicate.isNotNull)) yield* UsagePrices.save(copy, byUse);
   const earned = yield* commission(id);
