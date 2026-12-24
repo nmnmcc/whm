@@ -10,16 +10,17 @@ import { Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
-import { Icon, type IconName } from "#components/Icon";
+import { Icon } from "#components/Icon";
 import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
-import { type HitKind, isEnough } from "#domain/Search";
+import { isEnough } from "#domain/Search";
 
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
-import { HitBadge, kindNames, shown, summaryOf } from "./Hits.ts";
+import { HitBadge, iconOfHit, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { StaffRoute } from "./routes.ts";
+import { withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
@@ -48,23 +49,6 @@ const has = (search: string) => {
     const whole = plain(text);
     return Array.every(words, (word) => String.includes(word)(whole));
   };
-};
-
-const icons: Readonly<Record<HitKind, IconName>> = {
-  Customer: "customer",
-  Contact: "team",
-  Service: "server",
-  Domain: "domain",
-  Invoice: "invoice",
-  Order: "order",
-  Quote: "file",
-  Ticket: "ticket",
-  Project: "board",
-  Server: "server",
-  Payment: "payment",
-  Dispute: "warning",
-  Card: "payment",
-  Mistake: "bug",
 };
 
 export const SearchField = Html.component({
@@ -108,6 +92,7 @@ export const SearchField = Html.component({
     const { found } = h.queries;
     const fits = has(text);
     const typed = String.trim(text);
+    const system = visit.session?.system ?? null;
 
     const pages =
       visit.session === null || typed === ""
@@ -163,7 +148,7 @@ export const SearchField = Html.component({
             value: href,
             label: name,
             group: names[kind],
-            icon: icons[kind],
+            icon: iconOfHit[kind],
             about: summaryOf(words, hit),
             state: HitBadge(h, words, hit),
           };
@@ -182,7 +167,7 @@ export const SearchField = Html.component({
         .class("search-open")
         .attrs({ href: page, "aria-keyshortcuts": "Control+K Meta+K /" })
         .on("click", Message.Opened(), { preventDefault: true })
-        .children(Icon(h, "search"), h.span(own.label), h.kbd("⌘ K")),
+        .children(Icon(h, "search"), h.span(own.label), h.kbd(withCommand(texts, system, "K"))),
       h.dialog
         .class("panel palette")
         .attr("aria-label", own.label)
@@ -259,7 +244,10 @@ export const SearchField = Html.component({
                     .status(h.div.class("unseen"))
                     .children(typed === "" ? null : own.found(words.format.count(items.length))),
                   isEnough(text) &&
-                    h.button.class("palette-all").attr("type", "submit").children(own.all, h.kbd("⌘ Enter")),
+                    h.button
+                      .class("palette-all")
+                      .attr("type", "submit")
+                      .children(own.all, h.kbd(withCommand(texts, system, "Enter"))),
                 ),
           }),
         ),

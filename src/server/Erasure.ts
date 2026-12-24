@@ -85,6 +85,7 @@ const logs = [
   tables.moduleLogs,
   tables.dailyEntries,
   tables.todos,
+  tables.watches,
 ];
 
 /** Some keys as `mentions` looks for them. */
@@ -655,8 +656,23 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { emailLogs, failures, todos } = tables;
+  const { emailLogs, failures, todos, watches } = tables;
   const merged = setOf([mergedId]);
+  const isWatched = (id: CustomerId) => sql`${watches.about} ->> 'id' = ${id}`;
+  yield* writer
+    .insert(watches)
+    .select(
+      writer
+        .select({
+          adminId: watches.adminId,
+          about: sql`jsonb_build_object('_tag', 'Customer', 'id', ${remainingId}::text)`.as("about"),
+          since: watches.since,
+        })
+        .from(watches)
+        .where(isWatched(mergedId)),
+    )
+    .onConflictDoNothing();
+  yield* writer.delete(watches).where(isWatched(mergedId));
   yield* writer
     .update(todos)
     .set({ about: { _tag: "Customer", id: remainingId } })

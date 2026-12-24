@@ -107,6 +107,10 @@ export const projectWatchers = snakeCase.table(
       .$type<AdminId>()
       .notNull()
       .references(() => admins.id, { onDelete: "cascade" }),
+    /** What was done before that is no news. */
+    since: instant()
+      .notNull()
+      .default(sql`now()`),
   },
   (t) => [primaryKey({ columns: [t.projectId, t.adminId] }), index().on(t.adminId)],
 );

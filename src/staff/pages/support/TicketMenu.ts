@@ -12,6 +12,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { watchEntry } from "../../Watch.ts";
 import { AddMailFilter } from "./Desk.ts";
 
 class RemoveTicket extends UiHttpApi.CommandService<RemoveTicket>()("staff/RemoveTicket", {
@@ -69,9 +70,7 @@ export const TicketMenu = Html.component({
         props: {
           subject: { id, sender: requester.email },
           entries: [
-            isWatched
-              ? { name: "unwatch", label: own.unwatch, icon: "bell" }
-              : { name: "watch", label: own.watch, icon: "bell" },
+            watchEntry(texts, isWatched),
             visit.may("support.change") && {
               label: own.describe,
               icon: "edit",

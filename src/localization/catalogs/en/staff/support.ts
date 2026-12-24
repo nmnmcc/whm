@@ -94,8 +94,6 @@ export const support = {
       label: "Hand over",
     },
     watchers: "Watched by",
-    watch: "Watch",
-    unwatch: "Stop watching",
     asDepartment: "As set for the department",
     opinion: "Opinion of the requester",
     take: "Assign to me",

@@ -16,7 +16,7 @@ import {
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { Health, StepState } from "../Health.ts";
-import { DailyRunId, FailureId, MentionId } from "../Ids.ts";
+import { DailyRunId, FailureId } from "../Ids.ts";
 import {
   ActivityEntry,
   ActivityFilter,
@@ -30,8 +30,8 @@ import {
   TimelineEntry,
   TimelineFilter,
 } from "../Logs.ts";
-import { RecordId, RelatedKind } from "../Matter.ts";
-import { MentionHandling, MentionView } from "../Mentions.ts";
+import { RecordId, RelatedKind, Watchable } from "../Matter.ts";
+import { Notice, Reading } from "../Notices.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
@@ -148,17 +148,21 @@ export class OverviewApi extends HttpApiGroup.make("overview")
       "any",
     ),
     /**
-     * Where colleagues have named the one who asks with an `@` before their name, the latest first. What they have
-     * dealt with or may not see any more is not in it.
+     * What the one who asks is told, the latest first: where colleagues have named them with an `@` before their name,
+     * what others did to the records that they watch, how the daily work went, and that a newer release of wsctl is out.
+     * What they have not read yet is in it, and what is not older than two weeks. What they may not see any more is not.
      */
-    HttpApiEndpoint.get("mentions", "/mentions", { success: Schema.Array(MentionView), error }).annotate(
+    HttpApiEndpoint.get("notices", "/notices", { success: Schema.Array(Notice), error }).annotate(NeedsOfStaff, "any"),
+    /** Says up to where the one who asks has read what they are told. */
+    HttpApiEndpoint.put("readNotices", "/notices/read", { payload: Reading, error }).annotate(NeedsOfStaff, "any"),
+    /** The records that the one who asks watches. Tickets and projects say themselves who watches them. */
+    HttpApiEndpoint.get("watched", "/watched", { success: Schema.Array(Watchable), error }).annotate(
       NeedsOfStaff,
       "any",
     ),
-    /** Says whether the one who was named somewhere has dealt with it. */
-    HttpApiEndpoint.put("handleMention", "/mentions/:id", {
-      params: { id: MentionId },
-      payload: MentionHandling,
+    /** Says whether the one who asks is told of what others do to a record, and for a customer also to all that they have. */
+    HttpApiEndpoint.put("watch", "/watched", {
+      payload: Schema.Struct({ about: Watchable, watches: Schema.Boolean }),
       error,
     }).annotate(NeedsOfStaff, "any"),
     /**

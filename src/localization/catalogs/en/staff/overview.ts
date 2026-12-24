@@ -27,8 +27,19 @@ export const overview = {
   },
   notices: {
     title: "Notifications",
-    none: "No mentions",
-    tick: (name: string) => `“${name}” is done`,
+    none: "No notifications",
+    mentions: "Mentions",
+    watched: "Watched",
+    system: "System",
+    unread: "Unread",
+    /** A ticket or an invoice, by its number. */
+    numbered: (kind: string, number: string) => `${kind} ${number}`,
+    /** What somebody wrote or did. */
+    said: (who: string, what: string) => `${who}: ${what}`,
+    dailyWork: (day: string) => `Daily work, ${day}`,
+    settings: "Notification settings",
+    watch: "Watch",
+    unwatch: "Stop watching",
   },
   /** Who was there in the last quarter of an hour. */
   online: {

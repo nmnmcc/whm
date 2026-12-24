@@ -52,7 +52,7 @@ of days.
 ## Watching a ticket
 
 **Watch**, in the menu of a ticket, sends you a mail about everything that others do there: messages of the customer, answers,
-notes, and every change. It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
+notes, and every change. The same is at [the bell](operating.md#what-you-are-told). It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
 department that you do not see.
 
 ## What customers do in a ticket
@@ -209,8 +209,7 @@ Under **Notes** among the pages of a customer, staff write for each other what t
 customer pays only by bank transfer. Each note has who wrote it and when. Customers never see them. A note that is **kept in
 sight** stands on every page of the customer and of everything that belongs to it, such as a service or a ticket, until
 somebody takes the tick away. Whoever is named in a note with an @ gets a mail with it, as in a note in a ticket, and finds it
-at [the bell](operating.md#when-a-colleague-names-you) until they tick it off. Who is named only once a note is changed
-gets it then.
+at [the bell](operating.md#what-you-are-told). Who is named only once a note is changed gets it then.
 
 ## Files of an account
 

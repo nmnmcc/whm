@@ -112,8 +112,6 @@ export const projects: StaffTexts["projects"] = {
     linkInvoice: "請求書を関連付け",
   },
   menu: {
-    watch: "ウォッチする",
-    unwatch: "ウォッチをやめる",
     takeList: "リストからタスクを追加",
     keepList: "タスクをリストとして保存",
     link: "お問い合わせまたは請求書を関連付け",

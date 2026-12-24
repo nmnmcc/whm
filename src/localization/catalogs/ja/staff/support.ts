@@ -84,8 +84,6 @@ export const support: StaffTexts["support"] = {
       label: "引き継ぐ",
     },
     watchers: "ウォッチ中のスタッフ",
-    watch: "ウォッチ",
-    unwatch: "ウォッチを解除",
     asDepartment: "部署の設定に従う",
     opinion: "問い合わせ元の評価",
     take: "自分に割り当て",

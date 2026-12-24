@@ -29,6 +29,7 @@ import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.t
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { Metering } from "./Metering.ts";
 import { Panel } from "./Panel.ts";
 import { Recurring } from "./Recurring.ts";
@@ -80,6 +81,7 @@ const DismissButton = Action.make("DismissButton", ServiceId, {
 });
 
 const Deeds = More.make("ServiceDeeds", ServiceId, {
+  ...watching((id: ServiceId) => ({ _tag: "Service", id })),
   remove: More.doing({ command: RemoveService, args: (id: ServiceId) => ({ params: { id } }) }),
 });
 
@@ -93,7 +95,10 @@ export const Service = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { service: { query: GetService, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    service: { query: GetService, args: ({ props: { route } }) => ({ params: route.params }) },
+    watched: { query: ListWatched, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -156,6 +161,7 @@ export const Service = Html.component({
             icon: "check",
             href: StaffRoute.Todos.href({ search: { edit: "new", of: "Service", about: id } }),
           },
+          watchEntryOf(texts, h.queries.watched, id),
           mayChange &&
             isLiveService(status) &&
             cancellation === null &&
@@ -346,6 +352,8 @@ export const Service = Html.component({
   .pipe(
     Component.provide([
       GetService.layer,
+      ListWatched.layer,
+      WatchRecord.layer,
       ShowPassword.layer,
       ShowAnswer.layer,
       DismissCancellation.layer,

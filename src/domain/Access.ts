@@ -5,6 +5,7 @@ import { AdminId, ContactId, CustomerId, PortraitId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
+import { System } from "./Sessions.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
 import { AfterAnswer, ContactPermission, StaffNotice } from "./Vocabulary.ts";
 
@@ -28,6 +29,8 @@ export const StaffSession = Schema.Struct({
   afterAnswer: AfterAnswer,
   /** The picture that stands for them, if they have put one up. */
   picture: Schema.NullOr(PortraitId),
+  /** What the device runs on which they have signed in, as far as its browser said so. A program has none. */
+  system: Schema.NullOr(System),
 });
 export type StaffSession = typeof StaffSession.Type;
 

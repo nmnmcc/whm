@@ -1231,7 +1231,7 @@ export const latestEvent = Effect.fnUntraced(function* (id: TicketId) {
 });
 
 /** Whether something was done by whoever looks, themselves or by the same program. */
-const isOwnDoing = (
+export const isOwnDoing = (
   { adminId, program }: Pick<Colleague, "adminId" | "program">,
   doing: { readonly actorId: SQLWrapper; readonly program: SQLWrapper },
 ) => sql`(${doing.actorId}, ${doing.program}) is not distinct from (${adminId}::uuid, ${program}::text)`;

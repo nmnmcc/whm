@@ -112,8 +112,6 @@ export const projects: StaffTexts["projects"] = {
     linkInvoice: "關聯帳單",
   },
   menu: {
-    watch: "關注",
-    unwatch: "取消關注",
     takeList: "從清單新增任務",
     keepList: "將任務儲存為清單",
     link: "關聯工單或帳單",

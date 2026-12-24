@@ -1,0 +1,461 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "ef86f5f8-2030-454a-af8f-02b2b9de9af9",
+  "prevIds": [
+    "fcca4982-2330-4bd2-8705-e981f4cfcee7",
+    "ca260c77-2213-400a-992e-d6a2af939797",
+    "72b7784f-acd0-42bf-8ada-6b5f1dc6fe96"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "watches"
+      ],
+      "writes": [
+        "s|tbl|public.watches",
+        "n|tbl|public.watches",
+        "e|tbl|public.watches",
+        "n|rel|public.watches",
+        "n|type|public.watches"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mentions",
+        "mentions_open"
+      ],
+      "writes": [
+        "s|idx|public.mentions_open",
+        "n|idx|public.mentions_open",
+        "e|idx|public.mentions_open",
+        "n|rel|public.mentions_open"
+      ],
+      "reads": [
+        "e|tbl|public.mentions",
+        "n|sch|public",
+        "e|col|public.mentions.admin_id",
+        "e|col|public.mentions.id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_watchers",
+        "since"
+      ],
+      "writes": [
+        "s|col|public.project_watchers.since",
+        "n|col|public.project_watchers.since",
+        "e|col|public.project_watchers.since"
+      ],
+      "reads": [
+        "n|tbl|public.project_watchers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_watchers",
+        "since"
+      ],
+      "writes": [
+        "s|col|public.ticket_watchers.since",
+        "n|col|public.ticket_watchers.since",
+        "e|col|public.ticket_watchers.since"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_watchers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "read_until"
+      ],
+      "writes": [
+        "s|col|public.admins.read_until",
+        "n|col|public.admins.read_until",
+        "e|col|public.admins.read_until"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "read_release"
+      ],
+      "writes": [
+        "s|col|public.admins.read_release",
+        "n|col|public.admins.read_release",
+        "e|col|public.admins.read_release"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mentions",
+        "done"
+      ],
+      "writes": [
+        "s|col|public.mentions.done",
+        "n|col|public.mentions.done",
+        "e|col|public.mentions.done"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mentions",
+        "mentions_admin_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mentions_admin_id_id_index",
+        "n|idx|public.mentions_admin_id_id_index",
+        "e|idx|public.mentions_admin_id_id_index",
+        "n|rel|public.mentions_admin_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mentions",
+        "n|sch|public",
+        "n|col|public.mentions.admin_id",
+        "n|col|public.mentions.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "watches",
+        "watches_once"
+      ],
+      "writes": [
+        "s|idx|public.watches_once",
+        "n|idx|public.watches_once",
+        "e|idx|public.watches_once",
+        "n|rel|public.watches_once"
+      ],
+      "reads": [
+        "n|tbl|public.watches",
+        "n|sch|public",
+        "n|col|public.watches.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_watchers",
+        "ticket_watchers_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_watchers_admin_id_index",
+        "n|idx|public.ticket_watchers_admin_id_index",
+        "e|idx|public.ticket_watchers_admin_id_index",
+        "n|rel|public.ticket_watchers_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_watchers",
+        "n|sch|public",
+        "n|col|public.ticket_watchers.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "watches"
+      ],
+      "writes": [
+        "s|fk|public.watches.watches_admin_id_admins_id_fkey",
+        "n|fk|public.watches.watches_admin_id_admins_id_fkey",
+        "e|fk|public.watches.watches_admin_id_admins_id_fkey",
+        "n|con|public.watches.watches_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.watches",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.watches.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "watches",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watches",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watches",
+        "name": "about",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watches",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_watchers",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "read_until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "read_release",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mentions",
+        "name": "mentions_admin_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watches",
+        "name": "watches_once",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "(\"about\" ->> 'id')",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_watchers",
+        "name": "ticket_watchers_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "watches",
+        "name": "watches_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"mentions\",\"done\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"mentions_open\"]"
+    }
+  ]
+}

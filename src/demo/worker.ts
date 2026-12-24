@@ -202,7 +202,9 @@ const play = Effect.gen(function* () {
 
   // An answer out of a service worker cannot set cookies, so that they are kept here.
   const jar = yield* Ref.make(Cookies.empty);
-  const browser = yield* Effect.provideService(Browser.open(url.href, jar), HttpClient.HttpClient, client);
+  // Their session says on what they are, as it does where a browser signs in by itself.
+  const theirs = HttpClient.mapRequest(client, HttpClientRequest.setHeader("user-agent", navigator.userAgent));
+  const browser = yield* Effect.provideService(Browser.open(url.href, jar), HttpClient.HttpClient, theirs);
   const customer = yield* Ref.make(lena);
   // One at a time, or else who has just left would come back in.
   const door = yield* Semaphore.make(1);

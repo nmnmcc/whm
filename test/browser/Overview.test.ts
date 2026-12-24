@@ -291,28 +291,79 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("tell staff at the bell where they were named, until they tick it off", () =>
+  it.effect("tell staff at the bell where they were named and what they watch, which is read once it is open", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
       const place = page.locator(".told");
       const inFront = page.locator("dialog[open]");
-      const tick = inFront.getByRole("checkbox", { name: "“Umlaute im Domainnamen” is done" });
+      const bell = place.getByRole("button", { name: "Notifications" });
+      const named = inFront.getByRole("listitem").filter({ hasText: "Lena has called about this as well." });
+      const menu = page.locator("main .head").getByRole("button", { name: "More" });
+      yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
       yield* asked(() => place.locator(".count").waitFor());
-      yield* asked(() => place.getByRole("button", { name: "Notifications" }).click());
-      yield* asked(() => tick.click());
+      yield* asked(() => bell.click());
       yield* asked(() => place.locator(".count").waitFor({ state: "detached" }));
-      // It stays where it was, so that a tick by mistake can be taken away.
-      assert.isTrue(yield* asked(() => tick.isChecked()));
-      yield* asked(() => tick.click());
-      yield* asked(() => place.locator(".count").waitFor({ state: "attached" }));
-      assert.isFalse(yield* asked(() => tick.isChecked()));
+      // It is still to be seen what was new.
+      assert.strictEqual(yield* asked(() => named.getByRole("img", { name: "Unread" }).count()), 1);
+      yield* asked(() => inFront.getByRole("button", { name: /^System/u }).click());
+      yield* asked(() => named.waitFor({ state: "detached" }));
+      yield* asked(() => inFront.getByRole("button", { name: /^Mentions/u }).click());
+      yield* asked(() => named.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => bell.click());
+      yield* asked(() => named.waitFor());
+      assert.strictEqual(yield* asked(() => inFront.getByRole("img", { name: "Unread" }).count()), 0);
 
-      yield* asked(() => inFront.getByRole("link", { name: "Umlaute im Domainnamen" }).click());
+      yield* asked(() => named.getByRole("link").click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Umlaute im Domainnamen" }).waitFor());
       assert.strictEqual(yield* asked(() => inFront.count()), 0);
+
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("button", { name: "Watch", exact: true }).click());
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("button", { name: "Stop watching" }).click());
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("button", { name: "Watch", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("name the keys as the keyboard of whoever looks has them", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const written = (userAgent?: string) =>
+        Effect.gen(function* () {
+          const context = yield* visitor(yield* browsers, {
+            baseURL: url,
+            locale: "en",
+            ...(userAgent === undefined ? {} : { userAgent }),
+          });
+          yield* signIn(context, url, "staff", "ada@example.com");
+          const page = yield* opened(context);
+          const problems = listenTo(page);
+          yield* asked(() => page.setViewportSize(wide));
+          yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+          yield* asked(() => page.keyboard.press("Control+k"));
+          yield* asked(() => page.keyboard.type("Lena"));
+          yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());
+          assert.deepStrictEqual(problems, []);
+          return (yield* asked(() => page.locator("#app").textContent())) ?? "";
+        });
+      const mac = yield* written(
+        "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36",
+      );
+      const other = yield* written();
+      assert.notInclude(mac, "Ctrl");
+      assert.notInclude(other, "⌘");
+      // The search names two, the list of the keys three, and the menu of the account one.
+      assert.lengthOf(String.split("⌘")(mac), 7);
+      assert.lengthOf(String.split("Ctrl")(other), 7);
     }).pipe(Effect.scoped),
   );
 

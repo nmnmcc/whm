@@ -29,6 +29,7 @@ import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 
 class IssueInvoice extends UiHttpApi.CommandService<IssueInvoice>()("staff/IssueInvoice", {
   ...commands,
@@ -80,6 +81,7 @@ const Subject = Schema.Struct({ id: InvoiceId, customerId: CustomerId });
 const about = ({ id }: typeof Subject.Type) => ({ params: { id } });
 
 const Deeds = More.make("InvoiceDeeds", Subject, {
+  ...watching(({ id }: typeof Subject.Type) => ({ _tag: "Invoice", id })),
   issueQuietly: More.doing({
     command: IssueInvoice,
     args: ({ id }: typeof Subject.Type) => ({ params: { id }, payload: { announce: false } }),
@@ -225,6 +227,7 @@ export const InvoiceActions = Html.component({
   message: Message,
   events: Events,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { watched: { query: ListWatched, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -354,6 +357,7 @@ export const InvoiceActions = Html.component({
             icon: "mail",
             href: StaffRoute.Mailings.href({ search: { invoice: id } }),
           },
+        watchEntryOf(texts, h.queries.watched, id),
       ];
       const mayChange = visit.may("billing.change");
       const all = Array.filter(mayChange ? [...first(), ...reads, ...changes] : reads, (entry) => entry !== false);
@@ -387,6 +391,8 @@ export const InvoiceActions = Html.component({
   })
   .pipe(
     Component.provide([
+      ListWatched.layer,
+      WatchRecord.layer,
       IssueInvoice.layer,
       ResendInvoice.layer,
       ChargeInvoice.layer,

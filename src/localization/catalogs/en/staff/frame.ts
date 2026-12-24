@@ -43,6 +43,8 @@ export const frame = {
     tick: "Select",
     ends: "First, last row",
     send: "Save, send",
+    /** What is written on the key for commands, except on the keyboards of Apple. */
+    control: "Ctrl",
   },
   /** The button that leads to whatever staff make every day. */
   create: "New",

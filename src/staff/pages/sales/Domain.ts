@@ -29,6 +29,7 @@ import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { MailBadge } from "../logs/MailParts.ts";
 import { DomainForms } from "./DomainForms.ts";
 import { DomainLook } from "./DomainLook.ts";
@@ -52,6 +53,7 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
 });
 
 const Deeds = More.make("DomainDeeds", DomainId, {
+  ...watching((id: DomainId) => ({ _tag: "Domain", id })),
   remove: More.doing({ command: RemoveDomain, args: (id: DomainId) => ({ params: { id } }) }),
 });
 
@@ -88,7 +90,10 @@ export const Domain = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) },
+    watched: { query: ListWatched, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -143,6 +148,7 @@ export const Domain = Html.component({
                 icon: "search",
                 href: StaffRoute.Whois.href({ search: { name: domain.name } }),
               },
+              watchEntryOf(texts, h.queries.watched, id),
               isLive &&
                 visit.may("services.passwords") && {
                   label: sales.handover.link,
@@ -294,4 +300,6 @@ export const Domain = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetDomain.layer, SetAutoRenew.layer, RemoveDomain.layer]));
+  .pipe(
+    Component.provide([ListWatched.layer, WatchRecord.layer, GetDomain.layer, SetAutoRenew.layer, RemoveDomain.layer]),
+  );

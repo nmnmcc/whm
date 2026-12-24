@@ -39,6 +39,7 @@ import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { RetryButton } from "../logs/Retry.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { LabelTag } from "./Labels.ts";
@@ -80,6 +81,7 @@ class BlockVisitor extends UiHttpApi.CommandService<BlockVisitor>()("staff/Block
 const about = (id: OrderId) => ({ params: { id } });
 
 const OrderMenu = More.make("OrderMenu", OrderId, {
+  ...watching((id: OrderId) => ({ _tag: "Order", id })),
   reopen: More.doing({ command: ReopenOrder, args: about, needs: "orders.change" }),
   remove: More.doing({ command: RemoveOrder, args: about, needs: "orders.delete" }),
 });
@@ -167,6 +169,7 @@ export const OrderWork = Html.component({
       args: ({ props: { queue } }) =>
         queue === null || queue.next === null ? undefined : { params: { id: queue.next } },
     },
+    watched: { query: ListWatched, args: () => ({}) },
     names: { query: LookUpNames, args: ({ props: { id } }) => (id === null ? undefined : { params: { id } }) },
   },
 })
@@ -342,6 +345,7 @@ export const OrderWork = Html.component({
               mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("cancel"), isBad: true },
               mayChange && status === "active" && { label: own.fraud, icon: "shield", href: at("fraud"), isBad: true },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
+              watchEntryOf(texts, h.queries.watched, id),
               mayChange &&
                 visit.may("billing") &&
                 Array.isReadonlyArrayNonEmpty(services) && {
@@ -606,6 +610,8 @@ export const OrderWork = Html.component({
   .pipe(
     Component.provide([
       GetOrder.layer,
+      ListWatched.layer,
+      WatchRecord.layer,
       LookUpNames.layer,
       ReopenOrder.layer,
       RemoveOrder.layer,

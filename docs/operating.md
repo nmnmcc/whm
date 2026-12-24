@@ -149,11 +149,22 @@ The page of a to-do has its steps, which you tick one by one, and what was done 
 of the record that it is about. wsctl adds what it cannot do about a domain itself, with **System** as its source, and marks it as
 done once the domain says so.
 
-### When a colleague names you
+### What you are told
 
-The bell at the top of every page has the notes and messages in which a colleague has named you with an `@` before your name,
-and the number at it says how many you have not dealt with. A tick takes one off, and until you close the window you can take the
-tick away again. Colleagues do not see that you have read what they wrote.
+The bell at the top of every page opens your notifications, and the number at it says how many are new. Whoever opens them has
+read them. Those that were new have a red square until you close the window, and all stay for two weeks.
+
+- **Mentions** are the notes and messages in which a colleague has named you with an `@` before your name. You get a mail about
+  each as well. Colleagues do not see that you have read what they wrote.
+- **Watched** is what others did to the records that you watch. **Watch** is in the menu on the page of a customer, a service, a
+  domain, an order, an invoice, a quote, a ticket and a project. Whoever watches a customer is told of all that they have. What was
+  done before you began to watch is not in it. Whoever watches a [ticket](support.md#watching-a-ticket) or a
+  [project](projects.md) gets mails about it as well.
+- **System** says how the daily work went, to whoever may read the logs, and that a [newer release](#updates) of wsctl is out, to
+  whoever may do everything.
+
+You are told nothing about records that you may not see. **Notification settings** leads to your profile, where you choose
+what you get mails about.
 
 ### Who is online
 

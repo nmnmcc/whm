@@ -294,9 +294,17 @@ const atTicket = () => ({
 });
 
 /** Who gets a mail about everything that happens to a ticket. */
-export const ticketWatchers = snakeCase.table("ticket_watchers", atTicket(), (t) => [
-  primaryKey({ columns: [t.ticketId, t.adminId] }),
-]);
+export const ticketWatchers = snakeCase.table(
+  "ticket_watchers",
+  {
+    ...atTicket(),
+    /** What was done before that is no news. */
+    since: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.adminId)],
+);
 
 /** What someone has begun to write in a ticket and not sent yet. */
 export const ticketDrafts = snakeCase.table(

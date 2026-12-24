@@ -15,6 +15,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { MarkCustomer } from "./Standing.ts";
 
 class Act extends UiHttpApi.CommandService<Act>()("staff/ActForCustomer", {
@@ -30,6 +31,7 @@ class CloseCustomer extends UiHttpApi.CommandService<CloseCustomer>()("staff/Clo
 }) {}
 
 const CustomerMenu = More.make("CustomerMenu", CustomerId, {
+  ...watching((id: CustomerId) => ({ _tag: "Customer", id })),
   act: More.doing({ command: Act, needs: "customers.act", args: (id: CustomerId) => ({ params: { id } }) }),
   deactivate: More.doing({
     command: MarkCustomer,
@@ -50,6 +52,7 @@ export const CustomerActions = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { watched: { query: ListWatched, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -72,6 +75,7 @@ export const CustomerActions = Html.component({
       const ends = visit.may("customers.delete");
       const canAct = isOpen && visit.may("customers.act");
 
+      const watched = watchEntryOf(texts, h.queries.watched, id);
       const entries: ReadonlyArray<More.Entry | false> = [
         canAct && { name: "act", label: own.act, icon: "switch" },
         page("NewService", {
@@ -146,6 +150,7 @@ export const CustomerActions = Html.component({
           icon: "check",
           group: support,
         },
+        watched !== false && { ...watched, group: support },
         status === "active" && { name: "deactivate", label: state.deactivate, icon: "suspend", group: account },
         ends &&
           visit.may("customers.access") && {
@@ -182,4 +187,4 @@ export const CustomerActions = Html.component({
       );
     },
   })
-  .pipe(Component.provide([Act.layer, MarkCustomer.layer, CloseCustomer.layer]));
+  .pipe(Component.provide([ListWatched.layer, WatchRecord.layer, Act.layer, MarkCustomer.layer, CloseCustomer.layer]));

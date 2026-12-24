@@ -309,6 +309,7 @@ export const ofKey = Effect.fn("Staff.ofKey")(function* (key: Redacted.Redacted,
     ...found.staff,
     permissions: common(found.permissions, found.most),
     needsSecondStep: false,
+    system: null,
   };
   return { session, program: { keyId: found.id, name: found.name, permissions: found.most } };
 });
