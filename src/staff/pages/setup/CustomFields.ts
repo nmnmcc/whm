@@ -185,8 +185,11 @@ export const CustomFields = Html.component({
                   columns: [
                     {
                       name: own.name,
-                      cell: ({ id, name, owner, staffOnly }) =>
-                        h.div.children(
+                      cell: (field) => {
+                        const { id, key, name, owner, staffOnly } = field;
+                        // Where the order is shown there is no room for a column of owners.
+                        const isOwnerSaid = of !== undefined && of !== "Customers";
+                        return h.div.children(
                           h.a
                             .attr(
                               "href",
@@ -199,11 +202,17 @@ export const CustomFields = Html.component({
                                 : at({ ...listed, edit: id }),
                             )
                             .children(words.translate(name)),
-                          staffOnly && h.div.class("faint small").children(own.staffOnly),
-                        ),
+                          h.div
+                            .class("faint small")
+                            .children(
+                              h.code(key),
+                              isOwnerSaid && ` · ${ownerName(field)}`,
+                              staffOnly && ` · ${own.staffOnly}`,
+                            ),
+                        );
+                      },
                     },
-                    { name: own.key, isShort: true, cell: ({ key }) => h.code(key) },
-                    ...(of === "Customers" ? [] : [{ name: own.owner, cell: ownerName }]),
+                    ...(of === undefined ? [{ name: own.owner, cell: ownerName }] : []),
                     { name: own.kind, isShort: true, cell: ({ shape }) => own.kinds[shape._tag] },
                     { name: own.required, cell: ({ required }) => (required ? common.yes : common.no) },
                     {
