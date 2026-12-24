@@ -135,6 +135,10 @@ layer(services, {
       yield* asked(() => add.filter({ hasText: "50,00" }).waitFor());
       yield* asked(() => amount.fill("5"));
       yield* asked(() => form.locator(".button-main[aria-disabled=true]").waitFor());
+      // Without any amount, the form says what is missing instead of being off.
+      yield* asked(() => amount.fill(""));
+      yield* asked(() => add.click());
+      yield* asked(() => form.locator("input[aria-invalid=true]").waitFor());
       yield* asked(() => amount.fill("30"));
       yield* asked(() => add.filter({ hasText: "30,00" }).click());
       yield* asked(() => page.waitForURL("**/transfers/**"));

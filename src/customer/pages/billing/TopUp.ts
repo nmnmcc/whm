@@ -131,8 +131,8 @@ export const TopUp = Html.component({
         if (maximum === null) return minimum === null ? undefined : own.atLeast(money(minimum));
         return minimum === null ? own.atMost(money(maximum)) : own.between(money(minimum), money(maximum));
       };
-      /** Whether so much can be added. If not, the range below the field says why. */
-      const isWithin = (sum: Amount.Amount) => sum >= Math.max(1, minimum ?? 0) && (maximum === null || sum <= maximum);
+      /** Whether so much cannot be added, of which the range below the field says why. */
+      const isOut = (sum: Amount.Amount) => sum < (minimum ?? 0) || (maximum !== null && sum > maximum);
       const offered = waysIn(words, offer.ways);
       const first = Option.getOrNull(wayAmong(offered, null));
       return TopUpForm(h, {
@@ -154,8 +154,9 @@ export const TopUp = Html.component({
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const cell = fields.cell("amount");
-          // What does not read as an amount yet adds nothing.
-          const added = Option.getOrElse(Schema.decodeOption(amount)(cell.value), () => Amount.zero);
+          // What does not read as an amount yet adds nothing, and the form says so once it is sent.
+          const entered = Schema.decodeOption(amount)(cell.value);
+          const added = Option.getOrElse(entered, () => Amount.zero);
           const way = Option.getOrNull(wayAmong(offered, form.whole.value.way));
           return fields.form(
             Array.isReadonlyArrayNonEmpty(steps) &&
@@ -207,14 +208,14 @@ export const TopUp = Html.component({
                 ? []
                 : [{ icon: "mail" as const, name: invoice.receipt, end: visit.session.email }]),
             ]),
-            isWithin(added)
-              ? fields.finish(own.submit(money(added)), back)
-              : h.div
+            Option.exists(entered, isOut)
+              ? h.div
                   .class("stack")
                   .children(
                     Outcome(h, words, form.submission),
                     Finish(h, words, back, Button(h, { label: own.buy, look: "main", isOff: true })),
-                  ),
+                  )
+              : fields.finish(Option.isNone(entered) ? own.buy : own.submit(money(added)), back),
           );
         },
       });
