@@ -445,7 +445,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         refuses: (path: string, blank: unknown): boolean => {
           const parts = String.split(".")(path);
           const found = problemsOf(placed(values, parts, blank));
-          return found.has(path) || (parts.at(-1) === "_tag" && found.has(parts.slice(0, -1).join(".")));
+          return found.has(path) || (parts.at(-1) === "_tag" && found.has(Array.join(parts.slice(0, -1), ".")));
         },
         /**
          * A form that is sent before the script runs does not put what was filled in into an address. What the browser

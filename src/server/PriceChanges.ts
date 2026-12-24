@@ -502,15 +502,15 @@ const naming = Effect.fnUntraced(function* (some: ReadonlyArray<Moved>) {
     }),
   };
   return Array.flatMap(some, (moved) => {
-    const service = found.services.find(({ id }) => id === moved.what.serviceId);
-    const domain = found.domains.find(({ id }) => id === moved.what.domainId);
+    const service = Option.getOrNull(Array.findFirst(found.services, ({ id }) => id === moved.what.serviceId));
+    const domain = Option.getOrNull(Array.findFirst(found.domains, ({ id }) => id === moved.what.domainId));
     const owner = (service ?? domain)?.customer;
     if (owner === undefined) return [];
     return itemFrom({
       ...moved,
       customer: owner,
-      service: service ?? null,
-      domain: domain === undefined ? null : Struct.pick(domain, ["id", "name"]),
+      service,
+      domain: domain === null ? null : Struct.pick(domain, ["id", "name"]),
     });
   });
 });
@@ -829,7 +829,9 @@ const entriesOf = Effect.fnUntraced(function* (rows: ReadonlyArray<Row>) {
     rows,
     Effect.fnUntraced(function* (row) {
       const { change } = row;
-      const currency = yield* known(Effect.succeed(told.find(({ code }) => code === currencyOf(change))));
+      const currency = yield* Effect.orDie(
+        Effect.fromOption(Array.findFirst(told, ({ code }) => code === currencyOf(change))),
+      );
       const own = Array.filter(paid, ({ changeId }) => changeId === row.id);
       return {
         ...Struct.pick(row, ["id", "change", "state", "day", "monthly"]),
