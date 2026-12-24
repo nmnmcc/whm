@@ -158,7 +158,7 @@ export const of = <M, Whole extends object>(
     path: string,
     { hint, isDemanded = false, label, wrong }: Leading,
     isRequired: boolean,
-    isEmpty = false,
+    isEmpty: boolean,
   ): About => ({
     id: form.id(path),
     label,
@@ -701,18 +701,15 @@ export const of = <M, Whole extends object>(
     options: Labelled & { readonly autocomplete?: string },
     choices: ReadonlyArray<{ readonly value: A; readonly key: string; readonly label: string }>,
     isRequired: boolean,
-  ) =>
-    form.control(h, cell.path, (within, tell) =>
+  ) => {
+    const made = Array.findFirst(choices, ({ value }) => value === cell.value);
+    return form.control(h, cell.path, (within, tell) =>
       SelectField(within, words, {
-        ...about(cell.path, options, isRequired),
+        // What is not a choice was not made yet, or is none any more.
+        ...about(cell.path, options, isRequired, Option.isNone(made)),
         name: cell.path,
         options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
-        value: pipe(
-          choices,
-          Array.findFirst(({ value }) => value === cell.value),
-          // What is not a choice was not made yet, or is none any more.
-          Option.match({ onNone: () => null, onSome: ({ key }) => key }),
-        ),
+        value: Option.getOrNull(Option.map(made, Struct.get("key"))),
         autocomplete: options.autocomplete,
         onPick: (picked) =>
           pipe(
@@ -722,6 +719,7 @@ export const of = <M, Whole extends object>(
           ),
       }),
     );
+  };
 
   /** Where the form keeps what somebody types to find something. It is no value, as nothing was chosen yet. */
   const searchOf = ({ path }: Form.Cell<string, Whole>) => `${path}-search`;
@@ -743,7 +741,7 @@ export const of = <M, Whole extends object>(
     return form.control(h, cell.path, (within, tell) =>
       Lookup(within, {
         props: {
-          about: about(cell.path, options, isRequired),
+          about: about(cell.path, options, isRequired, cell.value === ""),
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
@@ -806,7 +804,12 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<boolean, Whole>,
     { isOff = false, ...options }: Labelled & { readonly isOff?: boolean },
   ) => {
-    const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
+    const { hint, id, isRequired, label, problem } = about(
+      cell.path,
+      options,
+      form.isRequired(cell, false),
+      !cell.value,
+    );
     const isRow = sheetLook === "rows";
     return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
@@ -889,7 +892,7 @@ export const of = <M, Whole extends object>(
     form.control(h, cell.path, (within, tell) =>
       Radios<Form.Change<Whole>, A & {}>(within, words, {
         // One of them is always chosen, or has to be.
-        ...about(cell.path, labelled, true),
+        ...about(cell.path, labelled, true, cell.value === null),
         ends,
         name: form.id(cell.path),
         options,
