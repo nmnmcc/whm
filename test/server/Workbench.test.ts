@@ -94,7 +94,8 @@ const busy = Effect.gen(function* () {
       text: "",
       dueOn: CalendarDate.make("2025-02-02"),
       assigneeId: null,
-      status: "new",
+      about: null,
+      steps: [],
     }),
   ).pipe(Desk.asAdmin(ada));
   yield* World.work;
@@ -258,9 +259,9 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         products: [World.cartProduct(yield* World.addProduct({ prices: { monthly: 1000 } }))],
       });
       yield* accept(customerId, order.id, ada);
-      yield* operation(Todos.add({ title: "Tea", text: "", dueOn: null, assigneeId: null, status: "new" })).pipe(
-        Desk.asAdmin(ada),
-      );
+      yield* operation(
+        Todos.add({ title: "Tea", text: "", dueOn: null, assigneeId: null, about: null, steps: [] }),
+      ).pipe(Desk.asAdmin(ada));
       // The log is on the clock of the database.
       const createdAt = yield* DateTime.now;
       yield* operation(Writer.use((writer) => writer.update(tables.activities).set({ createdAt })));
@@ -269,7 +270,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
           Desk.asAdmin(id),
           Effect.map(({ entries }) => Array.map(entries, ({ activity }) => activity._tag)),
         );
-      assert.deepStrictEqual(yield* doneFor(ada), ["RecordSaved", "OrderAccepted"]);
+      assert.deepStrictEqual(yield* doneFor(ada), ["TodoAdded", "OrderAccepted"]);
       assert.deepStrictEqual(yield* doneFor(clerk), ["OrderAccepted"]);
     }),
   );

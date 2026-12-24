@@ -14,6 +14,7 @@ import {
 } from "#components/Status";
 import type { Wording } from "#components/Words";
 import { codeOf } from "#domain/Logs";
+import { Related } from "#domain/Matter";
 import { Hit, type HitKind } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -133,6 +134,23 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
       about: joined(`${method} ${path}`, format.instant(createdAt)),
     }),
   });
+
+/** What else is about a hit names it by this. What has no page of its own cannot be named. */
+export const relatedOf: (hit: Hit) => Related | null = Hit.match({
+  Customer: ({ customer: { id } }) => Related.cases.Customer.make({ id }),
+  Contact: () => null,
+  Service: ({ service: { id } }) => Related.cases.Service.make({ id }),
+  Domain: ({ id }) => Related.cases.Domain.make({ id }),
+  Invoice: ({ invoice: { id } }) => Related.cases.Invoice.make({ id }),
+  Order: ({ order: { id } }) => Related.cases.Order.make({ id }),
+  Quote: ({ id }) => Related.cases.Quote.make({ id }),
+  Ticket: ({ id }) => Related.cases.Ticket.make({ id }),
+  Project: ({ id }) => Related.cases.Project.make({ id }),
+  Server: ({ id }) => Related.cases.Server.make({ id }),
+  Payment: ({ id }) => Related.cases.Payment.make({ id }),
+  Card: () => null,
+  Mistake: () => null,
+});
 
 /** Whose it is, if it belongs to anybody. */
 export const holderOf: (hit: Hit) => string | null = Hit.match({

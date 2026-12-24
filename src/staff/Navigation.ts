@@ -531,10 +531,12 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
     Array.findFirst(one.beside, (each) => currentFor(each, path) !== undefined),
     () => one,
   );
+  const under = Array.findFirst(one.below, (each) => each.href() !== path && currentFor(each, path) !== undefined);
   const group = area === "setup" ? setupOf(route) : Option.none();
   const parents = [
     ...(area === "setup" ? [] : [{ label: texts.frame.areas[area], href: one.href() }]),
     { label: texts.titles[near.tag], href: near.href() },
+    ...Array.map(Option.toArray(under), ({ href, tag }) => ({ label: texts.titles[tag], href: href() })),
     ...Array.map(Option.toArray(group), ({ group: name }) => ({
       label: texts.setup.hub.groups[name],
       href: `${StaffRoute.Setup.href()}#${name}`,

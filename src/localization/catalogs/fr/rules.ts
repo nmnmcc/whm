@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_filters_taken: "Filtre déjà dans la liste",
   domains_name_taken: "Domaine déjà dans le système",
   hooks_name_taken: "Nom déjà utilisé par une autre notification",
+  todos_one_open: "Même tâche déjà en cours",
   cancel_requests_one_open: "Résiliation déjà demandée",
   affiliates_one_per_customer: "Compte déjà inscrit au programme d’affiliation",
   invoice_items_funds: "Crédit vendu sans prix ou avec taxe",

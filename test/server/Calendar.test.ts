@@ -28,6 +28,9 @@ const event = (title: string, startsOn: string, values: Partial<CalendarEventInp
   ...values,
 });
 
+/** What a to-do has besides its title and its day. */
+const plain = { text: "", assigneeId: null, about: null, steps: [] };
+
 const nameOf = CalendarEntry.match({
   Event: ({ title }) => title,
   Todo: ({ title }) => title,
@@ -80,14 +83,9 @@ layer(World.layer, { buildPerTest: true })("The calendar", (test) => {
       yield* World.pay(invoice, "ch_1");
       yield* sql`update services set status = 'active'`;
       const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
-      yield* ada(
-        operation(
-          Todos.add({ title: "Call the bank", text: "", dueOn: day("2026-02-01"), assigneeId: null, status: "new" }),
-        ),
-      );
-      yield* ada(
-        operation(Todos.add({ title: "Done", text: "", dueOn: day("2026-02-01"), assigneeId: null, status: "done" })),
-      );
+      yield* ada(operation(Todos.add({ title: "Call the bank", ...plain, dueOn: day("2026-02-01") })));
+      const done = yield* ada(operation(Todos.add({ title: "Done", ...plain, dueOn: day("2026-02-01") })));
+      yield* ada(operation(Todos.settle({ isDone: true, todos: [done] })));
       const found = yield* ada(shown("2026-01-15", "2026-02-15", 2));
       assert.deepStrictEqual(
         Array.map(found, (row) => row.slice(0, 3)),

@@ -182,7 +182,7 @@ export const staffPage = ({ customer, domain, invoice, order, quote, service, ti
 export const staffServicePage = (id: ServiceId) => link(() => StaffRoute.Service.href({ params: { id } }));
 export const staffQuotePage = (id: QuoteId) => link(() => StaffRoute.Quote.href({ params: { id } }));
 export const staffDailyRunPage = (id: DailyRunId) => link(() => StaffRoute.DailyWork.href({ search: { open: id } }));
-export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todos.href({ search: { edit: id } }));
+export const staffTodoPage = (id: TodoId) => link(() => StaffRoute.Todo.href({ params: { id } }));
 export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project.href({ params: { id } }));
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));

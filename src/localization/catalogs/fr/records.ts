@@ -155,7 +155,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "liste de demandes",
   ticketStatus: "statut de demande",
   tld: "extension de domaine",
-  todo: "tâche",
   user: "personne",
 };
 
@@ -461,6 +460,18 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `E-mail « ${subject} » à ${recipient} retourné : ${reason}`,
   VisitorBlocked: ({ network }) => `Connexion de l’équipe depuis ${network} bloquée temporairement : trop d’échecs`,
   ActingBegun: () => "Début d’une intervention au nom du client",
+  TodoAdded: ({ todo }) => `Ajout de la tâche « ${todo} »`,
+  TodoEdited: ({ todo }) => `Modification de la tâche « ${todo} »`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null)
+      return from === null ? `Tâche « ${todo} » laissée à toute l’équipe` : `Tâche « ${todo} » retirée à ${from}`;
+    return from === null ? `Tâche « ${todo} » confiée à ${to}` : `Tâche « ${todo} » transférée de ${from} à ${to}`;
+  },
+  TodoDone: ({ todo }) => `Tâche « ${todo} » marquée comme terminée`,
+  TodoReopened: ({ todo }) => `Tâche « ${todo} » marquée comme non terminée`,
+  TodoStepDone: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme terminée`,
+  TodoStepReopened: ({ step, todo }) => `Étape « ${step} » de la tâche « ${todo} » marquée comme non terminée`,
+  TodoRemoved: ({ todo }) => `Suppression de la tâche « ${todo} »`,
   RecordSaved: ({ record, name }) => `Enregistrement : ${records[record]} « ${name} »`,
   ServerSilent: ({ checks, name }) => `Serveur « ${name} » indisponible : ${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `Serveur « ${name} » de nouveau disponible : ${asked(format, checks)}`,

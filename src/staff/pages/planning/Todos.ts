@@ -1,28 +1,34 @@
-/** What the staff have to do. */
-import { Array, Schema, Struct } from "effect";
+/** What the staff have to do, with all that there is to say of each. */
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { Editing, Heading } from "#components/Editing";
-import * as Fields from "#components/Fields";
-import { Filter, FilterChoice } from "#components/Filter";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Status, Pager } from "#components/Show";
+import { Head } from "#components/Record";
+import { Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { TodoId } from "#domain/Ids";
-import { type Colleague, TodoInput, TodoStatus } from "#domain/Todos";
+import { Related } from "#domain/Matter";
+import { TodoInput } from "#domain/Todos";
 
 import { commands, queries } from "../../Client.ts";
 import { HitLink } from "../../Hits.ts";
+import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { DueText } from "../overview/Entries.ts";
+import { ChoiceOfDue, ChoiceOfWhose, whoseOf } from "../overview/Narrowing.ts";
+import { Shelves } from "../overview/Shelves.ts";
 import { ListAssignees } from "./Assignees.ts";
-import { TodoState } from "./TodoState.ts";
+import { Finishing, progressOf, SettleTodos, TodoTick } from "./Finishing.ts";
+import { TodoForm } from "./TodoForm.ts";
 
 const group = "planning";
 
@@ -36,27 +42,12 @@ class AddTodo extends UiHttpApi.CommandService<AddTodo>()("staff/AddTodo", {
   group,
   endpoint: "addTodo",
 }) {}
-class EditTodo extends UiHttpApi.CommandService<EditTodo>()("staff/EditTodo", {
-  ...commands,
-  group,
-  endpoint: "editTodo",
-}) {}
-class RemoveTodo extends UiHttpApi.CommandService<RemoveTodo>()("staff/RemoveTodo", {
-  ...commands,
-  group,
-  endpoint: "removeTodo",
-}) {}
 
 const AddForm = Form.make("AddForm", { input: TodoInput, command: AddTodo, args: (payload) => ({ payload }) });
-const EditForm = Form.about("EditForm", TodoId, {
-  input: TodoInput,
-  command: EditTodo,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(TodoInput);
-const RemoveButton = Action.make("RemoveButton", TodoId, { command: RemoveTodo, args: (id) => ({ params: { id } }) });
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const isRelated = Schema.is(Related);
+
+const Message = UiSchema.TaggedEnum({ Added: {} });
 const { Todos: address } = Router.navigable(StaffRoute);
 
 export const Todos = Html.component({
@@ -64,107 +55,74 @@ export const Todos = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Todos"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     todos: {
       query: ListTodos,
-      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }),
+      args: ({ props: { route } }) => {
+        const { assignee, ...filter } = Struct.omit(route.search, ["about", "edit", "of"]);
+        return { query: { ...filter, ...whoseOf(assignee) } };
+      },
     },
-    assignees: { query: ListAssignees, args: () => ({ query: {} }) },
+    colleagues: { query: ListAssignees, args: () => ({ query: {} }) },
   },
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: {
+      Added: ($) =>
+        $.run(
+          address.push({ search: Struct.omit($.props.route.search, ["about", "edit", "of"]) }).pipe(Command.asNoop),
+        ),
+    },
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { format, messages } = words;
-      const { common } = messages;
-      const { todos: own } = texts.planning;
-      const { before, edit, ...filter } = h.props.route.search;
+      const { texts, visit, words } = h.reads;
+      const { route } = h.props;
+      const { planning, titles } = texts;
+      const { todos: own } = planning;
+      const { about, before, edit, of, ...filter } = route.search;
+      const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), () => []);
+      const related = { _tag: of, id: about };
 
-      const inputs = (
-        fields: Fields.Fields<typeof Message.Type, typeof TodoInput.Encoded>,
-        colleagues: ReadonlyArray<typeof Colleague.Type>,
-      ) =>
-        fields.form(
-          fields.text(fields.cell("title"), { label: own.what }),
-          fields.area(fields.cell("text"), { label: own.details, rows: 4 }),
-          fields.optionalDay(fields.cell("dueOn"), { label: own.dueOn }),
-          fields.optionalSelect(fields.cell("assigneeId"), {
-            label: own.assignee,
-            none: own.nobody,
-            options: Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
-          }),
-          fields.select(fields.cell("status"), {
-            label: own.status,
-            options: Array.map(TodoStatus.literals, (value) => ({ value, label: own.names[value] })),
-          }),
-          fields.finish(common.save, StaffRoute.Todos.href()),
-        );
-
-      const add = {
-        label: texts.titles.NewTodo,
-        href: StaffRoute.Todos.href({ search: { ...filter, edit: "new" } }),
-      };
       return Page(h, {
-        props: { title: texts.titles.Todos },
+        props: { title: titles.Todos },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: { label: titles.NewTodo, href: StaffRoute.Todos.href({ search: { ...filter, edit: "new" } }) },
+                }),
+              ],
+            }),
+            Shelves(h, { props: { route } }),
             Filter(
               h,
+              FilterText({ label: own.what, name: "search", value: filter.search }),
               FilterChoice({
-                label: own.status,
-                name: "status",
-                value: filter.status,
+                label: own.state,
+                name: "state",
+                value: filter.state,
                 none: own.open,
-                options: Array.map(TodoStatus.literals, (value) => ({ value, label: own.names[value] })),
+                options: [{ value: "done", label: own.done }],
               }),
+              ChoiceOfWhose(texts, colleagues, filter.assignee),
+              ChoiceOfDue(texts, filter.due),
               FilterChoice({
-                label: own.whose,
-                name: "whose",
-                value: filter.whose,
-                options: [{ value: "mine", label: own.mine }],
+                label: own.source,
+                name: "source",
+                value: filter.source,
+                options: [
+                  { value: "staff", label: own.staff },
+                  { value: "system", label: own.system },
+                ],
               }),
             ),
-            Loaded(
+            Finishing(
               h,
-              words,
-              AsyncResult.all({ colleagues: h.queries.assignees, todos: h.queries.todos }),
-              ({ colleagues, todos }) =>
+              Loaded(h, words, h.queries.todos, (todos) =>
                 h.div.class("stack").children(
-                  Editing(h, edit, todos.entries, {
-                    adding: {
-                      title: texts.titles.NewTodo,
-                      form: () =>
-                        AddForm(h, {
-                          props: {
-                            subject: null,
-                            initial: { title: "", text: "", dueOn: null, assigneeId: null, status: "new" },
-                          },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) => inputs(Fields.of(h, words, form), colleagues),
-                        }),
-                    },
-                    changing: {
-                      title: own.edit,
-                      form: (todo) =>
-                        EditForm(h, {
-                          props: { subject: todo.id, initial: filled(todo) },
-                          onEmit: { Sent: () => Message.Saved() },
-                          view: (form) =>
-                            // Somebody who cannot sign in any more may still have it.
-                            inputs(
-                              Fields.of(h, words, form),
-                              Array.dedupeWith(
-                                [...colleagues, ...Array.fromNullishOr(todo.assignee)],
-                                (one, other) => one.id === other.id,
-                              ),
-                            ),
-                        }),
-                    },
-                  }),
                   Table(h, words, {
                     rows: todos.entries,
                     key: ({ id }) => id,
@@ -172,39 +130,28 @@ export const Todos = Html.component({
                     columns: [
                       {
                         name: own.what,
-                        cell: ({ about, id, text, title }) =>
-                          h.div(
-                            h.a
-                              .attr("href", StaffRoute.Todos.href({ search: { ...filter, edit: id } }))
-                              .children(title),
-                            text !== "" && h.div.class("written small").children(text),
-                            about !== null && h.div.class("small").children(HitLink(h, words, about)),
-                          ),
+                        cell: ({ doneAt, id, title }) =>
+                          h.div
+                            .class("with-box")
+                            .children(
+                              TodoTick(h, { key: id, props: { id, title, isDone: doneAt !== null } }),
+                              h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
+                            ),
                       },
+                      { name: own.about, cell: (todo) => todo.about !== null && HitLink(h, words, todo.about) },
+                      { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
+                      {
+                        name: own.steps,
+                        isShort: true,
+                        cell: ({ steps }) => Array.isReadonlyArrayNonEmpty(steps) && progressOf(words, steps),
+                      },
+                      { name: own.source, cell: ({ author, isLeft }) => (isLeft ? own.system : author?.name) },
                       {
                         name: own.dueOn,
-                        cell: ({ dueOn, status }) =>
+                        isNumber: true,
+                        cell: ({ doneAt, dueOn }) =>
                           dueOn !== null &&
-                          h.div(
-                            format.day(dueOn),
-                            dueOn < words.today && status !== "done" && " ",
-                            dueOn < words.today && status !== "done" && Status(h, "bad", own.late),
-                          ),
-                      },
-                      { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
-                      { name: own.status, cell: ({ status }) => TodoState(h, texts, status) },
-                      {
-                        name: null,
-                        cell: ({ id, title }) =>
-                          RemoveButton(h, {
-                            key: id,
-                            props: {
-                              subject: id,
-                              label: common.remove,
-                              look: "text",
-                              doubt: { question: own.question(title), consequence: own.consequence },
-                            },
-                          }),
+                          (doneAt === null ? DueText(h, words, { _tag: "Day", day: dueOn }) : words.format.day(dueOn)),
                       },
                     ],
                   }),
@@ -212,9 +159,40 @@ export const Todos = Html.component({
                     StaffRoute.Todos.href({ search: { ...filter, ...more } }),
                   ),
                 ),
+              ),
             ),
+            Front(h, {
+              props: { name: "edit", title: edit === undefined ? null : titles.NewTodo },
+              slots: {
+                form:
+                  edit === undefined
+                    ? null
+                    : Loaded(h, words, h.queries.colleagues, (all) =>
+                        AddForm(h, {
+                          props: {
+                            subject: null,
+                            initial: {
+                              title: "",
+                              text: "",
+                              dueOn: null,
+                              // Whoever writes something down mostly does it themselves.
+                              assigneeId: visit.session?.id ?? null,
+                              about: isRelated(related) ? related : null,
+                              steps: [],
+                            },
+                          },
+                          onEmit: { Sent: () => Message.Added() },
+                          view: (form) =>
+                            TodoForm(h, h.reads, form, {
+                              back: StaffRoute.Todos.href({ search: filter }),
+                              colleagues: all,
+                            }),
+                        }),
+                      ),
+              },
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListTodos.layer, ListAssignees.layer, AddTodo.layer, EditTodo.layer, RemoveTodo.layer]));
+  .pipe(Component.provide([ListTodos.layer, ListAssignees.layer, AddTodo.layer, SettleTodos.layer, recordQueries]));

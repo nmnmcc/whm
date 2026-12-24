@@ -12,7 +12,6 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { HitBadge, holderOf, shown } from "../../Hits.ts";
 import { StaffRoute } from "../../routes.ts";
 import { workName } from "../logs/TroubleText.ts";
-import { TodoState } from "../planning/TodoState.ts";
 
 interface Reads {
   readonly words: Wording;
@@ -39,7 +38,7 @@ export const placeOf = (
     }),
     Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href({ search: { only: "open" } }) }),
     Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),
-    Todo: ({ title }) => ({ name: title, href: StaffRoute.Todos.href({ search: { edit: TodoId.make(id) } }) }),
+    Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
       href: StaffRoute.Failures.href({ search: subject === "" ? {} : { search: subject } }),
@@ -76,7 +75,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Invoices: overdue,
     Domain: own,
     Dispute: ({ reason }) => (reason === "" ? null : Status(h, "warn", reason)),
-    Todo: ({ status }) => TodoState(h, texts, status),
+    Todo: () => texts.planning.todos.open,
     Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
   });
 };

@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_filters_taken: "フィルターはすでに一覧にあります",
   domains_name_taken: "ドメインはすでにシステムに登録されています",
   hooks_name_taken: "この名前は別の通知で使われています",
+  todos_one_open: "同じタスクがすでに未完了です",
   cancel_requests_one_open: "解約はすでに申請されています",
   affiliates_one_per_customer: "アカウントはすでにアフィリエイトプログラムに参加しています",
   invoice_items_funds: "残高のチャージの金額が 0 か、課税対象になっています",

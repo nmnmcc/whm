@@ -122,6 +122,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   status: [...CustomerStatus.literals, ...CampaignStatus.literals],
   sticky: [true, false],
   store: [null, "Copies"],
+  step: ["Order both"],
   // Some states are of several kinds, and each is given once.
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
@@ -132,6 +133,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],
   title: ["Contract 2026"],
+  todo: ["Renew the contract"],
   total: [money],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   words: [null, "One mail a month"],

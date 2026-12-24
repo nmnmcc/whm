@@ -17,7 +17,6 @@ export const overview = {
     customers: (count: Count) => plural(count, { one: `${count.text} customer`, other: `${count.text} customers` }),
     byCustomer: "Overdue invoices by customer",
     byOrder: "Check orders one by one",
-    allTodos: "All to-dos",
     assign: "Assign",
     plan: "Change due date",
     planHint: "Without a date: own due date of each",
