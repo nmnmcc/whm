@@ -39,8 +39,6 @@ const Settings = Schema.Struct({
   backups: Count,
 });
 
-const usualPort = 443;
-
 const User = Schema.Struct({
   id: Schema.Int,
   email: Schema.String,
@@ -114,8 +112,8 @@ const { bodyJsonUnsafe, delete: del, get, patch, post } = HttpClientRequest;
 const application = (path: string) => `/api/application${path}`;
 const client = (path: string) => `/api/client${path}`;
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client: httpClient } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client: httpClient } = Panel.endpoint(http, server);
 
   /** Sends a request, and gives back an answer of success or of something that is not there. */
   const send = Effect.fn("Pterodactyl.send")(function* (request: HttpClientRequest.HttpClientRequest) {
@@ -219,6 +217,7 @@ const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
 export const pterodactyl = Panel.make({
   settings: Settings,
   access: ["key"],
+  port: 443,
   usernameLength: 191,
   oneUser: true,
   options: [

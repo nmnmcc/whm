@@ -14,7 +14,16 @@ import { NextNumber, NumberChange } from "../Numbering.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
-import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
+import {
+  Fingerprint,
+  ServerAccess,
+  ServerConnection,
+  ServerEdit,
+  ServerGroup,
+  ServerInput,
+  ServerTrial,
+  ServerView,
+} from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import {
   GuardedPublication,
@@ -111,6 +120,14 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("servers", "/servers", { success: Schema.Array(ServerView), error }),
     /** Adds a server. Its secret is sealed, and no answer has it. */
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
+    /**
+     * Finds out, before a server is added, how far wsctl comes with it: whether its name leads somewhere, who answers there
+     * with which certificate, and whether the panel lets wsctl in. Nothing is kept. A certificate that is neither valid nor
+     * trusted ends it, so that nobody else learns the secret.
+     */
+    HttpApiEndpoint.post("tryServer", "/server-trials", { payload: ServerAccess, success: ServerTrial, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
     /** A server, without its secret. */

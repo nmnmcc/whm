@@ -285,7 +285,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
     ];
   },
   load: (kind, module, { said, say }, shared) => {
-    const { actions, oneUser, options, plan, reservedPrefixes, shortcuts, usernameLength } = kind;
+    const { actions, oneUser, options, plan, port, reservedPrefixes, shortcuts, usernameLength } = kind;
     const entry = ({ hint, label }: typeof EntryWords.Type, ...path: ReadonlyArray<string>) => ({
       label: say(label, ...path, "label"),
       hint: hint === undefined ? null : say(hint, ...path, "hint"),
@@ -301,7 +301,7 @@ const panels: Family<Kinds.PanelKind, typeof PanelWords.Type, PanelModule> = {
             },
       key: key === undefined || !Array.contains(kind.access, "key") ? null : entry(key, "access", "key"),
     };
-    const nature = { access, actions, oneUser, options, plan, reservedPrefixes, shortcuts, usernameLength };
+    const nature = { access, actions, oneUser, options, plan, port, reservedPrefixes, shortcuts, usernameLength };
     return Effect.map(Effect.provideContext(kind.driver, shared), (driver) => ({ ...module, nature, driver }));
   },
 };

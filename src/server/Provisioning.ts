@@ -29,7 +29,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
-import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
+import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble, TrialStep } from "#domain/Servers";
 import {
   type ByHandInput,
   type NewMailbox,
@@ -62,8 +62,10 @@ import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
+import { untrusted } from "./modules/Http.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
+import { Probe } from "./modules/Probe.ts";
 import {
   Account,
   asked,
@@ -82,6 +84,7 @@ import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
 import { termsOf } from "./Terms.ts";
 
@@ -1111,6 +1114,34 @@ export const connection = Effect.fn("Provisioning.connection")(function* (id: Se
     Effect.match({
       onSuccess: (): ServerConnection => ({ trouble: null }),
       onFailure: (failure): ServerConnection => ({ trouble: troubleOf(failure) }),
+    }),
+  );
+});
+
+/**
+ * How far wsctl comes with a server that is not added yet. Nobody signs in to a server whose certificate is neither
+ * valid nor trusted, as it would learn the secret.
+ */
+export const tryOut = Effect.fn("Provisioning.tryOut")(function* ({ module, ...access }: ServerAccess) {
+  const { driver, nature } = yield* panelInUse(module);
+  yield* Servers.admits(nature, access.username);
+  const { fingerprint = null, hostname, port, verified } = access;
+  const tried = port ?? nature.port;
+  const found = yield* Probe.use((probe) => probe.knock(hostname, tried));
+  const { certificate } = found;
+  const endsAt = (step: TrialStep, detail: string): ServerTrial => ({
+    ...found,
+    port: tried,
+    trouble: { step, detail },
+  });
+  if (certificate === null) return { ...found, port: tried };
+  const isTrusted = verified ? certificate.problem === null : certificate.fingerprint === fingerprint;
+  if (!isTrusted) return endsAt("certificate", certificate.problem ?? untrusted);
+  const server = { ...access, fingerprint, ip: "", nameservers: [] };
+  return yield* driver.test(server).pipe(
+    Effect.match({
+      onSuccess: (): ServerTrial => ({ ...found, port: tried }),
+      onFailure: ({ detail }) => endsAt("enter", detail),
     }),
   );
 });

@@ -18,7 +18,7 @@ import type { HostName } from "#domain/Text";
 
 import { beyond } from "../database/Changes.ts";
 import { isPublic, Reach } from "../security/Reach.ts";
-import { certificateOf, Certificates, missing } from "./Certificates.ts";
+import { certificateOf, Certificates, issuerOf, missing } from "./Certificates.ts";
 import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
 import { exchange, isSuccess, json } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
@@ -131,10 +131,6 @@ export const nameServersWithin = ({ admits, port }: { readonly admits: Admits; r
     }),
   );
 
-/** One field of the name of an issuer. A certificate may repeat a field, which is then a list. */
-const fieldOf = (value: string | ReadonlyArray<string> | undefined): string =>
-  value === undefined ? "" : typeof value === "string" ? value : Array.join(value, ", ");
-
 /** Reads the certificate that the server at an address on the internet shows for a name. */
 export const readCertificate = (name: HostName, address: string): Effect.Effect<Certificate> =>
   isBarred(onTheInternet, address, true)
@@ -157,10 +153,9 @@ export const readCertificate = (name: HostName, address: string): Effect.Effect<
           socket.end();
           // Without a certificate, the peer is an empty object.
           if (!("valid_to" in peer)) return resume(Effect.succeed(missing("no_certificate")));
-          const issuer = fieldOf(peer.issuer.O) || fieldOf(peer.issuer.CN);
           // Node checks the name as well, and says in a code why it does not trust a certificate.
           const problem = socket.authorized ? null : `${socket.authorizationError}`;
-          return resume(Effect.succeed(certificateOf({ issuer, validTo: peer.valid_to }, problem)));
+          return resume(Effect.succeed(certificateOf({ issuer: issuerOf(peer), validTo: peer.valid_to }, problem)));
         });
         return Effect.sync(() => socket.destroy());
       });

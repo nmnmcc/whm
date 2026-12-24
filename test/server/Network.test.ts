@@ -62,6 +62,7 @@ const outside = Effect.sync(() => {
     look: Watching.run.pipe(
       Effect.provideService(Probe, {
         isAnswering: (_host, port) => Effect.sync(() => !MutableHashMap.has(silent, port)),
+        knock: () => Effect.never,
         vitals: () =>
           Effect.suspend(() => {
             const told = MutableRef.get(vitals);

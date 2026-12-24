@@ -15,8 +15,6 @@ import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
 
-const usualPort = 2443;
-
 const accounts = "/nodeworx/siteworx";
 
 /** Codes that say that InterWorx may do it later: it could not connect, is being maintained, or being activated. */
@@ -191,8 +189,8 @@ const domainOf = ({ domain }: Panel.Held) =>
 /** In megabytes. Traffic without a limit is 999999999 gigabytes, which are told in megabytes. */
 const limitOf = (megabytes: number): number | null => (megabytes >= unlimited ? null : megabytes);
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
   const secret = Redacted.value(server.secret);
   const key: Elements.Rpc.Value = String.isEmpty(server.username)
     ? keyIn(secret)
@@ -236,7 +234,7 @@ const madeOn = (seconds: number) =>
 
 const isActive = (summary: Summary): boolean => summary.status === "active";
 
-const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const { all, ask } = connect(http, server);
   // A reseller may not see the others.
   const others = Effect.catchIf(ask("/nodeworx/reseller", "listResellers", Resellers), Failure.isRefusal, () =>
@@ -273,6 +271,7 @@ const accountsOf = Effect.fn("InterWorx.accounts")(function* (http: Http.Http["S
 export const interworx = Panel.make({
   settings: Settings,
   access: ["user", "key"],
+  port: 2443,
   // Its databases and their users are named after it.
   usernameLength: 8,
   plan: "package",

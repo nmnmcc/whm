@@ -6,6 +6,7 @@ import { HostName } from "#domain/Text";
 import { dialing } from "#server/modules/Dialing";
 
 import { simulate } from "../../support/http.ts";
+import { selfSigned } from "../../support/tls.ts";
 
 const here = HostName.make("127.0.0.1");
 const status = new URL("https://one.example.net/status.json");
@@ -27,6 +28,28 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "30 seconds" })("Asking
       assert.isTrue(address._tag !== "UnixPathAddress" && (yield* isAnswering(here, address.port)));
       // Nothing listens on this port.
       assert.isFalse(yield* isAnswering(here, 1));
+    }),
+  );
+
+  test.effect("says how far one comes, and which certificate is shown", () =>
+    Effect.gen(function* () {
+      const { http } = yield* simulate(() => ({ body: "" }));
+      const { knock } = yield* Effect.provide(dialing, yield* Layer.build(http));
+      const secure = yield* NodeSocketServer.makeTls({ ...selfSigned("two.example.net"), host: here, port: 0 });
+      const open = yield* NodeSocketServer.make({ host: here, port: 0 });
+      const portOf = ({ address }: typeof open) => ("port" in address ? address.port : 0);
+
+      const { address, certificate, trouble } = yield* knock(here, portOf(secure));
+      assert.strictEqual(address, here);
+      assert.isNull(trouble);
+      assert.strictEqual(certificate?.issuer, "two.example.net");
+      assert.strictEqual(certificate?.problem, "DEPTH_ZERO_SELF_SIGNED_CERT");
+
+      const nobody = yield* knock(here, 1);
+      assert.deepStrictEqual(nobody.trouble, { step: "connect", detail: "ECONNREFUSED" });
+      const nowhere = yield* knock(HostName.make("nowhere.invalid"), 443);
+      assert.strictEqual(nowhere.trouble?.step, "resolve");
+      assert.isNull(nowhere.address);
     }),
   );
 

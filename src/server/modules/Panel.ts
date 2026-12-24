@@ -34,6 +34,11 @@ export interface Server {
   readonly nameservers: ReadonlyArray<HostName>;
 }
 
+/** A server as its driver speaks to it, whose port is known also where staff have named none. */
+export interface Reached extends Server {
+  readonly port: number;
+}
+
 /** Whose account it is, for panels that keep it. */
 export interface Owner {
   readonly name: string;
@@ -147,24 +152,26 @@ export interface Panel {
   readonly links?: (account: Account, links: ReadonlyArray<Link>) => Effect.Effect<void, ModuleError>;
 }
 
-/** How the core reaches a panel of any kind. */
-export interface PanelDriver {
+/** How the core reaches a panel of any kind. A driver itself is given servers whose port is known. */
+export interface PanelDriver<At extends Server = Server> {
   /** Whether it can be reached and lets wsctl in. */
-  readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
+  readonly test: (server: At) => Effect.Effect<void, ModuleError>;
   /** All accounts of the server, those of resellers too, where the panel lists them. */
-  readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
+  readonly accounts?: (server: At) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
   /** What the setting that is the plan of an account can name, with what an account may have then. */
-  readonly packages?: (server: Server) => Effect.Effect<ReadonlyArray<PanelPackage>, ModuleError>;
+  readonly packages?: (server: At) => Effect.Effect<ReadonlyArray<PanelPackage>, ModuleError>;
   /**
    * A link that signs staff in to the panel itself as the user of wsctl, once.
    * A panel may bind it to the address of whoever asked for it.
    */
-  readonly signIn?: (server: Server, address: string) => Effect.Effect<URL, ModuleError>;
-  readonly open: (server: Server, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
+  readonly signIn?: (server: At, address: string) => Effect.Effect<URL, ModuleError>;
+  readonly open: (server: At, settings: Schema.Json) => Effect.Effect<Panel, ModuleError>;
 }
 
 /** What a panel is, apart from its servers. */
 export interface Nature {
+  /** The port on which it answers unless staff name another. */
+  readonly port: number;
   /** The longest name of an account. */
   readonly usernameLength: number;
   /** Beginnings of names that the panel keeps to itself. */

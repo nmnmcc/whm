@@ -16,8 +16,6 @@ import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
 
-const usualPort = 443;
-
 /** As many as the API gives at once. */
 const pageSize = 100;
 
@@ -126,8 +124,8 @@ const at = (texts: TemplateStringsArray, ...ids: ReadonlyArray<string | number>)
     "",
   );
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
   const main = server.username;
 
   /** Sends a request, and gives back an answer of success, or with a status that the caller expects. */
@@ -264,7 +262,7 @@ const listedOf = (
   data: { orgId: customer.id, subscriptionId: `${id}` },
 });
 
-const accountsOf = Effect.fn("Enhance.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const accountsOf = Effect.fn("Enhance.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const { all, main } = connect(http, server);
   const customers = Array.filter(yield* all(at`/orgs/${main}/customers`, Org, { recursive: "true" }), isActive);
   const websites = yield* all(at`/orgs/${main}/websites`, Website, {
@@ -318,6 +316,7 @@ const packageOf = ({ name, resources = [] }: typeof Plan.Type): Panel.Package =>
 export const enhance = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 443,
   usernameLength: 16,
   oneUser: true,
   plan: "plan",

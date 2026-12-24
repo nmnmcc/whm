@@ -39,6 +39,7 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
 
     servers: () => inquiry(Servers.list),
     addServer: ({ payload }) => operation(Servers.add(payload)),
+    tryServer: ({ payload }) => explained(Provisioning.tryOut(payload)),
     server: ({ params }) => inquiry(Servers.view(params.id)),
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),

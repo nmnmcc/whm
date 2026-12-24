@@ -37,7 +37,7 @@ const settings = Setting.Struct({
   guest,
   disk: Setting.when({ setting: "guest", is: "container", isDemanded: true }, Setting.OptionalLine),
 });
-const usual = { settings, usernameLength: 16, options: ["plan", "disk"], driver } as const;
+const usual = { settings, port: 8443, usernameLength: 16, options: ["plan", "disk"], driver } as const;
 
 const empty = Plugin.make({ name: "acme", texts: { en: { about: "Acme." } }, provides: {} });
 

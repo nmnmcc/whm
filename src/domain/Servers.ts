@@ -1,5 +1,5 @@
 /** The servers on which services are set up, as staff edit them. */
-import { Result, Schema } from "effect";
+import { Result, Schema, Struct } from "effect";
 import { NetAddress } from "effect/net";
 
 import { Price } from "./Amount.ts";
@@ -80,14 +80,54 @@ export const ServerHealth = Schema.Struct({
 });
 export type ServerHealth = typeof ServerHealth.Type;
 
-/** The panel of a server stays the same, as its accounts are known by the name they have there. */
-export const ServerInput = Schema.Struct({
-  ...server,
+const entering = {
   module: PanelName,
   /** The password or the API token of the user, or a secret key. */
   secret: Secret,
-});
+  /** The certificate that staff trust, where its validity is not checked. */
+  fingerprint: Schema.optionalKey(Schema.NullOr(Fingerprint)),
+};
+
+/** The panel of a server stays the same, as its accounts are known by the name they have there. */
+export const ServerInput = Schema.Struct({ ...server, ...entering });
 export type ServerInput = typeof ServerInput.Type;
+
+/** Where a server is and how wsctl gets in, which can be tried before the server is added. */
+export const ServerAccess = Schema.Struct({
+  ...Struct.pick(server, ["hostname", "port", "verified", "username"]),
+  ...entering,
+});
+export type ServerAccess = typeof ServerAccess.Type;
+
+/** What is tried, one after the other: whether the name leads somewhere, who answers there, and whether they let wsctl in. */
+export const TrialStep = Schema.Literals(["resolve", "connect", "certificate", "enter"]);
+export type TrialStep = typeof TrialStep.Type;
+
+/** The certificate that a server shows. */
+export const ShownCertificate = Schema.Struct({
+  /** Who issued it. A certificate that a server signed itself names the server here. */
+  issuer: Schema.String,
+  validFrom: Schema.DateTimeUtc,
+  validUntil: Schema.DateTimeUtc,
+  fingerprint: Fingerprint,
+  /** Why it is not valid for the host name, as the TLS library says it. Nothing if it is. */
+  problem: Schema.NullOr(Schema.String),
+});
+export type ShownCertificate = typeof ShownCertificate.Type;
+
+/** How far a connection to a server came. What was not reached any more is nothing. */
+export const ServerTrial = Schema.Struct({
+  /** Where the host name leads. */
+  address: Schema.NullOr(Schema.String),
+  /** The port that was tried, which is the usual one of the panel if none was named. */
+  port: Schema.Int,
+  /** How long it took until the connection stood, in milliseconds. */
+  took: Schema.NullOr(Schema.Int),
+  certificate: Schema.NullOr(ShownCertificate),
+  /** The step at which it ended, and why. Nothing if the panel lets wsctl in. */
+  trouble: Schema.NullOr(Schema.Struct({ step: TrialStep, detail: Schema.String })),
+});
+export type ServerTrial = typeof ServerTrial.Type;
 
 export const ServerEdit = Schema.Struct({
   ...server,

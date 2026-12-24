@@ -22,8 +22,6 @@ const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine
   unaddressedReseller,
 );
 
-const usualPort = 2222;
-
 const Verdict = Schema.Struct({
   error: Schema.optionalKey(Schema.String),
   text: Schema.optionalKey(Schema.String),
@@ -211,8 +209,8 @@ const isTurnedAway = ({ headers, status, text }: Http.Answer): boolean =>
   (Http.isSuccess({ status }) && String.startsWith("<")(String.trimStart(text))) ||
   String.toLowerCase(headers["x-directadmin"] ?? "") === "unauthorized";
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   const answer = Effect.fn("DirectAdmin.answer")(function* (request: HttpClientRequest.HttpClientRequest) {
     const answered = yield* Http.exchange(client, HttpClientRequest.basicAuth(request, server.username, server.secret));
@@ -283,7 +281,7 @@ const madeOn = (text: string) =>
     Option.map(DateTime.make(`${text} UTC`), (at) => Domain.CalendarDate.make(DateTime.formatIsoDateUtc(at))),
   );
 
-const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const { namesFrom, read } = connect(http, server);
   // A reseller may not ask for all accounts, and has only their own.
   const names = yield* Effect.catchIf(namesFrom("CMD_API_SHOW_ALL_USERS"), Failure.isRefusal, () =>
@@ -324,7 +322,7 @@ const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http.Http[
 });
 
 /** DirectAdmin first names its packages, and then tells of each what it allows. */
-const packagesOf = Effect.fn("DirectAdmin.packages")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const packagesOf = Effect.fn("DirectAdmin.packages")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const { namesFrom, read } = connect(http, server);
   const command = "CMD_API_PACKAGES_USER";
   return yield* Effect.forEach(
@@ -350,6 +348,7 @@ const packagesOf = Effect.fn("DirectAdmin.packages")(function* (http: Http.Http[
 export const directadmin = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 2222,
   // The longest that DirectAdmin allows, unless its operator has raised it.
   usernameLength: 10,
   plan: "package",

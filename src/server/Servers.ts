@@ -90,23 +90,26 @@ const saveChecks = Effect.fnUntraced(function* (serverId: ServerId, checks: Read
 });
 
 /** Only a panel that takes a key by itself can do without a user name. */
-const admits = ({ access }: PanelModule["nature"], username: string) =>
+export const admits = ({ access }: PanelModule["nature"], username: string) =>
   username !== "" || access.key !== null ? Effect.void : refuse("servers_username");
 
-export const add = Effect.fn("Servers.add")(function* ({ checks, secret, ...input }: ServerInput) {
+export const add = Effect.fn("Servers.add")(function* ({ checks, fingerprint, secret, ...input }: ServerInput) {
   yield* admits((yield* panelInUse(input.module)).nature, input.username);
   const writer = yield* Writer;
   const sealed = yield* Vault.use((vault) => vault.seal("server", secret));
+  const trusted = input.verified ? null : (fingerprint ?? null);
   const { id } = yield* known(
     first(
       writer
         .insert(servers)
-        .values({ ...input, secret: sealed })
+        // A certificate that has to be valid needs no trust.
+        .values({ ...input, secret: sealed, fingerprint: trusted })
         .returning({ id: servers.id }),
     ),
   );
   yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
+  if (trusted !== null) yield* audit({ _tag: "CertificateTrusted", name: input.name, fingerprint: trusted });
   return id;
 });
 
