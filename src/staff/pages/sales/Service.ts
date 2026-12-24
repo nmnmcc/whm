@@ -230,6 +230,12 @@ export const Service = Html.component({
                         ? null
                         : Recurring(h, words, service.recurring, vocabulary.cycle[service.cycle]),
                     ],
+                    [
+                      sales.priceChange.next,
+                      service.planned === null
+                        ? null
+                        : sales.planned(format.money(service.planned.price), format.day(service.planned.from)),
+                    ],
                   ]),
                   timeline: Timeline(h, words, isOpenService(status) ? vocabulary.serviceStatus[status] : null, [
                     [own.since, service.registeredOn],

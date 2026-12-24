@@ -111,6 +111,7 @@ export const settings: Messages["settings"] = {
     afterOrder: { label: "Page après la commande" },
     mailFirstInvoice: { label: "Envoyer la première facture par e-mail" },
     firstInvoiceDays: { label: "Délai de paiement d’une commande" },
+    priceNoticeDays: { label: "Préavis des nouveaux prix" },
     cancellation: { label: "Résiliation par les clients" },
     panelLinks: { label: "Liens dans cPanel" },
 

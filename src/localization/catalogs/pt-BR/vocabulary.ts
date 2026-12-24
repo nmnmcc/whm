@@ -339,6 +339,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "Alíquotas publicadas aplicadas",
     exchange_rates: "Taxas de câmbio obtidas do Banco Central Europeu",
     reprice: "Preços de domínios premium atualizados",
+    price_change: "Novos preços anunciados e colocados na loja",
     meter: "Uso do mês passado somado",
     invoice: "Faturas emitidas",
     lapse: "Esperas por pagamentos prometidos encerradas",

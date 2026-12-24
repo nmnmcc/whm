@@ -32,6 +32,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ServiceSuspended: "サービスの停止",
     ServiceUnsuspended: "サービスの再開",
     ServiceChanged: "サービスの変更",
+    PricesChanged: "新しい料金",
     UsageWarning: "無料分の消費",
     UsageLimitReached: "使用料金の上限到達",
     CancellationReceived: "解約の受付",

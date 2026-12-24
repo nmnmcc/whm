@@ -228,21 +228,40 @@ With **Bill on the day of registration**, every customer pays for everything on 
 registered. This goes before the billing day of a product. Add-ons follow their service as always, and domains the day of
 their registration.
 
-The regular price of a service is agreed when it is ordered. Raising the price of a product later does not touch the services
-that run. To change what one customer pays, edit the service.
+The regular price of a service is agreed when it is ordered. What a product costs in the store can change without touching the
+services that run. To change what one customer pays, edit the service.
 
 ### New prices for what runs
 
-**Change prices** does that for many services, add-ons or domains at once: you choose them by product or extension, billing
-cycle or years, status, currency and present price, and raise or lower their prices by a percentage or an amount, or set them
-to one. The page first shows how many services of how many customers that are, and what becomes of each price. If anything
-has changed until you press the button, wsctl does nothing and asks you to check again.
+A **price change** is planned for a day. Every period that begins on that day or later costs the new price. What is invoiced
+or paid already stays, so nobody pays more for a time that they have paid for.
 
-- The new price counts from the next invoice on. Invoices that were written already stay.
-- It is the price before the discount of a customer's group, with the options and the quantity of the service in it.
-- What is free stays free, unless you give 0 as the present price.
-- wsctl does not keep the old prices, and it does not tell the customers. Often you have to, and some time ahead: write
-  to them [a message](mail.md#write-to-customers) first.
+There are two ways to plan one:
+
+- **Change price** on the page of a product is about what it costs in the store. For each currency and billing cycle you
+  enter what it costs from then on, and choose whether that is for new orders, for the services that exist, or for both. A
+  service becomes as much dearer or cheaper as its product, once for each of its quantity, so that it still pays for its options.
+- **New price change** on the page **Products → Price changes** is about what customers have, and leaves the store as it is. You choose
+  services or domains by product or extension, billing cycle or years, status, currency and present price, and raise or lower their
+  prices by a percentage or an amount, or set them to one.
+
+Beside the form stands what it would do: how many prices of how many customers change, what that brings in more or less by
+the month, when the first and the last of them renew, and what keeps its price for which reason. If any of this has changed by the
+time you press **Schedule**, wsctl plans nothing, and you look at it again.
+
+- **Leave out prices that differ from the store** spares what was agreed with a customer. **Leave out prices lowered by a
+  promotion** spares those as well. Otherwise the promotion ends with the new price.
+- **Mail to customers** tells each of them, once, which of their services and domains cost what from when on, in their language and with
+  your **Reason**. The day of the change is so many days later as **Notice of new prices** in **Settings → Orders and services** says,
+  which is 30 at first. Your contracts or the law may ask for more. Without a mail, a change can begin today.
+- The prices are those before the discount of a customer's group, with the options and the quantity of the service in them.
+  The mail names what the customer pays, with the discount.
+- What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says.
+- A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
+
+The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
+long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
+customers](mail.md#write-to-customers).
 
 ### Several things of one customer
 
@@ -1144,7 +1163,7 @@ product lists them with who published them, and with the price if that was anoth
 - **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are
   **In stock**, and what it [costs by use](#paying-by-use).
 - **A new price is for new orders.** Who has the product keeps the price that was agreed, until you [change
-  it](#new-prices-for-what-runs).
+  that as well](#new-prices-for-what-runs).
 - A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting.
 
 The page of the product also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring

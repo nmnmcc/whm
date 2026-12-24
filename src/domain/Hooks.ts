@@ -141,6 +141,7 @@ export const needsOfEvent = {
   ServiceLost: "services",
   ServiceCorrected: "services",
   PricesChanged: "services",
+  PriceChangeWithdrawn: "services",
   ServicePasswordShown: "services",
   ServiceFieldPasswordShown: "services",
   CancellationRequested: "services",

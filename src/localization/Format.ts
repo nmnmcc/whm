@@ -71,6 +71,8 @@ const midnight = (day: CalendarDate.CalendarDate): number => Date.parse(`${day}T
 interface Digits {
   readonly decimals: number;
   readonly finer: number;
+  /** Whether it says what something changes by, and always has a sign. */
+  readonly isChange?: boolean;
 }
 
 const build = (reader: Reader) => {
@@ -83,6 +85,11 @@ const build = (reader: Reader) => {
   const timeZone = DateTime.zoneToString(reader.timeZone);
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
+  const shifts = new Intl.NumberFormat(locale, {
+    style: "percent",
+    maximumFractionDigits: 1,
+    signDisplay: "exceptZero",
+  });
   const plain = new Intl.NumberFormat(locale, { maximumFractionDigits: 3, useGrouping: false });
   const exact = new Intl.NumberFormat(locale, { maximumSignificantDigits: 15, useGrouping: false });
   const ratios = new Intl.NumberFormat(locale, { maximumSignificantDigits: 6, useGrouping: false });
@@ -103,9 +110,11 @@ const build = (reader: Reader) => {
   /** Amounts with the sign of their currency, or without one. */
   const amounts = kept(
     50,
-    ({ decimals, finer, sign }: Digits & { readonly sign: CurrencyCode | null }) => `${sign} ${decimals} ${finer}`,
-    ({ decimals, finer, sign }) =>
+    ({ decimals, finer, isChange = false, sign }: Digits & { readonly sign: CurrencyCode | null }) =>
+      `${sign} ${decimals} ${finer} ${isChange}`,
+    ({ decimals, finer, isChange = false, sign }) =>
       new Intl.NumberFormat(locale, {
+        signDisplay: isChange ? "exceptZero" : "auto",
         ...(sign === null ? { useGrouping: false } : { style: "currency", currency: sign }),
         minimumFractionDigits: decimals,
         maximumFractionDigits: decimals + finer,
@@ -152,6 +161,11 @@ const build = (reader: Reader) => {
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
     money: ({ amount, currency: { code, decimals } }: Money): string => written(amount, { decimals, finer: 0 }, code),
+    /** By how much an amount is changed, such as "+€2.00". */
+    moneyChange: ({ amount, currency: { code, decimals } }: Money): string =>
+      written(amount, { decimals, finer: 0, isChange: true }, code),
+    /** By which part of itself something is changed, such as "+16.7%". */
+    shareChange: (from: number, to: number): string => (from === 0 ? "" : shifts.format((to - from) / from)),
     /** What a unit costs of what is paid for by how much is used, with as many decimals as that needs. */
     unitPrice: (price: UnitPrice, { code, decimals }: Currency): string =>
       written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, code),

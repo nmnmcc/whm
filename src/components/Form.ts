@@ -435,9 +435,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
         wasTried: tried || submission._tag === "Failed",
         /** Whether a part may not be left blank. The schema knows, so no page has to say it. */
         isRequired: <B>(cell: Cell<B, Whole>, blank: B): boolean => problemsOf(cell.set(blank)).has(cell.path),
-        /** The same for a part whose type has no blank, such as a choice that is not made yet. */
-        refuses: (path: string, blank: unknown): boolean =>
-          problemsOf(placed(values, String.split(".")(path), blank)).has(path),
+        /**
+         * The same for a part whose type has no blank, such as a choice that is not made yet. If the choice decides what
+         * the thing around it is, the problem is that of the thing.
+         */
+        refuses: (path: string, blank: unknown): boolean => {
+          const parts = String.split(".")(path);
+          const found = problemsOf(placed(values, parts, blank));
+          return found.has(path) || (parts.at(-1) === "_tag" && found.has(Array.join(parts.slice(0, -1), ".")));
+        },
         /**
          * A form that is sent before the script runs does not put what was filled in into an address. What the browser
          * has kept of it is there before that already (`Early.ts`).

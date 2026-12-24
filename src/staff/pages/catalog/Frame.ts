@@ -9,6 +9,7 @@ import { LinkButton } from "#components/Button";
 import type { Failure } from "#components/Failure";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Views } from "#components/Views";
@@ -174,6 +175,16 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
                 }),
               !isPublished &&
                 PutOnSale(h, { props: { subject: id, label: own.list, look, success: common.status.listed } }),
+              isFirst &&
+                known.product.payment._tag === "Recurring" &&
+                isPublished &&
+                Opening(h, {
+                  props: {
+                    label: texts.titles.ProductPrice,
+                    href: StaffRoute.ProductPrice.href({ params: { id } }),
+                    needs: "services.change",
+                  },
+                }),
               isFirst &&
                 isSold(status) &&
                 Option.match(inStore(known), {
