@@ -11,6 +11,28 @@ plugin](plugins.md) says how another one is added.
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
 
+## Whether a connection works
+
+**Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
+mail accounts, notifications, services to sign in with, access points and tax authorities. What does not work, or waits for
+somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
+connection has
+
+- a small bar for each of the last 14 days: black if everything was answered, red if nothing was, half red if some of it
+  was not, and grey if nothing happened,
+- when something last went well,
+- **Test**, which asks the other system for something that changes nothing. A mail account that sends writes you a mail, and
+  the receiver of a notification gets an event that is only a test.
+
+A connection fails when the other system does not answer, or when a test shows that it does not let wsctl in, and until
+something goes well again. A card that is declined and a domain name that is taken are answers, so they do not count.
+
+wsctl tests every connection that is on once a day, and whenever you save its settings. **Test all** does it at once.
+Neither sends a mail or a message to anybody. So notifications are not among them: whether they arrive is seen by those
+that were sent. Bank transfer has nothing that could be tested.
+
+**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
+
 ## When another system does not answer
 
 wsctl first writes down what is to be done, in the same transaction as the reason for it, and does it in the background

@@ -1979,7 +1979,7 @@ summary {
 /* The last days, each as a small bar: black where all went well, red where not, and grey where nothing happened. */
 .days {
   display: inline-flex;
-  gap: 3px;
+  gap: 2px;
   vertical-align: middle;
 
   & > span {

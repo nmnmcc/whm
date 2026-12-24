@@ -17,6 +17,7 @@ export const connections: StaffTexts["connections"] = {
   },
   states: { good: "In Ordnung", failing: "Gestört", waits: "Wartet auf Zustimmung", off: "Aus" },
   problems: "Störungen",
+  allOff: "Ausgeschaltet",
   find: "Name oder Dienst",
   lastDays: (count) => plural(count, { one: `Letzter Tag`, other: `Letzte ${count.text} Tage` }),
   days: {

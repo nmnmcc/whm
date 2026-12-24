@@ -123,7 +123,7 @@ export const Connections = Html.component({
                 Views(h, titles.Connections, [
                   view(messages.common.all, undefined, all.length),
                   view(own.problems, "problems", Array.countBy(all, needsSomebody)),
-                  view(own.states.off, "off", Array.countBy(all, isOff)),
+                  view(own.allOff, "off", Array.countBy(all, isOff)),
                 ]),
                 Filter(
                   h,
@@ -151,7 +151,7 @@ export const Connections = Html.component({
                         );
                       },
                     },
-                    { name: own.type, isShort: true, cell: ({ what }) => own.kinds[kindOf(what)] },
+                    { name: own.type, cell: ({ what }) => own.kinds[kindOf(what)] },
                     {
                       name: own.lastDays(format.count(daysShown)),
                       isShort: true,

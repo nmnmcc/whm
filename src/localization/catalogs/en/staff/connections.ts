@@ -17,6 +17,8 @@ export const connections = {
   },
   states: { good: "Working", failing: "Failing", waits: "Waits for consent", off: "Off" },
   problems: "Problems",
+  /** Those that are off. */
+  allOff: "Off",
   find: "Name or service",
   lastDays: (count: Count) => plural(count, { one: `Last ${count.text} day`, other: `Last ${count.text} days` }),
   /** What is read out for the bars of the last days. */

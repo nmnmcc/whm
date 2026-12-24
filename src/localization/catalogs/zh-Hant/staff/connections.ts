@@ -17,6 +17,7 @@ export const connections: StaffTexts["connections"] = {
   },
   states: { good: "正常", failing: "失敗", waits: "等待授權", off: "已停用" },
   problems: "異常",
+  allOff: "已停用",
   find: "名稱或服務",
   lastDays: (count) => plural(count, { other: `最近 ${count.text} 天` }),
   days: {
