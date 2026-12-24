@@ -65,6 +65,14 @@ describe("Format", () => {
     }
   });
 
+  it("names days of the week that follow each other", () => {
+    // A Monday.
+    const from = CalendarDate.make("2001-01-01");
+    const week = { from, until: CalendarDate.make("2001-01-05") };
+    assert.strictEqual(plain(formatFor("en").weekdays(week)), "Monday – Friday");
+    assert.strictEqual(plain(formatFor("de").weekdays({ from, until: from })), "Montag");
+  });
+
   it("says which time zone a moment is in", () => {
     const noon = DateTime.makeUnsafe("2027-03-01T03:00:00Z");
     assert.include(formatFor("ja").instantWithZone(noon), "12");

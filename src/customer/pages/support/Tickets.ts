@@ -21,12 +21,8 @@ import { TicketTurn } from "#domain/Support";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ListTickets } from "./Queries.ts";
 
-class ListTickets extends UiHttpApi.QueryService<ListTickets>()("customer/ListTickets", {
-  ...queries,
-  group: "tickets",
-  endpoint: "list",
-}) {}
 class SumUpTickets extends UiHttpApi.QueryService<SumUpTickets>()("customer/SumUpTickets", {
   ...queries,
   group: "tickets",

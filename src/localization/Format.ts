@@ -198,7 +198,10 @@ const build = (reader: Reader) => {
     /** The name of the day of the week, in full or in few letters. Only the calendar needs it. */
     weekday: (day: CalendarDate.CalendarDate, length: "long" | "short"): string =>
       new Intl.DateTimeFormat(locale, { weekday: length, ...utc }).format(midnight(day)),
-    /** A time of the day. Only the calendar needs it. */
+    /** Days of the week that follow each other, by their names. */
+    weekdays: ({ from, until }: Span): string =>
+      new Intl.DateTimeFormat(locale, { weekday: "long", ...utc }).formatRange(midnight(from), midnight(until)),
+    /** A time of the day. */
     clock: (time: ClockTime): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.parse(`2000-01-01T${time}:00Z`)),
     /** The name of a month of any year, January being 1. */

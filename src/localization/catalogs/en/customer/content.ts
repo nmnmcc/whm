@@ -1,3 +1,9 @@
+import { Array } from "effect";
+
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 export const content = {
   news: {
     empty: "No news",
@@ -8,19 +14,54 @@ export const content = {
   },
   help: {
     search: "Search",
-    mostRead: "Most read",
+    topics: "Categories",
+    all: (count: string): string => `All ${count}`,
+    sum: (articles: Count, files: Count): string =>
+      Array.join(
+        [
+          plural(articles, { one: `${articles.text} article`, other: `${articles.text} articles` }),
+          plural(files, { one: `${files.text} file`, other: `${files.text} files` }),
+        ],
+        ", ",
+      ),
     empty: "No articles",
-    found: (search: string): string => `Results for “${search}”`,
-    all: "All topics",
-    changed: "Last changed",
-    useful: "Helpful",
-    noted: "Noted",
-    files: "Files",
+    mostRead: "Most read",
+    name: "Name",
+    sort: "Type",
+    category: "Category",
+    changed: "Updated",
+    views: "Reads",
+    size: "Size",
+    kind: {
+      article: "Article",
+      articles: "Articles",
+      file: "File",
+      files: "Files",
+      ticket: "Ticket",
+      tickets: "Tickets",
+    },
+    fileOf: (size: string): string => `File, ${size}`,
     elsewhere: "on another site",
-    tags: "Tags",
+    contents: "Contents",
     related: "Related articles",
-    tagged: (tag: string): string => `Articles with the tag “${tag}”`,
-    votes: (useful: string, all: string): string => `Helpful to ${useful} of ${all}`,
+    tags: "Tags",
+    hours: {
+      title: "Support hours",
+      closed: "Closed",
+      always: "Around the clock",
+      timeZone: "Time zone",
+    },
+    mail: {
+      mailbox: "Mailbox",
+      username: "Username",
+      wholeAddress: "The whole mail address",
+      incomingServer: "Incoming server",
+      incomingPort: "Incoming port",
+      outgoingServer: "Outgoing server",
+      outgoingPort: "Outgoing port",
+      anyServer: "The server of the website",
+      port: (number: string): string => `${number}, SSL/TLS`,
+    },
   },
   status: {
     kind: "Kind",

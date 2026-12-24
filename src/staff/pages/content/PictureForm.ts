@@ -30,8 +30,8 @@ class AddPictures extends UiHttpApi.CommandService<AddPictures>()("staff/AddPict
   request: ({ files }) => ({ payload: enclosing(files) }),
 }) {}
 
-/** The pictures that were added last. A text can do without them until they are there. */
-export const newestOf = <E>(found: AsyncResult.AsyncResult<Page<PictureView>, E>): ReadonlyArray<PictureView> =>
+/** What was added last. A text can do without it until it is there. */
+export const newestOf = <A, E>(found: AsyncResult.AsyncResult<Page<A>, E>): ReadonlyArray<A> =>
   Option.match(AsyncResult.value(found), { onNone: Array.empty, onSome: ({ entries }) => entries });
 
 /** Pictures such that they can be put into a text. */

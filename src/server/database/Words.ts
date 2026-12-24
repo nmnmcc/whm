@@ -18,9 +18,16 @@ export const folded = (text: string): string =>
 const inEvery = (text: Translated) =>
   Array.flatMap(Language.literals, (language) => Array.fromNullishOr(text[language]));
 
-/** A title and a text as a search compares them, in every language. Titles come first, because what is found there counts most. */
-export const searchableOf = ({ body, title }: { readonly title: Translated; readonly body: Translated }): string =>
-  folded(Array.join([...inEvery(title), ...inEvery(body)], "\n"));
+/** A title, tags and a text as a search compares them, in every language. What counts most when it is found comes first. */
+export const searchableOf = ({
+  body,
+  tags = [],
+  title,
+}: {
+  readonly title: Translated;
+  readonly tags?: ReadonlyArray<string>;
+  readonly body: Translated;
+}): string => folded(Array.join([...inEvery(title), ...tags, ...inEvery(body)], "\n"));
 
 /** Finds words in every language, also in those that write without spaces. */
 const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
@@ -28,7 +35,7 @@ const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
 const mostWords = 20;
 
 /** The words that someone looks for, the longest first. */
-const wordsOf = (wanted: string): ReadonlyArray<string> =>
+export const wordsOf = (wanted: string): ReadonlyArray<string> =>
   pipe(
     Array.fromIterable(segmenter.segment(pipe(wanted, folded, String.replace(/['’]/g, " ")))),
     Array.filter(({ isWordLike }) => isWordLike === true),

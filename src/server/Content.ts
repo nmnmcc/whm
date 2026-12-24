@@ -3,10 +3,11 @@
  * edit the texts in every language; a reader gets each in their own, or else
  * in another one that there is.
  */
-import { and, asc, count, desc, eq, inArray, lte, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
+import { and, asc, count, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, HashMap, Option, Order, pipe, String, Struct } from "effect";
 
 import type { Activity, RecordKind } from "#domain/Activity";
+import { addDays } from "#domain/CalendarDate";
 import type {
   AnnouncementFilter,
   AnnouncementInput,
@@ -16,27 +17,27 @@ import type {
   ArticleInput,
   CategoryInput,
   Findings,
-  HelpFilter,
   Section,
 } from "#domain/Content";
+import { downloadAt } from "#domain/Downloads";
 import type { AnnouncementId, ArticleId, CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { linksOf } from "#domain/Markdown";
 import { pageOf, size } from "#domain/Page";
-import type { Tag } from "#domain/Text";
 import { find, type Translated } from "#domain/Translated";
 
 import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
-import { matching, searchableOf } from "./database/Words.ts";
+import { matching, searchableOf, wordsOf } from "./database/Words.ts";
 import * as Downloads from "./Downloads.ts";
 import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office, officeWording, operation } from "./Operation.ts";
 import { admitted, audiences, type Reader, reading, shownSections } from "./Readers.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { announcements, articles, categories } = tables;
+const { announcements, articles, categories, missedSearches } = tables;
 
 type Change = Extract<Activity, { readonly record: RecordKind }>["_tag"];
 
@@ -271,15 +272,15 @@ const shelves = Effect.fnUntraced(function* (reader: Reader) {
   const shown = yield* shownSections(reader);
   const found = yield* read.query.articles.findMany({
     where: { readers: { in: [...audiences(reader)] } },
-    columns: { id: true, categoryId: true, position: true, title: true },
+    columns: { id: true, categoryId: true, position: true, title: true, updatedAt: true, views: true },
   });
   const files = yield* Downloads.listIn(reader, Array.map(shown, Struct.get("id")));
   const articlesIn = (id: CategoryId): ReadonlyArray<ArticleEntry> =>
     pipe(
       Array.filter(found, ({ categoryId }) => categoryId === id),
-      Array.map(({ id: each, position, title }) => ({ id: each, position, title: inLanguage(title) })),
+      Array.map(({ title, ...article }) => ({ ...article, title: inLanguage(title) })),
       Array.sortWith(({ position, title }) => ({ position, name: title.text }), order),
-      Array.map(Struct.pick(["id", "title"])),
+      Array.map(Struct.pick(["id", "title", "updatedAt", "views"])),
     );
   const filesIn = (id: CategoryId) =>
     pipe(
@@ -323,85 +324,95 @@ export const section = Effect.fn("Content.section")(function* (id: CategoryId, r
 
 const mostFound = 50;
 
+const listed = Struct.pick(articles, ["id", "title", "updatedAt", "views"]);
+
 const entryOf = (language: Language) =>
   Effect.map(
     reading(language),
     (read) =>
-      ({ id, title }: Pick<typeof articles.$inferSelect, "id" | "title">): ArticleEntry => ({ id, title: read(title) }),
+      ({
+        title,
+        ...article
+      }: Pick<typeof articles.$inferSelect, "id" | "title" | "updatedAt" | "views">): ArticleEntry => ({
+        ...article,
+        title: read(title),
+      }),
   );
 
 /** Whether an article is in one of these sections and for a reader. */
 const isFor = (reader: Reader, sections: ReadonlyArray<CategoryId>) =>
   and(inArray(articles.readers, audiences(reader)), inArray(articles.categoryId, [...sections]));
 
-/** What has the words that a reader looks for, in any language, the best first, or the articles that have a tag. */
-export const search = Effect.fn("Content.search")(function* ({ search: wanted = "", tag }: HelpFilter, reader: Reader) {
+/** What has the words that a reader looks for, in any language, the best first. */
+export const search = Effect.fn("Content.search")(function* (wanted: string, reader: Reader) {
   const { read } = yield* Database;
-  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
   const match = matching(articles.searchable, wanted);
-  if (Option.isNone(match) && tag === undefined) return { articles: [], downloads: [] };
+  if (Option.isNone(match)) return { articles: [], downloads: [] };
+  const shown = yield* shownSections(reader);
+  const sections = Array.map(shown, Struct.get("id"));
+  const inLanguage = yield* reading(reader.language);
+  const outermost = HashMap.fromIterable(Array.map(shown, ({ id, path }) => [id, inLanguage(path[0].name)] as const));
+  const placed = <A>(categoryId: CategoryId, entry: A) =>
+    Option.map(HashMap.get(outermost, categoryId), (category) => ({ ...entry, category }));
+  const entry = yield* entryOf(reader.language);
   const found = yield* read
-    .select({ id: articles.id, title: articles.title })
+    .select({ ...listed, categoryId: articles.categoryId })
     .from(articles)
-    .where(
-      and(
-        isFor(reader, sections),
-        tag === undefined ? undefined : sql`${articles.tags} ? ${tag}`,
-        Option.getOrUndefined(Option.map(match, Struct.get("where"))),
-      ),
-    )
-    .orderBy(
-      ...Option.match(match, { onNone: () => [articles.position], onSome: Struct.get("orderBy") }),
-      asc(articles.id),
-    )
+    .where(and(isFor(reader, sections), match.value.where))
+    .orderBy(...match.value.orderBy, asc(articles.id))
     .limit(mostFound);
+  const files = yield* Downloads.search(reader, wanted, sections);
   return {
-    articles: Array.map(found, yield* entryOf(reader.language)),
-    downloads: tag === undefined ? yield* Downloads.search(reader, wanted, sections) : [],
+    articles: Array.getSomes(Array.map(found, ({ categoryId, ...article }) => placed(categoryId, entry(article)))),
+    downloads: Array.getSomes(Array.map(files, (file) => placed(file.categoryId, file.entry))),
   } satisfies Findings;
 });
 
-const mostTags = 50;
+/** For how many days staff see what was looked for and not found. */
+export const missedFor = 30;
 
-/** The tags of the articles that a reader sees, the most common first. */
-export const tags = Effect.fn("Content.tags")(function* (reader: Reader) {
-  const { read } = yield* Database;
-  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
-  const tag = sql<Tag>`tag`;
-  return yield* read
-    .select({ tag, articles: count() })
-    .from(articles)
-    .crossJoin(sql`lateral jsonb_array_elements_text(${articles.tags}) as tag`)
-    .where(isFor(reader, sections))
-    .groupBy(tag)
-    .orderBy(desc(count()), tag)
-    .limit(mostTags);
-});
+/** What people type in one go differs in what nobody means by it. */
+const plain = (wanted: string) => pipe(wanted, String.toLowerCase, String.replaceAll(/\s+/g, " "), String.trim);
 
-/** Fewer articles than these are all seen at a glance. */
-const many = 10;
-const few = 5;
-
-/** The articles that are read the most, if a reader sees so many that they need a place to begin. */
-export const mostRead = Effect.fn("Content.mostRead")(function* (reader: Reader) {
-  const { read } = yield* Database;
-  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
-  const found = yield* read
-    .select({
-      id: articles.id,
-      title: articles.title,
-      views: articles.views,
-      isAmongMany: sql<boolean>`count(*) over () >= ${many}`,
-    })
-    .from(articles)
-    .where(isFor(reader, sections))
-    .orderBy(desc(articles.views), articles.id)
-    .limit(few);
-  return Array.map(
-    Array.filter(found, ({ isAmongMany, views }) => isAmongMany && views > 0),
-    yield* entryOf(reader.language),
+/** Notes what a reader has looked for if there is nothing for it. A visitor counts once a day, and with twenty searches at most. */
+export const missed = Effect.fn("Content.missed")(function* (wanted: string, reader: Reader) {
+  const { ip } = columns(yield* Actor);
+  const visitor = Limits.visitorOf(ip);
+  const looked = plain(wanted);
+  if (Array.isReadonlyArrayEmpty(wordsOf(looked))) return;
+  if (!(yield* Limits.isWithin(["missed", visitor], { limit: 20, window: "1 day" }))) return;
+  if (!(yield* Limits.isFirst(["missed", looked, visitor], "1 day"))) return;
+  yield* operation(
+    Effect.gen(function* () {
+      const found = yield* search(looked, reader);
+      if (Array.isReadonlyArrayNonEmpty([...found.articles, ...found.downloads])) return;
+      const { now, today } = yield* Office;
+      const writer = yield* Writer;
+      yield* writer
+        .insert(missedSearches)
+        .values({ day: today, language: reader.language, search: looked, lastAt: now })
+        .onConflictDoUpdate({
+          target: [missedSearches.day, missedSearches.language, missedSearches.search],
+          set: { times: sql`${missedSearches.times} + 1`, lastAt: now },
+        });
+    }),
   );
 });
+
+/** What readers looked for and did not find, the most frequent first. */
+export const missedSearchList = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const times = sql<number>`sum(${missedSearches.times})::int`;
+  const lastAt = sql`max(${missedSearches.lastAt})`.mapWith(missedSearches.lastAt);
+  return yield* read
+    .select({ search: missedSearches.search, language: missedSearches.language, times, lastAt })
+    .from(missedSearches)
+    .where(gt(missedSearches.day, addDays(today, -missedFor)))
+    .groupBy(missedSearches.search, missedSearches.language)
+    .orderBy(desc(times), desc(lastAt), missedSearches.search)
+    .limit(mostFound);
+}).pipe(Effect.withSpan("Content.missedSearchList"));
 
 const mostRelated = 5;
 
@@ -415,7 +426,7 @@ const relatedTo = Effect.fnUntraced(function* (
   const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
   const shared = sql<number>`(select count(*) from jsonb_array_elements_text(${articles.tags}) as tag where ${inArray(sql`tag`, [...own])})`;
   const found = yield* read
-    .select({ id: articles.id, title: articles.title })
+    .select(listed)
     .from(articles)
     .where(and(ne(articles.id, id), sql`${shared} > 0`, isFor(reader, sections)))
     .orderBy(desc(shared), desc(articles.views), articles.id)
@@ -465,7 +476,8 @@ export const article = Effect.fn("Content.article")(function* (id: ArticleId, re
     searchTexts: { title: written(searchTexts.title), description: written(searchTexts.description) },
     path: Array.map(found.path, (category) => ({ id: category.id, name: inLanguage(category.name) })),
     related: yield* relatedTo(found, reader),
-    votes: { all: found.useful + found.useless, useful: found.useful },
+    files: yield* Downloads.some(reader, Array.getSomes(Array.map(linksOf(inLanguage(found.body).text), downloadAt))),
+    votes: Struct.pick(found, ["useful", "useless"]),
   };
 });
 

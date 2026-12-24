@@ -8,6 +8,8 @@ import { Icon, type IconName } from "./Icon.ts";
 export interface Line<M, C extends View.Children<M>[number] = null> {
   readonly key: string;
   readonly name: string;
+  /** The language of its name, if that is not the one of the page. */
+  readonly lang?: string | undefined;
   readonly icon?: IconName | undefined;
   readonly about?: string | undefined;
   /** Where it leads. Its name is the link. */
@@ -24,17 +26,17 @@ export interface Line<M, C extends View.Children<M>[number] = null> {
 
 export const LineItem = <M, C extends View.Children<M>[number] = null>(
   h: Html.H<M>,
-  { about = "", end, href, icon, isCurrent = false, key, link = h.a, name, onPress }: Line<M, C>,
+  { about = "", end, href, icon, isCurrent = false, key, lang, link = h.a, name, onPress }: Line<M, C>,
 ) =>
   h.li.key(key).children(
     icon !== undefined && Icon(h, icon),
     h.div.class("lines-text").children(
       href !== undefined
-        ? link.attrs({ href, "aria-current": isCurrent ? "true" : undefined }).children(name)
+        ? link.attrs({ href, lang, "aria-current": isCurrent ? "true" : undefined }).children(name)
         : onPress === undefined
-          ? h.span(name)
+          ? h.span.attr("lang", lang).children(name)
           : h.button
-              .attrs({ type: "button", "aria-current": isCurrent ? "true" : undefined })
+              .attrs({ type: "button", lang, "aria-current": isCurrent ? "true" : undefined })
               .on("click", () => onPress)
               .children(name),
       about !== "" && h.span.class("lines-about").children(about),
