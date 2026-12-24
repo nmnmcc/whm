@@ -8,6 +8,7 @@ import { InvoiceWay } from "./Invoices.ts";
 import { Money } from "./Money.ts";
 import { InvoiceName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
+import { Email } from "./Text.ts";
 
 /** What was done about an invoice for a service, or will be. */
 export const ServiceStepKind = Schema.Literals([
@@ -52,6 +53,8 @@ export const ServiceCourse = Schema.Struct({
   steps: Schema.Array(ServiceStep),
   /** Who has suspended it, if it is suspended and the log still knows. */
   suspendedBy: Schema.NullOr(Doer),
+  /** Who gets the mails about it, if the reader sees customers. */
+  mailedTo: Schema.Array(Email),
   /** How many invoices have a line for it. */
   invoices: Schema.Int,
   /** The tickets about it that are not done, as far as the reader sees them, the latest first. */

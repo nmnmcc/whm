@@ -185,6 +185,7 @@ export const Summary = Html.component({
               [own.suspended, dayOf(suspendedOn)],
               [own.reason, reason !== false ? h.span.class("late").children(reason) : null],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
+              [own.resumes, dayOf(service.resumesOn)],
               [own.deletion, dayOf(deletedOn)],
             ])
           : isEnding
@@ -237,6 +238,7 @@ export const Summary = Html.component({
         [times.start, service.registeredOn],
         ...Array.map(changes, (change): Event => [times.changed(planOf(words, { ...change, domain })), change.on]),
         [own.suspended, suspendedOn],
+        [own.resumes, service.resumesOn],
         ...(goesOn && outlook !== null
           ? [
               [

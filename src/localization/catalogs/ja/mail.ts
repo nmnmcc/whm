@@ -238,7 +238,12 @@ export const mail: Messages["mail"] = {
     },
     ServiceSuspended: {
       subject: `サービスを停止しました：${service}`,
-      body: letter(`${service} を停止しました。`, "理由：{{reason}}", "詳細はこちらでご確認いただけます。\n{{link}}"),
+      body: letter(
+        `${service} を停止しました。`,
+        "理由：{{reason}}",
+        given("resumesOn", "{{resumesOn}} に再開します。"),
+        "詳細はこちらでご確認いただけます。\n{{link}}",
+      ),
     },
     ServiceUnsuspended: {
       subject: `サービスを再開しました：${service}`,

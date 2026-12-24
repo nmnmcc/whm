@@ -241,6 +241,7 @@ export const mail: Messages["mail"] = {
       body: letter(
         `Ihr Dienst ${service} wurde gesperrt.`,
         "Grund: {{reason}}",
+        given("resumesOn", "Ab dem {{resumesOn}} ist er wieder verfügbar."),
         "Einzelheiten finden Sie hier:\n{{link}}",
       ),
     },

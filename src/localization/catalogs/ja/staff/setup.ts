@@ -804,6 +804,7 @@ export const setup: StaffTexts["setup"] = {
       renewal: "更新",
       rest: "残金",
       restOn: "残金の期限",
+      resumesOn: "再開日",
       rule: "ルール",
       server: "サーバー",
       serviceFields: "サービスの項目",

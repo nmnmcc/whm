@@ -156,6 +156,8 @@ export interface InvoiceWords {
   readonly paidLate: string;
   readonly neverPaid: string;
   readonly serviceEnds: string;
+  /** What was billed for the time of a service that stands still now. */
+  readonly paused: string;
   readonly notRenewed: string;
   readonly extraEnds: string;
   readonly changeWithdrawn: string;

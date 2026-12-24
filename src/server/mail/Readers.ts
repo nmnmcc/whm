@@ -105,6 +105,10 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   ];
 });
 
+/** The addresses that such a message to a customer goes to. */
+export const addressesOf = (id: CustomerId, message: Message) =>
+  Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
+
 /** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
 const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<Addressee>, message: Message) {
   const { read } = yield* Database;

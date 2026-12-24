@@ -58,6 +58,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "Retard de paiement",
   neverPaid: "Non payée",
   serviceEnds: "Service non poursuivi",
+  paused: "Non facturé pendant une suspension",
   notRenewed: "Nom de domaine non renouvelé",
   extraEnds: "Option supplémentaire du domaine arrêtée",
   changeWithdrawn: "Modification retirée",

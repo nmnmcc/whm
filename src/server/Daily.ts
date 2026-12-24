@@ -628,6 +628,16 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
+const resumptions = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.services.findMany({ columns: { id: true }, where: { resumesOn: { lte: today } } });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ id }) => provision(id, "unsuspendOnDay"),
+});
+
 const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
@@ -1046,6 +1056,7 @@ const parts = {
   give_up: unpaidInvoices,
   end: cancellations,
   last_day: endings,
+  resume: resumptions,
   suspend: suspensions,
   terminate: terminations,
   withdraw: unpaidOrders,

@@ -108,7 +108,7 @@ layer(World.layer, { buildPerTest: true })("What a customer has", (test) => {
       const { domain, id, plan, service } = yield* furnished;
       const second = yield* World.running(id, plan);
       const all = { services: [service.id, second.id], domains: [domain.id] };
-      const suspend: HoldingsWork = { _tag: "Panel", work: { _tag: "Suspend", note: "Holidays" } };
+      const suspend: HoldingsWork = { _tag: "Panel", work: World.suspending("Holidays") };
       assert.deepStrictEqual(yield* work(all, suspend), refusals("work_not_fitting", domain.id));
       assert.deepStrictEqual(
         yield* Effect.map(Effect.forEach(all.services, World.serviceNow), Array.map(Struct.get("status"))),

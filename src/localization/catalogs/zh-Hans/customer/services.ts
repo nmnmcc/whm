@@ -24,6 +24,7 @@ export const services: CustomerTexts["services"] = {
     suspended: "暂停",
     toPay: "待付",
     overdue: (number: string) => `账单 ${number} 逾期`,
+    resumes: "恢复日期",
     deletion: "连同全部数据删除",
     asked: "取消",
     ends: "终止",

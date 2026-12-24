@@ -155,6 +155,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     referred: "該期間內透過推廣連結訂購的服務數量",
     renewableUntil: "到期網域可以續約的最後一天",
     renewal: "網域是否續約以及如何續約",
+    resumesOn: "已暫停的服務恢復運作的日期（如已確定）",
     rest: "報價單在預付款之後剩餘的金額",
     restOn: "餘款的付款期限",
     actor: "操作者",

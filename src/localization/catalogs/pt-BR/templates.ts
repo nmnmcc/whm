@@ -156,6 +156,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     referred: "Quantos serviços foram pedidos pelo link no período",
     renewableUntil: "O último dia em que um domínio expirado pode ser renovado",
     renewal: "Se e como o domínio será renovado",
+    resumesOn: "O dia em que um serviço suspenso é reativado, se já estiver definido",
     rest: "O que falta pagar do orçamento depois da entrada",
     restOn: "O dia até o qual o restante deve ser pago",
     actor: "Quem fez",

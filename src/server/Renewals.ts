@@ -658,12 +658,13 @@ const kept = Effect.gen(function* () {
   const { customer } = yield* Account;
   // Nothing more is billed once the end of a service, or of the one that an add-on is for, was asked for.
   const isEnding = { cancelRequests: { done: false } };
+  const isPaused = { billingPausedOn: { isNotNull: true } } as const;
   return {
     services: yield* read.query.services.findMany({
       where: {
         customerId: customer.id,
         status: { in: [...BilledServiceStatus.literals] },
-        NOT: { OR: [isEnding, { parent: isEnding }] },
+        NOT: { OR: [isEnding, isPaused, { parent: { OR: [isEnding, isPaused] } }] },
       },
       with: { product: { columns: { ...ofProduct.columns, taxable: true } }, ...withPlanned },
       orderBy: { id: "asc" },

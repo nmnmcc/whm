@@ -695,11 +695,12 @@ const abouts = {
   }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
-    const { suspension } = service;
+    const { resumesOn, suspension } = service;
     return {
       facts: (wording) => ({
         ...factsOf(wording),
         reason: suspension === null ? "" : Suspension.match(suspension, wording.messages.suspension),
+        resumesOn: resumesOn === null ? "" : wording.format.day(resumesOn),
       }),
     };
   }),

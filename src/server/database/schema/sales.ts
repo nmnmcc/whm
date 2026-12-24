@@ -404,6 +404,12 @@ export const services = snakeCase.table(
     /** Why it is suspended, if it is, and since when. */
     suspension: json(Suspension),
     suspendedOn: day(),
+    /** What staff note about that for themselves. */
+    suspensionRemark: text().notNull().default(""),
+    /** The day on which it runs again by itself. */
+    resumesOn: day(),
+    /** Since when its time stands still, if it is not billed while it is suspended. */
+    billingPausedOn: day(),
     /** What its use may cost in a month, if its customer has said so. */
     usageLimit: json(UsageLimit),
     /** The day on which its use came to that the last time. */
@@ -450,6 +456,12 @@ export const services = snakeCase.table(
     index("services_ends_on").on(t.endsOn),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
+    // What belongs to a suspension is gone with it.
+    check(
+      "services_suspension",
+      sql`${t.status} = 'suspended' or (num_nonnulls(${t.suspension}, ${t.suspendedOn}, ${t.resumesOn}, ${t.billingPausedOn}) = 0
+        and ${t.suspensionRemark} = '')`,
+    ),
     check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],

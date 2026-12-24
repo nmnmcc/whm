@@ -112,6 +112,7 @@ export const logs = {
       give_up: "Cancel long unpaid invoices",
       end: "End cancelled services",
       last_day: "End services on their last day",
+      resume: "Resume suspended services on their day",
       suspend: "Suspend overdue services",
       terminate: "Terminate overdue services",
       withdraw: "Cancel unpaid orders",

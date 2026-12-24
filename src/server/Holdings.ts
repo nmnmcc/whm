@@ -14,7 +14,6 @@ import { isLiveDomain, isLiveService } from "#domain/Vocabulary";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
-import type { Item } from "./Invoices.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, audit, withAccount } from "./Operation.ts";
 import * as Services from "./Services.ts";
@@ -53,10 +52,6 @@ const between =
       );
     });
 
-/** What nobody has paid for yet that was ordered: its first period, and what it costs to set up. */
-const isFirstPayment = ({ kind, periodStart }: Item, { registeredOn }: Pick<Services.Service, "registeredOn">) =>
-  kind === "setup" || (kind === "service" && (Predicate.isNull(periodStart) || periodStart <= registeredOn));
-
 /** Gives a service with its add-ons to another customer. */
 export const giveService = Effect.fn("Holdings.giveService")(function* (id: ServiceId, to: CustomerId) {
   const { customerId: from } = yield* Services.subjectOf(id);
@@ -73,10 +68,10 @@ export const giveService = Effect.fn("Holdings.giveService")(function* (id: Serv
       const unpaid = yield* Effect.forEach(all, (one) =>
         Effect.map(
           Services.unpaidLines(one.id),
-          Array.some((line) => isFirstPayment(line, one) || line.kind === "usage" || Services.isMade(line)),
+          Array.some((line) => Services.isFirstPayment(line, one) || line.kind === "usage" || Services.isMade(line)),
         ),
       );
-      if (Array.some(unpaid, (isUnpaid) => isUnpaid)) return yield* refuse("handover_unpaid");
+      if (Array.some(unpaid, (isUnpaid) => isUnpaid)) return yield* refuse("first_invoice_unpaid");
       yield* Effect.forEach(all, Services.unbill, { discard: true });
       const own = or(eq(services.id, id), eq(services.parentId, id));
       const ids = writer.select({ id: services.id }).from(services).where(own);
@@ -101,7 +96,7 @@ export const giveDomain = Effect.fn("Holdings.giveDomain")(function* (id: Domain
       const domain = yield* Domains.domainOf(id);
       if (!isLiveDomain(domain.status)) return yield* refuse("domain_not_in_state");
       const unpaid = yield* Domains.unpaidLines(id);
-      if (Array.some(unpaid, ({ kind }) => kind !== "domain_renew")) return yield* refuse("handover_unpaid");
+      if (Array.some(unpaid, ({ kind }) => kind !== "domain_renew")) return yield* refuse("first_invoice_unpaid");
       yield* Domains.unbill(domain, "any");
       yield* Domains.update(id, { customerId: to, orderId: null, gateway: null });
       return (names) => ({ _tag: "DomainHandedOver", ...Domains.reference(domain), ...names });

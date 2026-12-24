@@ -135,11 +135,28 @@ export const NewService = Schema.Struct({
 }).check(isBilledInOrder);
 export type NewService = typeof NewService.Type;
 
+/** How staff suspend a service. */
+export const StaffSuspension = Schema.Struct({
+  /** The customer reads it. */
+  note: OptionalLine,
+  /** Only staff read it. */
+  remark: Notes,
+  /** The day on which it runs again by itself. Without one, staff let it run again. */
+  resumesOn: Schema.NullOr(CalendarDate),
+  /**
+   * Whether it is billed meanwhile. If not, its time stands still: nothing is invoiced, what is unpaid for its time is
+   * taken off the invoices, and once it runs again, all its days have moved on by as long as it was suspended.
+   */
+  isBilled: Schema.Boolean,
+  /** Whether the customer gets a mail about it. */
+  isMailed: Schema.Boolean,
+});
+export type StaffSuspension = typeof StaffSuspension.Type;
+
 /** What staff have done with the account of a service at its panel. */
 export const PanelWork = Schema.TaggedUnion({
   Create: {},
-  /** The customer reads the note. */
-  Suspend: { note: OptionalLine },
+  Suspend: StaffSuspension.fields,
   Unsuspend: {},
   /** Deletes the account with everything in it. */
   Terminate: {},
@@ -325,6 +342,10 @@ export const ServiceView = Schema.Struct({
   /** Where it is, with the address of shared accounts, and the name servers that a domain needs that leads there. */
   server: Schema.NullOr(Schema.Struct({ hostname: HostName, ip: Schema.String, nameservers: Schema.Array(HostName) })),
   suspension: Schema.NullOr(Suspension),
+  /** The day on which it runs again by itself, if staff have set one when they suspended it. */
+  resumesOn: Schema.NullOr(CalendarDate),
+  /** Since when its time stands still, if it is not billed while it is suspended. All its days move on by as long as that lasts. */
+  billingPausedOn: Schema.NullOr(CalendarDate),
   choices: Choices,
   /** The custom fields of its product with what was filled in, as far as the reader sees them. */
   fields: Schema.Array(FilledField),
@@ -447,6 +468,8 @@ export const StaffServiceView = Schema.Struct({
   ...Leniency.fields,
   /** Since when it is suspended, if it is and that is known. */
   suspendedOn: Schema.NullOr(CalendarDate),
+  /** What staff have noted for themselves about its suspension. */
+  suspensionRemark: Schema.String,
   subscription: Schema.String,
   gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,

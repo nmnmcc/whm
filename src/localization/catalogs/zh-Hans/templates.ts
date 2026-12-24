@@ -155,6 +155,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     referred: "该时间段内通过推广链接订购的服务数量",
     renewableUntil: "到期域名可以续费的最后一天",
     renewal: "域名是否续费以及如何续费",
+    resumesOn: "已暂停的服务恢复运行的日期（如已确定）",
     rest: "报价单在预付款之后剩余的金额",
     restOn: "余款的付款期限",
     actor: "操作者",

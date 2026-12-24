@@ -385,7 +385,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const admin = yield* staff;
       const work = (path: string, body: Schema.Json) =>
         Effect.map(statusOf(`/staff${path}/work`, admin, "POST", body), (status) => assert.strictEqual(status, 204));
-      yield* work(`/services/${service.id}`, { _tag: "Suspend", note: "Spam" });
+      yield* work(`/services/${service.id}`, { ...World.suspending("Spam") });
       World.isWith(yield* World.serviceNow(service.id), {
         status: "suspended",
         suspension: { _tag: "Staff", note: "Spam" },

@@ -97,6 +97,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     referred: format.number(3),
     renewableUntil: format.day(addDays(today, 395)),
     renewal: renewal.automatic(money(12)),
+    resumesOn: format.day(addDays(today, 10)),
     rest: money(24),
     restOn: format.day(addDays(today, 30)),
     rule: sample.rule,

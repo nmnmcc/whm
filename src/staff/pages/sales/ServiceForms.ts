@@ -4,6 +4,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { QuestionFields } from "#components/CustomFields";
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -17,18 +18,28 @@ import { NewPassword } from "#domain/Password";
 import * as Proration from "#domain/Proration";
 import { Questions } from "#domain/Questions";
 import { DueDayMove } from "#domain/Renewals";
-import { Billing, Cancellation, PanelWork, ServiceEdit, type ServicePlaces, StaffServiceView } from "#domain/Services";
-import { OptionalLine } from "#domain/Text";
-import { CancelKind, ServiceStatus } from "#domain/Vocabulary";
+import {
+  Billing,
+  Cancellation,
+  PanelWork,
+  ServiceEdit,
+  type ServicePlaces,
+  StaffServiceView,
+  StaffSuspension,
+} from "#domain/Services";
+import { Email } from "#domain/Text";
+import { CancelKind, isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
+import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
+import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
 export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
   ...queries,
@@ -84,10 +95,10 @@ const FieldsForm = Form.about("ServiceFieldsForm", ServiceId, {
 });
 
 const SuspendForm = Form.about("SuspendForm", ServiceId, {
-  input: Schema.Struct({ note: OptionalLine }),
+  input: StaffSuspension,
   command: WorkAtPanel,
   needs: "services.commands",
-  args: ({ note }, id) => ({ params: { id }, payload: PanelWork.cases.Suspend.make({ note }) }),
+  args: (terms, id) => ({ params: { id }, payload: PanelWork.cases.Suspend.make(terms) }),
 });
 
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
@@ -125,6 +136,8 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
+    /** Who gets the mails about it, as far as that is known. */
+    mailedTo: Schema.Array(Email),
     form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"])),
   }),
   model: Schema.Null,
@@ -141,9 +154,9 @@ export const ServiceForms = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const { sales } = texts;
+      const { frame, sales, titles } = texts;
       const own = sales.service;
-      const { form: open, service } = h.props;
+      const { form: open, mailedTo, service } = h.props;
       const { id } = service;
       const back = StaffRoute.Service.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
@@ -217,18 +230,47 @@ export const ServiceForms = Html.component({
           },
         });
 
+      const isSuspended = service.status === "suspended";
+      /** What stops and goes on together with it. */
+      const addons = Array.filter(service.addons, ({ status }) => isLiveService(status));
+
       const suspending = () =>
         SuspendForm(h, {
           props: {
             subject: id,
-            initial: { note: service.suspension?._tag === "Staff" ? service.suspension.note : "" },
+            initial:
+              service.suspension?._tag === "Staff"
+                ? {
+                    note: service.suspension.note,
+                    remark: service.suspensionRemark,
+                    resumesOn: service.resumesOn,
+                    isBilled: service.billingPausedOn === null,
+                    // They know already that it is suspended.
+                    isMailed: false,
+                  }
+                : usualTerms,
           },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const { isBilled, isMailed } = form.whole.value;
             return fields.form(
-              fields.text(fields.cell("note"), { label: sales.reason, hint: own.suspendHint }),
-              fields.finish(own.suspend, back),
+              ...SuspensionFields(h, texts, fields, form.whole, service.nextDue !== null),
+              Effects(h, words, [
+                { icon: "suspend", name: serviceTitle(words, texts, service), end: own.suspension.stops },
+                ...(isMailed
+                  ? [{ icon: "mail", name: frame.consequences.mails, end: words.format.list(mailedTo) } as const]
+                  : []),
+                ...(isBilled
+                  ? []
+                  : [{ icon: "renew", name: titles.Invoices, end: own.suspension.noInvoices } as const]),
+                ...Array.map(addons, (addon) => ({
+                  icon: "suspend" as const,
+                  name: serviceTitle(words, texts, addon),
+                  end: own.suspension.stops,
+                })),
+              ]),
+              isSuspended ? fields.finish(common.save, back) : fields.finish(own.suspend, back, "bad"),
             );
           },
         });
@@ -310,7 +352,7 @@ export const ServiceForms = Html.component({
         edit: { title: own.edit, form: () => Loaded(h, words, h.queries.places, editing) },
         fields: { title: texts.titles.CustomFields, form: () => answering() },
         handover: { title: sales.handover.link, form: () => handingOver() },
-        suspend: { title: own.suspendTitle, form: () => suspending() },
+        suspend: { title: isSuspended ? own.changeSuspension : own.suspendTitle, form: () => suspending() },
         password: { title: own.password, form: () => choosingPassword() },
         cancel: { title: own.cancel, form: () => cancelling() },
         move: { title: own.move, form: () => moving() },

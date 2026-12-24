@@ -14,6 +14,7 @@ import { Database } from "./database/Database.ts";
 import { naming } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { nameOf, whoActed } from "./Logs.ts";
+import { addressesOf } from "./mail/Readers.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofInvoice } from "./Reference.ts";
@@ -102,6 +103,7 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const { today } = yield* Office;
+  const { permissions } = yield* self;
   const { registeredOn, status } = yield* Services.serviceOf(id);
   const { cost, next } = yield* Outlook.costOf(id);
   const { isCharged, paidUntil, steps, suspendAfter, unpaid, way } = yield* Ahead.ofService(id, next);
@@ -163,6 +165,9 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
     overdueSince: isLiveService(status) ? Option.getOrNull(HashMap.get(Ahead.earliest(isLate), id)) : null,
     steps: [...done, ...ahead],
     suspendedBy: status === "suspended" ? yield* suspenderOf(id) : null,
+    mailedTo: grants(permissions, "customers")
+      ? yield* addressesOf(customer.id, { _tag: "ServiceSuspended", serviceId: id })
+      : [],
     invoices: invoices.length,
     tickets: yield* ticketsOf(id),
   } satisfies ServiceCourse;

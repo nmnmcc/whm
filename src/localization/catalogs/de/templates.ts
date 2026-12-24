@@ -156,6 +156,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     referred: "Wie viele Dienste andere im Zeitraum über den Link bestellt haben",
     renewableUntil: "Der letzte Tag, an dem eine abgelaufene Domain verlängert werden kann",
     renewal: "Ob und wie die Domain verlängert wird",
+    resumesOn: "Der Tag, an dem ein gesperrter Dienst wieder läuft, falls er feststeht",
     rest: "Was von einem Angebot nach der Anzahlung noch zu zahlen ist",
     restOn: "Der Tag, bis zu dem der Restbetrag zu zahlen ist",
     actor: "Wer es getan hat",

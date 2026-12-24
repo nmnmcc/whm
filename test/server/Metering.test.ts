@@ -533,7 +533,10 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const other = yield* World.addCustomer("Lena");
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
-      assert.strictEqual(yield* answerOf(operation(Holdings.giveService(machine.id, other.id))), "handover_unpaid");
+      assert.strictEqual(
+        yield* answerOf(operation(Holdings.giveService(machine.id, other.id))),
+        "first_invoice_unpaid",
+      );
     }),
   );
 

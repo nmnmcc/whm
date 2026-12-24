@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "付款逾期",
   neverPaid: "未付款",
   serviceEnds: "服务不再继续",
+  paused: "服务暂停期间不计费",
   notRenewed: "域名不再续费",
   extraEnds: "域名附加服务已结束",
   changeWithdrawn: "变更已撤回",

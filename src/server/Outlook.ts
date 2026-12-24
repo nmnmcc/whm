@@ -146,7 +146,7 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
     with: {
       product: { columns: { ...ofProduct.columns, taxable: true } },
       cancelRequests: request,
-      parent: { columns: { id: true }, with: { cancelRequests: request } },
+      parent: { columns: { id: true, billingPausedOn: true }, with: { cancelRequests: request } },
     },
     orderBy: { id: "asc" },
   });
@@ -155,6 +155,10 @@ type Service = Effect.Success<ReturnType<typeof findServices>>[number];
 
 /** Whether somebody asked for the end of a service itself. */
 const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">) => Array.isReadonlyArrayNonEmpty(cancelRequests);
+
+/** Whether its time stands still, or that of the service that it is an add-on for. */
+const isPaused = ({ billingPausedOn, parent }: Service): boolean =>
+  billingPausedOn !== null || (parent !== null && parent.billingPausedOn !== null);
 
 /** Whether an add-on is paid for together with its service, and goes on as long as that does. */
 const isWith = (addon: Service, service: Service): boolean =>
@@ -202,7 +206,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
 
 const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: ServiceId) {
   const { settings } = yield* Office;
-  const all = yield* findServices(only);
+  const all = Array.filter(yield* findServices(only), (service) => !isPaused(service));
   const [addons, mains] = Array.partition(all, (service) =>
     Array.some(all, (other) => isWith(service, other)) ? Result.succeed(service) : Result.fail(service),
   );

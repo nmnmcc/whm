@@ -804,6 +804,7 @@ export const setup: StaffTexts["setup"] = {
       renewal: "续费",
       rest: "余款",
       restOn: "余款期限",
+      resumesOn: "恢复日期",
       rule: "规则",
       server: "服务器",
       serviceFields: "服务字段",

@@ -236,6 +236,7 @@ export const mail: Messages["mail"] = {
       body: letter(
         `Your service ${service} has been suspended.`,
         "Reason: {{reason}}",
+        given("resumesOn", "It will be available again on {{resumesOn}}."),
         "You can see the details here:\n{{link}}",
       ),
     },

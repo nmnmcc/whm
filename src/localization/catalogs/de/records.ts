@@ -59,6 +59,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "Zahlung überfällig",
   neverPaid: "Nicht bezahlt",
   serviceEnds: "Dienst wird nicht fortgesetzt",
+  paused: "Während einer Sperre nicht berechnet",
   notRenewed: "Domain wird nicht verlängert",
   extraEnds: "Zusatzleistung der Domain beendet",
   changeWithdrawn: "Änderung zurückgenommen",

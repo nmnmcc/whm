@@ -30,7 +30,13 @@ import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
-import { type NewMailbox, type PanelAbilities, PanelWork, type SetupInput } from "#domain/Services";
+import {
+  type NewMailbox,
+  type PanelAbilities,
+  PanelWork,
+  type SetupInput,
+  type StaffSuspension,
+} from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
@@ -642,6 +648,16 @@ const isParent = Effect.fnUntraced(function* (
   return Predicate.isNotNull(parentId) && fits((yield* Services.serviceFrom(parentId)).status);
 });
 
+/** What staff decide beside the reason. What is suspended for anything else has none of it. */
+type Terms = Pick<StaffSuspension, "isBilled" | "isMailed" | "remark" | "resumesOn">;
+const usual: Terms = { isBilled: true, isMailed: true, remark: "", resumesOn: null };
+
+const requireTerms = Effect.fnUntraced(function* (service: Services.Service, { isBilled, resumesOn }: Terms) {
+  const { today } = yield* Office;
+  if (resumesOn !== null && resumesOn <= today) return yield* refuse("resumption_too_early");
+  return isBilled ? undefined : yield* Services.requirePaidOnce(service);
+});
+
 const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
   if (why === "Overdue") return isRunningService(service.status) && (yield* isOverdue(service));
   if (why === "Staff") return Services.isPossible("suspend", service);
@@ -655,18 +671,30 @@ const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _ta
   );
 });
 
-export const suspend = (subject: Subject, suspension: Suspension) =>
+export const suspend = (subject: Subject, suspension: Suspension, terms = usual) =>
   Effect.gen(function* () {
+    const { isBilled, isMailed, remark, resumesOn } = terms;
     const { messages } = yield* inquiry(officeWording);
     yield* perform(subject, {
       name: "suspend",
       leaves: "off",
-      begin: (service) => Effect.flatMap(maySuspend(service, suspension), allow),
+      begin: (service) =>
+        requireTerms(service, terms).pipe(Effect.andThen(maySuspend(service, suspension)), Effect.flatMap(allow)),
       ask: (panel, account) => panel.suspend(account, Suspension.match(suspension, messages.suspension)),
       otherwise: undefined,
       record: (service) =>
         Effect.gen(function* () {
-          yield* Services.update(service.id, { status: "suspended", suspension });
+          const { today } = yield* Office;
+          // What has no time to pay for has none that could stand still.
+          const isPaused = !isBilled && Predicate.isNotNull(service.nextDue);
+          if (isPaused && Predicate.isNull(service.billingPausedOn)) yield* Services.pause(service);
+          yield* Services.update(service.id, {
+            status: "suspended",
+            suspension,
+            suspensionRemark: remark,
+            resumesOn,
+            billingPausedOn: isPaused ? (service.billingPausedOn ?? today) : null,
+          });
           // The payment may have arrived while the panel was at work.
           if (suspension._tag === "Overdue" && !(yield* isOverdue(service))) {
             return yield* provision(service.id, "unsuspendPaid");
@@ -682,17 +710,23 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
               : undefined;
           }
           yield* withAddons(service, "suspendWithParent");
-          return yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id });
+          return isMailed
+            ? yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id })
+            : undefined;
         }),
     });
   });
 
-/** Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, or that came with another. */
-type Lifted = "any" | "limit" | "paid" | "withParent";
+/**
+ * Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, that staff wanted until a day,
+ * or that came with another.
+ */
+type Lifted = "any" | "limit" | "onDay" | "paid" | "withParent";
 
 const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: Lifted) {
   if (which === "any") return Services.isPossible("unsuspend", service);
   if (which === "limit") return service.suspension?._tag === "Limit" && !(yield* Metering.isStopped(service.id));
+  if (which === "onDay") return service.resumesOn !== null && service.resumesOn <= (yield* Office).today;
   if (which === "paid") return Services.isSuspendedOverdue(service) && !(yield* isOverdue(service));
   return service.suspension?._tag === "WithParent" && (yield* isParent(service, isRunningService));
 });
@@ -707,7 +741,7 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, { status: Services.runningStatus(service), suspension: null });
+        yield* Services.update(service.id, { status: Services.runningStatus(service) });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -1084,7 +1118,7 @@ export const work = (subject: Subject, wanted: PanelWork) =>
   Effect.asVoid(
     PanelWork.match(wanted, {
       Create: () => create(subject, { isWelcomed: true }),
-      Suspend: ({ note }) => suspend(subject, { _tag: "Staff", note }),
+      Suspend: ({ note, ...terms }) => suspend(subject, { _tag: "Staff", note }, terms),
       Unsuspend: () => unsuspend(subject, "any"),
       Terminate: () => terminate(subject, "asked"),
       Change: () => change(subject),

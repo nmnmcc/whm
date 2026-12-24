@@ -27,6 +27,7 @@ export const services = {
     suspended: "Suspended",
     toPay: "To pay",
     overdue: (number: string) => `Invoice ${number} overdue`,
+    resumes: "Resumes",
     deletion: "Deletion with all data",
     /** When its customer has asked for its end. */
     asked: "Cancelled",

@@ -26,6 +26,7 @@ export const services: CustomerTexts["services"] = {
     suspended: "Gesperrt",
     toPay: "Zu zahlen",
     overdue: (number: string) => `Rechnung ${number} überfällig`,
+    resumes: "Entsperrung",
     deletion: "Löschung mit allen Daten",
     asked: "Gekündigt",
     ends: "Ende",

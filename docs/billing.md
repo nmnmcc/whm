@@ -854,8 +854,8 @@ What has no time of its own counts from the day by which its invoice is due: a s
 back](#what-comes-back-with-a-payment). The service is suspended for any of them.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
-everything due for the service is paid, it runs again, if **Resume after payment** is on. A suspension by staff is only
-lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
+everything due for the service is paid, it runs again, if **Resume after payment** is on. A suspension [by staff](#suspension-by-staff)
+is not lifted by a payment. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
 service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Terminate unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
@@ -863,6 +863,25 @@ date**, or after that day of the invoice. It only touches services that wsctl su
 the suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
+
+### Suspension by staff
+
+**Suspend** in the menu of a service, or for [several at once](#several-services-at-once), suspends whatever was paid, with all
+add-ons of the service:
+
+- **Reason shown to the customer** is in the mail and on the page of the service. **Internal note on the suspension** is only
+  on the page for staff.
+- **Resume on** is the day on which the daily work lets the service run again. The customer reads it too. Without a day, the
+  service runs again only when staff choose **Resume**.
+- **Billing during the suspension** goes on **As usual** at first, invoices and overdue notices included. **Paused** has the
+  time of the service and its add-ons stand still: what is unpaid for their next periods is taken off the invoices, and nothing
+  is invoiced for them. Once the service runs again, the next due date has moved on by as many days as it was suspended, and
+  so have the day of its next invoice and the day on which it is paid in full. A [last day](#a-last-day) stays where it is. As long
+  as the first invoice is unpaid, billing cannot be paused.
+- Without **Notify the customer by mail** no mail says that the service was suspended.
+
+**Change suspension** opens the same form for a service that is suspended already. The time that has stood still until then is made
+good when you choose **As usual** there.
 
 ## Prices of domains
 

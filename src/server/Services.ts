@@ -166,17 +166,61 @@ const isMachineAction = Schema.is(MachineAction);
 
 export type Values = Partial<typeof tables.services.$inferInsert>;
 
+/** What the record of a service says of its suspension once it is not suspended. */
+export const notSuspended = {
+  suspension: null,
+  suspendedOn: null,
+  suspensionRemark: "",
+  resumesOn: null,
+  billingPausedOn: null,
+} satisfies Values;
+
+/**
+ * Moves all days of a service and its add-ons on by as long as its time stood still. An add-on and its service can both
+ * stand still. What they share of that counts once, when the last of the two goes on.
+ */
+const resumeTime = Effect.fnUntraced(function* (service: Service, since: CalendarDate.CalendarDate) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  const parent = Predicate.isNull(service.parentId) ? null : yield* serviceFrom(service.parentId);
+  const postpone = ({ completesOn, id, nextDue, nextInvoice, registeredOn }: Service, until: typeof since | null) => {
+    const days = CalendarDate.daysUntil(CalendarDate.max(since, registeredOn), CalendarDate.min(until ?? today, today));
+    if (Predicate.isNull(nextDue) || days <= 0) return Effect.void;
+    const due = CalendarDate.addDays(nextDue, days);
+    return writer
+      .update(tables.services)
+      .set({
+        nextDue: due,
+        nextInvoice: nextInvoice === null ? null : CalendarDate.addDays(nextInvoice, days),
+        completesOn: completesOn === null ? null : CalendarDate.addDays(completesOn, days),
+        anchorDay: CalendarDate.dayOfMonth(due),
+      })
+      .where(eq(tables.services.id, id));
+  };
+  yield* postpone(service, parent?.billingPausedOn ?? null);
+  yield* Effect.forEach(yield* addonsOf(service.id), (addon) => postpone(addon, addon.billingPausedOn), {
+    discard: true,
+  });
+});
+
 export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { services } = tables;
   const isMetered = "productId" in values || "quantity" in values || "status" in values;
   const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
-  const suspendedOn = values.status === "suspended" ? sql`coalesce(${services.suspendedOn}, ${today}::date)` : null;
-  yield* writer
-    .update(services)
-    .set({ ...values, ...(values.status === undefined ? {} : { suspendedOn }) })
-    .where(eq(services.id, id));
+  const ofState =
+    values.status === undefined
+      ? {}
+      : values.status === "suspended"
+        ? { suspendedOn: sql`coalesce(${services.suspendedOn}, ${today}::date)` }
+        : notSuspended;
+  const next = { ...values, ...ofState };
+  // Its time goes on from where it stood still.
+  const pausedOn = next.billingPausedOn === null ? (before?.billingPausedOn ?? null) : null;
+  const goesOn = values.status === undefined || isLiveService(values.status);
+  if (before !== undefined && pausedOn !== null && goesOn) yield* resumeTime(before, pausedOn);
+  yield* writer.update(services).set(next).where(eq(services.id, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
   if (values.status !== undefined && values.status !== "pending") yield* Failures.settleSetup([id]);
   if (before !== undefined) yield* Metering.follow(id, before);
@@ -320,6 +364,44 @@ export const unbill = Effect.fn("Services.unbill")(function* (service: Service) 
   yield* rebill(
     service,
     Array.filter(lines, ({ kind }) => kind === "service"),
+  );
+});
+
+/** What nobody has paid for yet that was ordered: its first period, and what it costs to set up. */
+export const isFirstPayment = (
+  { kind, periodStart }: Invoices.Item,
+  { registeredOn }: Pick<Service, "registeredOn">,
+): boolean =>
+  kind === "setup" || (kind === "service" && (Predicate.isNull(periodStart) || periodStart <= registeredOn));
+
+/** Refuses to have the time of a service stand still of which nobody has paid for any. */
+export const requirePaidOnce = Effect.fn("Services.requirePaidOnce")(function* (service: Service) {
+  const owes = yield* Effect.forEach([service, ...(yield* addonsOf(service.id))], (each) =>
+    Effect.map(
+      unpaidLines(each.id),
+      Array.some((line) => isFirstPayment(line, each)),
+    ),
+  );
+  return Array.some(owes, (isOwed) => isOwed) ? yield* refuse("first_invoice_unpaid") : undefined;
+});
+
+/**
+ * Takes what is unpaid for the time of a service and its add-ons off its invoices, as that stands still from now on. It
+ * is billed again once the time goes on. What was used, and changes that were made, are owed for in any case.
+ */
+export const pause = Effect.fn("Services.pause")(function* (service: Service) {
+  const { messages } = yield* accountWording;
+  yield* Effect.forEach(
+    [service, ...(yield* addonsOf(service.id))],
+    Effect.fnUntraced(function* (each) {
+      const lines = Array.filter(yield* unpaidLines(each.id), ({ serviceId }) => serviceId === each.id);
+      yield* Invoices.unbill(lines, messages.invoice.paused);
+      yield* rebill(
+        each,
+        Array.filter(lines, ({ kind }) => kind === "service"),
+      );
+    }),
+    { discard: true },
   );
 });
 
@@ -686,6 +768,8 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "ip",
       "server",
       "suspension",
+      "resumesOn",
+      "billingPausedOn",
       "choices",
     ]),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
@@ -725,6 +809,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       "spareUntil",
       "remindsWhileSpared",
       "suspendedOn",
+      "suspensionRemark",
       "subscription",
       "gateway",
       "notes",

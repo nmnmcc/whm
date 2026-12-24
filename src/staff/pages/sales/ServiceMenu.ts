@@ -188,7 +188,7 @@ export const entriesOf = (
       mayWork &&
         can.has("suspend") &&
         // Whoever suspends a service once more gives another reason for it.
-        asking("suspend", { label: isSuspended ? own.otherReason : own.suspend, icon: "suspend", group: state }),
+        asking("suspend", { label: isSuspended ? own.changeSuspension : own.suspend, icon: "suspend", group: state }),
       maySecret &&
         isLive &&
         parent === null &&

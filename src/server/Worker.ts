@@ -74,6 +74,7 @@ const onService = {
   terminateWithParent: (subject) => Provisioning.terminate(subject, "withParent"),
   suspendLimit: (subject) => Provisioning.suspend(subject, { _tag: "Limit" }),
   unsuspendLimit: (subject) => Provisioning.unsuspend(subject, "limit"),
+  unsuspendOnDay: (subject) => Provisioning.unsuspend(subject, "onDay"),
   links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
 

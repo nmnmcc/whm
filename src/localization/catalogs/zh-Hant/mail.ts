@@ -230,7 +230,12 @@ export const mail: Messages["mail"] = {
     },
     ServiceSuspended: {
       subject: `服務已暫停：${service}`,
-      body: letter(`您的服務 ${service} 已暫停。`, "原因：{{reason}}", "您可以在此查看詳情：\n{{link}}"),
+      body: letter(
+        `您的服務 ${service} 已暫停。`,
+        "原因：{{reason}}",
+        given("resumesOn", "服務將於 {{resumesOn}} 恢復。"),
+        "您可以在此查看詳情：\n{{link}}",
+      ),
     },
     ServiceUnsuspended: {
       subject: `服務已恢復：${service}`,

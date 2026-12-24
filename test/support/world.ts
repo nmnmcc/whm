@@ -68,7 +68,7 @@ import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
-import type { Usage } from "#domain/Services";
+import { PanelWork, type StaffSuspension, type Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { ContactPermission } from "#domain/Vocabulary";
@@ -753,6 +753,10 @@ const config = ConfigProvider.layer(
 /** Checks some of the values of a record. */
 export const isWith = (record: object | undefined, values: Readonly<Record<string, unknown>>) =>
   assert.deepInclude<Readonly<Record<string, unknown>>>({ ...record }, values);
+
+/** What staff do to suspend a service. Unless a test says otherwise, it is billed as usual, and its customer gets a mail. */
+export const suspending = (note: string, terms: Partial<StaffSuspension> = {}): PanelWork =>
+  PanelWork.cases.Suspend.make({ note, remark: "", resumesOn: null, isBilled: true, isMailed: true, ...terms });
 
 /** The day on which every test begins. */
 export const begin = CalendarDate.make("2025-01-15");
