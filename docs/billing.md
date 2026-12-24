@@ -840,6 +840,7 @@ extensions** has a price per year for each. 0 gives an extra away, and one witho
 
 - Customers choose extras when they order a domain, or later at the domain. Later, they pay the share of the price, by days,
   until the domain is renewed. An extra is switched on once it is paid.
+- ID protection that costs nothing has a switch at the domain instead.
 - From then on it is invoiced with each renewal of the domain, at the price that was agreed when it was ordered.
 - A customer who cancels an extra has it until the domain is renewed the next time, and one that is free ends at once.
 - When forwarding ends, wsctl deletes the forwards at the registrar. Records stay as they are, so that nothing breaks,

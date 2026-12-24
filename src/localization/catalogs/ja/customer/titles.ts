@@ -40,6 +40,8 @@ export const titles: CustomerTexts["titles"] = {
   Domains: "ドメイン",
   Domain: "ドメイン",
   DomainPart: "ドメイン",
+  DomainServers: "ネームサーバー",
+  DomainHosts: "独自のネームサーバー",
   Invoices: "請求書",
   Invoice: "請求書",
   Corrections: "返還請求書・追加請求書",

@@ -40,6 +40,8 @@ export const titles: CustomerTexts["titles"] = {
   Domains: "Domains",
   Domain: "Domain",
   DomainPart: "Domain",
+  DomainServers: "Nameserver",
+  DomainHosts: "Eigene Nameserver",
   Invoices: "Rechnungen",
   Invoice: "Rechnung",
   Corrections: "Korrekturen und Nachbelastungen",

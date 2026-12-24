@@ -22,7 +22,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `Serveurs de noms sous ${domain}`,
   },
   contacts: {
-    hint: "Un changement de titulaire peut exiger un accord et bloquer les transferts 60 jours",
     role: {
       registrant: "Titulaire",
       admin: "Contact administratif",
@@ -34,6 +33,9 @@ export const registry: RegistryWords = {
       tech: "Autre contact technique",
       billing: "Autre contact de facturation",
     },
+    others: "Autres contacts",
+    changes: { title: "Modifications", field: "Champ", before: "Avant", after: "Après" },
+    effects: { consent: "Accord, s’il est exigé", lock: "Verrou de transfert", lockedFor: "jusqu’à 60 jours" },
     saved: "Contacts enregistrés",
   },
   verification: {
@@ -50,7 +52,7 @@ export const registry: RegistryWords = {
   },
   records: {
     label: "Enregistrements",
-    hostHint: (domain: string) => `Avant .${domain} ; @ le domaine lui-même, * tout autre nom`,
+    hostHint: "@ le domaine lui-même, * tout autre nom",
     kind: "Type",
     kinds: {
       A: "A (adresse IPv4)",
@@ -72,7 +74,7 @@ export const registry: RegistryWords = {
     text: "Texte",
     url: "Adresse web",
     isPermanent: "Permanente",
-    ttl: "Validité en secondes",
+    ttl: "TTL en secondes",
     add: "Nouvel enregistrement",
     others: "Autres enregistrements",
     saved: "Enregistrements sauvegardés ; effectifs en quelques heures",
@@ -86,12 +88,11 @@ export const registry: RegistryWords = {
     saved: "Redirection enregistrée",
   },
   hosts: {
-    hint: (example) => `Par exemple ${example}`,
+    list: "Serveurs",
     none: "Aucun",
     name: "Nom",
     addresses: "Adresses",
     add: "Nouveau serveur de noms",
-    label: (domain) => `Nom avant .${domain}`,
     labelHint: "Un serveur existant reçoit les nouvelles adresses",
     addressLines: "Adresses IP, une par ligne",
     addressHint: "IPv4 ou IPv6, par exemple 203.0.113.10 et 2001:db8::10",

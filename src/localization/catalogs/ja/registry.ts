@@ -22,7 +22,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `${domain} のネームサーバー名`,
   },
   contacts: {
-    hint: "登録者の変更には同意が必要な場合があり、60 日間移管できなくなることがあります",
     role: {
       registrant: "登録者",
       admin: "管理担当者",
@@ -34,6 +33,9 @@ export const registry: RegistryWords = {
       tech: "別の技術担当者",
       billing: "別の請求担当者",
     },
+    others: "その他の担当者",
+    changes: { title: "変更内容", field: "項目", before: "変更前", after: "変更後" },
+    effects: { consent: "同意（求められた場合）", lock: "移管ロック", lockedFor: "最長 60 日間" },
     saved: "担当者を保存しました",
   },
   verification: {
@@ -50,7 +52,7 @@ export const registry: RegistryWords = {
   },
   records: {
     label: "レコード",
-    hostHint: (domain: string) => `.${domain} の前の部分。@ はドメイン自体、* はその他すべて`,
+    hostHint: "@ はドメイン自体、* はその他すべて",
     kind: "種類",
     kinds: {
       A: "A（IPv4 アドレス）",
@@ -72,7 +74,7 @@ export const registry: RegistryWords = {
     text: "テキスト",
     url: "ウェブアドレス",
     isPermanent: "恒久的",
-    ttl: "有効期間（秒）",
+    ttl: "TTL（秒）",
     add: "レコードを追加",
     others: "その他のレコード",
     saved: "レコードを保存しました。数時間以内に有効",
@@ -86,12 +88,11 @@ export const registry: RegistryWords = {
     saved: "転送設定を保存しました",
   },
   hosts: {
-    hint: (example) => `例：${example}`,
+    list: "サーバー",
     none: "なし",
     name: "名前",
     addresses: "アドレス",
     add: "ネームサーバーを追加",
-    label: (domain) => `.${domain} の前の名前`,
     labelHint: "登録済みの場合はアドレスを更新",
     addressLines: "IP アドレス（1 行に 1 つ）",
     addressHint: "203.0.113.10 や 2001:db8::10 のような IPv4 または IPv6 のアドレスです",

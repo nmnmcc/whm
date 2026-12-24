@@ -1,7 +1,19 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 
-import { before, changed, differenceOf, ForwardsInput, outlineOf, useOf, ZoneInput, ZoneRecord } from "#domain/Zone";
+import { Email } from "#domain/Text";
+import {
+  before,
+  changed,
+  differenceOf,
+  forwardedBy,
+  ForwardsInput,
+  hindering,
+  outlineOf,
+  useOf,
+  ZoneInput,
+  ZoneRecord,
+} from "#domain/Zone";
 
 const isZone = (...records: ReadonlyArray<object>) =>
   Result.isSuccess(Schema.decodeUnknownResult(ZoneInput)({ records }));
@@ -58,6 +70,17 @@ describe("A change of records", () => {
   });
 });
 
+describe("A record beside others", () => {
+  it("is there once, however long it is remembered, and alone if it is an alias", () => {
+    const again = record({ ...web, ttl: 60 });
+    const there = record(alias);
+    assert.deepStrictEqual(hindering([old, other], again), [old]);
+    assert.deepStrictEqual(hindering([old, other], next), []);
+    assert.deepStrictEqual(hindering([there, other], next), [there]);
+    assert.deepStrictEqual(hindering([old, next, other], there), [old, next]);
+  });
+});
+
 describe("What a record is for", () => {
   it("is known by its name and by what it says", () => {
     const text = (host: string, says: string) => record({ _tag: "TXT", host, ttl: 3600, text: says });
@@ -80,6 +103,8 @@ describe("What a record is for", () => {
 const areForwards = (...forwards: ReadonlyArray<object>) =>
   Result.isSuccess(Schema.decodeUnknownResult(ForwardsInput)({ forwards }));
 
+const to = (mailbox: string, target: string) => ({ mailbox, target: Email.make(target) });
+
 describe("The forwards of a domain", () => {
   const toAda = { mailbox: "info", target: "ada@example.org" };
 
@@ -87,5 +112,10 @@ describe("The forwards of a domain", () => {
     assert.isTrue(areForwards(toAda, { ...toAda, target: "grace@example.org" }, { ...toAda, mailbox: "*" }));
     assert.isFalse(areForwards(toAda, { ...toAda, mailbox: "INFO" }));
     assert.isFalse(areForwards({ ...toAda, mailbox: "a@b" }));
+  });
+
+  it("are counted by the addresses that they are for", () => {
+    const all = [to("info", "ada@example.org"), to("info", "grace@example.org"), to("*", "ada@example.org")];
+    assert.deepStrictEqual(forwardedBy(all), ["info", "*"]);
   });
 });

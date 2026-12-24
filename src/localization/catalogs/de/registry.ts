@@ -22,7 +22,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `Nameserver unterhalb von ${domain}`,
   },
   contacts: {
-    hint: "Eine Änderung der Person kann Zustimmung erfordern und Transfers 60 Tage sperren",
     role: {
       registrant: "Domaininhaber",
       admin: "Administrativer Kontakt",
@@ -34,6 +33,9 @@ export const registry: RegistryWords = {
       tech: "Anderer technischer Kontakt",
       billing: "Anderer Rechnungskontakt",
     },
+    others: "Weitere Kontakte",
+    changes: { title: "Änderungen", field: "Feld", before: "Vorher", after: "Nachher" },
+    effects: { consent: "Zustimmung, falls verlangt", lock: "Transfersperre", lockedFor: "bis zu 60 Tage" },
     saved: "Kontakte gespeichert",
   },
   verification: {
@@ -50,7 +52,7 @@ export const registry: RegistryWords = {
   },
   records: {
     label: "Einträge",
-    hostHint: (domain: string) => `Vor .${domain}; @ die Domain selbst, * jeder andere Name`,
+    hostHint: "@ die Domain selbst, * jeder andere Name",
     kind: "Typ",
     kinds: {
       A: "A (IPv4-Adresse)",
@@ -72,7 +74,7 @@ export const registry: RegistryWords = {
     text: "Text",
     url: "Webadresse",
     isPermanent: "Dauerhaft",
-    ttl: "Gültigkeit in Sekunden",
+    ttl: "TTL in Sekunden",
     add: "Neuer Eintrag",
     others: "Weitere Einträge",
     saved: "Einträge gespeichert; wirksam innerhalb von Stunden",
@@ -86,12 +88,11 @@ export const registry: RegistryWords = {
     saved: "Weiterleitung gespeichert",
   },
   hosts: {
-    hint: (example) => `Zum Beispiel ${example}`,
+    list: "Server",
     none: "Keine",
     name: "Name",
     addresses: "Adressen",
     add: "Neuer Nameserver",
-    label: (domain) => `Name vor .${domain}`,
     labelHint: "Ein vorhandener erhält die neuen Adressen",
     addressLines: "IP-Adressen, eine pro Zeile",
     addressHint: "IPv4 oder IPv6, etwa 203.0.113.10 und 2001:db8::10",

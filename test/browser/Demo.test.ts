@@ -144,7 +144,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
     }).pipe(Effect.scoped),
   );
 
-  it.effect("has a registrar that keeps the records of a domain", () =>
+  it.effect("has a registrar that keeps the records, the forwards and the contacts of a domain", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
       const page = yield* opened(yield* visitor(yield* browsers, { locale: "en", viewport: wide }));
@@ -163,12 +163,63 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => shop.getByRole("button", back).click());
       yield* asked(() => shop.getByRole("alertdialog").getByRole("button", back).click());
       yield* asked(() => shop.getByText("Without effect").waitFor({ state: "detached" }));
-      yield* asked(() => shop.getByRole("button", { name: "New record" }).click());
-      yield* asked(() => shop.getByRole("combobox", { name: "Type" }).selectOption("CNAME"));
-      yield* asked(() => shop.getByRole("textbox", { name: "Name", exact: true }).fill("www"));
-      yield* asked(() => shop.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
-      yield* asked(() => shop.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => shop.getByText("Records saved").waitFor());
+      const main = shop.locator("main");
+      const inFront = shop.locator("dialog[open]");
+      const closed = asked(() => inFront.waitFor({ state: "detached" }));
+      const row = (name: string) =>
+        main.getByRole("row").filter({ has: shop.getByRole("cell", { name, exact: true }) });
+
+      yield* asked(() => main.getByRole("link", { name: "New", exact: true }).click());
+      yield* asked(() => inFront.getByRole("combobox", { name: "Type" }).selectOption("CNAME"));
+      yield* asked(() => inFront.getByRole("textbox", { name: "Real name" }).fill("host.example.org"));
+      const called = inFront.getByRole("textbox", { name: "Name", exact: true });
+      yield* asked(() => called.fill("www"));
+      yield* asked(() => inFront.getByText("Cannot stand beside CNAME www toechter.de").waitFor());
+      yield* asked(() => called.fill("docs"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* closed;
+      yield* asked(() => row("host.example.org").waitFor());
+
+      // What the mail needs is not changed by mistake.
+      yield* asked(() => main.getByRole("link", { name: /^Edit: MX/u }).click());
+      yield* asked(() => inFront.getByRole("textbox", { name: "Mail server" }).fill("mail.example.net"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => inFront.getByText("Confirmation required").waitFor());
+      yield* asked(() => inFront.locator("label", { hasText: "Mail may no longer arrive" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* closed;
+      yield* asked(() => row("mail.example.net").waitFor());
+
+      yield* asked(() => main.getByRole("button", { name: "Restore" }).first().click());
+      yield* asked(() => shop.getByRole("alertdialog").getByRole("button", { name: "Restore" }).click());
+      yield* asked(() => row("mail.example.net").waitFor({ state: "detached" }));
+      yield* asked(() => row("host.example.org").waitFor());
+
+      yield* asked(() => main.getByRole("link", { name: "Import" }).click());
+      const file = "www IN A 203.0.113.9\napi 600 IN A 203.0.113.12\n@ IN NS ns1.example.net.";
+      yield* asked(() => inFront.getByRole("textbox", { name: "Zone file" }).fill(file));
+      yield* asked(() => inFront.getByText("@ IN NS ns1.example.net.", { exact: true }).waitFor());
+      yield* asked(() => inFront.getByRole("button", { name: "Add 1 record" }).click());
+      yield* closed;
+      yield* asked(() => row("203.0.113.12").waitFor());
+
+      yield* asked(() => main.getByRole("link", { name: "Change: Name servers" }).click());
+      yield* asked(() => main.locator("label", { hasText: "Another provider" }).click());
+      yield* asked(() => main.getByRole("textbox", { name: "Name server 1" }).fill("ns1.example.org"));
+      yield* asked(() => main.getByRole("textbox", { name: "Name server 2" }).fill("ns2.example.org"));
+      yield* asked(() => main.getByRole("button", { name: "Check" }).click());
+      yield* asked(() => main.getByRole("row", { name: /^MX @/u }).getByText("Missing").waitFor());
+
+      yield* asked(() => link("Forwarding").click());
+      yield* asked(() => shop.getByRole("alertdialog").getByRole("button", { name: "Discard" }).click());
+      yield* asked(() => main.getByRole("textbox", { name: "Address" }).fill("anybody@toechter.de"));
+      yield* asked(() => main.getByRole("status").getByText("*@toechter.de").waitFor());
+
+      yield* asked(() => link("Contacts").click());
+      yield* asked(() => main.getByRole("textbox", { name: "E-mail address" }).fill("office@example.com"));
+      yield* asked(() => main.getByText("Consent, if asked for").nth(1).waitFor());
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => shop.getByText("Contacts saved").waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

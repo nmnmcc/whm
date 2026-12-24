@@ -7,7 +7,6 @@ import { CorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
-import { DomainPart } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
@@ -28,6 +27,7 @@ import {
 import { InvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
 import { OrderFilter } from "#domain/Orders";
+import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
@@ -35,7 +35,8 @@ import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
-import { HostName, Line, Slug, Tag } from "#domain/Text";
+import { HostName, Line, OptionalLine, Slug, Tag } from "#domain/Text";
+import { RecordKind, RecordUse } from "#domain/Zone";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
@@ -66,6 +67,18 @@ export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
 const servicePart = { form: Schema.optionalKey(Schema.Literal("mailbox")) };
+
+/** The pages about a domain beside its first one. */
+const domainPart = {
+  /** What is entered in front of the page. */
+  form: Schema.optionalKey(Schema.Literals(["new", "import", "mail", "web"])),
+  /** The record or the forward that is changed there. */
+  record: Schema.optionalKey(Schema.String),
+  /** What narrows the records down. */
+  search: Schema.optionalKey(OptionalLine),
+  kind: Schema.optionalKey(RecordKind),
+  use: Schema.optionalKey(RecordUse),
+};
 
 /** What a list of products shows of its part, and the form for those that are ticked, which stands in front of it. */
 const productSearch = {
@@ -165,11 +178,14 @@ export const CustomerRoute = Route.union({
     search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
   }),
   Domains: Route.make("/domains", { search: productSearch }),
-  Domain: Route.make("/domains/:id", {
-    params: { id: DomainId },
-    search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },
+  /** A domain is found by its name. */
+  Domain: Route.make("/domains/:name", { params: { name: HostName } }),
+  DomainPart: Route.make("/domains/:name/:part", {
+    params: { name: HostName, part: OwnDomainPart },
+    search: domainPart,
   }),
-  DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
+  DomainServers: Route.make("/domains/:name/dns/servers", { params: { name: HostName } }),
+  DomainHosts: Route.make("/domains/:name/dns/hosts", { params: { name: HostName } }),
   Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
   Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),

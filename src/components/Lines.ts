@@ -51,3 +51,19 @@ export const Lines = <M, C extends View.Children<M>[number] = null>(
     .class("lines")
     .attr("aria-label", label ?? undefined)
     .children(...Array.map(lines, (line) => LineItem(h, line)));
+
+/** The same for what something is set to: each line ends with a control of its own. What is false is left out, as with children. */
+export const SettingLines = <M, const Ends extends View.Children<M>>(
+  h: Html.H<M>,
+  settings: {
+    readonly [Index in keyof Ends]:
+      | false
+      | (Pick<Line<M>, "about" | "key" | "name"> & {
+          readonly end: Ends[Index];
+        });
+  },
+) => {
+  const all: ReadonlyArray<false | (Pick<Line<M>, "about" | "key" | "name"> & { readonly end: Ends[number] })> =
+    settings;
+  return h.ul.class("lines").children(...Array.map(all, (line) => line !== false && LineItem(h, line)));
+};

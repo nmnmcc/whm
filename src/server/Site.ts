@@ -13,7 +13,6 @@ import type {
   CustomerId,
   DailyRunId,
   DisputeId,
-  DomainId,
   EmailLogId,
   InvoiceId,
   JointPaymentId,
@@ -35,7 +34,7 @@ import type { Side } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 import type { Span } from "#domain/Spans";
 import type { TicketNumber } from "#domain/Support";
-import type { Slug } from "#domain/Text";
+import type { HostName, Slug } from "#domain/Text";
 import { StaffRoute } from "#staff/routes";
 
 import * as Variables from "./Variables.ts";
@@ -115,7 +114,7 @@ export const securityPage = (realm: Realm) =>
   link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
 
 export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.href({ params: { id } }));
-export const domainPage = (id: DomainId) => link(() => CustomerRoute.Domain.href({ params: { id } }));
+export const domainPage = (name: HostName) => link(() => CustomerRoute.Domain.href({ params: { name } }));
 export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));
 
 /** What customers say about themselves. */

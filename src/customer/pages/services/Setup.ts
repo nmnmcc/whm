@@ -8,10 +8,8 @@ import { LinkButton } from "#components/Button";
 import { Hosts } from "#components/Hosts";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
-import { Day, Status } from "#components/Show";
-import { Stages } from "#components/Stages";
+import { Day } from "#components/Show";
 import { InvoiceBadge, ServiceBadge } from "#components/Status";
-import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { OwnServiceView } from "#domain/Services";
 
@@ -20,11 +18,10 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
+import { Progress, stageOf } from "../orders/Progress.ts";
 import { Prices } from "../products/Cells.ts";
 import { planOf, titleOf } from "./Frame.ts";
 import { rightsOf } from "./Rights.ts";
-
-type Stage = "done" | "payment" | "review" | "setup";
 
 export const Setup = Html.component({
   name: "Setup",
@@ -48,52 +45,15 @@ export const Setup = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { document, vocabulary } = messages;
+      const { document } = messages;
       const { list, service: own, setup } = texts.services;
       const { service } = h.props;
       const { domain, id, owed, server } = service;
       const { may } = rightsOf(visit, service);
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const title = titleOf(words, service);
-      const operator = visit.site.companyName;
 
       const invoice = order?.invoice ?? null;
-      const isUnpaid = invoice?.status === "unpaid";
-      const isAccepted = order === null || order.status !== "pending";
-      const stage: Stage = isAccepted ? "setup" : isUnpaid ? "payment" : "review";
-
-      const waiting = () => Status(h, "quiet", setup.waiting);
-      const underWay = () => Status(h, "warn", setup.underWay);
-      const done = () => Status(h, "good", setup.done);
-      const tasks = [
-        ...(order === null || invoice === null
-          ? []
-          : [
-              {
-                key: "payment",
-                what: setup.payment(format.money(order.total)),
-                by: vocabulary.actorKind.customer,
-                state: () => InvoiceBadge(h, words, invoice.status),
-              },
-            ]),
-        ...(order === null
-          ? []
-          : [
-              {
-                key: "review",
-                what: setup.review(order.number),
-                by: operator,
-                state: stage === "payment" ? waiting : stage === "review" ? underWay : done,
-              },
-            ]),
-        {
-          key: "setup",
-          what: setup.create(planOf(words, service)),
-          by: operator,
-          state: stage === "setup" ? underWay : waiting,
-        },
-      ];
-
       return Page(h, {
         props: { title, isPrivate: true },
         view: (page) =>
@@ -101,7 +61,7 @@ export const Setup = Html.component({
             Head(h, {
               title: page.title(h.h1),
               state:
-                stage === "payment" && invoice !== null
+                stageOf(order) === "payment" && invoice !== null
                   ? InvoiceBadge(h, words, invoice.status)
                   : ServiceBadge(h, words, service.status),
               actions: [
@@ -156,31 +116,12 @@ export const Setup = Html.component({
               [own.toPay, owed === null ? null : format.money(owed.balance)],
               [list.price, Prices(h, words, texts, service)],
             ]),
-            order !== null &&
-              Stages(
-                h,
-                [
-                  { key: "payment", label: setup.steps.payment },
-                  { key: "review", label: setup.steps.review },
-                  { key: "setup", label: setup.steps.setup },
-                  { key: "done", label: setup.steps.done },
-                ],
-                stage,
-              ),
-            Part(
-              h,
-              { title: setup.title },
-              Table(h, words, {
-                rows: tasks,
-                key: ({ key }) => key,
-                empty: { add: null },
-                columns: [
-                  { name: setup.task, cell: ({ what }) => what },
-                  { name: setup.by, cell: ({ by }) => by },
-                  { name: list.status, cell: ({ state }) => state() },
-                ],
-              }),
-            ),
+            Progress(h, words, texts, {
+              order,
+              operator: visit.site.companyName,
+              last: setup.step,
+              what: setup.create(planOf(words, service)),
+            }),
             h.div.class("columns columns-l").children(
               server !== null &&
                 Array.isReadonlyArrayNonEmpty(server.nameservers) &&

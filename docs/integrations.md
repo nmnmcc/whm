@@ -607,6 +607,16 @@ the **Reseller ID** stands in your profile there.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
 
+### The pages of a domain
+
+Customers find each domain under its name, such as `/domains/example.com`. The first page says until when it is
+registered, what is due for it next, where it leads, and what it is set to. Once it has expired, the page says until
+when it can still be renewed and what that costs in each stage. Further pages have its records and name servers, its
+forwarding, its contacts, what protects it, and its transfer to another provider. Each is only there if the registrar can do
+what it is for, and changes need the [permission](security.md#rights-of-contacts) for that.
+
+While a registration or a transfer is under way, there is one page, with what is done and what comes next.
+
 ### What registrars know
 
 wsctl asks the registrar about each domain once in so many hours, as **Check domains every** says, and about those
@@ -692,6 +702,19 @@ offer to switch. At Namecheap nothing can be prepared before that.
 
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
+
+For customers, the page of the records has more:
+
+- **New** and **Edit** warn at once if a record cannot stand beside another: each is there once, and an alias (CNAME) alone at
+  its name. A record that the website or the mail needs is changed or deleted only after a tick or a question that says what may stop.
+- **Versions** has every change. **Restore** brings back the records of that time.
+- **Export** writes a zone file, as most providers read it. Redirects and frames are only noted in it, as no other name server
+  knows them. **Import** reads such a file, shows what it would add, and lists what it skips: records that cannot stand beside
+  those that are there, and kinds that wsctl does not know. It deletes nothing.
+- Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
+  different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
+
+**Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
 
 The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
 single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any

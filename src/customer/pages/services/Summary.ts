@@ -103,11 +103,8 @@ export const Summary = Html.component({
             ? KeepButton(h, { props: { subject: id, label: own.withdraw, look: "main", success: own.withdrawn } })
             : isAstray && registration !== null && may("domains.change")
               ? LinkButton(h, {
-                  label: texts.domains.nameservers.change,
-                  href: CustomerRoute.Domain.href({
-                    params: { id: registration.id },
-                    search: { edit: "nameservers" },
-                  }),
+                  label: texts.domains.servers.change,
+                  href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
                   look: "main",
                 })
               : rights.signsIn &&

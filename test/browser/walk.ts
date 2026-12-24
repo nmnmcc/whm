@@ -253,13 +253,17 @@ export const entryOf = Effect.fn("entryOf")(function* () {
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
-export const consentOf = Effect.fn("consentOf")(function* (customer: BrowserContext, url: string) {
+export const consentOf = Effect.fn("consentOf")(function* (
+  customer: BrowserContext,
+  url: string,
+  { address, name }: { readonly name: string; readonly address: string },
+) {
   const staff = yield* Office;
-  const back = "https://forum.example/back";
+  const back = `${address}/back`;
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
       headers: { "sec-fetch-site": "same-origin" },
-      data: { name: "Forum", address: "https://forum.example", returnAddresses: [back] },
+      data: { name, address, returnAddresses: [back] },
     }),
   );
   const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));

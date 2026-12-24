@@ -314,7 +314,7 @@ const aboutAccess = (...statuses: ReadonlyArray<ServiceStatus>) =>
 const aboutDomain = Effect.fnUntraced(function* ({ domainId: id }: { readonly domainId: DomainId }) {
   const { read } = yield* Database;
   const { name, expiresOn } = yield* asked(read.query.domains.findFirst({ where: { id } }));
-  const link = yield* Site.domainPage(id);
+  const link = yield* Site.domainPage(name);
   return {
     facts: ({ format }: Wording) => ({
       domain: format.host(name),
@@ -344,7 +344,7 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     );
     const prices = { currency: payer.money.code, groupId: payer.groupId };
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
-    const { href } = yield* Site.domainPage(id);
+    const { href } = yield* Site.domainPage(domain.name);
     const { due } = payerFrom(payer, yield* Taxes.now);
     const renewal = due(domain.recurringAmount, { taxable: settings.taxDomains });
     return {
@@ -497,7 +497,7 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
       where: { ...having, status: { in: [...LiveDomainStatus.literals] } },
       orderBy: { name: "asc" },
     }),
-    (domain) => Effect.map(Site.domainPage(domain.id), ({ href }) => ({ ...domain, link: href })),
+    (domain) => Effect.map(Site.domainPage(domain.name), ({ href }) => ({ ...domain, link: href })),
   );
   const { href: link } = yield* Site.signInPage;
   return {

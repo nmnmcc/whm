@@ -177,10 +177,10 @@ export const Products = Html.component({
                         label: titles[route._tag],
                         rows: found.entries,
                         name: (product) => nameOf(words, product),
-                        href: ({ _tag, id }) =>
-                          _tag === "Domain"
-                            ? CustomerRoute.Domain.href({ params: { id } })
-                            : CustomerRoute.Service.href({ params: { id } }),
+                        href: (product) =>
+                          product._tag === "Domain"
+                            ? CustomerRoute.Domain.href({ params: { name: product.name } })
+                            : CustomerRoute.Service.href({ params: { id: product.id } }),
                         first: { name: own.name },
                         columns: [
                           { name: own.kind, cell: (_, product) => kind(product) },

@@ -84,7 +84,8 @@ const textOf = (shape: Exclude<Shape, { readonly _tag: "Tick" }>): Schema.Codec<
   });
 
 const filled = Schema.String.check(Schema.isNonEmpty());
-const ticked = Schema.Boolean.check(Schema.makeFilter((isTicked: boolean) => isTicked, expects("confirmed")));
+/** A box that has to be ticked. */
+export const Ticked = Schema.Boolean.check(Schema.makeFilter((isTicked: boolean) => isTicked, expects("confirmed")));
 
 /** The text of a value that another field depends on. */
 const textIn = (question: Question): string => (question._tag === "Text" ? question.value : "");
@@ -115,7 +116,7 @@ const wrongWith = (
 ): ReadonlyArray<SchemaIssue.Issue> => {
   const needed = isRequired(question, questions);
   return Match.valueTags(question, {
-    Tick: ({ value }) => (needed ? issueOf(ticked, value, options) : []),
+    Tick: ({ value }) => (needed ? issueOf(Ticked, value, options) : []),
     Secret: ({ isStored, shape, value }) => {
       const typed = Redacted.value(value);
       // What is wrong with a secret is told without the secret.

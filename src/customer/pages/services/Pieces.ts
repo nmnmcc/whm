@@ -115,7 +115,7 @@ export const Pieces = Html.component({
         Domain: () =>
           registration !== null && may("domains")
             ? h.a
-                .attr("href", CustomerRoute.Domain.href({ params: { id: registration.id } }))
+                .attr("href", CustomerRoute.Domain.href({ params: { name: registration.name } }))
                 .children(format.host(registration.name))
             : domain !== null && format.host(domain),
         Hosting: () => {

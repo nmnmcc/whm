@@ -39,6 +39,8 @@ export const titles = {
   Domains: "Domains",
   Domain: "Domain",
   DomainPart: "Domain",
+  DomainServers: "Name servers",
+  DomainHosts: "Own name servers",
   Invoices: "Invoices",
   Invoice: "Invoice",
   Corrections: "Credit and debit notes",

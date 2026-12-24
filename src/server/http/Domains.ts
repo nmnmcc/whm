@@ -20,6 +20,7 @@ import type {
   ZoneInput,
 } from "#domain/Zone";
 
+import * as Delegations from "../Delegations.ts";
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Findings from "../Findings.ts";
@@ -64,6 +65,12 @@ const atRegistrar = <E2, R2>(
     verification: ({ params: { id } }: Asked) => at(id, Management.verification),
     resendVerification: ({ params: { id } }: Asked) => at(id, Management.resendVerification),
     records: ({ params: { id } }: Asked) => at(id, Management.records),
+    zoneFile: ({ params: { id } }: Asked) => at(id, Delegations.zoneFile),
+    comparison: ({
+      params: { id },
+      query: { nameservers },
+    }: Asked & { readonly query: { readonly nameservers: Delegation } }) =>
+      at(id, (subject) => Delegations.compare(subject, nameservers)),
     setRecords: ({ params: { id }, payload }: Told<ZoneInput>) =>
       at(id, (subject) => Management.setRecords(subject, payload)),
     changeRecords: ({ params: { id }, payload }: Told<ZoneChange>) =>

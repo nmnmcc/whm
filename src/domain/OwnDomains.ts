@@ -8,6 +8,10 @@ import { Money } from "./Money.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { OwnServiceEntry } from "./Services.ts";
 
+/** The pages about a domain beside its first one. */
+export const OwnDomainPart = Schema.Literals(["dns", "forwarding", "contacts", "security", "transfer"]);
+export type OwnDomainPart = typeof OwnDomainPart.Type;
+
 /** What a domain goes through after its expiry, as long as it can be renewed, with what that costs then, taxes included. */
 export const LatePhase = Schema.Struct({
   stage: LateStage,

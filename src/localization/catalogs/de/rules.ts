@@ -84,7 +84,7 @@ export const rule: Messages["rule"] = {
   projects_disabled: "Projekte ausgeschaltet",
   work_of_others: "Eintrag einer anderen Person; Recht zum Bearbeiten von Projekten fehlt",
   zone_changed: "DNS-Einträge inzwischen geändert",
-  zone_hindered: "Neben einem anderen Eintrag nicht möglich: Ein CNAME steht allein bei seinem Namen",
+  zone_hindered: "Neben einem anderen Eintrag nicht möglich: Jeder steht nur einmal, ein CNAME allein bei seinem Namen",
   time_in_future: "Zeit liegt in der Zukunft",
   time_running: "Zeitmessung für diese Zeit läuft noch",
   amount_exceeds_balance: "Betrag höher als der Rest",

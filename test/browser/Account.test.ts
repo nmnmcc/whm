@@ -1,6 +1,6 @@
 /** What customers do with their account, their tickets and what they owe. */
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, Struct } from "effect";
+import { DateTime, Effect, String, Struct } from "effect";
 import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
@@ -10,7 +10,7 @@ import { NetworkIssueInput } from "#domain/Content";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, signIn, visitor, wide } from "./person.ts";
-import { at, entryOf, send, services } from "./walk.ts";
+import { at, consentOf, entryOf, send, services } from "./walk.ts";
 
 layer(services, {
   timeout: "2 minutes",
@@ -243,6 +243,37 @@ layer(services, {
       yield* asked(() => page.locator("main form button[type=submit]").click());
       yield* asked(() => page.getByText("No passkey used").waitFor());
       yield* send(page, { code }, `${url}/`);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("take back what one of several applications may know", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.route("https://*.example/**", (route) => route.fulfill({ body: "Back" })));
+      yield* Effect.forEach(["Forum", "Wiki"], (name) =>
+        Effect.gen(function* () {
+          const address = `https://${String.toLowerCase(name)}.example`;
+          const consent = yield* consentOf(context, url, { name, address });
+          yield* asked(() => page.goto(consent, { waitUntil: "networkidle" }));
+          yield* asked(() => page.locator("main").getByRole("button", { name: "Erlauben" }).click());
+          yield* asked(() => page.waitForURL(`${address}/**`));
+        }),
+      );
+      const come = asked(() => page.goto(at("/account/security?edit=applications"), { waitUntil: "networkidle" }));
+      yield* come;
+      const allowed = page.locator("dialog[open] li");
+      const forum = allowed.filter({ hasText: "Forum" });
+      yield* asked(() => forum.getByRole("button").click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button").first().click());
+      yield* asked(() => page.waitForURL(`${url}/account/security`));
+      yield* come;
+      yield* asked(() => allowed.filter({ hasText: "Wiki" }).waitFor());
+      assert.strictEqual(yield* asked(() => forum.count()), 0);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

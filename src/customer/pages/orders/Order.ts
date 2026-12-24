@@ -199,7 +199,7 @@ export const Order = Html.component({
                         if (of._tag === "Domain") {
                           const name = format.host(of.name);
                           return may("domains")
-                            ? h.a.attr("href", CustomerRoute.Domain.href({ params: { id: of.id } })).children(name)
+                            ? h.a.attr("href", CustomerRoute.Domain.href({ params: { name: of.name } })).children(name)
                             : name;
                         }
                         const name = of.domain === null ? texts.titles.Service : format.host(of.domain);
