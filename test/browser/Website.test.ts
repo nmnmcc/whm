@@ -1,4 +1,4 @@
-/** The website without the demo, which has a test of its own. `docgen` runs the examples in the comments for it. */
+/** The website without the demo, which has a test of its own. To make it runs the examples in the comments. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Context, Effect, FileSystem, Layer, String } from "effect";

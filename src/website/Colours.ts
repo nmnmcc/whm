@@ -2,6 +2,7 @@
 import { Array, Effect, Option, pipe, String } from "effect";
 import type { View } from "effect/ui";
 import { createCssVariablesTheme, createHighlighter } from "shiki";
+import { createJavaScriptRegexEngine } from "shiki/engine/javascript";
 
 import type { Markup } from "./Sheet.ts";
 
@@ -13,7 +14,10 @@ const theme = createCssVariablesTheme({ name: "kinds", variablePrefix: "--code-"
 export type Paint = (h: Markup, language: Option.Option<string>, code: string) => View.Content<never>;
 
 export const paint: Effect.Effect<Paint> = Effect.map(
-  Effect.promise(() => createHighlighter({ themes: [theme], langs: [...languages] })),
+  // The other engine is a program in WebAssembly, and takes three times as long for the same colours.
+  Effect.promise(() =>
+    createHighlighter({ themes: [theme], langs: [...languages], engine: createJavaScriptRegexEngine() }),
+  ),
   ({ codeToTokens }) =>
     (h, language, code) =>
       pipe(
