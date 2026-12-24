@@ -1,9 +1,9 @@
 /** Why the server did not do or show something, in words. */
-import { Match, Schema } from "effect";
+import { Array, Match, Schema } from "effect";
 import { HttpApiClientError, HttpApiError } from "effect/http-api";
 
 import { TooLarge, WrongMediaType } from "#domain/api/Protocol";
-import { Denial } from "#domain/Errors";
+import { Denial, type Rule } from "#domain/Errors";
 import { denialText } from "#localization/Refusals";
 
 import { isOutdated } from "./Outdated.ts";
@@ -21,6 +21,10 @@ export type Failure = typeof Failure.Type;
 
 /** Whether the server has understood it and does not want it. */
 export const isDenial = Schema.is(Denial);
+
+/** Whether it was one of these rules. */
+export const isRefusal = (failure: Failure, ...rules: ReadonlyArray<Rule>): boolean =>
+  failure._tag === "Refused" && Array.contains(rules, failure.rule);
 
 export const explain = (failure: Failure, words: Wording): string => {
   if (isDenial(failure)) return denialText(failure, words);

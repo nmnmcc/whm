@@ -26,6 +26,23 @@ export const mail: Messages["mail"] = {
         "Se não foi você, ignore esta mensagem. A sua senha continuará a mesma.",
       ),
     },
+    SignInCode: {
+      subject: "Seu código para {{company}}",
+      body: letter(
+        "Este é o seu código para entrar na {{company}} ou escolher uma nova senha:\n{{code}}",
+        "Ele vale por 10 minutos e somente no navegador em que foi pedido. Não o informe a ninguém. Na {{company}}, ninguém vai pedir esse código a você.",
+        "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se você não pediu um código, pode ignorar esta mensagem. Ninguém entra sem ele.",
+      ),
+    },
+    PasswordLocked: {
+      subject: "Sua senha na {{company}} está bloqueada por enquanto",
+      body: letter(
+        "Foram digitadas senhas incorretas demais para o seu endereço na {{company}}. Por isso, a senha está bloqueada até {{until}}. As outras formas de entrar continuam funcionando.",
+        "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
+      ),
+    },
     Invitation: {
       subject: "Sua conta na {{company}}",
       body: letter(
@@ -802,7 +819,7 @@ export const mail: Messages["mail"] = {
       subject: "Tentativas demais de acesso como {{email}}",
       body: paragraphs(
         "Alguém na rede {{network}} tentou entrar como equipe vezes demais sem sucesso, a última delas como {{email}}.",
-        "Ninguém pode entrar a partir dela até {{until}}.",
+        "Ninguém pode entrar com senha a partir dela até {{until}}.",
         "Se não foi você nem alguém da equipe, veja o que mais veio dessa rede e bloqueie-a por mais tempo se for preciso:\n{{link}}",
       ),
     },

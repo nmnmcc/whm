@@ -31,6 +31,23 @@ export const mail: Messages["mail"] = {
         "Andernfalls ignorieren Sie diese Nachricht bitte. Ihr Passwort bleibt dann unverändert.",
       ),
     },
+    SignInCode: {
+      subject: "Ihr Code für {{company}}",
+      body: letter(
+        "mit diesem Code melden Sie sich bei {{company}} an oder legen dort ein neues Passwort fest:\n{{code}}",
+        "Er gilt 10 Minuten lang und nur in dem Browser, in dem er angefordert wurde. Bitte geben Sie ihn nicht weiter. Bei {{company}} wird Sie niemand danach fragen.",
+        "Gerät: {{device}}\nNetzadresse: {{origin}}",
+        "Falls Sie keinen Code angefordert haben, können Sie diese Nachricht ignorieren. Ohne ihn kommt niemand hinein.",
+      ),
+    },
+    PasswordLocked: {
+      subject: "Ihr Passwort bei {{company}} ist vorübergehend gesperrt",
+      body: letter(
+        "für Ihre Adresse wurden bei {{company}} zu viele falsche Passwörter eingegeben. Deshalb ist das Passwort bis {{until}} gesperrt. Die anderen Wege zur Anmeldung funktionieren weiterhin.",
+        "Gerät: {{device}}\nNetzadresse: {{origin}}",
+        "Falls Sie das nicht waren, ist nichts zu tun. Es hat sich niemand angemeldet.",
+      ),
+    },
     Invitation: {
       subject: "Ihr Konto bei {{company}}",
       body: letter(
@@ -814,7 +831,7 @@ export const mail: Messages["mail"] = {
       subject: "Zu viele Fehlversuche bei der Anmeldung als {{email}}",
       body: paragraphs(
         "Jemand aus dem Netz {{network}} hat zu oft vergeblich versucht, sich beim Team anzumelden, zuletzt als {{email}}.",
-        "Bis {{until}} kann sich von dort niemand anmelden.",
+        "Bis {{until}} kann sich von dort niemand mit einem Passwort anmelden.",
         "Wenn das weder Sie noch jemand aus dem Team war, sehen Sie nach, was sonst von dort kam, und sperren Sie das Netz bei Bedarf für länger:\n{{link}}",
       ),
     },

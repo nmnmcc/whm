@@ -10,7 +10,6 @@ import {
   Newcomer,
   NewcomerOrder,
   NewcomerRegistration,
-  ProvenStep,
   ProviderEdit,
   ProviderInput,
   ProviderView,
@@ -54,12 +53,6 @@ export class ElsewhereApi extends HttpApiGroup.make("elsewhere")
     HttpApiEndpoint.post("arrive", "/elsewhere/:slug/return", {
       params: service,
       payload: Return,
-      success: ReturnAnswer,
-      error: limited,
-    }),
-    /** Shows the second step of whoever has come back from another service, and signs them in. */
-    HttpApiEndpoint.post("prove", "/elsewhere/second-step", {
-      payload: ProvenStep,
       success: ReturnAnswer,
       error: limited,
     }),

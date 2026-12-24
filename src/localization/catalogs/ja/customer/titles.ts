@@ -13,7 +13,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "ログイン",
   Register: "アカウント作成",
   SignInWith: "ログイン",
-  ForgotPassword: "パスワードをお忘れの場合",
+  SignInCode: "メール認証コード",
   ChoosePassword: "新しいパスワード",
   ServicePassword: "新しいパスワード",
   VerifyEmail: "メールアドレスの確認",

@@ -61,7 +61,7 @@ const invite = Effect.fnUntraced(function* (customerId: CustomerId, values: Part
 const answer = (token: Redacted.Redacted, values: Partial<InvitationAnswer> = {}) =>
   Users.answer({ name: "Charles Babbage", language: "fr", email: charles, password, token, ...values }).pipe(asGuest);
 
-const signIn = (email: Email) => World.entered("customer", { email, password, code: null }).pipe(asGuest);
+const signIn = (email: Email) => World.entered("customer", { email, password }).pipe(asGuest);
 
 const follow = (entry: Redacted.Redacted) => operation(EntryLinks.follow(entry)).pipe(asGuest);
 
@@ -474,7 +474,7 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const next = Email.make("mary@example.org");
       yield* operation(Accounts.create({ ...values, name: "Mary Somerville", email: next }));
       const link = yield* World.lastLink;
-      yield* Credentials.resetPassword({ token: link, password }).pipe(asGuest);
+      yield* World.resetPassword(link, password).pipe(asGuest);
       assert.isNotNull(yield* place(yield* signIn(next)));
     }),
   );

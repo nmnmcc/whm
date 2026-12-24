@@ -1,20 +1,23 @@
-import { Duration, Effect, Option, type Redacted } from "effect";
+import { Duration, Effect, Option, Redacted } from "effect";
 import { HttpServerRequest } from "effect/http";
 import { HttpApiBuilder } from "effect/http-api";
 
 import type { Realm } from "#domain/Access";
 import { Actor } from "#domain/Actor";
-import { CurrentVisitor, customerCookie, knownCookie, staffCookie } from "#domain/api/Access";
+import { CurrentVisitor, customerCookie, knownCookie, signInCookie, staffCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { SignInAnswer } from "#domain/Credentials";
 
 import * as Accounts from "../Accounts.ts";
 import * as Arrivals from "../Arrivals.ts";
-import * as Credentials from "../Credentials.ts";
+import { beyond } from "../database/Changes.ts";
+import * as Entrance from "../Entrance.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Installations from "../Installations.ts";
 import { inquiry, office, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
+import * as SignIns from "../SignIns.ts";
 import { told } from "./Orders.ts";
 
 const cookies = { customer: customerCookie, staff: staffCookie };
@@ -50,6 +53,17 @@ export const arriving = Effect.provideServiceEffect(Arrivals.Arrival, arrival);
 const forget = (realm: Realm) =>
   HttpApiBuilder.securitySetCookie(cookies[realm], "", { path: "/", sameSite: "lax", maxAge: 0 });
 
+/** What the browser keeps of a sign-in that is under way. */
+const underWay = HttpApiBuilder.securityDecode(signInCookie);
+
+/** Has the browser keep it for as long as that can take, or forget it. */
+const keepUnderWay = (token: Redacted.Redacted | null) =>
+  HttpApiBuilder.securitySetCookie(signInCookie, token ?? "", {
+    path: "/",
+    sameSite: "lax",
+    maxAge: token === null ? 0 : Duration.minutes(15),
+  });
+
 /** Whoever signs in is a stranger until then, even if the browser still has a session of someone. */
 export const asStranger = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.flatMap(CurrentVisitor, ({ ip }) => Effect.provideService(arriving(effect), Actor, { _tag: "Guest", ip }));
@@ -65,6 +79,16 @@ export const enter = Effect.fnUntraced(function* (realm: Realm, token: Redacted.
   yield* leave(realm);
   yield* keep(realm, token);
   yield* recognise(token);
+  yield* keepUnderWay(null);
+});
+
+/** Has the browser go on with what somebody has shown: the session, or what comes before it. */
+export const goOn = Effect.fnUntraced(function* (
+  realm: Realm,
+  { answer, token }: { readonly answer: SignInAnswer; readonly token: Redacted.Redacted },
+) {
+  yield* answer._tag === "Entered" ? enter(realm, token) : keepUnderWay(token);
+  return answer;
 });
 
 export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
@@ -76,22 +100,44 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       yield* enter("customer", token);
       return told(placed);
     }),
-    signIn: Effect.fnUntraced(function* ({ params: { realm }, payload }) {
-      const answer = yield* asStranger(Credentials.signIn(realm, payload));
-      if (answer._tag === "SecondStep") return answer;
-      yield* enter(realm, answer.token);
-      return { _tag: "Entered" } as const;
-    }),
-    requestPasskey: ({ params: { realm } }) => asStranger(Credentials.requestPasskey(realm)),
+    signIn: ({ params: { realm }, payload }) =>
+      Effect.flatMap(asStranger(Entrance.signIn(realm, payload)), (outcome) => goOn(realm, outcome)),
+    begun: ({ params: { realm } }) =>
+      Effect.flatMap(underWay, (token) =>
+        // What it says of a browser that has begun something is good for some minutes only.
+        Redacted.value(token) === ""
+          ? Effect.succeed({ _tag: "Nothing" } as const)
+          : Effect.andThen(beyond, inquiry(Entrance.begun(realm, token))),
+      ),
+    forget: () =>
+      Effect.flatMap(underWay, (token) => Effect.andThen(operation(SignIns.end(token)), keepUnderWay(null))),
+    requestCode: ({ payload: { email, isForPassword } }) =>
+      Effect.flatMap(asStranger(Entrance.requestCode(email, isForPassword)), keepUnderWay),
+    enterCode: ({ payload: { code } }) =>
+      Effect.flatMap(underWay, (token) =>
+        Effect.flatMap(asStranger(Entrance.enterCode(token, code)), (outcome) => goOn("customer", outcome)),
+      ),
+    showSecondStep: ({ params: { realm }, payload }) =>
+      Effect.flatMap(underWay, (token) =>
+        Effect.flatMap(asStranger(Entrance.showSecondStep(realm, token, payload)), (session) => enter(realm, session)),
+      ),
+    requestSecondPasskey: ({ params: { realm } }) =>
+      Effect.flatMap(underWay, (token) => asStranger(Entrance.requestSecondPasskey(realm, token))),
+    requestPasskey: ({ params: { realm } }) => asStranger(Entrance.requestPasskey(realm)),
     signInWithPasskey: ({ params: { realm }, payload }) =>
-      Effect.flatMap(asStranger(Credentials.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
+      Effect.flatMap(asStranger(Entrance.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
     confirm: ({ params: { realm }, payload }) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(cookies[realm]), (token) =>
-        asStranger(Credentials.confirm(realm, token, payload)),
+        asStranger(Entrance.confirm(realm, token, payload)),
       ),
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), forget(realm)),
-    requestReset: ({ params: { realm }, payload }) => asStranger(Credentials.requestReset(realm, payload.email)),
-    resetPassword: ({ payload }) => Effect.map(asStranger(Credentials.resetPassword(payload)), (realm) => ({ realm })),
+    requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),
+    passwordLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Entrance.passwordLink(token))),
+    resetPassword: ({ payload }) =>
+      Effect.gen(function* () {
+        const { realm, ...outcome } = yield* asStranger(Entrance.resetPassword(payload, yield* underWay));
+        return { realm, answer: yield* goOn(realm, outcome) };
+      }),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
     isInstallable: ({ query }) => Installations.isOpenTo(query.token),

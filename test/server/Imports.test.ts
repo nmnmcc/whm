@@ -473,7 +473,6 @@ layer(world, { buildPerTest: true })("An import", (it) => {
         World.entered("customer", {
           email: Email.make("grace@navy.example"),
           password: Redacted.make(password),
-          code: null,
         }).pipe(guest);
       assert.strictEqual(yield* answerOf(signIn("another one")), "credentials_wrong");
       yield* signIn("the old one");

@@ -12,11 +12,8 @@ export const entrance: CustomerTexts["entrance"] = {
     emailHint: "Une autre adresse doit être confirmée",
   },
   elsewhere: {
-    or: "Ou avec",
-    with: (name: string) => `Avec ${name}`,
     working: "Connexion en cours …",
     cancelled: "Connexion annulée",
-    again: "Se connecter",
     unknown: "Associé à aucun compte",
     register: "Créer un compte",
     connectLater: "Les comptes existants s’associent sous « Connexion et sécurité »",

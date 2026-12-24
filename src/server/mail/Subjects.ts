@@ -706,6 +706,16 @@ const abouts = {
     })),
   VerifyEmail: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
   ResetPassword: ({ link }) => Effect.succeed({ facts: () => ({ link }) }),
+  SignInCode: ({ code, device, ip }) =>
+    Effect.succeed({ facts: ({ messages }) => ({ code, device: messages.device(device), origin: ip }) }),
+  PasswordLocked: ({ device, ip, until }) =>
+    Effect.succeed({
+      facts: ({ format, messages }) => ({
+        until: format.instantWithZone(until),
+        device: messages.device(device),
+        origin: ip,
+      }),
+    }),
   Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
   AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
     const { read } = yield* Database;

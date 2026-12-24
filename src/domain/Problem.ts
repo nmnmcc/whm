@@ -62,6 +62,7 @@ const shapes = {
   phone: "a telephone number as it is dialled in the country of the address, or with + and the country calling code",
   promotion_code: "letters, digits, hyphens and underscores",
   readable: "well-formed text",
+  recovery_code: "a recovery code",
   return_address: "an https address without #, or one with http on the same computer",
   rising_steps: "steps of which the first begins at 0 and each other one beyond the one before",
   same_length: "account numbers that all have the same length",

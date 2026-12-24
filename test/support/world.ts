@@ -81,7 +81,6 @@ import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
-import * as Credentials from "#server/Credentials";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -91,6 +90,7 @@ import * as tables from "#server/database/schema/index";
 import { Printer } from "#server/documents/Printer";
 import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
+import * as Entrance from "#server/Entrance";
 import { Footing } from "#server/Footing";
 import * as Fulfilment from "#server/Fulfilment";
 import * as Holdings from "#server/Holdings";
@@ -1636,9 +1636,13 @@ export const installed = (admin: Parameters<typeof Installations.install>[0]["ad
 
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */
 export const entered = (realm: Realm, credentials: SignIn) =>
-  Effect.flatMap(Credentials.signIn(realm, credentials), (answer) =>
-    answer._tag === "Entered" ? Effect.succeed(answer.token) : Effect.die("More than the password is asked for"),
+  Effect.flatMap(Entrance.signIn(realm, credentials), ({ answer, token }) =>
+    answer._tag === "Entered" ? Effect.succeed(token) : Effect.die("More than the password is asked for"),
   );
+
+/** Chooses a password with the link from a mail. */
+export const resetPassword = (token: Redacted.Redacted, chosen: Redacted.Redacted) =>
+  Entrance.resetPassword({ token, password: chosen, endsOthers: true }, Redacted.make(""));
 
 /**
  * What wsctl sealed or signed, with one letter changed, so that it must be turned away. The letter is well inside: the

@@ -7,19 +7,21 @@ import { Html } from "effect/ui/html";
 import { Button } from "#components/Button";
 import { Confirmer } from "#components/Confirming";
 import { Dialog } from "#components/Dialog";
-import { Failure } from "#components/Failure";
+import { Failure, isRefusal } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { AskAgain } from "#components/Leave";
 import { shared, SharedClient } from "#components/SharedClient";
 import { SignOut } from "#components/SignOut";
-import { failed, idle, Outcome, pending, Submission, Submit } from "#components/Submission";
+import { failed, idle, Outcome, pending, Submission } from "#components/Submission";
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { ConfirmationAnswer } from "#domain/Credentials";
+import { passwordPolicy } from "#domain/Errors";
 import { PasskeyRequest } from "#domain/Passkeys";
-import { Password, SecondCode } from "#domain/Password";
+import { Password, RecoveryCode, TotpCode } from "#domain/Password";
 
+import { Or } from "./Or.ts";
 import { showPasskey } from "./Passkeys.ts";
 
 /** Nothing on the page changes by it. Without anything to show, the server says what it takes. */
@@ -62,12 +64,24 @@ const PasswordForm = Form.about("ConfirmingPassword", Realm, {
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
+  blames: (failure, whole) =>
+    isRefusal(failure, "password_wrong") || (failure._tag === "TooMany" && failure.policy === passwordPolicy)
+      ? Form.at(whole, "password")
+      : null,
 });
-const CodeForm = Form.about("ConfirmingCode", Realm, {
-  input: Schema.Struct({ code: SecondCode }),
+const AuthenticatorForm = Form.about("ConfirmingCode", Realm, {
+  input: Schema.Struct({ code: TotpCode }),
   command: Show,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
+  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
+});
+const RecoveryForm = Form.about("ConfirmingRecovery", Realm, {
+  input: Schema.Struct({ code: RecoveryCode }),
+  command: Show,
+  args: (payload, realm) => ({ params: { realm }, payload }),
+  isFleeting: true,
+  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
 });
 
 const Question = ConfirmationAnswer;
@@ -75,6 +89,7 @@ const Message = UiSchema.TaggedEnum({
   Asked: {},
   Answered: { answer: Schema.toType(Question) },
   PasskeyWanted: { request: PasskeyRequest },
+  Turned: {},
   Failed: { failure: Failure },
   Closed: {},
   SignedOut: {},
@@ -89,6 +104,8 @@ export const Confirm = Html.component({
     /** What can be shown. It stays while the dialog closes. */
     question: Schema.NullOr(Schema.toType(Question)),
     isOpen: Schema.Boolean,
+    /** Whether they type a recovery code, as they have nothing else at hand. */
+    isRecovering: Schema.Boolean,
     /** How far it is with the passkey. */
     passkey: Submission,
   }),
@@ -96,7 +113,7 @@ export const Confirm = Html.component({
   reads: { words: Words },
 })
   .make({
-    init: () => ({ question: null, isOpen: false, passkey: idle }),
+    init: () => ({ question: null, isOpen: false, isRecovering: false, passkey: idle }),
     update: ($, message) => {
       const settling = (isConfirmed: boolean) =>
         $.set({ ...$.model, isOpen: false }).run(Settle.make({ isConfirmed }).pipe(Command.asNoop));
@@ -113,7 +130,14 @@ export const Confirm = Html.component({
             ),
           ),
         Answered: ({ answer }) =>
-          answer._tag === "Confirmed" ? settling(true) : { question: answer, isOpen: true, passkey: idle },
+          answer._tag === "Confirmed"
+            ? settling(true)
+            : {
+                question: answer,
+                isOpen: true,
+                isRecovering: answer._tag === "SecondStep" && !(answer.hasAuthenticator || answer.passkey !== null),
+                passkey: idle,
+              },
         PasskeyWanted: ({ request }) =>
           $.model.passkey._tag === "Pending"
             ? $.model
@@ -125,6 +149,7 @@ export const Confirm = Html.component({
                   }),
                 ),
               ),
+        Turned: () => ({ ...$.model, isRecovering: !$.model.isRecovering }),
         Failed: ({ failure }) => ({ ...$.model, passkey: failed(failure) }),
         Closed: () => settling(false),
         // The server then has them sign in, and leads them back to this page.
@@ -144,20 +169,13 @@ export const Confirm = Html.component({
         ),
       ),
     ],
-    view: (h, { isOpen, passkey, question }) => {
+    view: (h, { isOpen, isRecovering, passkey, question }) => {
       const { words } = h.reads;
       const { realm } = h.props;
-      const { confirm: own, signIn } = words.messages.entrance;
+      const { confirm: own, second, signIn } = words.messages.entrance;
 
       const back = Button(h, { label: words.messages.common.cancel, onPress: Message.Closed() });
-      /** The end of a form: one way on, and one back. */
-      const finish = (submission: Submission) =>
-        h.div
-          .class("stack")
-          .children(
-            Outcome(h, words, submission),
-            h.div.class("finish").children(Submit(h, own.confirm, submission), back),
-          );
+      const turn = (label: string) => h.div(Button(h, { label, look: "text", onPress: Message.Turned() }));
 
       const shown = ConfirmationAnswer.match({
         Confirmed: () => null,
@@ -179,7 +197,7 @@ export const Confirm = Html.component({
                   label: signIn.password,
                   autocomplete: "current-password",
                 }),
-                finish(form.submission),
+                fields.end(own.confirm, back),
               );
             },
           }),
@@ -188,27 +206,43 @@ export const Confirm = Html.component({
             request !== null &&
               h.div.class("action").children(
                 Button(h, {
-                  label: signIn.orPasskey,
+                  label: signIn.passkey,
                   icon: "key",
                   isBusy: passkey._tag === "Pending",
                   onPress: Message.PasskeyWanted({ request }),
                 }),
                 Outcome(h, words, passkey),
               ),
-            CodeForm(h, {
-              props: { subject: realm, success: null, initial: { code: none } },
-              onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                return fields.form(
-                  fields.code(fields.cell("code"), {
-                    label: signIn.code,
-                    hint: hasAuthenticator ? signIn.codeHint : signIn.recoveryHint,
-                  }),
-                  finish(form.submission),
-                );
-              },
-            }),
+            request !== null && (hasAuthenticator || isRecovering) && Or(h, words),
+            isRecovering
+              ? RecoveryForm(h, {
+                  key: "recovery",
+                  props: { subject: realm, success: null, initial: { code: none } },
+                  onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.password(fields.cell("code"), { label: second.recoveryCode, autocomplete: "off" }),
+                      hasAuthenticator && turn(second.authenticator),
+                      fields.end(own.confirm, back),
+                    );
+                  },
+                })
+              : hasAuthenticator
+                ? AuthenticatorForm(h, {
+                    key: "authenticator",
+                    props: { subject: realm, success: null, initial: { code: none } },
+                    onEmit: { Sent: ({ result }) => Message.Answered({ answer: result }) },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      return fields.form(
+                        fields.digits(fields.cell("code"), { label: second.authenticator }),
+                        turn(second.recoveryCode),
+                        fields.end(own.confirm, back),
+                      );
+                    },
+                  })
+                : h.div.class("stack").children(turn(second.recoveryCode), h.div.class("finish").children(back)),
           ),
       });
 
@@ -216,8 +250,12 @@ export const Confirm = Html.component({
         h,
         words,
         { title: own.title, isOpen, onClosed: Message.Closed() },
-        h.p(question?._tag === "Nothing" ? own.nothing : own.intro),
-        question !== null && isOpen && h.div.class("front-body").children(shown(question)),
+        h.div
+          .class("front-body stack")
+          .children(
+            h.p(question?._tag === "Nothing" ? own.nothing : own.intro),
+            question !== null && isOpen && shown(question),
+          ),
       );
     },
   })

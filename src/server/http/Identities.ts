@@ -3,13 +3,12 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentUser, customerCookie, elsewhereCookie } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { ReturnAnswer } from "#domain/Identities";
 
 import * as FirstOrders from "../FirstOrders.ts";
 import * as Identities from "../Identities.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
-import { asStranger, enter } from "./Entrance.ts";
+import { asStranger, enter, goOn } from "./Entrance.ts";
 import { told } from "./Orders.ts";
 
 /** The note that the browser has brought back, if any. */
@@ -25,17 +24,6 @@ const keep = (text: string | null) =>
     sameSite: "strict",
     maxAge: text === null ? 0 : Duration.minutes(15),
   });
-
-/** Signs in or keeps the note, as it came out. */
-const settle = Effect.fnUntraced(function* (outcome: {
-  readonly answer: ReturnAnswer;
-  readonly note: string | null;
-  readonly token: Redacted.Redacted | null;
-}) {
-  yield* keep(outcome.note);
-  if (outcome.token !== null) yield* enter("customer", outcome.token);
-  return outcome.answer;
-});
 
 /** Whoever is signed in already, as only they may connect an account there to themselves. */
 const signedIn = Effect.gen(function* () {
@@ -53,10 +41,13 @@ export const ElsewhereLive = HttpApiBuilder.group(Api, "elsewhere", (handlers) =
     arrive: ({ params, payload }) =>
       Effect.gen(function* () {
         const userId = yield* signedIn;
-        return yield* settle(yield* asStranger(Identities.arrive(yield* note, params.slug, payload, userId)));
+        const { answer, passed, ...kept } = yield* asStranger(
+          Identities.arrive(yield* note, params.slug, payload, userId),
+        );
+        yield* keep(kept.note);
+        if (passed !== null) yield* goOn("customer", passed);
+        return answer;
       }),
-    prove: ({ payload }) =>
-      Effect.flatMap(note, (text) => Effect.flatMap(asStranger(Identities.prove(text, payload)), settle)),
     newcomer: () => Effect.flatMap(note, (text) => inquiry(Identities.newcomer(text))),
     register: ({ payload }) =>
       Effect.gen(function* () {

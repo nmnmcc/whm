@@ -36,7 +36,7 @@ export const layer = HttpRouter.middleware(
         // Seen as part of an answer, the list is read only after it has changed.
         const [isKeptOut] = yield* changes.witnessed(
           yield* changes.now,
-          Effect.provideContext(Blocks.isKeptOut(ip, "everything"), services),
+          Effect.provideContext(Blocks.isKeptOut(ip), services),
         );
         return yield* isKeptOut ? Effect.provideContext(refusal(request), services) : httpEffect;
       });

@@ -4,7 +4,8 @@ import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
+import { Copyable } from "#components/Copyable";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -16,6 +17,9 @@ import { PasswordChange, SignInPart, SignInView, TotpActivation, TotpProposal } 
 import { PasskeyId } from "#domain/Ids";
 import { PasskeyInput } from "#domain/Passkeys";
 import { RecoveryCodes } from "#domain/Password";
+import { inFours } from "#domain/Text";
+
+import { Step } from "./Step.ts";
 
 type Codes = typeof RecoveryCodes.Type;
 
@@ -123,7 +127,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
       const { words } = h.reads;
       const { back, links, onward, open, signIn: own } = h.props;
       const { format, messages } = words;
-      const { choose, security, signIn: labels } = messages.entrance;
+      const { choose, security } = messages.entrance;
       const { codes, goOn, passkeys, password, ready, totp } = security;
       const isTwoStep = hasSecondStep(own);
       const dayOf = (at: typeof own.totpSince & {}) => format.day(format.dayOf(at));
@@ -157,17 +161,27 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
 
       const enabling = ({ secret, uri }: typeof TotpProposal.Type) =>
         h.div.class("stack").children(
-          h.p(totp.scan),
-          QrCode(h, { label: totp.picture, text: Redacted.value(uri) }),
-          h.p(`${totp.key}: `, h.code(Redacted.value(secret))),
-          h.p(totp.confirm),
+          h.div.class("scanned").children(
+            h.div.class("only-wide").children(QrCode(h, { label: totp.picture, text: Redacted.value(uri) })),
+            // A telephone cannot scan itself.
+            h.div
+              .class("only-narrow")
+              .children(LinkButton(h, { label: totp.open, icon: "external", href: Redacted.value(uri) })),
+            h.div
+              .class("stack stack-s")
+              .children(
+                h.h3.class("small").children(totp.key),
+                h.code.children(inFours(Redacted.value(secret))),
+                Copyable(h, { props: { text: Redacted.value(secret), label: messages.common.copy } }),
+              ),
+          ),
           EnableForm(h, {
             props: { success: null, subject: null, initial: { secret, code: none } },
             onEmit: { Sent: ({ result }) => Message.Changed({ codes: result }) },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                fields.code(fields.cell("code"), { label: labels.code }),
+                fields.digits(fields.cell("code"), { label: totp.confirm }),
                 fields.finish(totp.turnOn, back),
               );
             },
@@ -206,7 +220,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                   }),
                 ),
               )
-            : enabling(proposal);
+            : Step(h, { slots: { step: enabling(proposal) } });
 
       const changePasskeys = () =>
         h.div.class("stack").children(

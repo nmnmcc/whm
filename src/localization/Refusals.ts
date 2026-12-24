@@ -1,15 +1,17 @@
 /** Why something was not done, in the words of a language. */
 import { DateTime, Match } from "effect";
 
-import type { Denial, Refused } from "#domain/Errors";
+import { type Denial, passwordPolicy, type Refused } from "#domain/Errors";
 import { Halt, Trouble } from "#domain/Trouble";
 
 import type { Format } from "./Format.ts";
 import type { Messages } from "./Messages.ts";
 
 /** With what another system said, if it was the one that refused. */
-export const refusalText = ({ detail, rule }: Refused, { rule: rules }: Pick<Messages, "rule">): string =>
-  detail === undefined ? rules[rule] : `${rules[rule]} (${detail})`;
+export const refusalText = (
+  { detail, rule }: Pick<Refused, "detail" | "rule">,
+  { rule: rules }: Pick<Messages, "rule">,
+): string => (detail === undefined ? rules[rule] : `${rules[rule]} (${detail})`);
 
 /** Why something that wsctl does by itself has not worked, below each other what a rule and another system say. */
 export const troubleText = (trouble: Trouble, { mail, rule: rules }: Pick<Messages, "mail" | "rule">): string =>
@@ -32,7 +34,7 @@ export const haltText = (
 
 interface Wording {
   readonly messages: Pick<Messages, "denial" | "rule">;
-  readonly format: Pick<Format, "time">;
+  readonly format: Pick<Format, "count" | "time">;
 }
 
 /** The first full minute that is not before a moment, as clocks show no seconds. */
@@ -41,7 +43,10 @@ const minuteOf = (moment: DateTime.Utc) => DateTime.startOf(DateTime.add(moment,
 export const denialText = (denial: Denial, { format, messages }: Wording): string => {
   const { denial: texts } = messages;
   return Match.valueTags(denial, {
-    Refused: (refused) => refusalText(refused, messages),
+    Refused: ({ triesLeft, ...refused }) => {
+      const text = refusalText(refused, messages);
+      return triesLeft === undefined ? text : texts.triesLeft(text, format.count(triesLeft));
+    },
     Reused: () => texts.reused,
     NotFound: () => texts.missing,
     Unauthorized: ({ why }) => texts.unauthorized[why],
@@ -50,6 +55,7 @@ export const denialText = (denial: Denial, { format, messages }: Wording): strin
     // Somebody closed the dialog that asked for it.
     Unconfirmed: () => texts.unconfirmed,
     Forbidden: ({ why }) => texts.forbidden[why],
-    TooMany: ({ until }) => texts.tooMany(format.time(minuteOf(until))),
+    TooMany: ({ policy, until }) =>
+      (policy === passwordPolicy ? texts.locked : texts.tooMany)(format.time(minuteOf(until))),
   });
 };

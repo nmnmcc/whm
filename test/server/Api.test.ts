@@ -112,11 +112,18 @@ describe("The contract", () => {
       "entrance.register",
       "entrance.order",
       "entrance.signIn",
+      "entrance.begun",
+      "entrance.forget",
+      "entrance.requestCode",
+      "entrance.enterCode",
+      "entrance.showSecondStep",
+      "entrance.requestSecondPasskey",
       "entrance.requestPasskey",
       "entrance.signInWithPasskey",
       "entrance.confirm",
       "entrance.signOut",
       "entrance.requestReset",
+      "entrance.passwordLink",
       "entrance.resetPassword",
       "entrance.enter",
       "entrance.isInstallable",
@@ -184,7 +191,6 @@ describe("The contract", () => {
       "passwordLinks.follow",
       "elsewhere.setOut",
       "elsewhere.arrive",
-      "elsewhere.prove",
       "elsewhere.newcomer",
       "elsewhere.register",
       "elsewhere.order",
@@ -357,7 +363,7 @@ const signIn = (secret: string, more: Readonly<Record<string, string>> = {}) =>
     send("/api/sessions/staff", {
       method: "POST",
       headers: { ...headers, ...more },
-      body: { email: " Grace@Example.com", password: secret, code: null },
+      body: { email: " Grace@Example.com", password: secret },
     }),
   );
 
@@ -933,28 +939,28 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         send("/api/sessions/staff", {
           method: "POST",
           headers: { ...headers, "accept-language": "en-GB" },
-          body: { email: "grace@example.com", password: "wrong", code: null },
+          body: { email: "grace@example.com", password: "wrong" },
         }),
       );
       const statuses = yield* Effect.replicateEffect(wrong, 10);
       assert.deepStrictEqual(
         Array.map(statuses, ({ status }) => status),
-        Array.replicate(409, 10),
+        [...Array.replicate(409, 9), 429],
       );
       const answer = yield* wrong;
       assert.strictEqual(answer.status, 429);
       const header = (name: string) => answer.headers.get(name);
       assert.deepStrictEqual(
         [header("retry-after"), header("ratelimit-policy"), header("ratelimit")],
-        ["90", '"sign-in";q=10;w=900', '"sign-in";a=0;w=90'],
+        ["900", '"password";q=10;w=900', '"password";a=0;w=900'],
       );
       assert.deepStrictEqual(yield* jsonOf(answer), {
         _tag: "TooMany",
-        policy: "sign-in",
+        policy: "password",
         limit: 10,
         seconds: 900,
-        until: "2025-01-15T12:01:30.000Z",
-        message: catalogs.en.denial.tooMany("12:02"),
+        until: "2025-01-15T12:15:00.000Z",
+        message: catalogs.en.denial.locked("12:15"),
       });
     }),
   );

@@ -63,6 +63,7 @@ const shape: Readonly<Record<Shape, string>> = {
   promotion_code: "Letters, digits, hyphens and underscores only",
   readable: "Unreadable characters",
   return_address: "https://… or http://localhost…, without #",
+  recovery_code: "Letters and digits, 16 in all",
   second_code: "Six digits, or a recovery code of 16 characters",
   same_length: "Not the same number of digits as the other accounts",
   share: "0 to 100 percent",

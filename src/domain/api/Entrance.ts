@@ -5,11 +5,17 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { Realm } from "../Access.ts";
 import { Registration } from "../Accounts.ts";
 import {
+  BegunSignIn,
+  CodeEntry,
+  CodeRequest,
   Confirmation,
   ConfirmationAnswer,
   LinkToken,
+  PasswordChoice,
   PasswordReset,
+  ResetAnswer,
   ResetRequest,
+  SecondStep,
   SignIn,
   SignInAnswer,
 } from "../Credentials.ts";
@@ -22,6 +28,8 @@ import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { realm: Realm };
+const customers = { realm: Schema.Literal("customer") };
+const staff = { realm: Schema.Literal("staff") };
 
 export class EntranceApi extends HttpApiGroup.make("entrance")
   .add(
@@ -36,7 +44,10 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     HttpApiEndpoint.post("order", "/registration/order", { payload: FirstOrder, success: Placed, error: limited })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["registration", "checkout"]),
-    /** Says what is still to be shown, if the password alone does not do. The same call then has that too. */
+    /**
+     * Signs in with a password, or says what is to be shown besides. After ten wrong passwords within 15 minutes, none is
+     * looked at for 15 minutes, while the other ways in stay open.
+     */
     HttpApiEndpoint.post("signIn", "/sessions/:realm", {
       params,
       payload: SignIn,
@@ -45,6 +56,40 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["signIn"]),
+    /** How far the browser has come that calls, for a page that was loaded again. */
+    HttpApiEndpoint.get("begun", "/sessions/:realm/begun", { params, success: BegunSignIn, error }),
+    /** Ends what the browser has begun, so that somebody can begin with another address. */
+    HttpApiEndpoint.delete("forget", "/sessions/:realm/begun", { params, error }),
+    /**
+     * Sends a code of six digits to an address, if somebody signs in with it. The answer does not tell whether. The code
+     * is good for ten minutes, for five tries, and only for the browser that has asked for it.
+     */
+    HttpApiEndpoint.post("requestCode", "/sessions/:realm/code", {
+      params: customers,
+      payload: CodeRequest,
+      error: limited,
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, ["signIn"]),
+    /** Goes on with the code from the mail. */
+    HttpApiEndpoint.put("enterCode", "/sessions/:realm/code", {
+      params: customers,
+      payload: CodeEntry,
+      success: SignInAnswer,
+      error: limited,
+    }),
+    /** Signs in with the second step, after the first one has asked for it. */
+    HttpApiEndpoint.post("showSecondStep", "/sessions/:realm/second-step", {
+      params,
+      payload: SecondStep,
+      error: limited,
+    }),
+    /** Answers with what a browser needs to ask for a passkey as the second step. */
+    HttpApiEndpoint.post("requestSecondPasskey", "/sessions/:realm/second-step/request", {
+      params,
+      success: PasskeyRequest,
+      error: limited,
+    }),
     /** Answers with what a browser needs to ask for a passkey. */
     HttpApiEndpoint.post("requestPasskey", "/sessions/:realm/passkey/request", {
       params,
@@ -66,15 +111,28 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
     }),
     /** Ends the session. */
     HttpApiEndpoint.delete("signOut", "/sessions/:realm", { params, error }),
-    /** Sends a link to choose a new password, if somebody has that address. The answer does not tell whether. */
-    HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", { params, payload: ResetRequest, error: limited })
+    /**
+     * Sends an administrator a link to choose a new password, if there is one with that address. The answer does not tell
+     * whether. Customers get a code.
+     */
+    HttpApiEndpoint.post("requestReset", "/sessions/:realm/password", {
+      params: staff,
+      payload: ResetRequest,
+      error: limited,
+    })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["signIn"]),
-    /** Chooses a new password with the link from a mail, and ends all sessions of that person. */
+    /** Whose password the link from a mail lets somebody choose. `null` if the link was used or is too old. */
+    HttpApiEndpoint.get("passwordLink", "/password", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(PasswordChoice),
+      error,
+    }),
+    /** Chooses a new password with the link from a mail or right after a code, and signs in with it. */
     HttpApiEndpoint.post("resetPassword", "/password", {
       payload: PasswordReset,
-      success: Schema.Struct({ realm: Realm }),
-      error,
+      success: ResetAnswer,
+      error: limited,
     }),
     /** Signs in whoever got such a link from a program of the operator. */
     HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),

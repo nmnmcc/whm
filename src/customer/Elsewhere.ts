@@ -14,7 +14,6 @@ import { Words } from "#components/Words";
 import { Slug } from "#domain/Text";
 
 import { commands } from "./Client.ts";
-import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 
 class SetOut extends UiHttpApi.CommandService<SetOut>()("customer/SetOut", {
@@ -39,7 +38,7 @@ export const Elsewhere = Html.component({
   }),
   model: Submission,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, visit: Visit },
 })
   .make({
     init: () => idle,
@@ -60,15 +59,12 @@ export const Elsewhere = Html.component({
         Failed: ({ failure }) => failed(failure),
       }),
     view: (h, submission) => {
-      const { texts, visit, words } = h.reads;
-      const { signInWith } = visit.site;
-      const own = texts.entrance.elsewhere;
+      const { visit, words } = h.reads;
       return h.div.class("stack").children(
-        h.p(own.or),
-        h.div.class("row").children(
-          ...Array.map(signInWith, ({ name, slug }) =>
+        h.div.class("even").children(
+          ...Array.map(visit.site.signInWith, ({ name, slug }) =>
             Button(h, {
-              label: own.with(name),
+              label: name,
               isBusy: submission._tag === "Pending",
               onPress: Message.Chosen({ slug }),
             }).key(slug),
