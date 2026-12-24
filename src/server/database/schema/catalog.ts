@@ -241,6 +241,21 @@ export const serverVitals = snakeCase.table(
   (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
 );
 
+/** How many differences the last comparison found between the accounts of a server and the services here. */
+export const accountChecks = snakeCase.table(
+  "account_checks",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .primaryKey()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    at: instant().notNull(),
+    accounts: integer().notNull(),
+    differences: integer().notNull(),
+  },
+  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
+);
+
 /** What is on sale. An add-on is a product that has no place in the store and is sold with others. */
 export const products = snakeCase.table(
   "products",

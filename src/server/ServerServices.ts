@@ -1,10 +1,10 @@
 /** The services on a server: what they are of, what they bring in, and which of them take the most of its storage. */
 import { and, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, Number, Struct } from "effect";
+import { Array, Effect, HashMap, Number, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
-import type { ServerId } from "#domain/Ids";
+import type { ServerId, ServiceId } from "#domain/Ids";
 import type { ServerServices, StorageUse } from "#domain/Servers";
 import type { Translated } from "#domain/Translated";
 import { LiveServiceStatus, OpenServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
@@ -59,6 +59,26 @@ export const byProduct = Effect.fn("ServerServices.byProduct")(function* (id: Se
     products: Array.map(found, ({ worth: own, ...line }) => ({ ...line, income: money(own) })),
     income: money(Number.sumAll(Array.map(found, Struct.get("worth")))),
   } satisfies ServerServices;
+});
+
+/** What each of some services brings in a month. Those that are not paid for again and again are left out. */
+export const incomesOf = Effect.fn("ServerServices.incomesOf")(function* (ids: ReadonlyArray<ServiceId>) {
+  const { read } = yield* Database;
+  const money = yield* inOwn;
+  const found = yield* read
+    .select({
+      id: services.id,
+      worth: sql`${worth(monthly(services, itemTaxable, { relieved: yield* Taxes.relieved }))}`.mapWith(
+        globalThis.Number,
+      ),
+    })
+    .from(services)
+    .innerJoin(customers, eq(customers.id, services.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .leftJoin(products, eq(products.id, services.productId))
+    .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
+    .where(and(inArray(services.id, [...ids]), isRecurring(services)));
+  return HashMap.fromIterable(Array.map(found, ({ id, worth: own }) => [id, money(own)] as const));
 });
 
 /** So many are told of. The report has all. */

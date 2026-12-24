@@ -158,6 +158,15 @@ export const ServerEdit = Schema.Struct({
 });
 export type ServerEdit = typeof ServerEdit.Type;
 
+/** What the nightly look at the accounts of a server found. */
+export const AccountCheck = Schema.Struct({
+  at: Schema.DateTimeUtc,
+  accounts: Schema.Int,
+  /** How many differences there were, with accounts and services that only one side has. */
+  differences: Schema.Int,
+});
+export type AccountCheck = typeof AccountCheck.Type;
+
 export const ServerView = Schema.Struct({
   ...server,
   id: ServerId,
@@ -171,6 +180,8 @@ export const ServerView = Schema.Struct({
   fingerprint: Schema.NullOr(Fingerprint),
   answers: ServerHealth.fields.answers,
   vitals: Schema.NullOr(Vitals),
+  /** What the last comparison of its accounts with the services here found, if there was one. */
+  comparison: Schema.NullOr(AccountCheck),
 });
 export type ServerView = typeof ServerView.Type;
 

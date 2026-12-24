@@ -64,6 +64,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Comparison from "./Comparison.ts";
 import * as Connections from "./Connections.ts";
 import * as Content from "./Content.ts";
 import * as Currencies from "./Currencies.ts";
@@ -83,6 +84,7 @@ import * as Invoices from "./Invoices.ts";
 import {
   askAuthorityAll,
   askTaxRates,
+  askAccounts,
   askUsage,
   charge,
   Jobs,
@@ -1032,6 +1034,16 @@ const usage = atOnce({
   }),
 });
 
+/** The accounts of each server that tells them are compared with the services here. */
+const comparisons = atOnce({
+  due: Effect.map(Comparison.comparable, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const servers = yield* inquiry(Comparison.comparable);
+    yield* Effect.forEach(servers, (id) => operation(askAccounts(id)), { discard: true });
+    return servers.length;
+  }),
+});
+
 const followUps = part({
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
@@ -1246,6 +1258,7 @@ const parts = {
   rest: resting,
   tax_ids: taxIds,
   usage,
+  compare: comparisons,
   test: connectionTests,
   follow_up: followUps,
   affiliate_month: affiliateMonths,

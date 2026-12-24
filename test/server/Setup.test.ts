@@ -78,6 +78,7 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         fingerprint: null,
         answers: [],
         vitals: null,
+        comparison: null,
       });
 
       const { module: _module, ...edit } = shown;

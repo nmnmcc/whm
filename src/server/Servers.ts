@@ -66,7 +66,7 @@ const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
       suspended: ({ id }) => countOf(id, ["suspended"]),
       pending: ({ id }) => countOf(id, ["pending"]),
     },
-    with: health,
+    with: { ...health, comparison: { columns: { serverId: false } } },
     orderBy: { groupName: "asc", name: "asc", id: "asc" },
   });
   return Array.map(found, (server): ServerView => ({

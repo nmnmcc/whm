@@ -8,6 +8,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `請求書 ${number} の取り消し`,
     reduced: (number: string) => `請求書 ${number} の減額`,
     bill: (customer: string) => `新しい請求書、${customer}`,
+    customer: (name: string) => `新しい顧客 ${name}`,
+    renewal: (service: string, day: string) => `${service} の請求書、${day}`,
   },
   related: "関連",
   areas: {

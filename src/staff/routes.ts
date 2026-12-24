@@ -596,7 +596,11 @@ export const StaffRoute = Route.union({
   }),
   ServerAccounts: Route.make("/admin/servers/:id/accounts", {
     params: { id: ServerId },
-    search: { show: Schema.optional(ComparisonView) },
+    search: {
+      show: Schema.optional(ComparisonView),
+      /** The account whose takeover is open. */
+      take: Schema.optional(Schema.String),
+    },
   }),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),

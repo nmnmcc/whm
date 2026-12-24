@@ -194,6 +194,10 @@ export const Server = Html.component({
                             : format.money({ amount: server.monthlyCost, currency: currency.value }),
                         ],
                         [own.location, server.location],
+                        [
+                          texts.comparison.differences,
+                          server.comparison === null ? null : number(server.comparison.differences),
+                        ],
                       ]),
                     ),
                     Part(

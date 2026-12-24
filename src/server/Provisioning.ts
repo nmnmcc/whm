@@ -884,6 +884,26 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
+/** Has the panel stop an account or let it run, as its service is here. Nothing changes at the service. */
+export const alignStatus = ({ customerId, id }: Subject) =>
+  Effect.gen(function* () {
+    const { messages } = yield* inquiry(officeWording);
+    const { status, suspension } = yield* inquiry(ofAccount(customerId)(Services.serviceOf(id)));
+    yield* perform(
+      { customerId, id },
+      {
+        name: status === "suspended" ? "suspend" : "unsuspend",
+        begin: (service) => allow(isLiveService(status) && service.status === status),
+        ask: (panel, account) =>
+          status === "suspended"
+            ? panel.suspend(account, suspension === null ? "" : Suspension.match(suspension, messages.suspension))
+            : panel.unsuspend(account),
+        otherwise: undefined,
+        record: () => Effect.void,
+      },
+    );
+  });
+
 /** A password as the operator wants them for accounts at panels. */
 const madePassword = Office.use(({ settings }) =>
   Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),

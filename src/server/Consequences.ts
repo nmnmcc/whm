@@ -88,10 +88,10 @@ const bills = (before: Owed, after: Owed): Consequences =>
     ({ balance, currency, customer }) => ({ _tag: "Bill", customer, of: { amount: balance, currency } }),
   );
 
-/** What would come of something that is done to the accounts of some customers. */
-export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
+/** What would come of something that is done to the accounts of some customers, with what the work itself says of that. */
+export const foretold = Effect.fn("Consequences.foretold")(function* <E, R>(
   customers: ReadonlyArray<CustomerId>,
-  work: Effect.Effect<A, E, R>,
+  work: Effect.Effect<Consequences, E, R>,
 ) {
   const found = yield* Deferred.make<Consequences>();
   const ordered = yield* Ref.make<ReadonlyArray<Job>>([]);
@@ -106,12 +106,12 @@ export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
       yield* lockAccounts(customers);
       const before = yield* Ahead.suspensionsOf(customers);
       const owed = yield* owedBy(customers);
-      yield* work;
+      const said = yield* work;
       const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
       const money = [...(yield* reliefs(owed)), ...bills(owed, yield* owedBy(customers))];
       yield* Database.use(({ hold }) => hold);
       const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-      yield* Deferred.succeed(found, [...money, ...mailsOf(count), ...moved]);
+      yield* Deferred.succeed(found, [...said, ...money, ...mailsOf(count), ...moved]);
       return yield* new Undone();
     }),
   ).pipe(
@@ -122,6 +122,10 @@ export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
   );
   return yield* Deferred.await(found);
 });
+
+/** What would come of something that is done to the accounts of some customers. */
+export const foreseen = <A, E, R>(customers: ReadonlyArray<CustomerId>, work: Effect.Effect<A, E, R>) =>
+  foretold(customers, Effect.as(work, []));
 
 /** What is suspended first comes first. */
 const byDay = Order.mapInput(
@@ -134,6 +138,6 @@ export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const all = Array.flatten(found);
   const suspended = Array.filter(all, Consequence.guards.Suspension);
   const count = Number.sumAll(Array.map(Array.filter(all, Consequence.guards.Mails), Struct.get("count")));
-  const money = Array.filter(all, Consequence.isAnyOf(["Relief", "Bill"]));
-  return [...money, ...mailsOf(count), ...Array.sort(suspended, byDay)];
+  const others = Array.filter(all, Consequence.isAnyOf(["Customer", "Renewal", "Relief", "Bill"]));
+  return [...others, ...mailsOf(count), ...Array.sort(suspended, byDay)];
 };

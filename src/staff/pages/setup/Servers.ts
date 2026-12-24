@@ -138,6 +138,17 @@ export const Servers = Html.component({
                           maxAccounts === null ? number(accounts) : own.ofAll(number(accounts), number(maxAccounts)),
                       },
                       {
+                        name: texts.comparison.differences,
+                        isNumber: true,
+                        cell: ({ comparison, id }) =>
+                          comparison &&
+                          (comparison.differences > 0 && visit.sees("ServerAccounts")
+                            ? h.a
+                                .attr("href", StaffRoute.ServerAccounts.href({ params: { id } }))
+                                .children(number(comparison.differences))
+                            : number(comparison.differences)),
+                      },
+                      {
                         name: own.monthlyCost,
                         isNumber: true,
                         cell: ({ monthlyCost }) =>
