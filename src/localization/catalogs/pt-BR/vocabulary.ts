@@ -398,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Cancelar a fatura",
     end: "Encerrar conforme o cancelamento",
     last_day: "Encerrar no último dia",
+    resume: "Reativar",
     suspend: "Suspender",
     terminate: "Excluir",
     withdraw: "Cancelar o pedido",

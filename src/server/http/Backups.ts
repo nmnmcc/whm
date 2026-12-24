@@ -13,6 +13,8 @@ export const BackupsLive = HttpApiBuilder.group(Api, "backups", (handlers) =>
   handlers.handleAll({
     backups: () => inquiry(Backups.view),
     planBackups: ({ payload }) => explained(Backups.save(payload)),
+    tryBackupPlace: ({ payload }) => explained(Backups.attempt(payload)),
+    backupRuns: ({ query }) => inquiry(Backups.runs(query.before)),
     makeBackupKey: () => explained(Backups.makeKey()),
     copies: () => explained(inquiry(Backups.copies)),
     makeCopy: () => Backups.order,

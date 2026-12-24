@@ -30,6 +30,7 @@ import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
   ActivityId,
+  BackupRunId,
   AdminId,
   AffiliateId,
   ApplicationId,
@@ -612,7 +613,10 @@ export const StaffRoute = Route.union({
   }),
   Ways: Route.make("/admin/payment-methods", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
-  Backups: Route.make("/admin/backups"),
+  /** With the settings in front of the list. */
+  Backups: Route.make("/admin/backups", {
+    search: { before: Schema.optionalKey(BackupRunId), do: Schema.optionalKey(Schema.Literal("settings")) },
+  }),
   Imports: Route.make("/admin/imports"),
   NewImport: Route.make("/admin/imports/new"),
   Currencies: Route.make("/admin/currencies", {

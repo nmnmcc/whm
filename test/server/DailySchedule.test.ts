@@ -2,12 +2,15 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
+import { isPostponable, needOf, type PostponableId, type ScheduleFilter } from "#domain/DailySchedule";
 import * as Ahead from "#server/Ahead";
 import * as DailySchedule from "#server/DailySchedule";
 import { Database } from "#server/database/Database";
+import * as Endings from "#server/Endings";
 import { inquiry, known } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const day = (text: string) => CalendarDate.make(text);
@@ -93,6 +96,55 @@ layer(World.layer, { buildPerTest: true })("The plan of the daily work", (test) 
       World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
       // Only what is suspended can end after that.
       assert.include(yield* said(), "2025-02-21 terminate Late");
+    }),
+  );
+
+  test.effect("says when a suspended service runs again, which nobody postpones there", () =>
+    Effect.gen(function* () {
+      const { customerId, serviceId } = yield* renewed("Ada");
+      const suspension = World.suspending("Spam", { resumesOn: day("2025-01-20") });
+      const admin = yield* Desk.addAdmin("Grace");
+      yield* Provisioning.work({ customerId, id: serviceId }, suspension).pipe(Desk.asAdmin(admin));
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
+      assert.deepStrictEqual(yield* said({ days: 4 }), []);
+      const { entries } = yield* planned();
+      World.isWith(entries[0], { id: `resume~${serviceId}`, day: "2025-01-20", task: "resume", invoice: null });
+      assert.strictEqual(entries[0]?.subject.customer.id, customerId);
+      assert.isNull(needOf("resume"));
+      assert.isFalse(isPostponable(`resume~${serviceId}`));
+
+      yield* World.liveThrough("2025-01-20");
+      assert.include(yield* done, `2025-01-20 resume~${serviceId}`);
+      World.isWith(yield* World.serviceNow(serviceId), { status: "active" });
+      assert.notInclude(yield* said(), "2025-01-20 resume Ada");
+    }),
+  );
+
+  test.effect("bills a service whose end is set up to that day, and says when it ends", () =>
+    Effect.gen(function* () {
+      const { customerId, serviceId } = yield* renewed("Ending");
+      const ending = {
+        endsOn: day("2025-03-01"),
+        cause: "discontinued",
+        reason: "",
+        isRefunded: false,
+        stopDomain: false,
+        isMailed: true,
+      } as const;
+      yield* World.onAccount(customerId, Endings.decide(serviceId, ending));
+      yield* World.liveThrough("2025-01-31");
+      assert.deepStrictEqual(yield* said(), ["2025-02-01 invoice Ending"]);
+      const { entries } = yield* planned();
+      // Half of the month from the 15th of February on.
+      World.isWith(entries[0], { amount: World.dollars(500), dueOn: "2025-02-15" });
+
+      yield* World.liveThrough("2025-02-01");
+      const [invoice] = yield* World.unpaid(customerId);
+      World.isWith(invoice, { payable: 500 });
+      assert.deepStrictEqual(yield* done, [`2025-02-01 invoice~${invoice?.id}`]);
+      yield* World.setDay("2025-02-25");
+      assert.include(yield* said(), "2025-03-01 end Ending");
     }),
   );
 

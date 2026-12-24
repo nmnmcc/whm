@@ -2,11 +2,13 @@
  * Copies of everything that wsctl keeps, made once a day and kept for some
  * days on a server that takes files by SFTP, or in a bucket of an object store.
  */
-import { DateTime, Option, Schema, String } from "effect";
+import { Array, DateTime, Option, Schema, String } from "effect";
 
-import { StoreId } from "./Ids.ts";
+import { CalendarDate } from "./CalendarDate.ts";
+import { BackupRunId, StoreId } from "./Ids.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine } from "./Text.ts";
+import { Trouble } from "./Trouble.ts";
 
 /** As `ssh-keygen -l` shows the fingerprint of a key. */
 export const HostKey = Schema.String.check(Schema.isPattern(/^SHA256:[A-Za-z0-9+/]{43}$/u, expects("host_key")));
@@ -36,6 +38,8 @@ export const BackupPlan = Schema.Struct({
   target: Schema.NullOr(Target),
   /** For how many days a copy is kept. The newest is kept anyway. */
   keepDays: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 3650 })),
+  /** The day on which staff last tried whether a copy can be restored, as they have written it down. */
+  restoredOn: Schema.NullOr(CalendarDate),
 });
 export type BackupPlan = typeof BackupPlan.Type;
 
@@ -43,6 +47,14 @@ export const BackupView = Schema.Struct({
   ...BackupPlan.fields,
   /** The key with which wsctl signs in to an SFTP server, as `authorized_keys` takes it, once there is one. */
   publicKey: Schema.NullOr(Schema.String),
+  /** Where the copies go, in a word: the name of the server or of the bucket. */
+  place: Schema.NullOr(Schema.String),
+  /** When the last copy was made that was found to be whole. */
+  madeAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** When the next one is made, unless there is nowhere for it to go. */
+  nextAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** How often it was tried in vain since the last copy. */
+  failures: Schema.Int,
 });
 export type BackupView = typeof BackupView.Type;
 
@@ -70,3 +82,59 @@ export const CopyView = Schema.Struct({
   madeAt: Schema.DateTimeUtc,
 });
 export type CopyView = typeof CopyView.Type;
+
+/**
+ * What is done for a copy, one after the other: the database is written into a file, the place answers, the copy is
+ * written there, and it is read again to see that it is what was written.
+ */
+export const BackupStep = Schema.Literals(["dump", "connect", "write", "verify"]);
+export type BackupStep = typeof BackupStep.Type;
+
+/** A step that has ended. */
+export const StepTaken = Schema.Struct({
+  step: BackupStep,
+  /** In milliseconds. */
+  took: Schema.Int,
+  /** Why it did not end well. Nothing comes after such a step. */
+  trouble: Schema.NullOr(Trouble),
+});
+export type StepTaken = typeof StepTaken.Type;
+
+/** How a copy was made, or was not. All sizes are in bytes. */
+export const BackupRun = Schema.Struct({
+  id: BackupRunId,
+  /** What the copy is called where it lies. */
+  name: CopyName,
+  /** The version of wsctl that has made it, and that can read it. */
+  version: Schema.String,
+  startedAt: Schema.DateTimeUtc,
+  /** What the copy is made of, as soon as the database is written down. */
+  databaseBytes: Schema.NullOr(Schema.Int),
+  attachmentBytes: Schema.NullOr(Schema.Int),
+  /** How much of it has got to the place, once that has ended. */
+  writtenBytes: Schema.NullOr(Schema.Int),
+  steps: Schema.Array(StepTaken),
+  /** Whether it is being made now. */
+  isGoingOn: Schema.Boolean,
+});
+export type BackupRun = typeof BackupRun.Type;
+
+/** What has become of a copy. One that nobody works on any more, and that never came to an end, broke off. */
+export const BackupState = Schema.Literals(["verified", "failed", "going_on", "broken_off"]);
+export type BackupState = typeof BackupState.Type;
+
+export const troubleIn = (steps: ReadonlyArray<StepTaken>): StepTaken["trouble"] =>
+  Option.getOrNull(Option.flatMapNullishOr(Array.last(steps), ({ trouble }) => trouble));
+
+export const stateOf = ({ isGoingOn, steps }: Pick<BackupRun, "isGoingOn" | "steps">): BackupState =>
+  troubleIn(steps) !== null
+    ? "failed"
+    : steps.length === BackupStep.literals.length
+      ? "verified"
+      : isGoingOn
+        ? "going_on"
+        : "broken_off";
+
+/** How long all steps took together, in milliseconds. */
+export const tookOf = (steps: ReadonlyArray<StepTaken>): number =>
+  Array.reduce(steps, 0, (sum, { took }) => sum + took);
