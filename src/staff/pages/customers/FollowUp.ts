@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -29,7 +29,7 @@ class GetFollowUp extends UiHttpApi.QueryService<GetFollowUp>()("staff/GetFollow
   endpoint: "get",
 }) {}
 class RemoveFollowUp extends UiHttpApi.CommandService<RemoveFollowUp>()("staff/RemoveFollowUp", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "remove",
 }) {}
@@ -37,11 +37,10 @@ class RemoveFollowUp extends UiHttpApi.CommandService<RemoveFollowUp>()("staff/R
 const RemoveButton = Action.make("RemoveButton", FollowUpId, {
   command: RemoveFollowUp,
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.FollowUps.href(),
 });
 
-const { FollowUps: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {}, Chosen: { language: Language } });
+const Message = UiSchema.TaggedEnum({ Chosen: { language: Language } });
 
 export const FollowUp = Html.component({
   name: "FollowUp",
@@ -57,7 +56,6 @@ export const FollowUp = Html.component({
   .make({
     init: () => null,
     update: {
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
       Chosen: (_, { language }) => language,
     },
     view: (h, opened) => {
@@ -89,7 +87,6 @@ export const FollowUp = Html.component({
                           look: "bad",
                           doubt: { question: texts.campaigns.question(followUp.name), consequence: own.consequence },
                         },
-                        onEmit: { Done: () => Message.Removed() },
                       }),
                     ],
                   }),

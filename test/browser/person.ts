@@ -116,9 +116,25 @@ const isPuzzle = String.includes(`status of ${puzzle}`);
 /** Firefox forgets a site after a while on which nobody clicks, as a test that only goes from address to address. */
 const isForgetful = String.includes("classified as a bounce tracker");
 
+/**
+ * The records under an address that a page asks for from now on, whether it waits for the answers or not. A page that
+ * asks for what is gone is told so only if it is still there then, so that what it asks says more than what it hears.
+ */
+export const questionsFor = (page: Page, path: string): ReadonlyArray<string> => {
+  const questions = Array.empty<string>();
+  page.on("request", (request) => {
+    if (request.method() === "GET" && String.includes(`/api${path}/`)(request.url())) questions.push(request.url());
+  });
+  return questions;
+};
+
+/** The address of one record in the API, which ends with its ID. */
+const isRecord = /\/[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/u;
+
 /** What a page does wrong from now on. */
 export const listenTo = (page: Page): ReadonlyArray<string> => {
   const heard = Array.empty<string>();
+  const gone = Array.empty<string>();
   page.on("pageerror", (error) => heard.push(`${error}`));
   page.on("console", (message) => {
     const text = message.text();
@@ -127,7 +143,13 @@ export const listenTo = (page: Page): ReadonlyArray<string> => {
   });
   page.on("response", (response) => {
     const status = response.status();
-    if (status >= 400 && status !== puzzle) heard.push(`${status} ${response.request().method()} ${response.url()}`);
+    const method = response.request().method();
+    if (status >= 400 && status !== puzzle) heard.push(`${status} ${method} ${response.url()}`);
+    if (method === "DELETE" && response.ok() && isRecord.test(response.url())) gone.push(response.url());
+  });
+  page.on("request", (request) => {
+    const url = request.url();
+    if (request.method() === "GET" && Array.contains(gone, url)) heard.push(`asked for ${url}, which it has removed`);
   });
   // The browser asks whether to leave a page with something unsaved. If nobody listens, it is told to go on, unnoticed.
   page.on("dialog", (dialog) => {

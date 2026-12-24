@@ -18,7 +18,7 @@ import { DeliveryStatus, needsOfHook, SigningSecret } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
 import { activityText } from "#localization/ActivityText";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -56,7 +56,7 @@ class CopyHook extends UiHttpApi.CommandService<CopyHook>()("staff/CopyHook", {
   endpoint: "copy",
 }) {}
 class RemoveHook extends UiHttpApi.CommandService<RemoveHook>()("staff/RemoveHook", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "remove",
 }) {}
@@ -79,16 +79,19 @@ class SendFailed extends UiHttpApi.CommandService<SendFailed>()("staff/SendFaile
 const args = (id: HookId) => ({ params: { id } });
 const TestButton = Action.make("TestButton", HookId, { command: TestHook, args });
 const CopyButton = Action.make("CopyButton", HookId, { command: CopyHook, args });
-const RemoveButton = Action.make("RemoveButton", HookId, { command: RemoveHook, args });
+const RemoveButton = Action.make("RemoveButton", HookId, {
+  command: RemoveHook,
+  args,
+  backTo: () => StaffRoute.Connections.href({ search: { kind: "hook" } }),
+});
 const RenewButton = Action.make("RenewButton", HookId, { command: RenewSecret, args });
 const ForgetButton = Action.make("ForgetButton", HookId, { command: ForgetSecret, args });
 const SendFailedButton = Action.make("SendFailedButton", HookId, { command: SendFailed, args });
 
-const { Hook: address, Connections: list } = Router.navigable(StaffRoute);
+const { Hook: address } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({
   Copied: { id: HookId },
-  Removed: {},
   Renewed: { fresh: SigningSecret },
   Kept: {},
 });
@@ -113,7 +116,6 @@ export const Hook = Html.component({
     init: () => ({ fresh: null }),
     update: {
       Copied: ($, { id }) => $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push({ search: { kind: "hook" } }).pipe(Command.asNoop)),
       Renewed: (_, { fresh }) => ({ fresh }),
       Kept: () => ({ fresh: null }),
     },
@@ -205,7 +207,6 @@ export const Hook = Html.component({
                             look: "bad",
                             doubt: { question: own.question(hook.name), consequence: own.consequence },
                           },
-                          onEmit: { Done: () => Message.Removed() },
                         }),
                       ]
                     : [],

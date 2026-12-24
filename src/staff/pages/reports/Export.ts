@@ -15,7 +15,7 @@ import { changingOf, ExportKind } from "#domain/Exports";
 import { ExportId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { addresses, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -27,7 +27,7 @@ class GetExport extends UiHttpApi.QueryService<GetExport>()("staff/GetExport", {
   endpoint: "export",
 }) {}
 class RemoveExport extends UiHttpApi.CommandService<RemoveExport>()("staff/RemoveExport", {
-  ...commands,
+  ...removals,
   group: "reports",
   endpoint: "removeExport",
 }) {}

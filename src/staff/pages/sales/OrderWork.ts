@@ -19,7 +19,6 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Day, Empty, Facts } from "#components/Show";
@@ -33,9 +32,8 @@ import { networkOfVisitor } from "#domain/Network";
 import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName } from "#localization/Cells";
 
-import { commands, outside, queries } from "../../Client.ts";
+import { commands, outside, queries, removals } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { leaving } from "../../Going.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
@@ -70,7 +68,7 @@ class ReopenOrder extends UiHttpApi.CommandService<ReopenOrder>()("staff/ReopenO
   endpoint: "reopen",
 }) {}
 class RemoveOrder extends UiHttpApi.CommandService<RemoveOrder>()("staff/RemoveOrder", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "remove",
 }) {}
@@ -80,12 +78,21 @@ class BlockVisitor extends UiHttpApi.CommandService<BlockVisitor>()("staff/Block
   endpoint: "addBlock",
 }) {}
 
-const about = (id: OrderId) => ({ params: { id } });
+/** An order, and where to go on without it. */
+const Subject = Schema.Struct({ id: OrderId, onward: Schema.String });
+type Subject = typeof Subject.Type;
 
-const OrderMenu = More.make("OrderMenu", OrderId, {
-  ...watching((id: OrderId) => ({ _tag: "Order", id })),
+const about = ({ id }: Pick<Subject, "id">) => ({ params: { id } });
+
+const OrderMenu = More.make("OrderMenu", Subject, {
+  ...watching(({ id }: Subject) => ({ _tag: "Order", id })),
   reopen: More.doing({ command: ReopenOrder, args: about, needs: "orders.change" }),
-  remove: More.doing({ command: RemoveOrder, args: about, needs: "orders.delete" }),
+  remove: More.doing({
+    command: RemoveOrder,
+    args: about,
+    needs: "orders.delete",
+    backTo: ({ onward }: Subject) => onward,
+  }),
 });
 
 /** What can be done about the address that an order came from. */
@@ -107,7 +114,6 @@ const Message = UiSchema.TaggedEnum({
   Finished: {},
   TookBack: {},
   Reopened: { id: OrderId },
-  Left: { name: Schema.String },
   Rested: {},
 });
 
@@ -138,6 +144,12 @@ const toast = "order";
  */
 const Pace = Schema.Literals(["ready", "underway", "resting"]);
 
+/** The queue with an order open in it, if there is one. */
+const showing = (queue: { readonly search: StaffOrderFilter } | null, open: OrderId | null) => ({
+  ...queue?.search,
+  ...(open === null ? {} : { open }),
+});
+
 export const OrderWork = Html.component({
   name: "OrderWork",
   props: Schema.Struct({
@@ -162,7 +174,7 @@ export const OrderWork = Html.component({
     last: Schema.NullOr(OrderId),
   }),
   message: Message,
-  reads: { around: Around, words: Words, texts: Texts, visit: Visit, rights: Rights },
+  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
   queries: {
     order: { query: GetOrder, args: ({ props: { id } }) => (id === null ? undefined : { params: { id } }) },
     /** The one that comes next is there before anybody asks for it. */
@@ -186,8 +198,7 @@ export const OrderWork = Html.component({
       const isWaiting = order !== null && order.id === id && order.status === "pending" && rights.may("orders.change");
 
       /** Shows an order of the queue. The way back leads out of the queue, and not through all that was looked at. */
-      const goTo = (open: OrderId | null) =>
-        list.replace({ search: { ...queue?.search, ...(open === null ? {} : { open }) } }).pipe(Command.asNoop);
+      const goTo = (open: OrderId | null) => list.replace({ search: showing(queue, open) }).pipe(Command.asNoop);
       /** Opens a form in front of the order, or closes it. */
       const put = (which?: OrderForm) => {
         const form = which === undefined ? {} : { form: which };
@@ -241,7 +252,7 @@ export const OrderWork = Html.component({
           return last === null
             ? model
             : $.set({ ...model, last: null }).run(
-                ReopenOrder.make(about(last)).pipe(
+                ReopenOrder.make(about({ id: last })).pipe(
                   Command.match({
                     onSuccess: () => Message.Reopened({ id: last }),
                     onFailure: (failure) => Message.Failed({ failure }),
@@ -253,7 +264,6 @@ export const OrderWork = Html.component({
           const next = $.set(model).send(ToastProvider, told(words.messages.common.undone));
           return queue === null ? next : next.run(goTo(again));
         },
-        Left: ({ name }) => (name === "remove" ? $.run(goOn ?? leaving($.reads.around, list())) : model),
       });
     },
     subscriptions: ({ model: { pace }, props: { id, queue } }) => [
@@ -334,7 +344,10 @@ export const OrderWork = Html.component({
       const more = ({ domains, number, services, status }: StaffOrderView) =>
         OrderMenu(h, {
           props: {
-            subject: id,
+            subject: {
+              id,
+              onward: StaffRoute.Orders.href({ search: showing(queue, queue?.next ?? queue?.previous ?? null) }),
+            },
             entries: [
               mayChange &&
                 status === "pending" && {
@@ -372,7 +385,6 @@ export const OrderWork = Html.component({
               },
             ],
           },
-          onEmit: { Done: ({ name }) => Message.Left({ name }) },
         });
 
       /** The address from which it was ordered, with what can be done about it. */

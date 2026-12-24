@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -10,7 +10,7 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { PromotionId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -23,7 +23,7 @@ class GetPromotion extends UiHttpApi.QueryService<GetPromotion>()("staff/GetProm
   endpoint: "promotion",
 }) {}
 class RemovePromotion extends UiHttpApi.CommandService<RemovePromotion>()("staff/RemovePromotion", {
-  ...commands,
+  ...removals,
   group: "catalog",
   endpoint: "removePromotion",
 }) {}
@@ -32,17 +32,14 @@ const RemoveButton = Action.make("RemoveButton", PromotionId, {
   command: RemovePromotion,
   needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Promotions.href(),
 });
-
-const { Promotions: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const Promotion = Html.component({
   name: "Promotion",
   props: Schema.Struct({ route: StaffRoute.subset(["Promotion"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     promotion: { query: GetPromotion, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -52,7 +49,7 @@ export const Promotion = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { groups, products, promotion: wanted } = h.queries;
@@ -75,7 +72,6 @@ export const Promotion = Html.component({
                         consequence: texts.catalog.consequence,
                       },
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ],
               }),

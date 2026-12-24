@@ -139,10 +139,7 @@ layer(services, {
       yield* asked(() => rows.getByRole("link", { name: "Renew the contract with the data centre" }).click());
       yield* asked(() => page.waitForURL("**/admin/todos/*"));
 
-      assert.deepStrictEqual(problems, []);
-
-      // Whoever removes something goes on with the next, and has nothing left after the last. The page of what is
-      // gone asks for it once more before it goes, which the browser writes down.
+      // Whoever removes something goes on with the next, and has nothing left after the last.
       const remove = Effect.gen(function* () {
         yield* asked(() => beside.getByRole("button", { name: "More" }).click());
         yield* asked(() => beside.getByRole("button", { name: "Delete" }).click());
@@ -162,6 +159,7 @@ layer(services, {
       yield* asked(() => beside.waitFor({ state: "detached" }));
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => beside.count()), 0);
+      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

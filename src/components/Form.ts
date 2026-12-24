@@ -34,6 +34,7 @@ import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
+import { GoingOn, goneTo, isRemoval, kept as stillThere } from "./GoingOn.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, Submission } from "./Submission.ts";
@@ -203,7 +204,7 @@ export interface Sender<Args, Sent, R> {
   readonly make: (args: Args) => Command.Unmatched<Sent, Failure, R, "Effect">;
 }
 
-interface Options<A, Whole, Args, Sent, R> {
+interface Options<A, Whole, Subject, Args, Sent, R> {
   /** What is sent. */
   readonly input: Schema.Codec<A, Whole>;
   readonly command: Sender<Args, Sent, R>;
@@ -217,6 +218,11 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly isFleeting?: boolean;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
+  /**
+   * Where to go on once the subject is gone, if the page is about it: the list of such things, or what has taken its
+   * place. The command is one of the `removals` then.
+   */
+  readonly backTo?: (subject: Subject, result: Sent) => string;
 }
 
 const anyhow = { disableChecks: true };
@@ -271,6 +277,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   {
+    backTo,
     command,
     forget = Function.identity,
     input,
@@ -278,7 +285,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     isOnceOnly = false,
     keeps = Array.empty,
     needs,
-  }: Options<A, Whole, Args, Sent, R>,
+  }: Options<A, Whole, Subject, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
   isNew: boolean,
 ) => {
@@ -291,7 +298,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Refreshed: { values: Values },
     Pressed: {},
     Sent: { result: command.success, values: Values },
-    Failed: { failure: Failure },
+    /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
+    Failed: { failure: Failure, isLast: Schema.Boolean },
   });
   /** The form for the controls within it, which tell it what people change. */
   const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
@@ -401,15 +409,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             : Result.match(decode($.model.values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
-                onSuccess: (decoded) =>
-                  $.set({ ...$.model, tried: false, submission: pending }).run(
-                    command.make(args(decoded, $.props.subject)).pipe(
+                onSuccess: (decoded) => {
+                  const issued = command.make(args(decoded, $.props.subject));
+                  return $.set({ ...$.model, tried: false, submission: pending }).run(
+                    issued.pipe(
                       Command.match({
                         onSuccess: (result) => Message.Sent({ result, values: $.model.values }),
-                        onFailure: (failure) => Message.Failed({ failure }),
+                        onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
                       }),
                     ),
-                  ),
+                  );
+                },
               }),
         Sent: ({ result, values: sent }) => {
           const { drafts, values } = $.model;
@@ -423,9 +433,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             submission: done,
           }).emit(Events.Sent({ result, values: sent }));
           const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
-          return success === null ? next : next.send(ToastProvider, told(success));
+          const said = success === null ? next : next.send(ToastProvider, told(success));
+          return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
-        Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
+        Failed: ({ failure, isLast }) => {
+          const next = $.set({ ...$.model, submission: failed(failure) });
+          return isLast ? next.send(GoingOn, stillThere) : next;
+        },
       }),
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
@@ -535,12 +549,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
 /** Makes the form for a schema. The name of the component is only told apart from others at run time. */
 export const make = <A, Whole extends object, Args, Sent, R>(
   name: string,
-  options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A) => Args },
+  options: Options<A, Whole, null, Args, Sent, R> & { readonly args: (input: A) => Args },
 ) => build(name, Schema.Null, options, options.args, true);
 
 /** Makes a form about something that is there already, such as the service whose ID goes along with what is sent. */
 export const about = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
-  options: Options<A, Whole, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
+  options: Options<A, Whole, Subject, Args, Sent, R> & { readonly args: (input: A, subject: Subject) => Args },
 ) => build(name, subject, options, options.args, false);

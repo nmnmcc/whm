@@ -1,6 +1,6 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
 import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -16,7 +16,7 @@ import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
 import { UserEdit } from "#domain/Users";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -44,7 +44,7 @@ class RemoveSteps extends UiHttpApi.CommandService<RemoveSteps>()("staff/RemoveS
   endpoint: "removeSecondSteps",
 }) {}
 class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUser", {
-  ...commands,
+  ...removals,
   group: "users",
   endpoint: "remove",
   // The page about the person is about nobody then.
@@ -58,7 +58,12 @@ const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, {
   needs: "customers.access",
   args,
 });
-const RemoveButton = Action.make("RemoveButton", UserId, { command: RemoveUser, needs: "customers.delete", args });
+const RemoveButton = Action.make("RemoveButton", UserId, {
+  command: RemoveUser,
+  needs: "customers.delete",
+  args,
+  backTo: () => StaffRoute.Users.href(),
+});
 
 const EditForm = Form.about("EditForm", UserId, {
   input: UserEdit,
@@ -68,23 +73,17 @@ const EditForm = Form.about("EditForm", UserId, {
 });
 const filled = Form.filled(UserEdit);
 
-const Message = UiSchema.TaggedEnum({ Removed: {} });
-
-const { Users: list } = Router.navigable(StaffRoute);
-
 export const User = Html.component({
   name: "User",
   props: Schema.Struct({ route: StaffRoute.subset(["User"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { user: { query: GetUser, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
     init: () => null,
-    update: {
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, entrance } = words.messages;
@@ -191,7 +190,6 @@ export const User = Html.component({
                     look: "bad",
                     doubt: { question: own.question(name), consequence: own.consequence },
                   },
-                  onEmit: { Done: () => Message.Removed() },
                 }),
             ),
         });

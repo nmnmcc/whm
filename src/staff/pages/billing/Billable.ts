@@ -17,7 +17,7 @@ import { Words } from "#components/Words";
 import { BillableEdit } from "#domain/Billables";
 import { BillableId, CustomerId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
@@ -42,7 +42,7 @@ class InvoiceBillable extends UiHttpApi.CommandService<InvoiceBillable>()("staff
   endpoint: "invoiceAhead",
 }) {}
 class RemoveBillable extends UiHttpApi.CommandService<RemoveBillable>()("staff/RemoveBillable", {
-  ...commands,
+  ...removals,
   group: "staffBilling",
   endpoint: "removeBillable",
 }) {}
@@ -64,11 +64,12 @@ const InvoiceButton = Action.make("InvoiceBillableButton", Schema.Struct({ id: B
 const RemoveButton = Action.make("RemoveBillableButton", BillableId, {
   command: RemoveBillable,
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Billables.href(),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {} });
 
-const { Billable: address, Billables: list } = Router.navigable(StaffRoute);
+const { Billable: address } = Router.navigable(StaffRoute);
 
 export const Billable = Html.component({
   name: "Billable",
@@ -82,7 +83,6 @@ export const Billable = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -150,7 +150,6 @@ export const Billable = Html.component({
                           look: "bad",
                           doubt: { question: catalog.question(description), consequence: catalog.consequence },
                         },
-                        onEmit: { Done: () => Message.Removed() },
                       }),
                   ],
                   figures: Figures(h, [

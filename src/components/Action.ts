@@ -10,6 +10,7 @@ import { Button, Look, SwitchButton } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { GoingOn, goneTo, isRemoval, kept } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
@@ -21,6 +22,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
   subject: Schema.Codec<Subject, SubjectCode>,
   {
     args,
+    backTo,
     command,
     needs,
   }: {
@@ -28,6 +30,11 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     readonly args: (subject: Subject) => Args;
     /** What it needs, if that is not what is usual on the page. Who may not do it does not see the button. */
     readonly needs?: Need | undefined;
+    /**
+     * Where to go on once the subject is gone, if the page is about it: the list of such things, or what has taken its
+     * place. The command is one of the `removals` then.
+     */
+    readonly backTo?: (subject: Subject, result: Sent) => string;
   },
 ) => {
   const Message = UiSchema.TaggedEnum({
@@ -35,7 +42,8 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     Closed: {},
     Pressed: {},
     Done: { result: command.success },
-    Failed: { failure: Failure },
+    /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
+    Failed: { failure: Failure, isLast: Schema.Boolean },
   });
   const Events = UiSchema.TaggedEnum({ Done: { result: command.success } });
 
@@ -62,23 +70,28 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       Message.match(message, {
         Opened: () => ({ isOpen: true, submission: idle }),
         Closed: () => ({ ...$.model, isOpen: false }),
-        Pressed: () =>
-          $.model.submission._tag === "Pending"
-            ? $.model
-            : $.set({ isOpen: false, submission: pending }).run(
-                command.make(args($.props.subject)).pipe(
-                  Command.match({
-                    onSuccess: (result) => Message.Done({ result }),
-                    onFailure: (failure) => Message.Failed({ failure }),
-                  }),
-                ),
-              ),
+        Pressed: () => {
+          if ($.model.submission._tag === "Pending") return $.model;
+          const issued = command.make(args($.props.subject));
+          return $.set({ isOpen: false, submission: pending }).run(
+            issued.pipe(
+              Command.match({
+                onSuccess: (result) => Message.Done({ result }),
+                onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
+              }),
+            ),
+          );
+        },
         Done: ({ result }) => {
           const { success } = $.props;
           const next = $.set({ isOpen: false, submission: done }).emit(Events.Done({ result }));
-          return success === undefined ? next : next.send(ToastProvider, told(success));
+          const said = success === undefined ? next : next.send(ToastProvider, told(success));
+          return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
-        Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
+        Failed: ({ failure, isLast }) => {
+          const next = $.set({ isOpen: false, submission: failed(failure) });
+          return isLast ? next.send(GoingOn, kept) : next;
+        },
       }),
     view: (h, { isOpen, submission }) => {
       const { doubt, icon, isOn, label, look = "side" } = h.props;

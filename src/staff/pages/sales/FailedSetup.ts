@@ -21,7 +21,7 @@ import { RetryInput } from "#domain/Logs";
 import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { CustomerLink, OrderLink, type Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -34,12 +34,12 @@ import { GetCourse } from "./GetService.ts";
 import { ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
-  ...commands,
+  ...removals,
   group: "staffServices",
   endpoint: "createAgain",
 }) {}
 class CreatedByHand extends UiHttpApi.CommandService<CreatedByHand>()("staff/ServiceCreatedByHand", {
-  ...commands,
+  ...removals,
   group: "staffServices",
   endpoint: "createdByHand",
 }) {}
@@ -60,11 +60,15 @@ class RetrySome extends UiHttpApi.CommandService<RetrySome>()("staff/RetrySomeFa
   endpoint: "retryAll",
 }) {}
 
+/** The failure is gone after either of them, and whoever has begun at its page goes on at the service. */
+const backTo = (id: ServiceId) => StaffRoute.Service.href({ params: { id } });
+
 const ByHandForm = Form.about("ByHandForm", ServiceId, {
   input: ByHandInput,
   command: CreatedByHand,
   needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
+  backTo,
 });
 const filledByHand = Form.filled(ByHandInput);
 
@@ -73,6 +77,7 @@ const AgainForm = Form.about("SetupAgainForm", ServiceId, {
   command: CreateAgain,
   needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
+  backTo,
 });
 
 const filledAgain = Form.filled(SetupInput);
@@ -188,22 +193,18 @@ const SetupStates = Html.component({
 /** Whoever ordered it without a mail does not have to think of that again. */
 const isWelcomed = ({ failedSetup }: StaffServiceView) => failedSetup?.isWelcomed ?? true;
 
-const Sent = UiSchema.TaggedEnum({ Sent: {} });
-const Finished = UiSchema.TaggedEnum({ Finished: {} });
-
 /** Tries it once more, with what staff correct. */
 export const SetupAgain = Html.component({
   name: "SetupAgain",
   props: Schema.Struct({ service: StaffServiceView, back: Schema.String }),
   model: Schema.Null,
-  message: Sent,
-  events: Finished,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { places: { query: ListPlaces, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: { Sent: ($) => $.emit(Finished.Finished()) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { billing, sales, titles } = texts;
@@ -213,7 +214,6 @@ export const SetupAgain = Html.component({
       return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
           props: { subject: id, initial: filledAgain({ serverId, username, domain, isMailed: isWelcomed(service) }) },
-          onEmit: { Sent: () => Sent.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const mayName = visit.may("services.passwords");
@@ -253,13 +253,12 @@ export const ByHand = Html.component({
   name: "ByHand",
   props: Schema.Struct({ service: StaffServiceView, back: Schema.String }),
   model: Schema.Null,
-  message: Sent,
-  events: Finished,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: { Sent: ($) => $.emit(Finished.Finished()) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { billing, sales, titles } = texts;
@@ -277,7 +276,6 @@ export const ByHand = Html.component({
             ...(nextDue === null ? {} : { nextDue }),
           }),
         },
-        onEmit: { Sent: () => Sent.Sent() },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const due = fields.cell("nextDue");

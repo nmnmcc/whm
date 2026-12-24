@@ -15,6 +15,7 @@ import { Button, LinkButton, type Look } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { GoingOn, goneTo, isRemoval, kept } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { Around } from "./Place.ts";
@@ -86,19 +87,20 @@ const Message = UiSchema.TaggedEnum({
   Closed: {},
   Confirmed: {},
   Done: { ...Done, ...After },
-  Failed: { failure: Failure },
+  /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
+  Failed: { failure: Failure, isLast: Schema.Boolean },
 });
 
 /** Leads to a page that no link on this one leads to by itself, such as that of something new. */
 class Follow extends Command.Service<Follow>()("Follow", {
-  args: { href: Schema.String, replace: Schema.Boolean },
+  args: { href: Schema.String },
 }) {
   static readonly layer = this.toLayer(
     Effect.map(
       Router.Router,
       (router) =>
-        ({ href, replace }) =>
-          Effect.asVoid(router.navigate(href, { replace })),
+        ({ href }) =>
+          Effect.asVoid(router.navigate(href)),
     ),
   );
 }
@@ -123,13 +125,17 @@ export const doing = <Subject, Args, Sent, R>({
   readonly args: (subject: Subject) => Args;
   /** `null` if whoever sees the menu may do it. */
   readonly needs?: Need | null;
-  /** The list that is left once the subject is gone. If its page stands beside a list, the next one of that comes. */
+  /**
+   * The list that is left once the subject is gone. If its page stands beside a list, the next one of that comes. The
+   * command is one of the `removals` then.
+   */
   readonly backTo?: (subject: Subject) => string;
   /** The page that comes after it, if that is another one. */
   readonly leadsTo?: (result: Sent, subject: Subject) => string;
 }): Doing<Subject, R> => {
-  const run = (name: string, subject: Subject) =>
-    command.make(args(subject)).pipe(
+  const run = (name: string, subject: Subject) => {
+    const issued = command.make(args(subject));
+    return issued.pipe(
       Command.match({
         onSuccess: (sent) =>
           Message.Done({
@@ -138,9 +144,10 @@ export const doing = <Subject, Args, Sent, R>({
             next: backTo === undefined ? (leadsTo?.(sent, subject) ?? null) : backTo(subject),
             isGone: backTo !== undefined,
           }),
-        onFailure: (failure) => Message.Failed({ failure }),
+        onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
       }),
     );
+  };
   return { needs, run };
 };
 
@@ -201,28 +208,30 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               {
                 onNone: () => $.model,
                 onSome: (entry) =>
-                  "name" in entry
-                    ? picked(entry.name)
-                    : $.run(Follow.make({ href: entry.href, replace: false }).pipe(Command.asNoop)),
+                  "name" in entry ? picked(entry.name) : $.run(Follow.make({ href: entry.href }).pipe(Command.asNoop)),
               },
             ),
           Closed: () => $.evolve({ asked: () => null }),
           Confirmed: () => ($.model.asked === null ? $.model : start($.model.asked)),
           Done: ({ isGone, name: done, next: href, refused }) => {
-            const ended = $.evolve({ doing: () => null });
-            // The page of what is gone tells nobody anything any more.
-            const heard = isGone ? ended : ended.emit(Events.Done({ name: done, refused }));
+            const heard = $.evolve({ doing: () => null }).emit(Events.Done({ name: done, refused }));
             const goal = isGone ? ($.reads.around.beside?.next ?? href) : href;
             const next =
-              goal === null ? heard : heard.run(Follow.make({ href: goal, replace: isGone }).pipe(Command.asNoop));
+              goal === null
+                ? heard
+                : isGone
+                  ? heard.send(GoingOn, goneTo(goal))
+                  : heard.run(Follow.make({ href: goal }).pipe(Command.asNoop));
             const success = Option.flatMap(doneBy(entries, done), (entry) => Option.fromUndefinedOr(entry.success));
             return Option.match(success, {
               onNone: () => next,
               onSome: (text) => next.send(ToastProvider, told(text)),
             });
           },
-          Failed: ({ failure }) =>
-            $.evolve({ doing: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
+          Failed: ({ failure, isLast }) => {
+            const next = $.evolve({ doing: () => null }).send(ToastProvider, told(explain(failure, $.reads.words)));
+            return isLast ? next.send(GoingOn, kept) : next;
+          },
         });
       },
       subscriptions: ({ props: { entries } }) => {
