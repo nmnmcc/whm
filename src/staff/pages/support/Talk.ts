@@ -2,13 +2,13 @@
  * What staff see of a ticket. It knows what had happened to the ticket when
  * they began to work on it, and tells them what others have done since.
  */
-import { Array, Equal, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Equal, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
@@ -26,30 +26,28 @@ import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
-import { endonyms } from "#domain/Language";
 import { addressIn } from "#domain/Site";
 import { type StaffReplyView, StaffTicketView, TicketEdit, type TicketEvent, type TicketFiling } from "#domain/Support";
 import { activityText } from "#localization/ActivityText";
 
 import { addresses, commands } from "../../Client.ts";
 import { leaving } from "../../Going.ts";
-import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { StickyNotes } from "../customers/StickyNotes.ts";
-import { ProjectsOf } from "../projects/ProjectsOf.ts";
 import { Billing } from "./Billing.ts";
 import { Composer } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, isSeenBy } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
+import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
+import { Merging } from "./Merging.ts";
 import { MessageMenu } from "./MessageMenu.ts";
-import { Moving } from "./Moving.ts";
-import { Others } from "./Others.ts";
+import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
-import { Proposals, Proposing } from "./Proposing.ts";
+import { Related } from "./Related.ts";
 import { Rewriting } from "./Rewriting.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
@@ -77,6 +75,10 @@ const Message = UiSchema.TaggedEnum({
   Noticed: {},
   /** What was in front of the page is done. */
   Finished: {},
+  /** Somebody else takes care of it now, perhaps in another department. */
+  HandedOver: { isAway: Schema.Boolean },
+  /** It is one with another ticket now, and this one stays. */
+  Merged: { id: TicketId },
   Written: { isNote: Schema.Boolean },
   /** The ticket with which to go on. */
   Found: { next: Schema.NullOr(TicketId) },
@@ -183,6 +185,11 @@ export const Talk = Html.component({
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
         Noticed: () => ({ ...model, seen: latestOf(ticket) }),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+        HandedOver: ({ isAway: isElsewhere }) =>
+          isElsewhere
+            ? $.set({ ...model, isGone: true }).run(away)
+            : $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+        Merged: ({ id: stays }) => $.run(address.push({ params: { id: stays } }).pipe(Command.asNoop)),
         Written: ({ isNote }) => {
           // Beside a list, whoever has answered goes on in that list.
           const then = isNote || around.beside !== null ? "stay" : (visit.session?.afterAnswer ?? "stay");
@@ -264,7 +271,7 @@ export const Talk = Html.component({
           return {
             title: own.describe,
             form: Describing(h, {
-              props: { ticketId: id, ...Struct.pick(ticket, ["subject", "copies"]) },
+              props: { ticketId: id, subject: ticket.subject },
               onEmit: { Described: finished },
             }),
           };
@@ -275,10 +282,31 @@ export const Talk = Html.component({
             form: Filling(h, { props: { ticketId: id, fields: ticket.fields, seen }, onEmit: { Filled: finished } }),
           };
         }
-        if (form === "requester") {
+        if (form === "hand") {
           return {
-            title: own.move,
-            form: Moving(h, { props: { ticketId: id, requester }, onEmit: { Moved: finished } }),
+            title: own.give.question,
+            form: HandingOver(h, {
+              props: { ticket, seen, departments: offered.departments },
+              onEmit: { HandedOver: ({ isAway }) => Message.HandedOver({ isAway }) },
+            }),
+          };
+        }
+        if (form === "people") {
+          return {
+            title: texts.support.people.title,
+            form: People(h, {
+              props: { ticket, seen, colleagues: offered.colleagues },
+              onEmit: { Involved: finished },
+            }),
+          };
+        }
+        if (form === "merge") {
+          return {
+            title: texts.support.merging.title,
+            form: Merging(h, {
+              props: { ticket },
+              onEmit: { Merged: ({ id: stays }) => Message.Merged({ id: stays }) },
+            }),
           };
         }
         if (form === "plan") {
@@ -290,20 +318,11 @@ export const Talk = Html.component({
             }),
           };
         }
-        if (form === "propose" && requester._tag === "Customer") {
-          return {
-            title: texts.support.fee.propose,
-            form: Proposing(h, {
-              props: { ticketId: id, customerId: requester.id },
-              onEmit: { Proposed: finished },
-            }),
-          };
-        }
         return form === "bill" && requester._tag === "Customer"
           ? {
               title: texts.titles.NewBillable,
               form: Billing(h, {
-                props: { ticketId: id, customerId: requester.id },
+                props: { ticketId: id, email: requester.email },
                 onEmit: { Billed: finished },
               }),
             }
@@ -347,16 +366,22 @@ export const Talk = Html.component({
               onEmit: { Changed: ({ filing: next }) => Message.Changed({ filing: next }) },
             }),
             hasFields(ticket) && TicketFields(h, { props: Struct.pick(ticket, ["id", "fields", "keptFields"]) }),
-            Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
           ),
         ),
         requester._tag === "Customer" &&
           TicketCustomer(h, {
-            props: { customer: Struct.pick(requester, ["id", "name", "group"]), userId: ticket.userId },
+            props: {
+              customer: Struct.pick(requester, ["id", "name", "group"]),
+              contact: requester.contact?.name ?? null,
+              email: asking.email,
+              userId: ticket.userId,
+              ticketId: id,
+            },
           }),
-        customerId !== null && Others(h, { props: { customerId, ticketId: id } }),
-        Array.isReadonlyArrayNonEmpty(ticket.fees) && Proposals(h, { props: { ticketId: id, fees: ticket.fees } }),
-        ProjectsOf(h, { props: { of: { _tag: "Ticket", ticketId: id, customerId } } }),
+        Loaded(h, words, offers, (offered) =>
+          Plans(h, { props: { ticketId: id, plans: ticket.plans, choices: offered } }),
+        ),
+        Related(h, { props: { ticketId: id, customerId, ...Struct.pick(ticket, ["fees", "invoices"]) } }),
         ticket.opinion !== null &&
           Part(
             h,
@@ -444,38 +469,38 @@ export const Talk = Html.component({
                     TicketBadge(h, words, status),
                     filing.priority === "high" && Status(h, "bad", tickets.high),
                     filing.pinned && Status(h, "warn", tickets.pinned),
+                    h.span.class("faint number").children(ticket.number),
                   ),
                 actions: [
-                  visit.session !== null &&
-                    filing.assigneeId !== visit.session.id &&
-                    change(own.take, { assigneeId: visit.session.id }),
+                  rights.may() &&
+                    LinkButton(h, {
+                      label: own.give.label,
+                      href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+                    }),
                   status.meaning !== "done" && change(own.close, { status: "closed" }),
                   TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
                 ],
-                notices: [requester._tag === "Customer" && StickyNotes(h, { props: { customerId: requester.id } })],
                 figures: Figures(h, [
+                  requester._tag === "Customer"
+                    ? [texts.titles.Customer, CustomerLink(h, words, visit, requester)]
+                    : [own.guest, requester.name],
                   [
-                    texts.titles.Customer,
-                    requester._tag === "Customer" ? CustomerLink(h, words, visit, requester) : requester.name,
+                    texts.support.newTicket.email,
+                    requester._tag === "Guest"
+                      ? h.a.attr("href", `mailto:${requester.email}`).children(requester.email)
+                      : null,
                   ],
-                  [own.contact, requester._tag === "Customer" ? (requester.contact?.name ?? null) : null],
-                  [texts.support.newTicket.email, h.a.attr("href", `mailto:${asking.email}`).children(asking.email)],
-                  [own.opened, Moment(h, words, ticket.createdAt)],
-                  [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                   [
-                    texts.titles.Invoice,
-                    Array.isReadonlyArrayEmpty(ticket.invoices)
+                    own.answerBy,
+                    ticket.dueAt === null
                       ? null
-                      : h.div
-                          .class("row")
-                          .children(
-                            Array.map(ticket.invoices, (invoice) =>
-                              h.span.key(invoice.id).children(InvoiceLink(h, words, visit, invoice)),
-                            ),
-                          ),
+                      : h.span
+                          .class(DateTime.isLessThan(ticket.dueAt, words.openedAt) && "late")
+                          .children(Moment(h, words, ticket.dueAt)),
                   ],
-                  [own.language, endonyms[language]],
-                  [own.number, ticket.number],
+                  [own.opened, Moment(h, words, ticket.createdAt)],
+                  [own.source, own.sources[ticket.source]],
+                  [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                 ]),
                 aside,
               },

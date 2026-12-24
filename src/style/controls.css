@@ -230,6 +230,14 @@ textarea {
     margin-inline-end: -0.75rem;
   }
 }
+/* What the page has worked out by itself. */
+.box:has(> output) {
+  cursor: auto;
+
+  & > output {
+    flex: 1;
+  }
+}
 .box-unit {
   flex: none;
   max-inline-size: 50%;
@@ -959,9 +967,10 @@ dialog::backdrop {
   container-type: inline-size;
   gap: 0.75rem;
 
-  & .field:has(> .box select) {
+  & .field:has(> .box) {
     display: grid;
     grid-template-columns: 6rem minmax(0, 1fr);
+    column-gap: 0.5rem;
     align-items: center;
 
     & > .field-label {
@@ -971,5 +980,11 @@ dialog::backdrop {
     & > .box {
       block-size: 2.5rem;
     }
+    & > .field-problem {
+      grid-column: 2;
+    }
+  }
+  & .filing-tags {
+    margin-inline-start: calc(6rem + 0.5rem);
   }
 }

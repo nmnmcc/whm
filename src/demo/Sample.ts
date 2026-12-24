@@ -24,7 +24,7 @@ import { FieldInput } from "#domain/CustomFields";
 import { DownloadInput, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
-import { FeeInput } from "#domain/Fees";
+import { TicketBill } from "#domain/Fees";
 import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
@@ -1668,14 +1668,13 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       answers: {},
     }),
   });
-  yield* office.staff.staffTickets.propose({
+  yield* office.staff.staffTickets.bill({
     params: { id: design.id },
-    payload: yield* given(FeeInput, {
+    payload: yield* given(TicketBill, {
       description: "Neue Startseite",
-      details: "Entwurf, Umsetzung und eine Runde mit Änderungen.",
       terms: { _tag: "Hours", hours: 8, rate: 6000 },
       taxable: true,
-      dueOn: null,
+      offer: { details: "Entwurf, Umsetzung und eine Runde mit Änderungen.", dueOn: null },
     }),
   });
   const overwritten = yield* visitor.customer.tickets.open({
