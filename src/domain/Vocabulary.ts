@@ -46,6 +46,22 @@ export type ContactState = typeof ContactState.Type;
 export const ProductKind = Schema.Literals(["hosting", "reseller", "server", "other"]);
 export type ProductKind = typeof ProductKind.Type;
 
+/**
+ * Whether a product is for sale. What was never published is a `draft`, and only staff know of it. What is `unlisted` can
+ * be ordered by whoever knows its address, and an add-on is given by staff alone then. Nobody can order what is `retired`,
+ * and who has it keeps it.
+ */
+export const ProductStatus = Schema.Literals(["draft", "listed", "unlisted", "retired"]);
+export type ProductStatus = typeof ProductStatus.Type;
+
+/** Those that can be ordered. */
+export const SoldProductStatus = ProductStatus.pick(["listed", "unlisted"]);
+export const isSold = Schema.is(SoldProductStatus);
+
+/** Those that a product has once it was published. */
+export const PublishedProductStatus = ProductStatus.pick(["listed", "unlisted", "retired"]);
+export type PublishedProductStatus = typeof PublishedProductStatus.Type;
+
 export const PayType = Schema.Literals(["free", "onetime", "recurring"]);
 export type PayType = typeof PayType.Type;
 

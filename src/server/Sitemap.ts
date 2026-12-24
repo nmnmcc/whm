@@ -22,7 +22,7 @@ export const places = Effect.gen(function* () {
     with: {
       products: {
         columns: { slug: true },
-        where: { hidden: false, retired: false },
+        where: { status: "listed" },
         orderBy: { position: "asc", id: "asc" },
       },
     },

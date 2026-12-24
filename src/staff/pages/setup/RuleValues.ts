@@ -1,17 +1,12 @@
-/** What each rule of the operator is set to, in words, for where two of its values stand beside each other. */
-import { Array, Equal, Option, Predicate, Record, String } from "effect";
+/** What each rule of the operator is set to, in words. */
+import { Array, Option, Predicate, Record, String } from "effect";
 import { IpNetwork } from "effect/net";
-import type { Html } from "effect/ui/html";
 
-import { WrittenAddress } from "#components/Address";
-import { Cut } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { Address } from "#domain/Address";
 import type { Amount } from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Recurring } from "#domain/Cycle";
-import { endonyms, Language } from "#domain/Language";
-import type { Color } from "#domain/Look";
+import { endonyms } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
 import { nameOfStatistics } from "#domain/Others";
@@ -21,15 +16,7 @@ import type { DepartmentView } from "#domain/Support";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-/** One thing that a value says. One with many has a line for each. */
-type Line =
-  | {
-      readonly text: string;
-      /** What the text is about, if the value has several of them. */
-      readonly about?: string;
-      readonly color?: Color;
-    }
-  | { readonly address: Address; readonly names: ReadonlyArray<string> };
+import { compared, each, type Line, line, named, perhaps, translated } from "../../Values.ts";
 
 type Telling = { readonly [Rule in RuleName]: (value: SettingsForm[Rule]) => ReadonlyArray<Line> };
 
@@ -39,34 +26,11 @@ export interface Known {
   readonly departments: ReadonlyArray<Pick<typeof DepartmentView.Type, "id" | "name">>;
 }
 
-const line = (text: string): ReadonlyArray<Line> => (String.isEmpty(text) ? [] : [{ text }]);
-
-/** Nothing is said of what has no value. */
-const perhaps =
-  <A>(tell: (value: A) => string) =>
-  (value: A | null) =>
-    value === null ? [] : line(tell(value));
 const text = perhaps((value: string) => value);
 const address = perhaps(({ href }: URL) => href);
-
-const each =
-  <A>(tell: (value: A) => string) =>
-  (values: ReadonlyArray<A>): ReadonlyArray<Line> =>
-    Array.map(values, (value) => ({ text: tell(value) }));
 const all = each((value: string) => value);
 const allNamed = <Name extends string>(names: { readonly [Each in Name]: string }) =>
   each((value: Name) => names[value]);
-
-const named =
-  <Name extends string>(names: { readonly [Each in Name]: string }) =>
-  (value: Name | null) =>
-    value === null ? [] : line(names[value]);
-
-const translated = (value: Readonly<Partial<Record<Language, string>>>): ReadonlyArray<Line> =>
-  Array.flatMap(Language.literals, (language) => {
-    const said = value[language] ?? "";
-    return String.isEmpty(said) ? [] : [{ about: endonyms[language], text: said }];
-  });
 
 const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments }: Known): Telling => {
   const { format, messages, naming, translate } = words;
@@ -368,9 +332,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
   };
 };
 
-const lacking = (lines: ReadonlyArray<Line>, others: ReadonlyArray<Line>) =>
-  Array.filter(lines, (one) => !Array.some(others, (other) => Equal.equals(other, one)));
-
 /** Tells what a rule is set to. */
 export const valueIn = (words: Wording, texts: StaffTexts, known: Known) => {
   const telling = tellingIn(words, texts, known);
@@ -381,33 +342,5 @@ export const valueIn = (words: Wording, texts: StaffTexts, known: Known) => {
 /** Tells two values of the same rule. Where both have many lines, each has only those that the other lacks. */
 export const comparisonIn = (words: Wording, texts: StaffTexts, known: Known) => {
   const valueOf = valueIn(words, texts, known);
-  return (rule: RuleName, one: SettingsForm, other: SettingsForm) => {
-    const [first, second] = [valueOf(rule, one), valueOf(rule, other)];
-    const [left, right] = [lacking(first, second), lacking(second, first)];
-    // Without a line of its own on either side only their order is another, or something that no line says.
-    return Array.isReadonlyArrayEmpty(left) && Array.isReadonlyArrayEmpty(right)
-      ? ([first, second] as const)
-      : ([left, right] as const);
-  };
+  return (rule: RuleName, one: SettingsForm, other: SettingsForm) => compared(valueOf(rule, one), valueOf(rule, other));
 };
-
-export const RuleValue = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>) =>
-  Array.isReadonlyArrayEmpty(lines)
-    ? h.span.class("faint").children("–")
-    : h.div.class("rule-value").children(
-        ...Array.map(lines, (one, index) =>
-          h.div.key(`${index}`).children(
-            ...("address" in one
-              ? [WrittenAddress(h, { props: one })]
-              : [
-                  one.color !== undefined &&
-                    h.svg
-                      .class("swatch")
-                      .attrs({ viewBox: "0 0 1 1", "aria-hidden": "true" })
-                      .children(h.path.attrs({ fill: one.color, d: "M0 0h1v1H0z" })),
-                  one.about !== undefined && h.span.class("faint").children(one.about),
-                  Cut(h, one.text),
-                ]),
-          ),
-        ),
-      );

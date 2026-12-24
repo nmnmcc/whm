@@ -75,7 +75,7 @@ layer(World.layer, { buildPerTest: true })("A product that customers can switch 
       const small = yield* World.addProduct({ prices: { monthly: 1000 } });
       const big = yield* World.addProduct({ prices: { monthly: 4000 } });
       yield* World.makeExchangeable(small, big);
-      yield* save(big, { hidden: true });
+      yield* save(big, { taxable: false });
       assert.deepStrictEqual(yield* targetsOf(small), [big]);
       yield* save(big, { delivery: { _tag: "Staff" }, upgrades: [] });
       assert.deepStrictEqual([yield* targetsOf(small), yield* targetsOf(big)], [[], []]);

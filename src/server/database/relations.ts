@@ -28,6 +28,8 @@ export const relations = defineRelations(schema, (r) => ({
   emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
   settingDrafts: { admin: r.one.admins({ from: r.settingDrafts.adminId, to: r.admins.id }) },
+  productDrafts: { admin: r.one.admins({ from: r.productDrafts.adminId, to: r.admins.id }) },
+  productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
   dailyEntries: {
     customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
@@ -38,7 +40,10 @@ export const relations = defineRelations(schema, (r) => ({
   },
   todos: {
     assignee: r.one.admins({ from: r.todos.assigneeId, to: r.admins.id }),
+    author: r.one.admins({ from: r.todos.authorId, to: r.admins.id }),
+    steps: r.many.todoSteps(),
   },
+  todoSteps: { todo: r.one.todos({ from: r.todoSteps.todoId, to: r.todos.id, optional: false }) },
   boardNotes: {
     author: r.one.admins({ from: r.boardNotes.authorId, to: r.admins.id }),
     roles: r.many.boardNoteRoles(),

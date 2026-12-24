@@ -1,5 +1,5 @@
 /** The pages for staff. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
@@ -93,6 +93,7 @@ import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
+import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccessPointName, AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
@@ -114,7 +115,7 @@ import { TodoFilter } from "#domain/Todos";
 import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind } from "#domain/Vocabulary";
+import { DocumentKind, PayType, ProductStatus, QueueKind, Setup } from "#domain/Vocabulary";
 import { DoneFilter, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -157,12 +158,27 @@ export type OrderForm = typeof OrderForm.Type;
 export const QueueForm = Schema.Literals(["assign", "plan"]);
 export type QueueForm = typeof QueueForm.Type;
 
+/** What the queue lists by itself. To-dos have a page of their own, with all that there is to say of each. */
+const ListedKind = QueueKind.pick([
+  "Ticket",
+  "Order",
+  "Service",
+  "Cancellation",
+  "Invoice",
+  "Domain",
+  "Dispute",
+  "Failure",
+]);
+
+/** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
+const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
+
 export const StaffRoute = Route.union({
   Queue: Route.make("/admin", {
     search: {
       ...QueueFilter.fields,
-      /** Without a choice it is what the one who looks has, and what nobody has. */
-      assignee: Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId])),
+      assignee: whoseWork,
+      kind: Schema.optionalKey(ListedKind),
       form: Schema.optionalKey(QueueForm),
     },
   }),
@@ -296,7 +312,7 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move", "reading", "limit"]),
       ),
     },
   }),
@@ -463,19 +479,35 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
 
-  Products: Route.make("/admin/products", { search: { edit: asked } }),
+  Products: Route.make("/admin/products", {
+    search: {
+      edit: asked,
+      status: Schema.optionalKey(ProductStatus),
+      search: Schema.optionalKey(Schema.String),
+      groupId: Schema.optionalKey(ProductGroupId),
+      setup: Schema.optionalKey(Setup),
+      payType: Schema.optionalKey(PayType),
+    },
+  }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
-    /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
-    search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+    search: {
+      /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
+      copied: Schema.optionalKey(Schema.Literal("yes")),
+      /** What waits is in front of the page, to be published. */
+      do: Schema.optionalKey(Schema.Literal("publish")),
+    },
   }),
+  ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
+  ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
+  ProductDelivery: Route.make("/admin/products/:id/delivery", { params: { id: ProductId } }),
+  ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
     search: { edit: editing(FieldId) },
   }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
-  Addons: Route.make("/admin/addons"),
-  NewAddon: Route.make("/admin/addons/new"),
+  Addons: Route.make("/admin/addons", { search: { edit: asked } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -611,7 +643,20 @@ export const StaffRoute = Route.union({
       edit: editing(CalendarEventId),
     },
   }),
-  Todos: Route.make("/admin/todos", { search: { ...TodoFilter.fields, edit: editing(TodoId) } }),
+  Todos: Route.make("/admin/todos", {
+    search: {
+      ...Struct.omit(TodoFilter.fields, ["about"]),
+      assignee: whoseWork,
+      /** The form for a new one, perhaps about a record from whose page somebody comes. */
+      edit: asked,
+      of: Schema.optionalKey(RelatedKind),
+      about: Schema.optionalKey(RecordId),
+    },
+  }),
+  Todo: Route.make("/admin/todos/:id", {
+    params: { id: TodoId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")), log: Schema.optionalKey(ActivityId) },
+  }),
   Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
   Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
   Health: Route.make("/admin/health"),
@@ -751,10 +796,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NetworkIssues: "content",
   Products: "catalog",
   Product: "catalog",
+  ProductContent: "catalog",
+  ProductPrices: "catalog",
+  ProductDelivery: "catalog",
+  ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
-  NewAddon: "catalog.change",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",
@@ -826,6 +874,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Mails: "logs",
   Calendar: "any",
   Todos: "any",
+  Todo: "any",
   Board: "any",
   Notebook: "any",
   Health: "logs",

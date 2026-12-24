@@ -1,6 +1,6 @@
 /** What products cost by how much is used of them: what staff set, and what a customer agrees to. */
 import { and, eq, notInArray } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Struct } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
@@ -34,19 +34,22 @@ type Terms = Effect.Success<ReturnType<typeof find>>[number];
 const stepsOf = ({ prices }: Terms) =>
   pipe(
     Array.groupWith(prices, (one, other) => one.fromQuantity === other.fromQuantity),
-    Array.map((step) => ({ from: step[0].fromQuantity, prices: Array.map(step, Struct.pick(["currency", "price"])) })),
+    Array.map((step) => ({
+      from: step[0].fromQuantity,
+      prices: Record.fromIterableWith(step, ({ currency, price }) => [currency, price]),
+    })),
   );
+
+const free: UsagePrices = { disk: null, traffic: null };
 
 /** What a product costs by use, as staff have set it. */
 export const view = Effect.fn("UsagePrices.view")(function* (id: ProductId) {
   const { read } = yield* Database;
   yield* asked(read.query.products.findFirst({ where: { id }, columns: { id: true } }));
-  return Array.flatMap(yield* find(id), (terms) => {
+  return Array.reduce(yield* find(id), free, (prices, terms): UsagePrices => {
     const steps = stepsOf(terms);
-    return Array.isReadonlyArrayNonEmpty(steps)
-      ? [{ ...Struct.pick(terms, ["metric", "included", "scheme"]), steps }]
-      : [];
-  }) satisfies UsagePrices;
+    return { ...prices, [terms.metric]: { ...Struct.pick(terms, ["included", "scheme"]), steps } };
+  });
 });
 
 /**
@@ -60,8 +63,10 @@ export const save = Effect.fn("UsagePrices.save")(function* (id: ProductId, inpu
   const { usagePrices, usageTerms } = tables;
   const product = yield* asked(read.query.products.findFirst({ where: { id }, columns: { name: true } }));
   const { code } = yield* Currencies.standard;
-  const steps = Array.flatMap(input, Struct.get("steps"));
-  if (!Array.every(steps, ({ prices }) => Array.some(prices, ({ currency }) => currency === code))) {
+  const paid = Array.flatMap(Record.toEntries(input), ([metric, terms]) =>
+    Predicate.isNull(terms) ? [] : [{ metric, ...terms }],
+  );
+  if (!Array.every(paid, ({ steps }) => Array.every(steps, ({ prices }) => Record.has(prices, code)))) {
     return yield* refuse("usage_price_missing");
   }
   yield* writer.delete(usageTerms).where(
@@ -69,25 +74,29 @@ export const save = Effect.fn("UsagePrices.save")(function* (id: ProductId, inpu
       eq(usageTerms.productId, id),
       notInArray(
         usageTerms.metric,
-        Array.map(input, ({ metric }) => metric),
+        Array.map(paid, ({ metric }) => metric),
       ),
     ),
   );
   yield* writer.delete(usagePrices).where(eq(usagePrices.productId, id));
   yield* Effect.forEach(
-    input,
-    Effect.fnUntraced(function* ({ included, metric, scheme, steps: own }) {
+    paid,
+    Effect.fnUntraced(function* ({ included, metric, scheme, steps }) {
       yield* writer
         .insert(usageTerms)
         .values({ productId: id, metric, included, scheme, introducedOn })
         .onConflictDoUpdate({ target: [usageTerms.productId, usageTerms.metric], set: { included, scheme } });
-      yield* writer
-        .insert(usagePrices)
-        .values(
-          Array.flatMap(own, ({ from: fromQuantity, prices }) =>
-            Array.map(prices, (price) => ({ productId: id, metric, fromQuantity, ...price })),
-          ),
-        );
+      yield* writer.insert(usagePrices).values(
+        Array.flatMap(steps, ({ from: fromQuantity, prices }) =>
+          Array.map(Record.toEntries(prices), ([currency, price]) => ({
+            productId: id,
+            metric,
+            fromQuantity,
+            currency,
+            price,
+          })),
+        ),
+      );
     }),
     { discard: true },
   );
@@ -105,12 +114,13 @@ export const tariffsOf = Effect.fn("UsagePrices.tariffsOf")(function* (id: Produ
   const own = yield* Currencies.standard;
   const other = yield* known(read.query.currencies.findFirst({ where: { code: currency } }));
   const priceIn = ({ prices }: ReturnType<typeof stepsOf>[number]) => {
-    const of = (code: CurrencyCode) => Array.findFirst(prices, (price) => price.currency === code);
     return pipe(
-      Option.map(of(currency), Struct.get("price")),
+      Record.get(prices, currency),
       Option.orElse(() =>
         // Both have as many decimals more than their currencies.
-        Option.map(of(own.code), ({ price }) => UnitPrice.make(convert(Amount.Amount.make(price), own, other))),
+        Option.map(Record.get(prices, own.code), (price) =>
+          UnitPrice.make(convert(Amount.Amount.make(price), own, other)),
+        ),
       ),
       Option.getOrUndefined,
       // Every step has a price in the default currency.

@@ -4,7 +4,7 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import { and, eq, lt, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNull, lt, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -15,7 +15,7 @@ import { Matter, RecordId, Related } from "#domain/Matter";
 import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
-import { Colleague } from "#domain/Todos";
+import { Colleague } from "#domain/Support";
 import { QueueKind } from "#domain/Vocabulary";
 import {
   type Assigning,
@@ -29,6 +29,7 @@ import {
   type QueueFilter,
   QueueOrder,
   Waiting,
+  reach,
 } from "#domain/Workbench";
 
 import * as Colleagues from "./Colleagues.ts";
@@ -195,14 +196,14 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
     Todo: {
       id: todos.id,
       from: sql`${todos}`,
-      where: and(sql`${todos.status} <> 'done'`, seen.todo),
+      where: and(isNull(todos.doneAt), seen.todo),
       about: sql`${todos.about}`,
       customerId: holderOf(sql`(${todos.about} ->> 'id')::uuid`),
-      text: folded(todos.title),
+      text: searchable.todo(todos),
       since: todos.createdAt,
       assigneeId: todos.assigneeId,
       day: todos.dueOn,
-      said: sql`'title', ${todos.title}, 'status', ${todos.status}`,
+      said: sql`'title', ${todos.title}`,
     },
     Failure: {
       id: failures.id,
@@ -235,9 +236,6 @@ interface Wanted extends QueueCountsFilter {
   /** Only what has this ID. */
   readonly id?: string;
 }
-
-/** Up to how many days after today something is due that is asked for. */
-const reach = { today: 0, week: 6 } as const;
 
 /** All that waits of some kinds, as a table with the name `waiting`. */
 const waiting = Effect.fnUntraced(function* ({ assignee, due, groupId, id: only, kinds, search }: Wanted) {
@@ -450,7 +448,7 @@ export const assign = Effect.fn("Workbench.assign")(({ assigneeId, entries }: As
     kind === "Ticket"
       ? operation(Filing.edit(TicketId.make(id), { assigneeId }))
       : kind === "Todo"
-        ? operation(Todos.change(TodoId.make(id), { assigneeId }))
+        ? operation(Todos.give(TodoId.make(id), assigneeId))
         : operation(give({ id, kind }, assigneeId)),
   ),
 );
@@ -464,7 +462,7 @@ const plan = Effect.fnUntraced(function* (entry: Entry, dueOn: CalendarDate | nu
 /** Says until when some of what waits has to be done. */
 export const schedule = Effect.fn("Workbench.schedule")(({ dueOn, entries }: Planning) =>
   Several.each(entries, ({ id, kind }) =>
-    kind === "Todo" ? operation(Todos.change(TodoId.make(id), { dueOn })) : operation(plan({ id, kind }, dueOn)),
+    kind === "Todo" ? operation(Todos.schedule(TodoId.make(id), dueOn)) : operation(plan({ id, kind }, dueOn)),
   ),
 );
 

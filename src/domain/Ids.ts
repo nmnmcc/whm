@@ -314,6 +314,9 @@ export type TraitId = typeof TraitId.Type;
 export const TodoId = id().pipe(Schema.brand("TodoId"));
 export type TodoId = typeof TodoId.Type;
 
+export const TodoStepId = id().pipe(Schema.brand("TodoStepId"));
+export type TodoStepId = typeof TodoStepId.Type;
+
 export const VersionId = id().pipe(Schema.brand("VersionId"));
 export type VersionId = typeof VersionId.Type;
 

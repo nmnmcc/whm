@@ -24,6 +24,7 @@ import { Cycle } from "#domain/Cycle";
 import { Discount } from "#domain/Discount";
 import { Lookup } from "#domain/Extensions";
 import type {
+  AdminId,
   CustomerGroupId,
   ExtensionCategoryId,
   OptionGroupId,
@@ -43,7 +44,7 @@ import type {
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { PanelName, RegistrarName } from "#domain/Modules";
 import type { PaidCycle } from "#domain/Prices";
-import { Feature } from "#domain/Products";
+import { Feature, type ProductPart } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
@@ -59,6 +60,8 @@ import {
   OptionKind,
   PayType,
   ProductKind,
+  ProductStatus,
+  type PublishedProductStatus,
   Quantities,
   ServerCheck,
   Setup,
@@ -67,13 +70,14 @@ import {
 import type { KnownArea, KnownCountry } from "../../Places.ts";
 import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { panels, registrars } from "./drivers.ts";
-import { mailTemplates } from "./system.ts";
+import { admins, mailTemplates } from "./system.ts";
 
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const metric = pgEnum("metric", Metric.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
+export const productStatus = pgEnum("product_status", ProductStatus.literals);
 export const quantities = pgEnum("quantities", Quantities.literals);
 export const serverCheck = pgEnum("server_check", ServerCheck.literals);
 export const setup = pgEnum("setup", Setup.literals);
@@ -244,8 +248,7 @@ export const products = snakeCase.table(
     /** How many are left; no limit if there is no number. */
     stock: integer(),
     taxable: boolean().notNull().default(true),
-    hidden: boolean().notNull().default(false),
-    retired: boolean().notNull().default(false),
+    status: productStatus().notNull().default("listed"),
     /** The day of the month on which everyone is billed, if it is the same one. */
     billingDay: integer(),
     /** If the first period has fewer days than this, the next one is charged with it. */
@@ -336,6 +339,46 @@ export const recommendations = snakeCase.table(
       "cascade",
     ),
   ],
+);
+
+/** What a part of a product is to be once somebody publishes it. */
+export const productDrafts = snakeCase.table(
+  "product_drafts",
+  {
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    part: text().$type<ProductPart>().notNull(),
+    /** Some parts can be without a value, which is `null` here as well. */
+    value: json(Schema.Json),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    changedAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.part] }), index().on(t.adminId)],
+);
+
+/** Products as they once were, with all of their parts each time. One that was never published has none. */
+export const productVersions = snakeCase.table(
+  "product_versions",
+  {
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    number: integer().notNull(),
+    status: productStatus().$type<PublishedProductStatus>().notNull(),
+    /** Those that are different from the version before. */
+    parts: text().$type<ProductPart>().array().notNull(),
+    value: json(Schema.Json).notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    publishedAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.productId, t.number] }), index().on(t.adminId)],
 );
 
 /** The products a product may be exchanged for. */

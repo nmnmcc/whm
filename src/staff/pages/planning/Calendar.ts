@@ -177,7 +177,7 @@ export const Calendar = Html.component({
             ),
           Todo: ({ assignee, id, title }) =>
             h.div(
-              h.a.attr("href", StaffRoute.Todos.href({ search: { edit: id } })).children(title),
+              h.a.attr("href", StaffRoute.Todo.href({ params: { id } })).children(title),
               assignee !== null && h.span.class("faint small").children(` ${assignee.name}`),
             ),
           Service: ({ customer, service }) =>

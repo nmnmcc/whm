@@ -1055,7 +1055,9 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { dueOn, text, title } = yield* asked(read.query.todos.findFirst({ where: { id, status: { ne: "done" } } }));
+    const { dueOn, text, title } = yield* asked(
+      read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
+    );
     const { href: link } = yield* Site.staffTodoPage(id);
     return {
       facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),

@@ -16,7 +16,6 @@ export const overview: StaffTexts["overview"] = {
     customers: (count) => plural(count, { one: `${count.text} Kundenkonto`, other: `${count.text} Kundenkonten` }),
     byCustomer: "Überfällige Rechnungen nach Kundenkonto",
     byOrder: "Bestellungen nacheinander prüfen",
-    allTodos: "Alle Aufgaben",
     assign: "Zuweisen",
     plan: "Fälligkeit ändern",
     planHint: "Ohne Datum: eigene Fälligkeit je Vorgang",

@@ -389,6 +389,18 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `Mail “${subject}” to ${recipient} returned: ${reason}`,
   VisitorBlocked: ({ network }) => `Staff sign-in from ${network} blocked for a while: too many failed attempts`,
   ActingBegun: () => "Started acting for the customer",
+  TodoAdded: ({ todo }) => `Added the to-do “${todo}”`,
+  TodoEdited: ({ todo }) => `Edited the to-do “${todo}”`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null)
+      return from === null ? `Left the to-do “${todo}” to everyone` : `Took the to-do “${todo}” from ${from}`;
+    return from === null ? `Gave the to-do “${todo}” to ${to}` : `Passed the to-do “${todo}” from ${from} to ${to}`;
+  },
+  TodoDone: ({ todo }) => `Marked the to-do “${todo}” as done`,
+  TodoReopened: ({ todo }) => `Marked the to-do “${todo}” as not done`,
+  TodoStepDone: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as done`,
+  TodoStepReopened: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as not done`,
+  TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
   ServerSilent: ({ checks, name }) => `Server ${name} not available: ${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `Server ${name} available again: ${asked(format, checks)}`,
@@ -537,7 +549,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "ticket list",
   ticketStatus: "ticket status",
   tld: "domain extension",
-  todo: "to-do",
   user: "person",
 };
 

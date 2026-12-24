@@ -13,8 +13,11 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { whoseOf } from "./Narrowing.ts";
 
 type Search = Extract<StaffRoute, { readonly _tag: "Queue" }>["search"];
+
+const Listing = StaffRoute.subset(["Queue", "Todos", "Done"]);
 
 /** Customers write at any time, and so do colleagues. */
 export const refetchInterval = "30 seconds";
@@ -28,8 +31,18 @@ class CountShown extends UiHttpApi.QueryService<CountShown>()("staff/CountShown"
 }) {}
 
 /** What the address asks for, as the server is asked for it. */
-export const askedOf = ({ assignee, ...search }: Omit<Search, "form">): QueueFilter =>
-  assignee === "all" ? search : { ...search, assignee: assignee ?? "mine" };
+export const askedOf = ({ assignee, ...search }: Omit<Search, "form">): QueueFilter => ({
+  ...search,
+  ...whoseOf(assignee),
+});
+
+/** What is looked for stays the same from one kind to the next, as far as both know it. */
+const sameIn = (route: typeof Listing.Type) =>
+  route._tag === "Queue"
+    ? Struct.pick(route.search, ["assignee", "due", "groupId", "search"])
+    : route._tag === "Todos"
+      ? Struct.pick(route.search, ["assignee", "due", "search"])
+      : {};
 
 /** Every kind is called like the page that has all of it. */
 const names = ({ titles }: StaffTexts): Readonly<Record<QueueKind, string>> => ({
@@ -49,16 +62,14 @@ const rare: ReadonlyArray<QueueKind> = ["Domain", "Dispute", "Failure"];
 
 export const Shelves = Html.component({
   name: "Shelves",
-  props: Schema.Struct({ route: StaffRoute.subset(["Queue", "Done"]) }),
+  props: Schema.Struct({ route: Listing }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
     counts: {
       query: CountShown,
-      args: ({ props: { route } }) => ({
-        query: askedOf(route._tag === "Queue" ? Struct.omit(route.search, ["before", "form", "kind", "order"]) : {}),
-      }),
+      args: ({ props: { route } }) => ({ query: askedOf(sameIn(route)) }),
     },
   },
 })
@@ -69,8 +80,8 @@ export const Shelves = Html.component({
       const { texts, words } = h.reads;
       const { route } = h.props;
       const counts = AsyncResult.value(h.queries.counts);
-      const search = route._tag === "Queue" ? Struct.omit(route.search, ["before", "form", "kind"]) : {};
-      const now = route._tag === "Queue" ? route.search.kind : undefined;
+      const search = sameIn(route);
+      const now = route._tag === "Queue" ? route.search.kind : route._tag === "Todos" ? "Todo" : undefined;
       return Views(h, texts.titles.Queue, [
         {
           label: words.messages.common.all,
@@ -90,7 +101,12 @@ export const Shelves = Html.component({
                     label: names(texts)[kind],
                     count: words.format.number(count),
                     isCurrent: kind === now,
-                    href: StaffRoute.Queue.href({ search: { ...search, kind } }),
+                    href:
+                      kind === "Todo"
+                        ? StaffRoute.Todos.href({
+                            search: "groupId" in search ? Struct.omit(search, ["groupId"]) : search,
+                          })
+                        : StaffRoute.Queue.href({ search: { ...search, kind } }),
                   },
                 ],
         ),

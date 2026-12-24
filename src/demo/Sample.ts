@@ -28,13 +28,14 @@ import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
+import { UsagePrices } from "#domain/Metering";
 import { ModuleInput } from "#domain/Modules";
 import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { ProductGroupInput } from "#domain/ProductGroups";
-import { ProductInput } from "#domain/Products";
+import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
 import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
@@ -262,7 +263,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       text: "The prices for power go up in spring.",
       dueOn: null,
       assigneeId: null,
-      status: "pending",
+      about: null,
+      steps: [],
     }),
   });
   const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
@@ -272,7 +274,12 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       text: "",
       dueOn: meetsOn,
       assigneeId: null,
-      status: "new",
+      about: null,
+      steps: [
+        { title: "Ask the supplier for a price" },
+        { title: "Order both" },
+        { title: "Find a time with the data centre" },
+      ],
     }),
   });
   yield* staff.planning.addEvent({
@@ -520,8 +527,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     setup: "payment",
     requireDomain: false,
     taxable: true,
-    hidden: false,
-    retired: false,
+    status: "listed",
     welcomeTemplateId: null,
     termDays: null,
     farewellTemplateId: null,
@@ -586,6 +592,36 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   yield* catalog.arrangeProducts({ payload: [trial, starter, business] });
+  // What the plan holds costs nothing more.
+  yield* catalog.setUsagePrices({
+    params: { id: starter },
+    payload: yield* given(UsagePrices, {
+      disk: { included: 10_000, scheme: "graduated", steps: [{ from: 0, prices: { EUR: 100_000 } }] },
+      traffic: null,
+    }),
+  });
+  yield* catalog.saveProductDraft({
+    params: { id: business },
+    payload: yield* given(ProductChange, {
+      description: {
+        en: "For companies with more than one site, with backups of every hour",
+        de: "Für Unternehmen mit mehreren Websites, mit Sicherungen zu jeder Stunde",
+        ja: "複数のサイトを持つ会社に。1 時間ごとのバックアップ付き",
+      },
+      payment: { ...recurring, prices: inEuros(1500) },
+    }),
+  });
+  yield* catalog.startProduct({
+    payload: yield* given(ProductStart, {
+      name: { en: "Shop", ja: "ショップ" },
+      place: { _tag: "Group", id: hosting.id },
+      kind: "hosting",
+      plan: null,
+      price: 2400,
+      cycle: "monthly",
+      status: "draft",
+    }),
+  });
   yield* catalog.editGroup({
     params: { id: hosting.id },
     payload: {

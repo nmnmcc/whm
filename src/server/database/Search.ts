@@ -48,6 +48,7 @@ export const searchable = {
     joined(number, subject, sql`${prospect} ->> 'name'`, sql`${prospect} ->> 'email'`),
   server: ({ hostname, ip, name }: Columns<"hostname" | "ip" | "name">) => joined(name, hostname, ip),
   service: ({ domain, ip, username }: Columns<"domain" | "ip" | "username">) => joined(domain, username, ip),
+  todo: ({ text, title }: Columns<"text" | "title">) => joined(title, text),
   ticket: ({ guestEmail, guestName, number, subject }: Columns<"guestEmail" | "guestName" | "number" | "subject">) =>
     joined(number, subject, guestName, guestEmail),
   transaction: ({ reference }: Columns<"reference">) => joined(reference),

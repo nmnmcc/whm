@@ -58,7 +58,7 @@ layer(services, {
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.goto(at("/admin?kind=Todo"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin?search=toechter.de"), { waitUntil: "networkidle" }));
 
       yield* asked(() => row.getByRole("checkbox").click());
       yield* asked(() => bar.getByRole("link", { name: "Change due date" }).click());
@@ -86,19 +86,19 @@ layer(services, {
       const page = yield* opened(office);
       const title = "Renew the contract with the data centre";
       const row = page.locator(".records tbody tr", { hasText: title });
-      const isPending = Effect.gen(function* () {
-        const response = yield* asked(() => office.request.get(at("/api/staff/todos?status=pending")));
+      const isOpen = Effect.gen(function* () {
+        const response = yield* asked(() => office.request.get(at("/api/staff/todos")));
         return String.includes(title)(yield* asked(() => response.text()));
       });
       yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
       yield* asked(() => row.getByRole("checkbox").click());
       yield* asked(() => page.getByRole("button", { name: "Mark as done" }).click());
       yield* asked(() => row.waitFor({ state: "detached" }));
-      assert.isFalse(yield* isPending);
+      assert.isFalse(yield* isOpen);
       yield* asked(() => page.getByRole("button", { name: "Undo" }).click());
       yield* asked(() => row.waitFor());
       // It waits again, as it did before.
-      assert.isTrue(yield* isPending);
+      assert.isTrue(yield* isOpen);
 
       // All to-dos are found by the name of their page, which is not in the menu.
       yield* asked(() => page.keyboard.press("Control+k"));
@@ -110,6 +110,91 @@ layer(services, {
       yield* asked(() => page.locator("main .views").first().getByRole("link", { name: "Done" }).click());
       yield* asked(() => page.waitForURL("**/admin/done"));
       yield* asked(() => page.locator("main table").getByText(title).first().waitFor());
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("write down what is to be done about a customer, step by step, until it is done", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const title = "Ask how the move went";
+      const inFront = page.locator("dialog[open]");
+      const row = page.locator("main table tbody tr", { hasText: title });
+      const figures = page.locator("main .figures");
+      const log = page.locator("main .log");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .views").first().getByRole("link", { name: "To-do list" }).click());
+      yield* asked(() => page.waitForURL("**/admin/todos"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.locator("main").getByRole("link", { name: "New to-do" }).click());
+      yield* asked(() => inFront.getByLabel("To-do", { exact: true }).fill(title));
+      // It is found by a part of its name, and by nothing that has no page.
+      yield* asked(() => inFront.getByRole("combobox", { name: "Related to" }).click());
+      yield* asked(() => page.keyboard.type("schmidt"));
+      yield* asked(() =>
+        page
+          .getByRole("option", { name: /^Lena Schmidt/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => inFront.getByRole("button", { name: "Add step" }).click());
+      yield* asked(() => inFront.getByLabel("Step", { exact: true }).fill("Find a time"));
+      yield* asked(() => inFront.getByRole("button", { name: "Add step" }).click());
+      yield* asked(() => inFront.getByLabel("Step", { exact: true }).last().fill("Call"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => row.getByText("0 / 2").waitFor());
+      yield* asked(() => row.getByRole("link", { name: "Lena Schmidt" }).waitFor());
+
+      yield* asked(() => row.getByRole("link", { name: title }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/todos\/[\da-f-]+$/u));
+      yield* asked(() => page.getByRole("checkbox", { name: "Done: Find a time" }).click());
+      yield* asked(() => figures.getByText("1 / 2").waitFor());
+      yield* asked(() => log.getByText("Marked the step “Find a time”").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      // Whoever empties the field says that it is about nothing. The step that is done stays so.
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Edit" }).click());
+      yield* asked(() => inFront.getByRole("combobox", { name: "Related to" }).fill(""));
+      yield* asked(() => inFront.getByLabel("Step", { exact: true }).last().fill("Call them"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => figures.getByText("Lena Schmidt").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("checkbox", { name: "Done: Call them" }).waitFor());
+      yield* asked(() => figures.getByText("1 / 2").waitFor());
+
+      yield* asked(() => page.getByRole("button", { name: "Mark as done" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Mark as not done" }).waitFor());
+
+      // In the list a tick is enough, both ways.
+      yield* asked(() => page.goto(at("/admin/todos?state=done"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("checkbox", { name: `Done: ${title}` }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByLabel("Status").selectOption({ label: "Not done" }));
+      yield* asked(() => page.getByRole("checkbox", { name: `Done: ${title}` }).click());
+      yield* asked(() => row.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("button", { name: "Undo" }).last().click());
+      yield* asked(() => row.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("begin a to-do on the page of what it is about", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "New to-do" }).click());
+      const about = page.locator("dialog[open]").getByRole("combobox", { name: "Related to" });
+      yield* asked(() => about.waitFor());
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => about.inputValue()), "Lena Schmidt");
     }).pipe(Effect.scoped),
   );
 

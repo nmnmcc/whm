@@ -294,9 +294,12 @@ export const shownAll = Effect.fn("Search.shownAll")(function* (related: Readonl
 });
 
 /** A record that the one who asks may see. It is not there for anybody else. */
-export const see = Effect.fn("Search.see")(function* ({ _tag, id }: Related) {
-  return yield* asked(Effect.map(shown(_tag, [id]), (found) => Option.getOrUndefined(HashMap.get(found, id))));
+export const record = Effect.fn("Search.record")(function* (kind: RelatedKind, id: string) {
+  return yield* asked(Effect.map(shown(kind, [id]), (found) => Option.getOrUndefined(HashMap.get(found, id))));
 });
+
+/** The same for what something else says that it is about. */
+export const see = ({ _tag, id }: Related) => record(_tag, id);
 
 const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });
 const decode = Schema.decodeUnknownEffect(Candidate);
