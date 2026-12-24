@@ -1,6 +1,7 @@
 /** What is on sale, where it is set up, and what it costs. */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -251,6 +252,11 @@ export const products = snakeCase.table(
     stock: integer(),
     taxable: boolean().notNull().default(true),
     status: productStatus().notNull().default("listed"),
+    /** The first day on which nobody can order it any more, and what its address in the store leads to from then on. */
+    retiresOn: day(),
+    replacementId: uuid()
+      .$type<ProductId>()
+      .references((): AnyPgColumn => products.id, { onDelete: "set null" }),
     /** The day of the month on which everyone is billed, if it is the same one. */
     billingDay: integer(),
     /** If the first period has fewer days than this, the next one is charged with it. */
@@ -289,6 +295,10 @@ export const products = snakeCase.table(
     check("products_periods", sql`${t.periods} is null or (${t.periods} >= 1 and ${t.payType} = 'recurring')`),
     check("products_renew_ahead", sql`${t.renewAhead} is null or ${t.payType} = 'recurring'`),
     check("products_term_days", sql`${t.termDays} >= 1`),
+    check(
+      "products_replacement",
+      sql`${t.replacementId} is null or (${t.replacementId} <> ${t.id} and ${t.retiresOn} is not null)`,
+    ),
   ],
 );
 

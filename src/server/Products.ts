@@ -1,5 +1,5 @@
 /** The products on sale: what staff see and change of them. */
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
 
@@ -22,11 +22,13 @@ import {
   type ProductPublication,
   type ProductStart,
   type ProductView,
+  type Retirement,
   Shelf,
 } from "#domain/Products";
 import { resolve } from "#domain/Translated";
-import { LiveServiceStatus, type PublishedProductStatus } from "#domain/Vocabulary";
+import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
+import { Actor, system } from "./Actor.ts";
 import { freeSlug, last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -42,7 +44,7 @@ import {
   services,
 } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
-import { asked, audit, first, known, Office } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
@@ -262,6 +264,9 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "termDays",
       "farewellTemplateId",
     ]),
+    retirement: Predicate.isNull(product.retiresOn)
+      ? null
+      : { on: product.retiresOn, replacementId: product.replacementId },
     place: place === null ? null : { ...place, traits },
     delivery: yield* deliveryOf(product),
     payment: yield* Effect.orDie(Schema.decodeUnknownEffect(Payment)(payments[product.payType])),
@@ -469,14 +474,61 @@ export const reprice = Effect.fn("Products.reprice")(function* (
   if (waiting.payment !== undefined) yield* ProductDrafts.put(yield* view(id), { payment: repriced(waiting.payment) });
 });
 
-/** Says whether a product is for sale. That publishes it, if it was a draft. */
-export const setStatus = Effect.fn("Products.setStatus")(function* (id: ProductId, status: PublishedProductStatus) {
+const endless = { retiresOn: null, replacementId: null };
+
+/** Changes whether a product is for sale, and until when. That publishes it, if it was a draft. */
+const sell = Effect.fnUntraced(function* (
+  id: ProductId,
+  change: (
+    before: ProductView,
+  ) => Partial<Pick<typeof products.$inferInsert, "replacementId" | "retiresOn" | "status">>,
+) {
   const writer = yield* Writer;
   const before = yield* locked(id);
-  yield* writer.update(products).set({ status }).where(eq(products.id, id));
+  yield* writer.update(products).set(change(before)).where(eq(products.id, id));
   yield* remember(id, before);
   yield* logged("RecordSaved", "product", before.name);
 });
+
+/** Puts a product on sale, in the store or only for those who know its address. */
+export const setStatus = Effect.fn("Products.setStatus")((id: ProductId, status: SoldProductStatus) =>
+  // An end of its sale that is still to come stays as it is.
+  sell(id, (before) => ({ status, ...(before.status === "retired" ? endless : {}) })),
+);
+
+/** Ends the sale of a product, at once or on a later day. */
+export const retire = Effect.fn("Products.retire")(function* (id: ProductId, { on, replacementId }: Retirement) {
+  const { today } = yield* Office;
+  yield* sell(id, ({ retirement, status }) => {
+    const isOver = status === "retired";
+    return {
+      // What is not sold any more has its day already.
+      retiresOn: isOver ? (retirement?.on ?? today) : on,
+      replacementId: replacementId === id ? null : replacementId,
+      ...(on <= today ? { status: "retired" } : {}),
+    };
+  });
+});
+
+/** Leaves a product on sale that was to end. One that has ended stays as it is. */
+export const keep = Effect.fn("Products.keep")((id: ProductId) =>
+  sell(id, ({ status }) => ({ status, ...(status === "retired" ? {} : endless) })),
+);
+
+/** Ends the sale of the products whose day has come. */
+export const retireDue = Effect.gen(function* () {
+  const due = yield* inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const { today } = yield* Office;
+      return yield* read
+        .select({ id: products.id })
+        .from(products)
+        .where(and(lte(products.retiresOn, today), ne(products.status, "retired")));
+    }),
+  );
+  yield* Effect.forEach(due, ({ id }) => operation(sell(id, () => ({ status: "retired" }))), { discard: true });
+}).pipe(Effect.provideService(Actor, system), Effect.withSpan("Products.retireDue"));
 
 /** Says how many are left. */
 export const setStock = Effect.fn("Products.setStock")(function* (id: ProductId, stock: number | null) {

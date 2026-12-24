@@ -38,7 +38,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
-  it.effect("are a draft until they are on sale, and then change once that is published", () =>
+  it.effect("are a draft until they are on sale, change once that is published, and lead to what replaces them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
       const page = yield* opened(office);
@@ -63,6 +63,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* follow(page, "Prices");
       yield* fill(page, "payment.prices.EUR.monthly.price", "35");
+      // Eleven months pay for a year.
+      yield* fill(page, "payment.prices.annually.factor", "11");
+      assert.strictEqual(
+        yield* asked(() => page.locator("[name='payment.prices.EUR.annually.price']").inputValue()),
+        "385.00",
+      );
       // What it costs by use is saved by itself.
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
       yield* follow(page, "Publish 1 change");
@@ -78,6 +84,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Undo");
       yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.locator("[name='name.en']").inputValue()), "Agency");
+
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* follow(page, "Discontinue");
+      yield* asked(() => page.getByRole("dialog").getByLabel("Replacement").selectOption({ label: "Business" }));
+      yield* press(page, "Discontinue");
+      yield* follow(page, "Business");
+      yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
+      yield* go(page, "/store/web-hosting/agency");
+      yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

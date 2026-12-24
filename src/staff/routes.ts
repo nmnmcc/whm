@@ -532,8 +532,8 @@ export const StaffRoute = Route.union({
     search: {
       /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
       copied: Schema.optionalKey(Schema.Literal("yes")),
-      /** What waits is in front of the page, to be published. */
-      do: Schema.optionalKey(Schema.Literal("publish")),
+      /** What is in front of the page: what waits, to be published, or the end of the sale. */
+      do: Schema.optionalKey(Schema.Literals(["publish", "retire"])),
     },
   }),
   ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),

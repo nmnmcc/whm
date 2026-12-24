@@ -205,7 +205,7 @@ export const of = <M, Whole extends object>(
   const inNotation = <A>(
     cell: Form.Cell<A, Whole>,
     notation: Form.Notation<A>,
-    options: Labelled,
+    options: Leading,
     isRequired: boolean,
     look: Typed,
   ) => {
@@ -1000,7 +1000,7 @@ export const of = <M, Whole extends object>(
       written(unitPrices(currency), noNumber)(cell, options),
     optionalUnitPrice: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(unitPrices(currency)), null)(cell, options),
-    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Labelled) =>
+    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Leading) =>
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),

@@ -35,6 +35,7 @@ import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
+import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as SavedViews from "./SavedViews.ts";
@@ -287,6 +288,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
+    yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

@@ -1305,8 +1305,16 @@ product lists them with who published them, and with the price if that was anoth
 | **Hidden**       | is not in the store, but whoever knows its address can order it, and so can your staff |
 | **Discontinued** | cannot be ordered by anybody; the services that exist go on and are renewed            |
 
+To end the sale, choose **Discontinue** in the menu of its page. **Discontinued from** is the first day on which nobody can
+order it, today or later. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
+address of the product in the store leads to that one from then on, so that links and search results go on working. **Put
+on sale** brings a discontinued product back.
+
 - **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are
   **In stock**, and what it [costs by use](#paying-by-use).
+- **Prices** has a row for each billing cycle and a field for each currency. A cycle without a price is not offered. The
+  **Factor** fills in a longer cycle for all currencies at once: with 10 beside **Yearly**, a year costs ten times as much
+  as a month. What is kept are the prices, so you can round one of them afterwards.
 - **A new price is for new orders.** Who has the product keeps the price that was agreed, until you [change
   that as well](#new-prices-for-what-runs).
 - A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting.

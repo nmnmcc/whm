@@ -185,10 +185,21 @@ export const ProductStart = Schema.Struct({
 });
 export type ProductStart = typeof ProductStart.Type;
 
+/** The end of the sale of a product. Who has it keeps it, and goes on renewing it. */
+export const Retirement = Schema.Struct({
+  /** The first day on which nobody can order it any more. */
+  on: CalendarDate,
+  /** The product that its address in the store leads to from then on, as long as that one is sold. */
+  replacementId: Schema.NullOr(ProductId),
+});
+export type Retirement = typeof Retirement.Type;
+
 export const ProductView = Schema.Struct({
   ...published,
   id: ProductId,
   status: ProductStatus,
+  /** When its sale ends, or has ended, if somebody said so. */
+  retirement: Schema.NullOr(Retirement),
   stock: Schema.NullOr(Stock),
 });
 export type ProductView = typeof ProductView.Type;

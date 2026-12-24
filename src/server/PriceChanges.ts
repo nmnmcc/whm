@@ -187,7 +187,7 @@ const listedServices = Effect.fnUntraced(function* (
   );
   const sold = yield* Effect.forEach(Array.dedupe(Array.map(kinds, Struct.get("currency"))), (currency) =>
     Effect.map(
-      Pricing.findProducts({ id: { in: Array.dedupe(Array.map(kinds, Struct.get("productId"))) } }, currency),
+      Pricing.findProducts(Array.dedupe(Array.map(kinds, Struct.get("productId"))), currency),
       Array.map((product) => [{ currency, productId: product.id }, product] as const),
     ),
   );
