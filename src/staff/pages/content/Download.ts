@@ -13,7 +13,7 @@ import { Words } from "#components/Words";
 import { DownloadInput } from "#domain/Downloads";
 import { DownloadId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -36,7 +36,7 @@ class EditDownload extends UiHttpApi.CommandService<EditDownload>()("staff/EditD
   request: ({ files, input, params }) => ({ params, payload: pack(input, files) }),
 }) {}
 class RemoveDownload extends UiHttpApi.CommandService<RemoveDownload>()("staff/RemoveDownload", {
-  ...removals,
+  ...commands,
   group: "staffContent",
   endpoint: "removeDownload",
 }) {}

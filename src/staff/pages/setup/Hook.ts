@@ -18,7 +18,7 @@ import { DeliveryStatus, needsOfHook, SigningSecret } from "#domain/Hooks";
 import { HookId } from "#domain/Ids";
 import { activityText } from "#localization/ActivityText";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -56,7 +56,7 @@ class CopyHook extends UiHttpApi.CommandService<CopyHook>()("staff/CopyHook", {
   endpoint: "copy",
 }) {}
 class RemoveHook extends UiHttpApi.CommandService<RemoveHook>()("staff/RemoveHook", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

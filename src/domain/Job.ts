@@ -15,6 +15,7 @@ import {
   MailAccountId,
   MailId,
   PayMethodId,
+  ProductId,
   QuoteId,
   ServerId,
   ServiceId,
@@ -25,6 +26,7 @@ import { Message } from "./Message.ts";
 import { AuthorityName, GatewayName, ModuleName } from "./Modules.ts";
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
+import { ProductPart } from "./Products.ts";
 import { FileKind } from "./Stores.ts";
 import { Email, HostName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
@@ -142,6 +144,13 @@ export const Job = Schema.TaggedUnion({
   Compare: { serverId: ServerId },
   /** Deletes the account of a trial of a product. */
   EndTrial: { trialId: TrialId },
+  /** Shows customers parts of a product as they were when their time came, for whoever wanted that. */
+  Publish: {
+    productId: ProductId,
+    parts: Schema.UniqueArray(ProductPart),
+    dueAt: Schema.DateTimeUtc,
+    adminId: Schema.NullOr(AdminId),
+  },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -173,6 +182,7 @@ export const Task = Schema.Literals([
   "usage",
   "compare",
   "endTrial",
+  "publish",
   "daily",
   "look",
   "move",
@@ -199,6 +209,7 @@ export const taskOf = Job.match({
   Usage: (): Task => "usage",
   Compare: (): Task => "compare",
   EndTrial: (): Task => "endTrial",
+  Publish: (): Task => "publish",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
@@ -229,6 +240,7 @@ export const matterOf = Job.match({
   Usage: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   Compare: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   EndTrial: () => null,
+  Publish: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

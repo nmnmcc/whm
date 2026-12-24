@@ -77,6 +77,13 @@ export interface Labelled {
   readonly isDemanded?: boolean;
 }
 
+/** How a text of several lines is written. Without rows it is a single line. */
+interface Lines {
+  readonly rows?: number | undefined;
+  /** Its marks of Markdown are drawn. These are the texts that can be put into it, besides the marks. */
+  readonly markdown?: ReadonlyArray<Ready> | undefined;
+}
+
 /** The first field of a part, which also tells what is wrong with the part as a whole. */
 interface Leading extends Labelled {
   readonly wrong?: Problem | undefined;
@@ -183,6 +190,7 @@ export const of = <M, Whole extends object>(
     readonly autocomplete?: string | undefined;
     readonly placeholder?: string | undefined;
     readonly unit?: string | undefined;
+    readonly lang?: Language | undefined;
     /** It has several lines. */
     readonly rows?: number;
   }
@@ -206,7 +214,7 @@ export const of = <M, Whole extends object>(
       };
       return rows === undefined
         ? TextField(within, words, { ...written, ...line })
-        : TextArea(within, words, { ...written, rows, autocomplete: look.autocomplete, placeholder: look.placeholder });
+        : TextArea(within, words, { ...written, rows, ...Struct.pick(look, ["autocomplete", "lang", "placeholder"]) });
     });
 
   /** A field whose value is the text itself. */
@@ -517,30 +525,40 @@ export const of = <M, Whole extends object>(
         }),
       );
 
-  /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
-  const translated = (
+  /** A text that the operator writes, in one of its languages. */
+  const oneOf = (
     cell: Form.Cell<InEach<string>, Whole>,
-    {
-      markdown,
-      rows,
-      ...options
-    }: Labelled & {
-      readonly rows?: number;
-      /** Its marks of Markdown are drawn. These are the texts that can be put into it, besides the marks. */
-      readonly markdown?: ReadonlyArray<Ready>;
-    },
+    language: Language,
+    { markdown, rows }: Lines,
+    labelled: Leading,
   ) => {
-    const inLanguage = (language: Language, labelled: Leading) => {
-      const each = textIn(cell, language);
-      return h.div
-        .key(language)
-        .attr("lang", language)
-        .children(
-          rows !== undefined && markdown !== undefined
-            ? writing(each, { ...labelled, rows, isOwn: true, lang: language, ready: markdown })
-            : plainly(each, labelled, false, rows === undefined ? {} : { rows }),
-        );
-    };
+    const each = textIn(cell, language);
+    // Another text of the same language may stand beside it.
+    return h.div
+      .key(`${cell.path} ${language}`)
+      .children(
+        rows !== undefined && markdown !== undefined
+          ? writing(each, { ...labelled, rows, isOwn: true, lang: language, ready: markdown })
+          : plainly(each, labelled, false, { lang: language, ...(rows === undefined ? {} : { rows }) }),
+      );
+  };
+
+  /** The same on a page that shows one language at a time. It may be blank as soon as another language has a text. */
+  const inLanguage = (
+    cell: Form.Cell<InEach<string>, Whole>,
+    language: Language,
+    { markdown, rows, ...labelled }: Labelled & Lines,
+  ) =>
+    oneOf(
+      cell,
+      language,
+      { markdown, rows },
+      { ...labelled, isDemanded: isOnlyOne(cell, language), wrong: form.ownProblem(cell.path) },
+    );
+
+  /** A text that the operator writes in as many languages as wanted, first in the one that others get as well. */
+  const translated = (cell: Form.Cell<InEach<string>, Whole>, { markdown, rows, ...options }: Labelled & Lines) => {
+    const drawnIn = { markdown, rows };
     /** Those that have a text already, as it is not to be seen before one opens them. */
     const others = pipe(
       Struct.keys(cell.value),
@@ -548,7 +566,7 @@ export const of = <M, Whole extends object>(
       Array.map((language) => endonyms[language]),
     );
     return h.div.class("translated").children(
-      inLanguage(words.house, {
+      oneOf(cell, words.house, drawnIn, {
         ...options,
         // It may be blank as soon as another language has a text.
         isDemanded: (options.isDemanded === true && Array.isArrayEmpty(others)) || isOnlyOne(cell, words.house),
@@ -565,12 +583,27 @@ export const of = <M, Whole extends object>(
         h.div.class("stack").children(
           Array.map(
             Array.filter(Language.literals, (language) => language !== words.house),
-            (language) => inLanguage(language, { label: endonyms[language] }),
+            // Here the name of the field is in that language too.
+            (language) =>
+              h.div
+                .key(language)
+                .attr("lang", language)
+                .children(oneOf(cell, language, drawnIn, { label: endonyms[language] })),
           ),
         ),
       ),
     );
   };
+
+  /** The buttons that move an entry of a list, or take it out. */
+  const placing = <A>(list: Form.Cell<ReadonlyArray<A>, Whole>, index: number, isRemovable: boolean) =>
+    h.div
+      .class("entry-changes")
+      .children(
+        changesBeside("up", common.moveUp, Form.moved(list, index, -1), index > 0),
+        changesBeside("down", common.moveDown, Form.moved(list, index, 1), index < list.value.length - 1),
+        changesBeside("delete", common.takeOut, Form.removed(list, index), isRemovable),
+      );
 
   /** Any number of entries that have the same fields, and below them what adds one. */
   const added = <A, C extends View.Content<M, any>, D extends View.Children<M>[number]>(
@@ -602,15 +635,11 @@ export const of = <M, Whole extends object>(
             .class("entry")
             .children(
               h.div.class("entry-fields").children(entry(each)),
-              h.div
-                .class("entry-changes")
-                .children(
-                  isOrdered === true && [
-                    changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
-                    changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
-                  ],
-                  changesBeside("delete", common.takeOut, Form.removed(cell, index)),
-                ),
+              isOrdered === true
+                ? placing(cell, index, true)
+                : h.div
+                    .class("entry-changes")
+                    .children(changesBeside("delete", common.takeOut, Form.removed(cell, index))),
             ),
       ),
       adding,
@@ -1070,6 +1099,7 @@ export const of = <M, Whole extends object>(
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
     changesBeside,
+    placing,
     group,
     /** Controls that a page draws itself, all of which change one and the same list. */
     composed: <A, C extends View.Children<M>>(
@@ -1084,6 +1114,7 @@ export const of = <M, Whole extends object>(
     writing,
     lines,
     translated,
+    inLanguage,
     added,
     entries,
     day: (cell: Form.Cell<string, Whole>, options: Labelled) => day(cell, "", (next) => next, options),

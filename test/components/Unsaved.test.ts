@@ -10,7 +10,7 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import { Front } from "#components/Front";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { Line } from "#domain/Text";
@@ -87,7 +87,7 @@ const Page = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 const textbox = (name: string) => HtmlLocator.role("textbox", { name });

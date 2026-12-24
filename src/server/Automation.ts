@@ -15,8 +15,8 @@ import { soleDepartment } from "#domain/TicketConditions";
 import { hitsDays, type TicketRuleInput, type TicketRuleView } from "#domain/TicketRules";
 
 import { Actor, system } from "./Actor.ts";
-import { last, placeIn } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { changing } from "./Filing.ts";
 import { mail, mailAdmin, mailStaff } from "./Jobs.ts";

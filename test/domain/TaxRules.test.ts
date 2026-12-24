@@ -67,6 +67,7 @@ describe("The taxes someone pays", () => {
 
 const company = (country: string, taxId: string): Taxed => ({ ...at(country), taxId, confirmedTaxId: taxId });
 const policyOf = (who: Taxed, settings = usual) => taxation(rules, settings, reverseCharge).policyFor(who);
+const abroad = (settings = usual) => taxation(rules, settings, reverseCharge).ofCompanyAbroad;
 
 describe("Whoever is a company in another country", () => {
   it("owes the tax there, which the invoice says", () => {
@@ -79,6 +80,13 @@ describe("Whoever is a company in another country", () => {
       reverseCharge: true,
     });
     assert.isTrue(policyOf({ ...company("ES", "ESB12345678"), taxExempt: true }).reverseCharge);
+  });
+
+  it("is any company of which that is confirmed, wherever it is", () => {
+    const untaxed = { ...usual, taxes: false };
+    const spanish = company("ES", "ESB12345678");
+    assert.deepStrictEqual(abroad(), policyOf(spanish));
+    assert.deepStrictEqual(abroad(untaxed), policyOf(spanish, untaxed));
   });
 
   it("pays it here if the company or its number is from here, or if its number is not confirmed", () => {

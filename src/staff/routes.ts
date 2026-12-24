@@ -16,6 +16,7 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
@@ -504,9 +505,15 @@ export const StaffRoute = Route.union({
     },
   }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
-  /** Those of customers, or of the department that the address names. */
+  /** All of them, those of one kind of owner, or those of the department that the address names. */
   CustomFields: Route.make("/admin/custom-fields", {
-    search: { department: Schema.optionalKey(DepartmentId), edit: editing(FieldId) },
+    search: {
+      of: Schema.optionalKey(Schema.Literals(["Customers", "Department", "Product"])),
+      department: Schema.optionalKey(DepartmentId),
+      edit: editing(FieldId),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
   }),
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
@@ -561,8 +568,16 @@ export const StaffRoute = Route.union({
       do: Schema.optionalKey(Schema.Literals(["publish", "retire"])),
     },
   }),
-  ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
-  ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
+  ProductContent: Route.make("/admin/products/:id/content", {
+    params: { id: ProductId },
+    /** In which language the texts are, and in which currency the preview is. */
+    search: { language: Schema.optionalKey(Language), currency: Schema.optionalKey(CurrencyCode) },
+  }),
+  ProductPrices: Route.make("/admin/products/:id/prices", {
+    params: { id: ProductId },
+    /** For which cycle and in which currency it is shown what customers pay. */
+    search: { cycle: Schema.optionalKey(Cycle), currency: Schema.optionalKey(CurrencyCode) },
+  }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
     search: { do: Schema.optionalKey(Schema.Literals(["try", "stock"])) },
@@ -574,7 +589,13 @@ export const StaffRoute = Route.union({
   ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
-    search: { edit: editing(FieldId) },
+    search: {
+      /** The field that is open beside the list. */
+      field: Schema.optionalKey(FieldId),
+      edit: Schema.optionalKey(New),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
   }),
   ProductGroup: Route.make("/admin/products/groups/:id", {
     params: { id: ProductGroupId },

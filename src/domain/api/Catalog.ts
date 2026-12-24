@@ -19,6 +19,7 @@ import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
+import { ProductCharges } from "../ProductCharges.ts";
 import { ProductGroupEntry, ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
 import {
   ProductChange,
@@ -45,7 +46,9 @@ import {
   PromotionInput,
   PromotionView,
 } from "../Promotions.ts";
-import { Extension } from "../Text.ts";
+import { Look, ProductPreview } from "../Store.ts";
+import { CurrencyCode, Extension } from "../Text.ts";
+import { TranslationView } from "../Translations.ts";
 import { SoldProductStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -59,7 +62,7 @@ const extensionCategory = { id: ExtensionCategoryId };
 const registrar = { registrar: RegistrarName };
 
 /** The order in which things are shown. One that is left out keeps its place. */
-const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).check(Schema.isMaxLength(2000));
+export const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).check(Schema.isMaxLength(2000));
 
 export class CatalogApi extends HttpApiGroup.make("catalog")
   .add(
@@ -150,6 +153,33 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       payload: Schema.Struct({ stock: Schema.NullOr(Stock) }),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /**
+     * A product as visitors will see it in the store once all that waits is published. Its currency is the one that was
+     * asked for, or the default one. It is alone in its section, and not there at all if it has no price in the currency.
+     */
+    HttpApiEndpoint.get("productPreview", "/products/:id/preview", {
+      params: product,
+      query: Look,
+      success: ProductPreview,
+      error,
+    }),
+    /**
+     * What some typical customers would pay for a product once all that waits is published: with the taxes of their
+     * country, without any as a company in another country, and with the discount of their group. Its currency is the
+     * one that was asked for, or the default one.
+     */
+    HttpApiEndpoint.get("productCharges", "/products/:id/charges", {
+      params: product,
+      query: { currency: Schema.optionalKey(CurrencyCode) },
+      success: ProductCharges,
+      error,
+    }),
+    /** How far the texts of a product have come in each language, with what waits to be published. */
+    HttpApiEndpoint.get("productTranslations", "/products/:id/translations", {
+      params: product,
+      success: Schema.Array(TranslationView),
+      error,
+    }),
     /** What staff want to change of a product and have not published. */
     HttpApiEndpoint.get("productDraft", "/products/:id/draft", { params: product, success: ProductDraft, error }),
     /**
@@ -171,10 +201,15 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       params: { ...product, part: ProductPart },
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Publishes some of what waits, so that customers see it. The rest goes on waiting. */
+    /** Publishes some of what waits, at once or at a time, so that customers see it. The rest goes on waiting. */
     HttpApiEndpoint.post("publishProduct", "/products/:id/publications", {
       params: product,
       payload: ProductPublication,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Has a part that was to be published at a time wait until somebody publishes it. */
+    HttpApiEndpoint.delete("postponeProductPart", "/products/:id/publications/:part", {
+      params: { ...product, part: ProductPart },
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
     /** What each product brings in within a month, and all of them together. */

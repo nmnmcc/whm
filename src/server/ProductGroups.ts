@@ -7,8 +7,9 @@ import type { Measure } from "#domain/Packages";
 import type { ProductGroupInput, ProductGroupView, TraitInput } from "#domain/ProductGroups";
 import { resolve } from "#domain/Translated";
 
-import { freeSlug, last, logged, placeIn } from "./Catalog.ts";
+import { freeSlug, logged } from "./Catalog.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last, placeIn } from "./database/Position.ts";
 import { productGroups, products, productTraits, traits } from "./database/schema/index.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";

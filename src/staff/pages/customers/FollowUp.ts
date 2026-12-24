@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import { FollowUpId } from "#domain/Ids";
 import { Language } from "#domain/Language";
 
-import { queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -29,7 +29,7 @@ class GetFollowUp extends UiHttpApi.QueryService<GetFollowUp>()("staff/GetFollow
   endpoint: "get",
 }) {}
 class RemoveFollowUp extends UiHttpApi.CommandService<RemoveFollowUp>()("staff/RemoveFollowUp", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

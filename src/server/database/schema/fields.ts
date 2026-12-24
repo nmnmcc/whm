@@ -48,6 +48,8 @@ export const fields = snakeCase.table(
     asked: boolean().notNull(),
     onInvoice: boolean().notNull(),
     origin: boolean().notNull().default(false),
+    /** One that is off keeps what was filled in. */
+    enabled: boolean().notNull().default(true),
     position: integer().notNull().default(0),
   },
   (t) => [

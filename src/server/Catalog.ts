@@ -1,5 +1,5 @@
 /** What the parts of the catalogue have in common: their order, their prices and their traces in the log. */
-import { type AnyColumn, asc, eq, getColumnTable, inArray, like, or, sql } from "drizzle-orm";
+import { asc, eq, inArray, like, or } from "drizzle-orm";
 import { Array, Effect, HashSet, Option, pipe, String, Struct } from "effect";
 
 import type { RecordKind } from "#domain/Activity";
@@ -24,17 +24,6 @@ export const logged = Effect.fnUntraced(function* (
   const { translate } = yield* officeWording;
   yield* audit({ _tag, record, name: translate(name) });
 });
-
-/** The position after all others. */
-export const last = (position: AnyColumn) =>
-  sql<number>`(select coalesce(max(${position}), 0) + 1 from ${getColumnTable(position)})`;
-
-/** The place that a record has in a list of IDs. */
-export const placeIn = (ids: ReadonlyArray<string>, id: AnyColumn) =>
-  sql<number>`array_position(array[${sql.join(
-    Array.map(ids, (each) => sql`${each}`),
-    sql`, `,
-  )}]::text[], ${id}::text)`;
 
 /** Something that has prices: a product or a value of an option. */
 export interface Owner {

@@ -4,7 +4,7 @@ import { HttpApiClient } from "effect/http-api";
 
 import { RegistrarSide } from "#domain/api/RegistrarSide";
 
-import { Everything } from "./Everything.ts";
+import { changing, known } from "./Everything.ts";
 
 /** Where a side has its API. An installation may be below a path, which comes before. */
 const below = (path: string) =>
@@ -23,7 +23,7 @@ export class RegistrarClient extends Context.Service<RegistrarClient, HttpApiCli
 const registrar = { api: RegistrarSide, client: RegistrarClient, group: "registrar" } as const;
 
 /** What the queries have in common. A registrar may take a while or fail, so the browser asks once the page is there. */
-export const asked = { ...registrar, tags: [Everything], staleTime: "10 seconds", server: false } as const;
+export const asked = { ...registrar, ...known, server: false } as const;
 
 /** What the commands have in common. */
-export const told = { ...registrar, invalidates: () => [Everything] } as const;
+export const told = { ...registrar, ...changing } as const;

@@ -13,9 +13,9 @@ import type { Wording } from "./Words.ts";
 
 type Asked = typeof Question.Encoded;
 
-const labelledBy = (words: Wording, { description, name }: AskedField): Labelled => {
+const labelledBy = (words: Wording, { description, name, required }: AskedField): Labelled => {
   const hint = words.translate(description);
-  return { label: words.translate(name), hint: hint === "" ? undefined : hint };
+  return { label: words.translate(name), hint: hint === "" ? undefined : hint, isDemanded: required === "always" };
 };
 
 /** Nothing chosen is an empty text in what a form holds of a choice. */

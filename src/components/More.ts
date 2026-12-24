@@ -15,7 +15,7 @@ import { Button, LinkButton, type Look } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { explain, Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
-import { GoingOn, goneTo, isRemoval, kept } from "./GoingOn.ts";
+import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
 import { Around } from "./Place.ts";
@@ -88,7 +88,7 @@ const Message = UiSchema.TaggedEnum({
   Confirmed: {},
   Done: { ...Done, ...After },
   /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
-  Failed: { failure: Failure, isLast: Schema.Boolean },
+  Failed: { failure: Failure },
 });
 
 /** Leads to a page that no link on this one leads to by itself, such as that of something new. */
@@ -126,8 +126,7 @@ export const doing = <Subject, Args, Sent, R>({
   /** `null` if whoever sees the menu may do it. */
   readonly needs?: Need | null;
   /**
-   * The list that is left once the subject is gone. If its page stands beside a list, the next one of that comes. The
-   * command is one of the `removals` then.
+   * The list that is left once the subject is gone. If its page stands beside a list, the next one of that comes.
    */
   readonly backTo?: (subject: Subject) => string;
   /** The page that comes after it, if that is another one. */
@@ -144,7 +143,7 @@ export const doing = <Subject, Args, Sent, R>({
             next: backTo === undefined ? (leadsTo?.(sent, subject) ?? null) : backTo(subject),
             isGone: backTo !== undefined,
           }),
-        onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
+        onFailure: (failure) => Message.Failed({ failure }),
       }),
     );
   };
@@ -228,10 +227,8 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               onSome: (text) => next.send(ToastProvider, told(text)),
             });
           },
-          Failed: ({ failure, isLast }) => {
-            const next = $.evolve({ doing: () => null }).send(ToastProvider, told(explain(failure, $.reads.words)));
-            return isLast ? next.send(GoingOn, kept) : next;
-          },
+          Failed: ({ failure }) =>
+            $.evolve({ doing: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
         });
       },
       subscriptions: ({ props: { entries } }) => {

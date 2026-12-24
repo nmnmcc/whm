@@ -519,6 +519,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "サービスの使用状況の取得",
     compare: "サーバーのアカウントの照合",
     endTrial: "開設テストのアカウントの削除",
+    publish: "商品の変更の公開",
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",

@@ -20,7 +20,7 @@ import { Words } from "#components/Words";
 import { TaskListId } from "#domain/Ids";
 import { ProjectWay, TaskListInput, type TaskListItem } from "#domain/Projects";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -39,8 +39,7 @@ class EditList extends UiHttpApi.CommandService<EditList>()("staff/EditTaskList"
   endpoint: "editTaskList",
 }) {}
 class RemoveList extends UiHttpApi.CommandService<RemoveList>()("staff/RemoveTaskList", {
-  ...removals,
-  group: "projectSetup",
+  ...of,
   endpoint: "removeTaskList",
 }) {}
 

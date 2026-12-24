@@ -24,6 +24,7 @@ import { Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
 import { Range } from "./Options.ts";
+import { OwnWords } from "./OwnWords.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
@@ -129,6 +130,14 @@ export type Storefront = typeof Storefront.Type;
 
 export const StoreSection = Schema.Struct({ currency: Currency, group: StoreGroup });
 export type StoreSection = typeof StoreSection.Type;
+
+/** A product alone in its section, for staff who look at it before customers do. */
+export const ProductPreview = Schema.Struct({
+  ...StoreSection.fields,
+  /** What the pages for customers say otherwise than usual in the language. */
+  words: OwnWords,
+});
+export type ProductPreview = typeof ProductPreview.Type;
 
 const StoreOption = Schema.Struct({
   id: OptionId,

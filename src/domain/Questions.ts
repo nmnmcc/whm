@@ -9,7 +9,7 @@
 import { Array, Match, Option, pipe, Redacted, Result, Schema, type SchemaAST, type SchemaIssue, Struct } from "effect";
 import { RE2JS } from "re2js";
 
-import { answersOf, FieldInput, Question, type Shape } from "./CustomFields.ts";
+import { answersOf, FieldInput, NewField, Question, type Shape } from "./CustomFields.ts";
 import { expects } from "./Problem.ts";
 import { Notes, OptionalLine } from "./Text.ts";
 
@@ -54,6 +54,11 @@ export const SoundField = FieldInput.mapFields(Struct.evolve({ shape: (shape) =>
   unsafePreserveChecks: true,
 }).pipe(Schema.brand("SoundField"));
 export type SoundField = typeof SoundField.Type;
+
+/** The same of one that is added. */
+export const NewSoundField = NewField.mapFields(Struct.evolve({ shape: (shape) => shape.check(readable) }), {
+  unsafePreserveChecks: true,
+}).pipe(Schema.brand("SoundField"));
 
 const matching = (pattern: string | null) =>
   Schema.makeFilter(

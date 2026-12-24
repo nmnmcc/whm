@@ -6,7 +6,7 @@
  * its customer, and rules and plans can set a field.
  */
 import { and, asc, eq, inArray, ne, notInArray } from "drizzle-orm";
-import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Record, Redacted, Schema, Struct } from "effect";
 
 import type { FieldSetting } from "#domain/Automation";
 import { type Answers, type FieldInput, type FilledField, questionOf } from "#domain/CustomFields";
@@ -99,20 +99,28 @@ export const answer = (ticket: Ticket, answers: Answers, asking: Asking) =>
  * departments. A password is never put into a text, and what is only for staff
  * is not put into one that customers read.
  */
-export const placeholders = Effect.gen(function* () {
+const placeable = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read
-    .select({ key: fields.key, name: fields.name, shape: fields.shape })
+    .select({ key: fields.key, name: fields.name, shape: fields.shape, enabled: fields.enabled })
     .from(fields)
     .where(and(inArray(fields.of, ["customers", "department"]), eq(fields.staffOnly, false)))
     .orderBy(asc(fields.of), asc(fields.position), asc(fields.key));
-  return pipe(
-    found,
-    Array.filter(({ shape }) => shape._tag !== "Password"),
-    Array.dedupeWith((one, other) => one.key === other.key),
-    Array.map(({ key, name }): FieldPlaceholder => ({ key, name })),
-  );
-}).pipe(Effect.withSpan("TicketFields.placeholders"));
+  return Array.filter(found, ({ shape }) => shape._tag !== "Password");
+});
+
+/** The placeholders of fields that a text can have. */
+export const placeholders = placeable.pipe(
+  Effect.map((found) =>
+    pipe(
+      found,
+      Array.filter(Struct.get("enabled")),
+      Array.dedupeWith((one, other) => one.key === other.key),
+      Array.map(({ key, name }): FieldPlaceholder => ({ key, name })),
+    ),
+  ),
+  Effect.withSpan("TicketFields.placeholders"),
+);
 
 /** Refuses a text that staff keep to be filled in later, if it has a placeholder that would not be put in. */
 export const checkPlaceholders = Effect.fnUntraced(function* (text: string, part: string) {
@@ -125,10 +133,11 @@ export const checkPlaceholders = Effect.fnUntraced(function* (text: string, part
 
 /**
  * What the placeholders of fields stand for in a ticket: its own value, or
- * else that of its customer, or else nothing.
+ * else that of its customer, or else nothing. A text that was kept can still
+ * name a field that is off by now, which says nothing either.
  */
 export const textsFor = Effect.fnUntraced(function* (ticket: Ticket & { readonly customerId: CustomerId | null }) {
-  const none = Record.fromIterableWith(yield* placeholders, ({ key }) => [key, ""]);
+  const none = Record.fromIterableWith(yield* placeable, ({ key }) => [key, ""]);
   const { customerId } = ticket;
   const ofCustomer = Predicate.isNull(customerId)
     ? {}
@@ -155,11 +164,13 @@ export const checkSetting = Effect.fnUntraced(function* (departmentId: Departmen
 });
 
 /**
- * Changes a field of a department, unless rules or plans set it to what would
- * not fit it then: a rule would fail at every ticket, and nobody would know.
+ * Changes a field, unless it is one of a department that rules or plans set to
+ * what would not fit it then, or that is off then: a rule would fail at every
+ * ticket, and nobody would know.
  */
-export const editField = Effect.fnUntraced(function* (departmentId: DepartmentId, id: FieldId, input: FieldInput) {
-  yield* CustomFields.edit({ _tag: "Department", departmentId }, id, input);
+export const editField = Effect.fnUntraced(function* (id: FieldId, input: FieldInput) {
+  const owner = yield* CustomFields.edit(id, input);
+  if (owner._tag !== "Department") return;
   const writer = yield* Writer;
   const ruled = writer.select({ value: ticketRules.fieldValue }).from(ticketRules).where(eq(ticketRules.fieldId, id));
   const planned = writer
@@ -173,7 +184,7 @@ export const editField = Effect.fnUntraced(function* (departmentId: DepartmentId
   yield* Effect.forEach(
     values,
     (value) =>
-      checkSetting(departmentId, { fieldId: id, value }).pipe(
+      checkSetting(owner.departmentId, { fieldId: id, value }).pipe(
         Effect.catchTag("Refused", () => Effect.fail(new Refused({ rule: "field_setting_kept" }))),
       ),
     { discard: true },

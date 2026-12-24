@@ -111,6 +111,7 @@ const perform = Job.match({
   Usage: ({ serverId }) => Usage.readServer(serverId),
   Compare: ({ serverId }) => Comparison.check(serverId),
   EndTrial: ({ trialId }) => Trials.end(trialId),
+  Publish: Products.publishDue,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -189,6 +190,7 @@ const subjectOf = Job.match({
   Usage: serverNameOf,
   Compare: serverNameOf,
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
+  Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
@@ -316,6 +318,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
+    yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
     yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");

@@ -1280,7 +1280,8 @@ export const order = (id: CustomerId, cart: Partial<Cart>, referrer: string | nu
 /** A custom field that takes a line of text and is asked of customers, unless something else is said. */
 export const addField = (owner: FieldOwner, key: string, values: Partial<FieldInput> = {}) =>
   operation(
-    CustomFields.add(owner, {
+    CustomFields.add({
+      owner,
       key: FieldKey.make(key),
       name: { en: key },
       description: {},
@@ -1290,7 +1291,7 @@ export const addField = (owner: FieldOwner, key: string, values: Partial<FieldIn
       asked: true,
       onInvoice: false,
       origin: false,
-      position: 0,
+      enabled: true,
       ...values,
     }),
   );
