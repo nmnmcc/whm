@@ -48,6 +48,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
+import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -83,12 +84,22 @@ export const horizon = Effect.gen(function* () {
   return (kind: Kind) => CalendarDate.addDays(today, days(kind));
 });
 
-/** The day on which the invoice for a period is issued. What should have been before is issued next. */
+/**
+ * The day on which the account gets the invoice for a period. What should have been before is issued next, or when staff
+ * have said.
+ */
 export const invoicedOn = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
   const { today } = yield* Office;
   const days = yield* lead;
+  const postponed = yield* read.query.postponements.findMany({
+    ...Postponements.ofPostponements,
+    where: { customerId: customer.id },
+  });
+  const from = Postponements.movedBy(postponed, "invoice")(today);
   return (kind: Kind, start: CalendarDate.CalendarDate) =>
-    CalendarDate.max(today, CalendarDate.addDays(start, -days(kind)));
+    CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
 });
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */

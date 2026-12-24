@@ -195,6 +195,9 @@ export const titles: StaffTexts["titles"] = {
   NewNote: "Nouvelle note",
   Health: "État du système",
   FirstSteps: "Premiers pas",
-  DailyWork: "Tâches quotidiennes",
-  DailyTasks: "Détail des tâches quotidiennes",
+  Automation: "Planning",
+  DailyWork: "Exécutions",
+  DailyRun: "Exécution",
+  DailyTasks: "Tâches",
+  DailyTask: "Tâche",
 };

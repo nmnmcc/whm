@@ -590,6 +590,7 @@ export const mail: Messages["mail"] = {
         "{{day}} 完成了以下工作：",
         "{{details}}",
         given("failures", "失败：{{failures}}"),
+        given("heldBack", "等待确认：\n{{heldBack}}"),
         "查看全部详情：\n{{link}}",
       ),
     },

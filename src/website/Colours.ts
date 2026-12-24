@@ -23,8 +23,9 @@ export const paint: Effect.Effect<Paint> = Effect.map(
         Option.match({
           onNone: () => h.code(code),
           onSome: (lang) =>
+            // As one list, since code can have more words than a call takes arguments.
             h.code(
-              ...Array.flatMap(codeToTokens(code, { lang, theme: "kinds" }).tokens, (line, index) => [
+              Array.flatMap(codeToTokens(code, { lang, theme: "kinds" }).tokens, (line, index) => [
                 ...(index === 0 ? [] : ["\n"]),
                 ...Array.map(line, ({ color = "", content }) =>
                   Option.match(String.match(/token-(\w+(?:-\w+)*)\)/)(color), {

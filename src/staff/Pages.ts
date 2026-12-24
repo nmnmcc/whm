@@ -377,8 +377,11 @@ export const pages = {
   FirstSteps: Component.lazy("FirstSteps", () =>
     import("./pages/overview/FirstSteps.ts").then((file) => file.FirstSteps),
   ),
+  Automation: Component.lazy("Automation", () => import("./pages/logs/Automation.ts").then((file) => file.Automation)),
   DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
+  DailyRun: Component.lazy("DailyRun", () => import("./pages/logs/DailyRun.ts").then((file) => file.DailyRun)),
   DailyTasks: Component.lazy("DailyTasks", () => import("./pages/logs/DailyTasks.ts").then((file) => file.DailyTasks)),
+  DailyTask: Component.lazy("DailyTask", () => import("./pages/logs/DailyTask.ts").then((file) => file.DailyTask)),
   IncomingMails: Component.lazy("IncomingMails", () =>
     import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
   ),
@@ -584,8 +587,11 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Search: (route) => pages.Search(h, of(route)),
     Health: (route) => pages.Health(h, of(route)),
     FirstSteps: (route) => pages.FirstSteps(h, of(route)),
+    Automation: (route) => pages.Automation(h, of(route)),
     DailyWork: (route) => pages.DailyWork(h, of(route)),
+    DailyRun: (route) => pages.DailyRun(h, of(route)),
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
+    DailyTask: (route) => pages.DailyTask(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
     Failures: (route) => pages.Failures(h, of(route)),
     NotFound: () => Missing(h, { key }),

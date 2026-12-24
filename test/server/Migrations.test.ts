@@ -39,6 +39,7 @@ layer(Layer.merge(NodeServices.layer, TestDatabase.copying))("Migrations", (test
         const sql = yield* SqlClient.SqlClient;
         yield* sql.withTransaction(Postgres.migrate({ migrationsFolder: folder }));
         assert.deepStrictEqual(yield* sql`select total, note from books`, [{ total: 1, note: null }]);
+        // oxlint-disable-next-line effecttsgo/strict-effect-provide -- The database is made within the test.
       }).pipe(Effect.provide(TestDatabase.layerOf(database)));
     }),
   );

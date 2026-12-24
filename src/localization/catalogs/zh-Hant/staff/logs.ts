@@ -1,8 +1,20 @@
+import type { TaskMark } from "#domain/DailyRules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { vocabulary } from "../vocabulary.ts";
 
 const plural = pluralOf("zh-Hant");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "續費",
+  due: "帳單到期",
+  expiry: "過期",
+  end: "有效期限結束",
+  sign_in: "上次登入",
+  entry: "建立",
+};
 
 export const logs: StaffTexts["logs"] = {
   noneOpen: "未選擇記錄",
@@ -136,6 +148,83 @@ export const logs: StaffTexts["logs"] = {
     onlyFailed: "僅失敗項目",
     late: "每日工作逾期未執行；在此之前不開帳單、不提醒、不暫停",
     see: "檢視每日工作",
+    /** What a task is about, and when it does something. */
+    topic: "分類",
+    topics: {
+      billing: "帳務",
+      prices: "價格與稅",
+      customers: "客戶",
+      services: "服務與訂單",
+      domains: "網域",
+      system: "系統",
+    },
+    condition: {
+      name: "條件",
+      daily: "每天",
+      monthly: "每月 1 日",
+      ownDay: "記錄中的日期",
+      monthDay: (day: string) => `到期當月 ${day} 日`,
+      months: (months: Count) => plural(months, { other: `最後一次付款後 ${months.text} 個月` }),
+      before: (days: string, mark: TaskMark) => `${marks[mark]}前 ${days}`,
+      on: (mark: TaskMark) => `${marks[mark]}當天`,
+      after: (days: string, mark: TaskMark) => `${marks[mark]}後 ${days}`,
+    },
+    lastCount: "上次數量",
+    nextCount: "下次數量",
+    weekly: "每週數量",
+    recent: "最近對象",
+    rule: "規則",
+    limit: "單次上限",
+    unlimited: "不限",
+    /** A task that has more to do than it may do by itself. */
+    waits: "等待確認",
+    heldBack: (count: string) => `等待確認：${count} 項`,
+    /** How it went on a day. */
+    lately: "最近 30 天",
+    onDay: {
+      well: (day: string) => `${day}：已完成`,
+      failed: (day: string, count: string) => `${day}：${count} 項失敗`,
+      waits: (day: string) => `${day}：等待確認`,
+      none: (day: string) => `${day}：未執行`,
+    },
+    started: "開始",
+    objects: "對象",
+    failures: "失敗項目",
+    /** What became of something that failed. */
+    since: {
+      name: "狀態",
+      tries: "後續嘗試",
+      last: "上次嘗試",
+      done: (by: string) => `已完成，${by}`,
+      failed: (by: string) => `再次失敗，${by}`,
+      none: "未重試",
+    },
+    again: "重新執行",
+    switched: { on: "工作已啟用", off: "工作已停用" },
+    /** What will be done in the days ahead, and putting it off. */
+    plan: {
+      search: "客戶、網域、帳單",
+      period: "期間",
+      nextRun: "下次執行",
+      nextDays: (count: Count) => `未來 ${count.text} 天`,
+      date: "日期",
+      amount: "金額",
+      nothing: "沒有排定的工作",
+      overdueNotice: "傳送逾期通知",
+      about: (task: string, object: string) => `${task}：${object}`,
+      /** What an invoice renews, and from which day. */
+      from: (names: string, day: string) => `${names}，${day} 起`,
+      more: (names: string, count: Count) => `${names}等，另有 ${count.text} 項`,
+      others: "其他項目",
+      invoice: (number: string) => `帳單 ${number}`,
+      order: (number: string) => `訂單 ${number}`,
+      postpone: "延後",
+      once: "略過一次",
+      way: "操作",
+      until: "新日期",
+      note: "備註",
+      plannedFor: "排定日期",
+    },
   },
   today: "今天",
   yesterday: "昨天",

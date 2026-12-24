@@ -6,6 +6,7 @@ import { Activity, DomainAction, RecordKind, ServiceAction } from "#domain/Activ
 import { CalendarDate } from "#domain/CalendarDate";
 import { CampaignStatus } from "#domain/Campaigns";
 import { CreditReason } from "#domain/Credit";
+import { PostponableTask } from "#domain/DailySchedule";
 import { DisputeState } from "#domain/Disputes";
 import { Rule } from "#domain/Errors";
 import { HoldKind } from "#domain/Hold";
@@ -134,7 +135,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   // Some states are of several kinds, and each is given once.
   state: Array.dedupe([...PlanState.literals, ...DisputeState.literals, ...DeliveryState.literals]),
   subject: ["Maintenance"],
-  task: Task.literals,
+  task: Array.dedupe([...Task.literals, ...PostponableTask.literals]),
   tasks: [null, ["remind"], ["invoice", "charge"]],
   term: Term.literals,
   text: ["Store"],
@@ -143,7 +144,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   title: ["Contract 2026"],
   todo: ["Renew the contract"],
   total: [money],
-  until: ["2026-03-31"],
+  until: ["2026-03-31", null],
   where: [null, "sftp://backups@backup.example:22/wsctl"],
   words: [null, "One mail a month"],
 };

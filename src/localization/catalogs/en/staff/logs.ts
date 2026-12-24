@@ -1,8 +1,19 @@
+import type { TaskMark, TaskTopic } from "#domain/DailyRules";
 import type { DailyTask } from "#domain/DailyWork";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
 const plural = pluralOf("en");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "renewal",
+  due: "the due date",
+  expiry: "expiry",
+  end: "the last day",
+  sign_in: "the last sign-in",
+  entry: "creation",
+};
 
 export const logs = {
   noneOpen: "No entry selected",
@@ -139,7 +150,7 @@ export const logs = {
     } satisfies Readonly<Record<DailyTask, string>>,
     some: (count: Count) => plural(count, { one: `${count.text} task`, other: `${count.text} tasks` }),
     allTasks: "All tasks",
-    how: "Start",
+    how: "Trigger",
     by: {
       hour: "Automatic",
       staff: (name: string) => `By ${name}`,
@@ -176,6 +187,87 @@ export const logs = {
     onlyFailed: "Failed only",
     late: "Daily work overdue; no invoices, reminders or suspensions until it is done",
     see: "Show daily work",
+    /** What a task is about, and when it does something. */
+    topic: "Topic",
+    topics: {
+      billing: "Billing",
+      prices: "Prices and taxes",
+      customers: "Customers",
+      services: "Services and orders",
+      domains: "Domains",
+      system: "System",
+    } satisfies Readonly<Record<TaskTopic, string>>,
+    condition: {
+      name: "Condition",
+      daily: "Every day",
+      monthly: "First day of the month",
+      ownDay: "Day in the record",
+      monthDay: (day: string) => `Day ${day} of the month`,
+      months: (months: Count) =>
+        plural(months, {
+          one: `${months.text} month after the last payment`,
+          other: `${months.text} months after the last payment`,
+        }),
+      before: (days: string, mark: TaskMark) => `${days} before ${marks[mark]}`,
+      on: (mark: TaskMark) => `On ${marks[mark]}`,
+      after: (days: string, mark: TaskMark) => `${days} after ${marks[mark]}`,
+    },
+    lastCount: "Entries, last run",
+    nextCount: "Entries, next run",
+    weekly: "Entries per week",
+    recent: "Latest entries",
+    rule: "Rule",
+    limit: "Limit per run",
+    unlimited: "None",
+    /** A task that has more to do than it may do by itself. */
+    waits: "Waiting for approval",
+    heldBack: (count: string) => `Waiting for approval: ${count}`,
+    /** How it went on a day. */
+    lately: "Last 30 days",
+    onDay: {
+      well: (day: string) => `${day}: done`,
+      failed: (day: string, count: string) => `${day}: ${count} failed`,
+      waits: (day: string) => `${day}: waiting for approval`,
+      none: (day: string) => `${day}: no run`,
+    },
+    started: "Start",
+    objects: "Objects",
+    failures: "Failures",
+    /** What became of something that failed. */
+    since: {
+      name: "Status",
+      tries: "Later attempts",
+      last: "Last attempt",
+      done: (by: string) => `Done, ${by}`,
+      failed: (by: string) => `Failed again, ${by}`,
+      none: "Not tried again",
+    },
+    again: "Run again",
+    switched: { on: "Task switched on", off: "Task switched off" },
+    /** What will be done in the days ahead, and putting it off. */
+    plan: {
+      search: "Customer, domain, invoice",
+      period: "Period",
+      nextRun: "Next run",
+      nextDays: (count: Count) => `Next ${count.text} days`,
+      date: "Date",
+      amount: "Amount",
+      nothing: "Nothing planned",
+      overdueNotice: "Send an overdue notice",
+      about: (task: string, object: string) => `${task}: ${object}`,
+      /** What an invoice renews, and from which day. */
+      from: (names: string, day: string) => `${names}, from ${day}`,
+      more: (names: string, count: Count) => `${names} and ${count.text} more`,
+      others: "Other items",
+      invoice: (number: string) => `Invoice ${number}`,
+      order: (number: string) => `Order ${number}`,
+      postpone: "Postpone",
+      once: "Skip once",
+      way: "Action",
+      until: "New date",
+      note: "Note",
+      plannedFor: "Planned date",
+    },
   },
   today: "Today",
   yesterday: "Yesterday",

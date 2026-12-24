@@ -52,29 +52,70 @@ only once. In the same way it orders the questions to registrars about domains w
 was not running at that hour, it begins as soon as it runs again on that day. After several days without it, the first
 daily work does what is left.
 
-The records decide and not the calendar. So it does no harm to have it done twice: **Operations → Automatic tasks →
-Daily work** has the button **Run all tasks**. The trouble of one customer does not stop the others. What has failed is
-tried again then, and only what is missing is done.
+The records decide and not the calendar. So it does no harm to have it done twice: **Operations → Automatic tasks**
+has the button **Run all tasks**. The trouble of one customer does not stop the others. What has failed is tried again
+then, and only what is missing is done.
 
-**Operations → Automatic tasks → Daily work** also keeps what was done each time. It opens beside the list: which
-invoices were issued and reminded of, which cards were charged, which services were suspended or deleted, and what could
-not be done and why, with links to all of them. What was done stays for as long as **Keep the module log for** says. Who
-chooses **Summary of the daily work** in their profile gets the numbers by mail every day, once the work that began at
-its hour has ended.
+### The plan
 
-### One task at a time
+**Operations → Automatic tasks** begins with what will be done in the next days: which invoice is issued, whose card is
+charged, who gets a reminder or an overdue notice, and what is suspended, deleted or cancelled, which is red. Each line has
+the day and the hour, the customer, the invoice and the amount. It is as true as the records are now. Once somebody pays,
+the reminder and the suspension are gone from it, and an invoice that is not issued yet has no reminders in it. If a card is
+kept for an invoice, only the charge is listed, since what comes after it only comes if that fails. The filter shows only
+one task, a customer group, only the next run, or the next 14 days.
 
-**Tasks of the daily work** beside it has each of them with when it was done the last time, for how much, how much of it
-failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due,
-who would be reminded, which services would be suspended. Nothing is done by looking. **Run task** does this task alone,
-as after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it
-was and who wanted it.
+**Postpone** at the end of a line has wsctl do this later, on the day that you choose or after it. Tick several lines to
+postpone them together. The pages of the customer, the invoice and the service then say the new day as well, and customers
+see it wherever they are told what comes next. A reminder, a late fee and a charge can also be left out with **Skip once**:
+the next reminder comes on its own day, the next charge at the next try, and the late fee not at all. The note is
+for the log of the customer.
+
+What can be postponed is what staff decide about: invoices, charges, reminders, late fees, suspensions, deletions,
+the cancellation of unpaid invoices and orders, notices about domains, and the erasure of an account. An invoice is
+postponed for the whole customer, because everything that is due in the same days stands on one. What a customer has asked
+for, such as a cancellation, is changed where it was entered. You need the same permission for it as for changing the record
+itself.
+
+### What was done
+
+**Operations → Automatic tasks → Runs** keeps what was done each time. The bars at the top are the last 30 days: black if all
+went well, red if something failed or waits for you, and grey if nothing was done. Each bar and each line of the list leads
+to the page of that time.
+
+It has what each task did, for how much and how long it took, and the records: which invoices were issued and reminded
+of, which cards were charged, which services were suspended or deleted. What could not be done stands above them with the
+reason, and with what became of it since: how often it was tried again, when the last time, and whether it was done then.
+**Run again** has the same tasks done once more.
+
+What was done stays for as long as **Keep the module log for** says. Who chooses **Summary of the daily work** in their
+profile gets the numbers by mail every day, once the work that began at its hour has ended.
+
+### Each task
+
+**Operations → Automatic tasks → Tasks** has all of them by what they are about: when each does something, for how much it
+did the last time, and for how much it will the next time. Those that a rule of yours decides about have a switch. Switched
+off, a task does nothing until it is switched on again, and has the rules then that it had before. The switch changes the
+settings, so that it needs the same permission, and it is in [their versions](#changing-the-settings). How long accounts are
+kept is only changed in the settings.
+
+A task that is opened tells what it will do next and for whom, for how much it was done in each of the last 12 weeks, and
+for which records the last times. Nothing is done by looking. **Run task** does this task alone, as after a mistake in a
+setting was put right, and shows what comes of it.
+
+### Limits
+
+A rule with a mistake in it, or a payment provider that has not told of any payment for days, can make a task do too much:
+suspend everybody in one night. **Settings → Automation** has a **Limit per run** for suspending, deleting, erasing accounts,
+and cancelling invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
+**Operations → Status → Health** says so, and so does the summary by mail. Look at the records on the page of the task. If they are right,
+**Run task** does it for all of them. **Run all tasks** keeps to the limits.
 
 Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
 turn. If wsctl is stopped in the middle, the page says **Interrupted**, and the work goes on once wsctl runs again, unless it
 was begun on the command line.
 
-Programs do the same through the [API](api.md): `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
+Programs do the same through the [API](api.md): `GET /api/staff/daily-schedule`, `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
 `POST /api/staff/daily-work` with `{"tasks":["remind"]}`. On the machine there is a [command](#the-daily-work-by-hand).
 
 If the work has not been done two hours after its time, [the first page of the staff](#what-waits) says so. Nothing is invoiced then, so look
@@ -279,7 +320,8 @@ more: a server does not [answer](content.md#how-the-servers-are), the daily work
 is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, nobody has told for two days [what a service
 uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
-ended, something is in test mode, wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
+ended, something is in test mode, a task of the daily work has more to do than its
+[limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
 have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 
@@ -388,7 +430,7 @@ With [Docker](installation.md#with-docker), that is `docker compose exec wsctl w
 
 `work --help` has the names of all tasks. While wsctl does the daily work by itself, the command is refused with the
 code 65. Mails, and calls to panels and registrars, are only ordered by it as they are by the page, so wsctl has to run
-for them to happen. What the command has done is in **Operations → Automatic tasks → Daily work** as well.
+for them to happen. What the command has done is in **Operations → Automatic tasks → Runs** as well.
 
 With `--json` it answers in JSON on the standard output. `work --json` has `run`, with how much was `done` and how much has
 `failed`, and `counts` with the same for each task and with how many milliseconds it `took`. `work --dry-run --json` has

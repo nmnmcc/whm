@@ -329,6 +329,13 @@ export const newest = Effect.gen(function* () {
   return versionOf(yield* known(read.query.settingVersions.findFirst(newestFirst)));
 });
 
+/** The rules as they were the last time that something held of them, if it ever did. */
+export const lastWith = Effect.fn("Settings.lastWith")(function* (holds: (rules: KeptSettings) => boolean) {
+  const { read } = yield* Database;
+  const rows = yield* read.query.settingVersions.findMany({ columns: { value: true }, orderBy: { number: "desc" } });
+  return Array.findFirst(yield* Effect.orDie(Effect.forEach(rows, ({ value }) => decode(value))), holds);
+});
+
 /** One version with all of its rules. */
 export const version = Effect.fn("Settings.version")(function* (number: number) {
   const { read } = yield* Database;

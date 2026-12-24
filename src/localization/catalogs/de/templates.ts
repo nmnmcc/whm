@@ -125,6 +125,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     holder: "Der Name, auf den ein Bankkonto läuft",
     reference: "Der Verwendungszweck einer Überweisung",
     failures: "Wie oft etwas fehlgeschlagen ist, falls das vorkam",
+    heldBack: "Was auf Freigabe wartet, weil es über der Obergrenze liegt",
     fields:
       "Was die lesende Person in ein Zusatzfeld ihres Kontos eingetragen hat, benannt nach seinem Schlüssel, etwa {{fields.origin}}",
     email: "Die E-Mail-Adresse, mit der man sich anmeldet",

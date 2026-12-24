@@ -52,11 +52,18 @@ export const relations = defineRelations(schema, (r) => ({
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
   dailyEntries: {
+    run: r.one.dailyRuns({ from: r.dailyEntries.runId, to: r.dailyRuns.id, optional: false }),
     customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
     invoice: r.one.invoices({ from: r.dailyEntries.invoiceId, to: r.invoices.id }),
     order: r.one.orders({ from: r.dailyEntries.orderId, to: r.orders.id }),
     service: r.one.services({ from: r.dailyEntries.serviceId, to: r.services.id }),
     domain: r.one.domains({ from: r.dailyEntries.domainId, to: r.domains.id }),
+  },
+  dailyResults: { run: r.one.dailyRuns({ from: r.dailyResults.runId, to: r.dailyRuns.id, optional: false }) },
+  postponements: {
+    invoice: r.one.invoices({ from: r.postponements.invoiceId, to: r.invoices.id }),
+    order: r.one.orders({ from: r.postponements.orderId, to: r.orders.id }),
+    service: r.one.services({ from: r.postponements.serviceId, to: r.services.id }),
   },
   todos: {
     assignee: r.one.admins({ from: r.todos.assigneeId, to: r.admins.id }),
@@ -232,6 +239,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   tokens: { contact: r.one.contacts({ from: r.tokens.contactId, to: r.contacts.id }) },
   invoices: {
+    postponements: r.many.postponements(),
     customer: r.one.customers({ from: r.invoices.customerId, to: r.customers.id, optional: false }),
     items: r.many.invoiceItems(),
     allocations: r.many.allocations(),
@@ -347,6 +355,7 @@ export const relations = defineRelations(schema, (r) => ({
     services: r.many.services(),
     domains: r.many.domains(),
     upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
+    postponements: r.many.postponements(),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
@@ -372,6 +381,7 @@ export const relations = defineRelations(schema, (r) => ({
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
     tickets: r.many.tickets(),
+    postponements: r.many.postponements(),
   },
   usageDays: {
     service: r.one.services({ from: r.usageDays.serviceId, to: r.services.id, optional: false }),

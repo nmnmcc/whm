@@ -3,21 +3,43 @@
  * suspends and ends them, and for whoever looks for them in a list. On which
  * day that happens to each of them is in `Ahead`.
  */
+import { type RelationsFilter, sql } from "drizzle-orm";
 import { Array, Order } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { InvoiceId } from "#domain/Ids";
 import { BilledServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
-import type { services } from "./database/schema/index.ts";
+import type { relations } from "./database/relations.ts";
+import type { invoices, services } from "./database/schema/index.ts";
+
+/** What the database is asked of invoices. */
+export type Condition = RelationsFilter<typeof relations.invoices, typeof relations>;
+
+/** What is unpaid, whether or not anything is done about it. */
+const open: Condition = { status: "unpaid" };
+
+/**
+ * What services are stopped for: nobody pays it, and no money for it is waited for, or not any more. Those that are
+ * released are on hold no more, although that is not written down yet.
+ */
+export const unawaited = (released: ReadonlyArray<InvoiceId>): Condition => ({
+  ...open,
+  OR: [
+    { hold: { isNull: true } },
+    { RAW: ({ hold }: Pick<typeof invoices, "hold">) => sql`${hold}->>'_tag' = 'Collections'` },
+    { id: { in: [...released] } },
+  ],
+});
 
 /**
  * What is true of a service that nobody has paid for since so many days, or for
  * what it has besides its time (see `Services.lateSince`).
  */
-export const unpaidFor = (days: number, today: CalendarDate.CalendarDate) => {
+export const unpaidFor = (days: number, today: CalendarDate.CalendarDate, invoice: Condition = open) => {
   const since = { lt: today, lte: CalendarDate.addDays(today, -days) };
-  const isOwed = { standing: "billed", invoice: { status: "unpaid" } } as const;
-  const isOwedSince = { standing: "billed", invoice: { status: "unpaid", dueOn: since } } as const;
+  const isOwed = { standing: "billed", invoice } as const;
+  const isOwedSince = { standing: "billed", invoice: { ...invoice, dueOn: since } } as const;
   return {
     OR: [
       { nextDue: since, lines: { kind: "service", ...isOwed } } as const,
@@ -56,18 +78,19 @@ export const quietUntil = (lines: ReadonlyArray<Spared | null>): CalendarDate.Ca
 /**
  * What is true of a service that runs and is suspended for what it is late with since so many days, or for an add-on
  * without which it does not run. Whom staff have exempted is not among them, nor, on the day itself, what they spare
- * until a later one.
+ * until a later one, nor that for which money is waited for.
  */
 export const suspendedAfter = (
   days: number,
   today: CalendarDate.CalendarDate,
-  { isToday }: { readonly isToday: boolean },
+  released: ReadonlyArray<InvoiceId> | null,
 ) => {
+  const isToday = released !== null;
   const isLate = {
     status: { in: [...BilledServiceStatus.literals] },
     overdueExempt: false,
     AND: [
-      unpaidFor(days, today),
+      unpaidFor(days, today, isToday ? unawaited(released) : open),
       ...(isToday ? [{ OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } }] }] : []),
     ],
   };

@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Recurring } from "#domain/Cycle";
+import { LimitedTask } from "#domain/DailyWork";
 import type { DepartmentId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import type { Currency } from "#domain/Money";
@@ -260,6 +261,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     suggestedExtensions: all,
 
     dailyHour: (hour) => line(format.hour(hour)),
+    taskLimits: (limits) =>
+      Array.flatMap(LimitedTask.literals, (task) => {
+        const limit = limits[task];
+        return limit === null ? [] : [{ about: vocabulary.scheduledTask[task], text: format.number(limit) }];
+      }),
     ratesDaily: onOff,
     pricesFollowRates: onOff,
     keepModuleLogs: days,

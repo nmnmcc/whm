@@ -11,6 +11,7 @@ import { Charge } from "./Charge.ts";
 import { completed } from "./Completed.ts";
 import { PremiumPricing } from "./Costs.ts";
 import { monthsOf, type Recurring } from "./Cycle.ts";
+import { LimitedTask } from "./DailyWork.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
 import { Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
@@ -520,6 +521,11 @@ const usual = {
 
   /** The hour of the day at which the daily work begins. */
   dailyHour: setting(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 23 })), 3),
+  /** For how much a task may do something by itself in one run. If there is more, none of it is done before staff want it. */
+  taskLimits: setting(
+    Schema.Record(LimitedTask, Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_000 })))),
+    { give_up: null, suspend: null, terminate: null, withdraw: null, erase: null },
+  ),
   /** Whether the daily work takes the exchange rates that the European Central Bank publishes. */
   ratesDaily: setting(Schema.Boolean, false),
   /** Whether prices in other currencies are made from those in the default one whenever rates are taken. */
@@ -795,6 +801,7 @@ export const sectionOf: Readonly<
   mailSignature: "mails",
   mailFooter: "mails",
   dailyHour: "automation",
+  taskLimits: "automation",
   ratesDaily: "automation",
   pricesFollowRates: "automation",
   keepModuleLogs: "automation",
