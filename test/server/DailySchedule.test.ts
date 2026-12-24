@@ -9,6 +9,7 @@ import { Database } from "#server/database/Database";
 import * as Endings from "#server/Endings";
 import { inquiry, known } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
+import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -154,6 +155,30 @@ layer(World.layer, { buildPerTest: true })("The plan of the daily work", (test) 
       yield* World.addPayMethod(customerId);
       assert.deepStrictEqual(yield* said({ days: 14 }), ["2025-02-15 charge Ada"]);
       assert.deepStrictEqual(yield* said({ days: 14, task: "suspend" }), []);
+    }),
+  );
+
+  test.effect("says what happens to a service on its day although the renewal will be paid by then", () =>
+    Effect.gen(function* () {
+      yield* World.setRules(rules);
+      const { customerId, serviceId } = yield* renewed("Ada");
+      const big = yield* World.addProduct({ prices: { monthly: 4000 }, package: "business" });
+      const { productId } = yield* World.serviceNow(serviceId);
+      assert(productId !== null);
+      yield* World.makeExchangeable(productId, big);
+      yield* World.addPayMethod(customerId);
+      const change = {
+        productId: big,
+        cycle: "monthly" as const,
+        quantity: 1,
+        choices: [],
+        starts: "renewal" as const,
+      };
+      yield* World.onAccount(customerId, Upgrades.decide(serviceId, change));
+      yield* World.liveThrough("2025-02-01");
+      yield* World.liveThrough("2025-02-09");
+      yield* World.setDay("2025-02-10");
+      assert.deepStrictEqual(yield* said({ days: 14 }), ["2025-02-15 change_plan Ada", "2025-02-15 charge Ada"]);
     }),
   );
 

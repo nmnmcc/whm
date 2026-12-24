@@ -282,6 +282,8 @@ export const activity: Messages["activity"] = (format) => ({
   UsageReported: ({ service }) => `回報服務 ${service} 的用量`,
   DueDayMoved: ({ service, due }) => `為服務 ${service} 開立截至新到期日 ${format.day(due)} 的帳單`,
   UpgradeApplied: ({ service }) => `變更服務 ${service} 的方案`,
+  ChangePlanned: ({ service, startsOn }) => `計劃自 ${format.day(startsOn)} 起變更服務 ${service} 的方案`,
+  ChangeWithdrawn: ({ service }) => `撤回服務 ${service} 的變更`,
   ServiceTakenOver: ({ service }) => `從伺服器接管服務 ${service}`,
   ServiceLost: ({ service }) => `結束服務 ${service}：伺服器上沒有其帳戶`,
   ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,

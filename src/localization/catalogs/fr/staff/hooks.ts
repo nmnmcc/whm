@@ -140,6 +140,8 @@ export const hooks: StaffTexts["hooks"] = {
     UsageLimitSet: "Limite de consommation fixée ou supprimée",
     UsageReported: "Consommation d’un service communiquée",
     UpgradeApplied: "Formule d’un service changée",
+    ChangePlanned: "Changement de formule prévu au renouvellement",
+    ChangeWithdrawn: "Changement de formule annulé",
     DomainActed: "Domaine modifié chez son bureau d’enregistrement",
     ZoneChanged: "Enregistrements DNS d’un domaine modifiés",
     DomainEdited: "Domaine modifié par l’équipe",

@@ -393,6 +393,7 @@ export const vocabulary: Messages["vocabulary"] = {
   },
   /** Each of what is done for one record, as it stands in a plan. */
   scheduledTask: {
+    change_plan: "Change the plan",
     invoice: "Issue the invoice",
     lapse: "End the wait for a payment",
     charge: "Charge automatically",
@@ -420,6 +421,7 @@ export const vocabulary: Messages["vocabulary"] = {
     exchange_rates: "Exchange rates taken from the European Central Bank",
     reprice: "Prices of premium domains updated",
     price_change: "New prices announced and put into the store",
+    change_plan: "Plans changed with their renewal",
     meter: "Use of the past month added up",
     invoice: "Invoices issued",
     lapse: "Waits for promised payments ended",

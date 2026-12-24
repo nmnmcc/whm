@@ -98,6 +98,7 @@ import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import { isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Postponements from "./Postponements.ts";
 import * as Premiums from "./Premiums.ts";
 import * as PriceChanges from "./PriceChanges.ts";
@@ -108,6 +109,7 @@ import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
 import { troubleOf } from "./Trouble.ts";
+import * as Upgrades from "./Upgrades.ts";
 import * as Usage from "./Usage.ts";
 import * as Users from "./Users.ts";
 import * as Withdrawals from "./Withdrawals.ts";
@@ -306,6 +308,13 @@ const renewals = part({
     // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
     const parents = aliasedTable(services, "parents");
     const goesOn = and(
+      // What gets another plan or term is billed by the rules of that.
+      notExists(
+        read
+          .select({ one: sql`1` })
+          .from(tables.upgrades)
+          .where(plannedOn(services.id)),
+      ),
       or(isNull(services.completesOn), lt(services.nextInvoice, services.completesOn)),
       or(isNull(services.endsOn), lt(services.nextInvoice, services.endsOn)),
       notExists(
@@ -340,7 +349,7 @@ const renewals = part({
     const having = (query: Parameters<typeof exists>[0]) =>
       read.select({ id: customers.id }).from(customers).where(exists(query));
     const isRunning = sql`${services.status} in ('active', 'suspended')`;
-    return yield* having(
+    const found = yield* having(
       read
         .select({ one: sql`1` })
         .from(services)
@@ -387,6 +396,8 @@ const renewals = part({
             .where(and(eq(services.customerId, customers.id), Metering.isUnbilled(meters, read))),
         ),
       );
+    const changing = Array.map(yield* Renewals.billedAnew, (id) => ({ id }));
+    return Array.dedupeWith([...found, ...changing], (one, other) => one.id === other.id);
   }),
   about: ({ id }) => ({ customerId: id }),
   act: ({ id }) => withAccount(id)(Renewals.invoice),
@@ -751,6 +762,30 @@ const resumptions = part({
   }),
   about: ({ id }) => ({ serviceId: id }),
   act: ({ id }) => provision(id, "unsuspendOnDay"),
+});
+
+/** Plans and terms that services get with the renewal that begins today. Where the time stands still they come later. */
+const plannedChanges = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    const isOver = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
+    const isPaused = { billingPausedOn: { isNotNull: true } } as const;
+    return yield* read.query.upgrades.findMany({
+      columns: { id: true, serviceId: true },
+      where: {
+        ...isPlanned,
+        startsOn: { lte: today },
+        service: {
+          status: { in: [...LiveServiceStatus.literals] },
+          NOT: { OR: [isOver, isPaused, { parent: { OR: [isOver, isPaused] } }] },
+        },
+      },
+      with: { service: { columns: { customerId: true } } },
+    });
+  }),
+  about: ({ serviceId }) => ({ serviceId }),
+  act: ({ id, service }) => withAccount(service.customerId)(Upgrades.begin(id)),
 });
 
 const suspensions = part({
@@ -1184,6 +1219,7 @@ const parts = {
   exchange_rates: exchangeRates,
   reprice: premiumPrices,
   price_change: priceChanges,
+  change_plan: plannedChanges,
   meter: meterTurns,
   invoice: renewals,
   lapse: missingPayments,

@@ -160,6 +160,8 @@ export const needsOfEvent = {
   UsageReported: "services",
   DueDayMoved: "services",
   UpgradeApplied: "services",
+  ChangePlanned: "services",
+  ChangeWithdrawn: "services",
   DomainActed: "services",
   ZoneChanged: "services",
   DomainEdited: "services",

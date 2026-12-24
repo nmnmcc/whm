@@ -56,6 +56,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import * as PlannedChanges from "./PlannedChanges.ts";
 import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import {
@@ -203,8 +204,9 @@ const resumeTime = Effect.fnUntraced(function* (service: Service, since: Calenda
       eq(cancelRequests.done, false),
       eq(cancelRequests.endsOn, nextDue),
     );
-    return Effect.andThen(
+    return Effect.all([
       writer.update(cancelRequests).set({ endsOn: due }).where(isLast),
+      PlannedChanges.delay(id, days),
       writer
         .update(tables.services)
         .set({
@@ -214,7 +216,7 @@ const resumeTime = Effect.fnUntraced(function* (service: Service, since: Calenda
           anchorDay: CalendarDate.dayOfMonth(due),
         })
         .where(eq(tables.services.id, id)),
-    );
+    ]);
   };
   yield* postpone(service, parent?.billingPausedOn ?? null);
   yield* Effect.forEach(yield* addonsOf(service.id), (addon) => postpone(addon, addon.billingPausedOn), {
@@ -244,6 +246,8 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   if ("password" in values) yield* writer.delete(tables.passwordLinks).where(eq(tables.passwordLinks.serviceId, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
   if (values.status !== undefined && values.status !== "pending") yield* Failures.settleSetup([id]);
+  // No renewal comes any more that could bring another plan.
+  if (!goesOn || values.nextInvoice === null) yield* PlannedChanges.giveUp(id);
   if (before !== undefined) yield* Metering.follow(id, before);
 });
 
@@ -299,7 +303,8 @@ const giveTime = Effect.fnUntraced(function* ({ anchorDay, completesOn, id, next
     where: { serviceId: id, kind: "service", ...Invoices.settled },
   });
   const days = Invoices.advance({ nextDue, nextInvoice }, lines);
-  const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue });
+  // What it becomes with a renewal is paid for as often as that says.
+  const isCompleted = isPaidInFull({ completesOn, nextDue: days.nextDue }) && !(yield* PlannedChanges.isComing(id));
   yield* update(id, {
     ...days,
     anchorDay: Cycle.anchorFrom(days.nextDue, anchorDay),
@@ -400,8 +405,15 @@ export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, l
 });
 
 /** Has a service billed again from the first day of the lines that were withdrawn. */
-export const rebill = ({ id, nextInvoice }: Pick<Service, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
-  Predicate.isNull(nextInvoice) ? Effect.void : update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
+export const rebill = Effect.fnUntraced(function* (
+  { id, nextInvoice }: Pick<Service, "id" | "nextInvoice">,
+  lines: ReadonlyArray<Invoices.Item>,
+) {
+  if (Predicate.isNull(nextInvoice)) return;
+  const day = Invoices.resumeAt(nextInvoice, lines);
+  yield* update(id, { nextInvoice: day });
+  yield* PlannedChanges.bring(id, day, day);
+});
 
 /** What nobody has to pay any more for a service that ends. What it has used is owed for in any case. */
 export const waivedLines = Effect.fn("Services.waivedLines")(function* (id: ServiceId) {
@@ -597,7 +609,11 @@ export const following = Effect.fnUntraced(function* <A, E, R>(service: Service,
 
 /** Changes the record of a service because staff want that, and nothing at its panel. */
 export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
-  yield* following(service, update(service.id, values));
+  const { id, nextInvoice } = service;
+  yield* following(service, update(id, values));
+  if (Predicate.isNotNull(nextInvoice) && Predicate.isNotNullish(values.nextInvoice)) {
+    yield* PlannedChanges.bring(id, nextInvoice, values.nextInvoice);
+  }
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
@@ -773,6 +789,11 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         server: { columns: { hostname: true, ip: true, nameservers: true } },
         promotion: { columns: { code: true } },
         ...withPlanned,
+        upgrades: {
+          columns: { cycle: true, quantity: true, recurringAmount: true, startsOn: true },
+          where: PlannedChanges.isPlanned,
+          with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+        },
         parent: ofService,
         addons: { ...ofEntry, orderBy: { id: "asc" } },
         cancelRequests: {
@@ -782,9 +803,10 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       },
     }),
   );
-  const { customer: payer, firstAmount, addons, cancelRequests, parent, ...rest } = service;
+  const { customer: payer, firstAmount, addons, cancelRequests, parent, upgrades, ...rest } = service;
   const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
   const [ending] = cancelRequests;
+  const [change] = upgrades;
   const own: ServiceView = {
     ...entryOf(rest, paying),
     ...Struct.pick(rest, [
@@ -806,7 +828,18 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
-    planned: plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))),
+    // What was planned for its price is about the plan that it has now.
+    planned: change === undefined ? plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))) : null,
+    renewsAs:
+      change === undefined || Predicate.isNull(change.startsOn)
+        ? null
+        : {
+            ...Struct.pick(change, ["cycle", "quantity"]),
+            product: Struct.pick(change.product, ["id", "name"]),
+            recurring: paying.due(change.recurringAmount, change.product),
+            from: change.startsOn,
+            isBilled: Predicate.isNotNull(rest.nextInvoice) && change.startsOn < rest.nextInvoice,
+          },
     cancellation: ending?.endsOn ?? null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };

@@ -302,6 +302,9 @@ export const Activity = Schema.TaggedUnion({
   UsageReported: Service,
   DueDayMoved: { ...Service, due: CalendarDate },
   UpgradeApplied: Service,
+  /** A change comes with the renewal on that day. */
+  ChangePlanned: { ...Service, startsOn: CalendarDate },
+  ChangeWithdrawn: Service,
   /** It was made for an account that its server had already. */
   ServiceTakenOver: Service,
   /** It has ended, as its server had no account for it any more. */

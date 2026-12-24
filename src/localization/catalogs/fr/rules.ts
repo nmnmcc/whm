@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   hooks_name_taken: "Nom déjà utilisé par une autre notification",
   todos_one_open: "Même tâche déjà en cours",
   cancel_requests_one_open: "Résiliation déjà demandée",
+  change_billed: "Prochaine période déjà facturée avec une autre formule",
   affiliates_one_per_customer: "Compte déjà inscrit au programme d’affiliation",
   affiliates_code_taken: "Code déjà utilisé",
   invoice_items_funds: "Crédit vendu sans prix ou avec taxe",

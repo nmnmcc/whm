@@ -336,15 +336,13 @@ export const common = {
   },
   /** Another plan, another term or other options for a running service. */
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Changes to ${plan}`,
     cycle: "Billed",
     dueNow: "Due now",
-    plans: "Plans and terms",
     plan: "Plan",
     after: "Price from then on",
     none: "No other plan or term",
-    choose: "Change",
-    question: (plan: string, cycle: string) => `Change to ${plan}, ${cycle}`,
-    atOnce: "At once, nothing to pay now",
     options: "Options",
     priced: (name: string, price: string) => `${name} (${price})`,
     each: (price: string) => `${price} each`,

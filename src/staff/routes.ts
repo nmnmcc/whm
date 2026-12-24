@@ -333,13 +333,17 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["fields", "handover", "suspend", "password", "end", "move", "reading", "limit"]),
+        Schema.Literals(["fields", "handover", "suspend", "password", "end", "reading", "limit"]),
       ),
     },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
-  ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
+  ServiceChange: Route.make("/admin/services/:id/change", {
+    params: { id: ServiceId },
+    /** Its plan if nothing else is said. */
+    search: { kind: Schema.optionalKey(Schema.Literals(["day"])) },
+  }),
   PriceChanges: Route.make("/admin/price-changes", {
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
   }),

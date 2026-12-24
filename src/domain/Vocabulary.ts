@@ -204,6 +204,10 @@ export type CancelKind = typeof CancelKind.Type;
 export const EndCause = Schema.Literals(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
 export type EndCause = typeof EndCause.Type;
 
+/** When a service gets another plan or term: once what that costs is paid, with its next renewal, or at once without charge. */
+export const ChangeStart = Schema.Literals(["paid", "renewal", "now"]);
+export type ChangeStart = typeof ChangeStart.Type;
+
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 

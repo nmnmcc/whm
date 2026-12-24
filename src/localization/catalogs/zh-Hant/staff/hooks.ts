@@ -140,6 +140,8 @@ export const hooks: StaffTexts["hooks"] = {
     UsageLimitSet: "已設定或取消用量上限",
     UsageReported: "已回報服務用量",
     UpgradeApplied: "已變更服務方案",
+    ChangePlanned: "已計劃在續約時變更方案",
+    ChangeWithdrawn: "已撤回方案變更",
     DomainActed: "網域在註冊商處已變更",
     ZoneChanged: "網域的 DNS 記錄已變更",
     DomainEdited: "員工修改了網域",

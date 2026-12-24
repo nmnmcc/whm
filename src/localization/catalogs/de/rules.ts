@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   hooks_name_taken: "Name bereits von einer anderen Benachrichtigung verwendet",
   todos_one_open: "Dieselbe Aufgabe ist bereits offen",
   cancel_requests_one_open: "Kündigung bereits beantragt",
+  change_billed: "Nächster Zeitraum bereits mit einem anderen Tarif berechnet",
   affiliates_one_per_customer: "Konto bereits im Partnerprogramm",
   affiliates_code_taken: "Code bereits vergeben",
   invoice_items_funds: "Verkauftes Guthaben ohne Preis oder mit Steuer",

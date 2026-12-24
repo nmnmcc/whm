@@ -387,11 +387,27 @@ export const ChosenOption = Schema.Struct({
   quantity: Schema.Int,
 });
 
+/** Another plan or term that a service gets with a renewal. */
+export const RenewalPlan = Schema.Struct({
+  product: ProductName,
+  cycle: Cycle,
+  quantity: Schema.Int,
+  /** What each period costs from then on. */
+  recurring: Money,
+  /** The first day on which the service has it. */
+  from: CalendarDate,
+  /** Whether that period is billed already, so that it cannot be taken back any more. */
+  isBilled: Schema.Boolean,
+});
+export type RenewalPlan = typeof RenewalPlan.Type;
+
 /** A service as its customer sees it. */
 export const ServiceView = Schema.Struct({
   ...ServiceEntry.fields,
   /** What it costs later, if a change of its price is planned. */
   planned: Schema.NullOr(PlannedPrice),
+  /** What it becomes with a renewal, if another plan or term is planned. */
+  renewsAs: Schema.NullOr(RenewalPlan),
   /** Nothing if it is none of the products. */
   productId: Schema.NullOr(ProductId),
   order: Schema.NullOr(OrderName),

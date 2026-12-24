@@ -424,6 +424,8 @@ interface Beginning {
   readonly first: (price: Amount.Amount) => {
     readonly amount: Amount.Amount;
     readonly period?: Cycle.Period | undefined;
+    /** How the amount comes about, if it is for days. */
+    readonly shares?: ReadonlyArray<Proration.Share>;
   };
 }
 
@@ -452,13 +454,15 @@ export const join = (
   today: CalendarDate.CalendarDate,
 ): Beginning => ({
   anchorDay,
-  first: (price) =>
-    Cycle.isRecurring(cycle) && Predicate.isNotNull(nextDue)
-      ? {
-          amount: Proration.remaining(price, cycle, nextDue, anchorDay, today),
-          period: nextDue > today ? { start: today, end: nextDue } : undefined,
-        }
-      : { amount: price },
+  first: (price) => {
+    if (!Cycle.isRecurring(cycle) || Predicate.isNull(nextDue)) return { amount: price };
+    const shares = Proration.shares(price, cycle, nextDue, anchorDay, today);
+    return {
+      amount: Proration.sum(shares),
+      period: nextDue > today ? { start: today, end: nextDue } : undefined,
+      shares,
+    };
+  },
 });
 
 /** Prices one service of a product. */

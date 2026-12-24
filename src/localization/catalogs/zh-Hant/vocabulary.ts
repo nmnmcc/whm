@@ -370,6 +370,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "郵件",
   },
   scheduledTask: {
+    change_plan: "變更方案",
     invoice: "開立帳單",
     lapse: "結束對付款的等待",
     charge: "自動扣款",
@@ -397,6 +398,7 @@ export const vocabulary: Messages["vocabulary"] = {
     exchange_rates: "採用歐洲中央銀行的匯率",
     reprice: "更新溢價網域的價格",
     price_change: "通知新價格並在商店生效",
+    change_plan: "續約時變更方案",
     meter: "彙總上月用量",
     invoice: "開立帳單",
     lapse: "結束對承諾付款的等待",

@@ -376,6 +376,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "メール",
   },
   scheduledTask: {
+    change_plan: "プランの変更",
     invoice: "請求書の発行",
     lapse: "支払いの待機の終了",
     charge: "自動決済",
@@ -403,6 +404,7 @@ export const vocabulary: Messages["vocabulary"] = {
     exchange_rates: "欧州中央銀行の為替レートの取得",
     reprice: "プレミアムドメインの価格の更新",
     price_change: "新しい料金の通知とストアへの反映",
+    change_plan: "更新時のプラン変更",
     meter: "前月の使用量の集計",
     invoice: "請求書の発行",
     lapse: "約束された支払いの待機の終了",

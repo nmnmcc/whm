@@ -320,15 +320,13 @@ export const common: Common = {
     kept: "Brouillon conservé dans ce navigateur",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Passage à ${plan}`,
     cycle: "Facturation",
     dueNow: "À payer maintenant",
-    plans: "Formules et durées",
     plan: "Formule",
     after: "Prix ensuite",
     none: "Aucune autre formule ni durée",
-    choose: "Changer",
-    question: (plan: string, cycle: string) => `Passer à ${plan}, ${cycle}`,
-    atOnce: "Immédiat, rien à payer maintenant",
     options: "Options",
     priced: (name: string, price: string) => `${name} (${price})`,
     each: (price: string) => `${price} l’unité`,

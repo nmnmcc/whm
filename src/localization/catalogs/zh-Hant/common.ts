@@ -308,15 +308,13 @@ export const common: Common = {
     kept: "草稿保存在此瀏覽器",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `變更為 ${plan}`,
     cycle: "付款週期",
     dueNow: "現在應付",
-    plans: "方案與週期",
     plan: "方案",
     after: "之後的價格",
     none: "沒有其他方案或期限",
-    choose: "變更",
-    question: (plan: string, cycle: string) => `變更為 ${plan}，${cycle}`,
-    atOnce: "立即生效，現在無需付款",
     options: "選項",
     priced: (name: string, price: string) => `${name}（${price}）`,
     each: (price: string) => `每個 ${price}`,

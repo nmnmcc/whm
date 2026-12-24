@@ -167,8 +167,10 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
         password,
       })),
 
-    moveDueDay: ({ params, payload }) =>
-      operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
+    movable: ({ params: { id } }) => readOwner(id, Renewals.movable(id)),
+    quoteDueDays: ({ params: { id }, payload }) => readOwner(id, Renewals.quoteDueDays(id, payload)),
+    moveDueDays: ({ params: { id }, payload }) =>
+      operation(Services.withOwnerOf(id)(Renewals.moveDueDays(id, payload))),
     cancelRequests: ({ query }) => inquiry(Endings.list(query)),
     cancel: ({ params, payload }) =>
       Effect.andThen(
@@ -182,11 +184,12 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
 
-    changes: ({ params: { id } }) => readOwner(id, Upgrades.offers(id)),
-    options: ({ params: { id } }) => readOwner(id, Upgrades.options(id)),
-    quoteChange: ({ params: { id }, payload }) => readOwner(id, Upgrades.quote(id, payload)),
+    plans: ({ params: { id } }) => readOwner(id, Upgrades.staffPlans(id)),
+    quoteChange: ({ params: { id }, payload: { starts, ...change } }) =>
+      readOwner(id, Upgrades.quote(id, change, starts)),
     change: ({ params: { id }, payload }) =>
-      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.order(id, payload))), (invoice) => invoice ?? null),
+      Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), (invoice) => invoice ?? null),
+    withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),
     upgrades: ({ query }) => inquiry(Upgrades.staffList(query)),
   }),
 );

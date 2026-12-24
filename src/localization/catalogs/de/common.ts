@@ -315,15 +315,13 @@ export const common: Common = {
     kept: "Entwurf in diesem Browser gespeichert",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Wechsel zu ${plan}`,
     cycle: "Abrechnung",
     dueNow: "Jetzt zu zahlen",
-    plans: "Tarife und Laufzeiten",
     plan: "Tarif",
     after: "Preis danach",
     none: "Kein anderer Tarif und keine andere Laufzeit",
-    choose: "Wechseln",
-    question: (plan: string, cycle: string) => `Zu ${plan} wechseln, ${cycle}`,
-    atOnce: "Sofort, jetzt nichts zu zahlen",
     options: "Optionen",
     priced: (name: string, price: string) => `${name} (${price})`,
     each: (price: string) => `Je ${price}`,
