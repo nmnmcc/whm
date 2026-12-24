@@ -1,7 +1,7 @@
 /** What becomes of a mail that is no plain question or answer: it waits, is not wanted, or is sent back. */
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Record, Stream } from "effect";
+import { Array, DateTime, Effect, Option, Record, Stream, Struct } from "effect";
 
 import type { IncomingFilter } from "#domain/Incoming";
 import { ticketTag } from "#domain/Support";
@@ -92,7 +92,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
         Array.map(shown.replies, ({ name }) => name),
         [bo, eve],
       );
-      World.isWith(yield* lastTicket, { copies: [eve], status: "customer_reply" });
+      World.isWith(yield* lastTicket, { copies: [{ email: eve, source: "staff" }], status: "customer_reply" });
       assert.strictEqual((yield* lastEntry).outcome, "answered");
       assert.strictEqual(yield* answerOf(admin(operation(Support.admit(id, held.id, { copies: false })))), "NotFound");
       yield* send({ From: eve, Subject }, "Thank you.");
@@ -260,7 +260,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const ordered = yield* telling(send({ ...genuine, Cc }));
       assert.deepStrictEqual(ordered, ["TicketOpened to bo@example.net", "StaffTicket to Staff"]);
       const { copies, id, number } = yield* lastTicket;
-      assert.deepStrictEqual(copies, [cleo]);
+      assert.deepStrictEqual(copies, [{ email: cleo, source: "mail" }]);
       const many = Array.join(
         Array.makeBy(30, (index) => `${index}@example.net`),
         ", ",
@@ -268,7 +268,7 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       const Subject = `Re: ${ticketTag(number)}`;
       yield* send({ ...genuine, Subject, From: eve, Cc: "mallory@example.org" });
       yield* send({ ...genuine, Subject, Cc: many });
-      const all = new Set<string>((yield* lastTicket).copies);
+      const all = new Set<string>(Array.map((yield* lastTicket).copies, Struct.get("email")));
       assert.strictEqual(all.size, 20);
       assert.isFalse(all.has("mallory@example.org"));
       const answered = yield* telling(admin(operation(Support.answer(id, { message: "Yes." }, []))));

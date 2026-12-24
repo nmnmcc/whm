@@ -298,6 +298,9 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       yield* involve({});
       const involved = yield* staffView(admin, ticket.id);
       World.isWith(involved, { copies, closedBy: "staff" });
+      World.isWith(yield* view(id, ticket.number), {
+        copies: [{ email: "books@example.org", name: null, source: "staff" }],
+      });
       assert.sameMembers(Array.map(involved.watchers, Struct.get("id")), [ann, ben]);
       yield* involve({ watchers: [ben], copies: [], closedBy: null });
       const left = yield* staffView(admin, ticket.id);

@@ -243,6 +243,15 @@ export const mail: Messages["mail"] = {
       subject: `New password: ${service}`,
       body: letter(`Your service ${service} has a new password.`, "The link shows it once, until {{until}}:\n{{link}}"),
     },
+    MailboxSettings: {
+      subject: "Mailbox: {{mailbox}}",
+      body: letter(
+        "The mailbox {{mailbox}} is ready. Mail programs need these settings.",
+        details(["User name: ", "mailbox"], ["Server: ", "server"]),
+        "Incoming mail: IMAP, port 993, SSL/TLS\nOutgoing mail: SMTP, port 465, SSL/TLS",
+        "The password is with whoever created the mailbox.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Service suspended: ${service}`,
       body: letter(

@@ -246,6 +246,15 @@ export const mail: Messages["mail"] = {
         "Este link mostra a senha uma única vez, até {{until}}:\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "Caixa de e-mail: {{mailbox}}",
+      body: letter(
+        "A caixa de e-mail {{mailbox}} está pronta. Os programas de e-mail precisam destas configurações.",
+        details(["Nome de usuário: ", "mailbox"], ["Servidor: ", "server"]),
+        "Entrada: IMAP, porta 993, SSL/TLS\nSaída: SMTP, porta 465, SSL/TLS",
+        "Quem criou a caixa de e-mail sabe a senha.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Serviço suspenso: ${service}`,
       body: letter(

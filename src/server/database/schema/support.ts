@@ -55,8 +55,8 @@ import { Measure } from "#domain/NetworkIssues";
 import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
-import { Email, Tag, Tags } from "#domain/Text";
+import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
+import { type Email, Tag, Tags } from "#domain/Text";
 import { TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -197,7 +197,7 @@ export const tickets = snakeCase.table(
       .references(() => admins.id, { onDelete: "set null" }),
     guestName: text(),
     guestEmail: text().$type<Email>(),
-    copies: json(Schema.Array(Email)).notNull(),
+    copies: json(Schema.Array(CopyRecord)).notNull(),
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),

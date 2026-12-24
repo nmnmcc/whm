@@ -69,6 +69,9 @@ export const support = {
       add: "Add address",
       /** How many there are, of as many as there can be. */
       count: (chosen: string, most: string): string => `${chosen} of ${most}`,
+      /** How somebody came to get copies. */
+      from: "From",
+      sources: { contact: "Contact", mail: "Copied in on a mail", customer: "Account", staff: "Staff" },
     },
     details: "Details",
     kept: "From another department",

@@ -164,12 +164,27 @@ With **Overselling**, it may give its customers more of these than it has. wsctl
 so changes made in WHM last only until then. The name servers of a reseller are those of the server, as WHM gives them.
 
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
-domains, or to webmail, without a password. They also see there the mailboxes of the account, with the space that each
-uses and whether cPanel suspended it, with the servers and ports that mail programs need, and make a mailbox for the
-domain of the service, with its password and, if they like, its space.
+domains, or to webmail, without a password. [The mail of the website](#the-mail-of-a-website) they look after without cPanel.
 
 Staff whose role has **Server panels** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
+
+#### The mail of a website
+
+The page of a service lists its mailboxes, with the space that each uses and whether cPanel suspended it, and what is
+forwarded. Customers make, change and delete both there, and say what becomes of mail to an address that nobody has: it
+goes back to whoever wrote it, it is discarded, or a mailbox gets it. Everything is changed in cPanel at once, and the log
+of the account says who did it.
+
+- Forwards to programs, which only cPanel can make, are not listed and stay as they are.
+- A new mailbox gets the space that cPanel gives if none is entered. When one is changed, no number means no limit.
+- With the servers and ports for mail programs there is a picture that a telephone reads, and a profile with which Mail on
+  iPhone, iPad and Mac sets itself up. Neither holds the password.
+- Whoever makes a mailbox can have these settings sent to an address. The mail is the template **Settings of a mailbox**.
+  A customer can have ten of them sent in an hour.
+
+wsctl changes only mailboxes and forwards that cPanel lists for the account of the very service, although the token of WHM
+could change others.
 
 #### Links back to wsctl
 

@@ -82,7 +82,8 @@ does the same.
 Under **Copies to**, customers name contacts of their account or anybody else, up to 20 people, when they write or later.
 Each gets a copy of the next answers by mail and can reply to it, but gets into neither the account nor the page of the
 ticket. Nobody hears anything before staff have written. Those whom [a mail named in Cc](mail.md#tickets-by-mail) or
-whom your staff added stand there too, and customers can remove them. Visitors cannot name anybody, as nobody knows
+whom your staff added stand there too, and customers can remove them. The list says of each where they come from: a contact, a
+mail, the account or your staff. Visitors cannot name anybody, as nobody knows
 whether the address under which they write is theirs.
 
 What a customer has written and not sent is still there when they come back to the page:

@@ -373,7 +373,9 @@ const partIn = (
   const sender = Array.findFirst(senders, (each) => each.customerId === customerId);
   if (Option.isSome(sender)) return Option.some({ author: "customer", contactId: sender.value.contactId });
   if (guestEmail === from) return Option.some({ author: "guest", sender: null });
-  return Array.contains(copies, from) ? Option.some({ author: "guest", sender: from }) : Option.none();
+  return Array.some(copies, ({ email }) => email === from)
+    ? Option.some({ author: "guest", sender: from })
+    : Option.none();
 };
 
 /**

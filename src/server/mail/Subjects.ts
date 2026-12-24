@@ -854,6 +854,10 @@ const abouts = {
       facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
     };
   }),
+  MailboxSettings: Effect.fnUntraced(function* ({ address, serviceId }) {
+    const { service } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    return { facts: () => ({ mailbox: address, server: service.server?.hostname ?? "" }) };
+  }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
     const { resumesOn, suspension } = service;

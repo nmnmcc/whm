@@ -259,6 +259,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服务 ${service} 的“${field}”中的密码`,
   MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
+  MailboxChanged: ({ service, address }) => `更改服务 ${service} 的邮箱 ${address}`,
+  MailboxRemoved: ({ service, address }) => `删除服务 ${service} 的邮箱 ${address}`,
+  SiteForwardsChanged: ({ service }) => `更改服务 ${service} 的邮件转发`,
+  UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,

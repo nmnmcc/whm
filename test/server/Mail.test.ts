@@ -423,7 +423,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     Effect.gen(function* () {
       const copied = email("cleo@example.net");
       const { ticketId, replyId } = yield* converse(
-        { ...guest, language: "fr", copies: [copied] },
+        { ...guest, language: "fr", copies: [{ email: copied, source: "staff" }] },
         { author: "staff", message: "It works again." },
       );
       yield* Post.deliver(

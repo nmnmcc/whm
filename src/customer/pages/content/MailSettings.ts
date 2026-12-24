@@ -43,29 +43,29 @@ export const MailSettings = Html.component({
       const { texts, words } = h.reads;
       const own = texts.content.help.mail;
       const mailboxes = Option.getOrElse(AsyncResult.value(h.queries.mailboxes), Array.empty);
-      const mailbox = Option.getOrNull(
+      const found = Option.getOrNull(
         Option.orElse(
-          Array.findFirst(mailboxes, ({ address }) => address === chosen),
+          Array.findFirst(mailboxes, ({ mailbox }) => mailbox === chosen),
           () => Array.head(mailboxes),
         ),
       );
       const copyable = (key: string, text: string) => Copyable(h, { key, props: { text, isName: true } });
-      const server = (key: string) => (mailbox === null ? own.anyServer : copyable(key, mailbox.hostname));
+      const server = (key: string) => (found === null ? own.anyServer : copyable(key, found.hostname));
       const port = (key: string, number: number) =>
         Copyable(h, { key, props: { text: own.port(`${number}`), copied: `${number}` } });
       return h.div.class("stack").children(
-        mailbox !== null &&
+        found !== null &&
           SelectField(h, words, {
             id: "mailbox",
             name: "mailbox",
             label: own.mailbox,
             isRequired: true,
-            value: mailbox.address,
-            options: Array.map(mailboxes, ({ address }) => ({ value: address, label: address })),
+            value: found.mailbox,
+            options: Array.map(mailboxes, ({ mailbox }) => ({ value: mailbox, label: mailbox })),
             onPick: (address) => Message.Chose({ address }),
           }),
         Facts(h, [
-          [own.username, mailbox === null ? own.wholeAddress : copyable("username", mailbox.address)],
+          [own.username, found === null ? own.wholeAddress : copyable("username", found.mailbox)],
           [own.incomingServer, server("incoming")],
           [own.incomingPort, port("IMAP", usualPorts.imap.implicit)],
           [own.outgoingServer, server("outgoing")],

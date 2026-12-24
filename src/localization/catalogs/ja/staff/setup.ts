@@ -904,6 +904,7 @@ export const setup: StaffTexts["setup"] = {
       unpaid: "未払いの合計",
       until: "終了日時",
       used: "使用量",
+      mailbox: "メールボックス",
       username: "ユーザー名",
       validUntil: "有効期日",
       view: "ビュー",

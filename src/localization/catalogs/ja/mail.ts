@@ -251,6 +251,15 @@ export const mail: Messages["mail"] = {
         "新しいパスワードは、次のリンクで {{until}} まで 1 回だけ表示できます。\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "メールボックス：{{mailbox}}",
+      body: letter(
+        "メールボックス {{mailbox}} を作成しました。メールソフトには次の設定が必要です。",
+        details(["ユーザー名：", "mailbox"], ["サーバー：", "server"]),
+        "受信：IMAP、ポート 993、SSL/TLS\n送信：SMTP、ポート 465、SSL/TLS",
+        "パスワードは、メールボックスを作成した方にご確認ください。",
+      ),
+    },
     ServiceSuspended: {
       subject: `サービスを停止しました：${service}`,
       body: letter(

@@ -156,36 +156,51 @@ const applications: Readonly<Record<Exclude<Panel.Shortcut, "webmail">, string>>
   domains: "Domains_AddonDomains",
 };
 
-/** What a function of cPanel's own API answers through WHM. */
+/** Whether a function of cPanel's own API did what it was asked to through WHM, and if not, why. */
 const Uapi = Schema.Struct({
   data: Schema.Struct({
     uapi: Schema.Struct({ status: Schema.Literals([0, 1]), errors: Schema.NullOr(Schema.Array(Schema.String)) }),
   }),
 });
 
+/** What such a function tells. */
+const telling = <S extends Schema.Constraint>(data: S) =>
+  Schema.Struct({ data: Schema.Struct({ uapi: Schema.Struct({ data }) }) });
+
 /**
- * The mailboxes of an account, as `Email::list_pops_with_disk` tells them, in
- * bytes. A quota of nothing is none. The main account of cPanel is among them,
- * by its name and without an address.
+ * The mailboxes of an account, in bytes. A quota of nothing is none. The main
+ * account of cPanel is among them, by its name and without an address.
  */
-const Pops = Schema.Struct({
-  data: Schema.Struct({
-    uapi: Schema.Struct({
-      status: Schema.Literals([0, 1]),
-      errors: Schema.NullOr(Schema.Array(Schema.String)),
-      data: Schema.NullOr(
-        Schema.Array(
-          Schema.Struct({
-            email: Schema.String,
-            used: Schema.Finite,
-            quota: Schema.Finite,
-            suspended_login: Schema.Literals([0, 1]),
-            suspended_incoming: Schema.Literals([0, 1]),
-          }).pipe(Schema.encodeKeys({ used: "_diskused", quota: "_diskquota" })),
-        ),
-      ),
-    }),
-  }),
+const Pops = telling(
+  Schema.Array(
+    Schema.Struct({
+      email: Schema.String,
+      used: Schema.Finite,
+      quota: Schema.Finite,
+      suspended_login: Schema.Literals([0, 1]),
+      suspended_incoming: Schema.Literals([0, 1]),
+    }).pipe(Schema.encodeKeys({ used: "_diskused", quota: "_diskquota" })),
+  ),
+);
+
+/** From where to where mail is forwarded. The target can also be a program, or a failure with its text. */
+const Forwarders = telling(Schema.Array(Schema.Struct({ dest: Schema.String, forward: Schema.String })));
+
+/** What each domain does with the rest: `:fail:` with a text, `:blackhole:`, an address, or the name of the account. */
+const DefaultAddresses = telling(Schema.Array(Schema.Struct({ domain: Schema.String, defaultaddress: Schema.String })));
+
+const unmatchedIn = (value: string): Panel.Unmatched | null => {
+  // cPanel tells what has blanks in quotes.
+  const told = String.replaceAll(/^"|"$/g, "")(value);
+  if (String.startsWith(":fail:")(told)) return { _tag: "Refused" };
+  if (String.startsWith(":blackhole:")(told)) return { _tag: "Discarded" };
+  return String.includes("@")(told) && !/[\s|:"]/.test(told) ? { _tag: "Kept", mailbox: told } : null;
+};
+
+/** What stands before the last @ of an address, and what behind it. */
+const partsOf = (address: string) => ({
+  email: String.replace(/@[^@]*$/, "")(address),
+  domain: String.replace(/^.*@/, "")(address),
 });
 
 const Session = Schema.Struct({
@@ -255,6 +270,22 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
   const ask = <S extends Schema.Constraint>(name: string, parameters: UrlParams.Input, schema: S) =>
     Effect.flatMap(run(name, parameters), Http.json(schema));
 
+  /** Has cPanel itself do something with the mail of an account, as its user. */
+  const change = Effect.fn("CPanel.mail")(function* (
+    username: string,
+    name: string,
+    parameters: Readonly<Record<string, string | number | undefined>>,
+  ) {
+    const answer = yield* run("uapi_cpanel", {
+      "cpanel.user": username,
+      "cpanel.module": "Email",
+      "cpanel.function": name,
+      ...parameters,
+    });
+    const { uapi } = (yield* Http.json(Uapi)(answer)).data;
+    return uapi.status === 1 ? answer : yield* Failure.refused(Array.join(uapi.errors ?? [], " "));
+  });
+
   /** An account as WHM knows it, if it does. */
   const find = (username: string) =>
     ask(
@@ -285,7 +316,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
     }
   });
 
-  return { run, ask, earlier, find, limit };
+  return { run, ask, change, earlier, find, limit };
 };
 
 export const cpanel = Panel.make({
@@ -363,7 +394,7 @@ export const cpanel = Panel.make({
         }),
       ),
     open: (server, settings) => {
-      const { ask, earlier, find, limit, run } = connect(http, server);
+      const { ask, change, earlier, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;
       const oversold = settings.oversell ? 1 : 0;
       // What a reseller may have in all, set again at every change as the product may have new limits.
@@ -441,47 +472,92 @@ export const cpanel = Panel.make({
           yield* setFeatures(account);
         }),
         setPassword: ({ password, username }) => Effect.asVoid(run("passwd", { user: username, password })),
-        addMailbox: ({ domain, username }, { name, password, quotaMegabytes }) =>
-          Effect.flatMap(
-            ask(
-              "uapi_cpanel",
-              {
-                "cpanel.user": username,
-                "cpanel.module": "Email",
-                "cpanel.function": "add_pop",
+        mail: {
+          mailboxes: ({ username }) =>
+            change(username, "list_pops_with_disk", {}).pipe(
+              Effect.flatMap(Http.json(Pops)),
+              Effect.map(({ data: { uapi } }) =>
+                Array.filterMap(uapi.data, (pop) =>
+                  String.includes("@")(pop.email)
+                    ? Result.succeed({
+                        address: pop.email,
+                        usedMegabytes: pop.used / 2 ** 20,
+                        quotaMegabytes: pop.quota === 0 ? null : pop.quota / 2 ** 20,
+                        suspended: pop.suspended_login === 1 || pop.suspended_incoming === 1,
+                      })
+                    : Result.failVoid,
+                ),
+              ),
+            ),
+          forwards: ({ domain, username }) =>
+            change(username, "list_forwarders", { domain: domain ?? undefined }).pipe(
+              Effect.flatMap(Http.json(Forwarders)),
+              Effect.map(({ data: { uapi } }) =>
+                Array.getSomes(
+                  Array.map(uapi.data, ({ dest, forward }) =>
+                    Schema.decodeOption(Panel.SiteForward)({ mailbox: partsOf(dest).email, target: forward }),
+                  ),
+                ),
+              ),
+            ),
+          unmatched: ({ domain, username }) =>
+            change(username, "list_default_address", { user: username }).pipe(
+              Effect.flatMap(Http.json(DefaultAddresses)),
+              Effect.map(({ data: { uapi } }) =>
+                Option.match(
+                  Array.findFirst(uapi.data, (one) => one.domain === domain),
+                  { onNone: () => null, onSome: ({ defaultaddress }) => unmatchedIn(defaultaddress) },
+                ),
+              ),
+            ),
+          addMailbox: ({ domain, username }, { name, password, quotaMegabytes }) =>
+            Effect.asVoid(
+              change(username, "add_pop", {
                 email: name,
                 domain: domain ?? undefined,
                 password: Redacted.value(password),
                 quota: quotaMegabytes ?? undefined,
-              },
-              Uapi,
+              }),
             ),
-            ({ data: { uapi } }) =>
-              uapi.status === 1 ? Effect.void : Failure.refused(Array.join(uapi.errors ?? [], " ")),
-          ),
-        mailboxes: ({ username }) =>
-          Effect.flatMap(
-            ask(
-              "uapi_cpanel",
-              { "cpanel.user": username, "cpanel.module": "Email", "cpanel.function": "list_pops_with_disk" },
-              Pops,
+          editMailbox: Effect.fn("CPanel.editMailbox")(function* ({ username }, address, { password, quotaMegabytes }) {
+            const its = partsOf(address);
+            yield* change(username, "edit_pop_quota", { ...its, quota: quotaMegabytes ?? 0 });
+            if (password !== null) {
+              yield* change(username, "passwd_pop", { ...its, password: Redacted.value(password) });
+            }
+          }),
+          removeMailbox: ({ username }, address) => Effect.asVoid(change(username, "delete_pop", partsOf(address))),
+          changeForwards: Effect.fn("CPanel.changeForwards")(function* ({ domain, username }, { added, removed }) {
+            yield* Effect.forEach(
+              added,
+              ({ mailbox, target }) =>
+                change(username, "add_forwarder", {
+                  domain: domain ?? undefined,
+                  email: mailbox,
+                  fwdopt: "fwd",
+                  fwdemail: target,
+                }),
+              { discard: true },
+            );
+            yield* Effect.forEach(
+              removed,
+              ({ mailbox, target }) =>
+                change(username, "delete_forwarder", { address: `${mailbox}@${domain}`, forwarder: target }),
+              { discard: true },
+            );
+          }),
+          setUnmatched: ({ domain, username }, unmatched) =>
+            Effect.asVoid(
+              change(username, "set_default_address", {
+                domain: domain ?? undefined,
+                ...Panel.Unmatched.match(unmatched, {
+                  Refused: () => ({ fwdopt: "fail", failmsgs: "No such person at this address" }),
+                  Discarded: () => ({ fwdopt: "blackhole" }),
+                  Kept: ({ mailbox }) => ({ fwdopt: "fwd", fwdemail: mailbox }),
+                }),
+              }),
             ),
-            ({ data: { uapi } }) =>
-              uapi.status === 1
-                ? Effect.succeed(
-                    Array.filterMap(uapi.data ?? [], (pop) =>
-                      String.includes("@")(pop.email)
-                        ? Result.succeed({
-                            address: pop.email,
-                            usedMegabytes: pop.used / 2 ** 20,
-                            quotaMegabytes: pop.quota === 0 ? null : pop.quota / 2 ** 20,
-                            suspended: pop.suspended_login === 1 || pop.suspended_incoming === 1,
-                          })
-                        : Result.failVoid,
-                    ),
-                  )
-                : Failure.refused(Array.join(uapi.errors ?? [], " ")),
-          ),
+        },
         usage: ({ username }) =>
           Effect.map(ask("accountsummary", { user: username }, Summary), ({ data }) => {
             const [{ disklimit, diskused }] = data.acct;

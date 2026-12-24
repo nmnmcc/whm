@@ -251,6 +251,15 @@ export const mail: Messages["mail"] = {
         "Dieser Link zeigt es einmal an, bis {{until}}:\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "Postfach: {{mailbox}}",
+      body: letter(
+        "das Postfach {{mailbox}} ist eingerichtet. Mailprogramme brauchen diese Einstellungen.",
+        details(["Benutzername: ", "mailbox"], ["Server: ", "server"]),
+        "Posteingang: IMAP, Port 993, SSL/TLS\nPostausgang: SMTP, Port 465, SSL/TLS",
+        "Das Passwort kennt, wer das Postfach angelegt hat.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Dienst gesperrt: ${service}`,
       body: letter(

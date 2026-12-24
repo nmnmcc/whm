@@ -200,6 +200,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
+  MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
+  MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
+  SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,

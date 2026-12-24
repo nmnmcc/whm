@@ -355,7 +355,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const looks = [
         `/domains/${domain.id}/information`,
         `/domains/${domain.id}/contacts`,
-        `/services/${service.id}/mailboxes`,
+        `/services/${service.id}/mail`,
       ];
       const look = Effect.forEach(looks, (path) => statusOf(path, cookie));
       const kept = Effect.map(inquiry(Logs.calls({})), ({ entries }) =>
@@ -368,13 +368,13 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       assert.deepStrictEqual(yield* kept, [
         "find Refused: There is no such domain.",
         "get contacts Refused: There is no such domain.",
-        "mailboxes Unreachable: No answer.",
+        "mail Unreachable: No answer.",
       ]);
       // Whoever reads the last call of a system must see that it answers again.
       yield* Ref.set(domains, before);
       yield* Ref.set(trouble, undefined);
       assert.deepStrictEqual(yield* look, [200, 200, 200]);
-      assert.deepStrictEqual(yield* kept, ["find ", "get contacts ", "mailboxes "]);
+      assert.deepStrictEqual(yield* kept, ["find ", "get contacts ", "mail "]);
     }),
   );
 

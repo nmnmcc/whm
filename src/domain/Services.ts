@@ -18,7 +18,7 @@ import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modul
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { PlannedPrice } from "./Prices.ts";
-import { expects, fitting } from "./Problem.ts";
+import { fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
 import { some } from "./Several.ts";
@@ -215,19 +215,6 @@ export const PanelWork = Schema.TaggedUnion({
 });
 export type PanelWork = typeof PanelWork.Type;
 
-/** A mailbox that a customer makes for the domain of a service, at its panel. */
-export const NewMailbox = Schema.Struct({
-  /** What stands before the @. */
-  name: Schema.String.check(
-    Schema.isPattern(/^[a-z0-9!#$%&'+/=?^_`{|}~-]+(\.[a-z0-9!#$%&'+/=?^_`{|}~-]+)*$/, expects("mailbox_name")),
-    Schema.isMaxLength(64),
-  ),
-  password: NewPassword,
-  /** In megabytes. Without a number, the panel gives what it usually does. */
-  quotaMegabytes: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 1_000_000 }))),
-});
-export type NewMailbox = typeof NewMailbox.Type;
-
 /** Where a sign-in to the panel of a service leads: a part of it, or else its first page. */
 export const SignInTo = Schema.Struct({ to: Schema.optionalKey(Shortcut) });
 export type SignInTo = typeof SignInTo.Type;
@@ -235,10 +222,8 @@ export type SignInTo = typeof SignInTo.Type;
 /** What can be done at the panel of a service, by whoever asks. */
 export const PanelAbilities = Schema.Struct({
   login: Schema.Boolean,
-  /** Whether mailboxes for its domain can be made without the panel. */
-  mailboxes: Schema.Boolean,
-  /** Whether the mailboxes of the account can be seen without the panel. */
-  listsMailboxes: Schema.Boolean,
+  /** Whether its mail can be looked after without the panel. */
+  mail: Schema.Boolean,
   /** The parts of the panel that it can sign in to directly. */
   shortcuts: Schema.Array(Shortcut),
   usage: Schema.Boolean,
@@ -250,21 +235,6 @@ export const PanelAbilities = Schema.Struct({
 export type PanelAbilities = typeof PanelAbilities.Type;
 
 const Megabytes = Schema.Finite;
-
-/** A mailbox in the account of a service, as its panel tells. */
-export const Mailbox = Schema.Struct({
-  address: Schema.String,
-  usedMegabytes: Megabytes,
-  /** Nothing if there is no limit. */
-  quotaMegabytes: Schema.NullOr(Megabytes),
-  /** Whether it can neither be signed in to nor receive mail. */
-  suspended: Schema.Boolean,
-});
-export type Mailbox = typeof Mailbox.Type;
-
-/** A mailbox of a service, and the server where programs for mail find it. */
-export const OwnMailbox = Schema.Struct({ address: Schema.String, hostname: HostName });
-export type OwnMailbox = typeof OwnMailbox.Type;
 
 /** What a service uses of its server. */
 export const Usage = Schema.Struct({

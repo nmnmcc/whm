@@ -63,6 +63,8 @@ export const support: CustomerTexts["support"] = {
       address: "電子郵件地址",
       add: "新增地址",
       count: (chosen, most) => `${chosen} / ${most}`,
+      from: "來源",
+      sources: { contact: "聯絡人", mail: "來信副本", customer: "帳戶", staff: "員工" },
     },
     details: "詳細資訊",
     kept: "來自其他部門",
