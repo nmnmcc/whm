@@ -33,7 +33,7 @@ import type {
   StaffPlans,
   StaffServiceChange,
 } from "#domain/Upgrades";
-import { type ChangeStart, isSold } from "#domain/Vocabulary";
+import { type ChangeStart, type ExchangeBy, isSold } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
@@ -73,6 +73,8 @@ const paidAhead = (id: ServiceId, today: CalendarDate.CalendarDate) =>
   Effect.map(Services.unusedLines(id, today), (lines) => Amount.sumAll(Array.map(lines, Struct.get("amount"))));
 
 interface Situation {
+  /** Who wants to change it. Staff can make some changes that customers cannot. */
+  readonly by: ExchangeBy;
   readonly service: Services.Service;
   readonly product: Pricing.Product;
   /** The service that it is an add-on for. */
@@ -96,12 +98,13 @@ const plannedOf = Effect.fnUntraced(function* (id: ServiceId) {
 });
 type Upgrade = NonNullable<Effect.Success<ReturnType<typeof plannedOf>>>;
 
-const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
+const situationOf = Effect.fnUntraced(function* (service: Services.Service, by: ExchangeBy) {
   const { customer } = yield* Account;
   yield* Services.requireChangeable(service);
   const planned = yield* plannedOf(service.id);
   if (planned !== undefined && isBilled(planned, service)) return yield* Ledger.refuse("change_billed");
   return {
+    by,
     service,
     product: yield* productOf(service),
     parent: Predicate.isNull(service.parentId) ? undefined : yield* Services.serviceFrom(service.parentId),
@@ -287,23 +290,35 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
   } satisfies ChangeQuote;
 });
 
-const targetOf = Effect.fnUntraced(function* ({ product, buyer }: Situation, id: ProductId) {
+/** The products that a service can be changed to by whoever wants that. */
+const exchangesOf = ({ by, product }: Situation): ReadonlyArray<ProductId> =>
+  Array.flatMap(product.exchanges, (exchange) =>
+    by === "staff" || exchange.by === "customer" ? [exchange.upgradeId] : [],
+  );
+
+const targetOf = Effect.fnUntraced(function* (situation: Situation, id: ProductId) {
+  const { buyer, product } = situation;
   if (id === product.id) return product;
-  return Array.some(product.upgrades, (upgrade) => upgrade.id === id)
+  return Array.contains(exchangesOf(situation), id)
     ? yield* known(Pricing.findProduct(id, buyer.currency))
     : yield* Ledger.refuse("upgrade_not_offered");
 });
 
-/** Prices a change without making it. */
-export const quote = Effect.fn("Upgrades.quote")(function* (
+const quoted = Effect.fn("Upgrades.quote")(function* (
   id: ServiceId,
-  change: ServiceChange,
-  starts: ChangeStart = "paid",
+  { starts, ...change }: StaffServiceChange,
+  by: ExchangeBy,
 ) {
-  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const situation = yield* situationOf(yield* Services.serviceOf(id), by);
   const target = yield* targetOf(situation, change.productId);
   return yield* shown(situation, yield* price(situation, target, change, starts));
 });
+
+/** Prices a change without making it. */
+export const quote = (id: ServiceId, change: ServiceChange) => quoted(id, { ...change, starts: "paid" }, "customer");
+
+/** The same for staff. */
+export const staffQuote = (id: ServiceId, change: StaffServiceChange) => quoted(id, change, "staff");
 
 /** The options that a product has for somebody in a cycle. */
 export const optionsIn = (
@@ -343,7 +358,7 @@ export const optionsIn = (
 /** The plans that a service has or can have, in each cycle that they may have, its own plan first. */
 const reachable = Effect.fnUntraced(function* (situation: Situation) {
   const { product, service } = situation;
-  const products = yield* Effect.forEach([product.id, ...Array.map(product.upgrades, Struct.get("id"))], (target) =>
+  const products = yield* Effect.forEach([product.id, ...exchangesOf(situation)], (target) =>
     targetOf(situation, target),
   );
   return Array.flatMap(products, (target) =>
@@ -388,14 +403,14 @@ const offered = Effect.fnUntraced(
 
 /** What a service has and can have instead, with the options of each. */
 export const plans = Effect.fn("Upgrades.plans")(function* (id: ServiceId) {
-  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const situation = yield* situationOf(yield* Services.serviceOf(id), "customer");
   const found = yield* Effect.forEach(yield* reachable(situation), (one) => offered(situation, one, "paid"));
   return Array.map(Array.getSomes(found), Struct.get("offer"));
 });
 
 /** The same for staff, who can also have it come with the renewal, and compare the plans as in the store. */
 export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: ServiceId) {
-  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const situation = yield* situationOf(yield* Services.serviceOf(id), "staff");
   const found = Array.getSomes(
     yield* Effect.forEach(
       yield* reachable(situation),
@@ -601,15 +616,16 @@ const planOf = (
 ): PlanInOrder => ({ product, cycle, quantity });
 
 /** Orders a change. If it is to be paid it is made when its invoice is, or at once if nothing is due. */
-export const decide = Effect.fn("Upgrades.decide")(function* (
+const ordered = Effect.fn("Upgrades.order")(function* (
   serviceId: ServiceId,
   { starts, ...asked }: StaffServiceChange,
+  by: ExchangeBy,
 ) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const service = yield* Services.serviceOf(serviceId);
   yield* Limits.allowOrder(service.customerId);
-  const situation = yield* situationOf(service);
+  const situation = yield* situationOf(service, by);
   const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked, starts);
   yield* withdraw(service.id);
   yield* PlannedChanges.giveUp(service.id);
@@ -669,7 +685,11 @@ export const decide = Effect.fn("Upgrades.decide")(function* (
 });
 
 /** What customers order is made when it is paid. */
-export const order = (serviceId: ServiceId, asked: ServiceChange) => decide(serviceId, { ...asked, starts: "paid" });
+export const order = (serviceId: ServiceId, asked: ServiceChange) =>
+  ordered(serviceId, { ...asked, starts: "paid" }, "customer");
+
+/** Staff say when it is made. */
+export const decide = (serviceId: ServiceId, asked: StaffServiceChange) => ordered(serviceId, asked, "staff");
 
 /**
  * The add-ons that a service can get, with what one of each costs until the service is due. One that does not run, or that
@@ -678,7 +698,7 @@ export const order = (serviceId: ServiceId, asked: ServiceChange) => decide(serv
 export const addonOffers = Effect.fn("Upgrades.addonOffers")(
   function* (id: ServiceId) {
     const { today } = yield* Office;
-    const situation = yield* situationOf(yield* Services.serviceOf(id));
+    const situation = yield* situationOf(yield* Services.serviceOf(id), "customer");
     const { buyer, product, service } = situation;
     const addons = Array.flatMap(yield* Pricing.addonsFor(service, product, buyer), (addon) =>
       Option.match(Pricing.offerIn(addon, service.cycle), {

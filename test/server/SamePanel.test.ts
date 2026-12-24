@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Struct } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import type { ProductId, ServiceId } from "#domain/Ids";
 import type { ProductInput } from "#domain/Products";
@@ -40,7 +40,11 @@ const elsewhere = Effect.gen(function* () {
   return { delivery, productId, serverId };
 });
 
-const targetsOf = (id: ProductId) => Effect.map(inquiry(Products.view(id)), Struct.get("upgrades"));
+const targetsOf = (id: ProductId) =>
+  Effect.map(inquiry(Products.view(id)), ({ upgrades }) => Array.map(upgrades, Struct.get("id")));
+
+/** Products that customers can change to. */
+const to = (...ids: ReadonlyArray<ProductId>) => Array.map(ids, (id) => ({ id, by: "customer" }) as const);
 
 layer(World.layer, { buildPerTest: true })("A product that customers can switch to", (test) => {
   test.effect("is set up in the same way, by the same panel", () =>
@@ -49,11 +53,11 @@ layer(World.layer, { buildPerTest: true })("A product that customers can switch 
       const big = yield* World.addProduct({ prices: { monthly: 4000 } });
       const { productId: other } = yield* elsewhere;
       const manual = yield* World.addProduct({ prices: { monthly: 4000 }, values: { module: null } });
-      yield* save(small, { upgrades: [big] });
+      yield* save(small, { upgrades: to(big) });
       assert.deepStrictEqual(yield* targetsOf(small), [big]);
-      yield* refusal(save(small, { upgrades: [big, other] }), "product_upgrades_panel");
-      yield* refusal(save(small, { upgrades: [manual] }), "product_upgrades_panel");
-      yield* refusal(save(manual, { upgrades: [big] }), "product_upgrades_panel");
+      yield* refusal(save(small, { upgrades: to(big, other) }), "product_upgrades_panel");
+      yield* refusal(save(small, { upgrades: to(manual) }), "product_upgrades_panel");
+      yield* refusal(save(manual, { upgrades: to(big) }), "product_upgrades_panel");
       assert.deepStrictEqual(yield* targetsOf(small), [big]);
     }),
   );
@@ -65,8 +69,8 @@ layer(World.layer, { buildPerTest: true })("A product that customers can switch 
       const some = yield* World.addAddon(hosting, 100, 0, "monthly", { feature });
       const more = yield* World.addAddon(hosting, 200, 0, "monthly", { feature: { ...feature, value: "more" } });
       const nothing = yield* World.addAddon(hosting, 300, 0);
-      yield* save(some, { upgrades: [more] });
-      yield* refusal(save(some, { upgrades: [nothing] }), "product_upgrades_panel");
+      yield* save(some, { upgrades: to(more) });
+      yield* refusal(save(some, { upgrades: to(nothing) }), "product_upgrades_panel");
     }),
   );
 

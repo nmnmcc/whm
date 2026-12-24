@@ -1,5 +1,5 @@
 /** The products on sale, as staff edit them. */
-import { Schema, Struct } from "effect";
+import { Array, Schema, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -8,11 +8,20 @@ import { OptionGroupId, ProductGroupId, ProductId, TemplateId } from "./Ids.ts";
 import { PanelName, PanelPlan } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { OnetimePrices, PaidCycle, Prices, RecurringPrices } from "./Prices.ts";
+import { expects } from "./Problem.ts";
 import { DaysAhead } from "./Renewals.ts";
 import { SearchTexts } from "./SearchTexts.ts";
 import { Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { PayType, ProductKind, ProductStatus, PublishedProductStatus, Quantities, Setup } from "./Vocabulary.ts";
+import {
+  ExchangeBy,
+  PayType,
+  ProductKind,
+  ProductStatus,
+  PublishedProductStatus,
+  Quantities,
+  Setup,
+} from "./Vocabulary.ts";
 
 /** How a product is paid for, with the prices that fit. */
 export const Payment = Schema.TaggedUnion({
@@ -64,6 +73,28 @@ export const Delivery = Schema.TaggedUnion({
 });
 export type Delivery = typeof Delivery.Type;
 
+/** Products that each stand in a list once, with what is said of each there. */
+const eachOnce = <S extends Schema.Top & { readonly Type: { readonly id: ProductId } }>(entry: S) =>
+  Schema.Array(entry).check(
+    Schema.makeFilter((all) => new Set(Array.map(all, Struct.get("id"))).size === all.length, expects("unique")),
+  );
+
+/** A product that a service can be changed to. */
+export const Exchange = Schema.Struct({
+  id: ProductId,
+  /** Whether customers can do that by themselves, or only staff for them. */
+  by: ExchangeBy,
+});
+export type Exchange = typeof Exchange.Type;
+
+/** An add-on that can be had with a product, or a product with which an add-on can be had. */
+export const Extra = Schema.Struct({
+  id: ProductId,
+  /** Whether the store shows it while the product is ordered. Services that are there can get it in any case. */
+  atOrder: Schema.Boolean,
+});
+export type Extra = typeof Extra.Type;
+
 const parts = {
   /** What has no place in the store is an add-on: it is sold with other products only. */
   place: Schema.NullOr(Place),
@@ -85,10 +116,10 @@ const parts = {
   /** What the customer reads when it has ended, if not the usual message. */
   farewellTemplateId: Schema.NullOr(TemplateId),
   /** The products that a service can be changed to. */
-  upgrades: Schema.UniqueArray(ProductId),
+  upgrades: eachOnce(Exchange),
   /** The products that can be had with it, and those with which it can be had. */
-  addons: Schema.UniqueArray(ProductId),
-  parents: Schema.UniqueArray(ProductId),
+  addons: eachOnce(Extra),
+  parents: eachOnce(Extra),
   optionGroups: Schema.UniqueArray(OptionGroupId),
 };
 
@@ -229,6 +260,19 @@ export const ProductSales = Schema.Struct({
   months: Schema.Array(Schema.Struct({ month: CalendarDate, services: Schema.Int })),
 });
 export type ProductSales = typeof ProductSales.Type;
+
+/** How much what goes with a product is used. */
+export const ProductMatches = Schema.Struct({
+  /** How many services of the product run. */
+  services: Schema.Int,
+  /** How many of them have an add-on. Those that no service has are left out. */
+  addons: Schema.Array(Schema.Struct({ id: ProductId, services: Schema.Int })),
+  /** The first day of this year. */
+  since: CalendarDate,
+  /** How often services were changed to another product since then. Those that none was changed to are left out. */
+  changes: Schema.Array(Schema.Struct({ id: ProductId, changes: Schema.Int })),
+});
+export type ProductMatches = typeof ProductMatches.Type;
 
 /** A line in the list of products. */
 export const ProductEntry = Schema.Struct({

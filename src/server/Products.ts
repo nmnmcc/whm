@@ -165,13 +165,15 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
     .delete(productAddons)
     .where(or(eq(productAddons.productId, productId), eq(productAddons.addonId, productId)));
   yield* writer.delete(optionGroupProducts).where(eq(optionGroupProducts.productId, productId));
-  const upgrades = Array.filter(input.upgrades, (id) => id !== productId);
+  const upgrades = Array.filter(input.upgrades, ({ id }) => id !== productId);
   if (upgrades.length > 0) {
-    yield* writer.insert(productUpgrades).values(Array.map(upgrades, (upgradeId) => ({ productId, upgradeId })));
+    yield* writer
+      .insert(productUpgrades)
+      .values(Array.map(upgrades, ({ by, id: upgradeId }) => ({ productId, upgradeId, by })));
   }
   const addons = [
-    ...Array.map(input.addons, (addonId) => ({ productId, addonId })),
-    ...Array.map(input.parents, (parentId) => ({ productId: parentId, addonId: productId })),
+    ...Array.map(input.addons, ({ atOrder, id: addonId }) => ({ productId, addonId, atOrder })),
+    ...Array.map(input.parents, ({ atOrder, id: parentId }) => ({ productId: parentId, addonId: productId, atOrder })),
   ];
   if (addons.length > 0) yield* writer.insert(productAddons).values(addons);
   if (input.optionGroups.length > 0) {
@@ -229,9 +231,9 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       where: { id },
       with: {
         prices: { orderBy: { currency: "asc", cycle: "asc" } },
-        upgrades: { columns: { id: true } },
-        addons: { columns: { id: true } },
-        parents: { columns: { id: true } },
+        exchanges: true,
+        ownAddons: true,
+        ownParents: true,
         optionGroups: { columns: { id: true } },
       },
     }),
@@ -267,9 +269,9 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
     place: placeOf(product),
     delivery: yield* deliveryOf(product),
     payment: yield* Effect.orDie(Schema.decodeUnknownEffect(Payment)(payments[product.payType])),
-    upgrades: Array.map(product.upgrades, Struct.get("id")),
-    addons: Array.map(product.addons, Struct.get("id")),
-    parents: Array.map(product.parents, Struct.get("id")),
+    upgrades: Array.map(product.exchanges, ({ by, upgradeId }) => ({ id: upgradeId, by })),
+    addons: Array.map(product.ownAddons, ({ addonId, atOrder }) => ({ id: addonId, atOrder })),
+    parents: Array.map(product.ownParents, ({ atOrder, productId }) => ({ id: productId, atOrder })),
     optionGroups: Array.map(product.optionGroups, Struct.get("id")),
   } satisfies ProductView;
 });
@@ -365,7 +367,7 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, par
     farewellTemplateId: null,
     upgrades: [],
     addons: [],
-    parents,
+    parents: Array.map(parents, (parent) => ({ id: parent, atOrder: true })),
     optionGroups: [],
   });
 });

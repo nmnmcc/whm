@@ -113,7 +113,8 @@ export const MenuButton = <M>(
   }: Said & {
     /** The ID of the menu that it is in. The browser closes that and gives the focus back to its button. */
     readonly menu: string;
-    readonly onPress: M;
+    /** Left out if the form that it stands in gives it one. */
+    readonly onPress?: M;
     readonly isBad?: boolean;
     readonly isOff?: boolean;
   },
@@ -125,7 +126,7 @@ export const MenuButton = <M>(
     "aria-disabled": isOff ? "true" : undefined,
     "aria-keyshortcuts": said.shortcut,
   });
-  return (isOff ? entry : entry.on("click", () => onPress)).children(...inside(h, said));
+  return (isOff || onPress === undefined ? entry : entry.on("click", () => onPress)).children(...inside(h, said));
 };
 
 /** Entries that belong together, with a line above them and a name if that says something. */

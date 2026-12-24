@@ -266,6 +266,52 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say what they can be changed to by whom, and which add-ons the store shows with them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const add = (what: string, name: string) =>
+        Effect.andThen(
+          press(page, what),
+          asked(() => page.locator(".menu-body:popover-open").getByRole("button", { name, exact: true }).click()),
+        );
+
+      yield* go(page, "/admin/products?search=starter");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Extras and changes");
+      yield* add("Add product", "Trial");
+      // Whoever has added one goes on from where they were.
+      assert.isTrue(yield* asked(() => page.locator(".menu-body:popover-open").isHidden()));
+      const adder = page.getByRole("button", { name: "Add product", exact: true });
+      assert.isTrue(yield* asked(() => adder.evaluate((button) => button === button.ownerDocument.activeElement)));
+      const row = (name: RegExp) => page.getByRole("row", { name });
+      assert.include(yield* asked(() => row(/^Business/u).innerText()), "+€7.00");
+      yield* asked(() =>
+        row(/^Trial/u)
+          .getByLabel("Changed by")
+          .selectOption({ label: "Staff only" }),
+      );
+      yield* asked(() => page.getByRole("switch", { name: "Hourly backups: Shown when ordering" }).click());
+      yield* press(page, "Save");
+      yield* seen(page, "Saved as unpublished change");
+      const sells = (name: string) => asked(() => page.locator("main").getByText(name).count());
+      yield* go(page, "/store/web-hosting/starter");
+      assert.isAbove(yield* sells("Hourly backups"), 0);
+
+      yield* go(page, "/admin/products?search=starter");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Publish 2 changes");
+      yield* seen(page, "Staff only");
+      yield* seen(page, "For existing services only");
+      yield* asked(() => page.locator("dialog[open] form button[type=submit]").click());
+      yield* asked(() => page.locator("dialog[open]").waitFor({ state: "detached" }));
+      yield* go(page, "/store/web-hosting/starter");
+      assert.deepStrictEqual([yield* sells("Hourly backups"), (yield* sells("More storage")) > 0], [0, true]);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are compared in one table of their group, which the store shows", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

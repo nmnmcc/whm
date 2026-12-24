@@ -6,12 +6,15 @@ import type { CustomerId, ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Assortment, Choosable, type Sale, SoldCart } from "#domain/Selling";
 import { CartQuote } from "#domain/Store";
+import { Slug } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as Products from "#server/Products";
 import * as Selling from "#server/Selling";
 import * as ServiceList from "#server/ServiceList";
+import * as Store from "#server/Store";
 
 import * as World from "../support/world.ts";
 
@@ -115,6 +118,31 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       assert.lengthOf(yield* servicesOf(id), 2);
       const own = { ...World.cartProduct(plan), addons: [{ productId: secret, quantity: 1 }] };
       yield* refusal(World.order(id, { products: [own] }), "addon_not_offered");
+    }),
+  );
+
+  test.effect("can have add-ons that the store does not show while a product is ordered", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const always = yield* World.addAddon(plan, 200, 0);
+      const later = yield* World.addAddon(plan, 300, 0);
+      const { stock: _, ...rest } = yield* inquiry(Products.view(plan));
+      const addons = Array.map([always, later], (addon) => ({ id: addon, atOrder: addon === always }));
+      yield* operation(Products.edit(plan, { ...rest, addons }));
+      const shown = yield* inquiry(Store.product(Slug.make("plan-1"), { customerId: null, language: "en" }));
+      assert.deepStrictEqual(Array.map(shown.addons, Struct.get("id")), [always]);
+      const own = { ...World.cartProduct(plan), addons: [{ productId: later, quantity: 1 }] };
+      yield* refusal(World.order(id, { products: [own] }), "addon_not_offered");
+
+      // Staff can add it at once, and customers once they have the service.
+      const chosen = [{ productId: later, quantity: 1, fees: null }];
+      yield* sell(id, { products: [sold(plan, "monthly", { addons: chosen })] });
+      assert.lengthOf(yield* servicesOf(id), 2);
+      const { id: parentId } = yield* World.running((yield* World.addCustomer("Ben")).id, plan);
+      const { customerId } = yield* World.serviceNow(parentId);
+      yield* World.order(customerId, { products: [{ ...World.cartProduct(later), parentId, domain: null }] });
+      assert.lengthOf(yield* servicesOf(customerId), 2);
     }),
   );
 
