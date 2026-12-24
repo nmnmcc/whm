@@ -1,3 +1,4 @@
+import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
@@ -5,17 +6,21 @@ import { Api } from "#domain/api/Api";
 import * as Blocks from "../Blocks.ts";
 import * as Captcha from "../Captcha.ts";
 import * as Currencies from "../Currencies.ts";
+import * as Failures from "../Failures.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as MailDomains from "../MailDomains.ts";
 import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
+import * as Network from "../Network.ts";
 import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
+import * as ServerServices from "../ServerServices.ts";
 import * as Settings from "../Settings.ts";
 import * as SetupState from "../SetupState.ts";
+import * as Systems from "../Systems.ts";
 import * as TaxRules from "../TaxRules.ts";
 import * as Ways from "../Ways.ts";
 import { explained } from "./Elsewhere.ts";
@@ -41,6 +46,16 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     addServer: ({ payload }) => operation(Servers.add(payload)),
     tryServer: ({ payload }) => explained(Provisioning.tryOut(payload)),
     server: ({ params }) => inquiry(Servers.view(params.id)),
+    serverState: ({ params }) =>
+      inquiry(
+        Effect.all({
+          systems: Systems.ofServer(params.id),
+          failures: Failures.countAt(params.id),
+          issues: Network.issuesOf(params.id),
+        }),
+      ),
+    serverServices: ({ params }) => inquiry(ServerServices.byProduct(params.id)),
+    serverStorage: ({ params }) => inquiry(ServerServices.fullest(params.id)),
     editServer: ({ params, payload }) => operation(Servers.edit(params.id, payload)),
     removeServer: ({ params }) => operation(Servers.remove(params.id)),
     enterServer: ({ params }) => explained(Provisioning.enter(params.id)),

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e96530f0-99d9-4d7d-af17-877360dfff9e",
+  "prevIds": [
+    "392b3ff2-e1da-484a-bdd8-5dccdada8ff4",
+    "3a5080db-1ed7-4ad4-8822-1663d5de1bbe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "server_vitals",
+        "storage"
+      ],
+      "writes": [
+        "s|col|public.server_vitals.storage",
+        "n|col|public.server_vitals.storage",
+        "e|col|public.server_vitals.storage"
+      ],
+      "reads": [
+        "n|tbl|public.server_vitals",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_vitals",
+        "name": "storage",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

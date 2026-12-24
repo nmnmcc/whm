@@ -360,6 +360,7 @@ const probe = Probe.of({
       return {
         load: (Math.abs(Hash.string(`${hostname}${hour}`)) % 250) / 100,
         startedAt: DateTime.startOf(DateTime.subtract(now, { days: 1 }), "month"),
+        storage: { used: 1_000_000 + (Math.abs(Hash.string(hostname)) % 2_500_000), size: 4_000_000 },
       };
     }),
 });

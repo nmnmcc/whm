@@ -6,7 +6,7 @@ import { NodeSocket } from "@effect/platform-node";
 import { DateTime, Duration, Effect, MutableRef, Option, Schedule, Schema, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
-import { Fingerprint, type ShownCertificate, type TrialStep } from "#domain/Servers";
+import { Fingerprint, type ShownCertificate, Storage, type TrialStep } from "#domain/Servers";
 import type { HostName } from "#domain/Text";
 
 import { issuerOf } from "./Certificates.ts";
@@ -22,6 +22,8 @@ const Told = json(
     load: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
     /** In seconds. */
     uptime: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
+    /** Not every server tells it. */
+    storage: Schema.optionalKey(Storage),
   }),
 );
 
@@ -118,8 +120,8 @@ export const dialing = Effect.gen(function* () {
       Effect.gen(function* () {
         const answer = yield* exchange(clientFor(http, server), HttpClientRequest.get(address));
         if (!isSuccess(answer)) return yield* unreachable(`The server answers with status ${answer.status}.`);
-        const { load, uptime } = yield* Told(answer);
-        return { load, startedAt: DateTime.subtract(yield* DateTime.now, { seconds: uptime }) };
+        const { load, storage = null, uptime } = yield* Told(answer);
+        return { load, storage, startedAt: DateTime.subtract(yield* DateTime.now, { seconds: uptime }) };
       }),
   });
 });

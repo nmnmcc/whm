@@ -1,7 +1,8 @@
 /** The systems that wsctl depends on, and how each has answered in the last day. */
-import { DateTime, Schema } from "effect";
+import { DateTime, Schema, Struct } from "effect";
 
 import { ConnectionState, ConnectionView } from "./Connections.ts";
+import { IssuePhase, NetworkIssueRecord } from "./Content.ts";
 import { ServerId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
 import { ServerCheck } from "./Vocabulary.ts";
@@ -37,6 +38,25 @@ export const SystemView = Schema.Struct({
   trouble: ConnectionView.fields.trouble,
   /** The last 24 hours in halves of an hour, the oldest first. */
   slots: Schema.Array(Slot),
+  /** How often it was asked in that time, and how often it did not answer. */
+  asked: Schema.Int,
+  missed: Schema.Int,
   answered: ConnectionView.fields.answered,
 });
 export type SystemView = typeof SystemView.Type;
+
+/** How a server does. */
+export const ServerState = Schema.Struct({
+  /** Its panel and what else takes connections there, over the last day. */
+  systems: Schema.Array(SystemView),
+  /** How many jobs about it and its services were given up and wait for somebody. */
+  failures: Schema.Int,
+  /** What was wrong there and what is planned, the latest first. */
+  issues: Schema.Array(
+    Schema.Struct({
+      ...Struct.pick(NetworkIssueRecord.fields, ["id", "title", "kind", "startsAt", "endsAt"]),
+      phase: IssuePhase,
+    }),
+  ),
+});
+export type ServerState = typeof ServerState.Type;

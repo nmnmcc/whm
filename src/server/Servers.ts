@@ -33,7 +33,15 @@ export const health = {
 
 type Answer = Pick<typeof serverChecks.$inferSelect, "check" | "isAnswering" | "since">;
 
-/** What is asked but not known yet is not among the answers. */
+/** What is asked but not known yet is not among them. */
+const answersOf = (answers: ReadonlyArray<Answer>): ServerHealth["answers"] =>
+  Array.filterMap(answers, ({ check, isAnswering, since }) =>
+    Predicate.isNull(isAnswering) || Predicate.isNull(since)
+      ? Result.failVoid
+      : Result.succeed({ check, isAnswering, since }),
+  );
+
+/** The same for customers and visitors, whom the storage of a server does not concern. */
 export const healthOf = ({
   answers,
   vitals,
@@ -41,12 +49,8 @@ export const healthOf = ({
   readonly answers: ReadonlyArray<Answer>;
   readonly vitals: Vitals | null;
 }): ServerHealth => ({
-  answers: Array.filterMap(answers, ({ check, isAnswering, since }) =>
-    Predicate.isNull(isAnswering) || Predicate.isNull(since)
-      ? Result.failVoid
-      : Result.succeed({ check, isAnswering, since }),
-  ),
-  vitals,
+  answers: answersOf(answers),
+  vitals: vitals === null ? null : Struct.pick(vitals, ["load", "startedAt"]),
 });
 
 const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
@@ -66,7 +70,7 @@ const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   });
   return Array.map(found, (server): ServerView => ({
     ...server,
-    ...healthOf(server),
+    answers: answersOf(server.answers),
     checks: Array.map(server.answers, Struct.get("check")),
   }));
 });

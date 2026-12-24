@@ -1,0 +1,1 @@
+ALTER TABLE "server_vitals" ADD COLUMN "storage" jsonb;

@@ -4,10 +4,12 @@ import { NetAddress } from "effect/net";
 
 import { Price } from "./Amount.ts";
 import { Nameservers } from "./Cart.ts";
-import { ServerId } from "./Ids.ts";
+import { CustomerId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { PanelName, Secret } from "./Modules.ts";
+import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { HostName, Line, OptionalLine, WebAddress } from "./Text.ts";
+import { TranslatedLine } from "./Translated.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** The SHA-256 fingerprint of a certificate, as Node.js writes it: pairs of hexadecimal digits with colons between them. */
@@ -58,15 +60,29 @@ export type Filling = typeof Filling.Type;
 
 export const ServerGroup = Schema.Struct({ name: Line, filling: Filling });
 export type ServerGroup = typeof ServerGroup.Type;
-/** What a server tells about itself. */
-export const Vitals = Schema.Struct({
+
+const Megabytes = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0));
+
+/** How much of the storage of a server is taken, in megabytes. */
+export const Storage = Schema.Struct({ used: Megabytes, size: Megabytes });
+export type Storage = typeof Storage.Type;
+
+/** What a server tells about itself, as customers may see it. */
+const PublicVitals = Schema.Struct({
   /** The average over the last minute of how many programs wanted to work at once. */
   load: Schema.Finite.check(Schema.isGreaterThanOrEqualTo(0)),
   startedAt: Schema.DateTimeUtc,
 });
+
+/** All that a server tells about itself. */
+export const Vitals = Schema.Struct({
+  ...PublicVitals.fields,
+  /** Nothing if it does not tell that. */
+  storage: Schema.NullOr(Storage),
+});
 export type Vitals = typeof Vitals.Type;
 
-/** How a server is, as far as that is known. */
+/** How a server is, as far as that is known, for whoever may see the state of the network. */
 export const ServerHealth = Schema.Struct({
   answers: Schema.Array(
     Schema.Struct({
@@ -76,7 +92,7 @@ export const ServerHealth = Schema.Struct({
       since: Schema.DateTimeUtc,
     }),
   ),
-  vitals: Schema.NullOr(Vitals),
+  vitals: Schema.NullOr(PublicVitals),
 });
 export type ServerHealth = typeof ServerHealth.Type;
 
@@ -144,9 +160,47 @@ export const ServerView = Schema.Struct({
   accounts: Schema.Int,
   /** The certificate that staff trust, where its validity is not checked. */
   fingerprint: Schema.NullOr(Fingerprint),
-  ...ServerHealth.fields,
+  answers: ServerHealth.fields.answers,
+  vitals: Schema.NullOr(Vitals),
 });
 export type ServerView = typeof ServerView.Type;
+
+const services = {
+  /** Those that are set up and not suspended. */
+  running: Schema.Int,
+  suspended: Schema.Int,
+  /** Those that are still to be set up. */
+  pending: Schema.Int,
+};
+
+/** The services on a server, and what they bring in within a month. An add-on counts where its service is. */
+export const ServerServices = Schema.Struct({
+  /** By what they are of, the most frequent first. */
+  products: Schema.Array(
+    Schema.Struct({
+      /** Nothing for what staff have written themselves. */
+      id: Schema.NullOr(ProductId),
+      name: TranslatedLine,
+      ...services,
+      income: Money,
+    }),
+  ),
+  income: Money,
+});
+export type ServerServices = typeof ServerServices.Type;
+
+/** A service, and how much of the storage it takes. */
+export const StorageUse = Schema.Struct({
+  id: ServiceId,
+  domain: Schema.NullOr(HostName),
+  product: TranslatedLine,
+  customer: Schema.Struct({ id: CustomerId, name: Schema.String }),
+  /** In megabytes, when its panel was asked last. */
+  used: Schema.Int,
+  /** What its panel allows, or nothing if there is no limit. */
+  limit: Schema.NullOr(Schema.Int),
+});
+export type StorageUse = typeof StorageUse.Type;
 
 /** Why wsctl does not get into the panel of a server, in the words of the panel. */
 export const ServerTrouble = Schema.Struct({

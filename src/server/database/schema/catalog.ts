@@ -51,7 +51,7 @@ import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { Filling, type Fingerprint } from "#domain/Servers";
+import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -236,6 +236,7 @@ export const serverVitals = snakeCase.table(
       .references(() => servers.id, { onDelete: "cascade" }),
     load: doublePrecision().notNull(),
     startedAt: instant().notNull(),
+    storage: json(Storage),
   },
   (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
 );

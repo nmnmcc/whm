@@ -21,8 +21,10 @@ import {
   ServerEdit,
   ServerGroup,
   ServerInput,
+  ServerServices,
   ServerTrial,
   ServerView,
+  StorageUse,
 } from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import {
@@ -38,6 +40,7 @@ import {
   VersionNumber,
 } from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
+import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
@@ -132,6 +135,20 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
     /** A server, without its secret. */
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
+    /** How a server did in the last 24 hours, what waits for somebody there, and what was wrong or is planned. */
+    HttpApiEndpoint.get("serverState", "/servers/:id/state", { params: server, success: ServerState, error }),
+    /** The services on a server by what they are of, and what they bring in within a month. */
+    HttpApiEndpoint.get("serverServices", "/servers/:id/services", {
+      params: server,
+      success: ServerServices,
+      error,
+    }).annotate(NeedsOfStaff, "reports.servers"),
+    /** The services that take the most of what they may store on a server, the fullest first. */
+    HttpApiEndpoint.get("serverStorage", "/servers/:id/storage", {
+      params: server,
+      success: Schema.Array(StorageUse),
+      error,
+    }).annotate(NeedsOfStaff, "reports.usage"),
     /**
      * Changes a server. A secret that is left out stays, but has to be given again if the host name or the port
      * changes.

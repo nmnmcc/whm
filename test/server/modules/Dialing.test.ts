@@ -66,6 +66,15 @@ layer(Layer.empty, { excludeTestServices: true, timeout: "30 seconds" })("Asking
     }),
   );
 
+  test.effect("reads how much of the storage is taken, if a server tells it", () =>
+    Effect.gen(function* () {
+      const { ask } = yield* telling('{"load": 0.42, "uptime": 1, "storage": {"used": 1400000, "size": 4000000}}');
+      assert.deepStrictEqual((yield* ask(false)).storage, { used: 1_400_000, size: 4_000_000 });
+      const { ask: another } = yield* telling('{"load": 0.42, "uptime": 1}');
+      assert.isNull((yield* another(false)).storage);
+    }),
+  );
+
   test.effect("believes no answer that makes no sense", () =>
     Effect.gen(function* () {
       const answers = [

@@ -8,7 +8,7 @@ import { Array, DateTime, Effect, pipe, Predicate, Result, Struct } from "effect
 
 import type { Activity } from "#domain/Activity";
 import { type NetworkIssueInput, phaseOf } from "#domain/Content";
-import type { CustomerId, NetworkIssueId } from "#domain/Ids";
+import type { CustomerId, NetworkIssueId, ServerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { pageOf, size } from "#domain/Page";
 import type { Translated } from "#domain/Translated";
@@ -78,6 +78,24 @@ export const issueRecords = Effect.fn("Network.issueRecords")(function* (before?
     with: withServer,
   });
   return pageOf(found);
+});
+
+/** So many are told of on the page of a server. */
+const latest = 10;
+
+/** What is and was wrong with a server, and what is planned there. */
+export const issuesOf = Effect.fn("Network.issuesOf")(function* (serverId: ServerId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.networkIssues.findMany({
+    where: { serverId },
+    limit: latest,
+    orderBy: { startsAt: "desc", id: "desc" },
+  });
+  return Array.map(found, (issue) => ({
+    ...Struct.pick(issue, ["id", "title", "kind", "startsAt", "endsAt"]),
+    phase: phaseOf(issue, now),
+  }));
 });
 
 type Issue = typeof networkIssues.$inferSelect & { readonly server: { readonly publicName: string } | null };
