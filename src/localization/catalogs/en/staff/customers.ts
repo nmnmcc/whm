@@ -63,9 +63,10 @@ export const customers = {
     done: "Address changed",
   },
   list: {
-    search: "Name, company or e-mail address",
+    search: "Name, company, e-mail, domain or tax ID",
     status: "Status",
-    running: "Active services",
+    fresh: "New",
+    late: (n: Count) => plural(n, { one: `${n.text} day overdue`, other: `${n.text} days overdue` }),
     owing: "Owes money",
     product: "Has product",
     join: "Add to group",
@@ -73,6 +74,15 @@ export const customers = {
     open: "Not closed",
     due: "Due",
     dueIn: (n: Count) => plural(n, { one: `within ${n.text} day`, other: `within ${n.text} days` }),
+    joinedIn: (n: Count) => plural(n, { one: `in the last ${n.text} day`, other: `in the last ${n.text} days` }),
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}, ${discount}`,
+    former: "Former group",
+    before: "Monthly now",
+    after: "Monthly after",
+    keep: "Keep terms of the former group",
   },
   add: {
     save: "Create and invite",

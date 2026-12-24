@@ -63,9 +63,10 @@ export const customers: StaffTexts["customers"] = {
     done: "アドレスを変更済み",
   },
   list: {
-    search: "お名前、会社名、メールアドレス",
+    search: "名前、会社名、メール、ドメイン、税務登録番号",
     status: "状態",
-    running: "有効なサービス",
+    fresh: "新規",
+    late: (n: Count) => `${n.text} 日超過`,
     owing: "未払いあり",
     product: "利用中の商品",
     join: "グループに追加",
@@ -73,6 +74,15 @@ export const customers: StaffTexts["customers"] = {
     open: "閉鎖以外",
     due: "期日",
     dueIn: (n: Count) => `${n.text} 日以内`,
+    joinedIn: (n: Count) => `過去 ${n.text} 日以内`,
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}、${discount}`,
+    former: "現在のグループ",
+    before: "現在の月額",
+    after: "変更後の月額",
+    keep: "現在のグループの条件を維持する",
   },
   add: {
     save: "作成して招待する",

@@ -63,9 +63,15 @@ export const customers: StaffTexts["customers"] = {
     done: "Endereço alterado",
   },
   list: {
-    search: "Nome, empresa ou e-mail",
+    search: "Nome, empresa, e-mail, domínio ou registro fiscal",
     status: "Situação",
-    running: "Serviços ativos",
+    fresh: "Novos",
+    late: (n: Count) =>
+      plural(n, {
+        one: `${n.text} dia de atraso`,
+        many: `${n.text} de dias de atraso`,
+        other: `${n.text} dias de atraso`,
+      }),
     owing: "Com valor a pagar",
     product: "Usa o produto",
     join: "Adicionar a um grupo",
@@ -74,6 +80,20 @@ export const customers: StaffTexts["customers"] = {
     due: "Vencimento",
     dueIn: (n: Count) =>
       plural(n, { one: `em até ${n.text} dia`, many: `em até ${n.text} de dias`, other: `em até ${n.text} dias` }),
+    joinedIn: (n: Count) =>
+      plural(n, {
+        one: `há no máximo ${n.text} dia`,
+        many: `há no máximo ${n.text} de dias`,
+        other: `há no máximo ${n.text} dias`,
+      }),
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}, ${discount}`,
+    former: "Grupo anterior",
+    before: "Mensal antes",
+    after: "Mensal depois",
+    keep: "Manter as condições do grupo anterior",
   },
   add: {
     save: "Criar e convidar",

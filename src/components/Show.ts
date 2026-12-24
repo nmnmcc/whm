@@ -52,7 +52,7 @@ export const Tag = <M>(h: Html.H<M>, hue: Hue | null, name: string) =>
   h.span.class(hue === null ? "tag" : `tag tag-${hue}`).children(name);
 
 /** Where the first of something is made or found. */
-interface Way {
+export interface Way {
   readonly label: string;
   readonly href: string;
   /** It stands out where nothing else on the page does. */

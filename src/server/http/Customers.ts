@@ -12,6 +12,7 @@ import * as Erasure from "../Erasure.ts";
 import * as Exports from "../Exports.ts";
 import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
+import * as Regrouping from "../Regrouping.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Several from "../Several.ts";
 import * as Standing from "../Standing.ts";
@@ -41,13 +42,15 @@ export const change =
 export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
+    counts: ({ query }) => inquiry(Accounts.counts(query)),
     choices: () => inquiry(Accounts.choices),
     file: ({ query }) =>
-      Effect.flatMap(CurrentStaff, ({ session }) =>
-        Effect.map(inquiry(Exports.ofCustomers(query.customers, session)), send),
-      ),
-    group: ({ payload: { customers, groupId } }) =>
-      Several.each(customers, (id) => operation(withAccount(id)(Accounts.join(groupId)))),
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofCustomers(query, session)), send)),
+    group: ({ payload: { customers, ...regrouping } }) =>
+      Several.each(customers, (id) => operation(withAccount(id)(Regrouping.move(regrouping)))),
+    foreseeGrouping: ({ payload: { customers, groupId } }) => inquiry(Regrouping.foresee(customers, groupId)),
+    markSeveral: ({ payload: { customers, status } }) =>
+      Several.each(customers, (id) => operation(withAccount(id)(Standing.mark(status)))),
     add: ({ payload }) => operation(Accounts.create(payload)),
     fields: () => inquiry(CustomFields.askedFields({ _tag: "Customers" }, "staff")),
     get: read(Accounts.staffView),

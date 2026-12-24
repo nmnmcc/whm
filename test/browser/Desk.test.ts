@@ -176,7 +176,7 @@ layer(services, {
       const page = yield* opened(context);
       const problems = listenTo(page);
       const rows = page.locator(".records tbody th a");
-      const head = page.getByRole("columnheader", { name: "Name" });
+      const head = page.getByRole("columnheader", { name: "Customer" });
       const bar = page.getByRole("group", { name: "Selection" });
       const everyone = page.getByRole("checkbox", { name: "Select all" });
       const press = (key: string) => asked(() => page.keyboard.press(key));
@@ -193,10 +193,10 @@ layer(services, {
       assert.deepStrictEqual(ordered, Array.sort(ordered, inEnglish));
 
       // Everything that a filter offers can be chosen, and taken back.
-      const debt = page.getByRole("combobox", { name: "To be paid" });
-      yield* asked(() => debt.selectOption("Owes money"));
-      yield* asked(() => page.waitForURL("**/admin/customers?owing=any&order=name"));
-      yield* asked(() => debt.selectOption("All"));
+      const state = page.getByRole("combobox", { name: "Status" });
+      yield* asked(() => state.selectOption("Active"));
+      yield* asked(() => page.waitForURL("**/admin/customers?status=active&order=name"));
+      yield* asked(() => state.selectOption("All"));
       yield* asked(() => page.waitForURL("**/admin/customers?order=name"));
       yield* asked(() => rows.nth(ordered.length - 1).waitFor());
 
@@ -620,6 +620,50 @@ layer(services, {
       yield* asked(() => page.getByRole("combobox").filter({ hasText: "European Central Bank" }).waitFor());
       assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "show what a group changes for customers before they are in it, and begin a new one with whom nobody found",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        const problems = listenTo(page);
+        const rows = page.locator(".records tbody tr");
+        const bar = page.getByRole("group", { name: "Selection" });
+        const inFront = page.locator("dialog[open]");
+        const group = inFront.getByRole("combobox", { name: "Group" });
+        const save = inFront.getByRole("button", { name: "Save", exact: true });
+        const row = rows.filter({ hasText: "João Souza" });
+        yield* asked(() => page.setViewportSize(wide));
+
+        yield* asked(() => page.goto(at("/admin/customers?search=joao@example.com"), { waitUntil: "networkidle" }));
+        yield* asked(() => row.getByRole("checkbox").click());
+        yield* asked(() => bar.getByRole("link", { name: "Add to group" }).click());
+        yield* asked(() => group.selectOption("Agencies, 10%"));
+        yield* asked(() => inFront.getByRole("table").getByText(/US\$/u).first().waitFor());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => page.setViewportSize(wide));
+        yield* asked(() => save.click());
+        yield* asked(() => row.getByText("Agencies").waitFor());
+        yield* asked(() => bar.waitFor({ state: "detached" }));
+
+        yield* asked(() => row.getByRole("checkbox").click());
+        yield* asked(() => bar.getByRole("link", { name: "Add to group" }).click());
+        // What somebody would lose with the group stands there, and they can keep it.
+        yield* asked(() => group.selectOption("No group"));
+        yield* asked(() => inFront.getByRole("checkbox", { name: "Keep terms of the former group" }).uncheck());
+        yield* asked(() => save.click());
+        yield* asked(() => row.getByText("Agencies").waitFor({ state: "detached" }));
+
+        yield* asked(() => page.goto(at("/admin/customers?search=nobody@example.com"), { waitUntil: "networkidle" }));
+        yield* asked(() => page.locator("main").getByRole("link", { name: "New customer" }).click());
+        yield* asked(() => page.waitForURL("**/admin/customers/new?email=nobody%40example.com"));
+        assert.strictEqual(
+          yield* asked(() => page.getByLabel("E-mail address", { exact: true }).inputValue()),
+          "nobody@example.com",
+        );
+        assert.deepStrictEqual(problems, []);
+      }).pipe(Effect.scoped),
   );
 
   it.effect("let staff act for a customer, and end it", () =>

@@ -52,6 +52,7 @@ export const reports: StaffTexts["reports"] = {
     value: "值",
     amountHint: "以各行的货币计",
     download: "下载（CSV）",
+    export: "导出",
   },
   present: (value: string) => `截至 ${value}`,
   download: "下载表格（CSV）",

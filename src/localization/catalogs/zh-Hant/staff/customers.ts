@@ -63,9 +63,10 @@ export const customers: StaffTexts["customers"] = {
     done: "地址已變更",
   },
   list: {
-    search: "姓名、公司或電子郵件地址",
+    search: "姓名、公司、電子郵件、網域、稅號",
     status: "狀態",
-    running: "使用中的服務",
+    fresh: "新客戶",
+    late: (n: Count) => `逾期 ${n.text} 天`,
     owing: "有未付金額",
     product: "使用的產品",
     join: "加入群組",
@@ -73,6 +74,15 @@ export const customers: StaffTexts["customers"] = {
     open: "未關閉",
     due: "到期",
     dueIn: (n: Count) => `${n.text} 天內`,
+    joinedIn: (n: Count) => `最近 ${n.text} 天`,
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}，${discount}`,
+    former: "原群組",
+    before: "原價（每月）",
+    after: "新價（每月）",
+    keep: "保留原群組的條款",
   },
   add: {
     save: "建立並邀請",

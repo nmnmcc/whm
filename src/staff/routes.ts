@@ -199,10 +199,13 @@ export const StaffRoute = Route.union({
       ...CustomerFilter.fields,
       /** Those who are there now, in place of the list. */
       view: Schema.optionalKey(Schema.Literal("online")),
+      /** The form about those that are chosen, which is open in front of the list. */
+      form: Schema.optionalKey(Schema.Literal("group")),
       saving,
     },
   }),
-  NewCustomer: Route.make("/admin/customers/new"),
+  /** With the address of whoever staff have looked for in vain. */
+  NewCustomer: Route.make("/admin/customers/new", { search: { email: text } }),
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },

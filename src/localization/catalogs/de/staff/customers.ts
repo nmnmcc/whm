@@ -63,9 +63,10 @@ export const customers: StaffTexts["customers"] = {
     done: "Adresse geändert",
   },
   list: {
-    search: "Name, Firma oder E-Mail-Adresse",
+    search: "Name, Firma, E-Mail, Domain oder Steuernummer",
     status: "Status",
-    running: "Aktive Dienste",
+    fresh: "Neu",
+    late: (n: Count) => plural(n, { one: `${n.text} Tag überfällig`, other: `${n.text} Tage überfällig` }),
     owing: "Mit offenen Beträgen",
     product: "Nutzt Produkt",
     join: "In eine Gruppe aufnehmen",
@@ -73,6 +74,15 @@ export const customers: StaffTexts["customers"] = {
     open: "Nicht geschlossen",
     due: "Fällig",
     dueIn: (n: Count) => plural(n, { one: `innerhalb von ${n.text} Tag`, other: `innerhalb von ${n.text} Tagen` }),
+    joinedIn: (n: Count) => plural(n, { one: `seit höchstens ${n.text} Tag`, other: `seit höchstens ${n.text} Tagen` }),
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}, ${discount}`,
+    former: "Bisherige Gruppe",
+    before: "Monatlich bisher",
+    after: "Monatlich neu",
+    keep: "Vereinbarungen der bisherigen Gruppe behalten",
   },
   add: {
     save: "Anlegen und einladen",

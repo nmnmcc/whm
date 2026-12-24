@@ -76,7 +76,7 @@ export const NewCustomer = Html.component({
                     language,
                     timeZone: null,
                     marketing: false,
-                    email: "",
+                    email: h.props.route.search.email ?? "",
                     currency: Option.match(Array.head(currencies), { onNone: () => "", onSome: ({ code }) => code }),
                   },
                 },

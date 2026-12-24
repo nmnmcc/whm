@@ -1416,7 +1416,10 @@ an account by it, the one to **Sign-in and contacts**.
 ## Customer groups
 
 A group in **Customers → Customer groups** says what holds for all customers in it. You put them into it one by one on
-their page, or several at once: tick them in **Customers → Customers** and choose **Add to group**.
+their page, or several at once: tick them in **Customers → Customers** and choose **Add to group**. The form says what each of
+them pays in a month for all that renews, now and in the other group, and which terms of the former group end for whom. With
+**Keep terms of the former group** these are agreed with each of them from then on. Invoices that are issued stay as they
+are.
 
 - **Discount**, as above.
 - **No suspension when overdue**: their services are neither suspended nor ended, and they still get their reminders.

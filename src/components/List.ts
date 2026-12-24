@@ -15,7 +15,7 @@ import { Icon } from "./Icon.ts";
 import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
-import { Empty } from "./Show.ts";
+import { Empty, type Way } from "./Show.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -167,6 +167,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   words: Wording,
   {
     about,
+    add,
     canChoose = () => true,
     columns: possible,
     empty,
@@ -202,6 +203,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly columns: ReadonlyArray<Column<A, By> | false>;
     /** What is said when there are no rows. */
     readonly empty?: string;
+    /** The way on when there are none. */
+    readonly add?: Way | null;
     /** For a list that people can put in order. */
     readonly sorting?: Sorting<By>;
     /**
@@ -215,7 +218,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly totalName?: string;
   },
 ) => {
-  if (!Array.isReadonlyArrayNonEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
+  if (!Array.isReadonlyArrayNonEmpty(rows))
+    return Empty(h, { text: empty ?? words.messages.common.nothing, add: add ?? null });
   const { several } = words.messages.common;
   const ids = Array.map(rows, Struct.get("id"));
   const choosable = Array.map(Array.filter(rows, canChoose), Struct.get("id"));

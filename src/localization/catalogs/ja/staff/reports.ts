@@ -52,6 +52,7 @@ export const reports: StaffTexts["reports"] = {
     value: "値",
     amountHint: "各行の通貨",
     download: "ダウンロード（CSV）",
+    export: "エクスポート",
   },
   present: (value: string) => `${value} 現在`,
   download: "表をダウンロードする（CSV）",

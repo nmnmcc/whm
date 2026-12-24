@@ -214,16 +214,21 @@ not](integrations.md#accounts-that-wsctl-did-not-make).
 
 ## Lists
 
-Lists have the newest at the top. In the list of customers, press the head of a column to put it in order by the name, by
-what is to be paid, by the last sign-in or by the day on which they became customers, and press it again for the other way round.
+Most lists have the newest at the top, and that of customers begins with whoever signed in last. There, press the head of a
+column to put it in order by the name, by the day when something is due again, by the last sign-in or by what is to be paid,
+and press it again for the other way round.
 The list of orders does the same with the customer, the day and the total, and the list of invoices with their day, the day on
 which they are due, the total and what is still open.
 Amounts in several currencies are compared by what they are worth in your default currency. The order and the filters
-are in the address of the page, so a bookmark keeps them. **To be paid** as a filter shows who owes you something, or
-only who is late.
+are in the address of the page, so a bookmark keeps them.
+
+Above the customers stand the views **Overdue**, **New**, which are those of the last 30 days, **Inactive** and **Closed**.
+Their numbers follow what you search and filter. A search finds a customer by name, company, e-mail address, phone number or
+tax ID, and by the domains and services that they have. If nobody is found for an e-mail address, **New customer** begins
+with it. **Export** has the customers that the list shows, on all its pages.
 
 Tick some rows, or all on the page with the box in the head, and a bar shows how many they are and what can be done with
-them. With customers that is **Write mail**, **Add to group** and **Download (CSV)**. Lists of orders, of
+them. With customers that is **Write mail**, **Add to group**, **Mark as inactive** and **Export**. Lists of orders, of
 [invoices](billing.md#what-is-owed-at-a-glance), of billable items and of the services and domains of a customer have
 such a bar as well.
 
