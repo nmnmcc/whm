@@ -44,13 +44,18 @@ import * as Variables from "./Variables.ts";
 /** The addresses of the API below that of the installation. */
 const addresses = HttpApiClient.urlBuilder(CustomerSide);
 
-/** From now on, the links to all pages begin with the path of the installation. */
+/** The links to all pages begin with the path of the installation, for as long as it is there. */
 const lead = ({ pathname }: URL) =>
-  Effect.sync(() => {
-    CustomerRoute.setBase(pathname);
-    StaffRoute.setBase(pathname);
-    PictureRoute.setBase(pathname);
-  });
+  Effect.forEach([CustomerRoute, StaffRoute, PictureRoute], ({ base, setBase }) =>
+    Effect.acquireRelease(
+      Effect.sync(() => {
+        const before = base();
+        setBase(pathname);
+        return before;
+      }),
+      (before) => Effect.sync(() => setBase(before)),
+    ),
+  );
 
 export class Site extends Context.Service<Site, { readonly url: URL; readonly source: URL }>()("wsctl/server/Site") {
   /**
