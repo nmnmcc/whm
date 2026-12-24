@@ -1,10 +1,11 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect";
+import { Array, DateTime, Effect, Order, Schedule, String } from "effect";
 
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
 
+import { failedSetup } from "./failing.ts";
 import { Installation } from "./installation.ts";
 import {
   asked,
@@ -27,8 +28,6 @@ const inEnglish = Order.make<string>((self, that) => {
   const result = collator.compare(self, that);
   return result < 0 ? -1 : result > 0 ? 1 : 0;
 });
-
-const WithProduct = Schema.Struct({ item: Schema.Struct({ productId: Schema.String }) });
 
 layer(services, {
   timeout: "2 minutes",
@@ -1007,37 +1006,7 @@ layer(services, {
   it.effect("say why a service could not be set up, and set it up with what staff correct", () =>
     Effect.gen(function* () {
       const office = yield* Office;
-      const post = (address: string, data: object) =>
-        Effect.gen(function* () {
-          const headers = { "sec-fetch-site": "same-origin" };
-          const answer = yield* asked(() => office.request.post(at(`/api/staff/${address}`), { headers, data }));
-          assert.isTrue(answer.ok(), yield* asked(() => answer.text()));
-        });
-      const customer = yield* firstOf(office, `customers?search=${lena}`);
-      const { id: productId } = yield* firstOf(office, "services?search=hanako.example").pipe(
-        Effect.flatMap(({ id }) => asked(() => office.request.get(at(`/api/staff/services/${id}`)))),
-        Effect.flatMap((answer) => asked(() => answer.json())),
-        Effect.flatMap(Schema.decodeUnknownEffect(WithProduct)),
-        Effect.map(({ item }) => ({ id: item.productId })),
-      );
-      const product = { productId, parentId: null, quantity: 1, cycle: "monthly", choices: [], addons: [], fees: null };
-      yield* post(`customers/${customer.id}/orders`, {
-        cart: { products: [{ ...product, domain: "taken.example" }], domains: [], reduction: null },
-        registrant: null,
-        gateway: null,
-        notes: "",
-        isAccepted: false,
-        isConfirmed: false,
-        invoicing: "silent",
-      });
-      const { id } = yield* firstOf(office, "services?search=taken.example");
-      const order = yield* firstOf(office, "orders?search=taken.example");
-      // The name is that of another account there.
-      const chosen = { id, isSetUp: true, isWelcomed: false, serverId: null, username: "toechter" };
-      yield* post(`orders/${order.id}/acceptance`, { services: [chosen], domains: [] });
-      yield* firstOf(office, "services?search=taken.example&status=failed").pipe(
-        Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 50 }),
-      );
+      const { id } = yield* failedSetup(office, { customer: lena, domain: "taken.example" });
 
       const page = yield* opened(office);
       const problems = listenTo(page);
@@ -1058,8 +1027,8 @@ layer(services, {
       // What was given up is on the page of how wsctl is, and each of it has a page of its own.
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       const failed = page.getByRole("row", { name: "taken.example" });
-      yield* asked(() => failed.getByRole("link", { name: "Set up a service" }).click());
-      yield* asked(() => page.getByRole("heading", { level: 1, name: "Set up a service: taken.example" }).waitFor());
+      yield* asked(() => failed.getByRole("link", { name: "Set up a service without a welcome mail" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: /: taken\.example$/u }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));

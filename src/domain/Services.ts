@@ -498,6 +498,8 @@ export const FailedSetup = Schema.Struct({
   attempts: Schema.Int,
   /** The last of them, the latest first. */
   latest: Schema.Array(SetupAttempt),
+  /** Whether the customer was to be told by mail once it is set up. */
+  isWelcomed: Schema.Boolean,
 });
 export type FailedSetup = typeof FailedSetup.Type;
 

@@ -9,6 +9,7 @@ import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
+import { provision } from "#server/Jobs";
 import { refused } from "#server/modules/ModuleError";
 import { first, inquiry, known, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
@@ -102,6 +103,20 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
         attempts: 2,
         trouble: { _tag: "Elsewhere", detail: "There is no such package." },
       });
+    }),
+  );
+
+  test.effect("keeps in mind whether its customer was to be told", () =>
+    Effect.gen(function* () {
+      const one = yield* refusedOne;
+      assert.isTrue((yield* viewOf(one.id)).failedSetup?.isWelcomed);
+      yield* operation(provision(one.id, "createSilently"));
+      yield* troubledBy("The disk is full.");
+      yield* World.work;
+      yield* troubledBy(null);
+      assert.isFalse((yield* viewOf(one.id)).failedSetup?.isWelcomed);
+      yield* again(one);
+      assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
     }),
   );
 

@@ -185,6 +185,9 @@ const SetupStates = Html.component({
   })
   .pipe(Component.provide([GetOrderNow.layer, GetServer.layer]));
 
+/** Whoever ordered it without a mail does not have to think of that again. */
+const isWelcomed = ({ failedSetup }: StaffServiceView) => failedSetup?.isWelcomed ?? true;
+
 const Sent = UiSchema.TaggedEnum({ Sent: {} });
 const Finished = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -209,7 +212,7 @@ export const SetupAgain = Html.component({
       const { domain, id, panel, parent, serverId, username } = service;
       return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
-          props: { subject: id, initial: filledAgain({ serverId, username, domain, isMailed: true }) },
+          props: { subject: id, initial: filledAgain({ serverId, username, domain, isMailed: isWelcomed(service) }) },
           onEmit: { Sent: () => Sent.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
@@ -270,7 +273,7 @@ export const ByHand = Html.component({
             username,
             domain,
             note: "",
-            isMailed: true,
+            isMailed: isWelcomed(service),
             ...(nextDue === null ? {} : { nextDue }),
           }),
         },

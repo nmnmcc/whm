@@ -203,7 +203,7 @@ const shownAttempts = 5;
 export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const failure = yield* read.query.failures.findFirst({
-    columns: { trouble: true, createdAt: true },
+    columns: { task: true, trouble: true, createdAt: true },
     where: { RAW: (each) => isSetup(each, id) },
     orderBy: { id: "desc" },
   });
@@ -243,6 +243,7 @@ export const setupOf = Effect.fn("Failures.setupOf")(function* (id: ServiceId) {
     triedAt: (last ?? failure).createdAt,
     attempts,
     latest,
+    isWelcomed: failure.task !== "createSilently",
   } satisfies FailedSetup;
 });
 
