@@ -11,6 +11,7 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
 import { Charged } from "../billing/Charged.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { AutoRenewal } from "./AutoRenewal.ts";
 import { kindOf, nameOf, pageOf } from "./Name.ts";
 
@@ -33,8 +34,7 @@ export const RenewalTable = <M>(
     const link = (label: string, href: string) =>
       h.a.attrs({ href, "aria-label": messages.common.about(label, nameOf(words, what)) }).children(label);
     return invoice !== null
-      ? mayAccess(session, "billing") &&
-          link(texts.billing.invoices.pay, CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+      ? mayAccess(session, "billing") && link(texts.billing.invoices.pay, payLink(invoice.id))
       : isAhead &&
           mayAccess(session, "orders") &&
           link(texts.products.renew, CustomerRoute.Renewals.href({ search: { renew: [what.id] } }));

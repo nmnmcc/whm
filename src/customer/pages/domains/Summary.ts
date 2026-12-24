@@ -22,6 +22,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { hrefOf } from "./Address.ts";
 import { DomainMenu } from "./Deeds.ts";
 import { Extras } from "./Extras.ts";
@@ -69,7 +70,7 @@ export const Summary = Html.component({
         : invoice !== null && may("billing")
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(outlook.price)),
-              href: CustomerRoute.Invoice.href({ params: { id: invoice.id } }),
+              href: payLink(invoice.id),
               look: "main",
             })
           : outlook.isAhead &&

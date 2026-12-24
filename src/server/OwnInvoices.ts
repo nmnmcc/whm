@@ -1,11 +1,11 @@
 /** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
 import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
-import { Array, Effect, Option, Order, pipe, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, InvoiceId } from "#domain/Ids";
 import {
   type Owed,
   OwnInvoiceColumn,
@@ -13,9 +13,11 @@ import {
   type OwnInvoiceFilter,
   type OwnInvoiceSelection,
   type OwnInvoiceSummary,
+  type OwnInvoiceView,
   type Scheduled,
 } from "#domain/Invoices";
 import { pageOf, size } from "#domain/Page";
+import { hasEnded } from "#domain/Payments";
 import { chargeDays } from "#domain/Pursuit";
 import type { Cell } from "#domain/Reports";
 import type { HostName } from "#domain/Text";
@@ -26,15 +28,16 @@ import * as Ahead from "./Ahead.ts";
 import * as Billing from "./Billing.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, folded, given, matching, searchable } from "./database/Search.ts";
+import { after, folded, given, matching, naming, searchable } from "./database/Search.ts";
 import * as InvoiceList from "./InvoiceList.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Modules from "./Modules.ts";
-import { Account, accountMoney, Office } from "./Operation.ts";
+import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
+import { ofOrder } from "./Reference.ts";
 
 /** What is still for something of the account that is called like this. */
 const isAbout = (customerId: CustomerId, site: HostName) => {
@@ -97,33 +100,86 @@ const select = Effect.fnUntraced(function* (
 const sameWay = (one: OwnInvoiceEntry["paidBy"][number], other: OwnInvoiceEntry["paidBy"][number]): boolean =>
   one.gateway === other.gateway && one.method === other.method;
 
-/** The same with all that a customer is told of each. */
-const find = Effect.fnUntraced(function* (filter: OwnInvoiceFilter, limit?: number) {
+/** What a customer is told of an invoice wherever it is listed. */
+const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<typeof select>>[number]) {
   const { customer } = yield* Account;
-  const office = yield* Office;
   const chargedFor = yield* Payments.charged;
-  return yield* Effect.forEach(
-    yield* select(filter, limit),
-    Effect.fnUntraced(function* (invoice) {
-      const { allocations, credit, gateway, items, status } = invoice;
-      const day = status === "unpaid" ? Invoices.nextCharge(invoice, office) : null;
-      const method = chargedFor(gateway);
-      const billed = Array.filter(items, ({ standing }) => standing === "billed");
-      return {
-        ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
-        about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
-        paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
-        usesCredit: credit > 0,
-        charge: day === null || method === null ? null : { day, method },
-        suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
-      } satisfies OwnInvoiceEntry;
-    }),
-  );
+  const { allocations, credit, gateway, items, status } = invoice;
+  const day = status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
+  const method = chargedFor(gateway);
+  const billed = Array.filter(items, ({ standing }) => standing === "billed");
+  return {
+    ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
+    about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
+    paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
+    usesCredit: credit > 0,
+    charge: day === null || method === null ? null : { day, method },
+    suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
+  } satisfies OwnInvoiceEntry;
+});
+
+const find = Effect.fnUntraced(function* (filter: OwnInvoiceFilter, limit?: number) {
+  return yield* Effect.forEach(yield* select(filter, limit), entryOf);
 });
 
 /** The invoices of the account, the newest first. */
 export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceFilter) {
   return pageOf(yield* find(filter, size + 1));
+});
+
+/** What was tried to pay an invoice in vain, the latest first. */
+const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const found = yield* read.query.activities.findMany({
+    columns: { id: true, activity: true, createdAt: true },
+    where: {
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, [id])} and ${activity}->>'_tag' in ('ChargeFailed', 'PaymentFailed')`,
+    },
+    orderBy: { id: "desc" },
+    limit: size,
+  });
+  const kept = yield* read.query.payMethods.findMany({
+    columns: { gateway: true, label: true, expires: true },
+    where: { customerId: customer.id },
+  });
+  return Array.flatMap(found, ({ activity, createdAt: at, id: key }): OwnInvoiceView["failures"] => {
+    if (activity._tag === "PaymentFailed") {
+      return [{ id: key, at, gateway: activity.gateway, method: "", amount: null, isEnded: false }];
+    }
+    if (activity._tag !== "ChargeFailed") return [];
+    const { amount, gateway, method } = activity;
+    const isEnded = Array.some(
+      kept,
+      (one) =>
+        one.gateway === gateway &&
+        one.label === method &&
+        hasEnded(one, CalendarDate.ofInstant(DateTime.setZone(at, settings.timeZone))),
+    );
+    return [{ id: key, at, gateway, method, amount, isEnded }];
+  });
+});
+
+/** An invoice of the account with everything that its customer is told of it. */
+export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { orders, ...invoice } = yield* asked(
+    read.query.invoices.findFirst({
+      ...ofOwn,
+      where: { id, customerId: customer.id, ...Billing.issued },
+      with: { ...ofOwn.with, orders: { ...ofOrder, orderBy: { id: "asc" } } },
+    }),
+  );
+  return {
+    ...(yield* Billing.view(id)),
+    ...(yield* entryOf(invoice)),
+    orders,
+    failures: yield* failuresOf(id),
+    steps: yield* Ahead.stepsOf(id),
+  } satisfies OwnInvoiceView;
 });
 
 const byDue = Order.combine(

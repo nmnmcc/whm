@@ -16,6 +16,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { isPayable } from "./Owed.ts";
+import { payLink } from "./PayLink.ts";
 
 class Gather extends UiHttpApi.CommandService<Gather>()("customer/GatherInvoices", {
   ...commands,
@@ -51,7 +52,7 @@ export const PayInvoices = Html.component({
       const sum = Amount.sumAll(Array.map(payable, (invoice) => invoice.balance.amount));
       const label = texts.billing.invoice.payAmount(words.format.money({ ...balance, amount: sum }));
       if (payable.length === 1) {
-        return LinkButton(h, { label, look, href: CustomerRoute.Invoice.href({ params: { id } }) });
+        return LinkButton(h, { label, look, href: payLink(id) });
       }
       return visit.site.jointPayments
         ? GatherButton(h, {

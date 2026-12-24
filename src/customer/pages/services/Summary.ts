@@ -26,6 +26,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
 import { GetOwed, OwedTable } from "../billing/Owed.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { Prices } from "../products/Cells.ts";
 import { Access, addressOf } from "./Access.ts";
 import { Addons } from "./Addons.ts";
@@ -105,7 +106,7 @@ export const Summary = Html.component({
         status === "suspended" && suspension?._tag === "Overdue" && isPayable
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-              href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+              href: payLink(owed.id),
               look: "main",
             })
           : isEnding && cancellation.kind === "end_of_period" && rights.ends

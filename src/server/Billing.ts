@@ -1,5 +1,5 @@
 /** Invoices, payments and credit as customers and staff see them, and what staff do with them by hand. */
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -20,7 +20,6 @@ import type {
   StaffCreditEntryView,
 } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
-import { isPaying } from "#domain/Hold";
 import type { ActivityId, CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
@@ -181,23 +180,6 @@ const waysFor = Effect.fnUntraced(function* (
   } satisfies WaysToPay;
 });
 
-/** The latest attempt to pay an invoice that failed. */
-const failureOf = Effect.fnUntraced(function* (id: InvoiceId) {
-  const { read } = yield* Database;
-  const found = yield* read.query.activities.findFirst({
-    columns: { activity: true, createdAt: true },
-    where: {
-      RAW: ({ activity, names }) =>
-        sql`${naming(names, [id])} and ${activity}->>'_tag' in ('ChargeFailed', 'PaymentFailed')`,
-    },
-    orderBy: { id: "desc" },
-  });
-  if (found === undefined) return null;
-  const { activity, createdAt: at } = found;
-  if (activity._tag === "ChargeFailed") return { at, ...Struct.pick(activity, ["gateway", "method"]) };
-  return activity._tag === "PaymentFailed" ? { at, gateway: activity.gateway, method: "" } : null;
-});
-
 /** The lines that the invoice itself has. Those that a debit note added are on the note. */
 const own = ({ correctionId }: Invoices.Item) => Predicate.isNull(correctionId);
 
@@ -229,7 +211,6 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
     })),
     payments: Array.map(invoice.allocations, ({ amount, transaction }) => movementFrom(transaction, amount)),
     ways: invoice.status === "unpaid" ? yield* waysFor(invoice.customer, [invoice], invoice.customer.money.code) : null,
-    failure: invoice.status === "unpaid" && !isPaying(invoice.hold) ? yield* failureOf(invoice.id) : null,
     together: invoice.status === "unpaid" ? (invoice.jointPayments[0]?.id ?? null) : null,
     einvoice: invoice.electronic?.format ?? null,
   } satisfies InvoiceView;
@@ -247,7 +228,7 @@ export const log = Effect.fn("Billing.log")(function* (id: InvoiceId, before?: A
   return pageOf(Array.map(found, Logs.entryOf));
 });
 
-/** An invoice of the account as its customer sees it. */
+/** An invoice of the account as it is written. */
 export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
   const { customer } = yield* Account;
   return yield* viewOf(yield* find(id, customer.id));
@@ -479,17 +460,30 @@ export const notePayment = Effect.fn("Billing.notePayment")(function* (id: Invoi
   return isNew ? undefined : yield* Ledger.refuse("transactions_reference_taken");
 });
 
-/** Pays as much as the credit of the account can, beginning with what is due first. */
-export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (id: PayableId) {
-  const paid = yield* Effect.forEach(
+/** Pays something with so much of the credit of its customer as it can take, but no more than an amount, and tells how much. */
+const takeCredit = Effect.fnUntraced(function* (id: PayableId, most: Amount.Amount) {
+  const left = yield* Effect.reduce(
     yield* Payables.openOf(id),
-    Effect.fnUntraced(function* (invoice) {
-      const amount = Ledger.creditFor(invoice, yield* Ledger.creditNow);
+    () => most,
+    Effect.fnUntraced(function* (rest, invoice) {
+      const amount = Amount.min(rest, Ledger.creditFor(invoice, yield* Ledger.creditNow));
       if (amount > 0) yield* Ledger.useCredit(invoice, amount);
-      return amount;
+      return Amount.subtract(rest, amount);
     }),
   );
-  return Amount.sumAll(paid) === 0 ? yield* Ledger.refuse("amount_exceeds_credit") : undefined;
+  return Amount.subtract(most, left);
+});
+
+/** Pays something with the credit of its customer, as far as that goes. */
+export const payFromCredit = Effect.fn("Billing.payFromCredit")(function* (id: PayableId) {
+  const taken = yield* takeCredit(id, yield* Ledger.creditNow);
+  return taken === 0 ? yield* Ledger.refuse("amount_exceeds_credit") : undefined;
+});
+
+/** The same with exactly so much, as what is left is paid in another way, and its customer has read how much that is. */
+export const useCredit = Effect.fn("Billing.useCredit")(function* (id: PayableId, amount: Amount.Amount) {
+  const taken = yield* takeCredit(id, amount);
+  return taken < amount ? yield* Ledger.refuse("amount_exceeds_credit") : undefined;
 });
 
 /** Sends an invoice again, or the receipt if it is paid. */

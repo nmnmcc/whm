@@ -33,16 +33,6 @@ export const billing: StaffTexts["billing"] = {
     lateBy: "Dias de atraso",
     lateFor: (n: Count) =>
       plural(n, { one: `${n.text} dia ou mais`, many: `${n.text} de dias ou mais`, other: `${n.text} dias ou mais` }),
-    step: {
-      charge: "Cobrança",
-      reminder: "Lembrete",
-      notice: "Aviso de atraso",
-      late_fee: "Multa por atraso",
-      suspension: "Suspensão",
-      termination: "Exclusão",
-      cancellation: "Cancelamento",
-      expiry: "Vencimento do domínio",
-    },
     group: "Agrupar por",
     ungrouped: "Não agrupar",
     contents: "Referente a",

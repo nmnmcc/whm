@@ -358,6 +358,21 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
+  test.effect("with as much credit as they have read, or with none if it is no longer there", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.setRules({ applyCredit: false });
+      const id = yield* invoiceFor(customerId, 1000);
+      yield* grant(customerId, 400);
+      const use = (amount: number) => World.onAccount(customerId, Billing.useCredit(id, Amount.make(amount)));
+      assert.strictEqual(yield* answerOf(use(500)), "amount_exceeds_credit");
+      World.isWith(yield* viewFor(customerId, id), { credit: 0, balance: World.dollars(1000) });
+      yield* use(300);
+      World.isWith(yield* viewFor(customerId, id), { status: "unpaid", credit: 300, balance: World.dollars(700) });
+      assert.strictEqual(yield* World.creditOf(customerId), 100);
+    }),
+  );
+
   test.effect("twice without losing anything, but a payment counts once", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();

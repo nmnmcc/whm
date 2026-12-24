@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { Positive } from "../Amount.ts";
 import {
   OwnCorrectionEntry,
   OwnCorrectionFilter,
@@ -13,13 +14,13 @@ import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import {
-  InvoiceView,
   JointPaymentView,
   Owed,
   OwnInvoiceEntry,
   OwnInvoiceFilter,
   OwnInvoiceSelection,
   OwnInvoiceSummary,
+  OwnInvoiceView,
   Scheduled,
 } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
@@ -40,6 +41,8 @@ const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const payable = { id: PayableId };
+/** How much the credit of the account pays first, so that this way pays only the rest. */
+const credit = Schema.optionalKey(Positive);
 const payMethod = { id: PayMethodId };
 
 export class BillingApi extends HttpApiGroup.make("billing")
@@ -61,8 +64,8 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("scheduled", "/scheduled-payments", { success: Schema.Array(Scheduled), error }),
     /** What is to be paid, with what is charged by itself and when, and what is suspended if nobody pays. */
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
-    /** An invoice with its lines, its payments, and the ways to pay it. */
-    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
+    /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
+    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
     /** The credit notes and debit notes to them, and money that went back without one, the latest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
       query: OwnCorrectionFilter,
@@ -98,7 +101,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     /** Begins a payment with a processor, of an invoice or of several at once. */
     HttpApiEndpoint.post("checkOut", "/payables/:id/checkouts", {
       params: payable,
-      payload: Schema.Struct({ gateway: GatewayName }),
+      payload: Schema.Struct({ gateway: GatewayName, credit }),
       success: Checkout,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
@@ -117,7 +120,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
      */
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
-      payload: Schema.Struct({ payMethodId: PayMethodId }),
+      payload: Schema.Struct({ payMethodId: PayMethodId, credit }),
       success: Outcome,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),

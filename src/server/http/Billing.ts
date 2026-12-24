@@ -44,7 +44,7 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
       Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnInvoices.file(session, query)), send)),
     scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
     owed: () => readOwn(OwnInvoices.owed),
-    invoice: ({ params }) => readOwn(Billing.view(params.id)),
+    invoice: ({ params }) => readOwn(OwnInvoices.view(params.id)),
     corrections: ({ query }) => readOwn(OwnCorrections.list(query)),
     correctionSummary: () => readOwn(OwnCorrections.summary),
     correctionsFile: ({ query }) =>
@@ -53,15 +53,19 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
-      Effect.flatMap(Effect.all([own(params.id), visitor]), ([subject, who]) =>
-        summarized(Payments.checkout(subject, payload.gateway, who)),
-      ),
+      Effect.gen(function* () {
+        const subject = yield* own(params.id);
+        if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
+        return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
+      }),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>
-      Effect.flatMap(own(params.id), (subject) => summarized(Payments.pay(subject, payload.payMethodId))).pipe(
-        Effect.map(outcome),
-      ),
+      Effect.gen(function* () {
+        const subject = yield* own(params.id);
+        if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
+        return outcome(yield* summarized(Payments.pay(subject, payload.payMethodId)));
+      }),
     payFromCredit: ({ params }) => changeOwn(Billing.payFromCredit(params.id)),
     credit: ({ query }) => readOwn(Billing.creditList(query)),
     buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),

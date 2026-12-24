@@ -580,7 +580,8 @@ Credit is money that the customer has with you. It comes from
 **Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
 
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
-staff decide for each invoice. Credit cannot buy credit.
+staff decide for each invoice. A customer who pays can use the credit and pay the rest in another way in one step. Credit
+cannot buy credit.
 
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
@@ -616,7 +617,9 @@ a mail. A payment that the bank wants the customer to confirm counts as declined
 
 What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
 happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
-the provider said if it failed. A customer reads only that the latest attempt failed, and with which payment method.
+the provider said if it failed. A customer reads on the page of the invoice which attempts failed, when, and with
+which payment method, and whether its card had expired. The page also names the days ahead on which it is charged, and on
+which something is suspended or ends if nobody pays.
 
 Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
 a kept payment method, or you, when wsctl charges by itself or staff charge one.

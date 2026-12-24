@@ -25,6 +25,7 @@ import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { Ask } from "../support/Ask.ts";
 import { CancelButton, GetOrder } from "./GetOrder.ts";
 import { NotesForm } from "./NotesForm.ts";
@@ -124,7 +125,7 @@ export const Order = Html.component({
                   isOwed &&
                     LinkButton(h, {
                       label: texts.billing.invoice.payAmount(format.money(invoice.balance)),
-                      href: CustomerRoute.Invoice.href({ params: { id: invoice.id } }),
+                      href: payLink(invoice.id),
                       look: "main",
                     }),
                   isCancellable &&

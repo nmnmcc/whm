@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Beside, Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -30,7 +31,7 @@ class AwaitJointPayment extends UiHttpApi.QueryService<AwaitJointPayment>()("cus
   refetchInterval: (result) => (AsyncResult.isSuccess(result) && result.value.ways === null ? undefined : "5 seconds"),
 }) {}
 
-const Message = UiSchema.TaggedEnum({ Begun: {} });
+const Message = UiSchema.TaggedEnum({ Begun: {}, Paid: {} });
 
 const { JointPayment: address } = Router.navigable(CustomerRoute);
 
@@ -56,6 +57,7 @@ export const JointPayment = Html.component({
     update: {
       Begun: ($) =>
         $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
+      Paid: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, words } = h.reads;
@@ -64,54 +66,71 @@ export const JointPayment = Html.component({
       const { invoice, invoices: list, joint: own } = texts.billing;
       const { payment } = h.props.route.search;
 
-      const state = ({ balance, id, invoices, ways }: JointPaymentView) => {
-        if (ways === null) {
-          if (Array.some(invoices, ({ hold }) => hold === "Payment"))
-            return h.p.class("notice").children(invoice.awaited);
-          return Array.every(invoices, ({ status }) => status === "paid")
-            ? h.p.class("notice notice-good").children(own.paid)
-            : h.p.class("notice").children(own.over);
+      /** What became of the last attempt, or why nothing is to be paid any more. */
+      const notice = ({ invoices, ways }: JointPaymentView) => {
+        if (ways !== null) {
+          return payment === undefined
+            ? null
+            : h.p
+                .class("notice", payment === "failed" ? "notice-bad" : "notice-warn")
+                .children(payment === "failed" ? invoice.failed : invoice.pending);
         }
-        return h.div.class("card stack").children(
-          h.h2(invoice.pay),
-          h.p(h.strong(own.due(format.money(balance)))),
-          payment === "pending" && h.p.class("notice notice-warn").children(invoice.pending),
-          payment === "failed" && h.p.class("notice notice-bad").children(invoice.failed),
-          // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-          payment !== "pending" &&
-            Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
-        );
+        if (Array.some(invoices, ({ hold }) => hold === "Payment")) {
+          return h.p.class("notice").children(invoice.awaited);
+        }
+        return Array.every(invoices, ({ status }) => status === "paid")
+          ? h.p.class("notice notice-good").children(own.paid)
+          : h.p.class("notice").children(own.over);
       };
 
-      return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) =>
-        Page(h, {
+      return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
+        const { balance, id, invoices, ways } = joint;
+        const Invoices = Part(
+          h,
+          { title: texts.titles.Invoices },
+          Table(h, words, {
+            rows: invoices,
+            key: (one) => one.id,
+            empty: { add: null },
+            columns: [
+              {
+                name: list.invoice,
+                cell: ({ id: billed, number }) =>
+                  h.a.attr("href", CustomerRoute.Invoice.href({ params: { id: billed } })).children(number),
+              },
+              {
+                name: list.status,
+                cell: ({ hold, status }) =>
+                  hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+              },
+              { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
+              { name: document.balance, cell: ({ balance: left }) => format.money(left), isNumber: true },
+            ],
+            sums: [{ label: document.balance, value: format.money(balance), isTotal: true }],
+          }),
+        );
+        return Page(h, {
           props: { title: texts.titles.JointPayment },
           view: (page) =>
             h.section.class("stack stack-l").children(
               page.title(h.h1),
-              h.div.attr("role", "status").children(state(joint)),
-              Table(h, words, {
-                rows: joint.invoices,
-                key: ({ id }) => id,
-                empty: { add: null },
-                columns: [
-                  {
-                    name: list.invoice,
-                    cell: ({ id, number }) =>
-                      h.a.attr("href", CustomerRoute.Invoice.href({ params: { id } })).children(number),
-                  },
-                  {
-                    name: list.status,
-                    cell: ({ hold, status }) =>
-                      hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
-                  },
-                  { name: document.dueOn, cell: ({ dueOn }) => Day(h, words, dueOn) },
-                  { name: document.balance, cell: ({ balance }) => format.money(balance), isNumber: true },
-                ],
-              }),
+              h.div.attr("role", "status").children(notice(joint)),
+              // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
+              ways === null || payment === "pending"
+                ? Invoices
+                : Beside(
+                    h,
+                    [Invoices],
+                    h.div.class("card").children(
+                      Payment(h, {
+                        props: { id, about: document.total, balance, ways, charge: null, back: null },
+                        onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Paid() },
+                      }),
+                    ),
+                  ),
             ),
-        }),
-      );
+        });
+      });
     },
   })
   .pipe(Component.provide([GetJointPayment.layer, AwaitJointPayment.layer]));

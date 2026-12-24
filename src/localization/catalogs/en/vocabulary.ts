@@ -145,6 +145,16 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     refunded: "Refunded",
   },
+  pursuitStep: {
+    charge: "Charge",
+    reminder: "Reminder",
+    notice: "Overdue notice",
+    late_fee: "Late fee",
+    suspension: "Suspension",
+    termination: "Termination",
+    cancellation: "Cancellation",
+    expiry: "Domain expires",
+  },
   documentKind: {
     invoice: "Invoice",
     proforma: "Pro forma invoice",

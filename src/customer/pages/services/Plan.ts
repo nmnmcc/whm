@@ -30,6 +30,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { Payment } from "../billing/PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billing/Way.ts";
 import { Additions, Entry, Total } from "../store/Quoted.ts";
@@ -373,7 +374,7 @@ export const Plan = Html.component({
               h.div.children(
                 LinkButton(h, {
                   label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                  href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+                  href: payLink(owed.id),
                   look: "main",
                 }),
               ),

@@ -256,7 +256,12 @@ export const Invoices = Html.component({
                         areOwed && {
                           name: own.next,
                           cell: (row, { next: coming }) =>
-                            coming && row.span.children(Day(row, words, coming.on), " ", own.step[coming.step]),
+                            coming &&
+                            row.span.children(
+                              Day(row, words, coming.on),
+                              " ",
+                              words.messages.vocabulary.pursuitStep[coming.step],
+                            ),
                         },
                         !areOwed && {
                           name: document.total,

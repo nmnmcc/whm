@@ -27,6 +27,7 @@ import { Charged, methodName } from "./Charged.ts";
 import { InvoiceViews } from "./InvoiceViews.ts";
 import { GetOwed, isLate, isPayable, StandingOf } from "./Owed.ts";
 import { PayInvoices } from "./PayInvoices.ts";
+import { payLink } from "./PayLink.ts";
 import { ScheduledTable } from "./Scheduled.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
@@ -219,10 +220,7 @@ export const Invoices = Html.component({
                           },
                           { name: document.amount, isNumber: true, cell: (_, { total }) => format.money(total) },
                         ],
-                        next: (invoice) =>
-                          isPayable(invoice)
-                            ? { label: own.pay, href: CustomerRoute.Invoice.href({ params: { id: invoice.id } }) }
-                            : null,
+                        next: (invoice) => (isPayable(invoice) ? { label: own.pay, href: payLink(invoice.id) } : null),
                       }),
                     ),
                     Pager(h, words, before, nextOf(invoices), (more) =>

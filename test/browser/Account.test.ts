@@ -6,7 +6,9 @@ import type { Locator, Page } from "playwright-core";
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
+import { Amount } from "#domain/Amount";
 import { NetworkIssueInput } from "#domain/Content";
+import { InvoiceId } from "#domain/Ids";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, signIn, visitor, wide } from "./person.ts";
@@ -96,6 +98,47 @@ layer(services, {
       assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
       yield* asked(() => bar.getByRole("button").filter({ hasText: "€" }).click());
       yield* asked(() => page.waitForURL("**/joint-payments/*"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("pay with what there is of credit and the rest in another way, all in one form", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { customers, staffBilling } = office.staff;
+      const [customer] = (yield* customers.list({ query: { search: lena } })).entries;
+      yield* staffBilling.adjustCredit({
+        params: { id: yield* Effect.fromNullishOr(customer?.id) },
+        payload: { amount: Amount.make(500), note: "For the trouble" },
+      });
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main a[href$='?form=pay']").first().click());
+      const form = page.locator("dialog[open]");
+      const pay = form.locator(".button-main");
+      const withCredit = yield* asked(() => pay.innerText());
+      yield* asked(() => form.getByRole("switch").click());
+      yield* asked(() => pay.filter({ hasNotText: withCredit }).waitFor());
+      yield* asked(() => form.getByRole("switch").click());
+      yield* asked(() => pay.filter({ hasText: withCredit }).waitFor());
+      assert.isTrue(yield* asked(() => form.getByRole("radio").first().isChecked()));
+      yield* asked(() => pay.click());
+
+      // What is to be sent stands where the button was, and the credit is used by then.
+      yield* asked(() => form.locator(".facts").waitFor());
+      yield* asked(() => form.getByRole("switch").waitFor({ state: "detached" }));
+      const id = InvoiceId.make(String.replace(/^.*\//u, "")(new URL(page.url()).pathname));
+      const paid = yield* staffBilling.invoice({ params: { id } });
+      assert.deepStrictEqual([paid.status, paid.credit], ["unpaid", 500]);
+      yield* asked(() => page.goBack());
+      yield* asked(() => form.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

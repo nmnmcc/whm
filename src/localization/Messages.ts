@@ -31,6 +31,7 @@ import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
+import type { PursuitStep } from "#domain/Pursuit";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
@@ -288,6 +289,7 @@ export interface Vocabulary {
   readonly metric: Names<Metric>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly pursuitStep: Names<PursuitStep>;
   readonly documentKind: Names<DocumentKind>;
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;

@@ -4,7 +4,7 @@ import { Array, Effect, Schema, Stream, String, Struct } from "effect";
 import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
-import { OwnInvoiceEntry, type OwnInvoiceFilter, OwnInvoiceSummary, Scheduled } from "#domain/Invoices";
+import { OwnInvoiceEntry, type OwnInvoiceFilter, OwnInvoiceSummary, OwnInvoiceView, Scheduled } from "#domain/Invoices";
 import { HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
@@ -131,6 +131,44 @@ layer(World.layer, { buildPerTest: true })("The invoices of a customer", (test) 
         "15.00",
         "0.00",
       ]);
+    }),
+  );
+
+  test.effect("tell on their page what else comes if nobody pays, without the mails about it", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({
+        chargeDaysBefore: 0,
+        chargeAgain: { every: 3, times: 2 },
+        suspendAfter: 10,
+        terminateAfter: 40,
+      });
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      yield* World.running(id, plan);
+      yield* World.liveThrough("2025-02-08");
+      const [renewal] = yield* listOf(id, { status: "unpaid" });
+      const { id: invoice, dueOn } = yield* known(Effect.succeed(renewal));
+      assert.strictEqual(dueOn, "2025-02-15");
+      const viewed = inquiry(ofAccount(id)(OwnInvoices.view(invoice))).pipe(
+        Effect.tap(Schema.decodeEffect(Schema.toType(OwnInvoiceView), exact)),
+      );
+      const ending = [
+        { step: "suspension", on: "2025-02-25" },
+        { step: "termination", on: "2025-03-27" },
+      ];
+      // Whoever pays by hand is charged nothing.
+      World.isWith(yield* viewed, { steps: ending });
+      yield* World.addPayMethod(id);
+      World.isWith(yield* viewed, {
+        steps: [
+          { step: "charge", on: "2025-02-15" },
+          { step: "charge", on: "2025-02-18" },
+          { step: "charge", on: "2025-02-21" },
+          ...ending,
+        ],
+      });
+      yield* Payments.collect(invoice, (yield* known(Effect.succeed((yield* viewed).charge?.method))).id);
+      World.isWith(yield* viewed, { status: "paid", steps: [] });
     }),
   );
 

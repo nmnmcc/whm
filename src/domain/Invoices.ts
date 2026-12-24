@@ -7,7 +7,16 @@ import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
-import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
+import {
+  ActivityId,
+  CorrectionId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  InvoiceItemId,
+  JointPaymentId,
+  ServiceId,
+} from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -61,11 +70,16 @@ const InvoiceLine = Schema.Struct({
 });
 
 /** An attempt to pay that failed. What the provider said about it is for staff. */
-const PaymentFailure = Schema.Struct({
+const FailedPayment = Schema.Struct({
+  id: ActivityId,
   at: Schema.DateTimeUtc,
   gateway: Schema.String,
   /** The name of the kept payment method, or empty if none was charged. */
   method: Schema.String,
+  /** What was charged, as far as it is known. */
+  amount: Schema.NullOr(Money),
+  /** Whether the last month of the payment method had passed by then. */
+  isEnded: Schema.Boolean,
 });
 
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
@@ -96,14 +110,25 @@ export const InvoiceView = Schema.Struct({
   notes: Schema.String,
   /** Nothing unless it is unpaid. */
   ways: Schema.NullOr(WaysToPay),
-  /** The latest attempt to pay it that failed. Nothing unless it is to be paid now. */
-  failure: Schema.NullOr(PaymentFailure),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
   /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */
   einvoice: Schema.NullOr(Format),
 });
 export type InvoiceView = typeof InvoiceView.Type;
+
+/** The same for its customer, with what it is for, what was tried to pay it, and what comes next. */
+export const OwnInvoiceView = Schema.Struct({
+  ...InvoiceView.fields,
+  ...OwnInvoiceEntry.fields,
+  /** The orders that it is the first payment of. */
+  orders: Schema.Array(OrderName),
+  /** The attempts to pay it that failed, the latest first. */
+  failures: Schema.Array(FailedPayment),
+  /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */
+  steps: Schema.Array(Pursuit),
+});
+export type OwnInvoiceView = typeof OwnInvoiceView.Type;
 
 /** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
 export const JointPaymentView = Schema.Struct({

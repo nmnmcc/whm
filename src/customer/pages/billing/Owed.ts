@@ -15,6 +15,7 @@ import { purchasesName } from "#localization/Purchases";
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Charged } from "./Charged.ts";
+import { payLink } from "./PayLink.ts";
 
 export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed", {
   ...queries,
@@ -43,7 +44,7 @@ export const StandingOf = <M>(
       ? Status(h, "bad", own.late(words.format.count(CalendarDate.daysUntil(invoice.dueOn, words.today))))
       : InvoiceBadge(h, words, invoice.status);
 
-const payLink = <M>(
+const PayLink = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   { billing: { invoices } }: CustomerTexts,
@@ -55,7 +56,7 @@ const payLink = <M>(
     h.strong(
       h.a
         .attrs({
-          href: CustomerRoute.Invoice.href({ params: { id } }),
+          href: payLink(id),
           "aria-label": common.about(invoices.pay, number ?? ""),
         })
         .children(invoices.pay),
@@ -93,7 +94,7 @@ export const OwedTable = <M>(
         cell: ({ suspendsOn }) => suspendsOn !== null && Day(h, words, suspendsOn),
       },
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => payLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
     ],
   });
 };
@@ -116,7 +117,7 @@ export const OwedBrief = <M>(
       { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn) },
       { name: own.charge, cell: ({ charge }) => charge !== null && Charged(h, words, charge.method, charge.day) },
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => payLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
     ],
   });
 };

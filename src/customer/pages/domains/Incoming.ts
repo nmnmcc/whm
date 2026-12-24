@@ -19,6 +19,7 @@ import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { RenewalSwitch } from "../renewals/AutoRenewal.ts";
@@ -68,7 +69,7 @@ export const Incoming = Html.component({
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.pay,
-                    href: CustomerRoute.Invoice.href({ params: { id: invoice.id } }),
+                    href: payLink(invoice.id),
                     look: "main",
                   }),
                 may("support") &&

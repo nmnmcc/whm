@@ -17,6 +17,7 @@ import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { CancelButton, GetOrder } from "../orders/GetOrder.ts";
 import { Progress, stageOf } from "../orders/Progress.ts";
 import { Prices } from "../products/Cells.ts";
@@ -70,7 +71,7 @@ export const Setup = Html.component({
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                    href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+                    href: payLink(owed.id),
                     look: "main",
                   }),
                 may("support") &&

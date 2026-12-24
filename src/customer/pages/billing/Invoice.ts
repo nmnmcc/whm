@@ -1,31 +1,38 @@
-/** An invoice: first what is due and how to pay it, then what it is for. */
-import { Array, Schema } from "effect";
+/** An invoice: how it stands and what comes next, what was tried to pay it, what it bills, and in front the ways to pay it. */
+import { Array, DateTime, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
-import { ElectronicButtons } from "#components/Electronic";
+import { ElectronicLinks } from "#components/Electronic";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts } from "#components/Show";
-import { HoldBadge, InvoiceBadge } from "#components/Status";
+import { Day, Facts, Moment, Status } from "#components/Show";
 import { Table } from "#components/Table";
-import { Timeline } from "#components/Timeline";
+import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
+import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
-import type { InvoiceView } from "#domain/Invoices";
-import { wayOf } from "#localization/Cells";
+import type { OwnInvoiceView } from "#domain/Invoices";
+import { addressIn } from "#domain/Site";
+import { moduleName, paidWith } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
 import { addresses, queries } from "../../Client.ts";
+import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
+import { Charged, methodName } from "./Charged.ts";
+import { isLate, StandingOf } from "./Owed.ts";
+import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
+import { PurchaseLinks } from "./PurchaseLinks.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
   ...queries,
@@ -43,7 +50,14 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
       : "5 seconds",
 }) {}
 
-const Message = UiSchema.TaggedEnum({ Begun: {} });
+/** Whether anything can pay it at all. */
+const canBePaid = ({ ways }: OwnInvoiceView) =>
+  ways !== null &&
+  (ways.credit > 0 ||
+    Array.isReadonlyArrayNonEmpty(ways.gateways) ||
+    Array.some(ways.payMethods, ({ isUsable }) => isUsable));
+
+const Message = UiSchema.TaggedEnum({ Begun: {}, Paid: {} });
 
 const { Invoice: address } = Router.navigable(CustomerRoute);
 
@@ -69,36 +83,25 @@ export const Invoice = Html.component({
     update: {
       Begun: ($) =>
         $.run(address.replace({ params: $.props.route.params, search: { payment: "pending" } }).pipe(Command.asNoop)),
+      Paid: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { document, vocabulary } = words.messages;
-      const { invoice: own } = texts.billing;
-      const { payment } = h.props.route.search;
+      const { format, messages, naming, today } = words;
+      const { common, document, vocabulary } = messages;
+      const { corrections: ofNotes, invoice: own, invoices: list, owed } = texts.billing;
+      const { form, payment } = h.props.route.search;
 
-      /** What the invoice asks of its reader, which is what they came for. */
-      const state = ({ balance, hold, id, status, together, ways }: InvoiceView) => {
-        if (hold === "Payment") return h.p.class("notice").children(own.awaited);
-        if (status !== "unpaid" || ways === null) return null;
-        return h.section.class("stack").children(
-          h.h2(own.pay),
-          payment === "pending" && h.p.class("notice notice-warn").children(own.pending),
-          payment === "failed" && h.p.class("notice notice-bad").children(own.failed),
-          // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-          payment !== "pending" &&
-            Payment(h, { props: { id, balance, ways }, onEmit: { Begun: () => Message.Begun() } }),
-          together !== null &&
-            h.div(
-              LinkButton(h, {
-                label: own.payTogether,
-                href: CustomerRoute.JointPayment.href({ params: { id: together } }),
-              }),
-            ),
-        );
+      /** What became of the last attempt, and what stands in the way of the next one. */
+      const notice = (invoice: OwnInvoiceView) => {
+        if (invoice.hold === "Payment") return h.p.class("notice").children(own.awaited);
+        if (invoice.status !== "unpaid") return null;
+        if (payment === "pending") return h.p.class("notice notice-warn").children(own.pending);
+        if (payment === "failed") return h.p.class("notice notice-bad").children(own.failed);
+        return canBePaid(invoice) ? null : h.p.class("notice").children(own.noWay);
       };
 
-      const links = (invoices: InvoiceView["replaces"]) =>
+      const invoiceLinks = (invoices: OwnInvoiceView["replaces"]) =>
         h.div.class("row").children(
           Array.map(invoices, ({ id, number }) =>
             h.a
@@ -108,32 +111,56 @@ export const Invoice = Html.component({
           ),
         );
 
+      const triedWith = ({ gateway, method }: Pick<OwnInvoiceView["failures"][number], "gateway" | "method">) =>
+        method === "" ? moduleName(gateway, naming) : method;
+
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
-        const {
-          buyer,
-          corrections,
-          einvoice,
-          hold,
-          id,
-          issuedOn,
-          isProforma,
-          dueOn,
-          fields,
-          lines,
-          notes,
-          number,
-          paidOn,
-          payments,
-          replacedBy,
-          replaces,
-          seller,
-          status,
-        } = invoice;
+        const { charge, corrections, dueOn, failures, id, lines, number, orders, payments, status, together, ways } =
+          invoice;
         const { amount: total, currency } = invoice.total;
-        const isLate = status === "unpaid" && dueOn < words.today;
-        const title = isProforma
+        const isUnpaid = status === "unpaid";
+        const isCancelled = status === "cancelled";
+        const late = isLate(words, invoice);
+        // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
+        const isPayable = canBePaid(invoice) && payment !== "pending";
+        const title = invoice.isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
           : own.title(number ?? "");
+        const failedOn = Array.dedupe(
+          Array.map(failures, ({ at }) => CalendarDate.ofInstant(DateTime.setZone(at, visit.site.timeZone))),
+        );
+        const events: ReadonlyArray<Event> = [
+          [document.invoicedOn, invoice.issuedOn],
+          [document.dueOn, dueOn],
+          ...Array.map(failedOn, (day): Event => [own.failed, day]),
+          [document.paidOn, invoice.paidOn],
+          ...(isCancelled
+            ? Array.map(corrections, ({ issuedOn }): Event => [vocabulary.invoiceStatus.cancelled, issuedOn])
+            : []),
+          ...Array.map(invoice.steps, ({ on, step }): Event => [vocabulary.pursuitStep[step], on]),
+        ];
+        const moves = [
+          ...(charge === null
+            ? []
+            : [
+                {
+                  key: "charge",
+                  day: charge.day,
+                  way: methodName(charge.method),
+                  state: Status(h, "quiet", list.scheduled),
+                  reference: "",
+                  amount: invoice.balance.amount,
+                },
+              ]),
+          ...Array.map(payments, (moved) => ({
+            key: moved.id,
+            day: moved.paidOn,
+            way: moved.method === "" ? moduleName(moved.gateway, naming) : moved.method,
+            state: h.span(vocabulary.transactionKind[moved.kind]),
+            reference: moved.reference,
+            amount: moved.amount,
+          })),
+        ];
         return Page(h, {
           props: { title, isPrivate: true },
           view: (page) =>
@@ -141,67 +168,177 @@ export const Invoice = Html.component({
               h,
               {
                 title: page.title(h.h1),
-                state: hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
+                state: StandingOf(h, words, texts, invoice),
                 actions: [
+                  isPayable &&
+                    LinkButton(h, {
+                      label: own.payAmount(format.money(invoice.balance)),
+                      href: payLink(id),
+                      look: "main",
+                    }),
+                  isPayable &&
+                    together !== null &&
+                    LinkButton(h, {
+                      label: own.payTogether,
+                      href: CustomerRoute.JointPayment.href({ params: { id: together } }),
+                    }),
                   DownloadButton(h, visit.site, {
                     label: own.pdf,
                     path: addresses.documents.invoice({ params: { id } }),
                   }),
-                  ...(isReceived(einvoice)
-                    ? ElectronicButtons(h, words, visit.site, (syntax) =>
-                        addresses.documents.invoiceXml({ params: { id, syntax } }),
-                      )
-                    : []),
                 ],
-                notices: [h.div.attr("role", "status").children(state(invoice))],
+                notices: [
+                  h.div.attr("role", "status").children(notice(invoice)),
+                  Front(h, {
+                    props: { title: isPayable && form === "pay" ? own.pay : null, name: "form" },
+                    slots: {
+                      form:
+                        ways !== null &&
+                        Payment(h, {
+                          props: {
+                            id,
+                            about: title,
+                            balance: invoice.balance,
+                            ways,
+                            charge,
+                            back: CustomerRoute.Invoice.href({ params: { id } }),
+                          },
+                          onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Paid() },
+                        }),
+                    },
+                  }),
+                ],
                 figures: Figures(h, [
-                  [document.invoicedOn, Day(h, words, issuedOn)],
-                  [document.dueOn, h.span.class(isLate && "bad").children(Day(h, words, dueOn))],
-                  [document.total, format.money(invoice.total)],
+                  [document.invoicedOn, Day(h, words, invoice.issuedOn)],
+                  [document.dueOn, isUnpaid ? h.span.class(late && "bad").children(Day(h, words, dueOn)) : null],
+                  [document.paidOn, invoice.paidOn === null ? null : Day(h, words, invoice.paidOn)],
+                  [owed.charge, charge === null ? null : Day(h, words, charge.day)],
                   [
-                    document.balance,
-                    status === "unpaid" ? h.span.class(isLate && "bad").children(format.money(invoice.balance)) : null,
+                    document.method,
+                    charge === null ? paidWith(words, naming, invoice) : Charged(h, words, charge.method, charge.day),
                   ],
+                  [
+                    vocabulary.pursuitStep.charge,
+                    isUnpaid && Array.isReadonlyArrayNonEmpty(failures)
+                      ? h.span.class("bad").children(own.timesFailed(format.count(failures.length)))
+                      : null,
+                  ],
+                  [ofNotes.reason, isCancelled ? (corrections[0]?.reason ?? null) : null],
+                  isUnpaid
+                    ? [document.balance, format.money(invoice.balance)]
+                    : [document.total, format.money(invoice.total)],
                 ]),
-                timeline: Timeline(h, words, status === "unpaid" ? vocabulary.invoiceStatus.unpaid : null, [
-                  [document.invoicedOn, issuedOn],
-                  [document.dueOn, dueOn],
-                  [document.paidOn, paidOn],
-                ]),
+                timeline: Timeline(
+                  h,
+                  words,
+                  late
+                    ? owed.late(format.count(CalendarDate.daysUntil(dueOn, today)))
+                    : isUnpaid
+                      ? vocabulary.invoiceStatus.unpaid
+                      : null,
+                  events,
+                ),
                 aside: [
-                  Part(h, { title: document.billTo }, PartyLines(h, words, buyer, fields)),
-                  Part(h, { title: own.issuer }, PartyLines(h, words, seller)),
-                  (replacedBy !== null || Array.isReadonlyArrayNonEmpty(replaces)) &&
+                  Part(
+                    h,
+                    { title: own.details },
                     Facts(h, [
-                      [document.replacedBy, replacedBy === null ? null : links([replacedBy])],
-                      [document.replaces, Array.isReadonlyArrayEmpty(replaces) ? null : links(replaces)],
+                      [own.about, PurchaseLinks(h, words, visit.session, invoice.about)],
+                      [
+                        own.order,
+                        Array.isReadonlyArrayEmpty(orders)
+                          ? null
+                          : h.div.class("row").children(
+                              Array.map(orders, (order) =>
+                                h.a
+                                  .key(order.id)
+                                  .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
+                                  .children(order.number),
+                              ),
+                            ),
+                      ],
+                      [document.billTo, PartyLines(h, words, invoice.buyer, invoice.fields)],
+                      [own.issuer, PartyLines(h, words, invoice.seller)],
+                      [
+                        own.files,
+                        isReceived(invoice.einvoice)
+                          ? ElectronicLinks(h, words, (syntax) =>
+                              addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
+                            )
+                          : null,
+                      ],
+                      [document.replacedBy, invoice.replacedBy === null ? null : invoiceLinks([invoice.replacedBy])],
+                      [
+                        document.replaces,
+                        Array.isReadonlyArrayEmpty(invoice.replaces) ? null : invoiceLinks(invoice.replaces),
+                      ],
                     ]),
+                  ),
+                  History(h, { props: { about: id } }),
                   Ask(h, { props: { about: { subject: title } } }),
                 ],
               },
-              Table(h, words, {
-                rows: lines,
-                key: (line) => line.id,
-                empty: { add: null },
-                columns: [
+              Array.isReadonlyArrayNonEmpty(failures) &&
+                Part(
+                  h,
                   {
-                    name: document.description,
-                    cell: (line) => h.div.children(line.description, FieldLines(h, words, line.fields)),
+                    title: own.failures,
+                    more: h.a.attr("href", CustomerRoute.PayMethods.href()).children(texts.titles.PayMethods),
                   },
-                  {
-                    name: document.amount,
-                    cell: ({ amount }) => format.money({ amount, currency }),
-                    isNumber: true,
-                  },
-                ],
-                sums: [
-                  ...sumsOf({ ...invoice, currency, total }, words),
-                  ...settlementOf({ ...invoice, currency, total }, words),
-                ],
-              }),
+                  Table(h, words, {
+                    rows: failures,
+                    key: (one) => one.id,
+                    empty: { add: null },
+                    columns: [
+                      { name: document.day, cell: ({ at }) => Moment(h, words, at) },
+                      { name: document.method, cell: triedWith },
+                      {
+                        name: ofNotes.reason,
+                        cell: ({ isEnded }) => isEnded && Status(h, "bad", common.payMethods.expired),
+                      },
+                      {
+                        name: document.amount,
+                        cell: ({ amount }) => amount !== null && format.money(amount),
+                        isNumber: true,
+                      },
+                    ],
+                  }),
+                ),
+              Part(
+                h,
+                { title: owed.contents },
+                Table(h, words, {
+                  rows: lines,
+                  key: (line) => line.id,
+                  empty: { add: null },
+                  columns: [
+                    {
+                      name: document.description,
+                      cell: (line) =>
+                        h.div.children(
+                          isCancelled ? h.s(line.description) : line.description,
+                          FieldLines(h, words, line.fields),
+                        ),
+                    },
+                    {
+                      name: document.amount,
+                      cell: ({ amount }) => {
+                        const money = format.money({ amount, currency });
+                        return isCancelled ? h.s(money) : money;
+                      },
+                      isNumber: true,
+                    },
+                  ],
+                  sums: [
+                    ...sumsOf({ ...invoice, currency, total }, words),
+                    ...settlementOf({ ...invoice, currency, total }, words),
+                  ],
+                }),
+              ),
               Array.isReadonlyArrayNonEmpty(corrections) &&
-                h.section.class("stack").children(
-                  h.h2(texts.titles.Corrections),
+                Part(
+                  h,
+                  { title: texts.titles.Corrections },
                   Table(h, words, {
                     rows: corrections,
                     key: (one) => one.id,
@@ -215,7 +352,7 @@ export const Invoice = Html.component({
                             .children(document.numbered(vocabulary.documentKind[kind], noted)),
                       },
                       { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
-                      { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
+                      { name: ofNotes.reason, cell: ({ reason }) => reason },
                       {
                         name: document.amount,
                         cell: ({ total: amount }) => format.money({ amount, currency }),
@@ -224,16 +361,18 @@ export const Invoice = Html.component({
                     ],
                   }),
                 ),
-              Array.isReadonlyArrayNonEmpty(payments) &&
-                h.section.class("stack").children(
-                  h.h2(document.payments),
+              Array.isReadonlyArrayNonEmpty(moves) &&
+                Part(
+                  h,
+                  { title: document.payments },
                   Table(h, words, {
-                    rows: payments,
-                    key: (one) => one.id,
+                    rows: moves,
+                    key: (one) => one.key,
                     empty: { add: null },
                     columns: [
-                      { name: document.day, cell: (moved) => Day(h, words, moved.paidOn) },
-                      { name: document.method, cell: (moved) => wayOf(moved, words.messages, words.naming) },
+                      { name: document.day, cell: ({ day }) => Day(h, words, day) },
+                      { name: document.method, cell: ({ way }) => way },
+                      { name: list.status, cell: ({ state }) => state },
                       { name: document.reference, cell: ({ reference }) => reference },
                       {
                         name: document.amount,
@@ -243,8 +382,7 @@ export const Invoice = Html.component({
                     ],
                   }),
                 ),
-              notes !== "" &&
-                h.section.class("stack").children(h.h2(document.notes), h.p.class("written").children(notes)),
+              invoice.notes !== "" && Part(h, { title: document.notes }, h.p.class("written").children(invoice.notes)),
             ),
         });
       });

@@ -284,6 +284,18 @@ export const of = Effect.fn("Ahead.of")(function* (ids: ReadonlyArray<InvoiceId>
   );
 });
 
+/** What an invoice that stays unpaid costs and ends after today, for its customer, who needs no list of the mails to come. */
+export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
+  const { settings, today } = yield* Office;
+  const usable = yield* Payments.available;
+  const [invoice] = yield* find({ id: { in: [id] } });
+  if (invoice === undefined) return [];
+  const isCharged = methodFor(invoice, usable) !== undefined && !invoice.customer.chargeExempt;
+  return Array.flatMap(plan(invoice, isCharged, settings, today), ({ on, step }): ReadonlyArray<Pursuit> =>
+    step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
+  );
+});
+
 /** The day on which the daily work suspends the first service of an invoice, by whatever rules. */
 export const suspendedOn = (
   invoice: Found,
