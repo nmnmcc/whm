@@ -230,7 +230,6 @@ export const sales: StaffTexts["sales"] = {
       next: "下一台有餘量的伺服器",
       usernameHint: "留空則自動產生",
       byHand: "標為已開通",
-      byHandQuestion: (name: string) => `將 ${name} 標為已開通`,
       byHandConsequence: "不變更伺服器上的內容",
       test: "測試連線",
       work: "同一伺服器的失敗工作",

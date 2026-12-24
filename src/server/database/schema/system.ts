@@ -39,6 +39,7 @@ import type {
 } from "#domain/Ids";
 import { Names, Task } from "#domain/Job";
 import type { Language } from "#domain/Language";
+import { JobAttempt } from "#domain/Logs";
 import { Matter } from "#domain/Matter";
 import { Drafts, type Topic } from "#domain/Message";
 import { Permission } from "#domain/Permission";
@@ -493,10 +494,26 @@ export const failures = snakeCase.table("failures", {
   subject: text().notNull(),
   /** The money that has moved and is not booked, by which it is written down once. It stays until staff have decided. */
   moved: text().unique(),
+  /** Why it was given up, when it was tried the last time and how many milliseconds that took. */
   trouble: json(Trouble).notNull(),
+  took: integer(),
   createdAt: instant()
     .notNull()
     .default(sql`now()`),
+  /** The times before that, the oldest first. */
+  earlier: json(Schema.Array(JobAttempt)).notNull().default([]),
+});
+
+/**
+ * How the jobs went that are to be tried again, as the queue only counts the times. Whoever does one takes it out of
+ * here, or puts it into what was given up.
+ */
+export const attempts = snakeCase.table("attempts", {
+  /** The ID of the job in the queue. */
+  job: text().primaryKey(),
+  names: json(Names).notNull(),
+  /** The oldest first. */
+  made: json(Schema.Array(JobAttempt)).notNull(),
 });
 
 /** A table that staff put together for their spreadsheets, to be run again whenever they want it. */

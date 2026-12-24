@@ -184,7 +184,7 @@ export const titles: StaffTexts["titles"] = {
   DomainFindings: "レジストラとの差異",
   HostedDomains: "ホスティング中のドメイン",
   Whois: "ドメインを照会",
-  Failures: "失敗した処理",
+  Failure: "失敗した処理",
   Mistakes: "wsctl のエラー",
   Calendar: "カレンダー",
   Todos: "タスク",

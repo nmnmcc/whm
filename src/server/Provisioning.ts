@@ -31,6 +31,7 @@ import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
 import {
+  type ByHandInput,
   type NewMailbox,
   type PanelAbilities,
   PanelWork,
@@ -557,12 +558,27 @@ const isToBeWelcomed = ({ id }: Subject) => Effect.map(inquiry(Failures.isSilent
 /** Tries once more to set up a service, with what staff have corrected. */
 export const createAgain = Effect.fn("Provisioning.createAgain")(function* (
   subject: Subject,
-  { password, ...corrected }: SetupInput,
+  { isMailed, password, ...corrected }: SetupInput,
 ) {
-  const isWelcomed = yield* isToBeWelcomed(subject);
+  const isWelcomed = isMailed ?? (yield* isToBeWelcomed(subject));
   const vault = yield* Vault;
   const sealed = password === undefined ? {} : { password: yield* vault.seal("service", password) };
   yield* create(subject, { isWelcomed, corrected: { ...corrected, ...sealed } });
+});
+
+/** What the record of a service says once staff have told what they did by hand. */
+const byHand = Effect.fnUntraced(function* (service: Services.Service, input: ByHandInput) {
+  const { domain, nextDue, note, username } = input;
+  if (nextDue !== undefined && service.nextDue === null) return yield* refuse("service_not_in_state");
+  return {
+    username: username === "" ? service.username : username,
+    domain,
+    notes: Array.join(
+      Array.filter([service.notes, note], (part) => part !== ""),
+      "\n",
+    ),
+    ...(nextDue === undefined ? {} : Services.dueOn(nextDue)),
+  } satisfies Services.Values;
 });
 
 /**
@@ -570,15 +586,14 @@ export const createAgain = Effect.fn("Provisioning.createAgain")(function* (
  * knows to be the account of this service is kept with it, as its machines are found by that alone.
  */
 export const createdByHand = Effect.fn("Provisioning.createdByHand")(
-  function* (subject: Subject) {
+  function* (subject: Subject, input: ByHandInput) {
     const { customerId, id } = subject;
-    const isWelcomed = yield* isToBeWelcomed(subject);
     const { account, place } = yield* inquiry(
       ofAccount(customerId)(
         Effect.gen(function* () {
           const service = yield* Services.serviceOf(id);
           yield* allowFor("create")(service);
-          return yield* placeOf(service);
+          return yield* placeOf({ ...service, ...(yield* byHand(service, input)) });
         }),
       ),
     );
@@ -593,7 +608,8 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
         Effect.gen(function* () {
           const service = yield* Services.serviceOf(id);
           yield* allowFor("create")(service);
-          yield* begins(service, Option.getOrUndefined(found), isWelcomed);
+          yield* Services.revise(service, yield* byHand(service, input));
+          yield* begins(yield* Services.serviceFrom(id), Option.getOrUndefined(found), input.isMailed);
           yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
         }),
       ),

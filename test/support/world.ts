@@ -105,6 +105,7 @@ import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
+import { Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
@@ -752,6 +753,8 @@ const outer = Layer.mergeAll(
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
   Layer.succeed(Reach, Reach.within([])),
+  // Every server takes connections, and none tells about itself.
+  Layer.sync(Probe, () => ({ isAnswering: () => Effect.succeed(true), vitals: () => Effect.fail(unreachable) })),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -1302,13 +1305,16 @@ export const waiting = Outside.use(({ waiting: all }) =>
   ),
 );
 
+/** Does a job as a worker does that takes it out of the queue, for the first time or once more. */
+export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt });
+
 /** Has the waiting jobs done, and those that follow from them. A job that shall be tried again later is dropped. */
 export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnType<typeof Worker.handle>>> = Effect.gen(
   function* () {
     const { waiting: all } = yield* Outside;
     const next = yield* Ref.modify(all, (jobsNow) => [Array.head(jobsNow), Array.drop(jobsNow, 1)] as const);
     if (Option.isNone(next)) return;
-    yield* Effect.exit(Worker.handle(next.value.job, 1));
+    yield* Effect.exit(Worker.handle(next.value.job, { id: next.value.id ?? "", attempt: 1 }));
     yield* Effect.suspend(() => work);
   },
 );

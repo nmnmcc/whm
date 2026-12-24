@@ -183,7 +183,7 @@ export const titles = {
   DomainFindings: "Differences at registrars",
   HostedDomains: "Hosted domains",
   Whois: "Look up a domain",
-  Failures: "Failed work",
+  Failure: "Failed work",
   Mistakes: "Errors of wsctl",
   Calendar: "Calendar",
   Todos: "To-do list",

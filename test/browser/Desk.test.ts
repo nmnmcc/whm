@@ -1055,8 +1055,26 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
+      // What was given up is on the page of how wsctl is, and each of it has a page of its own.
+      yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
+      const failed = page.getByRole("row", { name: "taken.example" });
+      yield* asked(() => failed.getByRole("link", { name: "Set up a service" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Set up a service: taken.example" }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "taken.example" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.getByRole("link", { name: "Dismiss" }).click());
+      yield* asked(() => page.getByRole("radio", { name: "Active" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Mark as set up" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.getByRole("dialog").getByRole("link", { name: "Cancel", exact: true }).click());
+
+      yield* asked(() => page.getByRole("link", { name: "Try again" }).click());
       yield* asked(() => page.getByLabel("User name").fill("taken"));
       yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
+      yield* asked(() => page.waitForURL(`**/admin/services/${id}`));
       yield* asked(() => page.getByText("Set-up failed").waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("main").getByText("Active", { exact: true }).first().waitFor());
       assert.deepStrictEqual(problems, []);

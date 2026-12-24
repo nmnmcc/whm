@@ -26,7 +26,6 @@ import * as Payables from "#server/Payables";
 import * as Payments from "#server/Payments";
 import * as Sessions from "#server/Sessions";
 import { returnPage } from "#server/Site";
-import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -120,9 +119,9 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       yield* notify([refunded(400)]);
       const [offered] = yield* Ref.get(waiting);
       const { job } = yield* known(Effect.succeed(offered));
-      assert.strictEqual((yield* Effect.exit(Worker.handle(job, 1)))._tag, "Failure");
+      assert.strictEqual((yield* Effect.exit(World.handle(job, 1)))._tag, "Failure");
       assert.lengthOf(yield* World.failures, 0);
-      yield* Worker.handle(job, maxAttempts);
+      yield* World.handle(job, maxAttempts);
       assert.deepStrictEqual(yield* written, [["book", "Stripe refund-1", "payment_unknown"]]);
     }),
   );

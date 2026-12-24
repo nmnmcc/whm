@@ -184,7 +184,7 @@ export const titles: StaffTexts["titles"] = {
   DomainFindings: "與註冊商的差異",
   HostedDomains: "託管的網域",
   Whois: "查詢網域",
-  Failures: "失敗的工作",
+  Failure: "失敗的工作",
   Mistakes: "wsctl 的錯誤",
   Calendar: "行事曆",
   Todos: "待辦事項",

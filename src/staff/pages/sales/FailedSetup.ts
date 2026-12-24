@@ -1,21 +1,24 @@
 /** A service that its panel could not set up: how that went, another try, and what else has failed at the same server. */
-import { Array, Duration, Schema } from "effect";
+import { Array, Duration, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Button } from "#components/Button";
 import { Check } from "#components/Control";
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
 import { Facts, Moment } from "#components/Show";
+import { InvoiceBadge, OrderBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
 import { FailureId, ServerId, ServiceId } from "#domain/Ids";
 import { RetryInput } from "#domain/Logs";
-import { type FailedSetup, type ServicePlaces, SetupInput, StaffServiceView } from "#domain/Services";
+import { ByHandInput, type FailedSetup, SetupInput, StaffServiceView } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -26,7 +29,9 @@ import { Visit } from "../../Visit.ts";
 import { workName } from "../logs/TroubleText.ts";
 import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
-import { ListPlaces } from "./ServiceForms.ts";
+import { mailTo } from "./EndingService.ts";
+import { GetCourse } from "./GetService.ts";
+import { ListPlaces } from "./ListPlaces.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
   ...commands,
@@ -37,6 +42,12 @@ class CreatedByHand extends UiHttpApi.CommandService<CreatedByHand>()("staff/Ser
   ...commands,
   group: "staffServices",
   endpoint: "createdByHand",
+}) {}
+/** The order as it is when somebody looks, and not as another page has read it. */
+class GetOrderNow extends UiHttpApi.QueryService<GetOrderNow>()("staff/GetOrderNow", {
+  ...queries,
+  group: "staffOrders",
+  endpoint: "get",
 }) {}
 class ListFailuresAt extends UiHttpApi.QueryService<ListFailuresAt>()("staff/ListFailuresAt", {
   ...queries,
@@ -49,12 +60,13 @@ class RetrySome extends UiHttpApi.CommandService<RetrySome>()("staff/RetrySomeFa
   endpoint: "retryAll",
 }) {}
 
-/** Takes the service as set up, as somebody has made its account. */
-export const ByHandButton = Action.make("ByHandButton", ServiceId, {
+const ByHandForm = Form.about("ByHandForm", ServiceId, {
+  input: ByHandInput,
   command: CreatedByHand,
   needs: "services.commands",
-  args: (id) => ({ params: { id } }),
-}).pipe(Component.provide(CreatedByHand.layer));
+  args: (payload, id) => ({ params: { id }, payload }),
+});
+const filledByHand = Form.filled(ByHandInput);
 
 const AgainForm = Form.about("SetupAgainForm", ServiceId, {
   input: SetupInput,
@@ -62,6 +74,8 @@ const AgainForm = Form.about("SetupAgainForm", ServiceId, {
   needs: "services.commands",
   args: (payload, id) => ({ params: { id }, payload }),
 });
+
+const filledAgain = Form.filled(SetupInput);
 
 const RetrySomeButton = Action.make("RetrySomeButton", RetryInput, {
   command: RetrySome,
@@ -93,68 +107,116 @@ export const FailedFigures = <M>(
   ]);
 };
 
-/** The attempts so far, and a form for the next one. */
-export const Attempts = Html.component({
-  name: "SetupAttempts",
-  props: Schema.Struct({ service: StaffServiceView }),
+/** Who gets the mail once it is set up. */
+const Welcomed = Html.component({
+  name: "Welcomed",
+  props: Schema.Struct({ id: ServiceId }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { places: { query: ListPlaces, args: () => ({}) } },
+  reads: { words: Words, texts: Texts },
+  queries: { course: { query: GetCourse, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { sales, titles } = texts;
-      const own = sales.service;
-      const { failedSetup, id, panel, serverId, username } = h.props.service;
+      const { texts, words } = h.reads;
+      return Loaded(h, words, h.queries.course, ({ readers }) =>
+        Effects(h, words, [mailTo(words, texts.frame.consequences.mails, readers?.all ?? [])]),
+      );
+    },
+  })
+  .pipe(Component.provide([GetCourse.layer]));
 
-      const attempted = ({ attempts, latest }: FailedSetup) =>
-        Part(
-          h,
-          {
-            title: own.failed.attempts,
-            more:
-              attempts > latest.length && visit.sees("ModuleCalls")
-                ? h.a
-                    .attr("href", StaffRoute.ModuleCalls.href({ search: { about: id, only: "failed" } }))
-                    .children(own.failed.all(words.format.number(attempts)))
-                : null,
-          },
-          Table(h, words, {
-            rows: latest,
-            key: (attempt) => attempt.id,
-            empty: { add: null },
-            columns: [
-              { name: texts.logs.when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-              {
-                name: titles.Server,
-                cell: ({ server }) =>
-                  server === null
-                    ? null
-                    : visit.sees("Server")
-                      ? h.a.attr("href", StaffRoute.Server.href({ params: { id: server.id } })).children(server.name)
-                      : server.name,
-              },
-              { name: own.failed.answer, cell: ({ detail }) => h.span.class("late").children(detail) },
-              {
-                name: own.failed.took,
-                isNumber: true,
-                cell: ({ took }) => (took === null ? null : words.format.duration(Duration.millis(took))),
-              },
-            ],
-          }),
+/** How everything stands now that has to be right before it is tried again. */
+const SetupStates = Html.component({
+  name: "SetupStates",
+  props: Schema.Struct({ service: StaffServiceView }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    order: {
+      query: GetOrderNow,
+      args: ({ props: { service }, reads: { visit } }) =>
+        service.order !== null && visit.sees("Order") ? { params: { id: service.order.id } } : undefined,
+    },
+    server: {
+      query: GetServer,
+      args: ({ props: { service }, reads: { visit } }) =>
+        service.serverId !== null && visit.sees("Server") ? { params: { id: service.serverId } } : undefined,
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, words } = h.reads;
+      const { serverCheck } = words.messages.vocabulary;
+      const order = Option.getOrNull(AsyncResult.value(h.queries.order));
+      const server = Option.getOrNull(AsyncResult.value(h.queries.server));
+      return h.section
+        .class("stack")
+        .children(
+          h.h3(texts.setup.state),
+          Facts(h, [
+            ...(order === null
+              ? []
+              : [
+                  ...(order.invoice === null
+                    ? []
+                    : [[texts.titles.Invoice, InvoiceBadge(h, words, order.invoice.status)] as const]),
+                  [texts.titles.Order, OrderBadge(h, words, order.status)] as const,
+                ]),
+            ...(server === null
+              ? []
+              : Array.map(
+                  server.answers,
+                  (answer) =>
+                    [
+                      texts.health.health.at(server.name, serverCheck[answer.check]),
+                      AnswerBadge(h, texts, answer),
+                    ] as const,
+                )),
+          ]),
         );
+    },
+  })
+  .pipe(Component.provide([GetOrderNow.layer, GetServer.layer]));
 
-      const trying = ({ servers }: ServicePlaces) =>
+const Sent = UiSchema.TaggedEnum({ Sent: {} });
+const Finished = UiSchema.TaggedEnum({ Finished: {} });
+
+/** Tries it once more, with what staff correct. */
+export const SetupAgain = Html.component({
+  name: "SetupAgain",
+  props: Schema.Struct({ service: StaffServiceView, back: Schema.String }),
+  model: Schema.Null,
+  message: Sent,
+  events: Finished,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: { places: { query: ListPlaces, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: { Sent: ($) => $.emit(Finished.Finished()) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { billing, sales, titles } = texts;
+      const own = sales.service;
+      const { back, service } = h.props;
+      const { domain, id, panel, parent, serverId, username } = service;
+      return Loaded(h, words, h.queries.places, ({ servers }) =>
         AgainForm(h, {
-          props: { subject: id, initial: { serverId, username } },
+          props: { subject: id, initial: filledAgain({ serverId, username, domain, isMailed: true }) },
+          onEmit: { Sent: () => Sent.Sent() },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             const mayName = visit.may("services.passwords");
-            return fields.form(
+            const named = fields.cell("domain");
+            const isMailed = fields.cell("isMailed");
+            const short = [
               fields.optionalSelect(fields.cell("serverId"), {
                 label: titles.Server,
                 none: own.failed.next,
@@ -162,28 +224,148 @@ export const Attempts = Html.component({
                   module === panel ? [{ value, label: name }] : [],
                 ),
               }),
+              // An add-on has the domain of its service.
+              parent === null &&
+                fields.optionalText({ ...named, value: named.value ?? null }, { label: titles.Domain }),
               mayName && fields.text(fields.cell("username"), { label: sales.username, hint: own.failed.usernameHint }),
               mayName &&
-                fields.secret(fields.cell("password"), {
-                  label: own.storedPassword,
-                  isStored: h.props.service.hasPassword,
-                }),
-              fields.submit(words.messages.common.retry),
+                fields.secret(fields.cell("password"), { label: own.storedPassword, isStored: service.hasPassword }),
+            ];
+            return fields.form(
+              h.div.class("form-pairs").children(h.div.class("stack").children(...short)),
+              SetupStates(h, { props: { service } }),
+              fields.checkbox({ ...isMailed, value: isMailed.value === true }, { label: billing.refunding.notify }),
+              isMailed.value === true && Welcomed(h, { props: { id } }),
+              fields.finish(words.messages.common.retry, back),
             );
           },
-        });
-
-      return h.div
-        .class("stack stack-l")
-        .children(
-          failedSetup !== null && Array.isReadonlyArrayNonEmpty(failedSetup.latest) && attempted(failedSetup),
-          visit.may("services.commands") &&
-            panel !== null &&
-            Part(h, { title: own.create }, Loaded(h, words, h.queries.places, trying)),
-        );
+        }),
+      );
     },
   })
   .pipe(Component.provide([ListPlaces.layer, CreateAgain.layer]));
+
+/** Takes it as set up, as somebody has made its account at the panel. */
+export const ByHand = Html.component({
+  name: "ByHand",
+  props: Schema.Struct({ service: StaffServiceView, back: Schema.String }),
+  model: Schema.Null,
+  message: Sent,
+  events: Finished,
+  reads: { words: Words, texts: Texts, visit: Visit },
+})
+  .make({
+    init: () => null,
+    update: { Sent: ($) => $.emit(Finished.Finished()) },
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { billing, sales, titles } = texts;
+      const own = sales.service;
+      const { back, service } = h.props;
+      const { domain, id, nextDue, parent, username } = service;
+      return ByHandForm(h, {
+        props: {
+          subject: id,
+          initial: filledByHand({
+            username,
+            domain,
+            note: "",
+            isMailed: true,
+            ...(nextDue === null ? {} : { nextDue }),
+          }),
+        },
+        onEmit: { Sent: () => Sent.Sent() },
+        view: (form) => {
+          const fields = Fields.of(h, words, form);
+          const due = fields.cell("nextDue");
+          const isMailed = fields.cell("isMailed");
+          const short = [
+            visit.may("services.passwords") && fields.text(fields.cell("username"), { label: sales.username }),
+            parent === null && fields.optionalText(fields.cell("domain"), { label: titles.Domain }),
+            nextDue !== null && fields.day({ ...due, value: due.value ?? "" }, { label: sales.nextDue }),
+            fields.text(fields.cell("note"), { label: texts.logs.failures.note }),
+          ];
+          return fields.form(
+            h.p.class("faint small").children(own.failed.byHandConsequence),
+            h.div.class("form-pairs").children(h.div.class("stack").children(...short)),
+            fields.checkbox(isMailed, { label: billing.refunding.notify }),
+            isMailed.value && Welcomed(h, { props: { id } }),
+            fields.finish(own.failed.byHand, back),
+          );
+        },
+      });
+    },
+  })
+  .pipe(Component.provide([CreatedByHand.layer]));
+
+/** The attempts so far, and a form for the next one. */
+export const Attempts = Html.component({
+  name: "SetupAttempts",
+  props: Schema.Struct({ service: StaffServiceView }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { texts, visit, words } = h.reads;
+    const { sales, titles } = texts;
+    const own = sales.service;
+    const { service } = h.props;
+    const { failedSetup, id, panel } = service;
+
+    const attempted = ({ attempts, latest }: FailedSetup) =>
+      Part(
+        h,
+        {
+          title: own.failed.attempts,
+          more:
+            attempts > latest.length && visit.sees("ModuleCalls")
+              ? h.a
+                  .attr("href", StaffRoute.ModuleCalls.href({ search: { about: id, only: "failed" } }))
+                  .children(own.failed.all(words.format.number(attempts)))
+              : null,
+        },
+        Table(h, words, {
+          rows: latest,
+          key: (attempt) => attempt.id,
+          empty: { add: null },
+          columns: [
+            { name: texts.logs.when, cell: ({ createdAt }) => Moment(h, words, createdAt) },
+            {
+              name: titles.Server,
+              cell: ({ server }) =>
+                server === null
+                  ? null
+                  : visit.sees("Server")
+                    ? h.a.attr("href", StaffRoute.Server.href({ params: { id: server.id } })).children(server.name)
+                    : server.name,
+            },
+            { name: own.failed.answer, cell: ({ detail }) => h.span.class("late").children(detail) },
+            {
+              name: own.failed.took,
+              isNumber: true,
+              cell: ({ took }) => (took === null ? null : words.format.duration(Duration.millis(took))),
+            },
+          ],
+        }),
+      );
+
+    return h.div
+      .class("stack stack-l")
+      .children(
+        failedSetup !== null && Array.isReadonlyArrayNonEmpty(failedSetup.latest) && attempted(failedSetup),
+        visit.may("services.commands") &&
+          panel !== null &&
+          Part(
+            h,
+            { title: own.create },
+            SetupAgain(h, { props: { service, back: StaffRoute.Service.href({ params: { id } }) } }),
+          ),
+      );
+  },
+});
 
 const Message = UiSchema.TaggedEnum({ Tested: {}, Ticked: { id: FailureId, isChosen: Schema.Boolean } });
 
@@ -205,7 +387,7 @@ export const AtServer = Html.component({
     },
     failures: {
       query: ListFailuresAt,
-      args: ({ props: { id }, reads: { visit } }) => (visit.sees("Failures") ? { query: { serverId: id } } : undefined),
+      args: ({ props: { id }, reads: { visit } }) => (visit.sees("Failure") ? { query: { serverId: id } } : undefined),
     },
   },
 })
@@ -247,7 +429,7 @@ export const AtServer = Html.component({
                 ),
             ),
           ),
-        visit.sees("Failures") &&
+        visit.sees("Failure") &&
           Loaded(h, words, h.queries.failures, ({ entries }) => {
             const chosen = Array.filter(
               Array.map(entries, (entry) => entry.id),

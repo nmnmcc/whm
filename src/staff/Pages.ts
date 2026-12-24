@@ -385,7 +385,7 @@ export const pages = {
   IncomingMails: Component.lazy("IncomingMails", () =>
     import("./pages/logs/IncomingMails.ts").then((file) => file.IncomingMails),
   ),
-  Failures: Component.lazy("Failures", () => import("./pages/logs/Failures.ts").then((file) => file.Failures)),
+  Failure: Component.lazy("Failure", () => import("./pages/logs/Failure.ts").then((file) => file.Failure)),
 };
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
@@ -593,7 +593,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     DailyTask: (route) => pages.DailyTask(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),
-    Failures: (route) => pages.Failures(h, of(route)),
+    Failure: (route) => pages.Failure(h, of(route)),
     NotFound: () => Missing(h, { key }),
   });
 };

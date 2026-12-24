@@ -598,6 +598,13 @@ export const following = Effect.fnUntraced(function* <A, E, R>(service: Service,
 /** Changes the record of a service because staff want that, and nothing at its panel. */
 export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
   yield* following(service, update(service.id, values));
+  const { domain } = values;
+  if (domain !== undefined) {
+    // An add-on has the domain of its service.
+    yield* Writer.use((writer) =>
+      writer.update(tables.services).set({ domain }).where(eq(tables.services.parentId, service.id)),
+    );
+  }
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
@@ -618,10 +625,6 @@ export const edit = Effect.fn("Services.edit")(function* (
     ...(password === undefined ? {} : { password: yield* vault.seal("service", password) }),
     ...(billing === undefined ? {} : billingColumns(billing)),
   });
-  // An add-on has the domain of its service.
-  yield* Writer.use((writer) =>
-    writer.update(tables.services).set({ domain: values.domain }).where(eq(tables.services.parentId, id)),
-  );
 });
 
 /** Fills in the custom fields of a service, as staff do. */

@@ -38,7 +38,7 @@ const pages = {
   ),
   Quote: Component.lazy("Quote", () => import("../billing/Quote.ts").then((file) => file.Quote)),
   Todo: Component.lazy("Todo", () => import("../planning/Todo.ts").then((file) => file.Todo)),
-  Failures: Component.lazy("Failures", () => import("../logs/Failures.ts").then((file) => file.Failures)),
+  Failure: Component.lazy("Failure", () => import("../logs/Failure.ts").then((file) => file.Failure)),
 };
 
 const Previewed = StaffRoute.subset([
@@ -51,7 +51,7 @@ const Previewed = StaffRoute.subset([
   "PayoutRequest",
   "Quote",
   "Todo",
-  "Failures",
+  "Failure",
 ]);
 
 const Message = UiSchema.TaggedEnum({
@@ -139,7 +139,7 @@ export const Preview = Html.component({
                       PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
                       Quote: (one) => pages.Quote(h, of(one)),
                       Todo: (one) => pages.Todo(h, of(one)),
-                      Failures: (one) => pages.Failures(h, of(one)),
+                      Failure: (one) => pages.Failure(h, of(one)),
                     }),
                   ),
               }),

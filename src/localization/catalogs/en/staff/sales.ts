@@ -236,7 +236,6 @@ export const sales = {
       next: "Next server with room",
       usernameHint: "Without one, a new one is chosen",
       byHand: "Mark as set up",
-      byHandQuestion: (name: string) => `Mark ${name} as set up`,
       byHandConsequence: "Changes nothing on the server",
       test: "Test connection",
       work: "Failed work on the server",

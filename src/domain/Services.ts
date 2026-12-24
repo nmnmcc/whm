@@ -509,8 +509,26 @@ export const SetupInput = Schema.Struct({
   username: OptionalLine,
   /** Left out if it shall stay. */
   password: Schema.optionalKey(Secret),
+  /** Left out if it shall stay. */
+  domain: Schema.optionalKey(Schema.NullOr(HostName)),
+  /** Whether the customer is told by mail once it is set up. Without this, as it was when it was tried before. */
+  isMailed: Schema.optionalKey(Schema.Boolean),
 });
 export type SetupInput = typeof SetupInput.Type;
+
+/** What there is to know of a service whose account somebody has made at the panel by hand. */
+export const ByHandInput = Schema.Struct({
+  /** The name of the account there. */
+  username: OptionalLine,
+  domain: Schema.NullOr(HostName),
+  /** The first day that is not paid for. Left out if it shall stay, and for what does not recur. */
+  nextDue: Schema.optionalKey(CalendarDate),
+  /** What is added to the notes of the staff about it. */
+  note: OptionalLine,
+  /** Whether the customer is told by mail how to use it. */
+  isMailed: Schema.Boolean,
+});
+export type ByHandInput = typeof ByHandInput.Type;
 
 /** A service as staff see it. */
 export const StaffServiceView = Schema.Struct({

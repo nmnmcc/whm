@@ -22,10 +22,10 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetService } from "./GetService.ts";
+import { ListPlaces } from "./ListPlaces.ts";
 import { RecordGroups } from "./RecordGroups.ts";
-import { GetService } from "./Service.ts";
 import { ServiceFields } from "./ServiceFields.ts";
-import { ListPlaces } from "./ServiceForms.ts";
 import { ChosenProduct, GetChoosable } from "./SoldFields.ts";
 
 class EnterService extends UiHttpApi.CommandService<EnterService>()("staff/EnterService", {

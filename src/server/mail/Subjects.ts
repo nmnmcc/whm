@@ -1310,7 +1310,7 @@ const abouts = {
         where: { id },
       }),
     );
-    const { href: link } = yield* Site.staffFailuresPage;
+    const { href: link } = yield* Site.staffFailurePage(id);
     return {
       facts: (wording) => ({
         task: wording.messages.vocabulary.task[task],

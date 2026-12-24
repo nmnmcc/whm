@@ -171,7 +171,7 @@ suits one screen may not suit another.
 3. Look at the result: the service is **Active** and its welcome mail is in **Operations → Records → Sent mails**. What
    wsctl asked the panel and what the panel answered is in **Operations → Records → Module calls**.
 
-If the service stays **Pending**, look at **Operations → Status → Failed work**. What another system refused is given up
+If the service stays **Pending**, look at **Operations → Status → Health**. What another system refused is given up
 at once. What it did not answer is [tried again](integrations.md#when-another-system-does-not-answer) for about three
 hours.
 

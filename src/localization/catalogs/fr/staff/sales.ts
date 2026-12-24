@@ -249,7 +249,6 @@ export const sales: StaffTexts["sales"] = {
       next: "Prochain serveur disponible",
       usernameHint: "Vide : un nouveau nom est choisi",
       byHand: "Marquer comme mis en place",
-      byHandQuestion: (name: string) => `Marquer ${name} comme mis en place`,
       byHandConsequence: "Ne change rien sur le serveur",
       test: "Tester la connexion",
       work: "Échecs sur le serveur",

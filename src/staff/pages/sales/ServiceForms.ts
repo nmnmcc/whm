@@ -31,23 +31,20 @@ import {
 } from "#domain/Services";
 import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { EndingService, mailTo } from "./EndingService.ts";
+import { ByHand } from "./FailedSetup.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
+import { ListPlaces } from "./ListPlaces.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
-export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "places",
-}) {}
 class EditService extends UiHttpApi.CommandService<EditService>()("staff/EditService", {
   ...commands,
   group: "staffServices",
@@ -117,7 +114,7 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "end", "move"])),
+    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "end", "move", "hand"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -336,6 +333,10 @@ export const ServiceForms = Html.component({
           form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
         },
         move: { title: own.move, form: () => moving() },
+        hand: {
+          title: own.failed.byHand,
+          form: () => ByHand(h, { props: { service, back }, onEmit: { Finished: onEmit.Sent } }),
+        },
       };
       return Front(h, {
         props: { name: "form", title: open === null ? null : forms[open].title },

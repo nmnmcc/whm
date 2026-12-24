@@ -5,8 +5,9 @@ import { TestClock } from "effect/testing";
 import { type NetworkIssueInput, NetworkIssueView, type ServiceIssue } from "#domain/Content";
 import type { CustomerId, ServerId } from "#domain/Ids";
 import type { ServerEdit, Vitals } from "#domain/Servers";
+import { slotsShown } from "#domain/Systems";
 import { Database, Writer } from "#server/database/Database";
-import { services } from "#server/database/schema/index";
+import { serverSoundings, services } from "#server/database/schema/index";
 import * as Feeds from "#server/Feeds";
 import * as Health from "#server/Health";
 import * as Logs from "#server/Logs";
@@ -16,6 +17,7 @@ import * as Network from "#server/Network";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 import * as Servers from "#server/Servers";
+import * as Systems from "#server/Systems";
 import * as Watching from "#server/Watching";
 
 import * as Desk from "../support/desk.ts";
@@ -251,6 +253,44 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       assert.deepStrictEqual(yield* answersOf(id), [["web", true]]);
       yield* change(id, { publicName: "" });
       assert.deepStrictEqual(yield* inquiry(Network.serverList(reader())), []);
+    }),
+  );
+
+  test.effect("is counted in halves of an hour for a day, and every other system stands beside it", () =>
+    Effect.gen(function* () {
+      const { id } = yield* onlyServer;
+      const { look, silent } = yield* outside;
+      yield* change(id, { checks: ["web"] });
+      const systems = Effect.map(inquiry(Systems.list), (all) =>
+        Array.map(all, ({ slots, state, what }) => [what._tag, state, Array.dedupeAdjacent(slots)] as const),
+      );
+      const [panel, web] = yield* systems;
+      assert.deepStrictEqual(panel, ["Panel", null, ["unasked"]]);
+      assert.deepStrictEqual(web, ["Server", null, ["unasked"]]);
+
+      yield* look;
+      yield* TestClock.adjust("30 minutes");
+      yield* look;
+      MutableHashMap.set(silent, 443, true);
+      yield* look;
+      assert.deepStrictEqual((yield* systems)[1], ["Server", "failing", ["unasked", "answered", "silent"]]);
+      const [, last] = yield* inquiry(Systems.list);
+      assert.lengthOf(last?.slots ?? [], slotsShown);
+      assert.deepStrictEqual(last?.answered?.at, yield* DateTime.now);
+
+      MutableHashMap.clear(silent);
+      yield* TestClock.adjust("1 day");
+      yield* look;
+      assert.deepStrictEqual((yield* systems)[1], ["Server", "good", ["unasked", "answered"]]);
+      const { read } = yield* Database;
+      // What is over for a day is not kept.
+      assert.strictEqual(yield* read.$count(serverSoundings), 1);
+
+      yield* World.setRules({ watchServers: false });
+      assert.notInclude(
+        Array.map(yield* systems, ([tag]) => tag),
+        "Server",
+      );
     }),
   );
 

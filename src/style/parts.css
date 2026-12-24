@@ -2100,6 +2100,15 @@ summary {
     background: linear-gradient(var(--ink) 50%, var(--red) 50%);
   }
 }
+/* The halves of the hours of a day are many. */
+.days-slots {
+  gap: 1px;
+
+  & > * {
+    inline-size: 4px;
+  }
+}
+
 .days-wide {
   display: flex;
 

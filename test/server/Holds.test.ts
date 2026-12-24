@@ -12,7 +12,6 @@ import * as InvoiceList from "#server/InvoiceList";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Rewriting from "#server/Rewriting";
-import * as Worker from "#server/Worker";
 
 import { answerOf } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -88,7 +87,7 @@ layer(World.layer, { buildPerTest: true })("While a payment is under way", (test
       ]);
       assert.deepStrictEqual(Array.dedupe(answers), ["payment_under_way"]);
       // A charge that was ordered before has nothing to do any more.
-      assert.isUndefined(yield* Worker.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1));
+      assert.isUndefined(yield* World.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1));
       World.isWith(yield* World.invoiceNow(id), { status: "unpaid", paid: 0 });
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 0);
     }),

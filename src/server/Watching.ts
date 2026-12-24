@@ -1,13 +1,14 @@
 /** Looks every minute how the servers are, so that whoever opens the page about the network asks none of them. */
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Predicate } from "effect";
 
 import type { Vitals } from "#domain/Servers";
+import { slotAt, slotsShown } from "#domain/Systems";
 import type { ServerCheck } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { serverChecks, servers, serverVitals } from "./database/schema/index.ts";
+import { serverChecks, servers, serverSoundings, serverVitals } from "./database/schema/index.ts";
 import { mailStaff } from "./Jobs.ts";
 import { Probe } from "./modules/Probe.ts";
 import { audit, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
@@ -96,6 +97,53 @@ const noteChanges = Effect.fnUntraced(function* (server: Watched, changes: Reado
   );
 });
 
+interface Sounding {
+  readonly check: ServerCheck;
+  readonly isAnswering: boolean;
+  /** How many milliseconds it took to find that out. */
+  readonly took: number;
+}
+
+/** Counts how often a server was there in this half hour, and forgets those that are over for a day. */
+const noteSoundings = Effect.fnUntraced(function* (
+  { id: serverId }: Watched,
+  sounded: Array.NonEmptyReadonlyArray<Sounding>,
+) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  // Somebody may have deleted the server while it was asked.
+  const server = yield* first(
+    writer.select({ id: servers.id }).from(servers).where(eq(servers.id, serverId)).for("key share"),
+  );
+  if (server === undefined) return;
+  const { answered, at, check, missed, slot, took } = serverSoundings;
+  const current = slotAt(now);
+  yield* writer
+    .delete(serverSoundings)
+    .where(and(eq(serverSoundings.serverId, serverId), lte(slot, current - slotsShown)));
+  yield* writer
+    .insert(serverSoundings)
+    .values(
+      Array.map(sounded, ({ isAnswering, ...one }) => ({
+        ...one,
+        serverId,
+        slot: current,
+        answered: isAnswering ? 1 : 0,
+        missed: isAnswering ? 0 : 1,
+        at: now,
+      })),
+    )
+    .onConflictDoUpdate({
+      target: [serverSoundings.serverId, check, slot],
+      set: {
+        answered: sql`${answered} + excluded.${sql.identifier(answered.name)}`,
+        missed: sql`${missed} + excluded.${sql.identifier(missed.name)}`,
+        at: sql`excluded.${sql.identifier(at.name)}`,
+        took: sql`excluded.${sql.identifier(took.name)}`,
+      },
+    });
+});
+
 const look = Effect.fnUntraced(function* (server: Watched) {
   const probe = yield* Probe;
   const { answers, hostname, statusUrl } = server;
@@ -104,7 +152,12 @@ const look = Effect.fnUntraced(function* (server: Watched) {
       Effect.forEach(
         answers,
         ({ check, isAnswering: before }) =>
-          Effect.map(probe.isAnswering(hostname, ports[check]), (isAnswering) => ({ before, check, isAnswering })),
+          Effect.map(Effect.timed(probe.isAnswering(hostname, ports[check])), ([duration, isAnswering]) => ({
+            before,
+            check,
+            isAnswering,
+            took: Math.round(Duration.toMillis(duration)),
+          })),
         { concurrency: "unbounded" },
       ),
       Predicate.isNull(statusUrl)
@@ -115,11 +168,12 @@ const look = Effect.fnUntraced(function* (server: Watched) {
   );
   const changed = Array.filter(found, ({ before, isAnswering }) => before !== isAnswering);
   const isSameVitals = isSame(server.vitals, vitals);
-  // Nothing is written as long as nothing has changed, so that the pages that were made from it can be given again.
-  if (Array.isReadonlyArrayEmpty(changed) && isSameVitals) return;
+  // As long as nothing has changed, only the soundings are written, of which no answer is kept. So the pages that were
+  // made from the rest can be given again.
   yield* operation(
     Effect.gen(function* () {
-      yield* noteChanges(server, changed);
+      if (Array.isReadonlyArrayNonEmpty(found)) yield* noteSoundings(server, found);
+      if (Array.isReadonlyArrayNonEmpty(changed)) yield* noteChanges(server, changed);
       if (!isSameVitals) yield* noteVitals(server, vitals);
     }),
   );

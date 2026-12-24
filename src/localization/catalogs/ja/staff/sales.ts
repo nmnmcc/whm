@@ -234,7 +234,6 @@ export const sales: StaffTexts["sales"] = {
       next: "空きのある次のサーバー",
       usernameHint: "空欄の場合は新しい名前を自動設定",
       byHand: "開設済みにする",
-      byHandQuestion: (name: string) => `${name} を開設済みにする`,
       byHandConsequence: "サーバーには変更なし",
       test: "接続をテスト",
       work: "サーバーで失敗した処理",
