@@ -52,7 +52,7 @@ export const Writing = <M, Whole extends object>(
         Language.literals,
         (each) => each !== language && form.problem(`${draft.path}.${each}`) !== undefined,
       ),
-      wrongLabel: texts.catalog.options.incomplete,
+      wrongLabel: texts.setup.ownTemplates.incomplete,
       open: (chosen) => ({ onPress: onSelect(chosen) }),
     },
     h.div.children(

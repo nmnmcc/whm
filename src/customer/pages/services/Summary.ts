@@ -21,6 +21,7 @@ import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
 import { counted } from "#localization/Counted";
+import { choiceText } from "#localization/Measures";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -327,10 +328,7 @@ export const Summary = Html.component({
                 .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
                 .children(titleOf(words, { ...parent, quantity: 1 })),
         ],
-        ...Array.map(options, (option): [string, string] => [
-          words.translate(option.name),
-          option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
-        ]),
+        ...Array.map(options, (option): [string, string] => [words.translate(option.name), choiceText(words, option)]),
         ...keptFacts(words, service.fields),
         [
           own.order,

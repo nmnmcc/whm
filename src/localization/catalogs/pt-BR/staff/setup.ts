@@ -949,6 +949,7 @@ export const setup: StaffTexts["setup"] = {
     topicHint: "Não pode ser alterado depois",
     topics: { Customer: "Cliente", Service: "Serviço", Domain: "Domínio", Invoice: "Fatura", Project: "Projeto" },
     hasText: "Escrito",
+    incomplete: "Incompleto",
     empty: "Nenhum modelo",
     text: "Texto",
   },

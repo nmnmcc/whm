@@ -1,5 +1,5 @@
 /** A group of products: the one table by which the store compares them, and what customers read of the group. */
-import { Array, Record, Schema, Struct } from "effect";
+import { Array, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -28,7 +28,7 @@ import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { LanguageTabs } from "../setup/Drafts.ts";
+import { TextTabs } from "../setup/Drafts.ts";
 import { Held, heldBy, traitName } from "./Compared.ts";
 import { GetProductGroup, ListProducts, ProductState } from "./Parts.ts";
 
@@ -62,16 +62,6 @@ const Menu = More.make("ProductGroupDeeds", ProductGroupId, {
 });
 
 const blankTrait: Trait = { id: null, name: {}, measure: null, values: {} };
-
-/** A text in one of its languages. One that is empty is left out. */
-const inLanguage = <Whole extends object>(
-  { path, set, value }: Form.Cell<InEach<string>, Whole>,
-  language: Language,
-): Form.Cell<string, Whole> => ({
-  path: `${path}.${language}`,
-  value: value[language] ?? "",
-  set: (next) => set(next === "" ? Struct.omit(value, [language]) : { ...value, [language]: next }),
-});
 
 /** What the products cost and whether they are sold, and below that everything that they are compared by. */
 const Comparison = <M>(
@@ -124,16 +114,13 @@ const Comparison = <M>(
           values: next === null ? Record.remove(values, product.id) : { ...values, [product.id]: next },
         }),
     };
-    return h.div.class("cell-had").children(
-      fields.rowSwitch(at, { label: `${traitName(words, cell.value)}: ${translate(product.name)}`, start: {} }),
-      value !== undefined &&
-        h.div.class("cell-field").children(
-          fields.text(inLanguage({ ...at, value }, language), {
-            label: own.amount,
-            none: translate(value) || own.included,
-          }),
-        ),
-    );
+    return h.div
+      .class("cell-had")
+      .children(
+        fields.rowSwitch(at, { label: `${traitName(words, cell.value)}: ${translate(product.name)}`, start: {} }),
+        value !== undefined &&
+          fields.textCell({ ...at, value }, language, { label: own.amount, none: translate(value) || own.included }),
+      );
   };
 
   const rows = [
@@ -146,12 +133,11 @@ const Comparison = <M>(
     { key: "price", name: common.prices.price, of: priceOf, changes: null },
     ...Array.map(Form.entriesOf(traits), (cell, index) => ({
       key: cell.value.id ?? `new ${index}`,
-      name: h.div.class("cell-field cell-name").children(
-        fields.text(inLanguage(Form.at(cell, "name"), language), {
-          label: own.trait,
-          none: traitName(words, cell.value),
-        }),
-      ),
+      name: h.div
+        .class("cell-name")
+        .children(
+          fields.textCell(Form.at(cell, "name"), language, { label: own.trait, none: traitName(words, cell.value) }),
+        ),
       of: (product: ProductEntry) => had(cell, product),
       changes: h.div
         .class("entry-changes")
@@ -168,18 +154,24 @@ const Comparison = <M>(
   const measures = Array.some(products, ({ module }) => module !== null)
     ? Array.filter(Measure.literals, (measure) => !Array.some(traits.value, (trait) => trait.measure === measure))
     : [];
-  const written = Array.flatMap(traits.value, ({ name }) => Struct.keys(name));
 
   return Part(
     h,
     { title: own.traits },
-    LanguageTabs(
+    TextTabs(
       h,
       words,
+      texts,
+      form,
       {
         language,
-        written: Array.dedupe(written),
-        writtenLabel: texts.setup.ownTemplates.hasText,
+        cells: Array.flatMap(Form.entriesOf(traits), (cell) => [
+          Form.at(cell, "name"),
+          ...Array.map(Record.toEntries(cell.value.values), ([id, value]) => ({
+            path: `${cell.path}.values.${id}`,
+            value,
+          })),
+        ]),
         open: (next) => ({
           href: StaffRoute.ProductGroup.href({ params: { id: group.id }, search: { language: next } }),
         }),

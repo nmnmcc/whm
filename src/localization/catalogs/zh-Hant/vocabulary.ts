@@ -135,6 +135,7 @@ export const vocabulary: Messages["vocabulary"] = {
     databases: "資料庫",
   },
   unlimited: "不限",
+  measured: (quantity, unit) => `${quantity} ${unit}`,
   optionKind: {
     select: "選擇",
     toggle: "開關",

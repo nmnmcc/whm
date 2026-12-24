@@ -297,7 +297,7 @@ const all: ReadonlyArray<Section> = [
     icon: "plan",
     pages: [
       page("Products", StaffRoute.Products),
-      pages("extras", entry("Addons", StaffRoute.Addons), entry("OptionGroups", StaffRoute.OptionGroups)),
+      page("Extras", StaffRoute.Extras),
       page("Extensions", StaffRoute.Extensions),
       page("Promotions", StaffRoute.Promotions),
       page("PriceChanges", StaffRoute.PriceChanges),

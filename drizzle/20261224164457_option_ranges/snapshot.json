@@ -1,0 +1,143 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f18d5f07-d230-4ca6-8947-5fc90c98244d",
+  "prevIds": [
+    "f3f451c1-6a46-4bd7-9ec5-88b87eb31f7e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "options",
+        "step"
+      ],
+      "writes": [
+        "s|col|public.options.step",
+        "n|col|public.options.step",
+        "e|col|public.options.step"
+      ],
+      "reads": [
+        "n|tbl|public.options",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "options",
+        "unit"
+      ],
+      "writes": [
+        "s|col|public.options.unit",
+        "n|col|public.options.unit",
+        "e|col|public.options.unit"
+      ],
+      "reads": [
+        "n|tbl|public.options",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "options",
+        "only_more"
+      ],
+      "writes": [
+        "s|col|public.options.only_more",
+        "n|col|public.options.only_more",
+        "e|col|public.options.only_more"
+      ],
+      "reads": [
+        "n|tbl|public.options",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "options"
+      ],
+      "writes": [
+        "s|ck|public.options.options_quantities"
+      ],
+      "reads": [
+        "n|tbl|public.options",
+        "n|sch|public",
+        "n|col|public.options.minimum",
+        "n|col|public.options.maximum",
+        "n|col|public.options.step",
+        "e|col|public.options.minimum",
+        "e|col|public.options.maximum"
+      ],
+      "sqlHash": "a67e67467c705792"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "options",
+        "name": "step",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "options",
+        "name": "unit",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "options",
+        "name": "only_more",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"options\",\"options_quantities\"]",
+      "set": {
+        "value": "\"minimum\" >= 0 and (\"maximum\" is null or \"maximum\" >= \"minimum\") and \"step\" >= 1"
+      }
+    }
+  ]
+}

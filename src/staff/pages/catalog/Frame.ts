@@ -78,7 +78,7 @@ const Menu = More.make("ProductDeeds", About, {
     command: RemoveProduct,
     args: ({ id }: About) => ({ params: { id } }),
     needs: "catalog.delete",
-    backTo: ({ isAddon }) => (isAddon ? StaffRoute.Addons : StaffRoute.Products).href(),
+    backTo: ({ isAddon }) => (isAddon ? StaffRoute.Extras : StaffRoute.Products).href(),
   }),
 });
 

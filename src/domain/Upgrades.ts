@@ -8,6 +8,7 @@ import { Cycle, Period } from "./Cycle.ts";
 import { OptionId, OptionValueId, ProductId, TraitId } from "./Ids.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
+import { Range } from "./Options.ts";
 import { ProductName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -31,9 +32,9 @@ export const ServiceOption = Schema.Struct({
   id: OptionId,
   name: TranslatedLine,
   kind: OptionKind,
-  /** How many there can be of a quantity; no limit without a maximum. */
-  minimum: Schema.Int,
-  maximum: Schema.NullOr(Schema.Int),
+  /** How many there can be of a quantity, and in which unit; no limit without a maximum. */
+  ...Range.fields,
+  unit: MaybeLine,
   /** With what each adds to the price of the service in its cycle. Of a quantity it is the price of one. */
   values: Schema.NonEmptyArray(Schema.Struct({ id: OptionValueId, name: TranslatedLine, price: Money })),
 });

@@ -947,6 +947,7 @@ export const setup = {
     topicHint: "Not changeable later",
     topics: { Customer: "Customer", Service: "Service", Domain: "Domain", Invoice: "Invoice", Project: "Project" },
     hasText: "Written",
+    incomplete: "Incomplete",
     empty: "No templates",
     text: "Text",
   },

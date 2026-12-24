@@ -303,8 +303,9 @@ const optionOf = (
   );
   return Array.isReadonlyArrayNonEmpty(shown)
     ? Option.some({
-        ...Struct.pick(option, ["id", "kind", "minimum", "maximum"]),
+        ...Struct.pick(option, ["id", "kind", "minimum", "maximum", "step"]),
         name: textOf(option.name),
+        unit: Struct.keys(option.unit).length === 0 ? null : textOf(option.unit),
         values: shown,
       })
     : Option.none();

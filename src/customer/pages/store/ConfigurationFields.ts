@@ -2,6 +2,7 @@
 import { Array, Option, pipe, Record, Schema } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { rangeText } from "#components/Choices";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
@@ -48,7 +49,7 @@ const addedBy = (
 const CountField = <M>(
   fields: Fields.Fields<M, Written>,
   count: Form.Cell<number, Written>,
-  { isSingle, ...labelled }: Fields.Labelled & { readonly isSingle: boolean },
+  { isSingle, ...labelled }: Fields.Counted & { readonly isSingle: boolean },
 ) =>
   isSingle
     ? fields.checkbox({ path: count.path, value: count.value > 0, set: (isOn) => count.set(isOn ? 1 : 0) }, labelled)
@@ -60,9 +61,8 @@ const OptionField = <M>(
   { product: { currency }, texts, words }: Context,
   fields: Fields.Fields<M, Written>,
   cycle: Cycle,
-  { id, kind, maximum, minimum, name, values }: OptionOf,
+  { id, kind, name, unit, values, ...range }: OptionOf,
 ) => {
-  const { format } = words;
   const setting = Form.at(fields.cell("options"), id);
   const labelled = ({ name: called, offers }: Pick<OptionOf["values"][number], "name" | "offers">): string => {
     const added = addedBy(
@@ -71,7 +71,7 @@ const OptionField = <M>(
       currency,
       Array.findFirst(offers, (offer) => offer.cycle === cycle),
     );
-    return Array.isReadonlyArrayEmpty(added) ? called.text : texts.plus(called.text, format.list(added));
+    return Array.isReadonlyArrayEmpty(added) ? called.text : texts.plus(called.text, words.format.list(added));
   };
   if (kind === "select") {
     return fields.select(Form.at(setting, "value"), {
@@ -85,12 +85,8 @@ const OptionField = <M>(
   return CountField(fields, quantity, {
     label,
     isSingle: kind === "toggle",
-    hint:
-      kind === "toggle"
-        ? undefined
-        : maximum === null
-          ? texts.atLeast(format.number(minimum))
-          : texts.between(format.number(minimum), format.number(maximum)),
+    hint: kind === "toggle" ? undefined : rangeText(words, range),
+    unit: unit?.text,
   });
 };
 

@@ -118,6 +118,7 @@ export const titles: StaffTexts["titles"] = {
   ProductTrial: "開設テスト",
   ProductMatch: "商品の追加オプション",
   ProductGroup: "商品グループ",
+  Extras: "構成・追加オプション",
   Addons: "追加オプション",
   NewAddon: "追加オプションの登録",
   OptionGroups: "構成オプション",

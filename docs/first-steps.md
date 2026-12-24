@@ -124,13 +124,13 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 
 3. In the **Comparison table** of a product group, you say what tells its products apart, and the store [shows them side by
    side](customizing.md#plans-side-by-side). What their packages limit comes from the panel.
-4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
-   as the memory of a virtual machine: give it the **Name at the panel** that [its panel
-   expects](integrations.md#options-that-change-a-setting).
+4. **Products → Options and add-ons** has what is ordered along with a product. [Options](billing.md#options) are what
+   customers choose about it, such as the place of its data or some more storage. An option can change a setting at the
+   panel: give it the **Name at the panel** that [its panel expects](integrations.md#options-that-change-a-setting).
 5. Under **Order fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
    product of the kind **Server** asks for its host name and root password by itself.
-6. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
-   add-on has an account of its own or changes that of the service.
+6. [Add-ons](billing.md#add-ons) are on the same page as the options: products that are sold with others. Choose the
+   products, and whether the add-on has an account of its own or changes that of the service.
 
 With **Hide in the store**, in the menu of the product, the store no longer shows it. Whoever knows its address can still
 order it.

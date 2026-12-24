@@ -29,7 +29,6 @@ export const frame: StaffTexts["frame"] = {
     payments: "收款",
     balances: "餘額與更正",
     files: "檔案",
-    extras: "選項與附加服務",
     health: "狀態",
     work: "自動工作",
     records: "紀錄",

@@ -553,6 +553,11 @@ export const options = snakeCase.table(
     kind: optionKind().notNull(),
     minimum: integer().notNull().default(0),
     maximum: integer(),
+    step: integer().notNull().default(1),
+    /** What a quantity counts. */
+    unit: json(MaybeLine).notNull().default({}),
+    /** Whether a service that has some of a quantity can only get more. */
+    onlyMore: boolean().notNull().default(false),
     /** The name under which the module gets the choice. */
     moduleKey: text().notNull().default(""),
     hidden: boolean().notNull().default(false),
@@ -560,7 +565,10 @@ export const options = snakeCase.table(
   },
   (t) => [
     index().on(t.groupId),
-    check("options_quantities", sql`${t.minimum} >= 0 and (${t.maximum} is null or ${t.maximum} >= ${t.minimum})`),
+    check(
+      "options_quantities",
+      sql`${t.minimum} >= 0 and (${t.maximum} is null or ${t.maximum} >= ${t.minimum}) and ${t.step} >= 1`,
+    ),
   ],
 );
 

@@ -922,6 +922,7 @@ export const setup: StaffTexts["setup"] = {
     topicHint: "之後無法變更",
     topics: { Customer: "客戶", Service: "服務", Domain: "網域", Invoice: "帳單", Project: "專案" },
     hasText: "已填寫",
+    incomplete: "未填完",
     empty: "沒有範本",
     text: "內文",
   },

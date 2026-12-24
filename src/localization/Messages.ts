@@ -307,6 +307,8 @@ export interface Vocabulary {
   readonly metric: Names<Measure>;
   /** Said of something that a package does not limit. */
   readonly unlimited: string;
+  /** So many of a unit, such as 50 GB. */
+  readonly measured: (quantity: string, unit: string) => string;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly objectionKind: Names<ObjectionKind>;

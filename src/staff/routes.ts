@@ -580,10 +580,24 @@ export const StaffRoute = Route.union({
     /** In which language its table is. */
     search: { language: Schema.optionalKey(Language) },
   }),
-  Addons: Route.make("/admin/addons", { search: { edit: asked } }),
-  OptionGroups: Route.make("/admin/option-groups"),
-  NewOptionGroup: Route.make("/admin/option-groups/new"),
-  OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
+  /** What goes with products: add-ons, which are services of their own, and options, which belong to a product. */
+  Extras: Route.make("/admin/extras", {
+    search: {
+      /** What is added in front of the lists. */
+      edit: Schema.optionalKey(Schema.Literals(["addon", "options"])),
+      search: Schema.optionalKey(Schema.String),
+      productId: Schema.optionalKey(ProductId),
+    },
+  }),
+  OptionGroup: Route.make("/admin/extras/options/:id", {
+    params: { id: OptionGroupId },
+    /** In which language the names of the values are, and which of their prices. */
+    search: {
+      language: Schema.optionalKey(Language),
+      currency: Schema.optionalKey(CurrencyCode),
+      shows: Schema.optionalKey(Schema.Literal("setupFee")),
+    },
+  }),
   Promotions: Route.make("/admin/promotions", { search: PromotionFilter.fields }),
   NewPromotion: Route.make("/admin/promotions/new"),
   Promotion: Route.make("/admin/promotions/:id", { params: { id: PromotionId } }),
@@ -911,9 +925,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroup: "catalog",
-  Addons: "catalog",
-  OptionGroups: "catalog",
-  NewOptionGroup: "catalog.change",
+  Extras: "catalog",
   OptionGroup: "catalog",
   Promotions: "catalog",
   NewPromotion: "catalog.change",

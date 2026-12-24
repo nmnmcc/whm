@@ -29,7 +29,6 @@ export const frame: StaffTexts["frame"] = {
     payments: "入出金",
     balances: "残高と返還・追加請求",
     files: "ファイル",
-    extras: "構成・追加オプション",
     health: "稼働状況",
     work: "自動タスク",
     records: "記録",

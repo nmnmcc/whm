@@ -140,6 +140,7 @@ export const vocabulary: Messages["vocabulary"] = {
     databases: "Bases de données",
   },
   unlimited: "Sans limite",
+  measured: (quantity, unit) => `${quantity} ${unit}`,
   optionKind: {
     select: "Choix",
     toggle: "Activé ou non",

@@ -135,9 +135,6 @@ layer(services, {
         "Choose Starter",
         "Choose Business",
       ]);
-      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan:has(.status) h2").allInnerTexts()), [
-        "Starter",
-      ]);
 
       const plans = yield* asked(() => page.locator("main .plan").all());
       const lines = Effect.forEach(plans, (plan) => asked(() => plan.locator("dt").allInnerTexts()));

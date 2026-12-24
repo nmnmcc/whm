@@ -23,6 +23,7 @@ import {
 import { Language } from "./Language.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Currency } from "./Money.ts";
+import { Range } from "./Options.ts";
 import { PromotionCode } from "./Promotions.ts";
 import { SearchTextsView } from "./SearchTexts.ts";
 import { Charged } from "./Tax.ts";
@@ -133,9 +134,9 @@ const StoreOption = Schema.Struct({
   id: OptionId,
   name: FoundText,
   kind: OptionKind,
-  /** How many can be ordered of a quantity; no limit without a maximum. */
-  minimum: Schema.Int,
-  maximum: Schema.NullOr(Schema.Int),
+  /** How many can be ordered of a quantity, and in which unit; no limit without a maximum. */
+  ...Range.fields,
+  unit: Schema.NullOr(FoundText),
   /** What can be chosen, with what it adds to the price in each cycle of the product. */
   values: Schema.NonEmptyArray(
     Schema.Struct({ id: OptionValueId, name: FoundText, offers: Schema.NonEmptyArray(Offer) }),

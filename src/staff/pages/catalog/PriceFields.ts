@@ -255,20 +255,14 @@ const byCycle = <Cycle extends PaidCycle>(
     ],
   }) as const satisfies Options<PriceOf<Cycle>>;
 
-/** For what goes with products, whether they are paid once or in cycles. */
-export const PriceFields = <M, Whole extends object>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: StaffTexts,
-  form: Fields.Parts<Whole>,
-  cell: Form.Cell<ReadonlyArray<PriceOf<PaidCycle>>, Whole>,
-  currencies: ReadonlyArray<CurrencyView>,
-  /** What is particular about these prices. */
-  hint: string = texts.catalog.prices.hint,
-) => PriceTable(h, words, texts, form, cell, { ...byCycle(words, texts, PaidCycle.literals, currencies), hint });
-
 /** How many of the smallest step of a factor make one, as its field has three decimals. */
 const thousandths = 1000;
+
+/** What stands above a table of prices, and what one says below it that is left empty. */
+interface PriceTexts {
+  readonly title: string;
+  readonly hint: string;
+}
 
 /**
  * What a product costs, with a row for each cycle and a field for each currency. A cycle that is longer than the first
@@ -284,6 +278,7 @@ const productPrices =
     form: Fields.Parts<Whole>,
     cell: Form.Cell<ReadonlyArray<PriceOf<Cycle>>, Whole>,
     currencies: ReadonlyArray<CurrencyView>,
+    { hint, title }: PriceTexts = { title: texts.catalog.prices.label, hint: texts.catalog.prices.hint },
   ) => {
     const fields = Fields.of(h, words, form);
     const { prices: own } = texts.catalog;
@@ -349,7 +344,7 @@ const productPrices =
     return Part(
       h,
       {
-        title: own.label,
+        title,
         more: Array.isReadonlyArrayNonEmpty(missing) && fields.changes(own.fill, cell.set([...cell.value, ...missing])),
       },
       Table(h, words, {
@@ -383,12 +378,62 @@ const productPrices =
           })),
         ],
       }),
-      h.p.class("field-hint").children(own.hint),
+      h.p.class("field-hint").children(hint),
     );
   };
 
 export const OnetimeFields = productPrices(["onetime"]);
 export const RecurringFields = productPrices(Recurring.literals);
+/** The same for what goes with products, in the cycles of those. */
+export const ExtraPriceFields = (cycles: ReadonlyArray<PaidCycle>) => productPrices(cycles);
+
+/** What a price is for that stands in a table with others: its cycle, and whether it is the fee for the setup. */
+export interface PricePlace {
+  readonly currency: CurrencyView;
+  readonly cycle: PaidCycle;
+  readonly amount: "price" | "setupFee";
+}
+
+/** One price of something, in a cell of a table that has a row for each such thing. */
+export const PriceCell = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  form: Fields.Parts<Whole>,
+  cell: Form.Cell<ReadonlyArray<PriceOf<PaidCycle>>, Whole>,
+  { amount, currency, cycle }: PricePlace,
+  label: string,
+) => {
+  const options = byCycle(words, texts, [cycle], [currency]);
+  const [price, setupFee] = options.amounts;
+  const term = {
+    name: cycle,
+    label,
+    blank: () => ({ currency: currency.code, cycle, price: noNumber, setupFee: zero }),
+  };
+  const { path, problem, set, value } = amountsIn(form, cell, options).at(
+    currency,
+    term,
+    amount === "price" ? price : setupFee,
+  );
+  return h.div
+    .class("cell-field cell-price")
+    .children(
+      Fields.of(h, words, form).amount(
+        { path, value: value ?? noNumber, set: (next) => set(Number.isNaN(next) ? null : next) },
+        currency,
+        { label, wrong: problem },
+      ),
+    );
+};
+
+/** The prices with those that the default currency has and others lack, by the exchange rates. */
+export const inAllCurrencies = (
+  words: Wording,
+  texts: StaffTexts,
+  prices: typeof Prices.Encoded,
+  currencies: ReadonlyArray<CurrencyView>,
+): typeof Prices.Encoded => [...prices, ...fillings(prices, byCycle(words, texts, PaidCycle.literals, currencies))];
 
 type ExtensionPrice = (typeof ExtensionEdit.Encoded)["prices"][number];
 type ExtensionFees = (typeof ExtensionEdit.Encoded)["fees"][number];

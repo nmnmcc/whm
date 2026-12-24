@@ -29,7 +29,6 @@ export const frame: StaffTexts["frame"] = {
     payments: "Paiements",
     balances: "Crédits et avoirs",
     files: "Fichiers",
-    extras: "Options et suppléments",
     health: "État",
     work: "Tâches automatiques",
     records: "Journaux",

@@ -27,7 +27,6 @@ export const store: CustomerTexts["store"] = {
   withSetup: (price: string, setup: string): string => `${price}, plus ${setup} de frais d’installation`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Durée",
-  atLeast: (least: string): string => `Au moins ${least}`,
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} paiement, puis entièrement payé`,
@@ -40,7 +39,6 @@ export const store: CustomerTexts["store"] = {
       many: `Prend fin après ${n.text} jours`,
       other: `Prend fin après ${n.text} jours`,
     }),
-  between: (least: string, most: string): string => `De ${least} à ${most}`,
   addons: "Options supplémentaires",
   put: "Ajouter au panier",
   today: "Aujourd’hui",

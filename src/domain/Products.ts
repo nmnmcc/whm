@@ -237,8 +237,10 @@ export const ProductEntry = Schema.Struct({
   name: TranslatedLine,
   kind: ProductKind,
   module: Schema.NullOr(PanelName),
-  /** Whether it changes the account of the service that it is for, instead of having one. */
-  isFeature: Schema.Boolean,
+  /** What it changes in the account of the service that it is for, if it does that instead of having one. */
+  feature: Schema.NullOr(Schema.String),
+  /** The products that it can be added to. */
+  parents: Schema.Array(ProductId),
   payType: PayType,
   setup: Setup,
   /** What it costs in the default currency. */

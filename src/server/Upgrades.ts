@@ -17,8 +17,9 @@ import type { Choices } from "#domain/Choice";
 import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, charged, due } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
-import type { ProductId, ServiceId, UpgradeId } from "#domain/Ids";
+import type { OptionValueId, ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
+import { rangeFrom } from "#domain/Options";
 import type { PlanInOrder } from "#domain/Orders";
 import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
@@ -312,12 +313,12 @@ export const optionsIn = (
   currency: Currency,
   choices: Choices = [],
 ): ReadonlyArray<ServiceOption> => {
-  const has = HashSet.fromIterable(Array.map(choices, Struct.get("value")));
+  const held = (id: OptionValueId) => Array.findFirst(choices, ({ value }) => value === id);
   return pipe(
     Array.flatMap(product.optionGroups, Struct.get("options")),
     Array.map(({ hidden, values, ...option }) => {
       const offered = Array.map(
-        Array.filter(values, (value) => buyer.seesHidden || HashSet.has(has, value.id) || !(hidden || value.hidden)),
+        Array.filter(values, (value) => buyer.seesHidden || Option.isSome(held(value.id)) || !(hidden || value.hidden)),
         ({ name, prices, ...value }) => {
           const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
           const { price: amount } = Pricing.charged(fees, buyer, product);
@@ -326,7 +327,11 @@ export const optionsIn = (
       );
       return Array.isReadonlyArrayNonEmpty(offered)
         ? Option.some<ServiceOption>({
-            ...Struct.pick(option, ["id", "name", "kind", "minimum", "maximum"]),
+            ...Struct.pick(option, ["id", "name", "kind", "unit"]),
+            ...rangeFrom(
+              option,
+              Option.match(held(offered[0].id), { onNone: () => 0, onSome: Struct.get("quantity") }),
+            ),
             values: offered,
           })
         : Option.none();

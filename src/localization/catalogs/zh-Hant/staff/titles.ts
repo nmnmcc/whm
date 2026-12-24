@@ -118,6 +118,7 @@ export const titles: StaffTexts["titles"] = {
   ProductTrial: "試開通",
   ProductMatch: "產品的附加服務",
   ProductGroup: "產品群組",
+  Extras: "選項與附加服務",
   Addons: "附加服務",
   NewAddon: "新增附加服務",
   OptionGroups: "可設定選項",

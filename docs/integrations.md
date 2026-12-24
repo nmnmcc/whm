@@ -518,7 +518,8 @@ whose user it takes for a new service:
 
 A configurable option can change what the panel is told. Its **Name at the panel** is a setting of the product, a limit
 or an add-on plan, and the form offers those that the modules of its products know. The **Value at the panel** of each
-choice is the value. For a quantity, the panel is told the number.
+choice is the value. For a quantity, the panel is told the number, without the unit that customers see: the unit has to
+be the one that the panel counts in.
 
 - **cPanel & WHM**: the package, as limits disk space, traffic, domains, subdomains, parked domains, mailboxes, mailing
   lists, databases, FTP accounts, CGI and shell, and `feature.` with the name of a feature in WHM, such as

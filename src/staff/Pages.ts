@@ -245,13 +245,7 @@ export const pages = {
   ProductGroup: Component.lazy("ProductGroup", () =>
     import("./pages/catalog/ProductGroup.ts").then((file) => file.ProductGroup),
   ),
-  Addons: Component.lazy("Addons", () => import("./pages/catalog/Addons.ts").then((file) => file.Addons)),
-  OptionGroups: Component.lazy("OptionGroups", () =>
-    import("./pages/catalog/OptionGroups.ts").then((file) => file.OptionGroups),
-  ),
-  NewOptionGroup: Component.lazy("NewOptionGroup", () =>
-    import("./pages/catalog/NewOptionGroup.ts").then((file) => file.NewOptionGroup),
-  ),
+  Extras: Component.lazy("Extras", () => import("./pages/catalog/Extras.ts").then((file) => file.Extras)),
   OptionGroup: Component.lazy("OptionGroup", () =>
     import("./pages/catalog/OptionGroup.ts").then((file) => file.OptionGroup),
   ),
@@ -520,9 +514,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductTrial: (route) => pages.ProductTrial(h, of(route)),
     ProductMatch: (route) => pages.ProductTab(h, of(route)),
     ProductGroup: (route) => pages.ProductGroup(h, of(route)),
-    Addons: (route) => pages.Addons(h, of(route)),
-    OptionGroups: (route) => pages.OptionGroups(h, of(route)),
-    NewOptionGroup: (route) => pages.NewOptionGroup(h, of(route)),
+    Extras: (route) => pages.Extras(h, of(route)),
     OptionGroup: (route) => pages.OptionGroup(h, of(route)),
     Promotions: (route) => pages.Promotions(h, of(route)),
     NewPromotion: (route) => pages.NewPromotion(h, of(route)),

@@ -317,6 +317,9 @@ export const common: Common = {
     none: "沒有其他方案或期限",
     options: "選項",
     priced: (name: string, price: string) => `${name}（${price}）`,
+    atLeast: (least: string): string => `至少 ${least}`,
+    between: (least: string, most: string): string => `${least} 至 ${most}`,
+    inSteps: (range: string, step: string): string => `${range}，以 ${step} 為單位遞增`,
     each: (price: string) => `每個 ${price}`,
   },
   files: {

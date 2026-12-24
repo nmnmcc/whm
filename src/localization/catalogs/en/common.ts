@@ -345,6 +345,9 @@ export const common = {
     none: "No other plan or term",
     options: "Options",
     priced: (name: string, price: string) => `${name} (${price})`,
+    atLeast: (least: string): string => `At least ${least}`,
+    between: (least: string, most: string): string => `From ${least} to ${most}`,
+    inSteps: (range: string, step: string): string => `${range}, in steps of ${step}`,
     each: (price: string) => `${price} each`,
   },
   /** Files that come with a message. There can always be several. */

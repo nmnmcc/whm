@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Order, Redacted, Schema, Struct } from "effect";
+import { Array, Effect, Option, Order, Record, Redacted, Schema, Struct } from "effect";
 
 import { Amount, Price, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -130,6 +130,9 @@ const mailboxes: OptionInput = {
   kind: "quantity",
   minimum: 1,
   maximum: 10,
+  step: 1,
+  unit: {},
+  onlyMore: false,
   prices: [priceOf("monthly", 50)],
 };
 const extras = (options: ReadonlyArray<OptionInput>, products: ReadonlyArray<ProductId> = []): OptionGroupInput => ({
@@ -285,6 +288,49 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
 
       assert.strictEqual(yield* refusalOf(Options.edit(id, extras([quantity]))), "in_use");
       assert.strictEqual(yield* refusalOf(Options.remove(id)), "in_use");
+    }),
+  );
+
+  test.effect("tells what options add to a price at least and at most, and who has which of their values", () =>
+    Effect.gen(function* () {
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id, options, services } = yield* addExtras([product]);
+      assert.deepStrictEqual(services, {});
+      const select = yield* Effect.fromOption(Array.findFirst(options, isSelect));
+      const [red] = select.values;
+      assert.isNotNull(red.id);
+      const { id: customerId } = yield* World.addCustomer();
+      const item = { ...World.cartProduct(product), choices: [{ value: red.id, quantity: 1 }] };
+      yield* World.running(customerId, product, { products: [item] });
+
+      const listed = Effect.map(
+        inquiry(Options.list),
+        Array.findFirst((group) => group.id === id),
+      );
+      const adds = { cycle: "monthly", least: World.dollars(50), most: World.dollars(100 + 200 + 10 * 50) };
+      World.isWith(Option.getOrThrow(yield* listed), {
+        options: [color.name, backups.name, mailboxes.name],
+        products: [product],
+        services: 1,
+        adds,
+      });
+      const given = Record.toEntries((yield* inquiry(Options.view(id))).services);
+      assert.deepStrictEqual(
+        Array.filter(given, ([value]) => value === red.id),
+        [[red.id, 1]],
+      );
+
+      const [, , quantity] = options;
+      assert(quantity?.kind === "quantity");
+      // 1, 4 and 7: the steps never come to 9.
+      const inSteps = { ...quantity, maximum: 9, step: 3 };
+      yield* operation(Options.edit(id, extras([select, { ...backups, hidden: true }, inSteps], [product])));
+      World.isWith(Option.getOrThrow(yield* listed), {
+        options: [color.name, mailboxes.name],
+        adds: { ...adds, most: World.dollars(100 + 7 * 50) },
+      });
+      yield* operation(Options.edit(id, extras([select, { ...quantity, maximum: null }], [product])));
+      World.isWith(Option.getOrThrow(yield* listed), { adds: { ...adds, most: null } });
     }),
   );
 

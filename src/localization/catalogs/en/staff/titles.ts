@@ -117,6 +117,7 @@ export const titles = {
   ProductTrial: "Setup test",
   ProductMatch: "Extras of a product",
   ProductGroup: "Product group",
+  Extras: "Options and add-ons",
   Addons: "Add-ons",
   NewAddon: "New add-on",
   OptionGroups: "Configurable options",

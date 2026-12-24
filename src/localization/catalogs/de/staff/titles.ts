@@ -118,6 +118,7 @@ export const titles: StaffTexts["titles"] = {
   ProductTrial: "Test der Einrichtung",
   ProductMatch: "Zusätze eines Produkts",
   ProductGroup: "Produktgruppe",
+  Extras: "Optionen und Zusatzleistungen",
   Addons: "Zusatzleistungen",
   NewAddon: "Neue Zusatzleistung",
   OptionGroups: "Konfigurierbare Optionen",

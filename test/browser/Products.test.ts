@@ -231,6 +231,41 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("have options, of which customers take as many as the steps allow", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* go(page, "/admin/extras");
+      yield* follow(page, "New options");
+      yield* fill(page, "name.en", "Storage");
+      yield* asked(() => page.locator("dialog[open]").getByLabel("Business", { exact: true }).check());
+      yield* asked(() => page.locator("dialog[open] form button[type=submit]").click());
+      yield* asked(() => page.getByRole("heading", { name: "Storage", level: 1 }).waitFor());
+
+      yield* press(page, "Add quantity");
+      yield* fill(page, "options.0.name.en", "Room for mail");
+      yield* fill(page, "options.0.unit.en", "GB");
+      yield* fill(page, "options.0.maximum", "50");
+      yield* fill(page, "options.0.step", "20");
+      yield* fill(page, "options.0.prices.EUR.monthly.price", "0.10");
+      yield* press(page, "Save");
+      yield* seen(page, "Saved");
+
+      yield* go(page, "/admin/extras");
+      const row = page.getByRole("row", { name: /^Storage/u });
+      assert.include(yield* asked(() => row.innerText()), "€4.00");
+
+      yield* go(page, "/store/web-hosting/business");
+      yield* seen(page, "From 0 to 50, in steps of 20");
+      yield* asked(() => page.getByLabel(/^Room for mail/u).fill("40"));
+      yield* asked(() => page.getByText("Room for mail: 40 GB").first().waitFor());
+      yield* seen(page, "€16.00");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are compared in one table of their group, which the store shows", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

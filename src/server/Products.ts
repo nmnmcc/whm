@@ -72,7 +72,7 @@ export const list = Effect.gen(function* () {
       slug: products.slug,
       kind: products.kind,
       module: products.module,
-      isFeature: sql<boolean>`${products.feature} is not null`,
+      feature: products.feature,
       payType: products.payType,
       setup: products.setup,
       stock: products.stock,
@@ -84,8 +84,11 @@ export const list = Effect.gen(function* () {
     })
     .from(products)
     .orderBy(asc(products.position), asc(products.id));
-  return Array.map(found, ({ groupId, slug, ...product }) => ({
+  const addons = yield* read.select().from(productAddons);
+  return Array.map(found, ({ feature, groupId, slug, ...product }) => ({
     ...product,
+    feature: feature?.key ?? null,
+    parents: Array.flatMap(addons, ({ addonId, productId }) => (addonId === product.id ? [productId] : [])),
     place: placeOf({ groupId, slug }),
     prices: Array.map(
       Array.filter(priced, ({ productId }) => productId === product.id),
