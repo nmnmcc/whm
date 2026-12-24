@@ -24,7 +24,7 @@ export const SetupState = Schema.Struct({
   signInServices: Schema.Array(Schema.String),
   /** How many programs and channels are told of what happens. */
   hooks: Schema.Int,
-  /** How many of the mail accounts and hooks have failed the last time. */
+  /** How many connections do not work, or wait for somebody's consent. */
   broken: Schema.Int,
 
   customFields: Schema.Int,

@@ -199,13 +199,6 @@ export const occasionally = (occasion: Occasion) => ({ "wsctl/occasion": occasio
 const occasionOf = (ast: SchemaAST.AST): Occasion | null =>
   Option.getOrNull(Schema.decodeUnknownOption(Occasion)(markOf(ast, "wsctl/occasion")));
 
-/** The settings of a module in the order of its form. */
-export const fieldsOf = <F extends Schema.Struct.Fields>({ fields }: { readonly fields: F }) =>
-  Array.map(Struct.keys(fields), (name) => {
-    const { ast } = Struct.get(fields, name);
-    return { name, input: inputOf(ast), occasion: occasionOf(ast) };
-  });
-
 /** What a setting can be in a form, whichever module it belongs to. The schema of the module says what is right. */
 const SettingValue = Schema.Union([
   Schema.String,
@@ -232,6 +225,25 @@ const blankOf = (input: Input): Option.Option<ModuleSettings[string]> =>
     Translated: () => Option.some({}),
   });
 
+/** The settings of a module by their names. They need no services to be read. */
+export type SettingFields = Readonly<Record<string, Schema.Top & { readonly DecodingServices: never }>>;
+
+/** Whether a setting is refused when nothing is entered. A choice begins with its first value, so there is always one. */
+const refusesBlank = (setting: SettingFields[string], input: Input): boolean =>
+  Option.match(blankOf(input), {
+    onNone: () => true,
+    onSome: (blank) => Option.isNone(Schema.decodeOption(setting)(blank)),
+  });
+
+/** The settings of a module in the order of its form. */
+export const fieldsOf = <F extends SettingFields>({ fields }: { readonly fields: F }) =>
+  Array.map(Struct.keys(fields), (name) => {
+    const setting = Struct.get(fields, name);
+    const input = inputOf(setting.ast);
+    const occasion = occasionOf(setting.ast);
+    return { name, input, isRequired: occasion?.isDemanded === true || refusesBlank(setting, input), occasion };
+  });
+
 /** What a module is told before anyone has filled in anything. */
 export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name">>): ModuleSettings =>
   pipe(
@@ -246,7 +258,7 @@ export const blankSettings = (fields: ReadonlyArray<Pick<Field, "input" | "name"
  * which needs no services to be read.
  */
 export type SettingsSchema = Schema.Top & {
-  readonly fields: Schema.Struct.Fields;
+  readonly fields: SettingFields;
   readonly DecodingServices: never;
   readonly EncodingServices: never;
 };
@@ -298,6 +310,8 @@ export const Field = Schema.Struct({
   hint: Schema.NullOr(Words),
   /** The names of the choices that have any, by their values. */
   choices: Schema.Record(Schema.String, Words),
+  /** Whether it has to be filled in wherever it is asked for. A choice does not, as it begins with its first value. */
+  isRequired: Schema.Boolean,
   /** When it is asked for, if not always. */
   occasion: Schema.NullOr(Occasion),
 });
@@ -337,6 +351,14 @@ export const GatewayView = Schema.Struct({
 });
 export type GatewayView = typeof GatewayView.Type;
 
+/** A module of any kind with the account there. What only payment providers have is `null` for the others. */
+export const AccountView = Schema.Struct({
+  ...GatewayView.fields,
+  /** Whether it is an account for tests, where nothing is paid or registered in truth. Only one that says so is known. */
+  isTest: Schema.NullOr(Schema.Boolean),
+});
+export type AccountView = typeof AccountView.Type;
+
 /** What wsctl asks of a server to be let in, in the words of its panel. */
 const Entry = Schema.Struct({ label: Words, hint: Schema.NullOr(Words) });
 
@@ -363,6 +385,8 @@ export const PanelView = Schema.Struct({
   options: Schema.Array(Schema.String),
   /** Whether all accounts of a server can be read, and compared with the services. */
   lists: Schema.Boolean,
+  /** Whether the packages that a server has can be read, and become products. */
+  tellsPackages: Schema.Boolean,
   /** Whether staff can be signed in to the panel itself as the user of wsctl there. */
   signsIn: Schema.Boolean,
   /** Whether its plugin is on. One that is off gets no new servers, products and accounts. */
@@ -378,6 +402,23 @@ export type PanelPlan = typeof PanelPlan.Type;
 export const planNamed = ({ fields, name, plan }: Pick<PanelView, "fields" | "name" | "plan">, called: string) =>
   plan === null ? null : ({ name, settings: { ...blankSettings(fields), [plan]: called } } satisfies PanelPlan);
 
-/** The settings of a module as a form sends them. Its plugin checks them, and secrets that are left out stay. */
-export const ModuleInput = Schema.Struct({ name: ModuleName, enabled: Schema.Boolean, settings: ModuleSettings });
+/** The settings of an account as a form sends them. The plugin checks them, and secrets that are left out stay. */
+export const AccountInput = Schema.Struct({ enabled: Schema.Boolean, settings: ModuleSettings });
+export type AccountInput = typeof AccountInput.Type;
+
+/** The same with the module that it is for. */
+export const ModuleInput = Schema.Struct({ name: ModuleName, ...AccountInput.fields });
 export type ModuleInput = typeof ModuleInput.Type;
+
+/**
+ * For how long notices that were signed with a former secret are still taken. One that others may know ends now.
+ */
+export const FormerFor = Schema.Literals(["now", "hour", "day"]);
+export type FormerFor = typeof FormerFor.Type;
+
+/** A new secret for one that is stored. */
+export const SecretInput = Schema.Struct({
+  value: Secret,
+  former: FormerFor,
+});
+export type SecretInput = typeof SecretInput.Type;

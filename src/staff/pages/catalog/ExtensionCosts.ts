@@ -211,7 +211,7 @@ export const ExtensionCosts = Html.component({
                 : h.div.class("stack").children(
                     Views(
                       h,
-                      texts.titles.Registrars,
+                      texts.connections.kinds.registrar,
                       Array.map(telling, (name) => ({
                         label: moduleName(name, words.naming),
                         isCurrent: name === registrar,

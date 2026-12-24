@@ -1,5 +1,5 @@
 /** What the benchmark found out, for the manual and the first page. The figures come from its last results and from nowhere else. */
-import { Array, Data, Effect, FileSystem, Number, Option, Order, Path, pipe, Schema, String } from "effect";
+import { Array, Data, Effect, FileSystem, Number, Order, Path, pipe, Schema, String } from "effect";
 import { type Html, Markdown } from "effect/ui/html";
 
 import { type Cores, Results, type SideName, type TestName } from "../../bench/Results.ts";
@@ -47,19 +47,17 @@ export class Disproved extends Data.TaggedError("Disproved")<{ readonly message:
 export const race = Effect.fn("Comparison.race")(function* (results: Results) {
   const found = measured(results, 1, "mixed day");
   const others = Array.filter(found, ({ side }) => side !== "wsctl");
-  const ours = Array.findFirst(
+  const isBorneOut = Array.some(
     found,
     ({ side, value }) =>
       side === "wsctl" &&
       Array.isReadonlyArrayNonEmpty(others) &&
       Array.every(others, (other) => value > 10 * other.value),
   );
-  if (Option.isNone(ours)) {
-    return yield* new Disproved({
-      message: `By the results of ${results.date}, wsctl is not more than ten times as fast as the others on a mixed day.`,
-    });
-  }
-  return Array.map(found, ({ side, value }) => ({ side, value, share: value / ours.value.value }));
+  if (isBorneOut) return found;
+  return yield* new Disproved({
+    message: `By the results of ${results.date}, wsctl is not more than ten times as fast as the others on a mixed day.`,
+  });
 });
 export type Race = Effect.Success<ReturnType<typeof race>>;
 

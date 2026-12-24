@@ -14,10 +14,10 @@ import { GatewayName, type GatewayView } from "#domain/Modules";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GatewayAccount, ListGateways } from "../setup/GatewayAccount.ts";
+import { AccountForm } from "../setup/AccountForm.ts";
 import { AddForm, AddMailAccount, blankSender, MailAccountInputs, wantsConsent } from "../setup/MailAccountForm.ts";
 import { GetMailSending, MailSending } from "../setup/MailSending.ts";
-import { GetSettings } from "../setup/Parts.ts";
+import { GetSettings, ListGateways } from "../setup/Parts.ts";
 import { filled, identityFields, SaveSettings, StepForm } from "../setup/SectionForm.ts";
 
 /** The list of the steps without a form in front of it. */
@@ -125,8 +125,13 @@ export const PaymentStep = Html.component({
               .class("stack")
               .children(
                 h.h3(words.translate(account.label)),
-                GatewayAccount(h, {
-                  props: { account, back: StaffRoute.FirstSteps.href({ search: { step: "payment" } }) },
+                AccountForm(h, {
+                  props: {
+                    kind: "gateway",
+                    account,
+                    notifications: account.notifications,
+                    back: StaffRoute.FirstSteps.href({ search: { step: "payment" } }),
+                  },
                   onEmit: { Saved: () => Did.Did() },
                 }),
               ),

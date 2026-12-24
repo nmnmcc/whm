@@ -11,6 +11,48 @@ plugin](plugins.md) says how another one is added.
 All of these connections are tested against simulated systems and not against live accounts so far. Try yours in its test
 environment first, with each thing that you will need: set up, suspend, reactivate, change, delete.
 
+## Whether a connection works
+
+**Settings → All connections** has everything outside that wsctl works with in one list: payment providers, registrars,
+mail accounts, notifications, services to sign in with, access points and tax authorities. What does not work, or waits for
+somebody's consent, stands at the top, and the number in red beside **Connections** says how much of that there is. Each
+connection has
+
+- a small bar for each of the last 14 days: black if everything was answered, red if nothing was, half red if some of it
+  was not, and grey if nothing happened,
+- when something last went well,
+- **Test**, which asks the other system for something that changes nothing. A mail account that sends writes you a mail, and
+  the receiver of a notification gets an event that is only a test.
+
+A connection fails when the other system does not answer, or when a test shows that it does not let wsctl in, and until
+something goes well again. A card that is declined and a domain name that is taken are answers, so they do not count.
+
+wsctl tests every connection that is on once a day, and whenever you save its settings. **Test all** does it at once.
+Neither sends a mail or a message to anybody. So notifications are not among them: whether they arrive is seen by those
+that were sent. Bank transfer has nothing that could be tested.
+
+**New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
+
+The page of an account at a payment provider, a registrar, an access point or a tax authority shows more: the last 30
+days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
+the account is one for tests where the provider tells, the last test, the settings, and the last calls.
+
+### Replace a key
+
+A key that ends, or that somebody has seen who should not have, is replaced on the page of the account. Each secret that is
+stored there has the day on which it was entered and who did that, but never the secret itself. **Replace** takes the new
+one and leaves every other setting as it is:
+
+1. Make the new key at the provider, and leave the old one valid for now.
+2. Press **Replace** at the key in wsctl, and enter the new one. wsctl tries it first. One that does not work is not
+   stored, and the old one stays in use.
+3. Delete the old key at the provider.
+
+A provider that signs its notifications may have sent some with the old secret just before. For those, choose how long the
+**Former value** stays valid: not at all, for an hour, or for a day. Until then, wsctl takes notifications that were signed with either of
+them, and nothing else uses the old one. If somebody else knows it, choose **Invalid at once**. After that time
+wsctl deletes it. Replacing a secret again ends the former one at once.
+
 ## When another system does not answer
 
 wsctl first writes down what is to be done, in the same transaction as the reason for it, and does it in the background
@@ -75,6 +117,12 @@ Hetzner Cloud choose a new password themselves: staff and customers ask for one 
 the password of the service, and the customer who asked sees it once.
 
 Only cPanel & WHM puts [links back to wsctl](#links-back-to-wsctl) into its accounts.
+
+**Packages become products.** cPanel & WHM, DirectAdmin, Enhance, HestiaCP, InterWorx, Plesk and Virtualmin tell wsctl which
+packages or plans they have. **Import packages** in **Products → Products** lists those of a server, with what each allows, how many
+accounts have it, and the products that use it already. Tick what you sell, give it a name and a price per month or per
+year, and choose the product group. Each package becomes a [draft](billing.md#changes-of-a-product) that names it, asks for a domain and is set up on
+the servers of the same group. Nothing changes at the panel.
 
 If a server has a certificate that it made itself, switch off **Check certificate** for it. wsctl then speaks to it only
 through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint of
@@ -184,8 +232,8 @@ wsctl does not show what a subscription uses: Enhance tells it, but does not doc
 ### HestiaCP
 
 Make an access key as the first administrator of HestiaCP, under **Access Keys** with all permissions, or on the server
-with `v-add-access-key admin '*' wsctl json`, where `admin` is the name of that administrator. Enter the access key and
-its secret key. In the settings of the server, the API has to be on and to allow the address of wsctl's server.
+with `v-add-access-key admin '*' wsctl json`, where `admin` is the name of that administrator. A key with the permission
+`billing` alone is not enough to import packages, as it lets nobody list them. Enter the access key and its secret key. In the settings of the server, the API has to be on and to allow the address of wsctl's server.
 
 Each service is a user of its own, with the user name from wsctl and the e-mail address and the language of the
 customer. Its domain gets a website, a DNS zone and mail, as far as the package allows, at the **IP address** of the
@@ -561,7 +609,8 @@ in **Settings → Automation** switches the daily looks off, and the pages of se
 
 ## Registrars
 
-A registrar is entered in **Settings → Registrars**, and chosen for each extension in **Products → Domain extensions**.
+A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →
+Domain extensions**.
 
 | What wsctl does there                                                          | Namecheap                                     | NameSilo                            | ResellerClub                                      |
 | ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
@@ -747,8 +796,9 @@ entry that staff get is for them to have it done.
 
 ## Payment providers
 
-They are in **Settings → Payment providers**. Switching one off ends new payments only. What was paid before still
-arrives, and can be paid back.
+They are in **Settings → Payments**, and how customers see them is in [Payment
+methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
+still arrives, and can be paid back.
 
 | What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
 | --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
@@ -1069,7 +1119,7 @@ deliveries, and whether your web server lets the address through without a sign-
 ## Tax authorities
 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
-the answer. Switch them on in **Settings → Tax authorities**.
+the answer. Switch them on with **New connection** in **Settings → Tax**.
 
 |                      | VIES                                                               | HMRC                                  |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
@@ -1092,7 +1142,7 @@ invented numbers.
 ## Peppol access points
 
 They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one
-up in **Settings → Peppol access points**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose
+up with **Settings → All connections → New connection**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose
 API is documented in public.
 
 At e-invoice.be, sign in to its app, open the company, and copy the key from **API settings**. Its Peppol IDs have to

@@ -24,7 +24,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { workName } from "../logs/TroubleText.ts";
-import { Connection } from "../setup/Connection.ts";
+import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
 import { ListPlaces } from "./ServiceForms.ts";
 
@@ -243,7 +243,7 @@ export const AtServer = Html.component({
                       (answer) => [serverCheck[answer.check], AnswerBadge(h, texts, answer)] as const,
                     ),
                   ]),
-                  isTested && Connection(h, { props: { id, hostname, fingerprint } }),
+                  isTested && ServerConnection(h, { props: { id, hostname, fingerprint } }),
                 ),
             ),
           ),

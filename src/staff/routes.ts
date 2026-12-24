@@ -9,6 +9,7 @@ import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
 import { MailState, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
+import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
@@ -93,6 +94,7 @@ import {
   TodoId,
   TransactionId,
   UserId,
+  TrialId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -100,7 +102,7 @@ import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { RecordId, RelatedKind } from "#domain/Matter";
-import { AccessPointName, AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
@@ -524,18 +526,26 @@ export const StaffRoute = Route.union({
       payType: Schema.optionalKey(PayType),
     },
   }),
+  ImportPackages: Route.make("/admin/products/import", { search: { server: Schema.optionalKey(ServerId) } }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
     search: {
       /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
       copied: Schema.optionalKey(Schema.Literal("yes")),
-      /** What waits is in front of the page, to be published. */
-      do: Schema.optionalKey(Schema.Literal("publish")),
+      /** What is in front of the page: what waits, to be published, or the end of the sale. */
+      do: Schema.optionalKey(Schema.Literals(["publish", "retire"])),
     },
   }),
   ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
   ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
-  ProductDelivery: Route.make("/admin/products/:id/delivery", { params: { id: ProductId } }),
+  ProductDelivery: Route.make("/admin/products/:id/delivery", {
+    params: { id: ProductId },
+    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+  }),
+  ProductTrial: Route.make("/admin/products/:id/trials/:trial", {
+    params: { id: ProductId, trial: TrialId },
+    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+  }),
   ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
@@ -570,11 +580,28 @@ export const StaffRoute = Route.union({
     params: { id: ServerId },
     search: { show: Schema.optional(ComparisonView) },
   }),
-  MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
-  Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
-  Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
+  Connections: Route.make("/admin/connections", {
+    search: {
+      /** Only those that need somebody, or that are off. */
+      only: Schema.optionalKey(Schema.Literals(["problems", "off"])),
+      kind: Schema.optionalKey(ConnectionKind),
+      find: Schema.optionalKey(Schema.String),
+    },
+  }),
+  NewConnection: Route.make("/admin/connections/new", {
+    search: { kind: Schema.optionalKey(ConnectionKind), find: Schema.optionalKey(Schema.String) },
+  }),
+  Connection: Route.make("/admin/connections/:kind/:name", {
+    params: { kind: AccountKind, name: ModuleName },
+    search: {
+      edit: Schema.optionalKey(Schema.Literal("yes")),
+      /** The setting of which the secret is replaced. */
+      secret: Schema.optionalKey(Schema.String),
+    },
+  }),
+  Ways: Route.make("/admin/payment-methods", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
   Backups: Route.make("/admin/backups"),
   Imports: Route.make("/admin/imports"),
@@ -584,13 +611,12 @@ export const StaffRoute = Route.union({
   }),
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
-  Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
-  AccessPoints: Route.make("/admin/access-points", { search: { edit: Schema.optionalKey(AccessPointName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
   Captcha: Route.make("/admin/captcha"),
-  IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
+  NewIdentityProvider: Route.make("/admin/sign-in-services/new"),
+  IdentityProvider: Route.make("/admin/sign-in-services/:id", { params: { id: IdentityProviderId } }),
   Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
   Plugins: Route.make("/admin/plugins", {
     search: {
@@ -605,7 +631,6 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
-  Hooks: Route.make("/admin/hooks"),
   NewHook: Route.make("/admin/hooks/new"),
   Hook: Route.make("/admin/hooks/:id", {
     params: { id: HookId },
@@ -833,10 +858,12 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
+  ImportPackages: "catalog.change",
   Product: "catalog",
   ProductContent: "catalog",
   ProductPrices: "catalog",
   ProductDelivery: "catalog",
+  ProductTrial: "catalog",
   ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",
@@ -860,11 +887,12 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewServer: "settings.change",
   Server: "settings",
   ServerAccounts: "services",
-  MailAccounts: "settings",
   NewMailAccount: "all",
   MailAccount: "settings",
-  Gateways: "settings",
-  Registrars: "settings",
+  Connections: "settings",
+  NewConnection: "settings.change",
+  Connection: "settings",
+  Ways: "settings",
   Currencies: "settings",
   Files: "settings",
   // A copy holds everything, so only who may do everything gets to it.
@@ -877,16 +905,14 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Blocks: "settings",
   MailDomains: "settings",
   Captcha: "settings",
-  IdentityProviders: "settings",
+  NewIdentityProvider: "settings.change",
+  IdentityProvider: "settings",
   Applications: "settings",
   Plugins: "settings",
   UnionTaxRules: "settings",
-  Authorities: "settings",
-  AccessPoints: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",
-  Hooks: "settings",
   NewHook: "settings.change",
   Hook: "settings",
   HookDelivery: "settings",
@@ -931,7 +957,7 @@ export const needsOf = (tag: Tag): ReadonlyArray<Need> => {
 };
 
 /** Through what these pages set up go all files, and the links that let people in. */
-const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount", "MailAccounts"];
+const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount"];
 
 /** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
 export const usualOn = (route: StaffRoute): Need | null => {

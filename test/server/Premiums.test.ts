@@ -47,12 +47,7 @@ const refusalOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 const moved = (one: string) => ({ domains: [World.cartDomain(one, { kind: "transfer", authCode: "secret" })] });
 const wanted = (...names: ReadonlyArray<string>) => ({ domains: Array.map(names, (one) => World.cartDomain(one)) });
 /** What the registrar was told, beside what it was asked. */
-const told = World.Outside.use(({ calls }) =>
-  Effect.map(
-    Ref.get(calls),
-    Array.filter((call) => call !== "check"),
-  ),
-);
+const told = World.Outside.use(({ calls }) => Ref.get(calls));
 /** The names of the suggestions for one. */
 const suggested = (text: string) =>
   Effect.map(Store.suggestDomains({ wanted: World.wish(text) }, guest), ({ domains }) =>

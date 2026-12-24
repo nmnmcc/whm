@@ -5,7 +5,7 @@ import { Price, zero } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
 import type { ProductChange } from "#domain/Products";
 import { Slug } from "#domain/Text";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, Office, operation } from "#server/Operation";
 import * as ProductDrafts from "#server/ProductDrafts";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
@@ -29,6 +29,8 @@ const viewed = (id: ProductId) => inquiry(Products.view(id));
 /** The parts that wait, by their names. */
 const waiting = (id: ProductId) =>
   Effect.map(inquiry(ProductDrafts.view(id)), ({ changes }) => Array.map(changes, Struct.get("part")));
+/** Ends its sale today. */
+const retired = (id: ProductId) => Office.use(({ today }) => Products.retire(id, { on: today, replacementId: null }));
 const publish = (id: ProductId, ...parts: Parameters<typeof Products.publish>[1]["parts"]) =>
   operation(Products.publish(id, { parts }));
 /** Each version with what is told of it, the newest first. */
@@ -126,10 +128,10 @@ layer(World.layer, { buildPerTest: true })("A product that was never published",
       yield* operation(Products.setStatus(id, "unlisted"));
       assert.strictEqual((yield* inStore).name.text, "Starter");
       assert.isTrue(yield* sold);
-      yield* operation(Products.setStatus(id, "retired"));
+      yield* operation(retired(id));
       assert.strictEqual((yield* Effect.flip(inStore))._tag, "NotFound");
       assert.isFalse(yield* sold);
-      yield* operation(Products.setStatus(id, "retired"));
+      yield* operation(retired(id));
       assert.deepStrictEqual(yield* history(id), [
         [2, "retired", [], 500],
         [1, "unlisted", [], 500],

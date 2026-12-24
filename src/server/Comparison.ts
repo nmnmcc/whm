@@ -6,7 +6,7 @@
  * Whatever staff choose, the server is asked again, so that nothing is done
  * that the server does not say now.
  */
-import { Array, Effect, HashMap, Match, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Effect, HashMap, Match, Option, pipe, Predicate, Record, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -42,6 +42,7 @@ import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
+import { packageOf } from "./Packages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import * as ProductGroups from "./ProductGroups.ts";
@@ -49,19 +50,7 @@ import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofName, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
-
-const Stored = Schema.Record(Schema.String, Schema.Unknown);
-
-/** The plan that a product names, if its panel has plans. */
-const planOfProduct = (setting: string | null, settings: unknown): string =>
-  pipe(
-    Option.fromNullishOr(setting),
-    Option.flatMap((key) =>
-      Option.flatMap(Schema.decodeUnknownOption(Stored)(settings), (stored) => Option.fromNullishOr(stored[key])),
-    ),
-    Option.filter(Predicate.isString),
-    Option.getOrElse(() => ""),
-  );
+import * as Trials from "./Trials.ts";
 
 /** What the server and its services are, as far as they are compared. */
 const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
@@ -107,7 +96,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
       ),
       Option.match({
-        onNone: () => (product === null ? "" : planOfProduct(key, product.moduleSettings)),
+        onNone: () => (product === null ? "" : packageOf(key, product.moduleSettings)),
         onSome: Struct.get("moduleValue"),
       }),
     );
@@ -116,7 +105,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     services: Array.map(services, (service) => ({ ...service, plan: planOf(service) })),
     products: Array.map(products, (product) => ({
       ...product,
-      plan: planOfProduct(key, product.moduleSettings),
+      plan: packageOf(key, product.moduleSettings),
     })),
   };
 });
@@ -309,9 +298,16 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
   } satisfies Compared;
 });
 
+/** The accounts of a server. Those of trials are no customer's, and end by themselves. */
+const accountsOf = Effect.fnUntraced(function* (id: ServerId) {
+  const accounts = yield* Provisioning.accounts(id);
+  const tried = yield* inquiry(Trials.accountsAt(id));
+  return Array.filter(accounts, ({ username }) => !Array.contains(tried, username));
+});
+
 /** What a server has besides its services, and where the two differ. */
 export const view = Effect.fn("Comparison.view")(function* (id: ServerId) {
-  return yield* Provisioning.accounts(id).pipe(
+  return yield* accountsOf(id).pipe(
     Effect.flatMap((accounts) => inquiry(Effect.flatMap(recordsOf(id), (records) => compare(records, accounts)))),
     Effect.catchTag("ModuleError", (failure) =>
       Effect.map(
@@ -328,7 +324,7 @@ const anew = <A, E, R>(
   act: (records: Records, accounts: ReadonlyArray<Listed>) => Effect.Effect<A, E, R>,
 ) =>
   Effect.gen(function* () {
-    const accounts = yield* Provisioning.accounts(id);
+    const accounts = yield* accountsOf(id);
     const records = yield* inquiry(recordsOf(id));
     return yield* act(records, accounts);
   }).pipe(exclusively(`server:${id}`));
@@ -375,8 +371,7 @@ const productFor = Effect.fnUntraced(function* (
     delivery: named === null ? { _tag: "Staff" } : { _tag: "Account", plan: named, serverGroup: "" },
     requireDomain: false,
     status: "unlisted",
-    cycle,
-    price,
+    payment: yield* Products.plainPayment(cycle, price),
   });
 });
 

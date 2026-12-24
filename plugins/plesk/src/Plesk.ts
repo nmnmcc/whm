@@ -247,6 +247,30 @@ const textsAt = (parent: Xml.Element, ...path: ReadonlyArray<string>): Readonly<
     ),
   );
 
+/** What a service plan allows. Plesk writes -1 where there is no limit, and sizes in bytes. */
+const packageOf = (plan: Xml.Element): Panel.Package => {
+  const limits = new Map(
+    Array.map(within(plan, "limits", "limit"), (one) => {
+      const { name = "", value = "" } = textsAt(one);
+      return [name, Option.getOrUndefined(Schema.decodeOption(Schema.FiniteFromString)(value))] as const;
+    }),
+  );
+  const most = (name: string, unit = 1) => {
+    const limit = limits.get(name);
+    return limit === undefined ? undefined : limit < 0 ? null : Math.round(limit / unit);
+  };
+  return {
+    name: textsAt(plan)["name"] ?? "",
+    limits: {
+      disk: most("disk_space", 1024 * 1024),
+      traffic: most("max_traffic", 1024 * 1024),
+      websites: most("max_site"),
+      mailboxes: most("max_box"),
+      databases: most("max_db"),
+    },
+  };
+};
+
 /** The user of the system that a subscription belongs to. */
 const userOf = (webspace: Xml.Element): string | undefined => {
   const properties = Array.map(within(webspace, "data", "hosting", "vrt_hst", "property"), (one) => textsAt(one));
@@ -514,6 +538,8 @@ export const plesk = Panel.make({
     test: (server) =>
       Effect.asVoid(connect(http, server).one("server", Elements.element("get", Elements.element("gen_info")))),
     accounts: (server) => accountsOf(http, server),
+    // Without saying whose, they are those of whoever asks: a reseller has plans of its own.
+    packages: (server) => Effect.map(connect(http, server).all("service-plan"), Array.map(packageOf)),
     signIn: (server, address) => signInOf(http, server, address),
     open: (server, settings) => {
       const connection = connect(http, server);

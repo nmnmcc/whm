@@ -117,11 +117,7 @@ export const SetupColumn = Html.component({
                             "aria-current": Option.match(here, {
                               onNone: () => undefined,
                               onSome: ({ place }) =>
-                                place.name !== name
-                                  ? undefined
-                                  : StaffRoute.printPath(route) === href()
-                                    ? "page"
-                                    : "true",
+                                place.name !== name ? undefined : route._tag === place.tag ? "page" : "true",
                             }),
                           })
                           .children(label),

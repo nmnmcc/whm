@@ -11,7 +11,7 @@ import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NetworkIssueInput } from "#domain/Content";
 import { Agreed } from "#domain/Discount";
-import { ModuleInput } from "#domain/Modules";
+import { AccountInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { CurrencyCode, type HostName, Slug } from "#domain/Text";
@@ -228,19 +228,19 @@ const pause = 7;
  * Connects what the sample leaves unconnected: a registrar, payments by card,
  * a tax authority, and the panel, which has accounts from before.
  */
-const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Browser) {
+const connect = Effect.fnUntraced(function* ({ staff: { catalog, connections, setup } }: Browser) {
   yield* putEarlier;
   yield* setup.saveSettings({ payload: { dailyHour: 0 } });
-  yield* setup.saveRegistrar({
-    payload: yield* given(ModuleInput, {
-      name: "namesilo",
+  yield* connections.saveAccount({
+    params: { kind: "registrar", name: "namesilo" },
+    payload: yield* given(AccountInput, {
       enabled: true,
       settings: { sandbox: true, apiKey: Redacted.make("played") },
     }),
   });
-  yield* setup.saveGateway({
-    payload: yield* given(ModuleInput, {
-      name: "stripe",
+  yield* connections.saveAccount({
+    params: { kind: "gateway", name: "stripe" },
+    payload: yield* given(AccountInput, {
       enabled: true,
       settings: {
         keepMethods: true,
@@ -260,15 +260,18 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
     ] as const,
     ({ name, settings }) =>
       Effect.gen(function* () {
-        const payload = yield* Effect.orDie(Schema.decodeUnknownEffect(ModuleInput)({ name, enabled: true, settings }));
-        yield* setup.saveGateway({ payload });
+        const payload = yield* Effect.orDie(Schema.decodeUnknownEffect(AccountInput)({ enabled: true, settings }));
+        yield* connections.saveAccount({ params: { kind: "gateway", name }, payload });
         yield* setup.saveWay({
-          params: { gateway: payload.name },
+          params: { gateway: name },
           payload: { name: {}, position: 0, atOrder: true, convertsTo: CurrencyCode.make("USD") },
         });
       }),
   );
-  yield* setup.saveAuthority({ payload: { name: "vies", enabled: true, settings: {} } });
+  yield* connections.saveAccount({
+    params: { kind: "authority", name: "vies" },
+    payload: { enabled: true, settings: {} },
+  });
   yield* setup.addUnionTaxRules({ payload: { name: (yield* setup.unionTaxRules()).name } });
   yield* Effect.forEach(yield* catalog.extensions(), ({ extension }) =>
     Effect.gen(function* () {

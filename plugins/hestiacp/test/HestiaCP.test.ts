@@ -102,6 +102,9 @@ const listed = (username: string, values: Partial<Panel.Listed>): Panel.Listed =
 
 const config = exit(0, '{\n    "config": {\n        "API": "yes",\n        "API_SYSTEM": "1"\n    }\n}');
 
+/** A package as HestiaCP lists it, under its name. */
+const packageIn = (name: string, values: string) => `"${name}": {${values}, "BACKUPS": "1"}`;
+
 layer(database())("HestiaCP", (it) => {
   it.effect("runs commands with an access key", () =>
     Effect.gen(function* () {
@@ -377,6 +380,33 @@ layer(database())("HestiaCP", (it) => {
         ["v-list-users", "json"],
         ["v-list-web-domains", "joshop"],
         ["v-list-web-domains", "bo"],
+      ]);
+    }),
+  );
+
+  it.effect("tells its packages, with the mailboxes of all their domains", () =>
+    Effect.gen(function* () {
+      const { commands, driver } = yield* playing({
+        "v-list-user-packages": exit(
+          0,
+          `{${packageIn(
+            "default",
+            '"WEB_DOMAINS": "3", "MAIL_DOMAINS": "2", "MAIL_ACCOUNTS": "5", "DATABASES": "1", "DISK_QUOTA": "10240", "BANDWIDTH": "102400"',
+          )}, ${packageIn(
+            "gold",
+            '"WEB_DOMAINS": "unlimited", "MAIL_DOMAINS": "unlimited", "MAIL_ACCOUNTS": "5", "DATABASES": "unlimited", "DISK_QUOTA": "unlimited", "BANDWIDTH": "unlimited"',
+          )}, ${packageIn(
+            "web",
+            '"WEB_DOMAINS": "1", "MAIL_DOMAINS": "0", "MAIL_ACCOUNTS": "unlimited", "DATABASES": "0", "DISK_QUOTA": "512", "BANDWIDTH": "1024"',
+          )}}`,
+        ),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(yield* commands, [["v-list-user-packages", "json"]]);
+      assert.deepStrictEqual(packages, [
+        { name: "default", limits: { disk: 10240, traffic: 102400, websites: 3, mailboxes: 10, databases: 1 } },
+        { name: "gold", limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: null } },
+        { name: "web", limits: { disk: 512, traffic: 1024, websites: 1, mailboxes: 0, databases: 0 } },
       ]);
     }),
   );

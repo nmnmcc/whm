@@ -58,6 +58,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Connections from "./Connections.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import type { Subject } from "./DailyHistory.ts";
@@ -984,6 +985,7 @@ const outdated = Effect.gen(function* () {
     tables;
   const {
     domainFindings: findings,
+    formerSettings,
     incomingMails,
     keptCalls,
     leases,
@@ -1015,6 +1017,7 @@ const outdated = Effect.gen(function* () {
     [sessions, lt(sessions.expiresAt, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
+    [formerSettings, lt(formerSettings.until, now)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],
@@ -1031,6 +1034,7 @@ const outdated = Effect.gen(function* () {
   const missed: ReadonlyArray<Rows> = [
     [moduleLogs, lt(moduleLogs.createdAt, old)],
     [hookDeliveries, lt(hookDeliveries.createdAt, old)],
+    [tables.connectionTests, lt(tables.connectionTests.createdAt, old)],
     // Money that has moved and is not booked waits for a decision, however long that takes.
     [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
     // What waits in a ticket stays until someone has decided about it.
@@ -1088,6 +1092,8 @@ const backups = atOnce({
   act: Effect.flatMap(inquiry(backupDue), ({ count: amount }) => Effect.as(Backups.order, amount)),
 });
 
+const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
+
 /** What each task does. They are done in the order of `DailyTask`. */
 const parts = {
   tax_rates: taxRates,
@@ -1120,6 +1126,7 @@ const parts = {
   rest: resting,
   tax_ids: taxIds,
   usage,
+  test: connectionTests,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
   delete: leftovers,

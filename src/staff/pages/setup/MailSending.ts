@@ -14,6 +14,7 @@ import { Words } from "#components/Words";
 import { MailWay } from "#domain/MailAccounts";
 
 import { commands, queries } from "../../Client.ts";
+import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -120,7 +121,7 @@ export const MailSending = Html.component({
                         href: StaffRoute.NewMailAccount.href(),
                         needs: "all",
                       }
-                    : { label: texts.titles.MailAccounts, href: StaffRoute.MailAccounts.href() },
+                    : { label: texts.titles.Connections, href: connectionsOf("mail") },
               }),
             ),
           );

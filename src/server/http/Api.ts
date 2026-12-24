@@ -13,6 +13,7 @@ import { BillingLive, GatewaysLive, StaffBillingLive } from "./Billing.ts";
 import { CampaignsLive, FollowUpsLive } from "./Campaigns.ts";
 import { CatalogLive } from "./Catalog.ts";
 import { ComparisonLive } from "./Comparison.ts";
+import { ConnectionsLive } from "./Connections.ts";
 import { ContentLive, StaffContentLive } from "./Content.ts";
 import { CustomerDataLive } from "./CustomerData.ts";
 import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
@@ -31,6 +32,7 @@ import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
+import { PackagesLive } from "./Packages.ts";
 import { PaymentLinksLive } from "./PaymentLinks.ts";
 import { PlacesLive } from "./Places.ts";
 import { PlanningLive } from "./Planning.ts";
@@ -48,6 +50,7 @@ import { StaffStatementsLive, StatementsLive } from "./Statements.ts";
 import { StoreLive } from "./Store.ts";
 import { StoresLive } from "./Stores.ts";
 import { DeskLive, GuestTicketsLive, StaffTicketsLive, TicketsLive } from "./Support.ts";
+import { TrialsLive } from "./Trials.ts";
 import { InvitationsLive, SelfLive, UsersLive } from "./Users.ts";
 
 export const layer = HttpApiBuilder.layer(Api).pipe(
@@ -103,12 +106,15 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     DomainsLive,
     StaffDomainsLive,
     PriceChangesLive,
+    ConnectionsLive,
     SellingLive,
     HoldingsLive,
     StaffHostedLive,
     CatalogLive,
     SetupLive,
     ComparisonLive,
+    PackagesLive,
+    TrialsLive,
     StatementsLive,
     StaffStatementsLive,
     CustomerDataLive,

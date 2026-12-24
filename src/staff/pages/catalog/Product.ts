@@ -22,7 +22,9 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { partNames } from "./Drafts.ts";
 import { frameLayers, frameQueries, inStore, ProductPage } from "./Frame.ts";
+import { ListProducts } from "./Parts.ts";
 import { Publishing } from "./Publishing.ts";
+import { RetireForm, RetireInputs, RetireProduct } from "./Retiring.ts";
 import { GetProductSales, Sales } from "./Sales.ts";
 
 class ListProductVersions extends UiHttpApi.QueryService<ListProductVersions>()("staff/ListProductVersions", {
@@ -33,7 +35,8 @@ class ListProductVersions extends UiHttpApi.QueryService<ListProductVersions>()(
 
 const { Product: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Published: {} });
+/** What was in front of the page is done. */
+const Message = UiSchema.TaggedEnum({ Settled: {} });
 
 /** The timeline has room for so many days on which something changed. */
 const mostEvents = 4;
@@ -48,6 +51,7 @@ export const Product = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     ...frameQueries,
+    products: { query: ListProducts, args: () => ({}) },
     versions: { query: ListProductVersions, args: ({ props: { route } }) => ({ params: route.params }) },
     sales: {
       query: GetProductSales,
@@ -57,7 +61,7 @@ export const Product = Html.component({
 })
   .make({
     init: () => null,
-    update: { Published: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)) },
+    update: { Settled: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, naming } = words;
@@ -66,12 +70,14 @@ export const Product = Html.component({
       const { params, search } = h.props.route;
       const { vocabulary } = messages;
       const back = StaffRoute.Product.href({ params });
-      const isPublishing = search.do === "publish";
       const sales = Option.getOrNull(AsyncResult.value(h.queries.sales));
 
       return ProductPage(h, h.reads, h.queries, "Product", (known) => {
         const { draft, product } = known;
-        const { delivery, id, payment, status, stock } = product;
+        const { delivery, id, name, payment, retirement, status, stock } = product;
+        const products = Option.getOrElse(AsyncResult.value(h.queries.products), () => []);
+        const entry = Array.findFirst(products, (one) => one.id === id);
+        const replacement = Array.findFirst(products, (one) => one.id === retirement?.replacementId);
         const waiting = draft.changes.length;
         const [standard] = visit.site.currencies;
         const price = pipe(
@@ -106,11 +112,32 @@ export const Product = Html.component({
               .attr("role", "status")
               .children(search.copied === undefined ? own.draftNotice : own.copied),
           Front(h, {
-            props: { title: isPublishing ? own.publish(format.count(waiting)) : null, name: "do" },
+            props: {
+              title:
+                search.do === "publish"
+                  ? own.publish(format.count(waiting))
+                  : search.do === "retire"
+                    ? own.retireQuestion(words.translate(name))
+                    : null,
+              name: "do",
+            },
             slots: {
-              form: isPublishing
-                ? Publishing(h, { props: { product, draft, back }, onEmit: { Published: () => Message.Published() } })
-                : null,
+              form:
+                search.do === "publish"
+                  ? Publishing(h, { props: { product, draft, back }, onEmit: { Published: () => Message.Settled() } })
+                  : search.do === "retire" && Option.isSome(entry)
+                    ? RetireForm(h, {
+                        props: {
+                          subject: id,
+                          initial: {
+                            on: retirement?.on ?? words.today,
+                            replacementId: retirement?.replacementId ?? null,
+                          },
+                        },
+                        onEmit: { Sent: () => Message.Settled() },
+                        view: (form) => RetireInputs(h, words, texts, form, { back, entry: entry.value, products }),
+                      })
+                    : null,
             },
           }),
           Figures(h, [
@@ -170,6 +197,16 @@ export const Product = Html.component({
                       : null,
                   ],
                   [
+                    own.replacement,
+                    Option.match(replacement, {
+                      onNone: () => null,
+                      onSome: (one) =>
+                        h.a
+                          .attr("href", StaffRoute.Product.href({ params: { id: one.id } }))
+                          .children(words.translate(one.name)),
+                    }),
+                  ],
+                  [
                     own.languages,
                     format.list(
                       Array.map(
@@ -211,4 +248,12 @@ export const Product = Html.component({
       });
     },
   })
-  .pipe(Component.provide([...frameLayers, ListProductVersions.layer, GetProductSales.layer]));
+  .pipe(
+    Component.provide([
+      ...frameLayers,
+      ListProducts.layer,
+      ListProductVersions.layer,
+      GetProductSales.layer,
+      RetireProduct.layer,
+    ]),
+  );

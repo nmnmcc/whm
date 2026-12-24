@@ -17,6 +17,7 @@ import { isRequired, RequiredStep, type Step, type StepState, stepsLeft } from "
 import { MailAccountId } from "#domain/Ids";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -38,7 +39,7 @@ const here = (step: RequiredStep) => () => StaffRoute.FirstSteps.href({ search: 
 const places: Readonly<Record<Step, Place>> = {
   company: { icon: "domain", tag: "Settings", href: here("company") },
   security: { icon: "shield", tag: "Security", href: () => StaffRoute.Security.href() },
-  mail: { icon: "send", tag: "MailAccounts", href: here("mail") },
+  mail: { icon: "send", tag: "Connections", href: here("mail") },
   taxes: {
     icon: "percent",
     tag: "Settings",
@@ -49,7 +50,7 @@ const places: Readonly<Record<Step, Place>> = {
     tag: "Currencies",
     href: (isDone) => StaffRoute.Currencies.href(isDone ? {} : { search: { edit: "new" } }),
   },
-  payment: { icon: "payment", tag: "Gateways", href: here("payment") },
+  payment: { icon: "payment", tag: "Connections", href: here("payment") },
   server: {
     icon: "server",
     tag: "Servers",
@@ -60,7 +61,12 @@ const places: Readonly<Record<Step, Place>> = {
     tag: "Products",
     href: (isDone) => (isDone ? StaffRoute.Products.href() : here("product")()),
   },
-  registrar: { icon: "domain", tag: "Registrars", href: () => StaffRoute.Registrars.href() },
+  registrar: {
+    icon: "domain",
+    tag: "Connections",
+    href: (isDone) =>
+      isDone ? connectionsOf("registrar") : StaffRoute.NewConnection.href({ search: { kind: "registrar" } }),
+  },
   extensions: { icon: "domain", tag: "Extensions", href: () => StaffRoute.Extensions.href() },
   colleagues: {
     icon: "team",

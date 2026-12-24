@@ -1,0 +1,93 @@
+/** What wsctl is connected with, whether that works, and what else could be connected. */
+import { assert, layer } from "@effect/vitest";
+import { Effect, String } from "effect";
+import type { Page } from "playwright-core";
+
+import { asked, listenTo, opened, wide } from "./person.ts";
+import { at, Office, services } from "./walk.ts";
+
+const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
+const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
+const count = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).count());
+
+layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connections", (it) => {
+  it.effect("are one list, in which each can be tested", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections");
+      const row = (name: string) => page.getByRole("row").filter({ hasText: name });
+      const test = (name: string) => asked(() => row(name).getByRole("button", { name: "Test", exact: true }).click());
+
+      yield* test("Bank transfer");
+      yield* seen(page, "No test available for Bank transfer");
+      yield* test("Orders and tickets");
+      yield* seen(page, "Test sent");
+
+      yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption({ label: "Payments" }));
+      yield* asked(() => row("Orders and tickets").waitFor({ state: "detached" }));
+      assert.strictEqual(yield* count(page, "Bank transfer"), 1);
+      assert.include(page.url(), "kind=gateway");
+
+      yield* asked(() => page.getByRole("button", { name: "Test all", exact: true }).click());
+      yield* asked(() => page.getByText(/^\d+ connections? tested$/u).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are made from a list of all services, which leads to the form of each", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections");
+      yield* asked(() => page.getByRole("link", { name: "New connection", exact: true }).click());
+      yield* asked(() => page.getByRole("searchbox", { name: "Name or service" }).fill("moll"));
+      yield* asked(() => page.getByRole("row").filter({ hasText: "Stripe" }).waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Set up: Mollie", exact: true }).click());
+      yield* asked(() => page.getByLabel("API key").first().waitFor());
+      assert.include(page.url(), "/admin/connections/gateway/mollie");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have a page of their own, on which one secret is replaced without the others", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const save = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections/gateway/stripe");
+      yield* asked(() => page.getByLabel("Secret key").fill("sk_test_1"));
+      yield* asked(() => page.getByLabel("Webhook signing secret").fill("whsec_1"));
+      // One that is not offered yet is not tried, and Stripe is not asked by a test.
+      yield* asked(() => page.getByLabel("Offer to customers").uncheck());
+      yield* save("Save");
+      yield* asked(() => page.getByRole("heading", { name: "Credentials", exact: true }).waitFor());
+
+      const row = page.getByRole("row").filter({ hasText: "Webhook signing secret" });
+      yield* asked(() => row.getByRole("link", { name: "Replace", exact: true }).click());
+      yield* asked(() => page.getByLabel("New value").fill("whsec_2"));
+      yield* asked(() => page.getByLabel("Former value").selectOption({ label: "Valid for 1 day" }));
+      yield* save("Replace");
+      yield* asked(() => page.getByText(/^Former value valid until/u).waitFor());
+      assert.isFalse(String.includes("secret=")(page.url()));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say to customers what the operator calls a way to pay", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/payment-methods");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Bank transfer" }).first().click());
+      yield* asked(() => page.getByLabel("Name for customers").first().fill("By bank"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "By bank", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+});

@@ -63,6 +63,7 @@ import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
+import type { PanelPackage } from "#domain/Packages";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
@@ -196,6 +197,8 @@ export class Outside extends Context.Service<
   Outside,
   {
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
+    /** The packages of the server. */
+    readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
@@ -207,6 +210,8 @@ export class Outside extends Context.Service<
     readonly trouble: Ref.Ref<ModuleError | undefined>;
     /** The calls that cost money or change something, in their order. */
     readonly calls: Ref.Ref<ReadonlyArray<string>>;
+    /** The questions that change nothing, by which wsctl finds out whether a connection works or a name is free. */
+    readonly questions: Ref.Ref<ReadonlyArray<string>>;
     readonly waiting: Ref.Ref<ReadonlyArray<Waiting>>;
     readonly mails: Ref.Ref<ReadonlyArray<Message>>;
     /** What programs and chats were told. */
@@ -228,12 +233,14 @@ export class Outside extends Context.Service<
     this,
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
+      packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
       exchangeRates: Ref.make(HashMap.make([CurrencyCode.make("EUR"), 1])),
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
+      questions: Ref.make<ReadonlyArray<string>>([]),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
@@ -264,6 +271,10 @@ const answering = ({ trouble }: Outer) =>
 /** Notes a call, which fails if there is trouble. */
 const called = (outside: Outer, call: string) =>
   Effect.andThen(answering(outside), Ref.update(outside.calls, Array.append(call)));
+
+/** The same for a question that changes nothing. */
+const asked = (outside: Outer, question: string) =>
+  Effect.andThen(answering(outside), Ref.update(outside.questions, Array.append(question)));
 
 const putAccount = ({ accounts }: Outer, username: string, account: PanelAccount) =>
   Ref.update(accounts, HashMap.set(username, account));
@@ -401,6 +412,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
         })),
       ),
     ),
+  packages: () => Effect.andThen(asked(outside, "packages"), Ref.get(outside.packages)),
   open: (_, settings) =>
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),
@@ -411,7 +423,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
 const registry = (outside: Outer) => ({
   get: (name: HostName) => Effect.map(Ref.get(outside.domains), HashMap.get(name)),
   put: (name: HostName, domain: RegisteredDomain) => Ref.update(outside.domains, HashMap.set(name, domain)),
-  heard: (call: string) => called(outside, call),
+  heard: (call: string) => (call === "check" ? asked : called)(outside, call),
   journey: null,
   isTaken: () => false,
 });
@@ -441,7 +453,7 @@ export const Reported = Schema.fromJsonString(
 );
 
 const gateway = (outside: Outer): Gateway.Gateway => ({
-  trial: called(outside, "trial"),
+  trial: asked(outside, "trial"),
   checkout: ({ number }) =>
     Effect.as(called(outside, `checkout ${number}`), {
       _tag: "Redirect",
@@ -509,7 +521,7 @@ const authority = (outside: Outer): Authority.Authority => ({
 });
 
 const accessPoint = (outside: Outer): AccessPoint.AccessPoint => ({
-  trial: called(outside, "trial access point"),
+  trial: asked(outside, "trial"),
   upload: (ubl) =>
     Effect.gen(function* () {
       yield* called(outside, "upload");
@@ -867,7 +879,7 @@ const furnish = Effect.gen(function* () {
     settings: { resellerId: "1", customerId: "2", apiKey: Redacted.make("key"), sandbox: false },
   });
   // They were all tried, which is no concern of any test.
-  yield* Outside.use(({ calls }) => Ref.set(calls, []));
+  yield* Outside.use(({ questions }) => Ref.set(questions, []));
 });
 
 /**

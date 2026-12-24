@@ -361,7 +361,7 @@ const perform = <A, E1, R1, E2, R2>(subject: Subject, action: Action<A, E1, R1, 
  * A name for an account: what can be recognized of the domain, and a few
  * random characters, so that it meets no other account of the panel.
  */
-const usernameFor = Effect.fnUntraced(function* (
+export const usernameFor = Effect.fnUntraced(function* (
   { reservedPrefixes, usernameLength }: Panel.Nature,
   domain: string | null,
 ) {
@@ -797,7 +797,7 @@ const mayEnd = Effect.fnUntraced(function* (service: Services.Service, why: End)
  * panel. Staff may have chosen the name of somebody else's account, so only
  * what the panel knows to be of this service is deleted.
  */
-const clear = (panel: Panel.Panel, account: Panel.Account) =>
+export const clear = (panel: Panel.Panel, account: Panel.Account) =>
   Effect.flatMap(
     panel.earlier(account),
     Option.match({
@@ -1060,11 +1060,11 @@ export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject
 });
 
 /** A server with its driver. */
-const reach = Effect.fnUntraced(function* (id: ServerId) {
+export const reach = Effect.fnUntraced(function* (id: ServerId) {
   const { read } = yield* Database;
   const server = yield* inquiry(asked(read.query.servers.findFirst({ where: { id } })));
   const { driver } = yield* Registry.panelOf(server.module);
-  return { driver, server: yield* serverOf(server) };
+  return { driver, module: server.module, server: yield* serverOf(server) };
 });
 
 /** Signs whoever asks in to the panel of a server, as the user of wsctl there. */
@@ -1104,6 +1104,19 @@ export const accounts = Effect.fn("Provisioning.accounts")(function* (id: Server
   const { driver, server } = yield* reach(id);
   return driver.accounts === undefined ? yield* refuse("module_unavailable") : yield* driver.accounts(server);
 });
+
+/** The packages that a server has for its accounts. */
+export const packages = Effect.fn("Provisioning.packages")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  return driver.packages === undefined ? yield* refuse("module_unavailable") : yield* driver.packages(server);
+});
+
+/** The package of each account that a server has. A panel may tell its packages without telling who has them. */
+export const packagesInUse = (id: ServerId) =>
+  accounts(id).pipe(
+    Effect.map((all) => Option.some(Array.map(all, ({ plan }) => plan))),
+    Effect.catchTag(["ModuleError", "Refused"], () => Effect.succeedNone),
+  );
 
 /** Has done at the panel what staff ask for. */
 export const work = (subject: Subject, wanted: PanelWork) =>

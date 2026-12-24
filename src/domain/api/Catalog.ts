@@ -33,6 +33,7 @@ import {
   ProductStart,
   ProductVersion,
   ProductView,
+  Retirement,
   Stock,
 } from "../Products.ts";
 import {
@@ -44,7 +45,7 @@ import {
   PromotionView,
 } from "../Promotions.ts";
 import { Extension } from "../Text.ts";
-import { PublishedProductStatus } from "../Vocabulary.ts";
+import { SoldProductStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -123,12 +124,23 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
-    /** Says whether a product is for sale. A draft is published by that. */
+    /** Puts a product on sale, in the store or only for those who know its address. A draft is published by that. */
     HttpApiEndpoint.put("setProductStatus", "/products/:id/status", {
       params: product,
-      payload: Schema.Struct({ status: PublishedProductStatus }),
+      payload: Schema.Struct({ status: SoldProductStatus }),
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Ends the sale of a product, at once or on a later day. Who has it keeps it, and orders that wait stay as they are. */
+    HttpApiEndpoint.put("retireProduct", "/products/:id/retirement", {
+      params: product,
+      payload: Retirement,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Leaves a product on sale that was to end. One that has ended is put on sale again by its status. */
+    HttpApiEndpoint.delete("keepProduct", "/products/:id/retirement", { params: product, error }).annotate(
+      NeedsOfStaff,
+      "catalog.change",
+    ),
     /** Says how many of a product are left, or with `null` that there is no limit. Each order takes one away. */
     HttpApiEndpoint.put("setProductStock", "/products/:id/stock", {
       params: product,

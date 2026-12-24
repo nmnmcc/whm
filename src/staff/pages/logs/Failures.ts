@@ -12,6 +12,7 @@ import { Head } from "#components/Record";
 import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
+import type { ConnectionKind } from "#domain/Connections";
 import { FailureId } from "#domain/Ids";
 import type { Task } from "#domain/Job";
 import { type FailureEntry } from "#domain/Logs";
@@ -19,6 +20,7 @@ import { Matter } from "#domain/Matter";
 import { Trouble } from "#domain/Trouble";
 
 import { commands, queries } from "../../Client.ts";
+import { connectionsOf } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -109,6 +111,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   mailbox: "mailbox",
   file: "file",
   usage: "panel",
+  endTrial: "panel",
   look: "wsctl",
   daily: "wsctl",
   move: "store",
@@ -117,29 +120,21 @@ const outside: Readonly<Record<Task, Outside>> = {
 };
 
 interface Place {
-  readonly tag:
-    | "AccessPoints"
-    | "Authorities"
-    | "Backups"
-    | "Files"
-    | "Gateways"
-    | "Hooks"
-    | "MailAccounts"
-    | "Plugins"
-    | "Registrars"
-    | "Servers";
+  readonly tag: "Backups" | "Connections" | "Files" | "Plugins" | "Servers";
   readonly href: string;
 }
+
+const connected = (kind: ConnectionKind): Place => ({ tag: "Connections", href: connectionsOf(kind) });
 
 /** Where that system is set up. */
 const places: Readonly<Record<Outside, Place | null>> = {
   panel: { tag: "Servers", href: StaffRoute.Servers.href() },
-  registrar: { tag: "Registrars", href: StaffRoute.Registrars.href() },
-  processor: { tag: "Gateways", href: StaffRoute.Gateways.href() },
-  authority: { tag: "Authorities", href: StaffRoute.Authorities.href() },
-  accessPoint: { tag: "AccessPoints", href: StaffRoute.AccessPoints.href() },
-  mail: { tag: "MailAccounts", href: StaffRoute.MailAccounts.href() },
-  hook: { tag: "Hooks", href: StaffRoute.Hooks.href() },
+  registrar: connected("registrar"),
+  processor: connected("gateway"),
+  authority: connected("authority"),
+  accessPoint: connected("accessPoint"),
+  mail: connected("mail"),
+  hook: connected("hook"),
   plugin: { tag: "Plugins", href: StaffRoute.Plugins.href() },
   store: { tag: "Files", href: StaffRoute.Files.href() },
   backup: { tag: "Backups", href: StaffRoute.Backups.href() },

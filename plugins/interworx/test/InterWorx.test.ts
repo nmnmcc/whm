@@ -693,4 +693,39 @@ layer(database())("A SiteWorx account", (it) => {
       );
     }),
   );
+
+  it.effect("tells its packages, where it counts gigabytes of traffic and the domains beside the first", () =>
+    Effect.gen(function* () {
+      const none = 999_999_999;
+      const { driver } = yield* playing({
+        "/nodeworx/packages listDetails": done([
+          {
+            id: "2",
+            name: "Fifteens",
+            OPT_STORAGE: 15.5,
+            OPT_BANDWIDTH: 15,
+            OPT_SLAVE_DOMAINS: 0,
+            OPT_EMAIL_BOXES: 15,
+            OPT_MYSQL_DBS: 0,
+          },
+          {
+            id: "1",
+            name: "Unlimited",
+            OPT_STORAGE: none,
+            OPT_BANDWIDTH: none,
+            OPT_SLAVE_DOMAINS: none,
+            OPT_EMAIL_BOXES: none,
+          },
+        ]),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(packages, [
+        { name: "Fifteens", limits: { disk: 16, traffic: 15360, websites: 1, mailboxes: 15, databases: 0 } },
+        {
+          name: "Unlimited",
+          limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: undefined },
+        },
+      ]);
+    }),
+  );
 });

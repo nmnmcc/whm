@@ -472,7 +472,7 @@ of these are true:
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
+wsctl asks the authorities that are switched on in **Settings → Tax**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
 get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
@@ -743,7 +743,8 @@ and what is kept with it is charged no more, but another kept payment method is.
 
 ### How customers see the ways to pay
 
-Each provider in **Settings → Payment providers** has, below its own settings, how customers see it:
+**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Choose one to
+change how it looks to them:
 
 - **Position**: the ways are offered in this order, on the invoice and in the order form.
 - **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
@@ -1301,8 +1302,8 @@ only for the account.
 ### Delivery through Peppol
 
 Peppol is a network of access points that pass e-invoices to each other. wsctl hands each document of an account that
-receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up in **Settings →
-Peppol access points**. It sends from your **Peppol ID**, which it has to have registered for you.
+receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up with
+**Settings → All connections → New connection**. It sends from your **Peppol ID**, which it has to have registered for you.
 
 Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
 or **Failed**, with what the access point said. A delivery that failed is in **Operations → Status → Failed work**, and
@@ -1329,8 +1330,16 @@ product lists them with who published them, and with the price if that was anoth
 | **Hidden**       | is not in the store, but whoever knows its address can order it, and so can your staff |
 | **Discontinued** | cannot be ordered by anybody; the services that exist go on and are renewed            |
 
+To end the sale, choose **Discontinue** in the menu of its page. **Discontinued from** is the first day on which nobody can
+order it, today or later. Until that day its page says so, and **Keep on sale** takes it back. With a **Replacement**, the
+address of the product in the store leads to that one from then on, so that links and search results go on working. **Put
+on sale** brings a discontinued product back.
+
 - **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are
   **In stock**, and what it [costs by use](#paying-by-use).
+- **Prices** has a row for each billing cycle and a field for each currency. A cycle without a price is not offered. The
+  **Factor** fills in a longer cycle for all currencies at once: with 10 beside **Yearly**, a year costs ten times as much
+  as a month. What is kept are the prices, so you can round one of them afterwards.
 - **A new price is for new orders.** Who has the product keeps the price that was agreed, until you [change
   that as well](#new-prices-for-what-runs).
 - A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting.
@@ -1340,6 +1349,27 @@ payment pay, with their discounts, for a month and in the default currency. Who 
 
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
 `POST /products/{id}/publications` [publishes](api.md) what waits.
+
+### Testing the setup of a product
+
+If a panel sets the product up, **Test setup** on its page **Setup** has the panel do that once, as for the next order: on the
+server that would get it, or the one that you choose, and with what is still **Unpublished**. There is no customer, no
+service and no invoice.
+
+1. Enter a domain that you do not use, or a host name for a virtual machine. It need not lead anywhere.
+2. wsctl creates the account, asks what it uses, and has the panel make a link to sign in, as far as the panel can do each of
+   that. The page of the test shows how long each step took.
+3. After an hour wsctl deletes the account, or at once with **Delete account now**. Until then you can look at it in the panel.
+   If the server does not answer then, wsctl [tries again](integrations.md#when-another-system-does-not-answer) like with any other work.
+
+If the panel refuses something, the test says at which step, with the answer of the panel in its own words. If it did not
+create the account, the settings are on the same page: change them, and **Save and test again** does both. What you save
+there waits to be published, like any other change of the product.
+
+- A test ends the one before it, so that the same domain can be used again. The last 20 tests of a product are kept.
+- A panel that asks money for an account asks it for this one too, such as a cloud that bills by the hour.
+- The [comparison with a server](integrations.md#accounts-that-wsctl-did-not-make) leaves these accounts out.
+- Neither the product nor the server can be deleted while the account is there.
 
 ## Changing a plan
 

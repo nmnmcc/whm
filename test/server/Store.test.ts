@@ -527,8 +527,8 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
         ["xn--bcher-kva.com", "available"],
         ["xn--bcher-kva.co.uk", "available"],
       ]);
-      const { calls } = yield* World.Outside;
-      assert.strictEqual(yield* Effect.map(Ref.get(calls), Array.length), 5, "one question for each search");
+      const { questions } = yield* World.Outside;
+      assert.strictEqual(yield* Effect.map(Ref.get(questions), Array.length), 5, "one question for each search");
     }),
   );
 

@@ -17,6 +17,8 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     module: "Módulo",
+    action: "Ação",
+    took: "Duração",
     result: "Resultado",
     failed: "Falhou",
     succeeded: "Deu certo",
@@ -125,6 +127,7 @@ export const logs: StaffTexts["logs"] = {
       rest: "Marcar clientes inativos",
       tax_ids: "Verificar novamente os números fiscais",
       usage: "Consultar os servidores sobre o uso de seus serviços",
+      test: "Testar as conexões",
       follow_up: "Enviar mensagens de acompanhamento",
       affiliate_month: "Enviar os resumos mensais aos afiliados",
       delete: "Excluir registros antigos",
