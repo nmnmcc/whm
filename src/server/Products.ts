@@ -9,17 +9,21 @@ import type { Cycle } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
-import type { Prices } from "#domain/Prices";
 import {
   Delivery,
   Payment,
   type Place,
+  pricesOf,
+  type ProductChange,
+  type ProductEdit,
+  type ProductEntry,
   type ProductInput,
+  type ProductPublication,
   type ProductStart,
   type ProductView,
 } from "#domain/Products";
 import { resolve } from "#domain/Translated";
-import { LiveServiceStatus } from "#domain/Vocabulary";
+import { LiveServiceStatus, type PublishedProductStatus } from "#domain/Vocabulary";
 
 import { freeSlug, last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
@@ -36,7 +40,9 @@ import {
 } from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
+import * as ProductVersions from "./ProductVersions.ts";
 import { ownTemplate } from "./Templates.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 
@@ -45,8 +51,14 @@ const placeOf = ({ groupId, slug }: Pick<typeof products.$inferSelect, "groupId"
   Predicate.isNotNull(groupId) && Predicate.isNotNull(slug) ? { groupId, slug } : null;
 
 /** All products and add-ons in their order, those that are not sold any more too. */
-export const list = Database.use(({ read }) =>
-  read
+export const list = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { code } = yield* Currencies.standard;
+  const priced = yield* read.query.prices.findMany({
+    where: { currency: code, productId: { isNotNull: true } },
+    orderBy: { cycle: "asc" },
+  });
+  const found = yield* read
     .select({
       id: products.id,
       groupId: products.groupId,
@@ -56,20 +68,25 @@ export const list = Database.use(({ read }) =>
       module: products.module,
       isFeature: sql<boolean>`${products.feature} is not null`,
       payType: products.payType,
+      setup: products.setup,
       stock: products.stock,
-      hidden: products.hidden,
-      retired: products.retired,
+      status: products.status,
       services: read.$count(
         services,
         and(eq(services.productId, products.id), inArray(services.status, LiveServiceStatus.literals)),
       ),
     })
     .from(products)
-    .orderBy(asc(products.position), asc(products.id)),
-).pipe(
-  Effect.map(Array.map(({ groupId, slug, ...product }) => ({ ...product, place: placeOf({ groupId, slug }) }))),
-  Effect.withSpan("Products.list"),
-);
+    .orderBy(asc(products.position), asc(products.id));
+  return Array.map(found, ({ groupId, slug, ...product }) => ({
+    ...product,
+    place: placeOf({ groupId, slug }),
+    prices: Array.map(
+      Array.filter(priced, ({ productId }) => productId === product.id),
+      shownPrice,
+    ),
+  })) satisfies ReadonlyArray<ProductEntry>;
+}).pipe(Effect.withSpan("Products.list"));
 
 const Plan = Schema.toCodecJson(PanelPlan);
 
@@ -110,13 +127,7 @@ const paymentColumns = Payment.match({
     ({ payType: "recurring", billingDay, chargeNextDays, periods, renewAhead }) as const,
 });
 
-const pricesIn = Payment.match({
-  Free: (): Prices => [],
-  Onetime: ({ prices }): Prices => prices,
-  Recurring: ({ prices }): Prices => prices,
-});
-
-const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
+const columnsOf = Effect.fnUntraced(function* (input: ProductEdit) {
   const {
     addons: _addons,
     optionGroups: _options,
@@ -139,7 +150,7 @@ const columnsOf = Effect.fnUntraced(function* (input: ProductInput) {
 });
 
 /** Connects a product with what can be had with it, and with what it can be changed to. */
-const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
+const connect = Effect.fnUntraced(function* (productId: ProductId, input: ProductEdit) {
   const writer = yield* Writer;
   yield* writer
     .delete(productAddons)
@@ -169,7 +180,7 @@ const connect = Effect.fnUntraced(function* (productId: ProductId, input: Produc
  * Takes a product out of what its section says of it: what it has there, and that it is recommended if it moves on.
  * What can be changed to it stays only as long as both are set up in the same way.
  */
-const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductInput) {
+const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, place }: ProductEdit) {
   const writer = yield* Writer;
   const { feature, module } = yield* deliveryColumns(delivery);
   const others = alias(products, "others");
@@ -199,101 +210,10 @@ const leave = Effect.fnUntraced(function* (productId: ProductId, { delivery, pla
     );
 });
 
-const finish = Effect.fnUntraced(function* (productId: ProductId, input: ProductInput) {
+const finish = Effect.fnUntraced(function* (productId: ProductId, input: ProductEdit) {
   yield* connect(productId, input);
-  yield* savePrices([{ owner: { productId }, prices: pricesIn(input.payment) }]);
+  yield* savePrices([{ owner: { productId }, prices: pricesOf(input.payment) }]);
   yield* logged("RecordSaved", "product", input.name);
-});
-
-export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
-  const writer = yield* Writer;
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(products)
-        .values({ ...(yield* columnsOf(input)), position: last(products.position) })
-        .returning({ id: products.id }),
-    ),
-  );
-  yield* finish(id, input);
-  if (input.kind === "server") yield* CustomFields.addServerFields(id);
-  return id;
-});
-
-/** What there is to say of a product that is like most others. */
-interface Plain extends Pick<ProductInput, "delivery" | "hidden" | "kind" | "name" | "requireDomain"> {
-  readonly groupId: ProductGroupId;
-  readonly cycle: Cycle;
-  /** What it costs in the default currency. In each of the others it costs what that is worth. */
-  readonly price: Amount.Amount;
-}
-
-const plainPayment = Effect.fnUntraced(function* ({ cycle, price }: Pick<Plain, "cycle" | "price">) {
-  if (cycle === "free") return Payment.make({ _tag: "Free" });
-  const own = yield* Currencies.standard;
-  const fees = Array.map(yield* Currencies.list, (currency) => ({
-    currency: currency.code,
-    price: convert(price, own, currency),
-    setupFee: Amount.zero,
-  }));
-  return cycle === "onetime"
-    ? Payment.make({ _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) })
-    : Payment.make({ _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms });
-});
-
-/** Adds a product that is like most others. Its address in the store follows its name. */
-export const addPlain = Effect.fn("Products.addPlain")(function* ({ cycle, groupId, price, ...said }: Plain) {
-  const { settings } = yield* Office;
-  return yield* add({
-    ...said,
-    place: { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
-    description: {},
-    suspendsParent: false,
-    payment: yield* plainPayment({ cycle, price }),
-    quantities: "one",
-    setup: "payment",
-    stock: null,
-    taxable: true,
-    retired: false,
-    welcomeTemplateId: null,
-    termDays: null,
-    farewellTemplateId: null,
-    upgrades: [],
-    addons: [],
-    parents: [],
-    optionGroups: [],
-  });
-});
-
-/** Puts a product on sale, in a group that may be new as well. */
-export const start = Effect.fn("Products.start")(function* ({ cycle, group, kind, name, plan, price }: ProductStart) {
-  const groupId = group._tag === "New" ? yield* ProductGroups.addNamed(group.name, false) : group.id;
-  return yield* addPlain({
-    groupId,
-    name,
-    kind,
-    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup: "" },
-    // An account or a machine is reached by a name of its own.
-    requireDomain: kind !== "other",
-    hidden: false,
-    cycle,
-    price,
-  });
-});
-
-export const edit = Effect.fn("Products.edit")(function* (id: ProductId, input: ProductInput) {
-  const writer = yield* Writer;
-  yield* leave(id, input);
-  yield* asked(
-    first(
-      writer
-        .update(products)
-        .set(yield* columnsOf(input))
-        .where(eq(products.id, id))
-        .returning({ id: products.id }),
-    ),
-  );
-  yield* finish(id, input);
 });
 
 /** A product with everything that staff edit of it. */
@@ -334,8 +254,7 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
       "requireDomain",
       "stock",
       "taxable",
-      "hidden",
-      "retired",
+      "status",
       "welcomeTemplateId",
       "termDays",
       "farewellTemplateId",
@@ -350,7 +269,175 @@ export const view = Effect.fn("Products.view")(function* (id: ProductId) {
   } satisfies ProductView;
 });
 
-/** Makes a copy of a product, which nobody sees in the store until staff have changed what shall differ. */
+/** Keeps a product as it is now, if that is another version, and forgets what waited to be so. */
+const remember = Effect.fnUntraced(function* (id: ProductId, before: ProductView | null) {
+  const now = yield* view(id);
+  const parts = yield* ProductDrafts.written(now);
+  yield* ProductDrafts.settle(id, parts);
+  yield* ProductVersions.keep(
+    id,
+    before === null ? null : { status: before.status, parts: yield* ProductDrafts.written(before) },
+    { status: now.status, parts },
+  );
+});
+
+export const add = Effect.fn("Products.add")(function* (input: ProductInput) {
+  const writer = yield* Writer;
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(products)
+        .values({ ...(yield* columnsOf(input)), position: last(products.position) })
+        .returning({ id: products.id }),
+    ),
+  );
+  yield* finish(id, input);
+  yield* remember(id, null);
+  if (input.kind === "server") yield* CustomFields.addServerFields(id);
+  return id;
+});
+
+/** What there is to say of a product that is like most others. */
+interface Plain extends Pick<ProductInput, "delivery" | "kind" | "name" | "requireDomain" | "status"> {
+  /** None if it is an add-on. */
+  readonly groupId: ProductGroupId | null;
+  /** The products that it goes with as an add-on. */
+  readonly parents?: ReadonlyArray<ProductId>;
+  readonly cycle: Cycle;
+  /** What it costs in the default currency. In each of the others it costs what that is worth. */
+  readonly price: Amount.Amount;
+}
+
+const plainPayment = Effect.fnUntraced(function* ({ cycle, price }: Pick<Plain, "cycle" | "price">) {
+  if (cycle === "free") return Payment.make({ _tag: "Free" });
+  const own = yield* Currencies.standard;
+  const fees = Array.map(yield* Currencies.list, (currency) => ({
+    currency: currency.code,
+    price: convert(price, own, currency),
+    setupFee: Amount.zero,
+  }));
+  return cycle === "onetime"
+    ? Payment.make({ _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) })
+    : Payment.make({ _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms });
+});
+
+/** Adds a product that is like most others. Its address in the store follows its name. */
+export const addPlain = Effect.fn("Products.addPlain")(function* ({
+  cycle,
+  groupId,
+  parents = [],
+  price,
+  ...said
+}: Plain) {
+  const { settings } = yield* Office;
+  return yield* add({
+    ...said,
+    place:
+      groupId === null
+        ? null
+        : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
+    description: {},
+    suspendsParent: false,
+    payment: yield* plainPayment({ cycle, price }),
+    quantities: "one",
+    setup: "payment",
+    stock: null,
+    taxable: true,
+    welcomeTemplateId: null,
+    termDays: null,
+    farewellTemplateId: null,
+    upgrades: [],
+    addons: [],
+    parents,
+    optionGroups: [],
+  });
+});
+
+/** Begins with a product, in a group that may be new as well, or with an add-on. */
+export const start = Effect.fn("Products.start")(function* ({
+  cycle,
+  kind,
+  name,
+  place,
+  plan,
+  price,
+  status,
+}: ProductStart) {
+  return yield* addPlain({
+    groupId:
+      place._tag === "Addon"
+        ? null
+        : place._tag === "Group"
+          ? place.id
+          : yield* ProductGroups.addNamed(place.name, false),
+    parents: place._tag === "Addon" ? place.parents : [],
+    name,
+    kind,
+    delivery: plan === null ? { _tag: "Staff" } : { _tag: "Account", plan, serverGroup: "" },
+    // An account or a machine is reached by a name of its own.
+    requireDomain: kind !== "other" && place._tag !== "Addon",
+    status,
+    cycle,
+    price,
+  });
+});
+
+/** Nobody else changes the product until this is done. */
+const locked = Effect.fnUntraced(function* (id: ProductId) {
+  const writer = yield* Writer;
+  yield* asked(first(writer.select({ id: products.id }).from(products).where(eq(products.id, id)).for("update")));
+  return yield* view(id);
+});
+
+/** Changes a product, and customers see it at once unless it is a draft. */
+export const edit = Effect.fn("Products.edit")(function* (id: ProductId, input: ProductEdit) {
+  const writer = yield* Writer;
+  const before = yield* locked(id);
+  yield* leave(id, input);
+  yield* writer
+    .update(products)
+    .set(yield* columnsOf(input))
+    .where(eq(products.id, id));
+  yield* finish(id, input);
+  yield* remember(id, before);
+});
+
+/** Has changes of a product wait until somebody publishes them. Nobody but staff sees a draft, so that it is changed at once. */
+export const draft = Effect.fn("Products.draft")(function* (id: ProductId, change: ProductChange) {
+  const product = yield* locked(id);
+  if (product.status === "draft") {
+    yield* edit(id, { ...product, ...change });
+    return;
+  }
+  if (change.delivery !== undefined) yield* deliveryColumns(change.delivery);
+  yield* ProductDrafts.put(product, change);
+});
+
+/** Publishes some of what waits. */
+export const publish = Effect.fn("Products.publish")(function* (id: ProductId, { parts }: ProductPublication) {
+  const product = yield* locked(id);
+  const { parts: waiting } = yield* ProductDrafts.view(id);
+  yield* edit(id, { ...product, ...Struct.pick(waiting, parts) });
+});
+
+/** Says whether a product is for sale. That publishes it, if it was a draft. */
+export const setStatus = Effect.fn("Products.setStatus")(function* (id: ProductId, status: PublishedProductStatus) {
+  const writer = yield* Writer;
+  const before = yield* locked(id);
+  yield* writer.update(products).set({ status }).where(eq(products.id, id));
+  yield* remember(id, before);
+  yield* logged("RecordSaved", "product", before.name);
+});
+
+/** Says how many are left. */
+export const setStock = Effect.fn("Products.setStock")(function* (id: ProductId, stock: number | null) {
+  const writer = yield* Writer;
+  const { name } = yield* asked(
+    first(writer.update(products).set({ stock }).where(eq(products.id, id)).returning({ name: products.name })),
+  );
+  yield* logged("RecordSaved", "product", name);
+});
+
 /** What affiliates earn with a product, if it is not what they earn with the others. */
 export const commission = Effect.fn("Products.commission")(function* (id: ProductId) {
   const { read } = yield* Database;
@@ -369,15 +456,16 @@ export const setCommission = Effect.fn("Products.setCommission")(function* (
   yield* logged("RecordSaved", "product", name);
 });
 
+/** Makes a copy of a product, which nobody sees until staff have changed what shall differ. */
 export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductId) {
   const { id: _, place, ...original } = yield* view(id);
   const copy = yield* add({
     ...original,
     place: Predicate.isNull(place) ? null : { ...place, slug: yield* freeSlug(products, place.slug) },
-    hidden: true,
+    status: "draft",
   });
   const byUse = yield* UsagePrices.view(id);
-  if (Array.isReadonlyArrayNonEmpty(byUse)) yield* UsagePrices.save(copy, byUse);
+  if (Array.some(Record.values(byUse), Predicate.isNotNull)) yield* UsagePrices.save(copy, byUse);
   const earned = yield* commission(id);
   if (Predicate.isNotNull(earned.commission)) yield* setCommission(copy, earned);
   return copy;

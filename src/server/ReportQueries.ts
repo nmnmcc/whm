@@ -105,7 +105,7 @@ export const money = (amount: SQL) =>
   )`;
 
 /** What an amount of the row is worth, by the rates of the operator, so that amounts can be put in an order. */
-const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
+export const worth = (amount: SQL) => sql`${amount} / (10::float8 ^ ${currencies.decimals} * ${currencies.rate})`;
 
 /**
  * The payments of the period, and what was paid back, as negative amounts.
@@ -226,10 +226,10 @@ const theirTaxes = {
 const theirGroup = sql`left join ${customerGroups} on ${customerGroups.id} = ${customers.groupId}`;
 
 /** What something that recurs costs in a month. */
-const monthly = (
+export const monthly = (
   { cycle, recurringAmount }: Readonly<Record<"cycle" | "recurringAmount", AnyColumn>>,
   taxable: SQLWrapper,
-  { relieved }: Question,
+  { relieved }: Pick<Question, "relieved">,
 ) =>
   sql`${due(recurringAmount, taxable, relieved)} / case ${cycle} ${sql.join(
     Array.map(Recurring.literals, (each) => sql`when ${each} then ${monthsOf(each)}::int`),
@@ -238,9 +238,9 @@ const monthly = (
 
 /** What a service is called, and whether it is taxed: after its product, or as staff have written it. */
 const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
-const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`;
+export const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`;
 
-const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
+export const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>
   and(eq(status, "active"), inArray(cycle, Recurring.literals));
 
 /** How long a billing cycle is. */

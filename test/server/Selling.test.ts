@@ -101,8 +101,8 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
   test.effect("can be hidden from the store", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
-      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
-      const secret = yield* World.addAddon(plan, 200, 0, "monthly", { hidden: true });
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, values: { status: "unlisted" } });
+      const secret = yield* World.addAddon(plan, 200, 0, "monthly", { status: "unlisted" });
       const assortment = yield* reading(id, Selling.assortment);
       yield* Schema.decodeEffect(Schema.toType(Assortment), exact)(assortment);
       World.isWith(assortment.products[0], { id: plan, isHidden: true });
@@ -232,7 +232,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       yield* refusal(sell(id, { products }), "account_closed");
       yield* sell(bob.id, { products });
       yield* refusal(sell(bob.id, { products }), "products_in_stock");
-      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ retired: true })));
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ status: "retired" })));
       yield* refusal(sell(bob.id, { products }), "product_not_available");
     }),
   );

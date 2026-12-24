@@ -282,7 +282,7 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move", "reading", "limit"]),
       ),
     },
   }),
@@ -452,16 +452,23 @@ export const StaffRoute = Route.union({
   Products: Route.make("/admin/products", { search: { edit: asked } }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
-    /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
-    search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+    search: {
+      /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
+      copied: Schema.optionalKey(Schema.Literal("yes")),
+      /** What waits is in front of the page, to be published. */
+      do: Schema.optionalKey(Schema.Literal("publish")),
+    },
   }),
+  ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
+  ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
+  ProductDelivery: Route.make("/admin/products/:id/delivery", { params: { id: ProductId } }),
+  ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
     search: { edit: editing(FieldId) },
   }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
-  Addons: Route.make("/admin/addons"),
-  NewAddon: Route.make("/admin/addons/new"),
+  Addons: Route.make("/admin/addons", { search: { edit: asked } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -731,10 +738,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NetworkIssues: "content",
   Products: "catalog",
   Product: "catalog",
+  ProductContent: "catalog",
+  ProductPrices: "catalog",
+  ProductDelivery: "catalog",
+  ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
-  NewAddon: "catalog.change",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",

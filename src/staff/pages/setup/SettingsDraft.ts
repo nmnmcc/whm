@@ -22,11 +22,12 @@ import { RuleName, VersionNumber } from "#domain/SettingsVersions";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSettingsDraft, GetSetupState } from "./Parts.ts";
 import { isGuardedRule, isLook, needOf, placeOf, publishButton, published } from "./Publishing.ts";
-import { comparisonIn, RuleValue } from "./RuleValues.ts";
+import { comparisonIn } from "./RuleValues.ts";
 import { SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
 class UndoDraft extends UiHttpApi.CommandService<UndoDraft>()("staff/UndoDraft", {
@@ -208,8 +209,8 @@ export const SettingsDraft = Html.component({
                               .children(settings.setting[rule].label),
                         },
                         { name: own.place, cell: (rule) => placeOf(texts, rule) },
-                        { name: texts.permissions.before, cell: (rule) => RuleValue(h, compare(rule, now, next)[0]) },
-                        { name: texts.permissions.after, cell: (rule) => RuleValue(h, compare(rule, now, next)[1]) },
+                        { name: texts.permissions.before, cell: (rule) => ValueLines(h, compare(rule, now, next)[0]) },
+                        { name: texts.permissions.after, cell: (rule) => ValueLines(h, compare(rule, now, next)[1]) },
                         {
                           name: setup.roles.staff,
                           cell: (rule) =>

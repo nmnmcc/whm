@@ -22,7 +22,7 @@ import { inDecimals, type Money } from "#domain/Money";
 import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
 
-import { Actor, adminId } from "./Actor.ts";
+import { actingAdmin, type Actor } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
 import { type Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -171,7 +171,7 @@ export const grant = Effect.fn("Ledger.grant")(function* (
   yield* writer.insert(tables.creditEntries).values({
     customerId: customer.id,
     transactionId,
-    adminId: Option.getOrNull(adminId(yield* Actor)),
+    adminId: yield* actingAdmin,
     amount,
     reason,
   });
@@ -400,7 +400,7 @@ const enter = Effect.fn("Ledger.enter")(function* ({
           ...taken,
           reference: yield* nameFor(name),
           customerId: customer.id,
-          adminId: Option.getOrNull(adminId(yield* Actor)),
+          adminId: yield* actingAdmin,
           paidOn: paidOn ?? today,
         })
         .returning(),

@@ -374,7 +374,7 @@ const productFor = Effect.fnUntraced(function* (
     kind: "hosting",
     delivery: named === null ? { _tag: "Staff" } : { _tag: "Account", plan: named, serverGroup: "" },
     requireDomain: false,
-    hidden: true,
+    status: "unlisted",
     cycle,
     price,
   });

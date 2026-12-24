@@ -31,7 +31,8 @@ const Agreed = Quantity.check(Schema.isBetween({ minimum: 0, maximum: 1e10 }));
 export const UnitPrice = Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)).pipe(Schema.brand("UnitPrice"));
 export type UnitPrice = typeof UnitPrice.Type;
 
-const thousandths = 1000;
+/** How many of them a quantity has for each unit. */
+export const thousandths = 1000;
 /** How many decimals the price of a unit has beside those of its currency. */
 export const finerDecimals = 4;
 const finer = 10 ** finerDecimals;
@@ -83,17 +84,6 @@ const agreed = {
 export const Tariff = Schema.Struct({ ...agreed, steps: Schema.NonEmptyArray(Step) });
 export type Tariff = typeof Tariff.Type;
 
-const onceEach = <A>(of: (item: A) => string) =>
-  Schema.makeFilter(
-    (items: ReadonlyArray<A>) => new Set(Array.map(items, of)).size === items.length,
-    expects("unique"),
-  );
-
-const Priced = Schema.Struct({
-  currency: CurrencyCode,
-  price: UnitPrice.check(Schema.isBetween({ minimum: 0, maximum: 1e13 })),
-});
-
 const rising = Schema.makeFilter(
   (steps: ReadonlyArray<{ readonly from: Quantity }>) =>
     Array.every(steps, ({ from }, index) => (index === 0 ? from === 0 : from > (steps[index - 1]?.from ?? 0))),
@@ -102,23 +92,20 @@ const rising = Schema.makeFilter(
 
 /** What a product costs by how much of something is used, on top of what it costs in each period. */
 export const UsagePrice = Schema.Struct({
-  metric: Metric,
   ...agreed,
   included: Agreed,
   steps: Schema.NonEmptyArray(
     Schema.Struct({
       from: Agreed,
       /** The price in the default currency, and in any others. Where one is missing, it is what the first is worth. */
-      prices: Schema.NonEmptyArray(Priced).check(
-        Schema.isMaxLength(200),
-        onceEach(({ currency }) => currency),
-      ),
+      prices: Schema.Record(CurrencyCode, UnitPrice.check(Schema.isBetween({ minimum: 0, maximum: 1e13 }))),
     }),
   ).check(Schema.isMaxLength(20), rising),
 });
 export type UsagePrice = typeof UsagePrice.Type;
 
-export const UsagePrices = Schema.Array(UsagePrice).check(onceEach(({ metric }) => metric));
+/** What each measure costs, or nothing where it is free. */
+export const UsagePrices = Schema.Record(Metric, Schema.NullOr(UsagePrice));
 export type UsagePrices = typeof UsagePrices.Type;
 
 /** What a customer is charged of the prices in the list, with their discount and without taxes that they do not pay. */

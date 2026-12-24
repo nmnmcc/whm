@@ -29,6 +29,7 @@ import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.t
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Metering } from "./Metering.ts";
 import { Panel } from "./Panel.ts";
 import { Recurring } from "./Recurring.ts";
 import { ServiceForms } from "./ServiceForms.ts";
@@ -106,7 +107,9 @@ export const Service = Html.component({
       const { common, vocabulary } = messages;
       const { frame, sales, titles } = texts;
       const own = sales.service;
-      const { form } = h.props.route.search;
+      const { form = null } = h.props.route.search;
+      // How much of it is used has forms of its own.
+      const isAboutUse = form === "reading" || form === "limit";
 
       return LoadedPage(h, words, h.queries.service, (service) => {
         const { addons, cancellation, customer, domain, id, nextDue, options, order, parent, status } = service;
@@ -284,6 +287,7 @@ export const Service = Html.component({
                 Array.isReadonlyArrayNonEmpty(service.actions) &&
                   (service.panel !== null || visit.may("services.commands")) &&
                   Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
+                service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 // Only the domains of services that run are looked at.
                 status === "active" &&
                   domain !== null &&
@@ -326,7 +330,7 @@ export const Service = Html.component({
                   ),
               ),
               ServiceForms(h, {
-                props: { service, form: form ?? null },
+                props: { service, form: isAboutUse ? null : form },
                 onEmit: { Finished: () => Message.Finished() },
               }),
             ),

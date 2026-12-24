@@ -8,6 +8,7 @@ import type { ProductId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { PromotionCode } from "#domain/Promotions";
 import type { Assortment, Choosable, Reduction, Sale, SellableProduct, SoldCart } from "#domain/Selling";
+import { SoldProductStatus } from "#domain/Vocabulary";
 
 import * as Acceptance from "./Acceptance.ts";
 import { Database } from "./database/Database.ts";
@@ -42,13 +43,13 @@ export const assortment = Effect.gen(function* () {
     columns: {
       id: true,
       name: true,
-      hidden: true,
+      status: true,
       payType: true,
       quantities: true,
       requireDomain: true,
       taxable: true,
     },
-    where: { retired: false, groupId: { isNotNull: true } },
+    where: { status: { in: [...SoldProductStatus.literals] }, groupId: { isNotNull: true } },
     with: {
       group: { columns: { name: true } },
       prices: { where: { currency: currency.code } },
@@ -64,9 +65,9 @@ export const assortment = Effect.gen(function* () {
   const money = (amount: Pricing.PricedService["firstAmount"]) => ({ amount, currency });
   return {
     currency,
-    products: Array.map(products, ({ group, hidden: isHidden, prices, taxable, ...product }): SellableProduct => ({
+    products: Array.map(products, ({ group, prices, status, taxable, ...product }): SellableProduct => ({
       ...product,
-      isHidden,
+      isHidden: status === "unlisted",
       group: group?.name ?? null,
       offers: pipe(
         product.payType === "recurring" ? Cycle.Recurring.literals : [product.payType],

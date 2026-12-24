@@ -8,11 +8,11 @@ A custom field is something that wsctl does not ask by itself: the tax office of
 server is for, the version of a program that a ticket is about. You give it a name and a kind, and wsctl asks it, checks it,
 keeps it and shows it.
 
-| Fields of    | You define them in                           | They are asked                | They are kept with       |
-| ------------ | -------------------------------------------- | ----------------------------- | ------------------------ |
-| customers    | **Settings → Custom fields**                 | at the sign-up or later       | the account              |
-| a product    | **Custom fields** on the page of the product | at the checkout               | each service of it       |
-| a department | **Settings → Custom fields**                 | when a ticket is opened there | [the ticket](support.md) |
+| Fields of    | You define them in                          | They are asked                | They are kept with       |
+| ------------ | ------------------------------------------- | ----------------------------- | ------------------------ |
+| customers    | **Settings → Custom fields**                | at the sign-up or later       | the account              |
+| a product    | **Order fields** on the page of the product | at the checkout               | each service of it       |
+| a department | **Settings → Custom fields**                | when a ticket is opened there | [the ticket](support.md) |
 
 ## A field
 

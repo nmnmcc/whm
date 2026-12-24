@@ -1,0 +1,164 @@
+/** How a product is ordered, set up and ended. */
+import { Array, pipe, Record } from "effect";
+import type { Html } from "effect/ui/html";
+
+import * as Fields from "#components/Fields";
+import type { Wording } from "#components/Words";
+import type { CatalogChoices } from "#domain/Catalog";
+import { blankSettings, type PanelPlan, type PanelView } from "#domain/Modules";
+import { ProductKind, Setup } from "#domain/Vocabulary";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { brought, ModuleFields } from "../../ModuleFields.ts";
+import type { Marks, Values } from "./Drafts.ts";
+
+/** What a product says to a panel before anyone has filled in anything. */
+export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
+
+const named = <A extends string>(names: Readonly<Record<A, string>>, values: ReadonlyArray<A>) =>
+  Array.map(values, (value) => ({ value, label: names[value] }));
+
+/** What is set up without an account of its own. */
+const withoutPanel = {
+  Staff: { _tag: "Staff" },
+  Feature: { _tag: "Feature", feature: { key: "", value: "" } },
+} as const satisfies Partial<Record<Values["delivery"]["_tag"], Values["delivery"]>>;
+
+export const DeliveryInputs = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { catalog: { products: own } }: StaffTexts,
+  form: Fields.Parts<Values>,
+  { panels, serverGroups, welcomeTemplates }: CatalogChoices,
+  marks: Marks<M>,
+) => {
+  const fields = Fields.of(h, words, form);
+  const { vocabulary } = words.messages;
+  const { whole } = form;
+  const { delivery, kind, place } = whole.value;
+
+  /** What can be said about the account of its own that a service gets. */
+  const account = (chosen: Extract<Values["delivery"], { readonly _tag: "Account" }>) => {
+    const { plan, serverGroup } = chosen;
+    const set = (next: Partial<typeof chosen>): Values => ({ ...whole.value, delivery: { ...chosen, ...next } });
+    const groups = pipe(
+      serverGroups,
+      Array.filter(({ module }) => module === plan.name),
+      Array.map(({ name }) => name),
+      // One that has no server any more stays what it is until someone chooses another.
+      (names) => (serverGroup === "" || Array.contains(names, serverGroup) ? names : [serverGroup, ...names]),
+    );
+    return [
+      Array.isReadonlyArrayNonEmpty(groups) &&
+        fields.optionalSelect(
+          {
+            path: "delivery.serverGroup",
+            value: serverGroup === "" ? null : serverGroup,
+            set: (group) => set({ serverGroup: group ?? "" }),
+          },
+          {
+            label: own.serverGroup,
+            none: own.anyServer,
+            options: Array.map(groups, (group) => ({ value: group, label: group })),
+          },
+        ),
+      ModuleFields(
+        h,
+        fields,
+        {
+          path: "delivery.plan.settings",
+          value: plan.settings,
+          set: (settings) => set({ plan: { ...plan, settings } }),
+        },
+        { inputs: Array.flatMap(panels, (panel) => (panel.name === plan.name ? brought(words, panel.fields) : [])) },
+      ),
+    ];
+  };
+
+  /** What an add-on changes at the account of its service. */
+  const feature = (chosen: Extract<Values["delivery"], { readonly _tag: "Feature" }>) => {
+    const cell = (key: "key" | "value") => ({
+      path: `delivery.feature.${key}`,
+      value: chosen.feature[key],
+      set: (text: string): Values => ({
+        ...whole.value,
+        delivery: { ...chosen, feature: { ...chosen.feature, [key]: text } },
+      }),
+    });
+    return [
+      fields.text(cell("key"), { label: own.featureKey, hint: own.featureKeyHint }),
+      fields.text(cell("value"), { label: own.featureValue, hint: own.featureValueHint }),
+    ];
+  };
+
+  const accounts = Record.fromEntries(Array.map(panels, (panel) => [panel.name, blankPlan(panel)]));
+  const ways: ReadonlyArray<{ readonly value: string; readonly label: string }> = [
+    { value: "Staff", label: own.noPanel },
+    ...(place === null ? [{ value: "Feature" as const, label: own.feature }] : []),
+    ...Array.map(
+      Array.filter(
+        panels,
+        ({ enabled, name }) => enabled || (delivery._tag === "Account" && delivery.plan.name === name),
+      ),
+      ({ label, name }) => ({ value: name, label: words.translate(label) }),
+    ),
+  ];
+  const mails = Array.map(welcomeTemplates, ({ id, name }) => ({ value: id, label: name }));
+  const mail = (part: "farewellTemplateId" | "welcomeTemplateId", label: string) =>
+    Array.isReadonlyArrayNonEmpty(mails) &&
+    fields.optionalSelect(fields.cell(part), { label, none: own.usualWelcome, options: mails });
+
+  return [
+    fields.group(
+      "ordering",
+      { label: own.ordering },
+      fields.select(fields.cell("kind"), {
+        label: own.kind,
+        options: named(vocabulary.productKind, ProductKind.literals),
+      }),
+      place !== null &&
+        fields.checkbox(fields.cell("requireDomain"), {
+          label: kind === "server" ? own.requireHostname : own.requireDomain,
+        }),
+      marks(["kind", "requireDomain"]),
+    ),
+    fields.group(
+      "setUp",
+      { label: own.setup },
+      fields.select(fields.cell("setup"), { label: own.when, options: named(vocabulary.setup, Setup.literals) }),
+      fields.select(
+        {
+          path: "delivery",
+          value: delivery._tag === "Account" ? delivery.plan.name : delivery._tag,
+          set: (way): Values => {
+            const plan = accounts[way];
+            return {
+              ...whole.value,
+              delivery:
+                plan === undefined
+                  ? withoutPanel[way === "Feature" ? way : "Staff"]
+                  : { _tag: "Account", plan, serverGroup: "" },
+            };
+          },
+        },
+        { label: own.panel, options: ways },
+      ),
+      ...(delivery._tag === "Account" ? account(delivery) : []),
+      ...(delivery._tag === "Feature" ? feature(delivery) : []),
+      mail("welcomeTemplateId", own.welcome),
+      marks(["setup", "delivery", "welcomeTemplateId"]),
+    ),
+    fields.group(
+      "ending",
+      { label: own.ending },
+      fields.optionalInteger(fields.cell("termDays"), {
+        label: own.termDays,
+        hint: own.termDaysHint,
+        none: own.noTerm,
+      }),
+      mail("farewellTemplateId", own.farewell),
+      place === null && fields.checkbox(fields.cell("suspendsParent"), { label: own.suspendsParent }),
+      marks(["termDays", "farewellTemplateId", "suspendsParent"]),
+    ),
+  ] as const;
+};

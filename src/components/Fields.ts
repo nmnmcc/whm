@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import * as Amount from "#domain/Amount";
 import type { FileLimits } from "#domain/Files";
 import { endonyms, Language } from "#domain/Language";
+import { finerDecimals, thousandths, UnitPrice } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { strengthOf } from "#domain/Password";
 import { noNumber, type Problem, unreadableNumber } from "#domain/Problem";
@@ -654,6 +655,16 @@ export const of = <M, Whole extends object>(
   const decimals = numbers(format.decimal, format.parseDecimal);
   const amounts = (currency: Currency) => amountsOf(words, currency);
 
+  const unitPrices = (currency: Currency) =>
+    numbers(
+      (price) => format.unitAmount(UnitPrice.make(price), currency),
+      (digits) => format.parseAmount(digits, currency.decimals + finerDecimals),
+    );
+  const quantities = numbers(
+    (quantity) => format.decimal(quantity / thousandths),
+    (digits) => format.parseAmount(digits, 3),
+  );
+
   const chosen = <A>(
     cell: Form.Cell<A, Whole>,
     options: Labelled & { readonly autocomplete?: string },
@@ -974,9 +985,16 @@ export const of = <M, Whole extends object>(
     decimal: written(decimals, noNumber),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
+    /** How much of what is measured, such as gigabytes. */
+    quantity: written(quantities, noNumber),
+    /** What a unit of that costs, which is often less than the smallest coin. */
+    unitPrice: (cell: Form.Cell<number, Whole>, currency: Currency, options: Counted) =>
+      written(unitPrices(currency), noNumber)(cell, options),
+    optionalUnitPrice: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
+      written(optionally(unitPrices(currency)), null)(cell, options),
     amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Labelled) =>
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
-    optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Labelled) =>
+    optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
     /** A choice of one. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>

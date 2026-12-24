@@ -1,0 +1,96 @@
+/** Products from the draft to the store, and what a service costs by how much of it is used. */
+import { assert, layer } from "@effect/vitest";
+import { Effect, String } from "effect";
+import type { Page } from "playwright-core";
+
+import { asked, listenTo, opened, wide } from "./person.ts";
+import { at, firstOf, Office, services } from "./walk.ts";
+
+const go = (page: Page, address: string) => asked(() => page.goto(at(address), { waitUntil: "networkidle" }));
+const press = (page: Page, name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+const follow = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
+const fill = (page: Page, name: string, value: string) =>
+  asked(() => page.locator(`form [name="${name}"]`).fill(value));
+const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
+
+layer(services, { timeout: "2 minutes", excludeTestServices: true })("The products", (it) => {
+  it.effect("are a draft until they are on sale, and then change once that is published", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      /** What the store answers for the product. */
+      const inStore = Effect.map(
+        asked(() => office.request.get(at("/store/web-hosting/agency"))),
+        (response) => response.status(),
+      );
+
+      yield* go(page, "/admin/products?edit=new");
+      yield* fill(page, "name.en", "Agency");
+      yield* asked(() => page.getByLabel("Product group").selectOption({ label: "Web hosting" }));
+      yield* fill(page, "price", "30");
+      yield* press(page, "Create draft");
+      yield* seen(page, "Draft, not in the store yet");
+      assert.strictEqual(yield* inStore, 404);
+      yield* press(page, "Put on sale");
+      yield* seen(page, "First published");
+      assert.strictEqual(yield* inStore, 200);
+
+      yield* follow(page, "Prices");
+      yield* fill(page, "payment.prices.EUR.monthly.price", "35");
+      yield* press(page, "Save");
+      yield* follow(page, "Publish 1 change");
+      const asking = page.getByRole("dialog");
+      yield* asked(() => asking.getByRole("group", { name: "Before" }).getByText("€30.00").waitFor());
+      yield* asked(() => asking.getByRole("group", { name: "After" }).getByText("€35.00").waitFor());
+      yield* press(page, "Publish 1 change");
+      yield* seen(page, "Price €35.00");
+
+      yield* follow(page, "Content");
+      yield* fill(page, "name.en", "Agencies");
+      yield* press(page, "Save");
+      yield* press(page, "Undo");
+      yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => page.locator("[name='name.en']").inputValue()), "Agency");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("cost something by how much is used, which the page of the service tells, and may have a limit", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Prices");
+      yield* asked(() => page.getByLabel("Traffic", { exact: true }).check());
+      yield* fill(page, "traffic.included", "1000");
+      yield* fill(page, "traffic.steps.0.prices.EUR", "0.05");
+      yield* press(page, "Add step");
+      yield* fill(page, "traffic.steps.1.from", "500");
+      yield* fill(page, "traffic.steps.1.prices.EUR", "0.0325");
+      const usage = page.locator("form").filter({ hasText: "Billing by usage" });
+      yield* asked(() => usage.getByRole("button", { name: "Save", exact: true }).click());
+      yield* seen(page, "Saved, applies from the next month");
+
+      const { id } = yield* firstOf(office, "services?status=active");
+      yield* go(page, `/admin/services/${id}`);
+      const part = page.locator("section").filter({ has: page.getByRole("heading", { name: "Billing by usage" }) });
+      // The new price holds from the next month on.
+      assert.isFalse(String.includes("Traffic")(yield* asked(() => part.innerText())));
+      yield* follow(page, "Set limit");
+      yield* asked(() => page.getByRole("dialog").getByLabel("Limit per month").fill("20"));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Suspend at the limit").check());
+      yield* press(page, "Save");
+      yield* seen(page, "€20.00, then suspended");
+      yield* follow(page, "Enter a reading");
+      yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
+      yield* press(page, "Save");
+      yield* asked(() => part.getByRole("cell", { name: "20 GB", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+});

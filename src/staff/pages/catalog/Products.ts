@@ -52,7 +52,7 @@ export const Products = Html.component({
               slots: {
                 form: isAdding
                   ? NewProduct(h, {
-                      props: { back: StaffRoute.Products.href() },
+                      props: { isAddon: false, status: "draft", back: StaffRoute.Products.href() },
                       onEmit: { Started: ({ id }) => Message.Started({ id }) },
                     })
                   : null,

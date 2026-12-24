@@ -53,7 +53,7 @@ export const ProductTable = <M>(
           h.a.attr("href", StaffRoute.Product.href({ params: { id } })).children(words.translate(name)),
       },
       { name: common.state, cell: (product) => ProductState(h, texts, product) },
-      { name: own.payment, cell: (product) => payType[product.payType] },
+      { name: own.payType, cell: (product) => payType[product.payType] },
       { name: own.panel, cell: ({ module }) => (module === null ? "" : moduleName(module, words.naming)) },
       { name: own.stock, isNumber: true, cell: ({ stock }) => (stock === null ? own.unlimited : number(stock)) },
       {

@@ -22,7 +22,7 @@ import {
 } from "#domain/Imports";
 import { pageOf, size } from "#domain/Page";
 
-import { Actor, adminId } from "./Actor.ts";
+import { actingAdmin } from "./Actor.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { type Ground, survey } from "./imports/Ground.ts";
@@ -132,7 +132,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   const added = Array.reduce(counts, 0, (sum, count) => sum + count.added);
   const report = { ...seen, sums, numbers };
   if (added === 0) return report;
-  const id = yield* remember(judged, { source, adminId: Option.getOrNull(adminId(yield* Actor)), counts, sums });
+  const id = yield* remember(judged, { source, adminId: yield* actingAdmin, counts, sums });
   yield* audit({ _tag: "ImportDone", source, added });
   if (!mode.isTrial) return { ...report, isDone: true, id };
   yield* Database.use(({ hold }) => hold);

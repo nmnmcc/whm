@@ -6,7 +6,7 @@ import { TestClock } from "effect/testing";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { CustomerId, ServiceId } from "#domain/Ids";
-import { Quantity, type Scheme, UnitPrice, type UsagePrice, type UsagePrices } from "#domain/Metering";
+import { Quantity, type Scheme, UnitPrice, type UsagePrices } from "#domain/Metering";
 import * as Rate from "#domain/Rate";
 import type { Usage as UseOfServer } from "#domain/Services";
 import { CurrencyCode } from "#domain/Text";
@@ -47,22 +47,23 @@ const price = (
   included: number,
   steps: Array.NonEmptyReadonlyArray<readonly [number, number]>,
   scheme: Scheme = "graduated",
-): UsagePrice => ({
-  metric,
-  included: Quantity.make(included * 1000),
-  scheme,
-  steps: Array.map(steps, ([from, cents]) => ({
-    from: Quantity.make(from * 1000),
-    prices: [{ currency: World.usd, price: UnitPrice.make(cents * 10_000) }],
-  })),
+): UsagePrices => ({
+  disk: null,
+  traffic: null,
+  [metric]: {
+    included: Quantity.make(included * 1000),
+    scheme,
+    steps: Array.map(steps, ([from, cents]) => ({
+      from: Quantity.make(from * 1000),
+      prices: { [World.usd]: UnitPrice.make(cents * 10_000) },
+    })),
+  },
 });
 
-const traffic = [
-  price("traffic", 1000, [
-    [0, 5],
-    [1200, 3],
-  ]),
-];
+const traffic = price("traffic", 1000, [
+  [0, 5],
+  [1200, 3],
+]);
 
 type Machine = { readonly customerId: CustomerId; readonly id: ServiceId };
 
@@ -153,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is counted in the month after if it is told of late, and never in two", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-30", 10);
       yield* World.liveThrough("2025-04-01");
       // Whoever asked on the last evening gets the answer after the month was closed.
@@ -169,7 +170,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is counted and billed once, whatever happens at the same time", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-30", 10);
       yield* World.setDay("2025-04-01");
       yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(17) });
@@ -191,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is told by the next answer if the panel was silent, and the staff see that it was", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       const serverId = yield* serverOf(machine.id);
       const findings = Effect.map(inquiry(Health.state), ({ findings: found }) =>
         Array.filter(found, ({ _tag }) => _tag === "UseUnknown"),
@@ -221,7 +222,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("does not stop for one account that its panel refuses to tell of", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       const { productId } = yield* World.serviceNow(machine.id);
       const other = yield* World.addCustomer("Lena");
       const second = yield* World.running(other.id, yield* Effect.fromNullishOr(productId));
@@ -237,7 +238,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
     Effect.gen(function* () {
       yield* World.setDay("2025-03-02");
       // 31 cents for each gigabyte in a whole month.
-      const machine = yield* World.meteredMachine([price("disk", 10, [[0, 31]])]);
+      const machine = yield* World.meteredMachine(price("disk", 10, [[0, 31]]));
       const fills = Effect.fnUntraced(function* (day: string, gigabytes: number) {
         yield* World.setDay(day);
         yield* World.tellUse(machine.id, { diskMegabytes: megabytes(gigabytes) });
@@ -266,12 +267,12 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is counted for each plan of a month on its own, with a part of what each includes", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const { customerId, id } = yield* World.meteredMachine([price("traffic", 310, [[0, 100]])]);
+      const { customerId, id } = yield* World.meteredMachine(price("traffic", 310, [[0, 100]]));
       const bigger = yield* World.addProduct({
         prices: { monthly: 2000 },
         values: { module: World.container.name, moduleSettings: World.container.settings },
       });
-      yield* operation(UsagePricing.save(bigger, [price("traffic", 3100, [[0, 50]])]));
+      yield* operation(UsagePricing.save(bigger, price("traffic", 3100, [[0, 50]])));
       yield* counts({ customerId, id }, "2025-03-10", 150);
       yield* World.setDay("2025-03-11");
       yield* World.onAccount(customerId, Services.update(id, { productId: bigger, quantity: 2 }));
@@ -291,20 +292,20 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
         const machine = yield* World.runningMachine;
         const { productId } = yield* World.serviceNow(machine.id);
         const product = yield* Effect.fromNullishOr(productId);
-        yield* operation(UsagePricing.save(product, [price("traffic", 0, [[0, 100]])]));
+        yield* operation(UsagePricing.save(product, price("traffic", 0, [[0, 100]])));
         yield* counts(machine, "2025-03-20", 100);
         assert.isEmpty((yield* useOf(machine)).running);
         yield* World.liveThrough("2025-04-01");
         yield* counts(machine, "2025-04-02", 103);
         assert.deepStrictEqual((yield* useOf(machine)).cost, World.dollars(300));
 
-        yield* operation(UsagePricing.save(product, [price("traffic", 0, [[0, 200]])]));
+        yield* operation(UsagePricing.save(product, price("traffic", 0, [[0, 200]])));
         assert.deepStrictEqual((yield* useOf(machine)).cost, World.dollars(300));
         yield* World.liveThrough("2025-05-01");
         yield* counts(machine, "2025-05-02", 104);
         assert.deepStrictEqual((yield* useOf(machine)).cost, World.dollars(200));
         // What costs nothing any more is counted until the month is over.
-        yield* operation(UsagePricing.save(product, []));
+        yield* operation(UsagePricing.save(product, { disk: null, traffic: null }));
         yield* World.liveThrough("2025-06-01");
         yield* counts(machine, "2025-06-02", 500);
         assert.deepStrictEqual(yield* billed(machine.customerId), [300, 200]);
@@ -315,7 +316,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is asked for a last time when the service ends, and is owed for then", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.setDay("2025-03-08");
       yield* World.tellUse(machine.id, { trafficMegabytes: megabytes(12) });
@@ -337,7 +338,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is not deleted before its panel has told what it used, unless that knows nothing of it", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* World.tellUse(machine.id, World.unreachable);
       World.isWith(yield* Effect.flip(Provisioning.terminate(machine, "asked")), { reason: "Unreachable" });
       assert.strictEqual((yield* World.serviceNow(machine.id)).status, "active");
@@ -350,7 +351,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is billed again if its line is withdrawn, and not if it is only waived", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
       const cancel = (time: "rebilled" | "waived") =>
@@ -370,7 +371,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("has the discount of the customer in its price", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 5]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 5]]));
       const group = yield* World.addGroup("Friends", { discount: Rate.Rate.make(Rate.whole / 10) });
       const { customers } = tables;
       yield* operation(
@@ -391,7 +392,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
     Effect.gen(function* () {
       yield* World.setRules({ suspendAfter: 3, terminateAfter: null });
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
       // The service itself is paid for.
@@ -415,7 +416,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("warns the customer at 80 and at 100 percent of what is included, each once in a month", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 100, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 100, [[0, 100]]));
       const warnings = World.Outside.use(({ mails }) =>
         Effect.map(
           Ref.get(mails),
@@ -442,7 +443,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("costs no more than the customer has decided, who is only told of it unless it is to stop then", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       const { customerId, id } = machine;
       const status = Effect.map(World.serviceNow(id), Struct.get("status"));
       const limit = (dollars: number, stops: boolean) =>
@@ -494,14 +495,14 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
         Writer.use((writer) => writer.insert(tables.currencies).values({ code: euro, decimals: 2, rate: 0.5 })),
       );
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const wrong: UsagePrices = [
-        {
-          metric: "traffic",
+      const wrong: UsagePrices = {
+        disk: null,
+        traffic: {
           included: Quantity.make(0),
           scheme: "graduated",
-          steps: [{ from: Quantity.make(0), prices: [{ currency: euro, price: UnitPrice.make(100) }] }],
+          steps: [{ from: Quantity.make(0), prices: { [euro]: UnitPrice.make(100) } }],
         },
-      ];
+      };
       assert.strictEqual(yield* answerOf(operation(UsagePricing.save(product, wrong))), "usage_price_missing");
       yield* operation(UsagePricing.save(product, traffic));
       const [found] = yield* inquiry(UsagePricing.tariffsOf(product, euro));
@@ -515,7 +516,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is let go with an account that is closed", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.onAccount(machine.customerId, Erasure.close());
       yield* World.liveThrough("2025-04-01");
@@ -526,7 +527,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("stays with whoever used it until it is paid for", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       const other = yield* World.addCustomer("Lena");
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
@@ -537,7 +538,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("cannot be changed once it is counted", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      const machine = yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      const machine = yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
       const { meters, usageDays } = tables;
@@ -563,7 +564,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
   test.effect("is asked for every four hours, and once in the hour before a new day", () =>
     Effect.gen(function* () {
       yield* World.setDay("2025-03-01");
-      yield* World.meteredMachine([price("traffic", 0, [[0, 100]])]);
+      yield* World.meteredMachine(price("traffic", 0, [[0, 100]]));
       yield* World.work;
       const orderReadings = yield* Usage.orderReadings;
       const orderedAt = Effect.fnUntraced(function* (time: string) {

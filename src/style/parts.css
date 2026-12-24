@@ -273,7 +273,7 @@ fieldset[disabled] .views {
 }
 
 /* What a rule is, in one line or in several. */
-.rule-value {
+.value-lines {
   display: grid;
   gap: 0.25rem;
 
@@ -282,6 +282,27 @@ fieldset[disabled] .views {
     flex-wrap: wrap;
     gap: 0 0.5rem;
     min-inline-size: 0;
+  }
+}
+/* What a change takes away, and what it puts in its place. */
+.was,
+.becomes {
+  padding: 0.5rem 0.75rem;
+}
+.was {
+  background: var(--bad-soft);
+}
+.becomes {
+  background: var(--good-soft);
+}
+
+/* What was changed and is not published yet. */
+.waiting {
+  display: grid;
+  gap: 0.25rem;
+
+  & > .row {
+    align-items: center;
   }
 }
 .swatch {

@@ -292,7 +292,7 @@ const minimumNow = Effect.gen(function* () {
 const exceptions = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.products.findMany({
-    where: { commission: { isNotNull: true }, groupId: { isNotNull: true }, hidden: false, retired: false },
+    where: { commission: { isNotNull: true }, groupId: { isNotNull: true }, status: "listed" },
     columns: { name: true, commission: true },
     orderBy: { position: "asc", id: "asc" },
   });

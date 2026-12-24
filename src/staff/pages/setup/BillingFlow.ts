@@ -18,12 +18,13 @@ import type { TemplateName } from "#domain/Templates";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { blankCharge, ChargeFields } from "./ChargeFields.ts";
 import { FlowTimeline, nameOfRenewed } from "./FlowTimeline.ts";
 import { MovedSuspensions } from "./MovedSuspensions.ts";
 import { GetSettings, GetSettingsDraft } from "./Parts.ts";
-import { RuleValue, valueIn } from "./RuleValues.ts";
+import { valueIn } from "./RuleValues.ts";
 import { DraftSettings, filled, saying, SectionForm, type Values } from "./SectionForm.ts";
 import { SectionHead } from "./SectionHead.ts";
 
@@ -78,7 +79,7 @@ export const BillingFlow = Html.component({
         const once = (rule: RuleName) =>
           Equal.equals(cell(rule).value, before[rule])
             ? null
-            : h.div.class("row").children(RuleValue(h, valueOf(rule, published)), undo(cell(rule).set(before[rule])));
+            : h.div.class("row").children(ValueLines(h, valueOf(rule, published)), undo(cell(rule).set(before[rule])));
 
         /** A step on a day that is null as long as it is not done. */
         const possibly = (

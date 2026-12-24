@@ -15,6 +15,7 @@ import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
 import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
 import { CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
+import type { ProductStatus } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
@@ -91,8 +92,8 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
   test.effect("shows what is for sale in the chosen currency, and nothing that is hidden", () =>
     Effect.gen(function* () {
       yield* World.addProduct({ prices: { annually: 10_000, monthly: 1000 }, values: { stock: 0 } });
-      yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
-      yield* World.addProduct({ prices: { monthly: 1000 }, values: { retired: true } });
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { status: "unlisted" } });
+      yield* World.addProduct({ prices: { monthly: 1000 }, values: { status: "retired" } });
       yield* World.addProduct({ prices: {}, values: { payType: "free" } });
       yield* World.addProduct({ prices: { onetime: 500 }, values: { payType: "onetime" } });
 
@@ -126,15 +127,18 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       const traits = Array.flatMap(groups, ({ id, traits: all }) => (id === groupId ? all : []));
       const [certificate, storage, root] = Array.map(traits, Struct.get("id"));
       assert(certificate !== undefined && storage !== undefined && root !== undefined);
-      const add = Effect.fnUntraced(function* (hidden: boolean, had: NonNullable<ProductInput["place"]>["traits"]) {
-        const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden, groupId } });
+      const add = Effect.fnUntraced(function* (
+        status: ProductStatus,
+        had: NonNullable<ProductInput["place"]>["traits"],
+      ) {
+        const productId = yield* World.addProduct({ prices: { monthly: 1000 }, values: { status, groupId } });
         const rows = Array.map(Record.toEntries(had), ([traitId, value]) => ({ productId, groupId, traitId, value }));
         yield* operation(Writer.use((writer) => writer.insert(tables.productTraits).values(rows)));
         return productId;
       });
-      const small = yield* add(false, { [certificate]: {}, [storage]: { en: "10 GB", fr: "10 Go" } });
-      yield* add(false, { [certificate]: {} });
-      const secret = yield* add(true, { [certificate]: {}, [root]: {} });
+      const small = yield* add("listed", { [certificate]: {}, [storage]: { en: "10 GB", fr: "10 Go" } });
+      yield* add("listed", { [certificate]: {} });
+      const secret = yield* add("unlisted", { [certificate]: {}, [root]: {} });
       const recommend = (productId: ProductId) =>
         operation(ProductGroups.edit(groupId, { ...group, traits, recommendation: { productId, text: {} } }));
       const shown = Effect.map(inquiry(Store.front({ ...guest, language: "fr" })), (front) => front.groups[0]);
@@ -242,7 +246,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
 
   test.effect("shows a hidden product to who knows its address, with what can still be chosen", () =>
     Effect.gen(function* () {
-      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { hidden: true } });
+      const product = yield* World.addProduct({ prices: { monthly: 1000 }, values: { status: "unlisted" } });
       yield* World.addAddon(product, 300, 0);
       const option = { name: { en: "Color" }, moduleKey: "", hidden: false, kind: "select" } as const;
       const value = { id: null, moduleValue: "", hidden: false };
@@ -273,7 +277,7 @@ layer(World.layer, { buildPerTest: true })("The store", (test) => {
       );
       assert.deepStrictEqual(shown.addons[0]?.offers, [{ with: "monthly", ...offer("monthly", 300) }]);
 
-      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ retired: true })));
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ status: "retired" })));
       assert.strictEqual((yield* Effect.flip(inquiry(Store.product(Slug.make("plan-1"), guest))))._tag, "NotFound");
     }),
   );

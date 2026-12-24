@@ -90,8 +90,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
       requireDomain: true,
       stock: 3,
       taxable: true,
-      hidden: false,
-      retired: false,
+      status: "listed",
       welcomeTemplateId: null,
       termDays: null,
       farewellTemplateId: null,
@@ -245,7 +244,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const second = yield* operation(Products.duplicate(first));
       const third = yield* operation(Products.duplicate(second));
       const copy = yield* inquiry(Products.view(second));
-      World.isWith(copy, { hidden: true, name: { en: "Large", de: "Groß" } });
+      World.isWith(copy, { status: "draft", name: { en: "Large", de: "Groß" } });
       assert.strictEqual(copy.place?.slug, "large-2");
       assert.deepStrictEqual(copy.payment, (yield* inquiry(Products.view(first))).payment);
       assert.strictEqual((yield* inquiry(Products.view(third))).place?.slug, "large-2-2");
@@ -449,16 +448,17 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
     Effect.gen(function* () {
       const few: ProductStart = {
         name: { en: "Starter" },
-        group: { _tag: "New", name: { en: "Web hosting" } },
+        place: { _tag: "NewGroup", name: { en: "Web hosting" } },
         kind: "hosting",
         plan: null,
         price: Price.make(500),
         cycle: "annually",
+        status: "draft",
       };
       const start = (values: Partial<ProductStart> = {}) =>
         Effect.flatMap(operation(Products.start({ ...few, ...values })), (id) => inquiry(Products.view(id)));
       const first = yield* start();
-      World.isWith(first, { hidden: false, retired: false, requireDomain: true, delivery: { _tag: "Staff" } });
+      World.isWith(first, { status: "draft", requireDomain: true, delivery: { _tag: "Staff" } });
       assert(first.payment._tag === "Recurring");
       assert.deepStrictEqual(
         Array.map(first.payment.prices, ({ currency, cycle, price }) => [currency, cycle, price]),
@@ -479,7 +479,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       assert(first.place !== null);
       const third = yield* start({
         name: { ja: "★" },
-        group: { _tag: "Existing", id: first.place.groupId },
+        place: { _tag: "Group", id: first.place.groupId },
         plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
       });
       assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new"), traits: {} });
