@@ -4,6 +4,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
+import { Amount } from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Cart } from "#domain/Cart";
@@ -218,10 +219,10 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const quote = yield* read(ChangeQuote)(`${path}/quotes`, admin, "POST", change);
       assert.strictEqual(quote.due.amount, 2000);
       assert.deepStrictEqual(
-        Array.map(plans, ({ due, options, product }) => [product.id, due?.amount, options]),
+        Array.map(plans, ({ due, options, product: { id } }) => ({ id, due: due?.amount ?? null, options })),
         [
-          [plan, undefined, []],
-          [large, 2000, []],
+          { id: plan, due: null, options: [] },
+          { id: large, due: Amount.make(2000), options: [] },
         ],
       );
       World.isWith(yield* World.serviceNow(service.id), { productId: plan });
