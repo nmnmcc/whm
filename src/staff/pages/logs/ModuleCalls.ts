@@ -82,6 +82,7 @@ export const ModuleCalls = Html.component({
             Head(h, { title: page.title(h.h1) }),
             Loaded(h, words, h.queries.calls, (calls) =>
               Panes(h, {
+                isOffered: false,
                 list: (isWide) =>
                   h.div.class("stack").children(
                     Filter(
