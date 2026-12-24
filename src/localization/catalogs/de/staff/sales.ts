@@ -36,10 +36,16 @@ export const sales: StaffTexts["sales"] = {
   handover: {
     link: "Auf ein anderes Kundenkonto übertragen",
     customer: "Neues Kundenkonto",
-    service:
-      "Zusatzleistungen und bezahlte Zeit gehen mit; unbezahlte Verlängerungen werden dem neuen Kundenkonto berechnet",
-    domain:
-      "Bezahlte Zeit geht mit; unbezahlte Verlängerungen werden dem neuen Kundenkonto berechnet; der Domaininhaber bleibt",
+    what: "Was übertragen wird",
+    item: "Gegenstand",
+    until: "Bezahlt bis",
+    domain: (domain: string) => `Domain ${domain}`,
+    ticket: (number: string, subject: string) => `Anfrage ${number}, ${subject}`,
+    currency: "Währung",
+    unpaid: "Offen",
+    registered: "Kundenkonto seit",
+    rekey: "Neues Passwort für das Control Panel",
+    notify: "Beide Seiten per E-Mail benachrichtigen",
     submit: "Übertragen",
   },
   sell: {

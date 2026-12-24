@@ -442,6 +442,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "使用料金の上限に達したサービスの停止",
     unsuspendLimit: "使用料金の上限による停止の解除",
     unsuspendOnDay: "再開日による停止の解除",
+    rekey: "移管したサービスのパスワードの変更",
     links: "サービスのコントロールパネルへのリンク設定",
     register: "ドメインの登録",
     transfer: "ドメインの移管",

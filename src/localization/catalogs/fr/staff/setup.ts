@@ -838,6 +838,7 @@ export const setup: StaffTexts["setup"] = {
       heldBack: "En attente",
       fields: "Champs personnalisés",
       greeting: "Formule d’appel",
+      holdings: "Services et domaines",
       included: "Quantité incluse",
       invoice: "Numéro de facture",
       invoices: "Factures à payer",

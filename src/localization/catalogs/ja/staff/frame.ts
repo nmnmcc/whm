@@ -7,6 +7,7 @@ export const frame: StaffTexts["frame"] = {
     never: "停止なし",
     withdrawn: (number: string) => `請求書 ${number} の取り消し`,
     reduced: (number: string) => `請求書 ${number} の減額`,
+    bill: (customer: string) => `新しい請求書、${customer}`,
   },
   related: "関連",
   areas: {

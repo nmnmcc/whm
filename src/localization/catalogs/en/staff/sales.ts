@@ -35,8 +35,16 @@ export const sales = {
   handover: {
     link: "Move to another customer",
     customer: "New customer",
-    service: "Add-ons and paid time move too; unpaid renewals are invoiced to the new customer",
-    domain: "Paid time moves too; unpaid renewals are invoiced to the new customer; the registrant stays",
+    what: "What moves",
+    item: "Item",
+    until: "Paid until",
+    domain: (domain: string) => `Domain ${domain}`,
+    ticket: (number: string, subject: string) => `Ticket ${number}, ${subject}`,
+    currency: "Currency",
+    unpaid: "Unpaid",
+    registered: "Customer since",
+    rekey: "New password for the control panel",
+    notify: "Notify both customers by email",
     submit: "Move",
   },
   sell: {

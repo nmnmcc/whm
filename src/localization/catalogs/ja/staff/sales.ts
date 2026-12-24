@@ -35,8 +35,16 @@ export const sales: StaffTexts["sales"] = {
   handover: {
     link: "別の顧客へ移管",
     customer: "新しい顧客",
-    service: "追加オプションと支払い済み期間も移り、未払いの更新分は新しい顧客に請求",
-    domain: "支払い済み期間も移り、未払いの更新分は新しい顧客に請求、登録者は変更なし",
+    what: "移管するもの",
+    item: "項目",
+    until: "支払い済み期限",
+    domain: (domain: string) => `ドメイン ${domain}`,
+    ticket: (number: string, subject: string) => `チケット ${number}、${subject}`,
+    currency: "通貨",
+    unpaid: "未払い",
+    registered: "登録日",
+    rekey: "コントロールパネルのパスワードを変更",
+    notify: "両方の顧客にメールで通知",
     submit: "移管する",
   },
   sell: {

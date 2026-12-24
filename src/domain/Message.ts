@@ -88,6 +88,7 @@ export type Topic = typeof Topic.Type;
 const Link = Schema.RedactedFromValue(Schema.String);
 const Returned = Schema.Struct({ invoiceId: InvoiceId, amount: Money, correctionId: Schema.NullOr(CorrectionId) });
 export type Returned = typeof Returned.Type;
+const Holdings = { services: Schema.Array(ServiceId), domains: Schema.Array(DomainId) };
 
 export const Message = Schema.TaggedUnion({
   Welcome: {},
@@ -155,6 +156,9 @@ export const Message = Schema.TaggedUnion({
   /** Staff have decided on the end, and nobody has asked for it. */
   ServiceEnding: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
+  /** Another customer has taken over what is named, and those who have it now hear of it too. */
+  HoldingsGiven: Holdings,
+  HoldingsTaken: Holdings,
   DomainRegistered: { domainId: DomainId },
   DomainTransferBegun: { domainId: DomainId },
   DomainTransferred: { domainId: DomainId },
@@ -351,6 +355,8 @@ export const kinds: Record<Purpose, MailKind> = {
   CancellationReceived: "product",
   ServiceEnding: "product",
   ServiceEnded: "product",
+  HoldingsGiven: "product",
+  HoldingsTaken: "product",
   DomainRegistered: "domain",
   DomainTransferBegun: "domain",
   DomainTransferred: "domain",

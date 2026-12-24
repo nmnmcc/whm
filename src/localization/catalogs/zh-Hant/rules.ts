@@ -158,6 +158,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "僅適用於未付帳單",
   invoice_unknown: "找不到所付帳單",
   handover_addon: "附加服務只能隨其服務一起轉移",
+  handover_one_user: "該客戶的所有服務在面板中屬於同一使用者",
   handover_other_currency: "兩位客戶的貨幣不同",
   handover_to_owner: "已屬於該客戶",
   first_invoice_unpaid: "訂單的首張帳單未付",

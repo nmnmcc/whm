@@ -158,6 +158,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Nur für unbezahlte Rechnungen",
   invoice_unknown: "Bezahlte Rechnung nicht vorhanden",
   handover_addon: "Zusatzleistung nur zusammen mit ihrem Dienst",
+  handover_one_user: "Am Panel gehören alle Dienste zu einem gemeinsamen Benutzer",
   handover_other_currency: "Kundenkonten mit verschiedenen Währungen",
   handover_to_owner: "Gehört bereits zu diesem Kundenkonto",
   first_invoice_unpaid: "Erste Rechnung der Bestellung unbezahlt",

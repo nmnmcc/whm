@@ -158,6 +158,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Only for unpaid invoices",
   invoice_unknown: "Paid invoice not found",
   handover_addon: "Add-on only together with its service",
+  handover_one_user: "Customer is one user at this panel for all services",
   handover_other_currency: "Customers with different currencies",
   handover_to_owner: "Already belongs to this customer",
   first_invoice_unpaid: "First invoice of the order unpaid",

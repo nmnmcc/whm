@@ -304,6 +304,7 @@ export const virtualizor = Panel.make({
   access: ["user"],
   // Users have no name there, only their e-mail address.
   usernameLength: 32,
+  oneUser: true,
   options: ["planId", "osId", "serverId", "ips", "cores", "memoryMegabytes", "disk", "traffic"],
   actions: ["start", "shutdown", "reboot", "reinstall"],
   driver: Effect.gen(function* () {

@@ -968,6 +968,13 @@ const none: PanelAbilities = {
   actions: [],
 };
 
+/** Whether the panel of a service knows its customer as one user, who gets into all that is theirs there. */
+export const hasOneUser = Effect.fn("Provisioning.hasOneUser")(function* (service: Services.Service) {
+  const product = yield* Services.productOf(service);
+  if (Predicate.isNull(service.serverId) || Predicate.isNullish(product?.module)) return false;
+  return (yield* Registry.panelOf(product.module)).nature.oneUser;
+});
+
 /** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */
 export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (service: Services.Service) {
   if (!isRunningService(service.status)) return none;

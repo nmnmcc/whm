@@ -823,6 +823,7 @@ export const setup = {
       heldBack: "Waiting",
       fields: "Custom fields",
       greeting: "Greeting",
+      holdings: "Services and domains",
       included: "Included amount",
       invoice: "Invoice number",
       invoices: "Unpaid invoices",

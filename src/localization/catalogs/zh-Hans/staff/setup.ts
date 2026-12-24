@@ -797,6 +797,7 @@ export const setup: StaffTexts["setup"] = {
       heldBack: "等待确认",
       fields: "自定义字段",
       greeting: "称呼",
+      holdings: "服务和域名",
       included: "包含用量",
       invoice: "账单编号",
       invoices: "未付账单",

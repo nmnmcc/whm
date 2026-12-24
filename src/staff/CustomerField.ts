@@ -65,11 +65,25 @@ const CustomerCards = Html.component({
   parts: (p) => ({ card: p.queries.card, found: p.queries.found }),
 });
 
-const offerOf = ({ company, email, id, name }: CustomerCard): Offer => ({
-  value: id,
-  label: name,
-  detail: pipe([company, email], Array.filter(String.isNonEmpty), Array.join(" · ")),
-});
+/** Whoever gives something to another customer, who has to have the same currency. */
+type Giver = Pick<CustomerCard, "currency" | "id">;
+
+/** Who cannot take what is given stands there all the same, with the currency if it is another one. */
+const offerOf =
+  (giver: Giver | undefined) =>
+  ({ company, currency, email, id, name }: CustomerCard): Offer => {
+    const isForeign = giver !== undefined && currency.code !== giver.currency.code;
+    return {
+      value: id,
+      label: name,
+      detail: pipe(
+        [company, email, isForeign ? currency.code : ""],
+        Array.filter(String.isNonEmpty),
+        Array.join(" · "),
+      ),
+      disabled: isForeign || id === giver?.id,
+    };
+  };
 
 /** What the field offers: whoever was found for the text, or the one who is chosen as long as nobody types. */
 const offering = (
@@ -82,6 +96,7 @@ const offering = (
     readonly card: AsyncResult.AsyncResult<CustomerCard, unknown>;
     readonly found: AsyncResult.AsyncResult<ReadonlyArray<CustomerCard>, unknown>;
   },
+  giver?: Giver,
 ) => {
   const own = texts.sales.customerField;
   return {
@@ -89,7 +104,7 @@ const offering = (
       search === ""
         ? Option.toArray(AsyncResult.value(card))
         : Option.getOrElse(AsyncResult.value(found), Array.empty<CustomerCard>),
-      offerOf,
+      offerOf(giver),
     ),
     empty: search === "" ? own.hint : found.waiting ? words.messages.common.loading : own.nobody,
   };
@@ -143,7 +158,8 @@ export const CustomerField = <M, Whole extends object>(
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<Whole>,
   cell: Form.Cell<string, Whole>,
-  options: Fields.Labelled,
+  /** With a `giver`, only others with the same currency can be chosen. */
+  { giver, ...options }: Fields.Labelled & { readonly giver?: Giver },
 ) => {
   const fields = Fields.of(h, words, form);
   const search = String.trim(fields.looking(cell));
@@ -152,7 +168,7 @@ export const CustomerField = <M, Whole extends object>(
     view: (cards) =>
       fields.lookup(cell, {
         ...options,
-        ...offering({ texts, words }, search, cards),
+        ...offering({ texts, words }, search, cards, giver),
       }),
   });
 };

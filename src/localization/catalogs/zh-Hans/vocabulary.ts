@@ -442,6 +442,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "暂停用量费用已达上限的服务",
     unsuspendLimit: "恢复因用量上限而暂停的服务",
     unsuspendOnDay: "在设定的日期恢复服务",
+    rekey: "为转移的服务更换密码",
     links: "在服务的控制面板中设置链接",
     register: "注册域名",
     transfer: "转入域名",

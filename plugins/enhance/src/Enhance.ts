@@ -319,6 +319,7 @@ export const enhance = Panel.make({
   settings: Settings,
   access: ["user"],
   usernameLength: 16,
+  oneUser: true,
   plan: "plan",
   options: ["plan"],
   driver: Effect.map(Http.Http, (http) => ({

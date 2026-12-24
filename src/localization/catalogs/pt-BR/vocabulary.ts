@@ -458,6 +458,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "Suspender um serviço cujo uso chegou ao limite",
     unsuspendLimit: "Reativar um serviço suspenso por limite de uso",
     unsuspendOnDay: "Reativar um serviço suspenso no dia previsto",
+    rekey: "Dar uma nova senha a um serviço transferido",
     links: "Colocar os links no painel de um serviço",
     register: "Registrar um domínio",
     transfer: "Transferir um domínio",

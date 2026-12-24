@@ -51,6 +51,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Service changed                                                           | A change of plan, term or options was made                                                                                   |
 | Cancellation received                                                     | Somebody has cancelled a service, or staff have done it because the customer wants that                                      |
 | Service about to end                                                      | Staff have [a service end](billing.md#the-end-of-a-service) for another reason, on a day that is still to come               |
+| Moved to another customer, to the old one and to the new one              | Staff have [given something to another customer](billing.md#another-customer-takes-over) and chosen to tell both             |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                          |
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |

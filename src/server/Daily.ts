@@ -302,7 +302,7 @@ const renewals = part({
     const last = yield* Renewals.horizon;
     const begins = ({ cycle, nextInvoice }: typeof services) =>
       or(...Array.map(Recurring.literals, (each) => and(eq(cycle, each), lte(nextInvoice, last(renewedAs(each))))));
-    // Nothing more is billed from the last day on, or once the end of a service, or of the one that an add-on is for, was asked for.
+    // Nothing is billed from the last day on: the agreed one or the one asked for, also of what an add-on is for.
     const parents = aliasedTable(services, "parents");
     const goesOn = and(
       or(isNull(services.completesOn), lt(services.nextInvoice, services.completesOn)),
@@ -321,6 +321,7 @@ const renewals = part({
             and(
               eq(cancelRequests.done, false),
               or(eq(cancelRequests.serviceId, services.id), eq(cancelRequests.serviceId, services.parentId)),
+              lte(cancelRequests.endsOn, services.nextInvoice),
             ),
           ),
       ),

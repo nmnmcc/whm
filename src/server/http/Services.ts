@@ -12,11 +12,10 @@ import { foreseen } from "../Consequences.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
-import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
-import { inquiry, ofAccount, Office, operation } from "../Operation.ts";
+import { inquiry, ofAccount, Office, operation, withAccount } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -124,7 +123,6 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     answer: ({ params, payload }) => operation(Services.withOwnerOf(params.id)(Services.answer(params.id, payload))),
     showAnswer: ({ params: { id, key } }) => operation(Services.withOwnerOf(id)(Services.answeredPassword(id, key))),
-    handOver: ({ params, payload }) => operation(Holdings.giveService(params.id, payload.customerId)),
     remove: ({ params }) => operation(Services.withOwnerOf(params.id)(Services.remove(params.id))),
     places: () => inquiry(Services.places),
 
@@ -176,7 +174,9 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
       ),
     quoteEnding: ({ params: { id }, query }) => readOwner(id, Endings.quotes(id, query.on ?? null)),
     foreseeEnding: ({ params: { id }, payload }) =>
-      Effect.flatMap(subjectOf(id), ({ customerId }) => foreseen(customerId, Endings.decide(id, payload))),
+      Effect.flatMap(subjectOf(id), ({ customerId }) =>
+        foreseen([customerId], withAccount(customerId)(Endings.decide(id, payload))),
+      ),
     dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
 
     changes: ({ params: { id } }) => readOwner(id, Upgrades.offers(id)),

@@ -459,6 +459,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "Suspend a service whose use has come to its limit",
     unsuspendLimit: "Lift a suspension for a limit of use",
     unsuspendOnDay: "Lift a suspension on the day set for it",
+    rekey: "Give a service that was moved a new password",
     links: "Set the links in the panel of a service",
     register: "Register a domain",
     transfer: "Transfer a domain",

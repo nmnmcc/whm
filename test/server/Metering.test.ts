@@ -16,7 +16,6 @@ import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Erasure from "#server/Erasure";
 import * as Health from "#server/Health";
-import * as Holdings from "#server/Holdings";
 import type { Item } from "#server/Invoices";
 import * as Metering from "#server/Metering";
 import { ModuleError } from "#server/modules/ModuleError";
@@ -533,10 +532,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       const other = yield* World.addCustomer("Lena");
       yield* counts(machine, "2025-03-05", 10);
       yield* World.liveThrough("2025-04-01");
-      assert.strictEqual(
-        yield* answerOf(operation(Holdings.giveService(machine.id, other.id))),
-        "first_invoice_unpaid",
-      );
+      assert.strictEqual(yield* answerOf(World.handOver(other.id, { services: [machine.id] })), "first_invoice_unpaid");
     }),
   );
 

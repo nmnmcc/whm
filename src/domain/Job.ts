@@ -50,6 +50,7 @@ export const ServiceJob = Schema.Literals([
   "suspendLimit",
   "unsuspendLimit",
   "unsuspendOnDay",
+  "rekey",
   "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
