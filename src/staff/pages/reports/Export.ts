@@ -1,6 +1,6 @@
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { ListPlaces } from "#components/Address";
@@ -33,18 +33,18 @@ class RemoveExport extends UiHttpApi.CommandService<RemoveExport>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ExportId, {
-  remove: More.doing({ command: RemoveExport, args: (id: ExportId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveExport,
+    args: (id: ExportId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Exports.href(),
+  }),
 });
-
-const { Exports: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const Export = Html.component({
   name: "Export",
   props: Schema.Struct({ route: StaffRoute.subset(["Export"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     wanted: { query: GetExport, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -53,7 +53,7 @@ export const Export = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const own = texts.reports.exports;
@@ -95,7 +95,6 @@ export const Export = Html.component({
                             },
                           ],
                         },
-                        onEmit: { Done: () => Message.Removed() },
                       }),
                     ],
                   }),

@@ -18,6 +18,7 @@ import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
+import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
@@ -97,6 +98,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofServices(query, session)), send)),
     get: ({ params }) => inquiry(Services.staffView(params.id)),
+    course: ({ params: { id } }) => readOwner(id, ServiceCourse.of(id)),
+    spare: ({ params: { id }, payload }) => operation(Services.withOwnerOf(id)(Services.spare(id, payload))),
     edit: ({ params: { id }, payload }) =>
       operation(
         Services.withOwnerOf(id)(

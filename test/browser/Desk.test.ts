@@ -743,6 +743,48 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say what a service is late with, and spare and watch it on its page", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, "services?search=souza.example");
+      const address = at(`/admin/services/${id}`);
+      const menu = page.locator("main .head").getByRole("button", { name: "More" });
+      const now = CalendarDate.fromMidnight(yield* DateTime.now);
+      yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).first().click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByRole("combobox", { name: "Status" }).selectOption({ label: "Active" }));
+      yield* asked(() => form.getByLabel("Next due date").fill(CalendarDate.addDays(now, -2)));
+      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+
+      yield* asked(() => page.getByRole("heading", { name: "Unpaid invoices" }).waitFor());
+      yield* asked(() => page.getByRole("link", { name: "Record payment" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      const spared = page.getByLabel(/^Do not suspend before the end of/u);
+      yield* asked(() => spared.fill("2099-12-31"));
+      yield* asked(() => page.getByRole("switch", { name: "Send reminders meanwhile" }).uncheck());
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => spared.inputValue()), "2099-12-31");
+      assert.isFalse(yield* asked(() => page.getByRole("switch", { name: "Send reminders meanwhile" }).isChecked()));
+
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("button", { name: "Watch", exact: true }).click());
+      yield* asked(() => menu.click());
+      yield* asked(() => page.getByRole("button", { name: "Stop watching" }).waitFor());
+      assert.strictEqual(new URL(page.url()).pathname, new URL(address, page.url()).pathname);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see all products of a customer in one list, and what they cost together", () =>
     Effect.gen(function* () {
       const office = yield* Office;

@@ -50,10 +50,11 @@ export type RelatedKind = typeof RelatedKind.Type;
 
 /** The ID of any record. No two records of wsctl have the same one, whatever they are. */
 export const RecordId = Schema.String.check(Schema.isUUID(7));
+export type RecordId = typeof RecordId.Type;
 
 /** What can be asked of every log: the record that an entry is about, and the days on which it was written. */
 export const LogFilter = Schema.Struct({
-  /** Only what is about the record with this ID, whatever kind of record it is. */
+  /** Only what is about the record with this ID, whatever kind of record it is. Of a service or domain its invoices are part. */
   about: Schema.optionalKey(RecordId),
   /** The first and the last day, on the clocks of the operator. */
   from: Schema.optionalKey(CalendarDate),

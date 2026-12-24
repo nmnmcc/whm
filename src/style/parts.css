@@ -588,6 +588,11 @@ div.empty {
   display: grid;
   grid-template-columns: 10rem minmax(0, 1fr);
 
+  /* Beside another list, one without anything takes no room. */
+  &:empty {
+    display: none;
+  }
+
   & > :is(dt, dd) {
     padding-block: 0.6875rem 0.75rem;
     border-block-start: 1px solid var(--line);

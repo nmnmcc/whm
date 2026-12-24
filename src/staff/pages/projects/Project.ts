@@ -81,9 +81,9 @@ const UnlinkInvoiceButton = Action.make("UnlinkInvoiceButton", Schema.Struct({ i
   args: (params) => ({ params }),
 });
 
-const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {} });
 
-const { Project: address, Projects: list } = Router.navigable(StaffRoute);
+const { Project: address } = Router.navigable(StaffRoute);
 
 export const Project = Html.component({
   name: "Project",
@@ -109,7 +109,6 @@ export const Project = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -263,7 +262,7 @@ export const Project = Html.component({
                         needs: "projects.edit",
                       },
                     }),
-                    ProjectMenu(h, { props: { project }, onEmit: { Removed: () => Message.Removed() } }),
+                    ProjectMenu(h, { props: { project } }),
                   ],
                   figures: figures(project),
                   aside: [

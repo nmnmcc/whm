@@ -156,5 +156,9 @@ export const TimelineFilter = Schema.Struct({
 export type TimelineFilter = typeof TimelineFilter.Type;
 
 /** What happened to one record. */
-export const HistoryFilter = Schema.Struct({ before: Schema.optionalKey(RecordId) });
+export const HistoryFilter = Schema.Struct({
+  /** With `deeds` it leaves out what other systems were asked, as what was done says that in fewer words. */
+  only: Schema.optionalKey(Schema.Literal("deeds")),
+  before: Schema.optionalKey(RecordId),
+});
 export type HistoryFilter = typeof HistoryFilter.Type;

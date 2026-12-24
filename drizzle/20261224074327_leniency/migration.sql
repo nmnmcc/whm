@@ -1,0 +1,1 @@
+ALTER TABLE "services" ADD COLUMN "reminds_while_spared" boolean DEFAULT true NOT NULL;

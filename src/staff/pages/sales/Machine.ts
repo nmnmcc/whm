@@ -8,6 +8,7 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { MachineAction } from "#domain/Modules";
@@ -44,8 +45,9 @@ export const Machine = Html.component({
     view: (h) => {
       const { machine, vocabulary } = h.reads.words.messages;
       const { actions, id, title } = h.props;
-      return h.section.class("stack").children(
-        h.h3(machine.title),
+      return Part(
+        h,
+        { title: machine.title },
         h.div.class("row").children(
           ...Array.map(actions, (action) =>
             ActButton(h, {

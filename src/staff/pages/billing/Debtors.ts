@@ -19,7 +19,7 @@ import { Texts } from "../../Texts.ts";
 import { InvoiceState, wayText } from "./InvoiceState.ts";
 import { InvoicesActions } from "./ManyInvoices.ts";
 
-class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
+export class ListDebtors extends UiHttpApi.QueryService<ListDebtors>()("staff/ListDebtors", {
   ...queries,
   group: "staffBilling",
   endpoint: "debtors",
@@ -38,7 +38,7 @@ const orderIn = ({ before, order }: (typeof Route.Type)["search"]) => ({
 /** So many things that an invoice is for are named. */
 const mostNamed = 3;
 
-const contentsText = ({ format, translate }: Wording, contents: ReadonlyArray<InvoiceContent>): string => {
+export const contentsText = ({ format, translate }: Wording, contents: ReadonlyArray<InvoiceContent>): string => {
   const names = Array.map(contents, (content) => {
     if (content._tag === "Service") return translate(content.name);
     return content._tag === "Domain" ? content.name : content.description;

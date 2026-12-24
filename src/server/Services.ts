@@ -12,6 +12,7 @@ import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import {
+  type Leniency,
   Billing,
   type Cancellation,
   type CancelRequestEntry,
@@ -494,6 +495,12 @@ export const revise = Effect.fn("Services.revise")(function* (service: Service, 
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
+/** Decides what is done if nobody pays for a service. Its add-ons are on the same invoices, and are dealt with alike. */
+export const spare = Effect.fn("Services.spare")(function* (id: ServiceId, leniency: Leniency) {
+  yield* revise(yield* serviceOf(id), leniency);
+  yield* Effect.forEach(yield* addonsOf(id), (addon) => update(addon.id, leniency), { discard: true });
+});
+
 export const edit = Effect.fn("Services.edit")(function* (
   id: ServiceId,
   { password, billing, item, ...values }: ServiceEdit,
@@ -716,6 +723,8 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
       "terminatedOn",
       "overdueExempt",
       "spareUntil",
+      "remindsWhileSpared",
+      "suspendedOn",
       "subscription",
       "gateway",
       "notes",

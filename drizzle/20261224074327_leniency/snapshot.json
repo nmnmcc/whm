@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "da80cf66-0052-4552-afd2-a73ad62b6636",
+  "prevIds": [
+    "9a850b1b-838d-4b98-9e57-e3a809836441",
+    "a6981776-718e-4f46-8e37-10b29540c08e"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "reminds_while_spared"
+      ],
+      "writes": [
+        "s|col|public.services.reminds_while_spared",
+        "n|col|public.services.reminds_while_spared",
+        "e|col|public.services.reminds_while_spared"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "reminds_while_spared",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

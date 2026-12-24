@@ -1,6 +1,6 @@
 import { Array, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -37,18 +37,19 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ServerId, {
-  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveServer,
+    needs: "settings.delete",
+    args: (id: ServerId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Servers.href(),
+  }),
 });
-
-const { Servers: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const Server = Html.component({
   name: "Server",
   props: Schema.Struct({ route: StaffRoute.subset(["Server"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     server: { query: GetServer, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -57,7 +58,7 @@ export const Server = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
@@ -111,7 +112,6 @@ export const Server = Html.component({
                           },
                         ],
                       },
-                      onEmit: { Done: () => Message.Removed() },
                     }),
                   ],
                 }),

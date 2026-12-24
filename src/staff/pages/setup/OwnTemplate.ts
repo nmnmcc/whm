@@ -1,5 +1,5 @@
 import { Equal, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -49,26 +49,21 @@ const Menu = More.make("Menu", TemplateId, {
     command: RemoveTemplate,
     needs: "settings.delete",
     args: (id: TemplateId) => ({ params: { id } }),
+    backTo: () => StaffRoute.OwnTemplates.href(),
   }),
 });
-
-const { OwnTemplates: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const OwnTemplate = Html.component({
   name: "OwnTemplate",
   props: Schema.Struct({ route: StaffRoute.subset(["OwnTemplate"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { template: { query: GetOwnTemplate, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: {
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
@@ -95,7 +90,6 @@ export const OwnTemplate = Html.component({
                         },
                       ],
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ],
               }),

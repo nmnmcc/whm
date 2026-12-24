@@ -1,6 +1,6 @@
 /** What else can be done with a project: to follow it, to fill in what is rare, to write to its customer, and to delete it. */
 import { Array, Schema } from "effect";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as More from "#components/More";
@@ -34,23 +34,20 @@ const Entries = More.make("ProjectEntries", ProjectId, {
     command: RemoveProject,
     needs: "projects.delete",
     args: (id: ProjectId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Projects.href(),
   }),
 });
-
-const Message = UiSchema.TaggedEnum({ Done: { name: Schema.String } });
-const Events = UiSchema.TaggedEnum({ Removed: {} });
 
 export const ProjectMenu = Html.component({
   name: "ProjectMenu",
   props: Schema.Struct({ project: ProjectView }),
   model: Schema.Null,
-  message: Message,
-  events: Events,
+  message: Schema.Never,
   reads: { texts: Texts, visit: Visit },
 })
   .make({
     init: () => null,
-    update: { Done: ($, { name }) => (name === "remove" ? $.emit(Events.Removed()) : $.model) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit } = h.reads;
       const { menu: own } = texts.projects;
@@ -95,7 +92,6 @@ export const ProjectMenu = Html.component({
             },
           ],
         },
-        onEmit: { Done: ({ name }) => Message.Done({ name }) },
       });
     },
   })
