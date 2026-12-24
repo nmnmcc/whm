@@ -542,6 +542,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketFeeWithdrawn: ({ amount, description, ticket }) =>
     `Withdrew “${description}” for ${format.money(amount)} in ticket ${ticket}`,
   ProjectAgreed: ({ amount, project }) => `Agreed on ${format.money(amount)} for the project “${project}”`,
+  ProjectPriceBilled: ({ amount, project }) => `Billed the project “${project}” for ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
 });

@@ -486,7 +486,7 @@ export const StaffRoute = Route.union({
     params: { id: ProjectId },
     search: {
       /** What is filled in in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["edit", "bill", "keep", "link", "list"])),
+      form: Schema.optionalKey(Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"])),
       /** The task that is added or changed. */
       edit: editing(ProjectTaskId),
       /** The time that is entered or changed. */

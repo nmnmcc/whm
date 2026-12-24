@@ -1,5 +1,5 @@
 /** The handlers of projects. Staff act as the members of staff that they are, with what they may do. */
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
@@ -9,6 +9,7 @@ import { inquiry, operation } from "../Operation.ts";
 import * as Projects from "../Projects.ts";
 import * as ProjectStatuses from "../ProjectStatuses.ts";
 import * as ProjectTime from "../ProjectTime.ts";
+import * as ReplyTimes from "../ReplyTimes.ts";
 import * as TaskLists from "../TaskLists.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
@@ -27,9 +28,11 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => look((who) => Projects.list(query, who)),
     create: ({ payload }) => change((who) => Projects.create(payload, who)),
+    payer: ({ params }) => inquiry(Projects.payer(params.id)),
     get: ({ params }) => look((who) => Projects.view(params.id, who)),
     edit: ({ params, payload }) => change((who) => Projects.edit(params.id, payload, who)),
     remove: ({ params }) => change((who) => Projects.remove(params.id, who)),
+    setCosts: ({ params, payload }) => change((who) => Projects.setCosts(params.id, payload, who)),
     log: ({ params, query }) => look((who) => Projects.log(params.id, who, query.before)),
     watch: ({ params, payload }) => change((who) => Projects.watch(params.id, payload.watches, who)),
     colleagues: () => inquiry(Projects.colleagueList),
@@ -74,6 +77,7 @@ export const ProjectSetupLive = HttpApiBuilder.group(Api, "projectSetup", (handl
     addStatus: ({ payload }) => operation(ProjectStatuses.add(payload)),
     editStatus: ({ params, payload }) => operation(ProjectStatuses.edit(params.id, payload)),
     removeStatus: ({ params, query }) => operation(ProjectStatuses.remove(params.id, query)),
+    workdays: () => inquiry(Effect.map(ReplyTimes.rules, Struct.pick(["week", "restDays"]))),
     taskLists: () => inquiry(TaskLists.list),
     addTaskList: ({ payload }) => operation(TaskLists.add(payload)),
     editTaskList: ({ params, payload }) => operation(TaskLists.edit(params.id, payload)),

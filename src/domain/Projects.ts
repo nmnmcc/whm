@@ -2,10 +2,10 @@
  * Work for a customer, or for nobody yet: what is to be done in it, the time
  * that was worked, what was said and kept there, and what it was billed.
  */
-import { DateTime, Duration, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
-import { Invoicing } from "./Billables.ts";
+import { costOf, Hours } from "./Billables.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import {
   AdminId,
@@ -29,7 +29,8 @@ import { Colleague, TicketNumber } from "./Support.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
-import { Hue, ProjectMeaning, TaskState, UsualProjectStatus } from "./Vocabulary.ts";
+import { Hue, Invoicing, PriceInvoicing, ProjectMeaning, TaskState, UsualProjectStatus } from "./Vocabulary.ts";
+import { RestDays, workday, type WorkTime, WorkWeek } from "./WorkTime.ts";
 
 export const ProjectStatusId = Schema.Union([UsualProjectStatus, OwnProjectStatusId]);
 export type ProjectStatusId = typeof ProjectStatusId.Type;
@@ -61,12 +62,59 @@ export type ProjectStatusView = typeof ProjectStatusView.Type;
 export const meaningsOf = (id: ProjectStatusId): ReadonlyArray<ProjectMeaning> =>
   id === "open" ? ["open"] : id === "done" ? ["done"] : ProjectMeaning.literals;
 
+/** What a customer pays for a project, in their currency. */
+export const ProjectTerms = Schema.TaggedUnion({
+  /** One price for all of it, however long it takes. */
+  Fixed: { amount: Amount.Price, invoicing: PriceInvoicing },
+  /** The time that is worked on it. Without a rate, an hour costs what the operator usually takes. */
+  Hours: { rate: Schema.NullOr(Amount.Price) },
+  Free: {},
+});
+export type ProjectTerms = typeof ProjectTerms.Type;
+
+export const ProjectCosts = Schema.Struct({
+  terms: ProjectTerms,
+  /** How many hours are agreed on. No more than they come to is billed of the time that is worked. */
+  hours: Schema.NullOr(Hours),
+});
+export type ProjectCosts = typeof ProjectCosts.Type;
+
+/**
+ * What may be billed at most of the time that is worked, if hours and what one of them costs are agreed on.
+ *
+ * **Example** (Eight hours at 43.00)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { Amount } from "#domain/Amount";
+ * import { limitOf } from "#domain/Projects";
+ *
+ * const rate = Amount.make(4300);
+ * deepStrictEqual(limitOf({ terms: { _tag: "Hours", rate }, hours: 8 }), 34_400);
+ * deepStrictEqual(limitOf({ terms: { _tag: "Hours", rate }, hours: null }), null);
+ * ```
+ */
+export const limitOf = ({ hours, terms }: ProjectCosts): Amount.Amount | null =>
+  terms._tag === "Hours" && terms.rate !== null && hours !== null
+    ? costOf({ _tag: "Hours", hours, rate: terms.rate })
+    : null;
+
+/** Somebody who pays for a project, for staff who are about to begin one. */
+export const ProjectPayer = Schema.Struct({
+  currency: Currency,
+  /** What an hour usually costs them. */
+  rate: Schema.NullOr(Amount.Price),
+});
+export type ProjectPayer = typeof ProjectPayer.Type;
+
 const about = {
   title: Line,
   customerId: Schema.NullOr(CustomerId),
   /** Who sees to it that it gets done. */
   assigneeId: Schema.NullOr(AdminId),
   status: ProjectStatusId,
+  startsOn: CalendarDate,
   dueOn: Schema.NullOr(CalendarDate),
   /** The service of the customer that it is about. */
   serviceId: Schema.NullOr(ServiceId),
@@ -74,17 +122,15 @@ const about = {
   draft: Schema.NullOr(WebAddress),
 };
 
-export const ProjectEdit = Schema.Struct(about);
-export type ProjectEdit = typeof ProjectEdit.Type;
+/** Nothing is due before it begins. */
+export const dueAfterStart = fitting<Pick<ProjectEdit, "dueOn" | "startsOn">>(
+  "dueOn",
+  "end_after_start",
+  ({ dueOn, startsOn }) => dueOn === null || dueOn >= startsOn,
+);
 
-export const ProjectInput = Schema.Struct({
-  ...about,
-  /** The ticket that it comes from, whose customer it is for. */
-  ticketId: Schema.NullOr(TicketId),
-  /** The tasks that it begins with. */
-  taskListId: Schema.NullOr(TaskListId),
-});
-export type ProjectInput = typeof ProjectInput.Type;
+export const ProjectEdit = Schema.Struct(about).check(dueAfterStart);
+export type ProjectEdit = typeof ProjectEdit.Type;
 
 /** How many of the tasks are done. */
 export const Progress = Schema.Struct({ tasks: Schema.Int, done: Schema.Int });
@@ -187,6 +233,16 @@ export const TaskAnswerInput = Schema.Struct({
   note: Notes,
 }).check(fitting("note", "some_text", ({ isConfirmed, note }) => isConfirmed || /\S/.test(note)));
 export type TaskAnswerInput = typeof TaskAnswerInput.Type;
+
+export const ProjectInput = Schema.Struct({
+  ...about,
+  costs: ProjectCosts,
+  /** The ticket that it comes from, whose customer it is for. */
+  ticketId: Schema.NullOr(TicketId),
+  /** The tasks that it begins with, in the order in which they stand. */
+  tasks: Schema.Array(TaskInput).check(Schema.isMaxLength(100)),
+}).check(dueAfterStart);
+export type ProjectInput = typeof ProjectInput.Type;
 
 /** The tasks of a project in the order in which they stand from now on. */
 export const TaskOrder = Schema.Struct({ tasks: Schema.Array(ProjectTaskId).check(Schema.isUnique()) });
@@ -330,6 +386,7 @@ export type InvoiceLink = typeof InvoiceLink.Type;
 
 export const ProjectView = Schema.Struct({
   ...ProjectEntry.fields,
+  startsOn: CalendarDate,
   service: Schema.NullOr(ServiceName),
   draft: Schema.NullOr(Schema.String),
   /** Whether a task can be given to the customer: there is one, and the operator shows them the tasks. */
@@ -350,14 +407,14 @@ export const ProjectView = Schema.Struct({
   tickets: Schema.NullOr(Schema.Array(ProjectTicket)),
   /** None for those who may not see invoices, and for a project without a customer. */
   invoices: Schema.NullOr(Schema.Array(ProjectInvoice)),
-  /** How time is billed, if there is a customer to bill it to, in their currency. */
+  costs: ProjectCosts,
+  /** What was billed so far, if there is a customer to bill it to, in their currency. */
   billing: Schema.NullOr(
     Schema.Struct({
-      currency: Currency,
-      /** What an hour costs: what the customer has accepted, or what the operator usually takes. */
-      rate: Schema.NullOr(Amount.Price),
-      /** What the customer has accepted at most, and how much of it is billed. */
-      agreed: Schema.NullOr(Schema.Struct({ limit: Amount.Amount, billed: Amount.Amount })),
+      ...ProjectPayer.fields,
+      billed: Amount.Amount,
+      /** Whether the price of all of it was billed, which cannot change any more then. */
+      isPriceBilled: Schema.Boolean,
     }),
   ),
 });
@@ -366,7 +423,9 @@ export type ProjectView = typeof ProjectView.Type;
 /** What a customer pays for a project. */
 export const ProjectFee = Schema.Struct({
   currency: Currency,
-  /** What an hour costs that they have accepted, and what may be billed at most. */
+  /** What all of it costs, however long it takes. Time is not billed then. */
+  price: Schema.NullOr(Amount.Amount),
+  /** What an hour costs, and what may be billed at most. */
   rate: Schema.NullOr(Amount.Amount),
   limit: Schema.NullOr(Amount.Amount),
   /** What was billed so far, and for how many minutes. */
@@ -383,13 +442,13 @@ export const OwnProjectEntry = Schema.Struct({
   assignee: Schema.NullOr(Schema.String),
   service: Schema.NullOr(ServiceName),
   status: ProjectStatus,
+  startsOn: CalendarDate,
   dueOn: Schema.NullOr(CalendarDate),
   progress: Progress,
   /** The tasks that wait for the customer, if the operator shows them tasks. */
   waiting: Schema.Array(Schema.Struct({ id: ProjectTaskId, title: Schema.String, dueOn: Schema.NullOr(CalendarDate) })),
   /** None as long as nothing was agreed on or billed. */
   fee: Schema.NullOr(ProjectFee),
-  createdAt: Schema.DateTimeUtc,
 });
 export type OwnProjectEntry = typeof OwnProjectEntry.Type;
 
@@ -439,8 +498,8 @@ export type OwnProjectView = typeof OwnProjectView.Type;
 
 export const TaskListItem = Schema.Struct({
   title: Line,
-  /** How many days after the list was taken into a project the task is due. Without a number it has no day. */
-  days: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+  /** How many working days after the project begins the task is due. Without a number it has no day. */
+  days: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 }))),
 });
 export type TaskListItem = typeof TaskListItem.Type;
 
@@ -453,6 +512,47 @@ export type TaskListInput = typeof TaskListInput.Type;
 
 export const TaskListView = Schema.Struct({ id: TaskListId, ...TaskListInput.fields });
 export type TaskListView = typeof TaskListView.Type;
+
+/** On which days somebody works, from which the days of a task list are counted. */
+export const Workdays = Schema.Struct({ week: WorkWeek, restDays: RestDays });
+export type Workdays = typeof Workdays.Type;
+
+/** When a task of a list is due in a project that begins on some day. */
+export const dueOf = (
+  { days }: Pick<TaskListItem, "days">,
+  startsOn: CalendarDate,
+  time: Pick<WorkTime, "restDays" | "week">,
+): CalendarDate | null => (days === null ? null : workday(time, startsOn, days));
+
+/**
+ * The tasks of a list with the days on which they are due in a project that begins on some day.
+ *
+ * **Example** (A task that is due at once, and one that has no day)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { CalendarDate } from "#domain/CalendarDate";
+ * import { laidOut } from "#domain/Projects";
+ * import { always } from "#domain/WorkTime";
+ *
+ * const tasks = [
+ *   { title: "Copy the files", days: 1 },
+ *   { title: "Tidy up", days: null },
+ * ];
+ *
+ * deepStrictEqual(laidOut(tasks, CalendarDate.make("2026-03-06"), { week: always, restDays: [] }), [
+ *   { title: "Copy the files", dueOn: "2026-03-07" },
+ *   { title: "Tidy up", dueOn: null },
+ * ]);
+ * ```
+ */
+export const laidOut = (
+  tasks: ReadonlyArray<TaskListItem>,
+  startsOn: CalendarDate,
+  time: Pick<WorkTime, "restDays" | "week">,
+): ReadonlyArray<Pick<TaskInput, "dueOn" | "title">> =>
+  Array.map(tasks, ({ days, title }) => ({ title, dueOn: dueOf({ days }, startsOn, time) }));
 
 export const TaskListChoice = Schema.Struct({ taskListId: TaskListId });
 export type TaskListChoice = typeof TaskListChoice.Type;
