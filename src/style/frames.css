@@ -1084,6 +1084,23 @@
   }
 }
 
+/* Beside the menu and the places there is room for one of them, even if the list needs little. */
+@media (840px <= width < 1200px) {
+  .content-setup .panes-early {
+    grid-template-columns: minmax(0, 1fr);
+
+    & > .pane-none {
+      display: none;
+    }
+    & > .pane-entry > .pane-back {
+      display: block;
+    }
+    &.panes-open > .pane-list {
+      display: none;
+    }
+  }
+}
+
 /* The pages of customers: everything is in the bar, and what belongs to the area below it. */
 .shop {
   --margin: 3rem;

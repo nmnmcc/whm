@@ -1,0 +1,472 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c31bc936-3826-4481-8cb6-afd13df0aad5",
+  "prevIds": [
+    "f997c968-5967-42e1-85c8-e64d2dbb6fac",
+    "6f014762-0e35-4c1a-b60d-45a0316e7266"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "task_list_id"
+      ],
+      "writes": [
+        "s|col|public.projects.task_list_id",
+        "n|col|public.projects.task_list_id",
+        "e|col|public.projects.task_list_id"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "task_lists",
+        "product_id"
+      ],
+      "writes": [
+        "s|col|public.task_lists.product_id",
+        "n|col|public.task_lists.product_id",
+        "e|col|public.task_lists.product_id"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "task_lists",
+        "way"
+      ],
+      "writes": [
+        "s|col|public.task_lists.way",
+        "n|col|public.task_lists.way",
+        "e|col|public.task_lists.way"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "task_lists",
+        "assignee_id"
+      ],
+      "writes": [
+        "s|col|public.task_lists.assignee_id",
+        "n|col|public.task_lists.assignee_id",
+        "e|col|public.task_lists.assignee_id"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "task_lists",
+        "by_load"
+      ],
+      "writes": [
+        "s|col|public.task_lists.by_load",
+        "n|col|public.task_lists.by_load",
+        "e|col|public.task_lists.by_load"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "projects",
+        "projects_task_list_id_index"
+      ],
+      "writes": [
+        "s|idx|public.projects_task_list_id_index",
+        "n|idx|public.projects_task_list_id_index",
+        "e|idx|public.projects_task_list_id_index",
+        "n|rel|public.projects_task_list_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.projects.task_list_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task_lists",
+        "task_lists_product_id_index"
+      ],
+      "writes": [
+        "s|idx|public.task_lists_product_id_index",
+        "n|idx|public.task_lists_product_id_index",
+        "e|idx|public.task_lists_product_id_index",
+        "n|rel|public.task_lists_product_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|col|public.task_lists.product_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "task_lists",
+        "task_lists_assignee_id_index"
+      ],
+      "writes": [
+        "s|idx|public.task_lists_assignee_id_index",
+        "n|idx|public.task_lists_assignee_id_index",
+        "e|idx|public.task_lists_assignee_id_index",
+        "n|rel|public.task_lists_assignee_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|col|public.task_lists.assignee_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|fk|public.projects.projects_task_list_id_task_lists_id_fkey",
+        "n|fk|public.projects.projects_task_list_id_task_lists_id_fkey",
+        "e|fk|public.projects.projects_task_list_id_task_lists_id_fkey",
+        "n|con|public.projects.projects_task_list_id_task_lists_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|col|public.projects.task_list_id",
+        "n|col|public.task_lists.id",
+        "e|uniqueness|public.task_lists.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task_lists"
+      ],
+      "writes": [
+        "s|fk|public.task_lists.task_lists_product_id_products_id_fkey",
+        "n|fk|public.task_lists.task_lists_product_id_products_id_fkey",
+        "e|fk|public.task_lists.task_lists_product_id_products_id_fkey",
+        "n|con|public.task_lists.task_lists_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.task_lists.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "task_lists"
+      ],
+      "writes": [
+        "s|fk|public.task_lists.task_lists_assignee_id_admins_id_fkey",
+        "n|fk|public.task_lists.task_lists_assignee_id_admins_id_fkey",
+        "e|fk|public.task_lists.task_lists_assignee_id_admins_id_fkey",
+        "n|con|public.task_lists.task_lists_assignee_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.task_lists.assignee_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "task_lists"
+      ],
+      "writes": [
+        "s|ck|public.task_lists.task_lists_responsible",
+        "n|ck|public.task_lists.task_lists_responsible",
+        "e|ck|public.task_lists.task_lists_responsible",
+        "n|con|public.task_lists.task_lists_responsible"
+      ],
+      "reads": [
+        "n|tbl|public.task_lists",
+        "n|sch|public",
+        "n|col|public.task_lists.by_load",
+        "n|col|public.task_lists.assignee_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "task_list_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "way",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'Hours'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "assignee_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "by_load",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_task_list_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "task_list_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "task_lists_product_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "product_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "task_lists_assignee_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "assignee_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_task_list_id_task_lists_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "task_list_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "task_lists",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "task_lists_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "task_lists_assignee_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "assignee_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "task_lists",
+        "name": "task_lists_responsible",
+        "value": "not (\"by_load\" and \"assignee_id\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

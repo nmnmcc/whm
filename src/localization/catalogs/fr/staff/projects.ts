@@ -132,11 +132,24 @@ export const projects: StaffTexts["projects"] = {
   },
   lists: {
     add: "Nouvelle liste de tâches",
-    edit: "Modifier la liste de tâches",
     name: "Nom",
+    product: "Produit associé",
+    priced: (name, price) => `${name}, ${price}`,
+    responsible: "Responsable",
+    fewest: "La personne qui a le moins de projets en cours",
     tasks: "Tâches",
     addTask: "Ajouter une tâche",
-    days: "Échéance en jours ouvrés",
+    days: "Jours ouvrés",
+    holder: "Responsable",
+    asProject: "Comme pour le projet",
+    about: (tasks, way) =>
+      `${plural(tasks, { one: `${tasks.text} tâche`, many: `${tasks.text} de tâches`, other: `${tasks.text} tâches` })} · ${way}`,
+    projects: (begun) =>
+      plural(begun, {
+        one: `${begun.text} projet`,
+        many: `${begun.text} de projets`,
+        other: `${begun.text} projets`,
+      }),
     empty: "Aucune liste de tâches",
     removeQuestion: (name: string): string => `Supprimer la liste de tâches « ${name} »`,
     removeConsequence: "Les projets gardent leurs tâches",

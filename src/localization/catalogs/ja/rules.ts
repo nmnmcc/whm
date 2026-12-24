@@ -89,6 +89,7 @@ export const rule: Messages["rule"] = {
   project_without_customer: "プロジェクトに顧客が割り当てられていません",
   project_not_hourly: "プロジェクトは時間制ではありません",
   costs_of_billing: "プロジェクトの料金です。プロジェクトの請求権限がありません",
+  project_without_price: "プロジェクトの料金がありません",
   fee_closed: "提案の受付は終了しています",
   end_before_begin: "終了が開始より前です",
   agreed_limit: "顧客と合意した金額を超えています",

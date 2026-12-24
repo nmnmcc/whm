@@ -7,6 +7,7 @@ import { Api } from "#domain/api/Api";
 
 import { inquiry, operation } from "../Operation.ts";
 import * as Projects from "../Projects.ts";
+import { workers } from "../ProjectStaff.ts";
 import * as ProjectStatuses from "../ProjectStatuses.ts";
 import * as ProjectTime from "../ProjectTime.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
@@ -35,7 +36,7 @@ export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
     setCosts: ({ params, payload }) => change((who) => Projects.setCosts(params.id, payload, who)),
     log: ({ params, query }) => look((who) => Projects.log(params.id, who, query.before)),
     watch: ({ params, payload }) => change((who) => Projects.watch(params.id, payload.watches, who)),
-    colleagues: () => inquiry(Projects.colleagueList),
+    colleagues: () => inquiry(workers),
     addTask: ({ params, payload }) => change((who) => Projects.addTask(params.id, payload, who)),
     editTask: ({ params, payload }) => change((who) => Projects.editTask(params.id, params.taskId, payload, who)),
     tick: ({ params, payload }) => change((who) => Projects.tick(params.id, params.taskId, payload.isDone, who)),
@@ -79,6 +80,7 @@ export const ProjectSetupLive = HttpApiBuilder.group(Api, "projectSetup", (handl
     removeStatus: ({ params, query }) => operation(ProjectStatuses.remove(params.id, query)),
     workdays: () => inquiry(Effect.map(ReplyTimes.rules, Struct.pick(["week", "restDays"]))),
     taskLists: () => inquiry(TaskLists.list),
+    taskListProducts: () => inquiry(TaskLists.products),
     addTaskList: ({ payload }) => operation(TaskLists.add(payload)),
     editTaskList: ({ params, payload }) => operation(TaskLists.edit(params.id, payload)),
     removeTaskList: ({ params }) => operation(TaskLists.remove(params.id)),

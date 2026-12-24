@@ -1,6 +1,7 @@
 /** Work for customers, with its tasks, the time that was worked, and what was said and kept about it. */
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   bigint,
   boolean,
   check,
@@ -24,6 +25,7 @@ import type {
   ContactId,
   CustomerId,
   InvoiceId,
+  ProductId,
   ProjectFileId,
   ProjectId,
   ProjectMessageId,
@@ -33,12 +35,20 @@ import type {
   TicketId,
   TimeEntryId,
 } from "#domain/Ids";
-import { type ProjectStatusId, ProjectTerms, TaskAnswer, TaskInput, TaskListItem } from "#domain/Projects";
+import {
+  type ProjectStatusId,
+  ProjectTerms,
+  type ProjectWay,
+  TaskAnswer,
+  TaskInput,
+  TaskListItem,
+} from "#domain/Projects";
 import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
+import { products } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
 import { billables, invoices, services } from "./sales.ts";
 import { tickets } from "./support.ts";
@@ -104,6 +114,10 @@ export const projects = snakeCase.table(
     billableId: uuid()
       .$type<BillableId>()
       .references(() => billables.id, { onDelete: "set null" }),
+    /** The list that it has begun with. */
+    taskListId: uuid()
+      .$type<TaskListId>()
+      .references((): AnyPgColumn => taskLists.id, { onDelete: "set null" }),
     /** What of the customer it is about. */
     serviceId: uuid()
       .$type<ServiceId>()
@@ -124,6 +138,7 @@ export const projects = snakeCase.table(
     index().on(t.assigneeId),
     index().on(t.serviceId),
     index().on(t.billableId),
+    index().on(t.taskListId),
     index().on(t.status),
     index("projects_searchable").using("gin", sql`${searchable.project(t)} gin_trgm_ops`),
   ],
@@ -312,8 +327,26 @@ export const projectInvoices = snakeCase.table(
 );
 
 /** Tasks that projects can begin with. */
-export const taskLists = snakeCase.table("task_lists", {
-  id: id<TaskListId>(),
-  name: text().notNull(),
-  tasks: json(Schema.Array(TaskListItem)).notNull(),
-});
+export const taskLists = snakeCase.table(
+  "task_lists",
+  {
+    id: id<TaskListId>(),
+    name: text().notNull(),
+    /** Whoever orders it gets a project that begins with the list. */
+    productId: uuid()
+      .$type<ProductId>()
+      .references(() => products.id, { onDelete: "set null" }),
+    way: text().$type<ProjectWay>().notNull().default("Hours"),
+    /** Who is responsible for the projects that begin with it, unless that is whoever has the fewest open ones. */
+    assigneeId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    byLoad: boolean().notNull().default(false),
+    tasks: json(Schema.Array(TaskListItem)).notNull(),
+  },
+  (t) => [
+    check("task_lists_responsible", sql`not (${t.byLoad} and ${t.assigneeId} is not null)`),
+    index().on(t.productId),
+    index().on(t.assigneeId),
+  ],
+);

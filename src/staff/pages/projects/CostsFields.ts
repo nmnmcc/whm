@@ -8,7 +8,7 @@ import { Part } from "#components/Record";
 import type { Wording } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { noNumber } from "#domain/Problem";
-import type { ProjectCosts, ProjectPayer } from "#domain/Projects";
+import type { ProjectCosts, ProjectPayer, ProjectWay } from "#domain/Projects";
 import { PriceInvoicing } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -16,11 +16,19 @@ type Written = typeof ProjectCosts.Encoded;
 type Terms = Written["terms"];
 
 /** What each way begins with. A price waits until the work is done, unless staff say otherwise. */
-const blank = {
-  Fixed: { _tag: "Fixed", amount: noNumber, invoicing: "done" },
-  Hours: { _tag: "Hours", rate: null },
-  Free: { _tag: "Free" },
-} as const satisfies { readonly [Tag in Terms["_tag"]]: Extract<Terms, { readonly _tag: Tag }> };
+const beginning = (price: number | null) =>
+  ({
+    Fixed: { _tag: "Fixed", amount: price ?? noNumber, invoicing: "done" },
+    Hours: { _tag: "Hours", rate: null },
+    Free: { _tag: "Free" },
+    Ordered: { _tag: "Ordered" },
+  }) as const satisfies { readonly [Tag in Terms["_tag"]]: Extract<Terms, { readonly _tag: Tag }> };
+
+/** What a project costs that begins with a task list, or with none. There is no price without somebody who pays it. */
+export const listed = (way: ProjectWay, price: number | null, hasPayer: boolean): Written => ({
+  terms: beginning(price)[way === "Fixed" && !hasPayer ? "Hours" : way],
+  hours: null,
+});
 
 /** Without somebody who pays there is no currency, and so neither a price nor a rate. */
 export const CostsFields = <M, Whole extends object>(
@@ -28,7 +36,17 @@ export const CostsFields = <M, Whole extends object>(
   { texts, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<Whole>,
   costs: Form.Cell<Written, Whole>,
-  payer: ProjectPayer | null,
+  {
+    isOrdered = false,
+    payer,
+    price = null,
+  }: {
+    readonly payer: Pick<ProjectPayer, "currency" | "rate"> | null;
+    /** What the product of its task list costs. */
+    readonly price?: number | null;
+    /** Whether it has come with an order, which staff may change but not claim. */
+    readonly isOrdered?: boolean;
+  },
 ) => {
   const { format, messages } = words;
   const { project: shown } = messages.common;
@@ -46,15 +64,17 @@ export const CostsFields = <M, Whole extends object>(
     Fixed: priced(value._tag === "Fixed" ? value.amount : null),
     Hours: priced((value._tag === "Hours" ? value.rate : null) ?? payer?.rate, shown.hourly),
     Free: priced(0),
+    Ordered: {},
   };
-  const ways: ReadonlyArray<Terms["_tag"]> = payer === null ? ["Hours", "Free"] : ["Fixed", "Hours", "Free"];
+  const ways: ReadonlyArray<Terms["_tag"]> =
+    payer === null ? ["Hours", "Free"] : ["Fixed", "Hours", "Free", ...(isOrdered ? ["Ordered" as const] : [])];
   const usual = priced(payer?.rate, own.usual).end;
   return Part(
     h,
     { title: projectField.terms },
     h.div.class("unlabelled").children(
       fields.radios<Terms["_tag"]>(
-        { path: terms.path, value: value._tag, set: (tag) => terms.set(blank[tag]) },
+        { path: terms.path, value: value._tag, set: (tag) => terms.set(beginning(price)[tag]) },
         {
           label: projectField.terms,
           options: Array.map(ways, (tag) => ({ value: tag, label: projectTerms[tag], ...ends[tag] })),
