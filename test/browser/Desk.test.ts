@@ -758,11 +758,11 @@ layer(services, {
       yield* asked(() => page.goto(address, { waitUntil: "networkidle" }));
       yield* asked(() => menu.click());
       yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).first().click());
-      const form = page.locator("dialog[open]");
-      yield* asked(() => form.getByRole("combobox", { name: "Status" }).selectOption({ label: "Active" }));
-      yield* asked(() => form.getByLabel("Next due date").fill(CalendarDate.addDays(now, -2)));
-      yield* asked(() => form.getByRole("button", { name: "Save", exact: true }).click());
-      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.waitForURL("**/edit"));
+      yield* asked(() => page.getByRole("combobox", { name: "Status" }).selectOption({ label: "Active" }));
+      yield* asked(() => page.getByLabel("Next due date").fill(CalendarDate.addDays(now, -2)));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.waitForURL(`**/admin/services/${id}`));
 
       yield* asked(() => page.getByRole("heading", { name: "Unpaid invoices" }).waitFor());
       yield* asked(() => page.getByRole("link", { name: "Record payment" }).waitFor());
