@@ -279,6 +279,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       );
       const token = yield* register();
       const ownself = yield* owner;
+      yield* operation(Credentials.prove(ownself, ada, token));
       const change = (next: Redacted.Redacted) =>
         answer(Credentials.changePassword(ownself, next, token).pipe(fromHere));
       const third = Redacted.make("horse correct staple");

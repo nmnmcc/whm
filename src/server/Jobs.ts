@@ -291,10 +291,10 @@ export const deliver = (deliveryId: DeliveryId, invoiceId: InvoiceId) =>
 export const readMailbox = (accountId: MailAccountId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Mailbox", accountId }, { id: `mailbox:${accountId}` }));
 
-/** Sends a message. One that lets its reader into an account can only go to one person. */
+/** Sends a message. One that lets its reader into an account can only go to one person, at a given address. */
 export const mail: {
   (
-    recipient: Extract<Recipient, { _tag: "Contact" | "Follower" | "Owner" | "Payer" | "Person" | "PersonAt" }>,
+    recipient: Extract<Recipient, { _tag: "Contact" | "Follower" | "Owner" | "Payer" | "PersonAt" }>,
     message: Message,
   ): Effect.Effect<MailId, never, Jobs>;
   (recipient: Recipient, message: OpenMessage): Effect.Effect<MailId, never, Jobs>;

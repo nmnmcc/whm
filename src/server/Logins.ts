@@ -9,20 +9,21 @@
  * hash is still the one that was checked.
  */
 import { and, eq, isNull, lt } from "drizzle-orm";
-import { Array, DateTime, type Duration, Effect, Option, Predicate, Redacted } from "effect";
+import { Array, Context, DateTime, type Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
-import { NotFound } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
 import { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 
+import { Actor } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { Office } from "./Operation.ts";
+import { first, Office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, tokens, users } = tables;
+const { admins, sessions, tokens, users } = tables;
 
 /** What is known of someone who signs in. */
 export interface Login {
@@ -131,6 +132,62 @@ export const byPerson = (person: Person) =>
     Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
   );
 
+/** The same, and until the operation is over nobody else changes with what they sign in. */
+export const hold = Effect.fnUntraced(function* (person: Person) {
+  const writer = yield* Writer;
+  const table = person._tag === "Admin" ? admins : users;
+  yield* writer.select({ id: table.id }).from(table).where(eq(table.id, person.id)).for("no key update");
+  return yield* byPerson(person);
+});
+
+/** The token of the session with which somebody acts, if they do so with one. */
+export const OwnSession = Context.Reference<Redacted.Redacted | null>("wsctl/server/Logins/OwnSession", {
+  defaultValue: () => null,
+});
+
+/** Refuses who was signed out while their request was on its way. Nobody is signed out before the operation is over. */
+const requireSession = Effect.gen(function* () {
+  const token = yield* OwnSession;
+  if (token === null) return undefined;
+  const writer = yield* Writer;
+  const digest = yield* Tokens.digestOf(token);
+  const session = yield* first(
+    writer.select({ id: sessions.id }).from(sessions).where(eq(sessions.digest, digest)).for("key share"),
+  );
+  return session === undefined ? yield* new Refused({ rule: "sign_in_expired" }) : undefined;
+});
+
+/** The same as `hold` for somebody who changes how they sign in themselves. */
+export const holdOwn = (person: Person) => Effect.tap(hold(person), requireSession);
+
+/**
+ * Refuses what sets up another way to get in, for oneself or for others, or
+ * has mails go to somebody else, as long as nobody has shown whose the address
+ * is. Anybody can sign up with that of somebody else, who gets the account
+ * once they show that they read the mails there. Nothing that was set up
+ * before may let anybody in then, and what cannot be set up need not be found.
+ */
+export const requireProven = ({ person, verifiedAt }: Pick<Login, "person" | "verifiedAt">) =>
+  person._tag === "User" && Predicate.isNull(verifiedAt)
+    ? Effect.fail(new Refused({ rule: "email_not_verified" }))
+    : Effect.void;
+
+/** The same for somebody who sets it up now. */
+export const holdProven = (person: Person) => hold(person).pipe(Effect.tap(requireProven), Effect.tap(requireSession));
+
+/**
+ * The same for whoever changes something in an account, if that is somebody
+ * who signs in on the side of customers. Staff know whom they help. The
+ * address is looked at first: if it was just proven by somebody else, that has
+ * ended the session as well. So nobody has to wait while an account is locked.
+ */
+export const requireProvenActor = Effect.gen(function* () {
+  const actor = yield* Actor;
+  if (actor._tag !== "User") return;
+  yield* requireProven(yield* byPerson({ _tag: "User", id: actor.id }));
+  yield* requireSession;
+});
+
 export const realmOf = ({ _tag }: Person): Realm => (_tag === "Admin" ? "staff" : "customer");
 
 type Change =
@@ -174,6 +231,20 @@ export const subjectOf = Person.match({
   Admin: ({ id }): { readonly adminId?: AdminId; readonly userId?: UserId } => ({ adminId: id }),
   User: ({ id }): { readonly adminId?: AdminId; readonly userId?: UserId } => ({ userId: id }),
 });
+
+/** Whose a record with these columns is, if it is somebody's. */
+export const subjectIn = ({
+  adminId,
+  userId,
+}: {
+  readonly adminId: AdminId | null;
+  readonly userId: UserId | null;
+}): Person | null =>
+  Predicate.isNotNull(adminId)
+    ? { _tag: "Admin", id: adminId }
+    : Predicate.isNotNull(userId)
+      ? { _tag: "User", id: userId }
+      : null;
 
 type Owned =
   | typeof tables.formerPasswords

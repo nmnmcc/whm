@@ -8,7 +8,7 @@ import { Array, Effect, Option, Record, Schema } from "effect";
 import { NotFound } from "#domain/Errors";
 import type { TemplateId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { type Draft, isAnswerable, kinds, Message, type Topic } from "#domain/Message";
+import { type Draft, isAnswerable, kinds, letsIn, type Topic } from "#domain/Message";
 import { companyCountry } from "#domain/Settings";
 import { maxAttachments } from "#domain/Support";
 import {
@@ -92,7 +92,7 @@ export const beginnings = Effect.fn("Templates.beginnings")(function* (topic: To
     TemplateName.literals,
     (name) =>
       kinds[name] !== "staff" &&
-      !("link" in Message.cases[name].fields) &&
+      !letsIn(name) &&
       Array.every(facts[name], (variable) => Array.contains(variables, variable)),
   );
   return yield* Effect.forEach(fitting, (name) =>

@@ -17,8 +17,6 @@ import * as Limits from "./Limits.ts";
 import { audit, Office, operation } from "./Operation.ts";
 import { namedBy, referenceOf } from "./Support.ts";
 
-/** How often somebody can have links sent to an address, which need not be theirs. */
-const requests: Limits.Limit = { limit: 5, window: "1 hour" };
 const visits: Limits.Limit = { limit: 30, window: "15 minutes" };
 
 /** How long a link is good that somebody has asked for. */
@@ -31,7 +29,7 @@ const most = 20;
 export const sendLinks = Effect.fn("GuestTickets.sendLinks")(function* ({ email, number }: GuestLinksInput) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["ticket-links", Limits.visitorOf(ip)], visits);
-  yield* Limits.allow(["ticket-links", email], requests);
+  yield* Limits.allowShared("ticket links", email, Limits.strangerOf(ip), Limits.mailsToAddress);
   return yield* operation(
     Effect.gen(function* () {
       const { read } = yield* Database;

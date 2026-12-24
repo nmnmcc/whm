@@ -36,11 +36,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "您的 {{company}} 密码暂时锁定",
+      subject: "{{company}}：错误密码次数过多",
       body: letter(
-        "有人在 {{company}} 为您的电子邮箱多次输入错误密码，因此密码锁定至 {{until}}。其他登录方式仍可使用。",
+        "有人在 {{company}} 为您的电子邮箱多次输入错误密码，因此在 {{until}} 之前，不再接受来自该处的密码。其他登录方式仍可使用。",
         "设备：{{device}}\n网络地址：{{origin}}",
         "如果不是您本人的操作，则无需处理。没有人登录成功。",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "{{company}}：错误验证码次数过多",
+      body: letter(
+        "有人在 {{company}} 通过了您登录的第一步，随后在第二步多次输入错误的验证码。因此在 {{until}} 之前，不再接受来自该处的验证码。没有人登录成功。",
+        "设备：{{device}}\n网络地址：{{origin}}",
+        "如果是您本人，则无需任何操作。如果不是，则可能有人知道您的密码。请设置新密码：\n{{link}}",
       ),
     },
     SecondStepsEnding: {

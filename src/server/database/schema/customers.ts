@@ -671,7 +671,7 @@ export const tokens = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
-    /** With what they sign in once they have followed the link. */
+    /** Where the link was sent, or with what they sign in once they have followed it. */
     email: text().$type<Email>(),
     expiresAt: instant().notNull(),
     /** A link that signs someone in is kept until it is over, to say when it was used, and with what. */
@@ -684,7 +684,7 @@ export const tokens = snakeCase.table(
     index().on(t.customerId),
     check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
     check("tokens_used", sql`(${t.usedAt} is null) = (${t.usedWith} is null)`),
-    check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('verify', 'restore'))`),
+    check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('reset', 'restore', 'verify'))`),
   ],
 );
 
@@ -701,7 +701,7 @@ export const signIns = snakeCase.table(
     userId: uuid()
       .$type<UserId>()
       .references(() => users.id, { onDelete: "cascade" }),
-    /** Where the code went, or would have gone. Whether it is somebody's is found out only once the code is right. */
+    /** Where a code went, or would have gone if it were somebody's. Whoever goes on with it reads the mails there. */
     email: text().$type<Email>(),
     /** Whether they want to choose a new password with the code. */
     isForPassword: boolean().notNull().default(false),
@@ -718,8 +718,8 @@ export const signIns = snakeCase.table(
     check(
       "sign_ins_stage",
       sql`case when ${t.stage} = 'code'
-        then num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 4 and num_nonnulls(${t.adminId}, ${t.userId}) = 0
-        else num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 and num_nonnulls(${t.adminId}, ${t.userId}) = 1 end`,
+        then num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 4 and ${t.adminId} is null
+        else num_nonnulls(${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 and num_nonnulls(${t.adminId}, ${t.userId}) = 1 end`,
     ),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
@@ -748,8 +748,8 @@ export const letIns = snakeCase.table(
   (t) => [check("let_ins_number", sql`${t.numbers} @> to_jsonb(${t.number})`)],
 );
 
-/** How many wrong passwords were tried lately. Once there are too many, none can be tried until then. */
-export const wrongPasswords = snakeCase.table("wrong_passwords", {
+/** How many wrong passwords or codes were tried lately. Once there are too many, none can be tried until then. */
+export const wrongTries = snakeCase.table("wrong_tries", {
   /** A digest of for whom and by whom, as that has the address of a person. */
   subject: bytes().primaryKey(),
   tries: integer().notNull(),

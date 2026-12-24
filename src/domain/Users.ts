@@ -46,11 +46,10 @@ export const InvitationView = Schema.Struct({
   language: Language,
 });
 
-/** What someone fills in who follows an invitation and has not signed in here before. */
+/** What someone fills in who follows an invitation and has not signed in here before. They sign in with the address that was invited. */
 export const InvitationAnswer = Schema.Struct({
   ...UserProfile.fields,
   token: LinkToken,
-  email: Email,
   password: NewPassword,
 });
 export type InvitationAnswer = typeof InvitationAnswer.Type;

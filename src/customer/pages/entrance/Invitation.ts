@@ -10,6 +10,7 @@ import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { languages } from "#components/Profile";
+import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import { InvitationAnswer } from "#domain/Users";
 
@@ -81,7 +82,7 @@ export const Invitation = Html.component({
               if (invitation === null) {
                 return h.p.class("notice notice-bad").children(words.messages.rule.link_expired);
               }
-              const { account: name, company, ...invited } = invitation;
+              const { account: name, company, email, ...invited } = invitation;
               return h.div.class("stack").children(
                 h.p(own.intro(company === "" ? name : company, site.companyName)),
                 person === null
@@ -94,6 +95,7 @@ export const Invitation = Html.component({
                           )
                           .children(own.known),
                       ),
+                      Facts(h, [[signIn.email, email]]),
                       AnswerForm(h, {
                         props: {
                           subject: null,
@@ -112,12 +114,6 @@ export const Invitation = Html.component({
                             fields.text(fields.cell("name"), {
                               label: account.profile.name,
                               autocomplete: "name",
-                            }),
-                            fields.text(fields.cell("email"), {
-                              label: signIn.email,
-                              hint: own.emailHint,
-                              type: "email",
-                              autocomplete: "username",
                             }),
                             fields.newPassword(fields.cell("password"), signIn.password),
                             fields.select(fields.cell("language"), {

@@ -36,11 +36,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "Sua senha na {{company}} está bloqueada por enquanto",
+      subject: "Senhas incorretas demais na {{company}}",
       body: letter(
-        "Foram digitadas senhas incorretas demais para o seu endereço na {{company}}. Por isso, a senha está bloqueada até {{until}}. As outras formas de entrar continuam funcionando.",
+        "Foram digitadas senhas incorretas demais para o seu endereço na {{company}}. Por isso, nenhuma é aceita de lá até {{until}}. As outras formas de entrar continuam funcionando.",
         "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
         "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Códigos incorretos demais na {{company}}",
+      body: letter(
+        "Alguém passou pela primeira etapa do seu acesso na {{company}} e depois digitou códigos incorretos demais na segunda. Por isso, nenhum é aceito de lá até {{until}}. Ninguém entrou.",
+        "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se foi você, não é preciso fazer nada. Se não foi, talvez outra pessoa saiba a sua senha. Escolha uma nova:\n{{link}}",
       ),
     },
     SecondStepsEnding: {

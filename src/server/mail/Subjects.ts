@@ -716,6 +716,17 @@ const abouts = {
         origin: ip,
       }),
     }),
+  SecondStepLocked: Effect.fnUntraced(function* ({ device, ip, realm, until }) {
+    const { href: link } = yield* Site.securityPage(realm);
+    return {
+      facts: ({ format, messages }) => ({
+        until: format.instantWithZone(until),
+        device: messages.device(device),
+        origin: ip,
+        link,
+      }),
+    };
+  }),
   SecondStepsEnding: ({ link, until }) =>
     Effect.succeed({ facts: ({ format }) => ({ until: format.instantWithZone(until), link }) }),
   Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),

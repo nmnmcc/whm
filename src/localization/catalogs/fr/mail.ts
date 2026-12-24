@@ -39,11 +39,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "Votre mot de passe chez {{company}} est bloqué pour le moment",
+      subject: "Trop de mots de passe incorrects chez {{company}}",
       body: letter(
-        "Trop de mots de passe incorrects ont été saisis pour votre adresse chez {{company}}. Le mot de passe est donc bloqué jusqu’au {{until}}. Les autres moyens de connexion restent disponibles.",
+        "Trop de mots de passe incorrects ont été saisis pour votre adresse chez {{company}}. Aucun n’est donc plus accepté depuis cet endroit jusqu’au {{until}}. Les autres moyens de connexion restent disponibles.",
         "Appareil : {{device}}\nAdresse réseau : {{origin}}",
         "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Trop de codes incorrects chez {{company}}",
+      body: letter(
+        "Quelqu’un a franchi la première étape de votre connexion chez {{company}}, puis a saisi trop de codes incorrects pour la deuxième. Aucun n’est donc plus accepté depuis cet endroit jusqu’au {{until}}. Personne ne s’est connecté.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il s’agit de vous, vous n’avez rien à faire. Sinon, quelqu’un d’autre connaît peut-être votre mot de passe. Choisissez-en un nouveau :\n{{link}}",
       ),
     },
     SecondStepsEnding: {

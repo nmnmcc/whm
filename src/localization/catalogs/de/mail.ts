@@ -41,11 +41,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "Ihr Passwort bei {{company}} ist vorübergehend gesperrt",
+      subject: "Zu viele falsche Passwörter bei {{company}}",
       body: letter(
-        "für Ihre Adresse wurden bei {{company}} zu viele falsche Passwörter eingegeben. Deshalb ist das Passwort bis {{until}} gesperrt. Die anderen Wege zur Anmeldung funktionieren weiterhin.",
+        "für Ihre Adresse wurden bei {{company}} zu viele falsche Passwörter eingegeben. Deshalb wird von dort bis {{until}} keines mehr angenommen. Die anderen Wege zur Anmeldung funktionieren weiterhin.",
         "Gerät: {{device}}\nNetzadresse: {{origin}}",
         "Falls Sie das nicht waren, ist nichts zu tun. Es hat sich niemand angemeldet.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Zu viele falsche Codes bei {{company}}",
+      body: letter(
+        "jemand ist bei Ihrer Anmeldung bei {{company}} über den ersten Schritt hinausgekommen und hat dann für den zweiten zu viele falsche Codes eingegeben. Deshalb wird von dort bis {{until}} keiner mehr angenommen. Es hat sich niemand angemeldet.",
+        "Gerät: {{device}}\nNetzadresse: {{origin}}",
+        "Wenn Sie das waren, ist nichts zu tun. Falls nicht, kennt womöglich jemand anderes Ihr Passwort. Bitte legen Sie ein neues fest:\n{{link}}",
       ),
     },
     SecondStepsEnding: {

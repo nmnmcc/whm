@@ -42,7 +42,10 @@ export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
     requestVerification: () => own((id) => operation(Credentials.requestVerification({ _tag: "User", id }))),
     verificationLink: ({ query }) =>
       own((id) => Effect.andThen(beyond, inquiry(Credentials.verificationLink(id, query.token)))),
-    verifyEmail: ({ payload }) => own((id) => operation(Credentials.verifyEmail(id, payload.token))),
+    verifyEmail: ({ payload }) =>
+      Effect.flatMap(CurrentUser, ({ session, token }) =>
+        operation(Credentials.verifyEmail(session.id, token, payload.token)),
+      ),
     phonePin: () => own((id) => Effect.map(inquiry(PhonePins.of(id)), (pin) => ({ isMade: Option.isSome(pin) }))),
     showPhonePin: () =>
       own((id) => Effect.map(asked(Effect.map(inquiry(PhonePins.of(id)), Option.getOrUndefined)), (pin) => ({ pin }))),

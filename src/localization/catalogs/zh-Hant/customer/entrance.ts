@@ -55,7 +55,6 @@ export const entrance: CustomerTexts["entrance"] = {
     intro: (account: string, company: string) => `${account} 在 ${company} 的帳戶`,
     asYou: (name: string, email: string) => `已登入：${name}，${email}`,
     accept: "接受",
-    emailHint: "其他地址需驗證",
     join: "接受",
     known: "登入並接受",
   },

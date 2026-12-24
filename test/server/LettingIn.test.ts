@@ -7,14 +7,12 @@ import { Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
-import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
-import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
 import * as LettingIn from "#server/LettingIn";
 import * as Logins from "#server/Logins";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -49,23 +47,7 @@ const withAuthenticator = (person: Logins.Login["person"]) =>
 
 /** Ada with an authenticator, who is signed in with it somewhere. */
 const register = Effect.gen(function* () {
-  yield* Accounts.register({
-    name: "Ada Lovelace",
-    company: "",
-    address: World.registrant.address,
-    phone: null,
-    taxId: "",
-    language: "en",
-    timeZone: "Europe/London",
-    marketing: false,
-    email: ada,
-    password,
-    currency: World.usd,
-  }).pipe(at(here));
-  const { read } = yield* Database;
-  const { id } = yield* known(read.query.users.findFirst({ where: { email: ada } }));
-  yield* operation(Credentials.markVerified(id));
-  const person = { _tag: "User", id } as const;
+  const { person } = yield* World.signUp({ email: ada, password }).pipe(at(here));
   const { shown } = yield* withAuthenticator(person);
   const device = yield* Entrance.showSecondStep("customer", yield* firstStep, yield* shown).pipe(at(here));
   yield* TestClock.adjust("1 minute");
@@ -84,6 +66,9 @@ const ask = Effect.gen(function* () {
   const waiting = yield* Effect.fromNullishOr((yield* recovery(token))?.waiting);
   return { token, number: waiting.number };
 }).pipe(at(away));
+
+const askingFrom = (ip: string) =>
+  Effect.flatMap(firstStep, (token) => outcome(Entrance.askToBeLetIn("customer", token))).pipe(at(ip));
 
 const requests = (person: Logins.Login["person"], device: Redacted.Redacted) =>
   inquiry(LettingIn.listOwn(person, device));
@@ -183,12 +168,15 @@ layer(World.layer, { buildPerTest: true })("A browser that has lost the second s
     }),
   );
 
-  test.effect("asks five times an hour at most, so that nobody gives in", () =>
+  test.effect("asks a few times an hour at most, so that nobody gives in, and no stranger uses that up", () =>
     Effect.gen(function* () {
-      yield* register;
-      const token = yield* firstStep.pipe(at(away));
-      const again = outcome(Entrance.askToBeLetIn("customer", token).pipe(at(away)));
-      assert.deepStrictEqual(yield* Effect.replicateEffect(again, 6), [...Array.replicate("done", 5), "TooMany"]);
+      const { person } = yield* register;
+      const often = yield* Effect.replicateEffect(askingFrom(away), 4);
+      assert.deepStrictEqual(often, [...Array.replicate("done", 3), "TooMany"]);
+      assert.strictEqual(yield* askingFrom(here), "done");
+      yield* askingFrom("192.0.2.1");
+      assert.strictEqual(yield* askingFrom("192.0.3.1"), "TooMany");
+      assert.strictEqual(yield* askingFrom("192.0.3.1").pipe(World.knowing(person)), "done");
     }),
   );
 
@@ -214,7 +202,7 @@ layer(World.layer, { buildPerTest: true })("Whoever was let in without the secon
       // They are the person all the same, and choose from their accounts.
       assert.isTrue(Option.isSome(yield* Sessions.userOf(session)));
       assert.isFalse(yield* inquiry(Sessions.isConfirmed(session)));
-      const confirming = Entrance.confirm("customer", session, { password }).pipe(at(away));
+      const confirming = Entrance.confirm(session, { password }).pipe(at(away));
       World.isWith(yield* confirming, { _tag: "SecondStep" });
 
       const second = yield* ask;
@@ -229,7 +217,7 @@ layer(World.layer, { buildPerTest: true })("Whoever was let in without the secon
       // Once they have shown it, they are like everybody else.
       const step = yield* shown;
       const proof = "code" in step ? { code: step.code } : {};
-      World.isWith(yield* Entrance.confirm("customer", session, proof).pipe(at(away)), { _tag: "Confirmed" });
+      World.isWith(yield* Entrance.confirm(session, proof).pipe(at(away)), { _tag: "Confirmed" });
       assert.isTrue(yield* operation(LettingIn.answerOwn(person, session, id, second.number)));
     }),
   );

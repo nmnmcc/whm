@@ -1128,7 +1128,7 @@ const outdated = Effect.gen(function* () {
     signIns,
     tokens,
     tries,
-    wrongPasswords,
+    wrongTries,
   } = tables;
   const ago = (days: number) => DateTime.subtractDuration(now, Duration.days(days));
   const old = ago(settings.keepModuleLogs);
@@ -1146,7 +1146,7 @@ const outdated = Effect.gen(function* () {
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
     [signIns, lt(signIns.expiresAt, now)],
-    [wrongPasswords, lt(wrongPasswords.until, now)],
+    [wrongTries, lt(wrongTries.until, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [formerSettings, lt(formerSettings.until, now)],

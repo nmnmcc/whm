@@ -121,6 +121,7 @@ export class InvitationsApi extends HttpApiGroup.make("invitations")
     }),
     /**
      * Accepts an invitation as somebody who has not signed in here before. They choose a password and are signed in.
+     * From then on they sign in with the address to which the invitation went.
      */
     HttpApiEndpoint.post("answer", "/invitations", { payload: InvitationAnswer, error: limited }),
   )

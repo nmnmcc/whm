@@ -74,13 +74,17 @@ import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { Fingerprint, type ShownCertificate } from "#domain/Servers";
 import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
+import { deviceOf } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
 import type { SiteMail } from "#domain/SiteMail";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
+import * as Accounts from "#server/Accounts";
 import { Actor, system } from "#server/Actor";
+import { Arrival } from "#server/Arrivals";
 import * as Balances from "#server/Balances";
+import * as Credentials from "#server/Credentials";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -1439,6 +1443,16 @@ export const lastLink = Effect.gen(function* () {
   return Redacted.make(String.replace(/^.*\//, "")(yield* known(Effect.succeed(links.at(-1)))));
 });
 
+/** The code of the last mail that somebody has asked for to sign in. */
+export const lastCode = Effect.gen(function* () {
+  yield* work;
+  const { mails } = yield* Outside;
+  const codes = Array.flatMap(yield* Ref.get(mails), (message) =>
+    message._tag === "SignInCode" ? [message.code] : [],
+  );
+  return yield* known(Effect.succeed(codes.at(-1)));
+});
+
 /** Orders a product, pays for it and has it set up. */
 export const running = (customerId: CustomerId, productId: ProductId, cart: Partial<Cart> = {}, cycle?: Recurring) =>
   Effect.gen(function* () {
@@ -1634,11 +1648,46 @@ export const installed = (admin: Parameters<typeof Installations.install>[0]["ad
     return { _tag: "Admin", id: Option.getOrThrow(id) } satisfies Person;
   });
 
+/**
+ * Has somebody sign up by themselves, and show that the address is theirs unless the test says otherwise. Answers who
+ * they are, and the token of the session that they have with it.
+ */
+export const signUp = Effect.fnUntraced(function* (
+  { email, password: chosen }: SignIn,
+  { isProven = true }: { readonly isProven?: boolean } = {},
+) {
+  const token = yield* Accounts.register({
+    name: "Ada Lovelace",
+    company: "",
+    address: registrant.address,
+    phone: null,
+    taxId: "",
+    language: "en",
+    timeZone: "Europe/London",
+    marketing: false,
+    currency: usd,
+    email,
+    password: chosen,
+  });
+  const { read } = yield* Database;
+  const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
+  const person = { _tag: "User", id } satisfies Person;
+  if (isProven) yield* operation(Credentials.prove(person, email, token));
+  return { person, token };
+});
+
 /** Signs someone in who has nothing to show but the password. Answers the token of the session. */
 export const entered = (realm: Realm, credentials: SignIn) =>
   Effect.flatMap(Entrance.signIn(realm, credentials), ({ answer, token }) =>
     answer._tag === "Entered" ? Effect.succeed(token) : Effect.die("More than the password is asked for"),
   );
+
+/** Does something in a browser with which somebody has signed in, whenever that was. */
+export const knowing = ({ id }: Person) =>
+  Effect.provideService(Arrival, {
+    device: deviceOf(""),
+    before: [{ id, at: DateTime.makeUnsafe("9999-01-01T00:00:00Z") }],
+  });
 
 /** Chooses a password with the link from a mail. */
 export const resetPassword = (token: Redacted.Redacted, chosen: Redacted.Redacted) =>

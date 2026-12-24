@@ -55,7 +55,6 @@ export const entrance: CustomerTexts["entrance"] = {
     intro: (account: string, company: string) => `Konto von ${account} bei ${company}`,
     asYou: (name: string, email: string) => `Angemeldet: ${name}, ${email}`,
     accept: "Annehmen",
-    emailHint: "Eine andere Adresse muss bestätigt werden",
     join: "Annehmen",
     known: "Anmelden und annehmen",
   },

@@ -140,7 +140,7 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       Effect.flatMap(asStranger(Entrance.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
     confirm: ({ params: { realm }, payload }) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(cookies[realm]), (token) =>
-        asStranger(Entrance.confirm(realm, token, payload)),
+        asStranger(Entrance.confirm(token, payload)),
       ),
     signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), forget(realm)),
     requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),

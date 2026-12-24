@@ -8,10 +8,8 @@ import { TestClock } from "effect/testing";
 import { NotFound, Refused } from "#domain/Errors";
 import type { ProviderInput, Return, ReturnAnswer } from "#domain/Identities";
 import type { UserId } from "#domain/Ids";
-import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
 import type { ProviderKind, SignInChange } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
@@ -186,13 +184,7 @@ const newcomer = {
   currency: World.usd,
 } as const;
 
-const register = (email = ada) =>
-  Effect.gen(function* () {
-    yield* Accounts.register({ ...newcomer, email, password }).pipe(fromHere);
-    const { read } = yield* Database;
-    const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
-    return { _tag: "User", id } satisfies Person;
-  });
+const register = (email = ada) => Effect.map(World.signUp({ email, password }).pipe(fromHere), ({ person }) => person);
 
 const userOf = (email: Email) =>
   Effect.flatMap(Database, ({ read }) => known(read.query.users.findFirst({ where: { email } })));

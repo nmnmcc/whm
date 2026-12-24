@@ -36,11 +36,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "您的 {{company}} 密碼暫時鎖定",
+      subject: "{{company}}：錯誤密碼次數過多",
       body: letter(
-        "有人在 {{company}} 為您的電子郵件地址多次輸入錯誤密碼，因此密碼鎖定至 {{until}}。其他登入方式仍可使用。",
+        "有人在 {{company}} 為您的電子郵件地址多次輸入錯誤密碼，因此在 {{until}} 之前，不再接受來自該處的密碼。其他登入方式仍可使用。",
         "裝置：{{device}}\n網路位址：{{origin}}",
         "如果不是您本人的操作，則無需處理。沒有人登入成功。",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "{{company}}：錯誤驗證碼次數過多",
+      body: letter(
+        "有人在 {{company}} 通過了您登入的第一步，隨後在第二步多次輸入錯誤的驗證碼。因此在 {{until}} 之前，不再接受來自該處的驗證碼。沒有人登入成功。",
+        "裝置：{{device}}\n網路位址：{{origin}}",
+        "如果是您本人，則無需任何操作。如果不是，則可能有人知道您的密碼。請設定新密碼：\n{{link}}",
       ),
     },
     SecondStepsEnding: {

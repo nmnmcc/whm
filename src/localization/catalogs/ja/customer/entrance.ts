@@ -55,7 +55,6 @@ export const entrance: CustomerTexts["entrance"] = {
     intro: (account: string, company: string) => `${company} の ${account} のアカウント`,
     asYou: (name: string, email: string) => `ログイン中：${name}、${email}`,
     accept: "承諾",
-    emailHint: "別のアドレスは確認が必要です",
     join: "承諾",
     known: "ログインして承諾",
   },

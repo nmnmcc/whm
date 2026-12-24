@@ -6,14 +6,13 @@ import { TestClock } from "effect/testing";
 import { Refused } from "#domain/Errors";
 import type { UserId } from "#domain/Ids";
 import { Email } from "#domain/Text";
-import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
 import * as Logins from "#server/Logins";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
@@ -35,31 +34,18 @@ const outcome = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effec
     onSuccess: () => "done",
   });
 
+/** Follows the link from a mail, in a browser in which nobody else is signed in. */
+const verify = (id: UserId, token: Redacted.Redacted) =>
+  operation(Credentials.verifyEmail(id, Redacted.make(""), token));
+
 /** Ada, who has shown that her address is hers, and is signed in somewhere. */
-const register = Effect.gen(function* () {
-  const session = yield* Accounts.register({
-    name: "Ada Lovelace",
-    company: "",
-    address: World.registrant.address,
-    phone: null,
-    taxId: "",
-    language: "en",
-    timeZone: "Europe/London",
-    marketing: false,
-    email: ada,
-    password,
-    currency: World.usd,
-  }).pipe(here);
-  const { read } = yield* Database;
-  const { id } = yield* known(read.query.users.findFirst({ where: { email: ada } }));
-  yield* operation(Credentials.verifyEmail(id, yield* World.lastLink));
-  return { id, session };
-});
+const register = Effect.map(
+  World.signUp({ email: ada, password }).pipe(here),
+  ({ person: { id }, token: session }) => ({ id, session }),
+);
 
 const login = (id: UserId) => inquiry(Logins.byPerson({ _tag: "User", id }));
 const addressOf = (id: UserId) => Effect.map(login(id), ({ email }) => email);
-
-const verify = (id: UserId, token: Redacted.Redacted) => operation(Credentials.verifyEmail(id, token));
 
 /** Moves somebody to an address, as whoever has a session and reads the mails there. Answers the link to take it back. */
 const move = Effect.fnUntraced(function* (id: UserId, to: Email) {

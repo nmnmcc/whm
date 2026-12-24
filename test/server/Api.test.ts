@@ -1000,4 +1000,32 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.strictEqual(yield* now, 401);
     }),
   );
+
+  test.effect("signs customers in with a code, in the browser that has asked for it and from no other page", () =>
+    Effect.gen(function* () {
+      const email = Email.make("ada@example.com");
+      const { token: before } = yield* World.signUp({ email, password });
+      const asked = yield* proven((headers) =>
+        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, isForPassword: false } }),
+      );
+      const [begun, ...attributes] = String.split("; ")(asked.headers.get("set-cookie") ?? "");
+      assert.match(begun, /^__Host-wsctl-sign-in=[\w-]{43}$/);
+      assert.sameMembers(attributes, ["Max-Age=900", "Path=/", "HttpOnly", "Secure", "SameSite=Lax"]);
+
+      const code = Redacted.value(yield* World.lastCode);
+      const enter = (headers: Readonly<Record<string, string>>, isProgram = false) =>
+        send("/api/sessions/customer/code", { method: "PUT", headers, body: { code }, isProgram });
+      assert.strictEqual((yield* enter({})).status, 409);
+      assert.strictEqual((yield* enter({ cookie: begun, "sec-fetch-site": "cross-site" }, true)).status, 403);
+
+      // Somebody may have put a session of their own into the browser. It is not the one that goes on.
+      const entered = yield* enter({ cookie: `${begun}; ${cookieOf("customer", before)}` });
+      assert.strictEqual(entered.status, 200);
+      const cookies = entered.headers.getSetCookie();
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-customer=[\w-]{43};/.test(cookie)));
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-sign-in=;.*Max-Age=0/.test(cookie)));
+      assert.isFalse(Array.some(cookies, String.includes(Redacted.value(before))));
+      assert.isTrue(Option.isNone(yield* Sessions.customerOf(before, "")));
+    }),
+  );
 });

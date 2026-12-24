@@ -53,7 +53,6 @@ export const entrance = {
     intro: (account: string, company: string) => `Account of ${account} at ${company}`,
     asYou: (name: string, email: string) => `Signed in: ${name}, ${email}`,
     accept: "Accept",
-    emailHint: "Another address needs a confirmation",
     join: "Accept",
     known: "Sign in and accept",
   },
