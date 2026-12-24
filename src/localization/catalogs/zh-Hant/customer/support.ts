@@ -22,6 +22,12 @@ export const support: CustomerTexts["support"] = {
     send: "傳送",
     nobody: "沒有接收訊息的部門",
   },
+  lost: {
+    title: "訪客工單",
+    number: "工單編號",
+    send: "傳送連結",
+    sent: "如有對應的工單，連結已傳送，24 小時內有效",
+  },
   ticket: {
     sent: "已傳送",
     overdue: "逾期",
@@ -29,7 +35,6 @@ export const support: CustomerTexts["support"] = {
     firstReply: "首次回覆用時",
     opened: "建立時間",
     closedOn: "關閉時間",
-    guest: "僅可透過此網址存取",
     you: "客戶",
     reply: "回覆",
     close: "關閉工單",

@@ -8,6 +8,7 @@ import * as Automation from "../Automation.ts";
 import * as Desk from "../Desk.ts";
 import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
+import * as GuestTickets from "../GuestTickets.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
@@ -53,6 +54,7 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
       ),
     hours: () => inquiry(ReplyTimes.hours),
     open: ({ payload }) => Effect.flatMap(uploadsOf(payload), (uploads) => Support.openAsGuest(payload.input, uploads)),
+    sendLinks: ({ payload }) => GuestTickets.sendLinks(payload),
     get: ({ params, query }) => inquiry(Support.asGuest(query.key)(Support.view(params.number))),
     reply: ({ params, payload, query }) =>
       keeping(

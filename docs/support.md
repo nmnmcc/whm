@@ -14,6 +14,14 @@ Every ticket is in one department. Whoever belongs to departments sees the ticke
 given. Whoever belongs to none sees all of them. Customers see their own, and a visitor sees the one whose link was in
 their mail.
 
+If visitors no longer have that link, the address of the ticket without its key, such as `/tickets/3UEDQ5LK`, asks for their
+e-mail address and sends another one there. Without a number they get a mail for each of their tickets that is not closed. The page
+never says whether there are any. Such a link is good for 24 hours, and the former ones end. The next mail about the ticket has
+one that stays.
+
+Whoever makes an account with the same e-mail address later has these tickets in it, as soon as they have [confirmed the
+address](security.md#whose-an-address-is).
+
 The requester gets every answer by mail, in the language in which they read wsctl. A **note** is only for staff, and no
 customer ever sees it. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail with the note, if they
 see the ticket.

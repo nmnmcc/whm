@@ -438,6 +438,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `Geplante Aktion für Anfrage ${ticket} fehlgeschlagen`,
     })[state],
   TicketJudged: ({ ticket }) => `Support in Anfrage ${ticket} bewertet`,
+  TicketLinkSent: ({ ticket }) => `Neuer Link zur Anfrage ${ticket} gesendet`,
+  TicketsClaimed: ({ tickets }) => `Anfragen aus der Zeit vor dem Konto übernommen: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
   TicketReopened: ({ ticket }) => `Anfrage ${ticket} wieder geöffnet`,
   AccountCreated: () => "Konto angelegt",

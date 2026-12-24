@@ -76,6 +76,7 @@ address for orders** only decides whether they can order before. Without the con
 
 - staff cannot make another account for this address, as it would belong to somebody whom nobody knows,
 - a [ticket by mail](mail.md#tickets-by-mail) from this address is that of a visitor, and does not show up in the account,
+  and neither does what a visitor [has asked with it](support.md#who-sees-a-ticket),
 - a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make).
 
@@ -356,6 +357,7 @@ customer, and that is also what the API says.
 | Questions about VAT numbers                   | 10 in an hour for an account, and for a visitor who orders                          |
 | Search for domains                            | 60 in a minute for a visitor                                                        |
 | Tickets of people without an account          | 10 in an hour for a visitor                                                         |
+| New links to such tickets                     | 5 in an hour for an address, and 30 in 15 minutes for a visitor                     |
 | Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
 
@@ -393,7 +395,7 @@ In **Settings → Protection against bots** you choose:
 
 - **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
-- **Forms**: placing an order, searching for domains, making an account, writing without an account, opening a ticket,
+- **Forms**: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
   and signing in together with asking for a new password. An order with which an account is made counts as both.
 - **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
   asked.
@@ -425,7 +427,7 @@ issuer of a service to sign in with, or the address that a plugin speaks to has 
 that system.
 
 Each ticket of a guest has a key of its own, which is in the links of its mails and is sealed in the database. It stops
-working when the ticket gets a customer. Where tickets are merged, the key of the other one goes on only if both are of the
+working when the ticket gets a customer, and when the guest [asks for another link](support.md#who-sees-a-ticket). Where tickets are merged, the key of the other one goes on only if both are of the
 same guest.
 
 If wsctl itself fails, staff read only that it did. The cause is in [the log](operating.md#watching-it), where

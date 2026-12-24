@@ -1,0 +1,83 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d6008168-fdef-4a11-a3d5-f8c412f3060b",
+  "prevIds": [
+    "018a98e1-bbb9-4bce-a170-abf755bb36d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "access_ends_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.access_ends_at",
+        "n|col|public.tickets.access_ends_at",
+        "e|col|public.tickets.access_ends_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tickets"
+      ],
+      "writes": [
+        "s|ck|public.tickets.tickets_requester"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.tickets.customer_id",
+        "n|col|public.tickets.guest_name",
+        "n|col|public.tickets.guest_email",
+        "n|col|public.tickets.access_key",
+        "n|col|public.tickets.contact_id",
+        "n|col|public.tickets.service_id",
+        "n|col|public.tickets.access_ends_at",
+        "e|col|public.tickets.customer_id",
+        "e|col|public.tickets.guest_name",
+        "e|col|public.tickets.guest_email",
+        "e|col|public.tickets.access_key",
+        "e|col|public.tickets.contact_id",
+        "e|col|public.tickets.service_id"
+      ],
+      "sqlHash": "76fe33b0e94d1bed"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "access_ends_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"tickets\",\"tickets_requester\"]",
+      "set": {
+        "value": "case when \"customer_id\" is null\n        then num_nulls(\"guest_name\", \"guest_email\", \"access_key\") = 0 and num_nonnulls(\"contact_id\", \"service_id\") = 0\n        else num_nonnulls(\"guest_name\", \"guest_email\", \"access_key\", \"access_ends_at\") = 0 end"
+      }
+    }
+  ]
+}
