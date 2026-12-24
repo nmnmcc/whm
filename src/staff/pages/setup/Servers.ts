@@ -74,7 +74,7 @@ export const Servers = Html.component({
                               ...Array.map(silent, ({ check }) =>
                                 h.span
                                   .key(check)
-                                  .children(Status(h, "bad", words.messages.vocabulary.serverCheck[check])),
+                                  .children(Status(h, "bad", words.messages.vocabulary.serverPart[check])),
                               ),
                             )
                         : h.div.children(

@@ -1,5 +1,5 @@
 /** How the pages belong together, and who sees the links to them. */
-import { Array, Option, pipe, Record, String } from "effect";
+import { Array, Option, pipe, Record, Result, String } from "effect";
 
 import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
@@ -104,6 +104,7 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
+  NetworkIssue: { area: "support", of: "Status" },
   Account: { area: "account", of: "Account" },
   Contacts: { area: "account", of: "Contacts" },
   Security: { area: "account", of: "Security" },
@@ -192,7 +193,15 @@ export const above = (
   const { frame, titles } = texts;
   const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
   const page = here === null ? null : Option.getOrNull(Array.findFirst(here.pages, ({ isCurrent }) => isCurrent));
-  return here === null || page === null || page.tag === route._tag
+  if (here === null) {
+    // Visitors have no areas. What they may read stands below its page in their menu.
+    return Array.filterMap(readers, (tag) =>
+      tag === home[route._tag]?.of && tag !== route._tag
+        ? Result.succeed({ label: titles[tag], href: open[tag].href() })
+        : Result.failVoid,
+    );
+  }
+  return page === null || page.tag === route._tag
     ? []
     : Array.dedupeWith(
         [

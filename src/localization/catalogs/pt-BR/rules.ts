@@ -84,6 +84,7 @@ export const rule: Messages["rule"] = {
   project_without_tasks: "Projeto sem tarefas",
   project_without_customer: "Projeto sem cliente",
   fee_closed: "Proposta não está mais aberta",
+  end_before_begin: "Término anterior ao início",
   agreed_limit: "Mais do que o cliente aceitou",
   ticket_without_customer: "Chamado sem cliente",
   projects_disabled: "Projetos desativados",

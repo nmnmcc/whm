@@ -343,13 +343,25 @@ export const mayRead = (readers: Readers, isSignedIn: boolean): boolean =>
   readers === "everyone" || (readers === "customers" && isSignedIn);
 
 /** What customers use a server for, and what can fail there by itself. */
-export const ServerCheck = Schema.Literals(["web", "mail", "ftp"]);
+export const ServerPart = Schema.Literals(["web", "mail", "ftp", "panel", "dns", "network", "backups"]);
+export type ServerPart = typeof ServerPart.Type;
+
+/** Those that wsctl can ask whether they answer. */
+export const ServerCheck = ServerPart.pick(["web", "mail", "ftp"]);
 export type ServerCheck = typeof ServerCheck.Type;
 
 export const IssueKind = Schema.Literals(["outage", "maintenance", "other"]);
 export type IssueKind = typeof IssueKind.Type;
 
-export const IssueStatus = Schema.Literals(["reported", "investigating", "in_progress", "scheduled", "resolved"]);
+export const IssueStatus = Schema.Literals([
+  "reported",
+  "investigating",
+  // Its cause is known.
+  "identified",
+  "in_progress",
+  "scheduled",
+  "resolved",
+]);
 export type IssueStatus = typeof IssueStatus.Type;
 
 /** The colours by which staff recognise groups of customers. */

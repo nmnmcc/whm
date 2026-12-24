@@ -199,6 +199,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoRemoved: "Tarefa da equipe excluída",
     RecordSaved: "Cadastro salvo",
     RecordDeleted: "Cadastro excluído",
+    IssueTold: "Incidente de rede atualizado",
     ServerSilent: "Servidor deixou de responder",
     ServerAnswering: "Servidor respondendo de novo",
     ServerEntered: "Login no painel de um servidor",

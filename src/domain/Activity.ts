@@ -16,6 +16,7 @@ import {
   DepartmentId,
   DomainId,
   InvoiceId,
+  NetworkIssueId,
   OrderId,
   ProjectId,
   QuoteId,
@@ -43,6 +44,7 @@ import {
   CustomerStatus,
   DocumentKind,
   DomainExtra,
+  IssueStatus,
   PlanState,
   ProjectField,
   QueueKind,
@@ -526,6 +528,8 @@ export const Activity = Schema.TaggedUnion({
   TodoStepReopened: { ...Todo, step: Text },
   TodoRemoved: Todo,
   RecordSaved: { record: RecordKind, name: Text },
+  /** Staff have told how an outage or planned work goes on. */
+  IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
   /** Another secret was entered for a connection, such as a new key of a payment provider. */
   SecretReplaced: { name: Text, secret: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */

@@ -357,10 +357,14 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Angemeldete Kundschaft",
     nobody: "Nur das Team",
   },
-  serverCheck: {
+  serverPart: {
     web: "Web",
     mail: "E-Mail",
     ftp: "FTP",
+    panel: "Control Panel",
+    dns: "DNS",
+    network: "Netzwerk",
+    backups: "Backups",
   },
   issueKind: {
     outage: "Störung",
@@ -370,6 +374,7 @@ export const vocabulary: Messages["vocabulary"] = {
   issueStatus: {
     reported: "Gemeldet",
     investigating: "Wird untersucht",
+    identified: "Ursache gefunden",
     in_progress: "In Bearbeitung",
     scheduled: "Geplant",
     resolved: "Behoben",

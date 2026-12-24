@@ -100,7 +100,7 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
-  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
+  list(Array.map(checks, (check) => vocabulary.serverPart[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `Drafted an invoice of ${format.money(total)}`,
@@ -437,6 +437,7 @@ export const activity: Messages["activity"] = (format) => ({
   TodoStepReopened: ({ step, todo }) => `Marked the step “${step}” of the to-do “${todo}” as not done`,
   TodoRemoved: ({ todo }) => `Deleted the to-do “${todo}”`,
   RecordSaved: ({ record, name }) => `Saved ${records[record]} ${name}`,
+  IssueTold: ({ name, status }) => `Network issue “${name}”: ${vocabulary.issueStatus[status]}`,
   ServerSilent: ({ checks, name }) => `Server ${name} not available: ${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `Server ${name} available again: ${asked(format, checks)}`,
   ServerEntered: ({ name }) => `Signed in to the panel of server ${name}`,

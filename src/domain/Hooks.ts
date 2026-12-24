@@ -293,6 +293,7 @@ export const needsOfEvent = {
   TodoRemoved: "logs",
   RecordSaved: "logs",
   RecordDeleted: "logs",
+  IssueTold: "content",
   ServerSilent: "settings",
   ServerAnswering: "settings",
   ServerEntered: "logs",

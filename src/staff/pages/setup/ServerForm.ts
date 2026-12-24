@@ -179,7 +179,7 @@ export const ServerInputs = <M>(
         hint: own.checksHint,
         options: Array.map(ServerCheck.literals, (value) => ({
           value,
-          label: words.messages.vocabulary.serverCheck[value],
+          label: words.messages.vocabulary.serverPart[value],
         })),
       }),
       fields.optionalText(fields.cell("statusUrl"), { label: own.statusUrl, type: "url" }),
