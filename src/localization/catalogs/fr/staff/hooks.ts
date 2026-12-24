@@ -132,6 +132,7 @@ export const hooks: StaffTexts["hooks"] = {
     UsageReported: "Consommation d’un service communiquée",
     UpgradeApplied: "Formule d’un service changée",
     DomainActed: "Domaine modifié chez son bureau d’enregistrement",
+    ZoneChanged: "Enregistrements DNS d’un domaine modifiés",
     DomainEdited: "Domaine modifié par l’équipe",
     DomainEntered: "Domaine saisi à la main",
     DomainHandedOver: "Domaine transféré à un autre client",

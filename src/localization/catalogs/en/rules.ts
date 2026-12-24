@@ -83,6 +83,8 @@ export const rule: Messages["rule"] = {
   ticket_without_customer: "Ticket without a customer",
   projects_disabled: "Projects switched off",
   work_of_others: "Entry of somebody else; permission to edit projects missing",
+  zone_changed: "DNS records changed in the meantime",
+  zone_hindered: "Not possible beside another record: a CNAME stands alone at its name",
   time_in_future: "Time in the future",
   time_running: "Timer still running on this time",
   amount_exceeds_balance: "Amount above what is left",

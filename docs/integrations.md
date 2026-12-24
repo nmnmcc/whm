@@ -693,6 +693,10 @@ offer to switch. At Namecheap nothing can be prepared before that.
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
 
+The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
+single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any
+more as it was, wsctl refuses the call and changes nothing.
+
 - **Namecheap** forwards mail only for domains that have no MX records.
 - **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.
 

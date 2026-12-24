@@ -20,9 +20,15 @@ import { Ability, type RegistrarName } from "#domain/Modules";
 import { pageOf, size } from "#domain/Page";
 import { filledWith } from "#domain/RegistryFields";
 import type { Settings } from "#domain/Settings";
-import { isInternational } from "#domain/Text";
+import { type HostName, isInternational } from "#domain/Text";
 import { HandWork } from "#domain/Todos";
-import { type DomainExtra, isComingDomain, isLiveDomain, RunningServiceStatus } from "#domain/Vocabulary";
+import {
+  type DomainExtra,
+  isComingDomain,
+  isLiveDomain,
+  LiveDomainStatus,
+  RunningServiceStatus,
+} from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -112,6 +118,19 @@ export const subjectsOf = Effect.fn("Domains.subjectsOf")(function* (
   });
   return yield* Effect.forEach(ids, (id) =>
     asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(found, (one) => one.id === id)))),
+  );
+});
+
+/** The domains of the account that go on and use one of these name servers. */
+export const ledTo = Effect.fn("Domains.ledTo")(function* (hosts: ReadonlyArray<HostName>) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const found = yield* read.query.domains.findMany({
+    where: { customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
+    columns: { nameservers: true },
+  });
+  return Array.filter(found, ({ nameservers }) =>
+    Array.isReadonlyArrayNonEmpty(Array.intersection(nameservers, hosts)),
   );
 });
 

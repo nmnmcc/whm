@@ -132,6 +132,7 @@ export const hooks: StaffTexts["hooks"] = {
     UsageReported: "已回報服務用量",
     UpgradeApplied: "已變更服務方案",
     DomainActed: "網域在註冊商處已變更",
+    ZoneChanged: "網域的 DNS 記錄已變更",
     DomainEdited: "員工修改了網域",
     DomainEntered: "已手動登錄網域",
     DomainHandedOver: "網域已轉移至另一位客戶",

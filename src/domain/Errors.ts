@@ -299,6 +299,8 @@ export const ProgramRule = Schema.Literals([
   "usage_price_missing",
   "work_not_fitting",
   "work_of_others",
+  "zone_changed",
+  "zone_hindered",
 ]);
 
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);

@@ -8,11 +8,13 @@ import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
 import {
   Forwarding,
+  ForwardsChange,
   ForwardsInput,
   HostInput,
   HostLabel,
   OwnHosts,
   RegistryTag,
+  ZoneChange,
   ZoneInput,
   ZoneView,
 } from "../Zone.ts";
@@ -61,11 +63,15 @@ export const registrarWork = [
   HttpApiEndpoint.post("resendVerification", "/domains/:id/verification", { params, error }),
   /** Makes these the records of the domain. Others of the same kinds are gone then. */
   HttpApiEndpoint.put("setRecords", "/domains/:id/records", { params, payload: ZoneInput, error }),
+  /** Puts records in the place of others, and leaves all that it does not name. */
+  HttpApiEndpoint.post("changeRecords", "/domains/:id/records/changes", { params, payload: ZoneChange, error }),
   /** Makes these the forwards of the domain. Others are gone then. */
   HttpApiEndpoint.put("setForwards", "/domains/:id/forwards", { params, payload: ForwardsInput, error }),
+  /** Puts forwards in the place of others, and leaves all that it does not name. */
+  HttpApiEndpoint.post("changeForwards", "/domains/:id/forwards/changes", { params, payload: ForwardsChange, error }),
   /** Registers one, or gives it other addresses. */
   HttpApiEndpoint.put("setHost", "/domains/:id/hosts", { params, payload: HostInput, error }),
-  /** Deletes a name server that has its name in the domain itself. */
+  /** Deletes a name server that has its name in the domain itself, unless domains of the account use it. */
   HttpApiEndpoint.delete("removeHost", "/domains/:id/hosts/:label", {
     params: { ...params, label: HostLabel },
     error,

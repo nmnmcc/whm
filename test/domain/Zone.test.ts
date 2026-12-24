@@ -1,13 +1,13 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Result, Schema } from "effect";
 
-import { ForwardsInput, ZoneInput } from "#domain/Zone";
+import { before, changed, differenceOf, ForwardsInput, outlineOf, useOf, ZoneInput, ZoneRecord } from "#domain/Zone";
 
 const isZone = (...records: ReadonlyArray<object>) =>
   Result.isSuccess(Schema.decodeUnknownResult(ZoneInput)({ records }));
 
-const web = { _tag: "A", host: "www", ttl: 3600, address: "203.0.113.1" };
-const alias = { _tag: "CNAME", host: "WWW", ttl: 3600, target: "example.org" };
+const web = { _tag: "A", host: "www", ttl: 3600, address: "203.0.113.1" } as const;
+const alias = { _tag: "CNAME", host: "WWW", ttl: 3600, target: "example.org" } as const;
 
 describe("The records of a domain", () => {
   it("have addresses, names and numbers of their kind", () => {
@@ -29,6 +29,51 @@ describe("The records of a domain", () => {
     assert.isTrue(isZone(alias, { ...web, host: "mail" }));
     assert.isFalse(isZone(alias, web));
     assert.isFalse(isZone(alias, { ...alias, target: "example.net" }));
+  });
+});
+
+// oxlint-disable-next-line effecttsgo/schema-sync -- What tests write here is a record.
+const record = Schema.decodeSync(ZoneRecord);
+const old = record(web);
+const other = record({ ...web, host: "mail" });
+const next = record({ ...web, address: "203.0.113.2" });
+
+describe("A change of records", () => {
+  it("is what makes the second of the first, and leads back to it", () => {
+    const change = differenceOf([old, other], [other, next]);
+    assert.deepStrictEqual(change, { removed: [old], added: [next] });
+    assert.deepStrictEqual(changed([old, other], change), [other, next]);
+    const more = { removed: [other], added: [] };
+    assert.sameDeepMembers([...before(changed([other, next], more), [more, change])], [old, other]);
+  });
+
+  it("says in short what it does, once for each name", () => {
+    assert.deepStrictEqual(outlineOf({ removed: [old], added: [next] }), { way: "changed", named: ["A www"] });
+    assert.deepStrictEqual(outlineOf({ removed: [], added: [next, other] }), {
+      way: "added",
+      named: ["A www", "A mail"],
+    });
+    const frame = record({ _tag: "Frame", host: "@", ttl: 3600, url: "https://example.org/" });
+    assert.deepStrictEqual(outlineOf({ removed: [frame], added: [] }), { way: "removed", named: ["URL @"] });
+  });
+});
+
+describe("What a record is for", () => {
+  it("is known by its name and by what it says", () => {
+    const text = (host: string, says: string) => record({ _tag: "TXT", host, ttl: 3600, text: says });
+    const uses = [
+      [old, "website"],
+      [record({ ...web, host: "@" }), "website"],
+      [record(alias), "website"],
+      [other, "mail"],
+      [record({ _tag: "MX", host: "@", ttl: 3600, target: "mail.example.org", priority: 10 }), "mail"],
+      [text("@", "v=spf1 mx -all"), "mail"],
+      [text("k1._domainkey", "v=DKIM1; p=abc"), "mail"],
+      [text("_dmarc", "v=DMARC1; p=none"), "mail"],
+      [text("@", "site-verification=abc"), "other"],
+      [record({ ...web, host: "shop" }), "other"],
+    ] as const;
+    for (const [of, use] of uses) assert.strictEqual(useOf(of), use, `${of._tag} ${of.host}`);
   });
 });
 
