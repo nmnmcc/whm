@@ -113,7 +113,7 @@ layer(World.layer, { buildPerTest: true })("What another customer takes over", (
 
       const another = yield* World.addAddon(plan, 100, 0);
       yield* World.order(id, { products: [{ ...World.cartProduct(another), parentId: service.id }] });
-      yield* refusal(Holdings.giveService(service.id, bob.id), "handover_unpaid");
+      yield* refusal(Holdings.giveService(service.id, bob.id), "first_invoice_unpaid");
       assert.strictEqual((yield* World.serviceNow(service.id)).customerId, id);
     }),
   );

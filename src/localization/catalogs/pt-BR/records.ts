@@ -58,6 +58,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "Pagamento em atraso",
   neverPaid: "Não paga",
   serviceEnds: "Serviço não continuado",
+  paused: "Não cobrado durante uma suspensão",
   notRenewed: "Domínio não renovado",
   extraEnds: "Adicional do domínio encerrado",
   changeWithdrawn: "Alteração retirada",
@@ -280,11 +281,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Máquina do serviço ${service} reiniciada`,
       reinstall: `Máquina do serviço ${service} reinstalada`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `Cancelamento imediato do serviço ${service} solicitado`,
-      end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `Término do serviço ${service} definido para ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} retirado`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null
@@ -437,6 +434,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[state],
   TicketJudged: ({ ticket }) => `Suporte no chamado ${ticket} avaliado`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
+  TicketReopened: ({ ticket }) => `Chamado ${ticket} reaberto`,
   AccountCreated: () => "Conta criada",
   AccountClosed: () => "Conta encerrada",
   CustomerErased: () => "Dados do cliente excluídos; registros contábeis mantidos",

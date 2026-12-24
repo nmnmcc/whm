@@ -36,6 +36,7 @@ import {
   say,
   tellAssignee,
   tellRequester,
+  tellWatchers,
   type Ticket,
   update,
 } from "./Support.ts";
@@ -266,7 +267,7 @@ const closeSilent = Effect.gen(function* () {
         if (still === undefined) return;
         yield* update(id, { status: "closed" });
         yield* tellRequester(ticket, { _tag: "TicketClosed", ticketId: id, asksOpinion: yield* isOpinionDue(id) });
-        yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, ticket);
+        yield* tellWatchers(id);
       }),
     );
   const found = yield* read.query.tickets.findMany({ where: silent, columns: { id: true } });

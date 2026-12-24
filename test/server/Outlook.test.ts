@@ -10,10 +10,10 @@ import { ContactPermission } from "#domain/Vocabulary";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Outlook from "#server/Outlook";
-import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
 
@@ -48,7 +48,7 @@ const change = (id: DomainId, values: Partial<typeof tables.domains.$inferInsert
   operation(Writer.use((writer) => writer.update(tables.domains).set(values).where(eq(tables.domains.id, id))));
 
 const end = (id: ServiceId, kind: "end_of_period" | "immediate" = "end_of_period") =>
-  Services.requestCancellation(id, { kind, reason: "", stopDomain: false });
+  Endings.request(id, { kind, reason: "", stopDomain: false });
 
 /** A customer with a service for 10 dollars a month that is paid for until 15 February. */
 const start = Effect.gen(function* () {
@@ -154,7 +154,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for again and again", (
       yield* World.onAccount(id, end(service.id));
       World.isWith(yield* only(id), { isAutomatic: false, isChangeable: true, method: null, payments: [] });
 
-      const withdraw = World.onAccount(id, Services.dismissCancellation(service.id));
+      const withdraw = World.onAccount(id, Endings.dismiss(service.id));
       yield* World.setRules({ cancellation: false });
       World.isWith(yield* only(id), { isChangeable: false });
       World.isWith(yield* Effect.flip(asOwner(withdraw)), {

@@ -3,16 +3,18 @@ import { eq } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Inspectable, Record, Redacted, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AdminId, TicketId } from "#domain/Ids";
+import type { AdminId, CustomerId, TicketId } from "#domain/Ids";
 import {
   numberAlphabet,
   type OwnTicketFilter,
   StaffTicketView,
+  type TicketEditInput,
   type TicketFilter,
+  type TicketInput,
   TicketNumber,
   TicketView,
 } from "#domain/Support";
-import { Email, HostName } from "#domain/Text";
+import { Email, HostName, Tag } from "#domain/Text";
 import { withFiles } from "#server/Attachments";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -233,7 +235,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
         asEve(Support.reply(ticket.number, { message: "Hello" }, [])),
         asEve(Support.close(ticket.number)),
         asEve(Filing.share(ticket.number, { copies: [Email.make("eve@example.com")] })),
-        asEve(Support.rate(ticket.number, answered.id, 1)),
+        asEve(Support.rate(ticket.number, answered.id, false)),
         asEve(Support.attachment(ticket.number, file.id)),
       ]);
       assert.deepStrictEqual(Array.dedupe(all), ["NotFound"]);
@@ -241,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
 
       // A message of another ticket is not rated through one's own.
       const own = yield* open(eve.id, desk);
-      assert.strictEqual(yield* asEve(Support.rate(own.number, answered.id, 1)), "NotFound");
+      assert.strictEqual(yield* asEve(Support.rate(own.number, answered.id, false)), "NotFound");
     }),
   );
 
@@ -373,7 +375,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       ]);
       assert.deepStrictEqual(choices, [
         [],
-        [{ id: desk, name: { en: "Desk" }, description: {}, fields: [], targets: null }],
+        [{ id: desk, name: { en: "Desk" }, description: {}, fields: [], answersBy: null }],
       ]);
     }),
   );
@@ -462,10 +464,95 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       yield* answer(admin, ticket.id, { internal: true });
       const { replies } = yield* staffView(admin, ticket.id);
       const results = yield* Effect.forEach(replies, (message) =>
-        answerOf(World.onAccount(id, Support.asCustomer(Support.rate(ticket.number, message.id, 5)))),
+        answerOf(World.onAccount(id, Support.asCustomer(Support.rate(ticket.number, message.id, true)))),
       );
       assert.deepStrictEqual(results, ["NotFound", "done", "NotFound"]);
-      assert.strictEqual((yield* view(id, ticket.number)).replies[1]?.rating, 5);
+      const said = Effect.map(view(id, ticket.number), ({ replies: seen }) => Array.map(seen, Struct.get("isUseful")));
+      assert.deepStrictEqual(yield* said, [null, true]);
+      const answered = replies[1];
+      if (answered === undefined) return;
+      yield* World.onAccount(id, Support.asCustomer(Support.rate(ticket.number, answered.id, null)));
+      assert.deepStrictEqual(yield* said, [null, null]);
+    }),
+  );
+
+  test.effect("tells whoever asked what became of a ticket, and nothing that staff do among themselves", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const domains = yield* addDepartment("Domains");
+      const admin = yield* addAdmin("Grace");
+      const owner = yield* World.ownerOf(id);
+      const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
+      const ticket = yield* open(id, desk).pipe(asOwner);
+      const other = yield* open(id, desk).pipe(asOwner);
+      const change = (values: TicketEditInput) => operation(Filing.edit(ticket.id, values)).pipe(asAdmin(admin));
+      const close = World.onAccount(id, Support.asCustomer(Support.close(ticket.number))).pipe(asOwner);
+      const reopen = World.onAccount(id, Support.asCustomer(Support.reopen(ticket.number))).pipe(asOwner);
+      yield* change({ priority: "high", tags: [Tag.make("dns")], pinned: true });
+      yield* change({ departmentId: domains });
+      yield* answer(admin, ticket.id, { internal: true, message: "Not now" });
+      yield* answer(admin, ticket.id);
+      yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(asAdmin(admin));
+      yield* close;
+      yield* reopen;
+      // One that is open already stays as it is.
+      yield* reopen;
+      yield* change({ status: "closed" });
+
+      const { marks, status: now } = yield* view(id, ticket.number);
+      assert.strictEqual(now.meaning, "done");
+      assert.deepStrictEqual(
+        Array.map(marks, ({ by, step }) => [by.name, step]),
+        [
+          ["Grace", { _tag: "Closed" }],
+          ["Ada Lovelace", { _tag: "Reopened" }],
+          ["Ada Lovelace", { _tag: "Closed" }],
+          ["Grace", { _tag: "Merged", numbers: [other.number] }],
+          ["Grace", { _tag: "Assigned", name: "Grace" }],
+          ["Grace", { _tag: "Moved", department: { en: "Domains" } }],
+          ["Ada Lovelace", { _tag: "Opened" }],
+        ],
+      );
+    }),
+  );
+
+  test.effect("offers a customer the departments, the services and the years that their tickets have", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const eve = yield* World.addCustomer("Eve");
+      const desk = yield* addDepartment("Desk");
+      const sales = yield* addDepartment("Sales");
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id: mine } = yield* World.running(id, plan);
+      const { id: theirs } = yield* World.running(eve.id, plan);
+      const ask = (of: CustomerId, values: Partial<TicketInput>) =>
+        World.onAccount(of, Support.open({ ...question, departmentId: desk, ...values }, []));
+      yield* ask(id, { subject: "Mail", serviceId: mine });
+      yield* ask(eve.id, { subject: "Shop", serviceId: theirs });
+      yield* World.setDay("2026-02-01");
+      yield* ask(id, { subject: "Price", departmentId: sales });
+
+      const offered = yield* inquiry(ofAccount(id)(Support.summary({})));
+      assert.deepStrictEqual(
+        Array.map(offered.departments, ({ id: department }) => department),
+        [desk, sales],
+      );
+      assert.deepStrictEqual(
+        Array.map(offered.services, ({ id: service }) => service),
+        [mine],
+      );
+      assert.deepStrictEqual(offered.years, ["2026", "2025"]);
+      const found = (filter: OwnTicketFilter) =>
+        Effect.map(inquiry(ofAccount(id)(Support.list(filter))), ({ entries }) =>
+          Array.map(entries, ({ service, subject }) => [subject, service?.id ?? null]),
+        );
+      assert.deepStrictEqual(yield* found({ department: sales }), [["Price", null]]);
+      assert.deepStrictEqual(yield* found({ service: mine }), [["Mail", mine]]);
+      assert.deepStrictEqual(yield* found({ year: "2025" }), [["Mail", mine]]);
+      assert.deepStrictEqual(yield* found({ service: theirs }), []);
+      const { counts } = yield* inquiry(ofAccount(id)(Support.summary({ department: sales })));
+      assert.deepStrictEqual(counts, { yours: 0, open: 1, closed: 0 });
     }),
   );
 
@@ -540,7 +627,10 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
           Array.map(entries, ({ subject }) => subject),
         );
       const count = (search?: string) =>
-        inquiry(ofAccount(id)(Support.ownCounts(search === undefined ? {} : { search })));
+        Effect.map(
+          inquiry(ofAccount(id)(Support.summary(search === undefined ? {} : { search }))),
+          Struct.get("counts"),
+        );
       assert.deepStrictEqual(yield* subjects(), ["Mailbox", "Invoice", "Domain"]);
       assert.deepStrictEqual(yield* count(), { yours: 1, open: 1, closed: 1 });
       assert.deepStrictEqual(yield* subjects({ turn: "yours" }), ["Mailbox"]);
@@ -581,7 +671,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const owner = yield* World.ownerOf(id);
       const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
       assert.deepStrictEqual(yield* telling(share(id, number, bo).pipe(asOwner)), []);
-      assert.deepStrictEqual((yield* view(id, number)).copies, [bo]);
+      assert.deepStrictEqual((yield* view(id, number)).copies, [{ email: bo, name: null }]);
       assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), [
         "TicketReplied to Customer",
         "TicketReplied to bo@example.net",

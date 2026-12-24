@@ -7,6 +7,7 @@ import type { CertificateState, Leading } from "#domain/Hosted";
 import type { PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { ProjectStatus } from "#domain/Projects";
+import { type TicketTurn, turnOf } from "#domain/Support";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type {
   ContactState,
@@ -146,9 +147,13 @@ export const TicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatu
     ? Status(h, moodOf[status.meaning], statusName(words, status))
     : Tag(h, status.hue, statusName(words, status));
 
-/** The same for whoever asked. To them, a ticket in which they wrote last is simply open. */
-export const OwnTicketBadge = <M>(h: Html.H<M>, words: Wording, status: TicketStatus) =>
-  TicketBadge(h, words, status.id === "customer_reply" ? { ...status, id: "open" } : status);
+const moodOfTurn: Readonly<Record<TicketTurn, Mood>> = { yours: "warn", open: "info", closed: "quiet" };
+
+/** The same for whoever asked, who has to know whose turn it is and nothing else. */
+export const OwnTicketBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, status: TicketStatus) => {
+  const turn = turnOf(status);
+  return Status(h, moodOfTurn[turn], vocabulary.ticketTurn[turn]);
+};
 
 /** A project that is done needs nobody any more. */
 const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", done: "quiet" };

@@ -7,7 +7,10 @@ interface Renewal {
   /** The first day that is not paid for. */
   readonly day: CalendarDate;
   readonly isAutomatic: boolean;
-  /** Whoever wants a domain back from redemption has to say so, as that costs much more. */
+  /**
+   * Whoever wants a domain back from redemption has to say so, as that costs much more, and what staff have decided about
+   * the end of a service stays.
+   */
   readonly isChangeable: boolean;
 }
 
@@ -19,5 +22,7 @@ export const renewalOf = (product: OwnProduct): Renewal | null => {
     return isLiveDomain(status) ? { day: nextDue, isAutomatic: autoRenew && isChangeable, isChangeable } : null;
   }
   const { cancellation, nextDue } = product;
-  return nextDue === null ? null : { day: nextDue, isAutomatic: cancellation === null, isChangeable: true };
+  return nextDue === null
+    ? null
+    : { day: nextDue, isAutomatic: cancellation === null, isChangeable: cancellation?.isOwn ?? true };
 };

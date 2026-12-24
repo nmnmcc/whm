@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { ServiceIssue } from "../Content.ts";
+import { LinkToken } from "../Credentials.ts";
 import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { ServiceId } from "../Ids.ts";
@@ -19,13 +20,14 @@ import {
   NewMailbox,
   OwnServiceEntry,
   OwnServiceView,
+  PasswordLink,
   ServiceFilter,
   SignInTo,
   UsageHistory,
 } from "../Services.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
+import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -125,7 +127,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
       payload: Schema.Struct({ password: NewPassword }),
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
-    /** Has the panel choose a new password, where it does that itself, and answers with it. */
+    /** Gives it a new password, which the panel chooses where it does that itself, and answers with it. */
     HttpApiEndpoint.post("newPassword", "/services/:id/new-password", {
       params,
       success: ShownPassword,
@@ -161,3 +163,21 @@ export class ServicesApi extends HttpApiGroup.make("services")
   )
   .annotate(AreaOfCustomer, "services")
   .middleware(CustomerAccess) {}
+
+/** Links from mails that show the password of a service once. */
+export class PasswordLinksApi extends HttpApiGroup.make("passwordLinks")
+  .add(
+    /** What a link shows the password of. Answers with nothing if it does not work any more. */
+    HttpApiEndpoint.get("view", "/password-links", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(PasswordLink),
+      error,
+    }),
+    /** Answers with the password. The link does not work again. */
+    HttpApiEndpoint.post("follow", "/password-links", {
+      payload: Schema.Struct({ token: LinkToken }),
+      success: ShownPassword,
+      error: limited,
+    }),
+  )
+  .middleware(VisitorAccess) {}

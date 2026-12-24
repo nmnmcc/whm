@@ -19,8 +19,8 @@ export interface Voice {
   readonly name: string;
   /** What someone is in the conversation. */
   readonly role: string | null;
-  /** Whether it is the reader's own side that says it, the other one, or a note that the other one never sees. */
-  readonly side: "note" | "other" | "own";
+  /** Whether staff say it, or whoever asked, or it is a note that whoever asked never sees. */
+  readonly side: "note" | "requester" | "staff";
 }
 
 export const Conversation = <

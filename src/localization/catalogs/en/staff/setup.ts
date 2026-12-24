@@ -858,6 +858,7 @@ export const setup = {
       renewal: "Renewal",
       rest: "Rest",
       restOn: "Rest due",
+      resumesOn: "Resumes on",
       rule: "Rule",
       server: "Server",
       serviceFields: "Fields of the service",

@@ -50,7 +50,7 @@ import type { Language } from "#domain/Language";
 import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { StaffReplyInput, type TicketNumber } from "#domain/Support";
+import { type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
 import { Email, Tag, Tags } from "#domain/Text";
 import { TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
@@ -272,7 +272,7 @@ export const ticketScores = snakeCase.table(
       .$type<AdminId>()
       .notNull()
       .references(() => admins.id, { onDelete: "cascade" }),
-    score: integer().notNull(),
+    score: integer().$type<Rating>().notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.ticketId, t.adminId] }),
@@ -408,7 +408,8 @@ export const ticketReplies = snakeCase.table(
     internal: boolean().notNull().default(false),
     /** It came by mail from someone who has no part in the ticket, and waits for staff to let it in. */
     held: boolean().notNull().default(false),
-    rating: integer(),
+    /** What whoever asked says of an answer. */
+    isUseful: boolean(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -426,7 +427,7 @@ export const ticketReplies = snakeCase.table(
     ),
     check("ticket_replies_internal", sql`not ${t.internal} or ${t.author} = 'staff'`),
     check("ticket_replies_held", sql`not ${t.held} or (${t.author} = 'guest' and ${t.sender} is not null)`),
-    check("ticket_replies_rating", sql`${t.rating} is null or (${t.author} = 'staff' and ${t.rating} between 1 and 5)`),
+    check("ticket_replies_useful", sql`${t.isUseful} is null or ${t.author} = 'staff'`),
   ],
 );
 

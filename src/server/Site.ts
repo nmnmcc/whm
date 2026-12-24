@@ -222,6 +222,10 @@ export const signInReturnPage = (slug: Slug) => link(() => CustomerRoute.SignInW
 export const tokenPage = (purpose: keyof typeof tokenPages, token: Redacted.Redacted) =>
   link(() => CustomerRoute[tokenPages[purpose]].href({ params: { token: Redacted.value(token) } }));
 
+/** Where a customer sees the new password of a service once. */
+export const servicePasswordPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.ServicePassword.href({ params: { token: Redacted.value(token) } }));
+
 /** Where whoever runs the server sets up a new installation. */
 export const installationPage = (token: Redacted.Redacted) =>
   link(() => StaffRoute.Installation.href({ params: { token: Redacted.value(token) } }));

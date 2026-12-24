@@ -1,14 +1,15 @@
 /** The services of an account in the list that its customer sees: each with its add-ons and with how it does. */
-import { Array, Effect, HashSet, Order, Predicate, Struct } from "effect";
+import { Array, Effect, HashSet, Option, Order, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { isRecurring, Recurring } from "#domain/Cycle";
 import type { ServiceId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
 import { lateBy } from "#domain/Pursuit";
-import type { OwnServiceEntry, OwnServiceView, ServiceEntry, ServiceFilter } from "#domain/Services";
+import type { OwnEnding, OwnServiceEntry, OwnServiceView, ServiceEntry, ServiceFilter } from "#domain/Services";
 import type { HostName } from "#domain/Text";
-import { isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
+import { type EndCause, isOpenService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
@@ -50,7 +51,7 @@ const find = Effect.fnUntraced(function* ({ before, ids, search, status }: Wante
         where: { status: { in: [...OpenServiceStatus.literals] } },
         orderBy: { id: "asc" },
       },
-      cancelRequests: { where: { done: false }, columns: { kind: true } },
+      cancelRequests: { where: { done: false }, columns: { cause: true, endsOn: true } },
       usageDays: { where: { metric: "disk" }, orderBy: { day: "desc" }, limit: 1 },
       look: {
         columns: { domain: true },
@@ -109,6 +110,12 @@ const sitesOf = Effect.fnUntraced(function* (domains: ReadonlyArray<HostName>) {
   return Array.dedupeWith(goingOnFirst, (one, other) => one.domain === other.domain);
 });
 
+/** The end that was asked for. What staff have decided for a reason of their own, its customer cannot take back. */
+const endingOf = ({ cause, endsOn }: { readonly cause: EndCause; readonly endsOn: CalendarDate }): OwnEnding => ({
+  endsOn,
+  isOwn: cause === "wish",
+});
+
 /** The certificate of the website, if the domain that was looked at is still its own. */
 const certificateOf = ({ domain, look }: Pick<Found, "domain" | "look">): OwnServiceEntry["certificate"] => {
   if (look === null || look.domain !== domain) return null;
@@ -136,7 +143,7 @@ const entriesOf = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
       paidOnce: service.cycle === "onetime" ? money(service.firstAmount) : null,
       space: spaceOf(service),
       certificate: certificateOf(service),
-      cancellation: service.cancelRequests[0]?.kind ?? null,
+      cancellation: Option.getOrNull(Option.map(Array.head(service.cancelRequests), endingOf)),
       signsIn: HashSet.has(opened, service.id),
     };
   });
@@ -197,7 +204,7 @@ export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
   const [domain] = yield* Domains.those(registration === null ? [] : [registration.id]);
   const request = yield* read.query.cancelRequests.findFirst({
     where: { serviceId: id, done: false },
-    columns: { kind: true, reason: true, createdAt: true },
+    columns: { cause: true, endsOn: true, reason: true, createdAt: true },
   });
   const changes = yield* read.query.upgrades.findMany({
     where: { serviceId: id, appliedOn: { isNotNull: true } },
@@ -219,7 +226,7 @@ export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
     deletedOn: yield* deletionOf(service, unpaid),
     owed: yield* owedFirst(service, unpaid),
     cancellation:
-      request === undefined ? null : { kind: request.kind, reason: request.reason, askedAt: request.createdAt },
+      request === undefined ? null : { ...endingOf(request), reason: request.reason, askedAt: request.createdAt },
     registration: domain ?? null,
     look: yield* Hosted.ofService(id),
   } satisfies OwnServiceView;

@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "付款逾期",
   neverPaid: "未付款",
   serviceEnds: "服務不再繼續",
+  paused: "服務暫停期間不計費",
   notRenewed: "網域不再續費",
   extraEnds: "網域附加服務已結束",
   changeWithdrawn: "變更已撤回",
@@ -271,11 +272,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重新啟動服務 ${service} 的機器`,
       reinstall: `重新安裝服務 ${service} 的機器`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `申請立即取消服務 ${service}`,
-      end_of_period: `申請在到期時取消服務 ${service}`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `將服務 ${service} 的終止日期設為 ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `撤銷服務 ${service} 的取消申請`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null
@@ -398,6 +395,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[state],
   TicketJudged: ({ ticket }) => `評價工單 ${ticket} 的支援`,
   TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
+  TicketReopened: ({ ticket }) => `重新開啟工單 ${ticket}`,
   AccountCreated: () => "建立帳戶",
   AccountClosed: () => "關閉帳戶",
   CustomerErased: () => "清除客戶資料；保留帳務紀錄",

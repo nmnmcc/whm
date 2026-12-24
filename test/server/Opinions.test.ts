@@ -1,12 +1,12 @@
 import { assert, layer } from "@effect/vitest";
-import { Effect, Exit, Schema, Struct } from "effect";
+import { Array, Effect, Exit, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AdminId, CustomerId, TicketId } from "#domain/Ids";
-import { type OpenedTicket, OpinionInput, type TicketNumber } from "#domain/Support";
+import { type OpenedTicket, OpinionInput, type OpinionView, type TicketNumber } from "#domain/Support";
 import * as Automation from "#server/Automation";
 import * as Filing from "#server/Filing";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Reports from "#server/Reports";
 import * as Support from "#server/Support";
 
@@ -90,14 +90,17 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
       yield* answer(alan, ticket.id, { internal: true, message: "I know them." });
       yield* answer(admin, ticket.id, { status: "closed" });
       assert.isNull((yield* staffView(admin, ticket.id)).opinion);
-      const opinion = { comment: " Quick. ", scores: [{ adminId: admin, score: 4 }] };
-      yield* judge(id, ticket.number, { comment: "Slow.", scores: [] });
-      yield* judge(id, ticket.number, opinion);
-      const said = { comment: "Quick.", scores: [{ adminId: admin, name: "Grace", score: 4 }] };
+      yield* judge(id, ticket.number, { scores: [{ adminId: admin, score: 1 }] });
+      yield* judge(id, ticket.number, { comment: " Quick. " });
+      yield* judge(id, ticket.number, { scores: [{ adminId: admin, score: 4 }] });
+      // What was not said again stays.
+      const said: OpinionView = { comment: "Quick.", scores: [{ adminId: admin, name: "Grace", score: 4 }] };
       assert.deepStrictEqual((yield* staffView(admin, ticket.id)).opinion, said);
       assert.deepStrictEqual((yield* view(id, ticket.number)).opinion, said);
+      const { entries } = yield* inquiry(ofAccount(id)(Support.list()));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("rating")), [4]);
       // Who only wrote a note is nobody whom the customer knows.
-      const ofNote = judge(id, ticket.number, { comment: "", scores: [{ adminId: alan, score: 1 }] });
+      const ofNote = judge(id, ticket.number, { scores: [{ adminId: alan, score: 1 }] });
       assert.strictEqual(yield* answerOf(ofNote), "NotFound");
       const { rows: scores } = yield* inquiry(Reports.view("scores", {}));
       assert.lengthOf(scores, 1);
@@ -109,7 +112,7 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
   test.effect("is taken from whoever asked, and only while the ticket is closed", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
-      const opinion = { comment: "Good.", scores: [] };
+      const opinion = { comment: "Good." };
       const ticket = yield* open(id, desk);
       yield* answer(admin, ticket.id);
       assert.strictEqual(yield* answerOf(judge(id, ticket.number, opinion)), "NotFound");
@@ -127,14 +130,14 @@ layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
     }),
   );
 
-  test.effect("says something", () =>
+  test.effect("scores everybody once, with one of five words", () =>
     Effect.gen(function* () {
       const { admin } = yield* office;
-      const decode = Schema.decodeExit(OpinionInput);
-      const silent = { adminId: admin, score: null };
-      assert.isTrue(Exit.isFailure(decode({ comment: " ", scores: [silent] })));
-      assert.isTrue(Exit.isFailure(decode({ comment: "Twice.", scores: [silent, silent] })));
-      assert.isTrue(Exit.isSuccess(decode({ comment: "", scores: [{ ...silent, score: 1 }] })));
+      const read = Schema.decodeUnknownExit(OpinionInput);
+      const good = { adminId: admin, score: 4 };
+      assert.isTrue(Exit.isSuccess(read({ scores: [good] })));
+      assert.isTrue(Exit.isFailure(read({ scores: [good, good] })));
+      assert.isTrue(Exit.isFailure(read({ scores: [{ ...good, score: 6 }] })));
     }),
   );
 });

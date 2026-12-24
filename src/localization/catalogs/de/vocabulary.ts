@@ -226,9 +226,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Gekündigt",
     fraud: "Betrug",
   },
-  cancelKind: {
-    immediate: "Sofort",
-    end_of_period: "Zum Ende der Laufzeit",
+  endCause: {
+    wish: "Kundenwunsch",
+    unpaid: "Nicht bezahlt",
+    abuse: "Missbrauch",
+    mistake: "Versehentlich bestellt",
+    discontinued: "Nicht mehr angeboten",
+    other: "Sonstiges",
   },
   queueKind: {
     Ticket: "Anfrage",
@@ -321,6 +325,8 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Fehlgeschlagen",
   },
   closers: { requester: "Anfragende Person und Team", staff: "Nur das Team" },
+  ticketTurn: { yours: "Antwort nötig", open: "In Bearbeitung", closed: "Geschlossen" },
+  rating: { 1: "Sehr schlecht", 2: "Schlecht", 3: "Mittel", 4: "Gut", 5: "Sehr gut" },
   ticketField: {
     requester: "Anfragende Person",
     subject: "Betreff",
@@ -424,6 +430,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Lange unbezahlte Rechnungen storniert",
     end: "Gekündigte Dienste beendet",
     last_day: "Dienste an ihrem letzten Tag beendet",
+    resume: "Gesperrte Dienste am vorgesehenen Tag entsperrt",
     suspend: "Überfällige Dienste gesperrt",
     terminate: "Überfällige Dienste gelöscht",
     withdraw: "Unbezahlte Bestellungen storniert",
@@ -460,6 +467,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "Zusatzleistung mit ihrem Dienst löschen",
     suspendLimit: "Dienst sperren, dessen Verbrauch die Grenze erreicht hat",
     unsuspendLimit: "Sperre wegen einer Verbrauchsgrenze aufheben",
+    unsuspendOnDay: "Sperre am vorgesehenen Tag aufheben",
     links: "Links im Panel eines Dienstes einrichten",
     register: "Domain registrieren",
     transfer: "Domain transferieren",

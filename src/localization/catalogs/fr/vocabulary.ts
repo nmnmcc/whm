@@ -226,9 +226,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Résilié",
     fraud: "Fraude",
   },
-  cancelKind: {
-    immediate: "Immédiatement",
-    end_of_period: "À l’échéance",
+  endCause: {
+    wish: "Demande du client",
+    unpaid: "Impayé",
+    abuse: "Abus",
+    mistake: "Commandé par erreur",
+    discontinued: "Plus proposé",
+    other: "Autre",
   },
   queueKind: {
     Ticket: "Demande",
@@ -310,6 +314,8 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Échoué",
   },
   closers: { requester: "Demandeur et équipe", staff: "Équipe seulement" },
+  ticketTurn: { yours: "Réponse attendue", open: "En cours", closed: "Fermée" },
+  rating: { 1: "Très mauvaise", 2: "Mauvaise", 3: "Moyenne", 4: "Bonne", 5: "Très bonne" },
   ticketField: {
     requester: "Demandeur",
     subject: "Objet",
@@ -413,6 +419,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Factures impayées depuis longtemps annulées",
     end: "Services résiliés arrêtés",
     last_day: "Services arrêtés à leur dernier jour",
+    resume: "Services suspendus rétablis au jour prévu",
     suspend: "Services impayés suspendus",
     terminate: "Services impayés supprimés",
     withdraw: "Commandes impayées annulées",
@@ -449,6 +456,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "Supprimer une option supplémentaire avec son service",
     suspendLimit: "Suspendre un service dont la consommation a atteint sa limite",
     unsuspendLimit: "Rétablir un service suspendu pour une limite de consommation",
+    unsuspendOnDay: "Rétablir un service suspendu au jour prévu",
     links: "Placer les liens dans le panneau d’un service",
     register: "Enregistrer un domaine",
     transfer: "Transférer un domaine",

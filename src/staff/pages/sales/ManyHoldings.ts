@@ -25,6 +25,7 @@ import { addresses, commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
 class WorkOnHoldings extends UiHttpApi.CommandService<WorkOnHoldings>()("staff/WorkOnHoldings", {
   ...commands,
@@ -72,7 +73,7 @@ const blank: { readonly [Deed in HoldingsDeed]: Work } = {
   Cycle: { _tag: "Cycle", cycle: "monthly", amount: null },
   NextDue: { _tag: "NextDue", on: "" },
   Spare: { _tag: "Spare", until: null },
-  Suspend: { _tag: "Panel", work: { _tag: "Suspend", note: "" } },
+  Suspend: { _tag: "Panel", work: { _tag: "Suspend", ...usualTerms } },
   Terminate: { _tag: "Panel", work: { _tag: "Terminate" } },
   Gateway: { _tag: "Gateway", gateway: null },
   ServiceStatus: { _tag: "ServiceStatus", status: "active" },
@@ -142,14 +143,15 @@ const Handling = <M>(
     ],
     Panel: (work) => {
       const at = Form.at({ ...cell, value: work }, "work");
-      return [
-        at.value._tag === "Suspend" &&
-          fields.text(Form.at({ ...at, value: at.value }, "note"), {
-            label: sales.reason,
-            hint: sales.service.suspendHint,
-          }),
-        at.value._tag === "Terminate" && certain(sales.service.terminateConsequence),
-      ];
+      return at.value._tag === "Suspend"
+        ? SuspensionFields(
+            h,
+            texts,
+            fields,
+            { path: at.path, value: at.value, set: (terms) => at.set({ _tag: "Suspend", ...terms }) },
+            true,
+          )
+        : [at.value._tag === "Terminate" && certain(sales.service.terminateConsequence)];
     },
     Registrar: (work) => [
       fields.select(

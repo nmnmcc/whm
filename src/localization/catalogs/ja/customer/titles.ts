@@ -15,6 +15,7 @@ export const titles: CustomerTexts["titles"] = {
   SignInWith: "ログイン",
   ForgotPassword: "パスワードをお忘れの場合",
   ChoosePassword: "新しいパスワード",
+  ServicePassword: "新しいパスワード",
   VerifyEmail: "メールアドレスの確認",
   Invitation: "ご招待",
   Enter: "ログイン",

@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import { type Effect, Effects } from "#components/Effects";
 import { explain, type Failure } from "#components/Failure";
 import type { Wording } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import { Consequence, type Consequences as Found } from "#domain/Consequences";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -17,6 +18,8 @@ export const Consequences = <M>(
   words: Wording,
   texts: StaffTexts,
   result: AsyncResult.AsyncResult<Found, Failure>,
+  /** What the page knows by itself. */
+  more: ReadonlyArray<Effect> = [],
 ) => {
   const { format } = words;
   const { consequences: own } = texts.frame;
@@ -24,8 +27,15 @@ export const Consequences = <M>(
   // Why it is refused counts more than what it was before.
   if (Option.isSome(failure)) return h.p.class("notice notice-bad").children(explain(failure.value, words));
   const found = Option.getOrElse(AsyncResult.value(result), (): Found => []);
-  if (Array.isReadonlyArrayEmpty(found)) return null;
   const effectOf = Consequence.match({
+    Relief: ({ by, invoice, isWhole }): Effect => {
+      const number = invoice.number ?? texts.billing.invoices.draft;
+      return {
+        icon: "invoice",
+        name: isWhole ? own.withdrawn(number) : own.reduced(number),
+        end: format.money({ ...by, amount: Amount.negate(by.amount) }),
+      };
+    },
     Mails: ({ count }): Effect => ({ icon: "mail", name: own.mails, end: format.number(count) }),
     Suspension: ({ from, service, to }): Effect => ({
       icon: "suspend",
@@ -34,5 +44,6 @@ export const Consequences = <M>(
       ...(from === null ? {} : { before: format.day(from) }),
     }),
   });
-  return Effects(h, words, Array.map(found, effectOf));
+  const all = [...Array.map(found, effectOf), ...more];
+  return Array.isReadonlyArrayEmpty(all) ? null : Effects(h, words, all);
 };

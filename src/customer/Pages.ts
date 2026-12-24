@@ -36,6 +36,9 @@ export const pages = {
   VerifyEmail: Component.lazy("VerifyEmail", () =>
     import("./pages/entrance/VerifyEmail.ts").then((file) => file.VerifyEmail),
   ),
+  ServicePassword: Component.lazy("ServicePassword", () =>
+    import("./pages/entrance/ServicePassword.ts").then((file) => file.ServicePassword),
+  ),
   Invitation: Component.lazy("Invitation", () =>
     import("./pages/entrance/Invitation.ts").then((file) => file.Invitation),
   ),
@@ -126,6 +129,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),
+    ServicePassword: (route) => pages.ServicePassword(h, of(route)),
     Invitation: (route) => pages.Invitation(h, of(route)),
     Enter: (route) => pages.Enter(h, of(route)),
     Accounts: (route) => pages.Accounts(h, of(route)),

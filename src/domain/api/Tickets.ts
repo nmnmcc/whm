@@ -12,12 +12,11 @@ import {
   GuestTicketInput,
   OpenedTicket,
   OpinionInput,
-  OwnTicketCounts,
+  OwnTicketEntry,
   OwnTicketFilter,
   OwnTicketSearch,
-  Rating,
+  OwnTicketSummary,
   ReplyInput,
-  TicketEntry,
   TicketFieldsInput,
   TicketInput,
   TicketNumber,
@@ -30,7 +29,8 @@ const error = [Refused, NotFound];
 const params = { number: TicketNumber };
 const ofReply = { ...params, replyId: TicketReplyId };
 const ofFile = { ...params, id: AttachmentId };
-const rating = Schema.Struct({ rating: Rating });
+/** Null takes back what was said before. */
+const verdict = Schema.Struct({ isUseful: Schema.NullOr(Schema.Boolean) });
 
 export class TicketsApi extends HttpApiGroup.make("tickets")
   .add(
@@ -38,9 +38,16 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
      * The tickets of the account, or some of them. Those that wait for an answer of the customer come first, and among
      * them and among all others the one that somebody has written in last.
      */
-    HttpApiEndpoint.get("list", "/tickets", { query: OwnTicketFilter, success: Page(TicketEntry), error }),
-    /** How many tickets of the account wait for the customer, how many are open, and how many are closed. */
-    HttpApiEndpoint.get("counts", "/tickets/counts", { query: OwnTicketSearch, success: OwnTicketCounts, error }),
+    HttpApiEndpoint.get("list", "/tickets", { query: OwnTicketFilter, success: Page(OwnTicketEntry), error }),
+    /**
+     * How many tickets of the account wait for the customer, how many are open and how many are closed, with the
+     * departments, services and years that they can be looked for by.
+     */
+    HttpApiEndpoint.get("summary", "/tickets/summary", {
+      query: OwnTicketSearch,
+      success: OwnTicketSummary,
+      error,
+    }),
     /** Opens a ticket. */
     HttpApiEndpoint.post("open", "/tickets", {
       payload: withFiles(TicketInput),
@@ -61,10 +68,10 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     })
       .middleware(UploadLimit)
       .annotate(NeedsOfCustomer, "support"),
-    /** Says how good an answer was. */
-    HttpApiEndpoint.put("rate", "/tickets/:number/replies/:replyId/rating", {
+    /** Says whether an answer was useful. */
+    HttpApiEndpoint.put("rate", "/tickets/:number/replies/:replyId/usefulness", {
       params: ofReply,
-      payload: rating,
+      payload: verdict,
       error,
     }).annotate(NeedsOfCustomer, "support"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
@@ -79,6 +86,11 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     ),
     /** Closes a ticket. */
     HttpApiEndpoint.post("close", "/tickets/:number/closure", { params, error }).annotate(NeedsOfCustomer, "support"),
+    /** Opens a closed ticket again. A new message does the same. */
+    HttpApiEndpoint.post("reopen", "/tickets/:number/reopening", { params, error }).annotate(
+      NeedsOfCustomer,
+      "support",
+    ),
     /** Says how good the help was in a ticket that is closed, if its department wants to know. */
     HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }).annotate(
       NeedsOfCustomer,
@@ -118,17 +130,19 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       payload: withFiles(ReplyInput),
       error,
     }).middleware(UploadLimit),
-    /** Says how good an answer was, for who has the key of the ticket. */
-    HttpApiEndpoint.put("rate", "/guest-tickets/:number/replies/:replyId/rating", {
+    /** Says whether an answer was useful, for who has the key of the ticket. */
+    HttpApiEndpoint.put("rate", "/guest-tickets/:number/replies/:replyId/usefulness", {
       params: ofReply,
       query,
-      payload: rating,
+      payload: verdict,
       error,
     }),
     /** Fills in the custom fields of a ticket, for who has its key. */
     HttpApiEndpoint.put("fill", "/guest-tickets/:number/fields", { params, query, payload: TicketFieldsInput, error }),
     /** Closes a ticket, for who has its key. */
     HttpApiEndpoint.post("close", "/guest-tickets/:number/closure", { params, query, error }),
+    /** Opens a closed ticket again, for who has its key. */
+    HttpApiEndpoint.post("reopen", "/guest-tickets/:number/reopening", { params, query, error }),
     /** Says how good the help was, for who has the key of the ticket. */
     HttpApiEndpoint.put("judge", "/guest-tickets/:number/opinion", { params, query, payload: OpinionInput, error }),
     /** A file of a ticket, for who has its key. */

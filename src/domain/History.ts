@@ -6,7 +6,7 @@ import { ActivityId } from "./Ids.ts";
 import { RecordId } from "./Matter.ts";
 import { ActorKind, type ContactPermission } from "./Vocabulary.ts";
 
-/** Who did something. Only those who sign in to the account are named. */
+/** Who did something, with the name if whoever reads it may know that one. */
 export const Doer = Schema.Struct({ kind: ActorKind, name: Schema.NullOr(Schema.String) });
 export type Doer = typeof Doer.Type;
 

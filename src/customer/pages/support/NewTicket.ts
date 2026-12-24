@@ -1,5 +1,5 @@
 /** Where customers and visitors write to the operator. Visitors say who they are, and get the answer by mail. */
-import { Array, Function, Option, Redacted, Schema, Struct } from "effect";
+import { Array, Function, Option, Predicate, Record, Redacted, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -17,15 +17,16 @@ import { Words } from "#components/Words";
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import { questionOf } from "#domain/CustomFields";
 import { withAnswers, withQuestions } from "#domain/Questions";
-import { askedBy, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
+import { askedBy, CopiesInput, GuestTicketInput, OpenedTicket, TicketInput } from "#domain/Support";
 import { Priority } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListContacts } from "../account/ListContacts.ts";
 import { GetService } from "../services/Queries.ts";
-import { Suggestions } from "./Suggestions.ts";
+import { CopyFields } from "./CopyFields.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {
   ...queries,
@@ -61,6 +62,7 @@ const { email, language, name } = GuestTicketInput.fields;
 /** The question of a customer, or of a guest, who says as well who they are, with what their department asks. */
 const Question = withQuestions({
   ...TicketInput.fields,
+  ...CopiesInput.fields,
   enclosures: Enclosures,
   guest: Schema.NullOr(Schema.Struct({ name, email, language })),
 });
@@ -71,7 +73,10 @@ const Open: Form.Sender<typeof Question.Type, OpenedTicket, OpenTicket | OpenTic
     const input = withAnswers(question);
     return guest === null
       ? OpenTicket.make({ input, files })
-      : OpenTicketAsGuest.make({ input: { ...Struct.omit(input, ["priority"]), ...guest }, files });
+      : OpenTicketAsGuest.make({
+          input: { ...Struct.omit(input, ["copies", "priority", "serviceId"]), ...guest },
+          files,
+        });
   },
 };
 
@@ -100,6 +105,10 @@ export const NewTicket = Html.component({
     services: {
       query: ListOwnServices,
       args: ({ reads: { visit } }) => (seesServices(visit.session) ? { query: {} } : undefined),
+    },
+    contacts: {
+      query: ListContacts,
+      args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "contacts") ? {} : undefined),
     },
     /** The one that led here. It may have ended, or not be among the first ones. */
     about: {
@@ -142,6 +151,7 @@ export const NewTicket = Html.component({
             Array.filter(serviceChoices(words, entries), ({ value }) => value !== search.service),
         }),
       ];
+      const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
       // Only who is signed in is known to be the same person when they come back.
       const kept =
         session === null ? null : keptOf(unsent, `${session.id} ${CustomerRoute.NewTicket.href({ search })}`);
@@ -186,6 +196,7 @@ export const NewTicket = Html.component({
                               subject: search.subject ?? "",
                               message: "",
                               priority: "medium",
+                              copies: [],
                               serviceId: Option.getOrNull(Option.map(about, ({ value }) => value)),
                               enclosures: { files: [], limits: site.files.messages },
                               guest: session === null ? { name: "", email: "", language: words.language } : null,
@@ -197,72 +208,106 @@ export const NewTicket = Html.component({
                             const department = fields.cell("departmentId");
                             const guest = fields.cell("guest");
                             const sender = guest.value === null ? null : { ...guest, value: guest.value };
-                            return fields.form(
-                              sender !== null &&
-                                fields.text(Form.at(sender, "name"), {
-                                  label: texts.account.profile.name,
-                                  autocomplete: "name",
-                                }),
-                              sender !== null &&
-                                fields.text(Form.at(sender, "email"), {
-                                  label: messages.entrance.signIn.email,
-                                  type: "email",
-                                  autocomplete: "email",
-                                }),
-                              isOnly
-                                ? h.p.children(words.translate(first.description))
-                                : fields.radios(
-                                    {
-                                      ...department,
-                                      // Another department asks other questions.
-                                      set: (id) => ({
-                                        ...form.whole.value,
-                                        departmentId: id,
-                                        questions: questionsIn(id),
+                            const chosen = Array.findFirst(departments, ({ id }) => id === department.value);
+                            const answersBy = Option.getOrNull(Option.map(chosen, Struct.get("answersBy")));
+                            const description = Option.match(chosen, {
+                              onNone: () => "",
+                              onSome: (found) => words.translate(found.description),
+                            });
+                            const finish = fields.finish(own.send, CustomerRoute.Tickets.href());
+                            return fields.beside(
+                              h.div.class("form").children(
+                                sender !== null &&
+                                  h.div.class("form-pairs").children(
+                                    h.div.class("stack").children(
+                                      fields.text(Form.at(sender, "name"), {
+                                        label: texts.account.profile.name,
+                                        autocomplete: "name",
                                       }),
-                                    },
-                                    {
-                                      label: own.department,
-                                      isDemanded: true,
-                                      options: Array.map(departments, ({ description, id, name: called }) => ({
-                                        value: id,
-                                        label: words.translate(called),
-                                        about: words.translate(description),
-                                      })),
-                                    },
+                                      fields.text(Form.at(sender, "email"), {
+                                        label: messages.entrance.signIn.email,
+                                        type: "email",
+                                        autocomplete: "email",
+                                      }),
+                                    ),
                                   ),
-                              Array.isReadonlyArrayNonEmpty(services) &&
-                                fields.optionalSelect(fields.cell("serviceId"), {
-                                  label: own.service,
-                                  none: own.noService,
-                                  options: services,
+                                isOnly && description !== "" && h.p.children(description),
+                                h.div.class("form-pairs").children(
+                                  h.div.class("stack").children(
+                                    !isOnly &&
+                                      fields.select(
+                                        {
+                                          ...department,
+                                          // Another department asks other questions.
+                                          set: (id) => ({
+                                            ...form.whole.value,
+                                            departmentId: id,
+                                            questions: questionsIn(id),
+                                          }),
+                                        },
+                                        {
+                                          label: own.department,
+                                          isDemanded: true,
+                                          hint: description === "" ? undefined : description,
+                                          options: Array.map(departments, ({ id, name: called }) => ({
+                                            value: id,
+                                            label: words.translate(called),
+                                          })),
+                                        },
+                                      ),
+                                    Array.isReadonlyArrayNonEmpty(services) &&
+                                      fields.optionalSelect(fields.cell("serviceId"), {
+                                        label: own.service,
+                                        none: own.noService,
+                                        options: services,
+                                      }),
+                                  ),
+                                ),
+                                fields.text(fields.cell("subject"), { label: own.subject }),
+                                fields.writing(fields.cell("message"), {
+                                  label: own.message,
+                                  rows: 8,
+                                  isOwn: false,
+                                  hint: kept === null ? undefined : common.writing.kept,
+                                  enclosures: fields.cell("enclosures"),
                                 }),
-                              fields.text(fields.cell("subject"), { label: own.subject }),
-                              Suggestions(h, { props: { subject: fields.cell("subject").value } }),
-                              fields.writing(fields.cell("message"), {
-                                label: own.message,
-                                rows: 8,
-                                isOwn: false,
-                                hint: kept === null ? undefined : common.writing.kept,
-                                enclosures: fields.cell("enclosures"),
-                              }),
-                              ...QuestionFields(
-                                h,
-                                words,
-                                fields,
-                                fields.cell("questions"),
-                                askedBy(departments, department.value),
+                                ...QuestionFields(
+                                  h,
+                                  words,
+                                  fields,
+                                  fields.cell("questions"),
+                                  askedBy(departments, department.value),
+                                ),
+                                session === null && finish,
                               ),
-                              // How urgent it is, only a customer says.
+                              // How urgent it is and who else hears of it, only a customer says.
                               session !== null &&
-                                fields.select(fields.cell("priority"), {
-                                  label: own.priority,
-                                  options: Array.map(Priority.literals, (value) => ({
-                                    value,
-                                    label: vocabulary.priority[value],
-                                  })),
-                                }),
-                              fields.submit(own.send),
+                                h.div.class("stack").children(
+                                  h.section.children(
+                                    fields.radios(fields.cell("priority"), {
+                                      label: own.priority,
+                                      ends:
+                                        answersBy !== null && Record.some(answersBy, Predicate.isNotNull)
+                                          ? own.answerBy
+                                          : undefined,
+                                      options: Array.map(Array.reverse(Priority.literals), (value) => {
+                                        const by = answersBy?.[value] ?? null;
+                                        return {
+                                          value,
+                                          label: vocabulary.priority[value],
+                                          ...(by === null ? {} : { end: words.format.instant(by) }),
+                                        };
+                                      }),
+                                    }),
+                                  ),
+                                  h.section
+                                    .class("stack")
+                                    .children(
+                                      h.h2(texts.support.ticket.copies.title),
+                                      CopyFields(h, words, texts, fields, fields.cell("copies"), contacts),
+                                    ),
+                                ),
+                              session !== null && finish,
                             );
                           },
                         });
@@ -278,6 +323,7 @@ export const NewTicket = Html.component({
       ListDepartments.layer,
       ListOwnServices.layer,
       GetService.layer,
+      ListContacts.layer,
       OpenTicket.layer,
       OpenTicketAsGuest.layer,
     ]),

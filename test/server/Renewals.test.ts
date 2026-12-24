@@ -10,6 +10,7 @@ import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Endings from "#server/Endings";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
@@ -413,10 +414,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert(shared !== undefined);
       World.isWith(shared, { total: 5000 });
       yield* World.pay(shared, "part", 1500);
-      yield* World.onAccount(
-        id,
-        Services.requestCancellation(big.id, { kind: "end_of_period", reason: "", stopDomain: false }),
-      );
+      yield* World.onAccount(id, Endings.request(big.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       World.isWith(yield* World.invoiceNow(shared.id), {
         status: "paid",
         total: 5000,

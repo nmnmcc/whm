@@ -23,7 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AgainButton } from "./ServiceMenu.ts";
 
-class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
+export class GetUsageDays extends UiHttpApi.QueryService<GetUsageDays>()("staff/GetUsageDays", {
   ...queries,
   group: "staffServices",
   endpoint: "usageDays",

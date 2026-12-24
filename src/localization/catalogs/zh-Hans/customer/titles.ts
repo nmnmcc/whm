@@ -15,6 +15,7 @@ export const titles: CustomerTexts["titles"] = {
   SignInWith: "登录",
   ForgotPassword: "忘记密码",
   ChoosePassword: "新密码",
+  ServicePassword: "新密码",
   VerifyEmail: "验证电子邮箱",
   Invitation: "邀请",
   Enter: "登录",

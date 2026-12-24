@@ -32,11 +32,6 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
   group: "staffServices",
   endpoint: "signIn",
 }) {}
-class NewPassword extends UiHttpApi.CommandService<NewPassword>()("staff/NewServicePassword", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "newPassword",
-}) {}
 class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
   ...commands,
   group: "staffServices",
@@ -71,12 +66,10 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   unsuspend: work({ _tag: "Unsuspend" }),
   change: work({ _tag: "Change" }),
   terminate: work({ _tag: "Terminate" }),
-  // The panel chooses the password where it does that itself.
-  newPassword: More.doing({ command: NewPassword, needs: "services.passwords", args: about }),
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
-}).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, NewPassword.layer, RemoveService.layer]));
+}).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "cancel" | "edit" | "handover" | "move" | "password" | "suspend";
+type Form = "edit" | "end" | "handover" | "move" | "password" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -141,25 +134,15 @@ export const entriesOf = (
 
   const isSuspended = status === "suspended";
   const showsChange = !isLate && status === "active";
-  const mayCancel = mayChange && isLive && cancellation === null;
+  const mayEnd = mayChange && isLive;
 
   return {
     front: More.possible([creating, resuming, isSuspended && writing, showsChange && changing]),
     rest: More.possible([
       maySecret &&
         can.has("password") &&
-        abilities.password === "reader" &&
+        abilities.password !== null &&
         asking("password", { label: own.password, icon: "key", group: account }),
-      maySecret &&
-        can.has("password") &&
-        abilities.password === "panel" && {
-          name: "newPassword",
-          label: own.newPassword,
-          icon: "key",
-          group: account,
-          doubt: { question: own.newPasswordQuestion(title), consequence: own.newPasswordConsequence },
-          success: own.newPasswordDone,
-        },
       mayWork &&
         panel !== null &&
         can.has("change") && {
@@ -188,14 +171,20 @@ export const entriesOf = (
       mayWork &&
         can.has("suspend") &&
         // Whoever suspends a service once more gives another reason for it.
-        asking("suspend", { label: isSuspended ? own.otherReason : own.suspend, icon: "suspend", group: state }),
+        asking("suspend", { label: isSuspended ? own.changeSuspension : own.suspend, icon: "suspend", group: state }),
       maySecret &&
         isLive &&
         parent === null &&
         asking("handover", { label: sales.handover.link, icon: "customer", group: state }),
-      mayCancel && asking("cancel", { label: own.cancel, icon: "close", group: state, isBad: true }),
-      // Whoever cancels it can end it at once as well.
-      !mayCancel &&
+      mayEnd &&
+        asking("end", {
+          label: cancellation === null ? own.end : own.changeEnd,
+          icon: "close",
+          group: state,
+          isBad: true,
+        }),
+      // What does not run has no day on which it could end. Only what it has left at its panel goes.
+      !mayEnd &&
         mayWork &&
         can.has("terminate") && {
           name: "terminate",

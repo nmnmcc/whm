@@ -43,12 +43,13 @@ import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
+import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { MailAction, TemplateName, Variable } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
-  CancelKind,
+  EndCause,
   Closers,
   ContactPermission,
   PermissionArea,
@@ -160,6 +161,8 @@ export interface InvoiceWords {
   readonly paidLate: string;
   readonly neverPaid: string;
   readonly serviceEnds: string;
+  /** What was billed for the time of a service that stands still now. */
+  readonly paused: string;
   readonly notRenewed: string;
   readonly extraEnds: string;
   readonly changeWithdrawn: string;
@@ -319,7 +322,7 @@ export interface Vocabulary {
   /** The same for whoever placed it. */
   readonly ownOrderStatus: Names<OwnOrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
-  readonly cancelKind: Names<CancelKind>;
+  readonly endCause: Names<EndCause>;
   readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;
   readonly campaignStatus: Names<CampaignStatus>;
@@ -340,6 +343,10 @@ export interface Vocabulary {
   /** Who may close a ticket. */
   readonly closers: Names<Closers>;
   /** What staff can change about a ticket. */
+  /** What a ticket is to whoever asked. */
+  readonly ticketTurn: Names<TicketTurn>;
+  /** How good the help was. */
+  readonly rating: Readonly<Record<Rating, string>>;
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */

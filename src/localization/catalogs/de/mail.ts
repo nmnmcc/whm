@@ -244,11 +244,19 @@ export const mail: Messages["mail"] = {
         "Hier können Sie den Dienst verwalten:\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `Neues Passwort: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} hat ein neues Passwort.`,
+        "Dieser Link zeigt es einmal an, bis {{until}}:\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `Dienst gesperrt: ${service}`,
       body: letter(
         `Ihr Dienst ${service} wurde gesperrt.`,
         "Grund: {{reason}}",
+        given("resumesOn", "Ab dem {{resumesOn}} ist er wieder verfügbar."),
         "Einzelheiten finden Sie hier:\n{{link}}",
       ),
     },
@@ -295,6 +303,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `Ihre Kündigung von ${service} ist bei uns eingegangen. {{#endsOn}}Der Dienst läuft bis zum {{endsOn}} und wird dann mit allen Daten gelöscht.{{/endsOn}}{{^endsOn}}Der Dienst wird jetzt mit allen Daten gelöscht.{{/endsOn}}`,
         "Falls Sie das nicht wollten, schreiben Sie uns bitte gleich:\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `Dienst endet: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} läuft bis zum {{endsOn}} und wird dann mit allen Daten gelöscht.`,
+        given("reason", "Grund: {{reason}}"),
+        "Bitte sichern Sie bis dahin, was Sie brauchen. Wenn Sie Fragen haben, schreiben Sie uns:\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -582,7 +598,7 @@ export const mail: Messages["mail"] = {
       subject: "Kündigung: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
         "{{customer}} möchte diesen Dienst beenden: {{product}}{{#domain}} – {{domain}}{{/domain}}",
-        "Wann: {{end}}",
+        "Wann: {{endsOn}}",
         given("reason", "Grund: {{reason}}"),
         "{{link}}",
       ),
@@ -714,6 +730,7 @@ export const mail: Messages["mail"] = {
     answer: "Antworten",
     check_details: "Angaben prüfen",
     choose_password: "Passwort festlegen",
+    see_password: "Passwort anzeigen",
     confirm_address: "Adresse bestätigen",
     open: "Öffnen",
     pay: "Jetzt bezahlen",

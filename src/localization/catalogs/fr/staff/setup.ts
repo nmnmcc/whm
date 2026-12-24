@@ -873,6 +873,7 @@ export const setup: StaffTexts["setup"] = {
       renewal: "Renouvellement",
       rest: "Solde",
       restOn: "Échéance du solde",
+      resumesOn: "Réactivation le",
       rule: "Règle",
       server: "Serveur",
       serviceFields: "Champs du service",

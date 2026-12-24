@@ -147,7 +147,9 @@ const build = (reader: Reader) => {
             ? [seconds, "second"]
             : seconds < 3600
               ? [seconds / 60, "minute"]
-              : [seconds / 3600, "hour"];
+              : seconds < 2 * 86_400
+                ? [seconds / 3600, "hour"]
+                : [seconds / 86_400, "day"];
       return new Intl.NumberFormat(locale, { style: "unit", unit, maximumFractionDigits: 1 }).format(value);
     },
     /** The size of a file or of many, rounded up where it is small. */

@@ -277,7 +277,6 @@ export const common: Common = {
     label: "訊息記錄",
     earlier: (count) => `較早的訊息（${count}）`,
     stale: "連線中斷，新訊息未顯示",
-    stars: (count) => `${count} 星（滿分 5 星）`,
     edited: "已編輯",
     formerNumbers: "原編號",
   },

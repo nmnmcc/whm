@@ -309,16 +309,19 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
     return { service, factsOf };
   });
 
-/** A cancellation, also one that was carried out before the mail about it is written. */
-const aboutCancellation = Effect.fnUntraced(function* (id: CancelRequestId) {
+/** The end of a service that was asked for, also one that has come before the mail about it is written. */
+const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   const { read } = yield* Database;
-  const request = yield* asked(read.query.cancelRequests.findFirst({ where: { id } }));
-  const { service, factsOf } = yield* aboutService(...ServiceStatus.literals)(request.serviceId);
-  const day = request.kind === "immediate" ? null : service.nextDue;
+  const { today } = yield* Office;
+  const { endsOn, reason, serviceId } = yield* asked(read.query.cancelRequests.findFirst({ where: { id } }));
+  const { factsOf } = yield* aboutService(...ServiceStatus.literals)(serviceId);
+  const isAhead = endsOn > today;
   return {
+    isAhead,
     facts: (wording: Wording) => ({
       ...factsOf(wording),
-      endsOn: day === null ? "" : wording.format.day(day),
+      endsOn: isAhead ? wording.format.day(endsOn) : "",
+      reason,
     }),
   };
 });
@@ -726,13 +729,20 @@ const abouts = {
     const { service, facts } = yield* aboutAccess(...LiveServiceStatus.literals)(serviceId);
     return { template: service.product?.welcome ?? undefined, facts };
   }),
+  ServicePassword: Effect.fnUntraced(function* ({ link, serviceId, until }) {
+    const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    return {
+      facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
+    };
+  }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
-    const { suspension } = service;
+    const { resumesOn, suspension } = service;
     return {
       facts: (wording) => ({
         ...factsOf(wording),
         reason: suspension === null ? "" : Suspension.match(suspension, wording.messages.suspension),
+        resumesOn: resumesOn === null ? "" : wording.format.day(resumesOn),
       }),
     };
   }),
@@ -813,7 +823,16 @@ const abouts = {
       }),
     };
   }),
-  CancellationReceived: ({ requestId }) => aboutCancellation(requestId),
+  CancellationReceived: Effect.fnUntraced(function* ({ requestId }) {
+    const { facts } = yield* aboutEnding(requestId);
+    return { facts: (wording) => Struct.omit(facts(wording), ["reason"]) };
+  }),
+  ServiceEnding: Effect.fnUntraced(function* ({ requestId }) {
+    const { facts, isAhead } = yield* aboutEnding(requestId);
+    // One that has come has a mail of its own.
+    if (!isAhead) return yield* new NotFound();
+    return { facts };
+  }),
   // A product can have a farewell of its own, which is written with the same words as its welcome.
   ServiceEnded: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
@@ -1149,7 +1168,7 @@ const abouts = {
   }),
   StaffCancellation: Effect.fnUntraced(function* ({ serviceId }) {
     const { read } = yield* Database;
-    const { kind, reason, service } = yield* asked(
+    const { endsOn, reason, service } = yield* asked(
       read.query.cancelRequests.findFirst({
         where: { serviceId },
         orderBy: { id: "desc" },
@@ -1158,11 +1177,11 @@ const abouts = {
     );
     const { href: link } = yield* Site.staffServicePage(serviceId);
     return {
-      facts: ({ format, messages, translate }) => ({
+      facts: ({ format, translate }) => ({
         customer: service.customer.name,
         product: translate(itemName(service)),
         domain: service.domain === null ? "" : format.host(service.domain),
-        end: messages.vocabulary.cancelKind[kind],
+        endsOn: format.day(endsOn),
         reason,
         link,
       }),

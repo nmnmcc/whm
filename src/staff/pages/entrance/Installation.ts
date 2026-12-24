@@ -65,7 +65,7 @@ export const Installation = Html.component({
       return Page(h, {
         props: { title: titles.Installation, isPrivate: true },
         view: (page) =>
-          h.section.class("entrance stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.isOpen, (isOpen) =>
               isOpen

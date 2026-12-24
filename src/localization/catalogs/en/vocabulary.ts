@@ -226,9 +226,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     fraud: "Fraud",
   },
-  cancelKind: {
-    immediate: "Immediately",
-    end_of_period: "At the end of the term",
+  endCause: {
+    wish: "Customer’s request",
+    unpaid: "Not paid",
+    abuse: "Abuse",
+    mistake: "Ordered by mistake",
+    discontinued: "No longer offered",
+    other: "Other",
   },
   queueKind: {
     Ticket: "Ticket",
@@ -310,6 +314,8 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Failed",
   },
   closers: { requester: "Requester and staff", staff: "Only staff" },
+  ticketTurn: { yours: "Reply needed", open: "In progress", closed: "Closed" },
+  rating: { 1: "Very bad", 2: "Bad", 3: "Fair", 4: "Good", 5: "Very good" },
   ticketField: {
     requester: "Requester",
     subject: "Subject",
@@ -414,6 +420,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Long unpaid invoices cancelled",
     end: "Cancelled services ended",
     last_day: "Services ended on their last day",
+    resume: "Suspended services resumed on their day",
     suspend: "Overdue services suspended",
     terminate: "Overdue services terminated",
     withdraw: "Unpaid orders cancelled",
@@ -450,6 +457,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "Terminate an add-on with its service",
     suspendLimit: "Suspend a service whose use has come to its limit",
     unsuspendLimit: "Lift a suspension for a limit of use",
+    unsuspendOnDay: "Lift a suspension on the day set for it",
     links: "Set the links in the panel of a service",
     register: "Register a domain",
     transfer: "Transfer a domain",

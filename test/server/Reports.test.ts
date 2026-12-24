@@ -443,7 +443,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
           const writer = yield* Writer;
           yield* writer
             .insert(tables.cancelRequests)
-            .values({ serviceId: service.id, kind: "end_of_period", reason: "Too slow" });
+            .values({ serviceId: service.id, endsOn: CalendarDate.make("2025-02-15"), reason: "Too slow" });
           const department = yield* known(
             first(
               writer
@@ -477,7 +477,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
               ticketId: ticket.id,
               author: "staff",
               message: "Done",
-              rating: 4,
+              isUseful: true,
               createdAt: DateTime.add(opened, { minutes: 90 }),
             },
           ]);
@@ -502,7 +502,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("servers"), [
         "One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 | $25.00 | -$15.00",
       ]);
-      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 4"]);
+      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100%"]);
       assert.deepStrictEqual(yield* tableOf("credit"), ["Ada | customer0@example.com | USD | $5.00"]);
     }),
   );
@@ -610,7 +610,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
           writer.insert(tables.cancelRequests).values(
             Array.makeBy(1200, (index) => ({
               serviceId: service.id,
-              kind: "immediate" as const,
+              endsOn: CalendarDate.make("2025-01-10"),
               reason: `No. ${index}`,
               done: true,
               createdAt: DateTime.makeUnsafe("2025-01-10T00:00:00Z"),

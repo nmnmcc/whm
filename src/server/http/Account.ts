@@ -10,12 +10,12 @@ import type { Cancellation } from "#domain/Services";
 
 import * as Accounts from "../Accounts.ts";
 import * as Domains from "../Domains.ts";
+import * as Endings from "../Endings.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as History from "../History.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Outlook from "../Outlook.ts";
 import * as OwnProducts from "../OwnProducts.ts";
-import * as Services from "../Services.ts";
 import * as Several from "../Several.ts";
 import { admitted } from "./Access.ts";
 import { send } from "./Reports.ts";
@@ -39,7 +39,7 @@ const chooseRenewals = Effect.fnUntraced(function* ({ domains, isAutomatic, serv
   if (Array.isReadonlyArrayNonEmpty(domains)) yield* admitted(session, "domains.change");
   const refused: HoldingsRefusals = [
     ...(yield* Several.each(services, (id) =>
-      changeOwn(isAutomatic ? Services.dismissCancellation(id) : Services.requestCancellation(id, atItsEnd)),
+      changeOwn(isAutomatic ? Endings.dismiss(id) : Endings.request(id, atItsEnd)),
     )),
     ...(yield* Several.each(domains, (id) => changeOwn(Domains.setAutoRenew(id, isAutomatic)))),
   ];

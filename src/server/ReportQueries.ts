@@ -251,9 +251,10 @@ const every = (cycle: AnyColumn) =>
     sql` `,
   )} end)`;
 
-/** A service that its customer asked to end. */
-const isEnding = (service: AnyColumn) =>
-  sql`exists (select from ${cancelRequests} where ${cancelRequests.serviceId} = ${service} and not ${cancelRequests.done})`;
+/** Whether the end of a service that was asked for comes on a day or before. */
+const isOver = (service: AnyColumn, day: SQL) =>
+  sql`exists (select from ${cancelRequests}
+    where ${cancelRequests.serviceId} = ${service} and not ${cancelRequests.done} and ${cancelRequests.endsOn} <= ${day})`;
 
 /** The days on which something is due again, from its next due date until a day. */
 const renewing = (nextDue: AnyColumn, step: SQL, until: SQL) =>
@@ -401,7 +402,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         ${theirGroup}
         ${renewing(services.nextDue, every(services.cycle), until)}
         -- An add-on ends with the service that it is for.
-        where ${isRecurring(services)} and not ${isEnding(services.id)} and not ${isEnding(services.parentId)}
+        where ${isRecurring(services)}
+          and not ${isOver(services.id, sql`renewal.day`)} and not ${isOver(services.parentId, sql`renewal.day`)}
           and (${services.completesOn} is null or renewal.day < ${services.completesOn})
           and (${services.endsOn} is null or renewal.day < ${services.endsOn})
         union all
@@ -699,7 +701,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       customer: customers.name,
       product: itemName,
       domain: services.domain,
-      ending: cancelRequests.kind,
+      ending: cancelRequests.endsOn,
+      cause: cancelRequests.cause,
       reason: cancelRequests.reason,
     },
     from: sql`from ${cancelRequests}
@@ -914,13 +917,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
       ) / 3600)::numeric, 1)`,
-      rating: sql`round(avg(answers.rating), 1)`,
+      useful: sql`round(sum(answers.useful) * 100000.0 / nullif(sum(answers.judged), 0))::bigint`,
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
       join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
       cross join lateral (
-        select min(${ticketReplies.createdAt}) as first_at, avg(${ticketReplies.rating}) as rating
+        select min(${ticketReplies.createdAt}) as first_at, count(${ticketReplies.isUseful}) as judged,
+          count(*) filter (where ${ticketReplies.isUseful}) as useful
         from ${ticketReplies}
         where ${ticketReplies.ticketId} = ${tickets.id}
           and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}

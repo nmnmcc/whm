@@ -202,7 +202,11 @@ export const Service = Html.component({
                 suspendedBy === null ? null : (suspendedBy.name ?? vocabulary.actorKind[suspendedBy.kind]),
               ],
               [sales.reason, suspension === null ? null : Suspension.match(suspension, messages.suspension)],
-              [own.resumes, suspension === null ? null : Suspension.match(suspension, own.resumesWhen)],
+              [
+                own.resumes,
+                dayOf(service.resumesOn) ??
+                  (suspension === null ? null : Suspension.match(suspension, own.resumesWhen)),
+              ],
               price,
             ])
           : isLate
@@ -252,6 +256,14 @@ export const Service = Html.component({
             [own.moves, service.move === null ? null : InvoiceLink(h, words, visit, service.move.invoice)],
             [own.subscription, service.subscription],
             [titles.Promotion, service.promotion ?? none],
+            [
+              own.suspension.billing,
+              suspension?._tag !== "Staff"
+                ? null
+                : service.billingPausedOn === null
+                  ? own.suspension.billed
+                  : own.suspension.paused,
+            ],
             [own.completesOn, dayOf(service.completesOn)],
             [own.lastDay, dayOf(service.endsOn) ?? none],
             [
@@ -349,12 +361,11 @@ export const Service = Html.component({
                       h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
                     cancellation !== null &&
                       h.section.class("notice notice-warn stack").children(
-                        h.h2(own.requested),
-                        h.p(
-                          cancellation === "end_of_period" && nextDue !== null
-                            ? own.endsOn(format.day(nextDue))
-                            : own.endsNow,
+                        h.h2(
+                          cancellation.endsOn > words.today ? own.endsOn(format.day(cancellation.endsOn)) : own.endsNow,
                         ),
+                        h.p(words.messages.vocabulary.endCause[cancellation.cause]),
+                        cancellation.reason !== "" && h.p.class("written").children(cancellation.reason),
                         DismissButton(h, {
                           props: {
                             subject: id,
@@ -371,6 +382,12 @@ export const Service = Html.component({
                       service.serverId !== null &&
                       AtServer(h, { props: { id: service.serverId } }),
                     isLate && mayChange && ServiceLeniency(h, { props: { service } }),
+                    service.suspensionRemark !== "" &&
+                      Part(
+                        h,
+                        { title: own.suspension.remark },
+                        h.p.class("written").children(service.suspensionRemark),
+                      ),
                     agreed,
                     Array.some(related, ([, value]) => value !== null) &&
                       Part(h, { title: frame.related }, Facts(h, related)),
@@ -408,7 +425,7 @@ export const Service = Html.component({
                 !isInTrouble && history,
               ),
               ServiceForms(h, {
-                props: { service, form: isAboutUse ? null : form },
+                props: { service, course, abilities, form: isAboutUse ? null : form },
                 onEmit: { Finished: () => Message.Finished() },
               }),
             ),

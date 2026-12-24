@@ -1,23 +1,26 @@
-/** Who else gets the answers in one's own ticket: a contact of the account by a press, and anybody by their address. */
-import { Array, Option, Predicate, Schema } from "effect";
+/** Who else gets the answers in a ticket. Its customer says so in a form in front of it, and a guest only sees it. */
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Front } from "#components/Front";
+import { Close, Front } from "#components/Front";
+import { Lines } from "#components/Lines";
 import { Opening } from "#components/Opening";
+import { Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
-import { contactName } from "#domain/Accounts";
-import { CopiesInput, TicketNumber } from "#domain/Support";
+import { CopiesInput, TicketCopy, TicketNumber } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListContacts } from "../account/ListContacts.ts";
+import { CopyFields } from "./CopyFields.ts";
+import { Reference } from "./Reference.ts";
 
 class ShareTicket extends UiHttpApi.CommandService<ShareTicket>()("customer/ShareTicket", {
   ...commands,
@@ -33,13 +36,11 @@ const CopiesForm = Form.about("CopiesForm", TicketNumber, {
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 
-const { Ticket: address } = Router.navigable(CustomerRoute);
-
 export const Copies = Html.component({
   name: "Copies",
   props: Schema.Struct({
-    number: TicketNumber,
-    ...CopiesInput.fields,
+    ticket: Reference,
+    copies: Schema.Array(TicketCopy),
     /** Whether they are being changed. */
     isEdited: Schema.Boolean,
   }),
@@ -56,63 +57,65 @@ export const Copies = Html.component({
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push({ params: { number: $.props.number } }).pipe(Command.asNoop)) },
+    update: { Saved: ($) => $.run(Close.make({ name: "edit" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, words } = h.reads;
       const { common } = words.messages;
       const { copies: own } = texts.support.ticket;
-      const { copies, isEdited, number } = h.props;
-      const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
-      const isContact = (copy: string) => Array.some(contacts, ({ email }) => email === copy);
-
+      const {
+        copies,
+        isEdited,
+        ticket: { key, number },
+      } = h.props;
+      const isOwn = key === undefined;
       return h.div(
-        h.section.class("card stack").children(
-          h.h2(own.title),
+        Part(
+          h,
+          {
+            title: own.title,
+            more:
+              isOwn &&
+              Opening(h, {
+                props: {
+                  label: common.edit,
+                  look: "text",
+                  href: CustomerRoute.Ticket.href({ params: { number }, search: { edit: "copies" } }),
+                },
+              }),
+          },
           Array.isReadonlyArrayEmpty(copies)
             ? h.p.class("faint").children(own.nobody)
-            : h.div.children(...Array.map(copies, (copy) => h.div.key(copy).children(copy))),
-          h.div(
-            Opening(h, {
-              props: {
-                label: common.edit,
-                href: CustomerRoute.Ticket.href({ params: { number }, search: { edit: "copies" } }),
-              },
-            }),
-          ),
+            : Lines(
+                h,
+                own.title,
+                Array.map(copies, ({ email, name }) => ({
+                  key: email,
+                  name: name ?? email,
+                  about: name === null ? "" : email,
+                })),
+              ),
         ),
         Front(h, {
-          props: { title: isEdited ? own.title : null, name: "edit" },
+          props: { title: isOwn && isEdited ? own.title : null, name: "edit" },
           slots: {
-            form: isEdited
-              ? CopiesForm(h, {
-                  props: { subject: number, initial: { copies } },
-                  onEmit: { Sent: () => Message.Saved() },
-                  view: (form) => {
-                    const fields = Fields.of(h, words, form);
-                    const cell = fields.cell("copies");
-                    const chosen = Array.filter(cell.value, isContact);
-                    const others = Array.filter(cell.value, Predicate.not(isContact));
-                    return fields.form(
-                      Array.isReadonlyArrayNonEmpty(contacts) &&
-                        fields.composed(
-                          { ...cell, path: "contacts" },
-                          { label: texts.titles.Contacts },
-                          ...Array.map(contacts, (contact) =>
-                            fields.member(cell, contact.email, { label: contactName(contact) }),
-                          ),
-                        ),
-                      fields.lines(
-                        { ...cell, value: others, set: (next) => cell.set([...chosen, ...next]) },
-                        { label: own.addresses, hint: own.each, rows: 3 },
-                      ),
-                      fields.finish(common.save, CustomerRoute.Ticket.href({ params: { number } })),
-                    );
-                  },
-                })
-              : null,
+            form:
+              isOwn && isEdited
+                ? CopiesForm(h, {
+                    props: { subject: number, initial: { copies: Array.map(copies, ({ email }) => email) } },
+                    onEmit: { Sent: () => Message.Saved() },
+                    view: (form) => {
+                      const fields = Fields.of(h, words, form);
+                      const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
+                      return fields.form(
+                        CopyFields(h, words, texts, fields, fields.cell("copies"), contacts),
+                        fields.finish(common.save, CustomerRoute.Ticket.href({ params: { number } })),
+                      );
+                    },
+                  })
+                : null,
           },
         }),
       );
     },
   })
-  .pipe(Component.provide([ShareTicket.layer, ListContacts.layer]));
+  .pipe(Component.provide([ShareTicket.layer, ListContacts.layer, Close.layer]));

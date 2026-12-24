@@ -10,6 +10,7 @@ import { Button, Look, SwitchButton } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
+import { IconName } from "./Icon.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
@@ -44,6 +45,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
       subject,
       label: Schema.String,
       look: Schema.optionalKey(Look),
+      icon: Schema.optionalKey(IconName),
       /** It switches something that is on or off now. Its label says what that is. */
       isOn: Schema.optionalKey(Schema.Boolean),
       doubt: Schema.optionalKey(Doubt),
@@ -79,7 +81,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
-      const { doubt, isOn, label, look = "side" } = h.props;
+      const { doubt, icon, isOn, label, look = "side" } = h.props;
       const { rights, words } = h.reads;
       if (!rights.may(needs)) return h.span.attr("hidden", "");
       const press = {
@@ -87,7 +89,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         isBusy: submission._tag === "Pending",
         onPress: Predicate.isUndefined(doubt) ? Message.Pressed() : Message.Opened(),
       };
-      const trigger = isOn === undefined ? Button(h, { ...press, look }) : SwitchButton(h, { ...press, isOn });
+      const trigger = isOn === undefined ? Button(h, { ...press, look, icon }) : SwitchButton(h, { ...press, isOn });
       return h.div.class("action").children(
         trigger,
         Outcome(h, words, submission),

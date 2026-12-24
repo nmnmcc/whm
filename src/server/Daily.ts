@@ -718,8 +718,8 @@ const cancellations = part({
       columns: { serviceId: true },
       where: {
         done: false,
+        endsOn: { lte: today },
         service: { status: { in: [...LiveServiceStatus.literals] } },
-        OR: [{ kind: "immediate" }, { service: { OR: [{ nextDue: { isNull: true } }, { nextDue: { lte: today } }] } }],
       },
     });
   }),
@@ -739,6 +739,16 @@ const endings = part({
   }),
   about: ({ id }) => ({ serviceId: id }),
   act: ({ id }) => provision(id, "terminateOnDay"),
+});
+
+const resumptions = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { today } = yield* Office;
+    return yield* read.query.services.findMany({ columns: { id: true }, where: { resumesOn: { lte: today } } });
+  }),
+  about: ({ id }) => ({ serviceId: id }),
+  act: ({ id }) => provision(id, "unsuspendOnDay"),
 });
 
 const suspensions = part({
@@ -1053,6 +1063,7 @@ const outdated = Effect.gen(function* () {
     sessions,
     ticketDrafts,
     ticketVisits,
+    passwordLinks,
     tokens,
     tries,
   } = tables;
@@ -1068,6 +1079,7 @@ const outdated = Effect.gen(function* () {
   const unmissed: ReadonlyArray<Rows> = [
     [changes, lt(changes.at, sql`now() - interval '1 day'`)],
     [tokens, lt(tokens.expiresAt, now)],
+    [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
@@ -1169,6 +1181,7 @@ const parts = {
   give_up: unpaidInvoices,
   end: cancellations,
   last_day: endings,
+  resume: resumptions,
   suspend: suspensions,
   terminate: terminations,
   withdraw: unpaidOrders,

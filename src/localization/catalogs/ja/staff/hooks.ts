@@ -153,6 +153,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketFieldsChanged: "お問い合わせのカスタム項目の変更",
     TicketFieldPasswordShown: "お問い合わせのカスタム項目のパスワードの表示",
     TicketClosed: "お問い合わせの終了",
+    TicketReopened: "お問い合わせの再開",
     TicketMailAdmitted: "第三者からのメールのお問い合わせへの追加",
     TicketMailDismissed: "第三者からのメールの破棄",
     AccountCreated: "アカウントの作成",

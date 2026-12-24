@@ -35,7 +35,7 @@ export const CancelRequests = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { cancelKind } = words.messages.vocabulary;
+      const { endCause } = words.messages.vocabulary;
       const { sales, titles } = texts;
       const own = sales.cancelRequests;
 
@@ -56,12 +56,14 @@ export const CancelRequests = Html.component({
                     { name: own.requestedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },
                     {
                       name: own.end,
-                      cell: ({ kind, nextDue }) =>
-                        kind === "end_of_period" && nextDue !== null ? Day(h, words, nextDue) : cancelKind[kind],
+                      cell: ({ endsOn }) => Day(h, words, endsOn),
                     },
                     {
                       name: sales.reason,
-                      cell: ({ reason }) => h.span.class("written").children(reason),
+                      cell: ({ cause, reason }) =>
+                        h.span
+                          .class("stack")
+                          .children(endCause[cause], reason !== "" && h.small.class("written").children(reason)),
                     },
                   ],
                 }),

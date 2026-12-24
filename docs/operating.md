@@ -23,28 +23,29 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 12. cancels invoices on which nothing was paid for long, if you have set that,
 13. ends the services whose cancellation is due,
 14. ends the services whose [last day](billing.md#a-last-day) has come,
-15. suspends services,
-16. deletes services, if you have set that,
-17. cancels unpaid orders, if you have set that,
-18. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-19. sends the notices about domains that expire or have expired,
-20. orders renewals of domains again that were paid and did not happen,
-21. tells staff where registrars knew something else of domains,
-22. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+15. lets suspended services run again whose [day](billing.md#suspension-by-staff) has come,
+16. suspends services,
+17. deletes services, if you have set that,
+18. cancels unpaid orders, if you have set that,
+19. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+20. sends the notices about domains that expire or have expired,
+21. orders renewals of domains again that were paid and did not happen,
+22. tells staff where registrars knew something else of domains,
+23. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-23. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-24. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-25. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+24. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+25. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+26. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-26. [tests the connections](integrations.md#whether-a-connection-works) that are on,
-27. sends the [follow-ups](mail.md#follow-ups) that are due,
-28. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-29. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+27. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+28. sends the [follow-ups](mail.md#follow-ups) that are due,
+29. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+30. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-30. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-31. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-32. takes up moves of files that stopped,
-33. makes a [backup](#backups-by-wsctl), if you have set where they go.
+31. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+32. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+33. takes up moves of files that stopped,
+34. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

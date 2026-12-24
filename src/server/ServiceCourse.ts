@@ -2,6 +2,7 @@
 import { sql } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, pipe, Struct } from "effect";
 
+import type { ServiceAction } from "#domain/Activity";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { InvoiceId, ServiceId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
@@ -14,6 +15,7 @@ import { Database } from "./database/Database.ts";
 import { naming } from "./database/Search.ts";
 import * as Ledger from "./Ledger.ts";
 import { nameOf, whoActed } from "./Logs.ts";
+import { addressesOf } from "./mail/Readers.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import { ofInvoice } from "./Reference.ts";
@@ -68,21 +70,20 @@ const doneAbout = Effect.fnUntraced(function* (id: InvoiceId) {
   ];
 });
 
-/** Who has suspended a service the last time, or has given another reason for it since. */
-const suspenderOf = Effect.fnUntraced(function* (id: ServiceId) {
+/** When something was done to a service the last time, and by whom. */
+const lastDone = Effect.fnUntraced(function* (id: ServiceId, action: ServiceAction) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const found = yield* read.query.activities.findFirst({
+  return yield* read.query.activities.findFirst({
     where: {
       customerId: customer.id,
       RAW: ({ activity, names }) =>
-        sql`${naming(names, [id])} and ${activity} ->> '_tag' = 'ServiceActed' and ${activity} ->> 'action' = 'suspend'`,
+        sql`${naming(names, [id])} and ${activity} ->> '_tag' = 'ServiceActed' and ${activity} ->> 'action' = ${action}`,
     },
-    columns: { actor: true },
+    columns: { actor: true, createdAt: true },
     with: whoActed,
     orderBy: { id: "desc" },
   });
-  return found === undefined ? null : { kind: found.actor, name: nameOf(found) };
 });
 
 /** The tickets about a service that are not done, as far as whoever asks sees them. */
@@ -101,7 +102,8 @@ const ticketsOf = Effect.fnUntraced(function* (id: ServiceId) {
 export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const { today } = yield* Office;
+  const { settings, today } = yield* Office;
+  const { permissions } = yield* self;
   const { registeredOn, status } = yield* Services.serviceOf(id);
   const { cost, next } = yield* Outlook.costOf(id);
   const { isCharged, paidUntil, steps, suspendAfter, unpaid, way } = yield* Ahead.ofService(id, next);
@@ -154,6 +156,8 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
       ? []
       : [{ kind: "renewal", on: next.day, invoice: null, amount: null } as const]),
   ];
+  // Who has given another reason for it since answers for it.
+  const suspended = status === "suspended" ? yield* lastDone(id, "suspend") : undefined;
   const isLate = Array.filter(late, ({ on }) => on < today);
   return {
     cost,
@@ -162,7 +166,11 @@ export const of = Effect.fn("ServiceCourse.of")(function* (id: ServiceId) {
     suspendAfter,
     overdueSince: isLiveService(status) ? Option.getOrNull(HashMap.get(Ahead.earliest(isLate), id)) : null,
     steps: [...done, ...ahead],
-    suspendedBy: status === "suspended" ? yield* suspenderOf(id) : null,
+    suspendedBy: suspended === undefined ? null : { kind: suspended.actor, name: nameOf(suspended) },
+    readers: grants(permissions, "customers")
+      ? { all: yield* addressesOf(customer.id, { _tag: "ServiceSuspended", serviceId: id }), owner: customer.email }
+      : null,
+    password: { changedAt: (yield* lastDone(id, "password"))?.createdAt ?? null, length: settings.panelPasswordLength },
     invoices: invoices.length,
     tickets: yield* ticketsOf(id),
   } satisfies ServiceCourse;

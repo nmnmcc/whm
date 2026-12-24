@@ -57,14 +57,21 @@ department that you do not see.
 ## What customers do in a ticket
 
 Whoever writes chooses the department among all that there are, each with its description. **Contact support** at the end of
-the page of a service or of an invoice leads to a ticket that says already what it is about. Visitors are not asked how urgent
-it is: their tickets have the priority **Medium** until your staff change it.
+the page of a service or of an invoice leads to a ticket that says already what it is about. Beside each priority stands until
+when the first answer comes, if [customers see that](#when-an-answer-is-due). Visitors are not asked how urgent it is: their
+tickets have the priority **Medium** until your staff change it.
 
-In their list, the tickets that wait for the customer come first. Customers can look at those alone, at the open or at the closed
-ones, and search for a number or for words from the subjects and the messages. What only staff see is not searched, such as
-notes and [mails from others](#mails-from-others).
+Whatever your [statuses](#statuses) are called, a ticket is one of three things to whoever asked: **Reply needed**, **In
+progress** or **Closed**. In their list, the tickets that wait for the customer come first. Customers can look at those of each
+kind, of a department, about a service or of a year, and search for a number or for words from the subjects and the messages. What
+only staff see is not searched, such as notes and [mails from others](#mails-from-others).
 
-Under **Copies to**, beside the conversation, customers name contacts of their account or anybody else, up to 20 people.
+The page of a ticket says who looks after it, until when the answer comes and when the ticket closes by itself. **History** has
+what became of it: that it went to another department, who took it over, with which tickets it was merged, and who closed or opened it
+again. What staff do among themselves is not there. A closed ticket has a button that opens it again, and a new message by mail
+does the same.
+
+Under **Copies to**, customers name contacts of their account or anybody else, up to 20 people, when they write or later.
 Each gets a copy of the next answers by mail and can reply to it, but gets into neither the account nor the page of the
 ticket. Nobody hears anything before staff have written. Those whom [a mail named in Cc](mail.md#tickets-by-mail) or
 whom your staff added stand there too, and customers can remove them. Visitors cannot name anybody, as nobody knows
@@ -72,11 +79,6 @@ whether the address under which they write is theirs.
 
 What a customer has written and not sent is still there when they come back to the page:
 [their browser keeps it](security.md#texts-that-were-not-sent). Files have to be chosen again.
-
-## Before somebody asks
-
-While somebody writes the subject of a new ticket, wsctl shows the [help articles](content.md) that may already have the
-answer.
 
 ## What a department asks
 
@@ -88,8 +90,8 @@ are asked what customers are asked, and see as little of what is marked **Staff 
 A mail cannot answer them, and is not turned away for it: a ticket that is opened by mail begins with empty fields, also the
 required ones, until somebody fills them in.
 
-The fields stand beside the conversation, on both sides, and both can change them at any time, staff with **Edit** at them: customers and visitors their
-own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
+The fields stand beside the conversation, on both sides, and both can change them at any time with **Edit**: customers and visitors
+their own, staff all of them. Customers have to fill in the required ones once they save them. Each change is under **What has
 happened**, with the names of the fields, but never with what they hold. Whoever may change tickets can look at a
 [password](fields.md#passwords) that was filled in there.
 
@@ -349,8 +351,9 @@ Under **Settings → Departments** you say for each of them:
 
 ## Opinions
 
-Customers can rate every single answer with up to five stars. If a department asks for an opinion, they can also say how good the
-help of each colleague was once their ticket is closed, and write what else they think. They get a mail about it, once per
+Customers can say of every single answer whether it was useful, and take that back. **Support by department** under **Reports** shows
+which part of them was. If a department asks for an opinion, they can also say how good the help of each colleague was once their ticket is
+closed, from very bad to very good, and write what else they think. They get a mail about it, once per
 ticket, and only if staff have answered. Whoever closes the ticket themselves has the question before them, and gets no mail.
 
 The opinion is beside the ticket, and can be changed for as long as the ticket is closed. **Opinions about staff** under
