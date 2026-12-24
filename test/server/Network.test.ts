@@ -1,9 +1,15 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, MutableHashMap, MutableRef, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, MutableHashMap, MutableRef, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import { type NetworkIssueInput, NetworkIssueView, type ServiceIssue } from "#domain/Content";
-import type { CustomerId, ServerId } from "#domain/Ids";
+import { CalendarDate } from "#domain/CalendarDate";
+import type { CustomerId, NetworkIssueId, ServerId } from "#domain/Ids";
+import {
+  type IssueUpdateInput,
+  type NetworkIssueEdit,
+  NetworkIssuePage,
+  NetworkIssueView,
+} from "#domain/NetworkIssues";
 import type { ServerEdit, Vitals } from "#domain/Servers";
 import { Database, Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
@@ -28,20 +34,29 @@ const reader = (id: CustomerId | null = null): Reader => ({
 
 const onlyServer = Effect.flatMap(Database, ({ read }) => known(read.query.servers.findFirst()));
 
-const issueOn = (serverId: ServerId | null, values: Partial<NetworkIssueInput> = {}) =>
-  Effect.map(DateTime.now, (now): NetworkIssueInput => ({
+const update: IssueUpdateInput = {
+  status: "investigating",
+  body: { en: "We work on it." },
+  endsAt: null,
+  nextAt: null,
+};
+const issueOn = (serverId: ServerId | null, values: Partial<NetworkIssueEdit> = {}) =>
+  Effect.map(DateTime.now, (now): NetworkIssueEdit => ({
     title: { en: "Outage" },
-    body: { en: "We work on it." },
     kind: "outage",
     serverId,
+    parts: [],
     priority: "high",
-    status: "investigating",
     startsAt: now,
-    endsAt: null,
     ...values,
   }));
-const tell = (serverId: ServerId | null, values?: Partial<NetworkIssueInput>) =>
-  Effect.flatMap(issueOn(serverId, values), (issue) => operation(Network.addIssue(issue)));
+/** Adds an issue and tells of it at once. */
+const begin = (serverId: ServerId | null, values?: Partial<NetworkIssueEdit>, first: Partial<IssueUpdateInput> = {}) =>
+  Effect.flatMap(issueOn(serverId, values), (issue) =>
+    operation(Network.addIssue({ ...issue, update: { ...update, ...first } })),
+  );
+const tell = (id: NetworkIssueId, values: Partial<IssueUpdateInput>) =>
+  operation(Network.tell(id, { ...update, ...values }));
 
 const change = (id: ServerId, values: Partial<ServerEdit>) =>
   Effect.gen(function* () {
@@ -76,9 +91,11 @@ const answerOf = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effe
 /** What a reader gets of all that there is to see. */
 const given = (who: Reader) =>
   Effect.all([
-    answerOf(inquiry(Network.issueList(who))),
+    answerOf(inquiry(Network.openIssues(who))),
+    answerOf(inquiry(Network.pastIssues(who))),
     answerOf(inquiry(Network.serverList(who))),
     answerOf(inquiry(Feeds.network(who))),
+    answerOf(inquiry(Feeds.maintenance(who))),
   ]);
 
 const answersOf = (id: ServerId) =>
@@ -92,33 +109,222 @@ const noticed = (who: Reader) =>
     inquiry(Network.notices(who)),
     Array.map(({ phase, title }) => `${title.text}: ${phase}`),
   );
-const titlesOf = (issues: ReadonlyArray<ServiceIssue>) => Array.map(issues, ({ title }) => title.text);
+const titlesOf = (issues: ReadonlyArray<NetworkIssueView>) => Array.map(issues, ({ title }) => title.text);
 
 layer(World.layer, { buildPerTest: true })("The state of the network", (test) => {
   test.effect("is told with the name of a server only if it has one for customers", () =>
     Effect.gen(function* () {
       const now = yield* DateTime.now;
       const { id: serverId } = yield* onlyServer;
-      const id = yield* tell(serverId);
-      yield* tell(null, { title: { en: "Maintenance" }, startsAt: DateTime.add(now, { days: 3 }) });
-      yield* operation(Network.editIssue(id, yield* issueOn(serverId, { status: "resolved", endsAt: now })));
-      const seen = Effect.map(inquiry(Network.issueList(reader())), ({ entries }) =>
-        Array.map(entries, ({ server, status, title }) => [title.text, status, server]),
+      yield* begin(serverId);
+      yield* begin(null, { title: { en: "Maintenance" }, startsAt: DateTime.add(now, { days: 3 }) });
+      const seen = Effect.map(
+        inquiry(Network.openIssues(reader())),
+        Array.map(({ phase, server, title }) => [title.text, phase, server]),
       );
       assert.deepStrictEqual(yield* seen, [
-        ["Maintenance", "investigating", null],
-        ["Outage", "resolved", null],
+        ["Outage", "current", null],
+        ["Maintenance", "planned", null],
       ]);
       yield* change(serverId, { publicName: "Web 1" });
       assert.deepStrictEqual(yield* seen, [
-        ["Maintenance", "investigating", null],
-        ["Outage", "resolved", "Web 1"],
+        ["Outage", "current", "Web 1"],
+        ["Maintenance", "planned", null],
       ]);
-      const { entries } = yield* inquiry(Network.issueList(reader()));
-      yield* Effect.forEach(entries, (entry) => {
+      yield* Effect.forEach(yield* inquiry(Network.openIssues(reader())), (entry) => {
         assert.notProperty(entry, "serverId");
         return Schema.encodeEffect(NetworkIssueView)(entry);
       });
+    }),
+  );
+
+  test.effect("has a course, of which every step stays as it was told", () =>
+    Effect.gen(function* () {
+      const startsAt = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      yield* change(serverId, { checks: ["web"], publicName: "Web 1" });
+      const { look } = yield* outside;
+      yield* look;
+      const id = yield* begin(serverId, { parts: ["mail"] }, { nextAt: DateTime.add(startsAt, { hours: 1 }) });
+      yield* TestClock.adjust("40 minutes");
+      const expected = DateTime.add(startsAt, { hours: 2 });
+      yield* tell(id, { status: "identified", body: { en: "It is the disk." }, endsAt: expected });
+      const page = Effect.tap(inquiry(Network.issue(id, reader())), Schema.encodeEffect(NetworkIssuePage));
+      const underway = yield* page;
+      assert.deepInclude(underway, {
+        phase: "current",
+        status: "identified",
+        endsAt: expected,
+        nextAt: null,
+        parts: ["mail"],
+      });
+      assert.deepStrictEqual(
+        Array.map(underway.answers, ({ check, isAnswering }) => [check, isAnswering]),
+        [["web", true]],
+      );
+      yield* TestClock.adjust("40 minutes");
+      yield* tell(id, { status: "resolved", body: { en: "It has a new disk." } });
+      const over = yield* page;
+      assert.deepInclude(over, { phase: "over", endsAt: DateTime.add(startsAt, { minutes: 80 }) });
+      assert.deepStrictEqual(
+        Array.map(over.updates, ({ body, postedAt, status }) => [
+          status,
+          body.text,
+          DateTime.distance(startsAt, postedAt).pipe(Duration.toMinutes),
+        ]),
+        [
+          ["resolved", "It has a new disk.", 80],
+          ["identified", "It is the disk.", 40],
+          ["investigating", "We work on it.", 0],
+        ],
+      );
+      assert.lengthOf((yield* inquiry(Network.pastIssues(reader()))).entries, 1);
+      assert.deepStrictEqual(yield* inquiry(Network.openIssues(reader())), []);
+    }),
+  );
+
+  test.effect("is nothing to anybody but staff while an issue is a draft", () =>
+    Effect.gen(function* () {
+      const { id: serverId } = yield* onlyServer;
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const id = yield* operation(Network.addIssue({ ...(yield* issueOn(serverId)), update: null }));
+      const who = reader(customerId);
+      assert.strictEqual(yield* answerOf(inquiry(Network.issue(id, who))), "NotFound");
+      assert.deepStrictEqual(yield* inquiry(Network.openIssues(who)), []);
+      assert.deepStrictEqual(yield* noticed(who), []);
+      assert.notInclude(yield* inquiry(Feeds.network(who)), "Outage");
+      assert.isNull((yield* inquiry(Network.issueRecord(id))).status);
+      yield* tell(id, {});
+      assert.strictEqual((yield* inquiry(Network.issue(id, who))).status, "investigating");
+    }),
+  );
+
+  test.effect("does not let an issue end before it began, and what was called off took no time", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const startsAt = DateTime.add(now, { days: 2 });
+      const id = yield* begin(null, { kind: "maintenance", startsAt }, { status: "scheduled" });
+      const refused = tell(id, { status: "scheduled", endsAt: now }).pipe(Effect.flip);
+      assert.deepInclude(yield* refused, { _tag: "Refused", rule: "end_before_begin" });
+      yield* tell(id, { status: "scheduled", endsAt: DateTime.add(startsAt, { hours: 1 }) });
+      const later = yield* issueOn(null, { startsAt: DateTime.add(startsAt, { hours: 2 }) });
+      const moved = operation(Network.editIssue(id, later)).pipe(Effect.flip);
+      assert.deepInclude(yield* moved, { _tag: "Refused", rule: "end_before_begin" });
+      yield* tell(id, { status: "resolved" });
+      assert.deepInclude(yield* inquiry(Network.issue(id, reader())), { phase: "over", startsAt, endsAt: startsAt });
+    }),
+  );
+
+  test.effect("says what was learned once that is published, and keeps the day of it", () =>
+    Effect.gen(function* () {
+      const id = yield* begin(null, {}, { status: "resolved" });
+      const measures = [{ name: { en: "Watch the disk" }, day: CalendarDate.make("2025-02-01"), isDone: false }];
+      const summarize = (body: string, isPublished: boolean) =>
+        operation(Network.summarize(id, { body: { en: body }, measures, isPublished }));
+      const seen = Effect.map(inquiry(Network.issue(id, reader())), ({ summary }) => summary);
+      yield* summarize("The disk was full", false);
+      assert.isNull(yield* seen);
+      const publishedAt = yield* DateTime.now;
+      yield* summarize("The disk was full.", true);
+      yield* TestClock.adjust("1 day");
+      yield* summarize("The disk with the logs was full.", true);
+      const summary = yield* seen;
+      assert.isNotNull(summary);
+      assert.strictEqual(summary.body.text, "The disk with the logs was full.");
+      assert.deepStrictEqual(summary.publishedAt, publishedAt);
+      assert.deepStrictEqual(
+        Array.map(summary.measures, ({ day, isDone, name }) => [name.text, day, isDone]),
+        [["Watch the disk", "2025-02-01", false]],
+      );
+    }),
+  );
+
+  test.effect("is told of a server with the services that the reader has there and what disturbed it", () =>
+    Effect.gen(function* () {
+      const now = yield* DateTime.now;
+      const { id: serverId } = yield* onlyServer;
+      yield* change(serverId, { publicName: "Web 1" });
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const startsAt = DateTime.subtract(now, { days: 3 });
+      const endsAt = DateTime.add(startsAt, { hours: 2 });
+      const long = DateTime.subtract(now, { days: 200 });
+      yield* begin(serverId, { startsAt }, { status: "resolved", endsAt });
+      yield* begin(serverId, { startsAt: long }, { status: "resolved", endsAt: DateTime.add(long, { hours: 1 }) });
+      // Nobody knows yet when it is over, whatever is expected.
+      yield* begin(serverId, { startsAt: now }, { endsAt: DateTime.add(now, { hours: 1 }) });
+      yield* begin(serverId, { startsAt: DateTime.add(now, { days: 1 }) }, { status: "scheduled" });
+      const [server] = yield* inquiry(Network.serverList(reader(customerId)));
+      assert.deepStrictEqual(server?.disturbances, [
+        { kind: "outage", startsAt, endsAt },
+        { kind: "outage", startsAt: now, endsAt: null },
+      ]);
+      assert.deepStrictEqual(
+        Array.map(server?.services ?? [], ({ id }) => id),
+        [service.id],
+      );
+      assert.deepStrictEqual((yield* inquiry(Network.serverList(reader())))[0]?.services, []);
+    }),
+  );
+
+  test.effect("shows an issue to whoever has a service there, though the network is for nobody", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ networkReaders: "nobody" });
+      const { id: serverId } = yield* onlyServer;
+      const { id: customerId } = yield* World.addCustomer();
+      const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { id: other } = yield* World.addCustomer("Grace Hopper");
+      const id = yield* begin(serverId);
+      const seen = yield* inquiry(Network.issue(id, reader(customerId)));
+      assert.deepStrictEqual(
+        Array.map(seen.services, (one) => one.id),
+        [service.id],
+      );
+      assert.strictEqual(yield* answerOf(inquiry(Network.issue(id, reader(other)))), "NotFound");
+      assert.strictEqual(yield* answerOf(inquiry(Network.issue(id, reader()))), "NotFound");
+    }),
+  );
+
+  test.effect("puts planned work into calendars, and keeps to their format", () =>
+    Effect.gen(function* () {
+      const startsAt = DateTime.makeUnsafe("2025-02-01T01:00:00Z");
+      const { id: serverId } = yield* onlyServer;
+      yield* change(serverId, { publicName: "Web 1" });
+      const id = yield* begin(
+        serverId,
+        { kind: "maintenance", title: { en: "Disks, cables; more" }, startsAt },
+        {
+          status: "scheduled",
+          body: { en: `First line\n\nEND:VEVENT ${String.repeat(100)("ä")}` },
+          endsAt: DateTime.add(startsAt, { hours: 2 }),
+        },
+      );
+      const other = yield* begin(null, { kind: "maintenance", title: { en: "Other work" }, startsAt });
+      yield* begin(null);
+      const all = yield* inquiry(Feeds.maintenance(reader()));
+      const lines = String.split(all, "\r\n");
+      const encoder = new TextEncoder();
+      assert.isTrue(Array.every(lines, (line) => encoder.encode(line).length <= 75));
+      assert.lengthOf(
+        Array.filter(lines, (line) => line === "END:VEVENT"),
+        2,
+      );
+      const written = String.split(String.replaceAll("\r\n ", "")(all), "\r\n");
+      assert.includeMembers(
+        [...written],
+        [
+          `UID:${id}`,
+          "DTSTART:20250201T010000Z",
+          "DTEND:20250201T030000Z",
+          "SUMMARY:Disks\\, cables\\; more",
+          `DESCRIPTION:First line END:VEVENT ${String.repeat(100)("ä")}`,
+          "LOCATION:Web 1",
+        ],
+      );
+      const only = yield* inquiry(Feeds.maintenance(reader(), other));
+      assert.include(only, "SUMMARY:Other work");
+      assert.notInclude(only, "Disks");
     }),
   );
 
@@ -126,10 +332,19 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* World.setRules({ networkReaders: "customers" });
-      assert.deepStrictEqual(yield* given(reader()), ["Unauthorized", "Unauthorized", "Unauthorized"]);
-      assert.deepStrictEqual(yield* given(reader(id)), ["done", "done", "done"]);
+      assert.deepStrictEqual(
+        yield* given(reader()),
+        Array.makeBy(5, () => "Unauthorized"),
+      );
+      assert.deepStrictEqual(
+        yield* given(reader(id)),
+        Array.makeBy(5, () => "done"),
+      );
       yield* World.setRules({ networkReaders: "nobody" });
-      assert.deepStrictEqual(yield* given(reader(id)), ["NotFound", "NotFound", "NotFound"]);
+      assert.deepStrictEqual(
+        yield* given(reader(id)),
+        Array.makeBy(5, () => "NotFound"),
+      );
     }),
   );
 
@@ -140,12 +355,12 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       const { id: customerId } = yield* World.addCustomer();
       yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
       const { id: other } = yield* World.addCustomer("Grace Hopper");
-      yield* tell(serverId);
-      yield* tell(null, {
-        title: { en: "New switches" },
-        status: "scheduled",
-        startsAt: DateTime.add(now, { days: 6 }),
-      });
+      yield* begin(serverId);
+      yield* begin(
+        null,
+        { title: { en: "New switches" }, startsAt: DateTime.add(now, { days: 6 }) },
+        { status: "scheduled" },
+      );
       assert.deepStrictEqual(yield* noticed(reader()), ["Outage: current", "New switches: planned"]);
       assert.deepStrictEqual(yield* noticed(reader(customerId)), ["Outage: current", "New switches: planned"]);
       assert.deepStrictEqual(yield* noticed(reader(other)), ["New switches: planned"]);
@@ -166,16 +381,14 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
     Effect.gen(function* () {
       const now = yield* DateTime.now;
       const { id: customerId } = yield* World.addCustomer();
-      const planned = { status: "scheduled", startsAt: DateTime.add(now, { days: 8 }) } as const;
-      const night = yield* tell(null, {
-        ...planned,
-        title: { en: "One night" },
-        endsAt: DateTime.add(planned.startsAt, { hours: 2 }),
-      });
-      const open = yield* tell(null, { ...planned, title: { en: "No end known" } });
+      const startsAt = DateTime.add(now, { days: 8 });
+      const endsAt = DateTime.add(startsAt, { hours: 2 });
+      const night = yield* begin(null, { startsAt, title: { en: "One night" } }, { status: "scheduled", endsAt });
+      const open = yield* begin(null, { startsAt, title: { en: "No end known" } }, { status: "scheduled" });
       const seen = noticed(reader(customerId));
-      const phases = Effect.map(inquiry(Network.issueList(reader())), ({ entries }) =>
-        Array.map(entries, ({ phase }) => phase),
+      const phases = Effect.map(
+        inquiry(Network.openIssues(reader())),
+        Array.map(({ phase }) => phase),
       );
       assert.deepStrictEqual(yield* seen, []);
       assert.deepStrictEqual(yield* phases, ["planned", "planned"]);
@@ -186,13 +399,13 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       // Nobody has said that the work is done, but it was planned until now.
       yield* TestClock.adjust("2 hours");
       assert.deepStrictEqual(yield* seen, ["No end known: current"]);
-      assert.deepStrictEqual(yield* phases, ["current", "over"]);
+      assert.deepStrictEqual(yield* phases, ["current"]);
+      assert.lengthOf((yield* inquiry(Network.pastIssues(reader()))).entries, 1);
 
-      const begun = { startsAt: planned.startsAt, endsAt: DateTime.add(planned.startsAt, { hours: 2 }) };
-      yield* operation(Network.editIssue(night, yield* issueOn(null, { ...begun, status: "in_progress" })));
+      yield* tell(night, { status: "in_progress", endsAt });
       assert.lengthOf(yield* seen, 2);
-      yield* operation(Network.editIssue(night, yield* issueOn(null, { ...begun, status: "resolved" })));
-      yield* operation(Network.editIssue(open, yield* issueOn(null, { ...begun, status: "resolved" })));
+      yield* tell(night, { status: "resolved" });
+      yield* tell(open, { status: "resolved" });
       assert.deepStrictEqual(yield* seen, []);
     }),
   );
@@ -204,17 +417,20 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       const { id: customerId } = yield* World.addCustomer();
       const service = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
       const other = yield* World.addCustomer("Grace Hopper");
-      const id = yield* tell(serverId);
-      yield* tell(null, { title: { en: "Elsewhere" } });
+      const id = yield* begin(serverId);
+      yield* begin(null, { title: { en: "Elsewhere" } });
       const [found] = yield* told(customerId);
-      assert.deepStrictEqual(found?.services, [service.id]);
+      assert.deepStrictEqual(
+        Array.map(found?.services ?? [], (one) => one.id),
+        [service.id],
+      );
       assert.deepStrictEqual(titlesOf(yield* told(customerId)), ["Outage"]);
       assert.deepStrictEqual(yield* told(other.id), []);
       yield* Writer.use((writer) => writer.update(services).set({ status: "terminated" })).pipe(operation);
       assert.deepStrictEqual(yield* told(customerId), []);
       yield* Writer.use((writer) => writer.update(services).set({ status: "suspended" })).pipe(operation);
       assert.lengthOf(yield* told(customerId), 1);
-      yield* operation(Network.editIssue(id, yield* issueOn(serverId, { status: "resolved" })));
+      yield* tell(id, { status: "resolved" });
       assert.deepStrictEqual(yield* told(customerId), []);
     }),
   );
@@ -345,12 +561,11 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
 
   test.effect("is new in a feed whenever an entry has changed", () =>
     Effect.gen(function* () {
-      const id = yield* tell(null);
-      const issue = yield* issueOn(null, { status: "resolved" });
+      const id = yield* begin(null);
       const first = yield* inquiry(Feeds.network(reader()));
       assert.include(first, ">Outage (Investigating)</title>");
       yield* World.setDay("2025-01-20");
-      yield* operation(Network.editIssue(id, issue));
+      yield* tell(id, { status: "resolved" });
       const second = yield* inquiry(Feeds.network(reader()));
       assert.include(second, ">Outage (Resolved)</title>");
       assert.include(second, "<updated>2025-01-20T12:00:00.000Z</updated>");

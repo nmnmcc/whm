@@ -34,9 +34,12 @@ export const settled = Effect.gen(function* () {
   return count === 0;
 }).pipe(Effect.orDie, Effect.repeat({ until: (isSettled) => isSettled, schedule: Schedule.spaced("10 millis") }));
 
+export const wait = (took: Duration.Duration) =>
+  Effect.flatMap(Clock.currentTimeMillis, (now) => set(now + Duration.toMillis(took)));
+
 /** Lets a day pass, with the work that it brings. */
 export const passDay = Effect.gen(function* () {
-  yield* set((yield* Clock.currentTimeMillis) + Duration.toMillis("1 day"));
+  yield* wait(Duration.days(1));
   yield* Automation.run;
   yield* Daily.orderOnTime;
   yield* Registration.orderSyncs;

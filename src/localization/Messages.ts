@@ -83,7 +83,7 @@ import type {
   QuoteStage,
   Readers,
   RefusedMail,
-  ServerCheck,
+  ServerPart,
   ServiceStatus,
   ProviderKind,
   SignInChange,
@@ -354,7 +354,7 @@ export interface Vocabulary {
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */
   readonly readers: Names<Readers>;
-  readonly serverCheck: Names<ServerCheck>;
+  readonly serverPart: Names<ServerPart>;
   readonly issueKind: Names<IssueKind>;
   readonly issueStatus: Names<IssueStatus>;
   readonly mailKind: Names<MailKind>;
@@ -442,6 +442,8 @@ export interface ModuleWords {
 interface FeedWords {
   readonly news: (company: string) => string;
   readonly network: (company: string) => string;
+  /** The planned work, in a calendar. */
+  readonly maintenance: (company: string) => string;
   /** An entry about the network, with how far it is. */
   readonly issue: (title: string, status: string) => string;
 }

@@ -4,14 +4,14 @@
  * rest. All of it went through the API or came by mail.
  */
 import * as Antom from "@nmnmcc/wsctl-alipay-global/fake";
-import { Array, DateTime, Effect, Option, Redacted, Schema, Stream } from "effect";
+import { Array, DateTime, Duration, Effect, Option, pipe, Record, Redacted, Schema, Stream } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 import { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import { NetworkIssueInput } from "#domain/Content";
 import { Agreed } from "#domain/Discount";
 import { AccountInput } from "#domain/Modules";
+import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/NetworkIssues";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
 import { Cancellation } from "#domain/Services";
@@ -23,7 +23,7 @@ import * as Inbound from "#server/Inbound";
 import { type Browser, given, open, signIn } from "./Browser.ts";
 import { Channels, pay, putEarlier, scan } from "./Elsewhere.ts";
 import { furnish, people, placeHosting, signUp, staffEmail } from "./Sample.ts";
-import { passDay, settled } from "./Time.ts";
+import { passDay, settled, wait } from "./Time.ts";
 import { World } from "./World.ts";
 
 type Place = readonly [
@@ -222,7 +222,14 @@ const newcomers: ReadonlyArray<Newcomer> = [
 export const address = new URL("https://demo.invalid/");
 
 /** For how many days the company has been there. */
-export const days = 110;
+const days = 110;
+/** On one of them the websites of a server could not be reached for a while, and more was told of it at these distances. */
+const badDay = 92;
+const between = { found: Duration.minutes(35), mended: Duration.minutes(50), learned: Duration.hours(3) };
+
+/** All the time that passes. */
+export const length = pipe(Record.values(between), Array.reduce(Duration.days(days), Duration.sum));
+
 /** How many days lie between two customers. */
 const pause = 7;
 
@@ -438,6 +445,64 @@ const tidyUp = Effect.fnUntraced(function* ({ staff: { customers } }: Browser) {
   yield* settled;
 });
 
+/** Has trouble with the server for an evening, says how it goes on, and at the end what was learned from it. */
+const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }: Browser) {
+  const now = yield* DateTime.now;
+  const [server] = yield* setup.servers();
+  const id = yield* staffContent.addNetworkIssue({
+    payload: yield* given(NetworkIssueInput, {
+      title: { en: "Websites on Tokyo 1 cannot be reached", de: "Websites auf Tokyo 1 nicht erreichbar" },
+      kind: "outage",
+      serverId: server?.id ?? null,
+      parts: ["web"],
+      priority: "high",
+      startsAt: DateTime.subtract(now, { minutes: 6 }),
+      update: {
+        status: "investigating",
+        body: { en: "The web server does not answer. Mails and files are not affected. We are looking for the cause." },
+        endsAt: null,
+        nextAt: DateTime.add(now, { minutes: 45 }),
+      },
+    }),
+  });
+  yield* wait(between.found);
+  yield* staffContent.tellOfNetworkIssue({
+    params: { id },
+    payload: yield* given(IssueUpdateInput, {
+      status: "identified",
+      body: { en: "The disk with the logs is full, so the web server cannot start. We are moving old logs away." },
+      endsAt: DateTime.add(yield* DateTime.now, { hours: 1 }),
+      nextAt: null,
+    }),
+  });
+  yield* wait(between.mended);
+  yield* staffContent.tellOfNetworkIssue({
+    params: { id },
+    payload: yield* given(IssueUpdateInput, {
+      status: "resolved",
+      body: { en: "All websites can be reached again. Nothing was lost." },
+      endsAt: null,
+      nextAt: null,
+    }),
+  });
+  yield* wait(between.learned);
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* staffContent.summarizeNetworkIssue({
+    params: { id },
+    payload: yield* given(IssueSummaryInput, {
+      body: {
+        en: "The logs of the web server grew ten times as fast as usual, as one website was asked for by many programs at once. When the disk was full, the web server stopped and could not start again.\n\nNobody was told beforehand that the disk filled up, as only the disk with the websites was watched.",
+      },
+      measures: [
+        { name: { en: "Old logs are deleted when they need too much room" }, day: today, isDone: true },
+        { name: { en: "The disk with the logs is watched too" }, day: CalendarDate.addDays(today, 14), isDone: true },
+        { name: { en: "One website cannot take all the room" }, day: CalendarDate.addDays(today, 40), isDone: false },
+      ],
+      isPublished: true,
+    }),
+  });
+});
+
 /** Tells of work on the server in the coming days, which concerns whoever has a service there. */
 const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }: Browser) {
   // Two in the morning in Tokyo.
@@ -446,13 +511,17 @@ const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "A faster network for Tokyo 1", de: "Ein schnelleres Netz für Tokyo 1" },
-      body: { en: "The server is moved to another switch, and cannot be reached for some minutes." },
       kind: "maintenance",
       serverId: server?.id ?? null,
+      parts: ["web", "mail", "ftp", "panel"],
       priority: "medium",
-      status: "scheduled",
       startsAt: DateTime.add(night, { days: 3 }),
-      endsAt: DateTime.add(night, { days: 3, hours: 1 }),
+      update: {
+        status: "scheduled",
+        body: { en: "The server is moved to another switch, and cannot be reached for some minutes." },
+        endsAt: DateTime.add(night, { days: 3, hours: 1 }),
+        nextAt: null,
+      },
     }),
   });
 });
@@ -516,6 +585,7 @@ export const live = Effect.gen(function* () {
       const newcomer = day % pause === 0 ? Array.get(newcomers, day / pause - 1) : Option.none();
       if (Option.isSome(newcomer)) yield* arrive(newcomer.value);
       yield* bookTransfers(office);
+      if (day === badDay) yield* struggle(office);
       yield* settled;
     }),
   );

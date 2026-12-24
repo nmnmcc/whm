@@ -201,6 +201,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoRemoved: "Aufgabe des Teams gelöscht",
     RecordSaved: "Eintrag gespeichert",
     RecordDeleted: "Eintrag gelöscht",
+    IssueTold: "Neues zu einer Netzwerkmeldung",
     ServerSilent: "Server nicht mehr erreichbar",
     ServerAnswering: "Server wieder erreichbar",
     ServerEntered: "Am Panel eines Servers angemeldet",

@@ -101,8 +101,15 @@ export const relations = defineRelations(schema, (r) => ({
     answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
     vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
     services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+    issues: r.many.networkIssues({ from: r.servers.id, to: r.networkIssues.serverId }),
   },
-  networkIssues: { server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }) },
+  networkIssues: {
+    server: r.one.servers({ from: r.networkIssues.serverId, to: r.servers.id }),
+    updates: r.many.issueUpdates({ from: r.networkIssues.id, to: r.issueUpdates.issueId }),
+    summary: r.one.issueSummaries({ from: r.networkIssues.id, to: r.issueSummaries.issueId }),
+  },
+  issueUpdates: { admin: r.one.admins({ from: r.issueUpdates.adminId, to: r.admins.id }) },
+  issueSummaries: { admin: r.one.admins({ from: r.issueSummaries.adminId, to: r.admins.id }) },
   products: {
     group: r.one.productGroups({ from: r.products.groupId, to: r.productGroups.id }),
     welcome: r.one.mailTemplates({

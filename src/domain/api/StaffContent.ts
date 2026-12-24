@@ -12,13 +12,19 @@ import {
   CategoryInput,
   CategoryRecord,
   MissedSearch,
-  NetworkIssueInput,
-  NetworkIssueRecord,
   StaffArticleEntry,
 } from "../Content.ts";
 import { DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
+import {
+  IssueSummaryInput,
+  IssueUpdateInput,
+  NetworkIssueDetail,
+  NetworkIssueEdit,
+  NetworkIssueInput,
+  NetworkIssueRecord,
+} from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { PictureView } from "../Pictures.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -151,16 +157,34 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       success: Page(NetworkIssueRecord),
       error,
     }),
-    /** Tells of something that disturbs the operation or will. */
+    /** Writes down something that disturbs the operation or will. Customers learn of it as soon as something is told. */
     HttpApiEndpoint.post("addNetworkIssue", "/network-issues", {
       payload: NetworkIssueInput,
       success: NetworkIssueId,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
-    /** Changes what is told of a disturbance, such as that it is over. */
+    /** An outage or planned work with all that was told of it. */
+    HttpApiEndpoint.get("networkIssue", "/network-issues/:id", {
+      params: networkIssue,
+      success: NetworkIssueDetail,
+      error,
+    }),
+    /** Tells how a disturbance goes on, such as that it is over. What was told before stays. */
+    HttpApiEndpoint.post("tellOfNetworkIssue", "/network-issues/:id/updates", {
+      params: networkIssue,
+      payload: IssueUpdateInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Writes what was learned from a disturbance. Customers read it once it is published. */
+    HttpApiEndpoint.put("summarizeNetworkIssue", "/network-issues/:id/summary", {
+      params: networkIssue,
+      payload: IssueSummaryInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Changes what a disturbance is about. */
     HttpApiEndpoint.put("editNetworkIssue", "/network-issues/:id", {
       params: networkIssue,
-      payload: NetworkIssueInput,
+      payload: NetworkIssueEdit,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
     /** Deletes what was told of a disturbance. */

@@ -195,6 +195,7 @@ export const hooks = {
     TodoRemoved: "To-do deleted",
     RecordSaved: "Record saved",
     RecordDeleted: "Record deleted",
+    IssueTold: "Network issue updated",
     ServerSilent: "Server no longer available",
     ServerAnswering: "Server available again",
     ServerEntered: "Signed in to the panel of a server",

@@ -37,6 +37,7 @@ import type {
   DownloadId,
   FieldId,
   InvoiceId,
+  IssueUpdateId,
   NetworkIssueId,
   PictureId,
   ProductId,
@@ -50,6 +51,7 @@ import type {
   TicketRuleId,
 } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { Measure } from "#domain/NetworkIssues";
 import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
@@ -70,6 +72,7 @@ import {
   Priority,
   Readers,
   ReplyAuthor,
+  ServerPart,
   TicketSource,
   TicketMeaning,
 } from "#domain/Vocabulary";
@@ -876,20 +879,70 @@ export const pictures = snakeCase.table(
   (t) => [unique().on(t.storedAs), index().on(t.storeId)],
 );
 
-/** Tells customers about an outage or maintenance. */
-export const networkIssues = snakeCase.table("network_issues", {
-  id: id<NetworkIssueId>(),
-  title: json(TranslatedLine).notNull(),
-  body: json(TranslatedBody).notNull(),
-  kind: issueKind().notNull(),
-  serverId: uuid()
-    .$type<ServerId>()
-    .references(() => servers.id, { onDelete: "set null" }),
-  priority: priority().notNull(),
-  status: issueStatus().notNull(),
-  startsAt: instant().notNull(),
-  endsAt: instant(),
-  updatedAt: instant()
-    .notNull()
-    .default(sql`now()`),
-});
+/** What disturbs the operation or will. As long as nothing is told of it, it is a draft and has no status. */
+export const networkIssues = snakeCase.table(
+  "network_issues",
+  {
+    id: id<NetworkIssueId>(),
+    title: json(TranslatedLine).notNull(),
+    kind: issueKind().notNull(),
+    serverId: uuid()
+      .$type<ServerId>()
+      .references(() => servers.id, { onDelete: "set null" }),
+    /** What of the server is affected. */
+    parts: json(Schema.Array(ServerPart)).notNull(),
+    priority: priority().notNull(),
+    startsAt: instant().notNull(),
+    /** How it stands, as the last of its updates has it. */
+    status: issueStatus(),
+    endsAt: instant(),
+    nextAt: instant(),
+    updatedAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.serverId),
+    check("network_issues_end", sql`${t.endsAt} >= ${t.startsAt}`),
+    check("network_issues_resolved", sql`${t.status} is distinct from 'resolved' or ${t.endsAt} is not null`),
+    check("network_issues_draft", sql`${t.status} is not null or (${t.endsAt} is null and ${t.nextAt} is null)`),
+  ],
+);
+
+/** What was told of an issue. Nobody rewrites it. */
+export const issueUpdates = snakeCase.table(
+  "issue_updates",
+  {
+    id: id<IssueUpdateId>(),
+    issueId: uuid()
+      .$type<NetworkIssueId>()
+      .notNull()
+      .references(() => networkIssues.id, { onDelete: "cascade" }),
+    status: issueStatus().notNull(),
+    body: json(TranslatedBody).notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    postedAt: instant().notNull(),
+  },
+  (t) => [index().on(t.issueId), index().on(t.adminId)],
+);
+
+/** What was learned from an issue. */
+export const issueSummaries = snakeCase.table(
+  "issue_summaries",
+  {
+    issueId: uuid()
+      .$type<NetworkIssueId>()
+      .primaryKey()
+      .references(() => networkIssues.id, { onDelete: "cascade" }),
+    body: json(TranslatedBody).notNull(),
+    measures: json(Schema.Array(Measure)).notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Customers see it since then. */
+    publishedAt: instant(),
+  },
+  (t) => [index().on(t.adminId)],
+);

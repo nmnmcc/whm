@@ -529,7 +529,11 @@ export const StaffRoute = Route.union({
   Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
   Pictures: Route.make("/admin/pictures", { search: { before: Schema.optionalKey(PictureId) } }),
   NetworkIssues: Route.make("/admin/network-issues", {
-    search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
+    search: {
+      before: Schema.optionalKey(NetworkIssueId),
+      edit: editing(NetworkIssueId),
+      course: Schema.optionalKey(NetworkIssueId),
+    },
   }),
 
   Products: Route.make("/admin/products", {

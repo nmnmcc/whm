@@ -140,6 +140,14 @@ const build = (reader: Reader) => {
     duration: (took: Duration.Duration): string => {
       const millis = Duration.toMillis(took);
       const seconds = millis / 1000;
+      const { days: wholeDays, hours, minutes: wholeMinutes } = Duration.parts(took);
+      if (seconds >= 3600 && wholeDays < 2) {
+        // Whoever reads of an outage wants to know the minutes.
+        return lists.format([
+          lasting("hour")(24 * wholeDays + hours),
+          ...(wholeMinutes === 0 ? [] : [minutes.format(wholeMinutes)]),
+        ]);
+      }
       const [value, unit] =
         millis < 1000
           ? [millis, "millisecond"]
@@ -236,6 +244,8 @@ const build = (reader: Reader) => {
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
     /** A moment of a day that is known. */
     time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),
+    /** A moment where the reader is. */
+    here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, reader.timeZone),
     /** The day that a moment is in, on the clocks of the reader. */
     dayOf: (instant: DateTime.Utc): CalendarDate.CalendarDate =>
       CalendarDate.ofInstant(DateTime.setZone(instant, reader.timeZone)),

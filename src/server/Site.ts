@@ -15,6 +15,7 @@ import type {
   DisputeId,
   EmailLogId,
   InvoiceId,
+  NetworkIssueId,
   JointPaymentId,
   MailAccountId,
   OrderId,
@@ -166,6 +167,7 @@ export const announcementPage = (id: AnnouncementId) => link(() => CustomerRoute
 export const newsFeed = (language: Language) => call(addresses.content.newsFeed({ query: { language } }));
 
 export const networkPage = link(() => CustomerRoute.Status.href());
+export const issuePage = (id: NetworkIssueId) => link(() => CustomerRoute.NetworkIssue.href({ params: { id } }));
 export const networkFeed = (language: Language) => call(addresses.content.networkFeed({ query: { language } }));
 
 export const staffOrderPage = (id: OrderId) => link(() => StaffRoute.Order.href({ params: { id } }));

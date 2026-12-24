@@ -106,6 +106,9 @@ export const pages = {
     import("./pages/content/Announcement.ts").then((file) => file.Announcement),
   ),
   Status: Component.lazy("Status", () => import("./pages/content/Status.ts").then((file) => file.Status)),
+  NetworkIssue: Component.lazy("NetworkIssue", () =>
+    import("./pages/content/NetworkIssue.ts").then((file) => file.NetworkIssue),
+  ),
 };
 
 /** The page for an address. One with another path is another page, and one with another search is the same. */
@@ -182,6 +185,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     News: (route) => pages.News(h, of(route)),
     Announcement: (route) => pages.Announcement(h, of(route)),
     Status: (route) => pages.Status(h, of(route)),
+    NetworkIssue: (route) => pages.NetworkIssue(h, of(route)),
     NotFound: () => Missing(h, { key }),
   });
 };

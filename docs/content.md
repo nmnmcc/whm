@@ -100,19 +100,43 @@ of who reads them.
 
 ## Network status
 
-Under **Network issues** you tell what does not work and what you plan. Each entry says how far it is, when it began and when it will
-be over. The page about the network has first what is wrong now, then what is planned, and then what is over. An entry that is
-**Scheduled** is over at its end. All others last until you say that they are resolved. There is a feed for it as well, in
-which an entry is new again whenever its state has changed.
+Under **Network issues** you tell what does not work and what you plan. An issue says which **server** it is about, what of that
+server is **affected**, such as the web or the mail, and when it began. All else is told by its **updates**. Each says how far
+you are, when it will be over, and by when you tell more. An update stays as you wrote it, so readers can follow what happened
+when. What was wrong in one is put right by the next. Someone who writes through the [API](api.md) can also leave an issue without
+an update: it is a draft then, which only staff see.
 
-**Every page** tells of what is wrong now, and from seven days before of what is planned, with a link to the entry. Whoever has
-read it can close the notice, and does not see it again in that browser. Visitors are told of all entries. Customers are told only
-what concerns them: entries about a **server** on which they have an active or suspended service, and entries without a server.
+An issue that is **Scheduled** is over at its end. All others last until an update says that they are resolved. They ended at the
+time that you enter there, or right then if you enter none.
+
+Once it is over, a **summary** can say what had happened and why, with the **measures** that you take so that it does not happen
+again, and which of them are done. Readers see it as soon as it is published.
+
+Each issue has a page of its own, whose address stays the same, so mails and answers in tickets can link to it. The page about the
+network has first what is wrong now, then the servers, what is planned and what is over. Customers see with each issue and each
+server which of their own services are there.
+
+Two addresses are for programs, in each language:
+
+- A **feed** in the Atom format, in which an issue is new again with each update.
+- A **calendar** with the planned work, which calendar programs can subscribe to at `/api/calendars/maintenance?language=en`. The
+  link beside each piece of work has only that one in it.
+
+**Every page** tells of what is wrong now, and from seven days before of what is planned, with a link to the page of the issue. Whoever has
+read it can close the notice, and does not see it again in that browser. Visitors are told of all issues. Customers are told only
+what concerns them: issues about a **server** on which they have an active or suspended service, and issues without a server.
 What is wrong with the server of a service also stands on the page of that service.
 
 Who sees the network status is a setting under **Settings → Help, news and network**: everyone, only whoever is signed
-in, or only staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it. Customers
-hear in any case of trouble with a server that they use.
+in, or only staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it, and calendar programs
+can subscribe only then. Customers hear in any case of trouble with a server that they use, and can open the page of it.
+
+### How the servers were
+
+For each server that has a **name for customers** the page shows the last 90 days, with a bar for each day, and for how much of that
+time the server was there. Both come from what you have told: every issue about the server that is an **outage** counts from its
+begin to its end, and planned work does not count. Outages at the same time count once. So an outage of which you tell nobody is
+not in there, and one that you took back by deleting the issue is not either.
 
 ### How the servers are
 
