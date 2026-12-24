@@ -2,13 +2,14 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { NotFound, Refused } from "../Errors.ts";
+import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { AttachmentId, TicketReplyId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { SupportHours } from "../ReplyTimes.ts";
 import {
   CopiesInput,
   DepartmentChoice,
+  GuestLinksInput,
   GuestTicketInput,
   OpenedTicket,
   OpinionInput,
@@ -119,6 +120,16 @@ export class GuestTicketsApi extends HttpApiGroup.make("guestTickets")
       error,
     })
       .middleware(UploadLimit)
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, ["contact"]),
+    /**
+     * Sends new links to tickets of somebody who has no account, each good for a day. The former ones end. The answer does
+     * not tell whether there are any.
+     */
+    HttpApiEndpoint.post("sendLinks", "/guest-tickets/links", {
+      payload: GuestLinksInput,
+      error: [...error, TooMany],
+    })
       .middleware(HumanCheck)
       .annotate(ProvenHuman, ["contact"]),
     /** A ticket with what both sides have written in it, for who has its key. Notes of staff are not in it. */

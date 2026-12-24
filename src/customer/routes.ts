@@ -299,6 +299,7 @@ const open: ReadonlyArray<Name> = [
   "SharedPayment",
   "SharedTransfer",
   "NewTicket",
+  "Ticket",
   "Help",
   "HelpCategory",
   "Article",
@@ -307,9 +308,11 @@ const open: ReadonlyArray<Name> = [
   "Status",
   "NotFound",
 ];
-/** Whether a page is there for visitors. A ticket is, for whoever has its key from a mail. */
-export const isOpen = (route: CustomerRoute): boolean =>
-  route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(open, route._tag);
+/** Whether a page is there for visitors. */
+export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+
+/** Whether somebody comes to a ticket with its key from a mail. Without it, a visitor is asked where to send another one. */
+const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;
 
 /** The pages whose address has something in it that lets somebody in, or shows who they are. */
 export const secret = [
@@ -322,17 +325,16 @@ export const secret = [
   "Unsubscribe",
 ] as const satisfies ReadonlyArray<Name>;
 /** Whether whoever has the address of a page gets in with it. Nobody else learns of it, such as a script that counts visits. */
-export const isSecret = (route: CustomerRoute): boolean =>
-  route._tag === "Ticket" ? route.search.key !== undefined : Array.contains(secret, route._tag);
+export const isSecret = (route: CustomerRoute): boolean => hasKey(route) || Array.contains(secret, route._tag);
 
 /** The pages for who is signed in, whether or not they have chosen an account. */
 const personal: ReadonlyArray<Name> = ["Accounts", "NewAccount", "Security", "Consent", "VerifyEmail"];
 export const isPersonal = ({ _tag }: CustomerRoute): boolean => Array.contains(personal, _tag);
 
 /** The pages for strangers that are about an account for everyone else. Who has chosen none is asked to. */
-const either: ReadonlyArray<Name> = ["Home", "Checkout"];
+const either: ReadonlyArray<Name> = ["Home", "Checkout", "Ticket"];
 export const needsChoice = (route: CustomerRoute): boolean =>
-  Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route));
+  !hasKey(route) && (Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route)));
 
 /** The pages that make no sense to someone who is signed in. */
 const entrances: ReadonlyArray<Name> = ["SignIn", "Register", "ForgotPassword"];

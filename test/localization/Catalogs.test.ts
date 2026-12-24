@@ -139,6 +139,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   term: Term.literals,
   text: ["Store"],
   ticket: ["TCK-8"],
+  tickets: [["TCK-8"], ["TCK-8", "TCK-9"]],
   to: ["Aoi Tanaka"],
   title: ["Contract 2026"],
   todo: ["Renew the contract"],

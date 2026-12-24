@@ -50,6 +50,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainEnded: "ドメインの更新不可",
     TicketOpened: "お問い合わせの受付",
     TicketReplied: "お問い合わせへの返信",
+    TicketLink: "ゲストのお問い合わせへの新しいリンク",
     TicketClosed: "返信がなく終了したお問い合わせ",
     TicketOpinion: "対応についての評価のお願い",
     MailRefused: "受け付けられなかったメール",

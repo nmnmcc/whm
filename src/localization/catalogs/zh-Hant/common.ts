@@ -72,6 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_text: "需要填寫文字",
   termination_after_suspension: "刪除早於暫停",
   terms_accepted: "未接受服務條款",
+  ticket_number: "郵件中的工單編號",
   totp_code: "六位數字",
   totp_secret: "金鑰已過期",
   two_decimals: "最多兩位小數",

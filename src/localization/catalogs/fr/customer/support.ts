@@ -22,6 +22,12 @@ export const support: CustomerTexts["support"] = {
     send: "Envoyer",
     nobody: "Aucun service ne reçoit de messages",
   },
+  lost: {
+    title: "Demande sans compte",
+    number: "Numéro de la demande",
+    send: "Envoyer le lien",
+    sent: "Lien envoyé si une demande correspond ; valable 24 heures",
+  },
   ticket: {
     sent: "Envoyée",
     overdue: "En retard de",
@@ -29,7 +35,6 @@ export const support: CustomerTexts["support"] = {
     firstReply: "Première réponse après",
     opened: "Ouverte le",
     closedOn: "Fermée le",
-    guest: "Accessible uniquement par cette adresse",
     you: "Client",
     reply: "Répondre",
     close: "Fermer la demande",

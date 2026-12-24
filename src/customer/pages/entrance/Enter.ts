@@ -52,7 +52,7 @@ export const Enter = Html.component({
         props: { title: texts.titles.Enter, isPrivate: true },
         view: (page) =>
           h.section
-            .class("entrance stack")
+            .class("narrow stack")
             .children(
               page.title(h.h1),
               failure === null

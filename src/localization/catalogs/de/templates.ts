@@ -50,6 +50,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainEnded: "Domain nicht mehr verlängerbar",
     TicketOpened: "Anfrage erhalten",
     TicketReplied: "Antwort auf eine Anfrage",
+    TicketLink: "Neuer Link zu einer Anfrage eines Gastes",
     TicketClosed: "Anfrage ohne Rückmeldung geschlossen",
     TicketOpinion: "Frage, wie gut die Hilfe war",
     MailRefused: "Nicht angenommene Nachricht",

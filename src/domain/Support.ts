@@ -1,5 +1,5 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Option, pipe, Record, Schema, String, Struct } from "effect";
+import { Array, Function, Option, pipe, Record, Schema, SchemaTransformation, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
@@ -51,9 +51,9 @@ const number = "[A-Z0-9](?:[A-Z0-9-]{0,18}[A-Z0-9])?";
 const tag = `\\[#(${number})\\]`;
 
 /** By what people name a ticket, in mails and in links. */
-export const TicketNumber = Schema.String.check(Schema.isPattern(new RegExp(`^${number}$`))).pipe(
-  Schema.brand("TicketNumber"),
-);
+export const TicketNumber = Schema.String.check(
+  Schema.isPattern(new RegExp(`^${number}$`), expects("ticket_number")),
+).pipe(Schema.brand("TicketNumber"));
 export type TicketNumber = typeof TicketNumber.Type;
 
 /** What a pattern for the numbers of tickets can have besides letters, digits and hyphens. */
@@ -148,6 +148,25 @@ export const GuestTicketInput = Schema.Struct({
   language: Language,
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
+
+/** A number as somebody copies it out of a mail, with small letters too. */
+const CopiedNumber = Schema.String.pipe(
+  Schema.decodeTo(
+    TicketNumber,
+    SchemaTransformation.transform<string, string>({
+      decode: (text) => String.toUpperCase(String.trim(text)),
+      encode: Function.identity,
+    }),
+  ),
+);
+
+/** Asks for the links to tickets that somebody has opened without an account. */
+export const GuestLinksInput = Schema.Struct({
+  email: Email,
+  /** The ticket. Without one it is every one that is not closed. */
+  number: Schema.NullOr(CopiedNumber),
+});
+export type GuestLinksInput = typeof GuestLinksInput.Type;
 
 /** The canned replies that were put into a message, which counts how often each is used. */
 const canned = Schema.optionalKey(Schema.Array(CannedReplyId).check(Schema.isMaxLength(20), Schema.isUnique()));

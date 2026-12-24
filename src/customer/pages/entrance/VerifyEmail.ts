@@ -43,7 +43,7 @@ export const VerifyEmail = Html.component({
       return Page(h, {
         props: { title: titles.VerifyEmail, isPrivate: true },
         view: (page) =>
-          h.section.class("entrance stack").children(
+          h.section.class("narrow stack").children(
             page.title(h.h1),
             isDone
               ? h.p.class("notice notice-good").attr("role", "status").children(texts.done)

@@ -152,6 +152,8 @@ export const hooks: StaffTexts["hooks"] = {
     TicketEdited: "Demande modifiée",
     TicketFieldsChanged: "Champs personnalisés d’une demande modifiés",
     TicketFieldPasswordShown: "Mot de passe d’un champ personnalisé d’une demande consulté",
+    TicketLinkSent: "Nouveau lien vers une demande envoyé",
+    TicketsClaimed: "Demandes d’un visiteur reprises dans le compte",
     TicketClosed: "Demande fermée",
     TicketReopened: "Demande rouverte",
     TicketMailAdmitted: "E-mail d’une autre personne admis dans une demande",

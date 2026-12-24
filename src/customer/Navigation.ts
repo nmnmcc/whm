@@ -218,7 +218,9 @@ const doors: ReadonlyArray<Tag> = [
   "Enter",
   "Unsubscribe",
 ];
-export const isDoor = ({ _tag }: CustomerRoute): boolean => Array.contains(doors, _tag);
+export const isDoor = (route: CustomerRoute): boolean =>
+  // Without its key, all that a visitor can do about a ticket is to have a link sent.
+  route._tag === "Ticket" ? route.search.key === undefined : Array.contains(doors, route._tag);
 
 /**
  * Where to go on from a page that is missing: to the list in which it would be, or to sign in for that, to another

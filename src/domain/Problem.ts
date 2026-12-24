@@ -77,6 +77,7 @@ const shapes = {
   some_text: "some text",
   termination_after_suspension: "a termination that follows a suspension",
   terms_accepted: "that the terms are accepted",
+  ticket_number: "the number of a ticket, as its mails have it",
   totp_code: "a code of six digits",
   totp_secret: "a secret that wsctl proposed",
   two_decimals: "a number with at most two decimals",

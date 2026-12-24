@@ -15,6 +15,9 @@ import { Wrong } from "./Submission.ts";
 import { catalog, type Wording } from "./Words.ts";
 
 const isMissing = Schema.is(NotFound);
+/** Whether what was asked for is not there, or not for whoever asks. */
+export const isNowhere = (result: AsyncResult.AsyncResult<unknown, Failure>): boolean =>
+  AsyncResult.isFailure(result) && Option.exists(AsyncResult.error(result), isMissing);
 const isGone = Schema.is(Schema.Union([NotFound, Forbidden]));
 
 /**

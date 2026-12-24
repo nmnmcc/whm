@@ -151,6 +151,8 @@ export const hooks = {
     TicketEdited: "Ticket edited",
     TicketFieldsChanged: "Custom fields of a ticket changed",
     TicketFieldPasswordShown: "Password of a custom field of a ticket looked up",
+    TicketLinkSent: "New link to a ticket sent",
+    TicketsClaimed: "Tickets of a guest taken into the account",
     TicketClosed: "Ticket closed",
     TicketReopened: "Ticket reopened",
     TicketMailAdmitted: "Mail of another sender added to a ticket",
