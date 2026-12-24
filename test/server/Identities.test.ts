@@ -23,6 +23,7 @@ import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 
 import { type Received, simulate } from "../support/http.ts";
+import { overtaken } from "../support/overtaken.ts";
 import * as World from "../support/world.ts";
 
 const issuer = "https://id.example.com";
@@ -388,7 +389,10 @@ layer(World.layer, { buildPerTest: true })("Signing in with another service", (t
         const second = yield* visit({ sub: "8" }, { by: owner.id });
         assert.strictEqual(yield* outcome(arrive(second, owner.id)), "identities_one_each");
 
-        yield* operation(Identities.disconnect(owner.id, slug));
+        // Somebody comes in with it at the same moment.
+        const last = yield* visit({ sub: "7" });
+        const came = yield* overtaken(owner, Identities.disconnect(owner.id, slug), outcome(arrive(last)));
+        assert.strictEqual(came, "sign_in_expired");
         assert.isEmpty(yield* inquiry(Identities.own(owner.id)));
         assert.strictEqual(yield* outcome(arrive(yield* visit({ sub: "7" }))), "Unknown");
         assert.deepStrictEqual(yield* told, ["identity_added", "identity_removed"]);

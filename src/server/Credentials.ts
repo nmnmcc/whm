@@ -2,7 +2,7 @@
  * With what people come in, and what they change about that: their password,
  * their address, and the links that are sent to them.
  */
-import { and, eq, gt, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
+import { and, eq, gt, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { AddressProof } from "#domain/Credentials";
@@ -47,10 +47,17 @@ export const view = (person: Person) =>
     };
   });
 
-/** Voids the links that were sent to someone, and what they or others have begun to sign in as them. */
+/**
+ * Voids the links that were made for someone, and what they or others have begun to sign in as them. One into an account
+ * that was used says with what somebody came in, and lets nobody in any more.
+ */
 export const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
-  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), inArray(tokens.purpose, ["reset", "verify"])));
+  const letsIn = or(
+    inArray(tokens.purpose, ["reset", "verify"]),
+    and(eq(tokens.purpose, "enter"), isNull(tokens.usedAt)),
+  );
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), letsIn));
   yield* SignIns.endAll(person);
 });
 
@@ -72,7 +79,7 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
     Effect.gen(function* () {
       // Hashing took long, and somebody else may have shown meanwhile that the address is theirs.
       yield* Logins.holdOwn(person);
-      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("password_wrong");
+      yield* NewPasswords.replace(yield* Logins.holdSame(login, "password_wrong"), passwordHash);
       yield* voidLinks(person);
       yield* Sessions.endAll(person, here);
       yield* auditPerson(person, { _tag: "PasswordChanged" });

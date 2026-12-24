@@ -1,6 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Deferred, Effect, Option, Redacted, Ref, Schema } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema, String } from "effect";
+import { TestClock } from "effect/testing";
 
 import type { ContactInput } from "#domain/Accounts";
 import { Refused } from "#domain/Errors";
@@ -15,6 +16,7 @@ import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Entrance from "#server/Entrance";
+import * as EntryLinks from "#server/EntryLinks";
 import * as Identities from "#server/Identities";
 import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
@@ -25,10 +27,10 @@ import { Passwords } from "#server/security/Passwords";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
 
-import * as TestDatabase from "../support/database.ts";
 import * as Desk from "../support/desk.ts";
 import * as Device from "../support/device.ts";
 import * as Post from "../support/mail.ts";
+import { overtaken } from "../support/overtaken.ts";
 import * as World from "../support/world.ts";
 
 const ada = Email.make("ada@example.com");
@@ -179,20 +181,8 @@ layer(World.layer, { buildPerTest: true })("A code or a link from a mail", (test
       const begun = yield* requestCode(mallory, true).pipe(at(afar));
       const code = yield* World.lastCode;
 
-      const moved = yield* Deferred.make<void>();
-      const goesOn = yield* Deferred.make<void>();
-      const changing = operation(
-        Credentials.moveUser(person.id, ada).pipe(
-          Effect.andThen(Deferred.succeed(moved, undefined)),
-          Effect.andThen(Deferred.await(goesOn)),
-        ),
-      );
-      const entering = Effect.andThen(Deferred.await(moved), outcome(Entrance.enterCode(begun, code).pipe(at(afar))));
-      const watching = Deferred.await(moved).pipe(
-        Effect.andThen(TestDatabase.blocked),
-        Effect.andThen(Deferred.succeed(goesOn, undefined)),
-      );
-      const [, entered] = yield* Effect.all([changing, entering, watching], { concurrency: 3 });
+      const entering = outcome(Entrance.enterCode(begun, code).pipe(at(afar)));
+      const entered = yield* overtaken(person, Credentials.moveUser(person.id, ada), entering);
       assert.strictEqual(entered, "sign_in_expired");
       assert.isFalse(yield* isProven(person));
       const theirs = yield* Database.use(({ read }) =>
@@ -247,6 +237,65 @@ layer(Post.layer, { buildPerTest: true })("What lets somebody in", (test) => {
       // Somebody else has the address by then, and does not let them in.
       yield* World.signUp({ email: ada, password }).pipe(at(home));
       assert.strictEqual(yield* outcome(Entrance.enterCode(begun, code).pipe(at(afar))), "sign_in_expired");
+    }),
+  );
+});
+
+/** Looks at passwords as slowly as somebody else needs to do something. */
+const slowly = <E, R>(meanwhile: Effect.Effect<unknown, E, R>) =>
+  Effect.gen(function* () {
+    const passwords = yield* Passwords;
+    const context = yield* Effect.context<R>();
+    const verify: typeof passwords.verify = (...typed) =>
+      Effect.andThen(meanwhile.pipe(Effect.orDie, Effect.provideContext(context)), passwords.verify(...typed));
+    return Passwords.of({ ...passwords, verify });
+  });
+
+layer(World.layer, { buildPerTest: true })("Whoever comes in while somebody changes how they sign in", (test) => {
+  test.effect("with the password shows the second step that was set up since", () =>
+    Effect.gen(function* () {
+      const { person } = yield* World.signUp({ email: ada, password }).pipe(at(home));
+      const { secret } = yield* inquiry(SecondSteps.proposeTotp(person));
+      const code = Redacted.make(yield* Totp.code(secret));
+      const slow = yield* slowly(operation(SecondSteps.enableTotp(person, { secret, code })));
+      const signingIn = Entrance.signIn("customer", { email: ada, password }).pipe(at(afar));
+      const { answer } = yield* signingIn.pipe(Effect.provideService(Passwords, slow));
+      assert.strictEqual(answer._tag, "SecondStep");
+    }),
+  );
+
+  test.effect("with the password shows nothing with that from before, in a session neither", () =>
+    Effect.gen(function* () {
+      const { person, token } = yield* World.signUp({ email: ada, password }).pipe(at(home));
+      yield* TestClock.adjust("1 hour");
+      const passwordHash = yield* (yield* Passwords).hash(other);
+      const slow = yield* slowly(
+        operation(Effect.flatMap(Logins.hold(person), (login) => Logins.change(login, { passwordHash }))),
+      );
+      const confirming = Entrance.confirm(token, { password }).pipe(at(home));
+      assert.strictEqual(yield* outcome(confirming.pipe(Effect.provideService(Passwords, slow))), "password_wrong");
+      assert.isFalse(yield* Sessions.isConfirmed(token));
+    }),
+  );
+
+  test.effect("with a passkey or a link that is taken away just then stays out", () =>
+    Effect.gen(function* () {
+      const { person } = yield* World.signUp({ email: ada, password }).pipe(at(home));
+      const device = Device.make("laptop");
+      const created = device.create(yield* inquiry(SecondSteps.proposePasskey(person)));
+      yield* operation(SecondSteps.addPasskey(person, { name: "Laptop", created }));
+      const proof = device.show(yield* Entrance.requestPasskey("customer").pipe(at(afar)));
+      const withPasskey = outcome(Entrance.signInWithPasskey("customer", proof).pipe(at(afar)));
+      assert.strictEqual(yield* overtaken(person, SecondSteps.removeAll(person), withPasskey), "passkey_refused");
+
+      yield* World.setRules({ entryLinks: true });
+      const customer = yield* known(
+        Database.use(({ read }) => read.query.customers.findFirst({ where: { ownerId: person.id } })),
+      );
+      const { url } = yield* World.onAccount(customer.id, EntryLinks.make({}));
+      const token = Redacted.make(String.replace(/^.*\//, "")(new URL(Redacted.value(url)).pathname));
+      const withLink = outcome(operation(EntryLinks.follow(token)).pipe(at(afar)));
+      assert.strictEqual(yield* overtaken(person, Credentials.voidLinks(person), withLink), "link_expired");
     }),
   );
 });

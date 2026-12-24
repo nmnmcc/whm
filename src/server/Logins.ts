@@ -5,11 +5,11 @@
  * this treats them alike.
  *
  * Hashing a password takes long on purpose, so that it is never done inside
- * of a transaction. A change that depends on a password is made only if the
- * hash is still the one that was checked.
+ * of a transaction. What depends on a password is done only if the hash is
+ * still the one that was checked, once the login is held.
  */
-import { and, eq, isNull, lt } from "drizzle-orm";
-import { Array, Context, DateTime, type Duration, Effect, Option, Predicate, Redacted } from "effect";
+import { eq, lt } from "drizzle-orm";
+import { Array, Brand, Context, DateTime, type Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import type { Realm } from "#domain/Access";
 import { NotFound, Refused } from "#domain/Errors";
@@ -132,12 +132,28 @@ export const byPerson = (person: Person) =>
     Option.match({ onNone: () => new NotFound(), onSome: Effect.succeed }),
   );
 
-/** The same, and until the operation is over nobody else changes with what they sign in. */
+/**
+ * A login as it stays until the operation is over. Checking a password or a code takes a while, in which somebody may
+ * change with what they sign in. So who is let in, and what is changed of it, is decided only by one that is held.
+ */
+export type Held = Brand.Branded<Login, "Held">;
+const held = Brand.nominal<Held>();
+
+/** Holds a login. This comes before all else that an operation changes, as two that wait for each other both fail. */
 export const hold = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
   const table = person._tag === "Admin" ? admins : users;
   yield* writer.select({ id: table.id }).from(table).where(eq(table.id, person.id)).for("no key update");
-  return yield* byPerson(person);
+  return held(yield* byPerson(person));
+});
+
+/** The same for somebody whose password was looked at before. Refuses it if they have another by now. */
+export const holdSame = Effect.fnUntraced(function* (
+  { passwordHash, person }: Login,
+  rule: "credentials_wrong" | "password_wrong",
+) {
+  const login = yield* hold(person);
+  return login.passwordHash === passwordHash ? login : yield* new Refused({ rule });
 });
 
 /** The token of the session with which somebody acts, if they do so with one. */
@@ -191,39 +207,20 @@ export const requireProvenActor = Effect.gen(function* () {
 export const realmOf = ({ _tag }: Person): Realm => (_tag === "Admin" ? "staff" : "customer");
 
 type Change =
-  | { readonly passwordHash: string | undefined }
+  | { readonly passwordHash: string }
   | { readonly totpSecret: Uint8Array; readonly totpSince: DateTime.Utc }
   | typeof withoutTotp;
 
 /** For who is not asked for the codes of an authenticator any more. */
 export const withoutTotp = { totpSecret: null, totpSince: null };
 
-/** Changes how someone signs in, unless their password has changed since it was checked. Answers whether it did. */
-export const change = Effect.fnUntraced(function* ({ passwordHash, person }: Login, values: Change) {
+/** Changes how someone signs in. */
+export const change = Effect.fnUntraced(function* ({ person }: Held, values: Change) {
   const writer = yield* Writer;
-  const isSame = (column: typeof admins.passwordHash | typeof users.passwordHash) =>
-    Predicate.isNull(passwordHash) ? isNull(column) : eq(column, passwordHash);
-  const changed = yield* Person.match(person, {
-    Admin: ({ id }) =>
-      Effect.map(
-        writer
-          .update(admins)
-          .set(values)
-          .where(and(eq(admins.id, id), isSame(admins.passwordHash)))
-          .returning({ id: admins.id }),
-        Array.length,
-      ),
-    User: ({ id }) =>
-      Effect.map(
-        writer
-          .update(users)
-          .set(values)
-          .where(and(eq(users.id, id), isSame(users.passwordHash)))
-          .returning({ id: users.id }),
-        Array.length,
-      ),
+  yield* Person.match(person, {
+    Admin: ({ id }) => Effect.asVoid(writer.update(admins).set(values).where(eq(admins.id, id))),
+    User: ({ id }) => Effect.asVoid(writer.update(users).set(values).where(eq(users.id, id))),
   });
-  return changed > 0;
 });
 
 /** The columns with which a record says whose it is. */

@@ -19,6 +19,7 @@ import { Arrival } from "./Arrivals.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import * as Logins from "./Logins.ts";
 import { Account, auditAccount, first, Office, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
@@ -71,6 +72,9 @@ export const follow = Effect.fn("EntryLinks.follow")(function* (token: Redacted.
   const { now } = yield* Office;
   const { device } = yield* Arrival;
   const digest = yield* Tokens.digestOf(token);
+  const link = yield* first(writer.select({ userId: tokens.userId }).from(tokens).where(isLink(digest)));
+  if (Predicate.isNullish(link?.userId)) return yield* refuse("link_expired");
+  yield* Logins.hold({ _tag: "User", id: link.userId });
   const taken = yield* first(
     writer
       .update(tokens)

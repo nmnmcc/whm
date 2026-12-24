@@ -100,7 +100,7 @@ layer(World.layer, { buildPerTest: true })("A browser that has lost the second s
       assert.deepStrictEqual(yield* requests(person, device), []);
       // Two at once make one session of it.
       const tries = yield* Effect.all(Array.replicate(outcome(enter(token)), 2), { concurrency: 2 });
-      assert.sameMembers(tries, ["done", "sign_in_expired"]);
+      assert.sameMembers(tries, ["done", "not_let_in"]);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("SignInChanged"), 2);
     }),

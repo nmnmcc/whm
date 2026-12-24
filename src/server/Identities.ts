@@ -249,6 +249,7 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { now } = yield* Office;
+      const login = yield* Logins.hold(person);
       const used = yield* first(
         writer
           .update(identities)
@@ -264,9 +265,7 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
           .returning(),
       );
       // It may have been disconnected since it was looked up.
-      return used === undefined
-        ? yield* refuse("sign_in_expired")
-        : yield* Entrance.pass(yield* Logins.byPerson(person), null);
+      return yield* used === undefined ? refuse("sign_in_expired") : Entrance.pass(login, null);
     }),
   ).pipe(asThemselves(person, ip));
 });

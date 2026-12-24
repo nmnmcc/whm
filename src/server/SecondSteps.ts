@@ -105,8 +105,9 @@ export const keep = Effect.fn("SecondSteps.keep")(function* (person: Person) {
 /** Does without all second steps of someone who cannot show any of them any more. */
 export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: Person) {
   const writer = yield* Writer;
+  const login = yield* Logins.hold(person);
   yield* stay(person);
-  yield* Logins.change(yield* Logins.byPerson(person), Logins.withoutTotp);
+  yield* Logins.change(login, Logins.withoutTotp);
   yield* writer.delete(passkeys).where(Logins.isOf(passkeys, person));
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
   yield* auditPerson(person, { _tag: "SecondStepsRemoved" });
@@ -119,7 +120,7 @@ export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: P
  */
 export const removeSince = Effect.fn("SecondSteps.removeSince")(function* (person: Person, since: DateTime.Utc) {
   const writer = yield* Writer;
-  const login = yield* Logins.byPerson(person);
+  const login = yield* Logins.hold(person);
   const { totpSince } = login;
   if (Predicate.isNotNull(totpSince) && DateTime.isGreaterThanOrEqualTo(totpSince, since)) {
     yield* Logins.change(login, Logins.withoutTotp);
@@ -163,7 +164,7 @@ export const enableTotp = Effect.fn("SecondSteps.enableTotp")(function* (
 });
 
 export const disableTotp = Effect.fn("SecondSteps.disableTotp")(function* (person: Person) {
-  yield* Logins.change(yield* Logins.byPerson(person), Logins.withoutTotp);
+  yield* Logins.change(yield* Logins.holdOwn(person), Logins.withoutTotp);
   yield* removed(person);
   yield* auditPerson(person, { _tag: "TotpDisabled" });
   yield* tell(person, "authenticator_removed");
@@ -259,6 +260,7 @@ export const addPasskey = Effect.fn("SecondSteps.addPasskey")(function* (
 
 export const removePasskey = Effect.fn("SecondSteps.removePasskey")(function* (person: Person, id: PasskeyId) {
   const writer = yield* Writer;
+  yield* Logins.holdOwn(person);
   const { name } = yield* asked(
     first(
       writer

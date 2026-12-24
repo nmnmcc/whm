@@ -47,6 +47,7 @@ import * as Users from "#server/Users";
 
 import { cookieOf, jsonOf, send, type Sent } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
+import { overtaken } from "../support/overtaken.ts";
 import { proofFor, proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
@@ -1026,6 +1027,27 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-sign-in=;.*Max-Age=0/.test(cookie)));
       assert.isFalse(Array.some(cookies, String.includes(Redacted.value(before))));
       assert.isTrue(Option.isNone(yield* Sessions.customerOf(before, "")));
+    }),
+  );
+
+  test.effect("does nothing for whoever is signed out while their request waits", () =>
+    Effect.gen(function* () {
+      const { person: user } = yield* World.signUp({ email: Email.make("ada@example.com"), password });
+      const admin: Person = { _tag: "Admin", id: yield* makeAdmin("grace", ["all"]) };
+      const pairs = [
+        [user, "customer", "/api/sign-in/password"],
+        [admin, "staff", "/api/staff/self/sign-in/password"],
+      ] as const;
+      yield* Effect.forEach(pairs, ([person, realm, path]) =>
+        Effect.gen(function* () {
+          const cookie = cookieOf(realm, yield* sessionOf(person));
+          const body = { password: "staple battery horse" };
+          const changing = send(path, { method: "PUT", headers: { cookie }, body });
+          const answer = yield* overtaken(person, Sessions.endAll(person), changing);
+          assert.strictEqual(answer.status, 409);
+          World.isWith(yield* jsonOf(answer), { rule: "sign_in_expired" });
+        }),
+      );
     }),
   );
 });
