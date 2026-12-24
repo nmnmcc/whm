@@ -865,6 +865,7 @@ export const setup: StaffTexts["setup"] = {
       balance: "Falta pagar",
       change: "Alteração",
       changes: "Alterações",
+      code: "Código",
       closing: "Saldo final",
       company: "Empresa",
       count: "Quantidade",

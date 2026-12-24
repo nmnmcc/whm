@@ -134,6 +134,10 @@ export const CustomerRoute = Route.union({
   }),
 
   SignIn: Route.make("/login", { search: { next: text } }),
+  /** Whoever has forgotten the password, or signs in without it, goes on there with a code from a mail. */
+  SignInCode: Route.make("/login/code", {
+    search: { next: text, for: Schema.optionalKey(Schema.Literal("password")) },
+  }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
   Register: Route.make("/register", {
     search: {
@@ -148,7 +152,6 @@ export const CustomerRoute = Route.union({
     params: { slug: Slug },
     search: { code: text, state: text, error: text },
   }),
-  ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
   /** Where a mail leads that has a link to the new password of a service. */
   ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
@@ -322,7 +325,7 @@ const open: ReadonlyArray<Name> = [
   "SignIn",
   "Register",
   "SignInWith",
-  "ForgotPassword",
+  "SignInCode",
   "ChoosePassword",
   "ServicePassword",
   "Invitation",
@@ -381,5 +384,5 @@ export const needsChoice = (route: CustomerRoute): boolean =>
   !hasKey(route) && (Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route)));
 
 /** The pages that make no sense to someone who is signed in. */
-const entrances: ReadonlyArray<Name> = ["SignIn", "Register", "ForgotPassword"];
+const entrances: ReadonlyArray<Name> = ["SignIn", "SignInCode", "Register"];
 export const isEntrance = ({ _tag }: CustomerRoute): boolean => Array.contains(entrances, _tag);

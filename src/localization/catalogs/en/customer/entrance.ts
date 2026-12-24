@@ -10,11 +10,8 @@ export const entrance = {
     emailHint: "Another address needs a confirmation",
   },
   elsewhere: {
-    or: "Or with",
-    with: (name: string) => `With ${name}`,
     working: "Signing in …",
     cancelled: "Sign-in cancelled",
-    again: "Sign in",
     unknown: "Not connected to an account",
     register: "Create account",
     connectLater: "Existing accounts are connected under “Sign-in and security”",

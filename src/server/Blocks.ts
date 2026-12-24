@@ -1,27 +1,27 @@
 /**
  * Keeps visitors out by where they come from. Staff put networks on a list,
  * from which nothing is answered. Besides, whoever fails too often to sign in
- * as an administrator cannot do so for a while: nobody else has to notice.
+ * as an administrator cannot do so with a password for a while: nobody else has
+ * to notice.
  */
-import { and, desc, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, or } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, pipe, Predicate } from "effect";
 import { IpNetwork } from "effect/net";
 
 import type { BlockInput } from "#domain/Blocks";
 import type { BlockId } from "#domain/Ids";
 import { isWithin, networkOfVisitor } from "#domain/Network";
+import type { Email } from "#domain/Text";
 
 import { Actor, columns } from "./Actor.ts";
-import { Arrival } from "./Arrivals.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
-import type { Login } from "./Logins.ts";
-import { asked, audit, auditPerson, first, known, Office, office } from "./Operation.ts";
+import { asked, audit, first, known, Office, office } from "./Operation.ts";
 
-const { activities, blocks } = tables;
+const { blocks } = tables;
 
 const isOn = (now: DateTime.Utc) => or(isNull(blocks.until), gt(blocks.until, now));
 
@@ -35,20 +35,37 @@ export const list = Effect.gen(function* () {
 const remembered = remembering<ReadonlyArray<typeof blocks.$inferSelect>>();
 const all = remembered("all", Database.use(({ read }) => read.select().from(blocks)).pipe(Effect.orDie));
 
-/** Whether a visitor is kept out: from everything, or, if they want to sign in as staff, from that. */
-export const isKeptOut = Effect.fn("Blocks.isKeptOut")(function* (ip: string, from: "everything" | "signing in") {
+/** The entries of the list that concern a visitor now. Those that were made after failed tries are of another kind. */
+const against = Effect.fnUntraced(function* (ip: string, kind: { readonly isAutomatic: boolean }) {
   const { settings } = yield* office;
   const now = yield* DateTime.now;
-  const found = pipe(
+  if (isWithin(settings.trustedNetworks, ip)) return [];
+  return Array.filter(
     yield* all,
-    Array.filter(
-      ({ isAutomatic, until }) =>
-        isAutomatic === (from === "signing in") && (until === null || DateTime.isGreaterThan(until, now)),
-    ),
-    Array.map(({ network }) => network),
+    ({ isAutomatic, network, until }) =>
+      isAutomatic === kind.isAutomatic &&
+      (until === null || DateTime.isGreaterThan(until, now)) &&
+      isWithin([network], ip),
   );
-  return isWithin(found, ip) && !isWithin(settings.trustedNetworks, ip);
 });
+
+/** Whether nothing is answered to a visitor. */
+export const isKeptOut = Effect.fn("Blocks.isKeptOut")((ip: string) =>
+  Effect.map(against(ip, { isAutomatic: false }), Array.isReadonlyArrayNonEmpty),
+);
+
+/** Until when nobody signs in as staff with a password from where a visitor is, if that is so. */
+export const closedUntil = Effect.fn("Blocks.closedUntil")((ip: string) =>
+  Effect.map(against(ip, { isAutomatic: true }), (found) =>
+    pipe(
+      Array.map(found, ({ until }) => until),
+      Array.filter(Predicate.isNotNull),
+      Array.reduce<DateTime.Utc | null, DateTime.Utc>(null, (last, until) =>
+        last === null ? until : DateTime.max(last, until),
+      ),
+    ),
+  ),
+);
 
 /** Whether staff and their programs get in from where they are. If no network is named, they do from anywhere. */
 export const isStaffPlace = (ip: string) =>
@@ -105,40 +122,29 @@ export const remove = Effect.fn("Blocks.remove")(function* (id: BlockId) {
   yield* logged("RecordDeleted", network);
 });
 
-/** How often somebody has failed lately to sign in as staff from a network, since they last did it there. */
-const failuresFrom = Effect.fnUntraced(function* (network: IpNetwork.IpNetwork, since: DateTime.Utc) {
-  const writer = yield* Writer;
-  const tag = sql<string>`${activities.activity} ->> '_tag'`;
-  const tries = yield* writer
-    .select({ tag, ip: activities.ip })
-    .from(activities)
-    .where(
-      and(gt(activities.createdAt, since), eq(activities.actor, "admin"), inArray(tag, ["SignInFailed", "SignedIn"])),
-    )
-    .orderBy(desc(activities.id));
-  return pipe(
-    tries,
-    Array.filter(({ ip }) => isWithin([network], ip)),
-    Array.takeWhile(({ tag: what }) => what === "SignInFailed"),
-    Array.length,
-  );
-});
-
-/** Writes down that somebody has failed to sign in, and what follows from that for where they come from. */
-export const noteFailure = Effect.fn("Blocks.noteFailure")(function* ({ email, person }: Login) {
-  yield* auditPerson(person, { _tag: "SignInFailed", device: (yield* Arrival).device });
-  if (person._tag === "User") return;
-  const { now, settings } = yield* Office;
-  const { ip } = columns(yield* Actor);
+/**
+ * What closes the way in for staff with a password from where a visitor is: so
+ * many failures within that time, for as long. Nothing does if the operator
+ * wants that, or trusts the network.
+ */
+export const pauseFor = Effect.fnUntraced(function* (ip: string) {
+  const { settings } = yield* office;
   const { blockStaffAfter: most, blockStaffFor, trustedNetworks } = settings;
   const visitor = networkOfVisitor(ip);
-  if (Predicate.isNull(most) || Option.isNone(visitor) || isWithin(trustedNetworks, ip)) return;
-  const network = visitor.value;
-  const pause = Duration.minutes(blockStaffFor);
-  if ((yield* failuresFrom(network, DateTime.subtractDuration(now, pause))) < most) return;
+  return Predicate.isNull(most) || Option.isNone(visitor) || isWithin(trustedNetworks, ip)
+    ? null
+    : { most, network: visitor.value, pause: Duration.minutes(blockStaffFor) };
+});
 
+/** Closes it, and tells staff which address was tried last. */
+export const shut = Effect.fn("Blocks.shut")(function* (
+  network: IpNetwork.IpNetwork,
+  email: Email,
+  until: DateTime.Utc,
+) {
   const writer = yield* Writer;
-  const until = DateTime.addDuration(now, pause);
+  const { now } = yield* Office;
+  const { ip } = columns(yield* Actor);
   // An attack from many places does not fill anyone's mailbox: the list has the others.
   const lately = yield* writer.$count(
     blocks,

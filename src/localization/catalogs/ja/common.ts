@@ -59,6 +59,7 @@ const shape: Readonly<Record<Shape, string>> = {
   promotion_code: "英字、数字、ハイフン、アンダースコアのみ",
   readable: "読み取れない文字があります",
   return_address: "https://… または http://localhost…（# は不可）",
+  recovery_code: "英数字 16 文字",
   second_code: "6 桁の数字、または 16 文字のリカバリーコード",
   same_length: "他の勘定科目と桁数が不一致",
   share: "0〜100 パーセント",

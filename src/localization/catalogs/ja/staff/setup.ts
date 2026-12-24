@@ -833,6 +833,7 @@ export const setup: StaffTexts["setup"] = {
       balance: "お支払い残額",
       change: "変更内容",
       changes: "変更点の一覧",
+      code: "コード",
       closing: "期末差引残高",
       company: "会社名",
       count: "件数",

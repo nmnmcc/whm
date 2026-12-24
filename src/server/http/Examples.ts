@@ -25,7 +25,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   body: ["Every page has taken ten seconds since this morning."],
   brandColor: ["#0a6549"],
   certificate: [Array.join(Array.replicate("0A", 32), ":")],
-  code: ["EUR"],
+  code: ["EUR", "407118"],
   column: ["customer"],
   company: ["Lee Consulting"],
   companyEmail: ["billing@example.com"],

@@ -11,7 +11,7 @@ import type { Device } from "#domain/Sessions";
 import { Email } from "#domain/Text";
 import { Actor, type ActorKind, system } from "#server/Actor";
 import * as Arrivals from "#server/Arrivals";
-import * as Credentials from "#server/Credentials";
+import * as Entrance from "#server/Entrance";
 import * as Logs from "#server/Logs";
 import { inquiry, operation } from "#server/Operation";
 import * as Sessions from "#server/Sessions";
@@ -201,7 +201,7 @@ layer(World.layer, { buildPerTest: true })("Being signed in", (test) => {
       assert.strictEqual(yield* outcome(saving.pipe(asAdmin(boss, elsewhere))), "staff_networks_without_own");
       assert.strictEqual(yield* outcome(saving.pipe(asAdmin(boss))), "done");
       const signIn = (ip: string) =>
-        outcome(Credentials.signIn("staff", { email: root, password, code: null }).pipe(as({ _tag: "Guest", ip })));
+        outcome(Entrance.signIn("staff", { email: root, password }).pipe(as({ _tag: "Guest", ip })));
       const at = (ip: string) =>
         Effect.all({
           isStaff: isStaff(token, ip),

@@ -26,6 +26,23 @@ export const mail: Messages["mail"] = {
         "如果不是您本人的操作，请忽略此邮件，您的密码不会改变。",
       ),
     },
+    SignInCode: {
+      subject: "您的 {{company}} 验证码",
+      body: letter(
+        "您可以用此验证码登录 {{company}}，或在那里设置新密码：\n{{code}}",
+        "验证码 10 分钟内有效，且仅限申请时使用的浏览器。请勿告诉任何人，{{company}} 的员工不会向您索要。",
+        "设备：{{device}}\n网络地址：{{origin}}",
+        "如果您没有申请验证码，可以忽略此邮件。没有验证码，任何人都无法登录。",
+      ),
+    },
+    PasswordLocked: {
+      subject: "您的 {{company}} 密码暂时锁定",
+      body: letter(
+        "有人在 {{company}} 为您的电子邮箱多次输入错误密码，因此密码锁定至 {{until}}。其他登录方式仍可使用。",
+        "设备：{{device}}\n网络地址：{{origin}}",
+        "如果不是您本人的操作，则无需处理。没有人登录成功。",
+      ),
+    },
     Invitation: {
       subject: "您的 {{company}} 账户",
       body: letter(
@@ -754,7 +771,7 @@ export const mail: Messages["mail"] = {
       subject: "以 {{email}} 登录失败次数过多",
       body: paragraphs(
         "网络 {{network}} 中有人多次尝试登录员工后台均告失败，最近一次使用的是 {{email}}。",
-        "在 {{until}} 之前，任何人都无法从该网络登录。",
+        "在 {{until}} 之前，任何人都无法从该网络使用密码登录。",
         "如果不是您或同事所为，请查看该网络的其他访问，并在必要时延长屏蔽时间：\n{{link}}",
       ),
     },

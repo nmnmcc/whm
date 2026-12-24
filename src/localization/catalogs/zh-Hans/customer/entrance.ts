@@ -12,11 +12,8 @@ export const entrance: CustomerTexts["entrance"] = {
     emailHint: "其他地址需验证",
   },
   elsewhere: {
-    or: "或使用",
-    with: (name: string) => `使用 ${name}`,
     working: "正在登录…",
     cancelled: "登录已取消",
-    again: "登录",
     unknown: "未关联任何账户",
     register: "创建账户",
     connectLater: "已有账户可在“登录与安全”中关联",

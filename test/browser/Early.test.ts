@@ -231,9 +231,9 @@ layer(Layer.provide(Installation.layer, Digest.layerWebCrypto), {
   it.effect("lets links lead on, and asks first where something is filled in", () =>
     Effect.gen(function* () {
       const plain = yield* opening("/login");
-      const link = `main a[href="${path}/password"]`;
+      const link = `main a[href="${path}/login/code?for=password"]`;
       yield* asked(() => plain.page.locator(link).click());
-      yield* asked(() => plain.page.waitForURL("**/password", { waitUntil: "commit" }));
+      yield* asked(() => plain.page.waitForURL("**/login/code?for=password", { waitUntil: "commit" }));
 
       const { page, release } = yield* opening("/register");
       yield* fill(page, { name: "Ada Lovelace" });

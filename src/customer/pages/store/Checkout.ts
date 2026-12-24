@@ -8,7 +8,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema, type View } from "effe
 import { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
-import { LinkButton } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { explain } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -27,7 +27,9 @@ import type { WayToPay } from "#domain/Payments";
 import { type Known, nameOf, ownRegistrant } from "#domain/Registrant";
 import type { CustomerVisit } from "#domain/Site";
 import type { CartQuote } from "#domain/Store";
-import * as Entrance from "#entrance/SignIn";
+import { GetBegun } from "#entrance/Begun";
+import { PasswordStep } from "#entrance/PasswordStep";
+import { Steps } from "#entrance/Steps";
 
 import { Basket, Change, changing, countOf } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";
@@ -97,6 +99,7 @@ const Message = UiSchema.TaggedEnum({
   Ordered: { placed: Placed, gateway: Placement.fields.gateway },
   /** The way to a processor, unless there is none. */
   Led: { placed: Placed, to: Schema.NullOr(Schema.String) },
+  Turned: { isByCode: Schema.Boolean },
   SignedIn: {},
   PassedOn: {},
   TakenOver: { begun: Schema.NullOr(Begun) },
@@ -134,6 +137,8 @@ export const Checkout = Html.component({
     said: Schema.NullOr(Said),
     /** What was filled in before they signed in here. */
     begun: Schema.NullOr(Begun),
+    /** Whether they sign in with a code from a mail. */
+    isByCode: Schema.Boolean,
     /** Nothing is left to fill in, and the page is still there for a moment. */
     isLeft: Schema.Boolean,
   }),
@@ -162,12 +167,17 @@ export const Checkout = Html.component({
           ? {}
           : undefined,
     },
+    begun: {
+      query: GetBegun,
+      args: ({ props }) =>
+        props.route.search.form === "signIn" ? { params: { realm: "customer" } as const } : undefined,
+    },
     newcomer: { query: GetNewcomer, args: ({ props }) => (props.route.search.with === "elsewhere" ? {} : undefined) },
   },
 })
   .make({
     init: ($) =>
-      $.set({ said: null, begun: null, isLeft: false }).run(
+      $.set({ said: null, begun: null, isByCode: false, isLeft: false }).run(
         TakeOver.make({}).pipe(Command.map((begun) => Message.TakenOver({ begun }))),
       ),
     update: {
@@ -193,6 +203,7 @@ export const Checkout = Html.component({
           : next.run(...arriving(visit, placed, null));
       },
       Led: ($, { placed, to }) => $.run(...arriving($.reads.visit, placed, to)),
+      Turned: ($, { isByCode }) => ({ ...$.model, isByCode }),
       // Who they are is known now, and the page goes on with whatever else was filled in.
       SignedIn: ($) => {
         const { said } = $.model;
@@ -204,7 +215,7 @@ export const Checkout = Html.component({
       PassedOn: ($) => $.run(...again),
       TakenOver: ($, { begun }) => ({ ...$.model, begun }),
     },
-    view: (h, { begun, isLeft, said }) => {
+    view: (h, { begun, isByCode, isLeft, said }) => {
       const { basket, texts, visit, words } = h.reads;
       const { store, titles } = texts;
       const { checkout: own } = store;
@@ -214,18 +225,34 @@ export const Checkout = Html.component({
       const { search } = h.props.route;
 
       const signIn = () =>
-        h.div.class("stack").children(
-          Entrance.SignIn(h, {
-            props: {
-              realm: "customer",
-              back: here,
-              forgotten: CustomerRoute.ForgotPassword.href(),
-              // The page behind it is where somebody new makes an account.
-              register: null,
-            },
-            onEmit: { Entered: () => Message.SignedIn() },
-          }),
-          Array.isReadonlyArrayNonEmpty(site.signInWith) && Elsewhere(h, { props: { next: here } }),
+        Loaded(h, words, h.queries.begun, (now) =>
+          isByCode || now._tag === "SecondStep"
+            ? h.div.class("stack").children(
+                Steps(h, now, { isForPassword: false, back: here, entered: Message.SignedIn() }),
+                isByCode &&
+                  h.div(
+                    Button(h, {
+                      label: words.messages.entrance.signIn.withPassword,
+                      look: "text",
+                      onPress: Message.Turned({ isByCode: false }),
+                    }),
+                  ),
+              )
+            : h.div.class("stack").children(
+                PasswordStep(h, {
+                  props: { realm: "customer", back: here },
+                  onEmit: {
+                    Entered: () => Message.SignedIn(),
+                    CodeWanted: () => Message.Turned({ isByCode: true }),
+                  },
+                }),
+                Array.isReadonlyArrayNonEmpty(site.signInWith) && Elsewhere(h, { props: { next: here } }),
+                h.p(
+                  h.a
+                    .attr("href", CustomerRoute.SignInCode.href({ search: { next: here, for: "password" } }))
+                    .children(words.messages.entrance.signIn.reset),
+                ),
+              ),
         );
 
       /** What the form of an order is made of, once it is there. */
@@ -522,6 +549,7 @@ export const Checkout = Html.component({
       GetBuyer.layer,
       ListGateways.layer,
       GetNewcomer.layer,
+      GetBegun.layer,
       PlaceOrder.layer,
       PlaceFirstOrder.layer,
       PlaceNewcomerOrder.layer,

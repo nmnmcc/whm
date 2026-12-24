@@ -29,12 +29,20 @@ export const NewPassword = Password.check(
 /** A password that is stored, for someone who asked to see it. */
 export const ShownPassword = Schema.Struct({ password: Schema.Redacted(Schema.String) });
 
+const digits = /^\d{6}$/;
+const recovery = /^(?:[A-Za-z0-9]{4}[\s-]?){3}[A-Za-z0-9]{4}$/;
+
 /** The code of six digits that an authenticator shows. */
-export const TotpCode = Schema.Redacted(Code).check(secretly((text) => /^\d{6}$/.test(text), expects("totp_code")));
+export const TotpCode = Schema.Redacted(Code).check(secretly((text) => digits.test(text), expects("totp_code")));
+
+/** One of the codes for the day on which somebody has lost everything else. */
+export const RecoveryCode = Schema.Redacted(Code).check(
+  secretly((text) => recovery.test(text), expects("recovery_code")),
+);
 
 /** What someone types who has shown the password: the code of an authenticator, or one of their recovery codes. */
 export const SecondCode = Schema.Redacted(Code).check(
-  secretly((text) => /^(?:\d{6}|(?:[A-Za-z0-9]{4}[\s-]?){3}[A-Za-z0-9]{4})$/.test(text), expects("second_code")),
+  secretly((text) => digits.test(text) || recovery.test(text), expects("second_code")),
 );
 
 /** Codes for the day on which somebody has lost everything else. Each works once, and they are told only once. */

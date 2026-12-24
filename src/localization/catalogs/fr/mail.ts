@@ -29,6 +29,23 @@ export const mail: Messages["mail"] = {
         "Sinon, ignorez ce message. Votre mot de passe restera inchangé.",
       ),
     },
+    SignInCode: {
+      subject: "Votre code pour {{company}}",
+      body: letter(
+        "Voici votre code pour vous connecter chez {{company}} ou y choisir un nouveau mot de passe :\n{{code}}",
+        "Il est valable 10 minutes, et uniquement dans le navigateur où il a été demandé. Ne le communiquez à personne. Chez {{company}}, personne ne vous le demandera.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "Si vous n’avez pas demandé de code, vous pouvez ignorer ce message. Personne ne peut entrer sans lui.",
+      ),
+    },
+    PasswordLocked: {
+      subject: "Votre mot de passe chez {{company}} est bloqué pour le moment",
+      body: letter(
+        "Trop de mots de passe incorrects ont été saisis pour votre adresse chez {{company}}. Le mot de passe est donc bloqué jusqu’au {{until}}. Les autres moyens de connexion restent disponibles.",
+        "Appareil : {{device}}\nAdresse réseau : {{origin}}",
+        "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
+      ),
+    },
     Invitation: {
       subject: "Votre compte chez {{company}}",
       body: letter(
@@ -816,7 +833,7 @@ export const mail: Messages["mail"] = {
       subject: "Trop de connexions échouées avec {{email}}",
       body: paragraphs(
         "Depuis le réseau {{network}}, quelqu’un a tenté trop de fois de se connecter à l’espace de l’équipe sans y parvenir, la dernière fois avec {{email}}.",
-        "Personne ne peut s’y connecter jusqu’au {{until}}.",
+        "Personne ne peut s’y connecter avec un mot de passe jusqu’au {{until}}.",
         "Si ce n’était ni vous ni un membre de l’équipe, regardez ce qui est venu d’autre de ce réseau et bloquez-le plus longtemps si nécessaire :\n{{link}}",
       ),
     },

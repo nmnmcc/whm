@@ -231,7 +231,7 @@ A customer goes on with the password that they had, if `passwordHash` has what b
 begins with `$2y$`, `$2a$` or `$2b$`, and most systems written in PHP use it. wsctl hashes the password anew as soon as its
 owner signs in with it. Nobody ever sees it.
 
-Whoever has another hash, or none, chooses a new password with **Forgot your password?**. The password of somebody who
+Whoever has another hash, or none, chooses a new password with **Reset password**. The password of somebody who
 has an account here already stays theirs.
 
 ## Invoices of the past

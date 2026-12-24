@@ -99,6 +99,10 @@ export const Message = Schema.TaggedUnion({
   Welcome: {},
   VerifyEmail: { link: Link },
   ResetPassword: { link: Link },
+  /** They signed in, or wanted to choose a new password. The browser that asked for the code needs it as well. */
+  SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
+  /** Somebody has tried too many wrong passwords for their address. */
+  PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
   /** Someone else made an account for them; the link lets them choose a password. */
   Invitation: { link: Link },
   /** The owner of an account asks a contact to come in. */
@@ -347,6 +351,8 @@ export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
   VerifyEmail: "general",
   ResetPassword: "general",
+  SignInCode: "general",
+  PasswordLocked: "general",
   Invitation: "general",
   AccountInvitation: "general",
   EmailChanged: "general",

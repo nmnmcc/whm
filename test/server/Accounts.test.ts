@@ -17,6 +17,7 @@ import { Actor, type ActorKind } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Entrance from "#server/Entrance";
 import * as Erasure from "#server/Erasure";
 import * as Installations from "#server/Installations";
 import * as Logs from "#server/Logs";
@@ -56,7 +57,7 @@ const register = (values: Partial<Registration> = {}) =>
   Accounts.register({ ...registration, ...values }).pipe(fromHere);
 
 const signIn = (values: Partial<SignIn> = {}, ip = here) =>
-  World.entered("customer", { email: ada, password, code: null, ...values }).pipe(as({ _tag: "Guest", ip }));
+  World.entered("customer", { email: ada, password, ...values }).pipe(as({ _tag: "Guest", ip }));
 
 /** Why something was refused, or how else it ended. */
 const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
@@ -212,17 +213,6 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     }),
   );
 
-  test.effect("cannot guess for long, and not keep the owner out", () =>
-    Effect.gen(function* () {
-      yield* register();
-      yield* Effect.repeat(answer(signIn({ password: other })), { times: 9 });
-      assert.strictEqual(yield* answer(signIn()), "TooMany");
-      assert.strictEqual(yield* answer(signIn({}, "203.0.113.5")), "done");
-      yield* TestClock.adjust("15 minutes");
-      assert.strictEqual(yield* answer(signIn()), "done");
-    }),
-  );
-
   test.effect("stay signed in as long as they come back, but not for ever", () =>
     Effect.gen(function* () {
       const token = yield* register();
@@ -243,16 +233,17 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
   test.effect("choose a new password through a link that works once", () =>
     Effect.gen(function* () {
       const token = yield* register();
-      const reset = (link: Redacted.Redacted) =>
-        Credentials.resetPassword({ token: link, password: other }).pipe(fromHere);
-      yield* Credentials.requestReset("customer", Email.make("nobody@example.com")).pipe(fromHere);
-      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
+      const reset = (link: Redacted.Redacted) => World.resetPassword(link, other).pipe(fromHere);
+      const send = Effect.flatMap(owner, (who) => operation(Credentials.sendReset(who)));
+      yield* send;
       const old = yield* World.lastLink;
-      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
+      yield* send;
       const link = yield* World.lastLink;
+      World.isWith((yield* inquiry(Entrance.passwordLink(link))) ?? {}, { email: ada, devices: 1 });
+      assert.isNull(yield* inquiry(Entrance.passwordLink(old)));
       assert.strictEqual(yield* World.mailsOf("ResetPassword"), 2);
       assert.strictEqual(yield* answer(reset(old)), "link_expired");
-      assert.strictEqual(yield* reset(link), "customer");
+      World.isWith(yield* reset(link), { realm: "customer", answer: { _tag: "Entered" } });
       assert.strictEqual(yield* answer(reset(link)), "link_expired");
       assert.isFalse(yield* isSignedIn(token));
       assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
@@ -260,7 +251,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       // Following the link has shown that the address is theirs.
       assert.isNotNull((yield* person).verifiedAt);
 
-      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
+      yield* send;
       const late = yield* World.lastLink;
       yield* TestClock.adjust("61 minutes");
       assert.strictEqual(yield* answer(reset(late)), "link_expired");
@@ -295,10 +286,9 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.strictEqual(yield* change(other), "done");
       assert.strictEqual(yield* change(password), "password_used");
 
-      yield* Credentials.requestReset("customer", ada).pipe(fromHere);
+      yield* operation(Credentials.sendReset(ownself));
       const link = yield* World.lastLink;
-      const reset = (next: Redacted.Redacted) =>
-        answer(Credentials.resetPassword({ token: link, password: next }).pipe(fromHere));
+      const reset = (next: Redacted.Redacted) => answer(World.resetPassword(link, next).pipe(fromHere));
       // The link still works for whoever has to think of another one.
       assert.strictEqual(yield* reset(password), "password_used");
       assert.strictEqual(yield* reset(third), "done");
@@ -339,7 +329,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       const made = operation(Accounts.create({ ...Struct.omit(registration, ["password"]), name: "Ada & Co." }));
       assert.strictEqual(yield* answer(made), "address_unproven");
       yield* operation(Credentials.sendReset({ _tag: "User", id }));
-      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: other }).pipe(fromHere);
+      yield* World.resetPassword(yield* World.lastLink, other).pipe(fromHere);
       assert.deepStrictEqual(yield* World.ownerOf(yield* made), { _tag: "User", id });
     }),
   );
@@ -356,7 +346,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("Invitation"), 1);
       yield* operation(Credentials.sendReset({ _tag: "User", id: ownerId }));
-      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: other }).pipe(fromHere);
+      yield* World.resetPassword(yield* World.lastLink, other).pipe(fromHere);
       yield* signIn({ email: at("example.net"), password: other });
       yield* correct(at("example.org"));
       World.isWith(yield* emails, { email: at("example.net") });
@@ -461,7 +451,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
     yield* operation(
       Writer.use((writer) => writer.update(tables.admins).set({ passwordHash }).where(eq(tables.admins.id, id))),
     );
-    const signInAs = World.entered("staff", { email, password, code: null }).pipe(fromHere);
+    const signInAs = World.entered("staff", { email, password }).pipe(fromHere);
     return { id, input, signIn: signInAs };
   });
 
@@ -471,7 +461,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const root = yield* firstAdmin;
       assert.strictEqual(root.role.name, "フルアクセス");
       assert.isTrue(Option.isNone(yield* install));
-      const token = yield* World.entered("staff", { email: root.email, password, code: null }).pipe(fromHere);
+      const token = yield* World.entered("staff", { email: root.email, password }).pipe(fromHere);
       World.isWith(Option.getOrUndefined(yield* Sessions.staffOf(token, "")), { name: "Root", permissions: ["all"] });
       // Being an administrator does not make anybody a customer.
       assert.isFalse(yield* isSignedIn(token));

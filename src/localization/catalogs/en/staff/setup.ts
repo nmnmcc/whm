@@ -864,6 +864,7 @@ export const setup = {
       balance: "Still to pay",
       change: "Change",
       changes: "Changes",
+      code: "Code",
       closing: "Closing balance",
       company: "Company",
       count: "Number",

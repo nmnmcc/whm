@@ -3,7 +3,7 @@ import { Redacted, Schema } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { About, SecretField, TextField } from "./Control.ts";
+import { About, SecretField } from "./Control.ts";
 import { Words } from "./Words.ts";
 
 const Typed = { value: Schema.Redacted(Schema.String) };
@@ -18,8 +18,6 @@ export const Secret = Html.component({
     value: Schema.Redacted(Schema.String),
     /** What the browser may fill in, or that it may not. */
     autocomplete: Schema.String,
-    /** Digits that are good for a moment only, which need not be hidden. */
-    hasDigits: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Struct({ isShown: Schema.Boolean }),
   message: Message,
@@ -32,16 +30,15 @@ export const Secret = Html.component({
     Toggled: ($) => ({ isShown: !$.model.isShown }),
   },
   view: (h, { isShown }) => {
-    const { about, autocomplete, hasDigits = false, name, value } = h.props;
-    const typed = {
+    const { about, autocomplete, name, value } = h.props;
+    return SecretField(h, h.reads.words, {
       ...about,
       name,
       autocomplete,
       value: Redacted.value(value),
-      onUpdate: (text: string) => Message.Typed({ value: Redacted.make(text) }),
-    };
-    return hasDigits
-      ? TextField(h, h.reads.words, { ...typed, inputMode: "numeric" })
-      : SecretField(h, h.reads.words, { ...typed, isShown, onShown: Message.Toggled() });
+      onUpdate: (text) => Message.Typed({ value: Redacted.make(text) }),
+      isShown,
+      onShown: Message.Toggled(),
+    });
   },
 });

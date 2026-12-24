@@ -13,7 +13,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "Entrar",
   Register: "Criar conta",
   SignInWith: "Acesso",
-  ForgotPassword: "Esqueci a senha",
+  SignInCode: "Código por e-mail",
   ChoosePassword: "Nova senha",
   ServicePassword: "Nova senha",
   VerifyEmail: "Confirmar e-mail",

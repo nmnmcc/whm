@@ -61,6 +61,6 @@ export const open = Effect.fnUntraced(function* (baseUrl: string, jar?: Ref.Ref<
 export type Browser = Effect.Success<ReturnType<typeof open>>;
 
 export const signIn = Effect.fnUntraced(function* ({ shared }: Browser, realm: Realm, email: string) {
-  const payload = yield* given(SignIn, { email, password: Redacted.make(password), code: null });
+  const payload = yield* given(SignIn, { email, password: Redacted.make(password) });
   yield* shared.entrance.signIn({ params: { realm }, payload });
 });

@@ -395,6 +395,9 @@ layer(services, {
         }),
       );
       const { authenticatorId } = yield* plugIn;
+      /** Has the device answer what a page asks at once, or wait for somebody. */
+      const hold = (enabled: boolean) =>
+        asked(() => devices.send("WebAuthn.setAutomaticPresenceSimulation", { authenticatorId, enabled }));
       // The page is left first: one that is still asking would find itself signed out, load itself again, and so take the
       // place of the page that comes next.
       const fresh = Effect.gen(function* () {
@@ -415,19 +418,59 @@ layer(services, {
       yield* asked(() => page.waitForURL(`${url}/account/security`));
       yield* asked(() => page.locator("main li:has(a[href*='edit=passkeys'])", { hasText: "Work laptop" }).waitFor());
 
+      yield* hold(false);
       yield* fresh;
       yield* asked(() => page.getByRole("button", { name: "Passkey" }).click());
+      yield* hold(true);
       yield* asked(() => page.waitForURL(`${url}/`));
 
+      // The browser offers it beside the address as well.
+      yield* fresh;
+      yield* asked(() => page.waitForURL(`${url}/`));
+
+      yield* hold(false);
       yield* fresh;
       yield* asked(() => devices.send("WebAuthn.removeVirtualAuthenticator", { authenticatorId }));
       yield* plugIn;
       yield* asked(() => page.locator("main [name=email]").fill(joao));
       yield* asked(() => page.locator("main [name=password]").fill(password));
       yield* asked(() => page.locator("main form button[type=submit]").click());
+      yield* asked(() => page.getByRole("button", { name: "Passkey" }).click());
       yield* asked(() => page.getByText("No passkey used").waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Recovery code" }).click());
+      yield* asked(() => page.locator("main [name=code]:focus").waitFor());
       yield* send(page, { code }, `${url}/`);
       assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are told below the field what was wrong, and go on typing there", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/login"), { waitUntil: "networkidle" }));
+      const secret = page.locator("main [name=password]");
+      yield* asked(() => page.locator("main [name=email]").fill("nobody@example.com"));
+      yield* asked(() => secret.fill("not the right one"));
+      yield* asked(() => page.locator("main form button[type=submit]").click());
+      yield* asked(() => page.locator("main [name=password][aria-invalid]:focus").waitFor());
+      assert.strictEqual(yield* asked(() => secret.inputValue()), "");
+      yield* asked(() => page.locator("main .field-problem", { hasText: "9" }).waitFor());
+
+      // The address is known already, whether or not it is anybody's.
+      yield* asked(() => page.getByRole("button", { name: "E-mail code" }).click());
+      yield* asked(() => page.waitForURL(`${url}/login/code`));
+      assert.strictEqual(yield* asked(() => page.locator("main [name=email]").count()), 0);
+      yield* asked(() => page.locator("main .digit:focus").waitFor());
+      yield* asked(() => page.keyboard.type("123456"));
+      yield* asked(() => page.locator("main .field-problem", { hasText: "4" }).waitFor());
+      yield* asked(() => page.locator("main .digit:focus").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main .digit").first().inputValue()), "");
+      // What was begun is still there after the page was loaded again, until somebody takes another address.
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("button", { name: "Change" }).click());
+      yield* asked(() => page.locator("main [name=email]").waitFor());
     }).pipe(Effect.scoped),
   );
 

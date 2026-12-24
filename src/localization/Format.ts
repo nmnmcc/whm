@@ -137,6 +137,8 @@ const build = (reader: Reader) => {
     compact: (value: number): string => new Intl.NumberFormat(locale, { notation: "compact" }).format(value),
     count: (value: number): Count => ({ value, text: numbers.format(value) }),
     minutes: (count: number): string => minutes.format(count),
+    /** What is left of some minutes, as they are counted down. */
+    countdown: (seconds: number): string => `${Math.trunc(seconds / 60)}:${String.padStart(2, "0")(`${seconds % 60}`)}`,
     /** How long something took, as exact as that matters. */
     duration: (took: Duration.Duration): string => {
       const millis = Duration.toMillis(took);

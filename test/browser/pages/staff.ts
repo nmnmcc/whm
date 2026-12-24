@@ -134,7 +134,11 @@ export const auditor = Effect.fn("auditor")(function* () {
   });
   const token = pipe(yield* recover(email), String.trim, String.split("/"), Array.lastNonEmpty);
   yield* office.shared.entrance.resetPassword({
-    payload: yield* given(PasswordReset, { token: Redacted.make(token), password: Redacted.make(password) }),
+    payload: yield* given(PasswordReset, {
+      token: Redacted.make(token),
+      password: Redacted.make(password),
+      endsOthers: true,
+    }),
   });
   const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
   yield* signIn(context, url, "staff", email);

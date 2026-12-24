@@ -30,6 +30,8 @@ import {
   TextArea,
   TextField,
 } from "./Control.ts";
+import { Digits } from "./Digits.ts";
+import { explain } from "./Failure.ts";
 import { type Enclosures, problemOf, problemOfAll } from "./Files.ts";
 import * as Form from "./Form.ts";
 import { Icon, type IconName } from "./Icon.ts";
@@ -46,6 +48,7 @@ export interface Parts<Whole> {
   readonly known: Whole;
   readonly unsaved: number;
   readonly submission: Submission;
+  readonly blamed: string | null;
   readonly wasTried: boolean;
   readonly maySend: boolean;
   readonly isRecord: boolean;
@@ -123,7 +126,7 @@ const optionally = <A>({ read, show }: Form.Notation<A>): Form.Notation<A | null
 export const amountsOf = ({ format }: Wording, currency: Currency): Form.Notation<number> =>
   numbers(
     (amount) => format.amount({ amount: Amount.Amount.make(amount), currency }),
-    (digits) => format.parseAmount(digits, currency.decimals),
+    (typed) => format.parseAmount(typed, currency.decimals),
   );
 
 const nothing = Redacted.make("");
@@ -153,6 +156,11 @@ export const of = <M, Whole extends object>(
   const said = (problem: Problem | undefined): string | undefined =>
     problem === undefined ? undefined : Match.valueTags(problem, common.problem(format));
 
+  /** What went wrong when it was sent, unless a field says it. */
+  const outcome = form.blamed === null ? Outcome(h, words, form.submission) : null;
+  const saidBy = (path: string): string | undefined =>
+    path === form.blamed && form.submission._tag === "Failed" ? explain(form.submission.failure, words) : undefined;
+
   /** What every field says of itself, whatever it looks like. */
   const about = (
     path: string,
@@ -163,7 +171,9 @@ export const of = <M, Whole extends object>(
     id: form.id(path),
     label,
     hint,
-    problem: said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)),
+    problem:
+      saidBy(path) ??
+      said(form.problem(path) ?? wrong ?? (isDemanded && isEmpty && form.wasTried ? missing : undefined)),
     isRequired: isRequired || isDemanded,
   });
 
@@ -631,28 +641,36 @@ export const of = <M, Whole extends object>(
     { path, set, value }: Form.Cell<Redacted.Redacted, Whole>,
     options: Labelled,
     isRequired: boolean,
-    look: { readonly autocomplete: string; readonly hasDigits?: boolean },
+    autocomplete: string,
   ) =>
     form.control(h, path, (within, tell) =>
       Secret(within, {
-        props: { about: about(path, options, isRequired, Redacted.value(value) === ""), name: path, value, ...look },
+        props: {
+          about: about(path, options, isRequired, Redacted.value(value) === ""),
+          name: path,
+          value,
+          autocomplete,
+        },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
     );
 
-  /** The digits that an authenticator shows at the moment. */
-  const code = (
-    given: Omit<Form.Cell<Redacted.Redacted, Whole>, "value"> & { readonly value: Redacted.Redacted | null },
-    options: Labelled,
-  ) => {
-    const cell = { ...given, value: given.value ?? nothing };
-    return hidden(cell, options, form.isRequired(cell, nothing), { autocomplete: "one-time-code", hasDigits: true });
-  };
+  /** The six digits of a code, which are sent as soon as all are there. A page that is about nothing else has its name. */
+  const digits = (
+    { path, set, value }: Form.Cell<Redacted.Redacted, Whole>,
+    { isNamed = false, ...options }: Labelled & { readonly isNamed?: boolean },
+  ) =>
+    form.control(h, path, (within, tell) =>
+      Digits(within, {
+        props: { about: about(path, options, true, Redacted.value(value) === ""), isNamed, name: path, value },
+        onEmit: { Typed: ({ value: next }) => tell(set(next)) },
+      }),
+    );
 
   const password = (
     cell: Form.Cell<Redacted.Redacted, Whole>,
     options: Labelled & { readonly autocomplete: "current-password" | "new-password" | "off" },
-  ) => hidden(cell, options, form.isRequired(cell, nothing), { autocomplete: options.autocomplete });
+  ) => hidden(cell, options, form.isRequired(cell, nothing), options.autocomplete);
 
   /** A password that someone chooses for themselves, with how hard it is to guess. */
   const newPassword = (cell: Form.Cell<Redacted.Redacted, Whole>, label: string) => {
@@ -684,7 +702,7 @@ export const of = <M, Whole extends object>(
         isDemanded: !isStored && options.isDemanded === true,
       },
       !isStored && form.isRequired(cell, undefined),
-      { autocomplete: "off" },
+      "off",
     );
 
   /**
@@ -742,7 +760,7 @@ export const of = <M, Whole extends object>(
 
   // Without separators of thousands, as people type a number and as fields of amounts write theirs: a port or the
   // number of a client at an accountant's is no amount.
-  const integers = numbers(format.decimal, (digits) => format.parseAmount(digits, 0));
+  const integers = numbers(format.decimal, (line) => format.parseAmount(line, 0));
   const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
   const decimals = numbers(format.decimal, format.parseDecimal);
   const amounts = (currency: Currency) => amountsOf(words, currency);
@@ -750,11 +768,11 @@ export const of = <M, Whole extends object>(
   const unitPrices = (currency: Currency) =>
     numbers(
       (price) => format.unitAmount(UnitPrice.make(price), currency),
-      (digits) => format.parseAmount(digits, currency.decimals + finerDecimals),
+      (line) => format.parseAmount(line, currency.decimals + finerDecimals),
     );
   const quantities = numbers(
     (quantity) => format.decimal(quantity / thousandths),
-    (digits) => format.parseAmount(digits, 3),
+    (line) => format.parseAmount(line, 3),
   );
 
   const chosen = <A>(
@@ -1029,8 +1047,7 @@ export const of = <M, Whole extends object>(
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string, look?: Look) =>
-      h.div.class("stack").children(Outcome(h, words, form.submission), sending(label, look)),
+    submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: (look?: Look) => {
       const { known, maySend, submission, unsaved } = form;
@@ -1039,7 +1056,7 @@ export const of = <M, Whole extends object>(
       return h.div
         .class("stack", isBehind && "unsaved")
         .children(
-          Outcome(h, words, submission),
+          outcome,
           h.div
             .class("row")
             .children(
@@ -1049,12 +1066,13 @@ export const of = <M, Whole extends object>(
             ),
         );
     },
+    /** The same in a dialog, beside the button that closes it. */
+    end: <C extends View.Children<M>[number]>(label: string, back: C) =>
+      h.div.class("stack").children(outcome, h.div.class("finish").children(Submit(h, label, form.submission), back)),
     /** The end of a form that stands beside what it changes: one way on, and one back. */
     finish: <More extends View.Children<M> = []>(label: string, back: string, look?: Look, ...more: More) =>
-      h.div
-        .class("stack")
-        .children(Outcome(h, words, form.submission), Finish(h, words, back, sending(label, look), label, ...more)),
-    code,
+      h.div.class("stack").children(outcome, Finish(h, words, back, sending(label, look), label, ...more)),
+    digits,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
     changesBeside,
