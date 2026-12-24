@@ -129,7 +129,15 @@ export const vocabulary: Messages["vocabulary"] = {
     accept: "接受訂單時",
     never: "由員工手動",
   },
-  metric: { disk: "磁碟空間", traffic: "流量" },
+  metric: {
+    disk: "磁碟空間",
+    traffic: "流量",
+    websites: "網站",
+    mailboxes: "信箱",
+    databases: "資料庫",
+  },
+  unlimited: "不限",
+  measured: (quantity, unit) => `${quantity} ${unit}`,
   optionKind: {
     select: "選擇",
     toggle: "開關",

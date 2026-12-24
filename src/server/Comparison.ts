@@ -52,7 +52,7 @@ import { isReached, proof } from "./Logins.ts";
 import * as Modules from "./Modules.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
-import { packageOf } from "./Packages.ts";
+import * as PanelPackages from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import * as Pricing from "./Pricing.ts";
 import * as ProductGroups from "./ProductGroups.ts";
@@ -108,7 +108,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
         ({ id: value, option }) => option.moduleKey === key && Array.some(choices, (choice) => choice.value === value),
       ),
       Option.match({
-        onNone: () => (product === null ? "" : packageOf(key, product.moduleSettings)),
+        onNone: () => (product === null ? "" : PanelPackages.packageOf(key, product.moduleSettings)),
         onSome: Struct.get("moduleValue"),
       }),
     );
@@ -117,7 +117,7 @@ const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
     services: Array.map(services, (service) => ({ ...service, plan: planOf(service) })),
     products: Array.map(products, (product) => ({
       ...product,
-      plan: packageOf(key, product.moduleSettings),
+      plan: PanelPackages.packageOf(key, product.moduleSettings),
     })),
   };
 });
@@ -421,7 +421,7 @@ const dueOf = (
 const groupFor = Effect.fnUntraced(function* (chosen: ProductGroupId | null, name: string) {
   if (Predicate.isNotNull(chosen)) return chosen;
   const { settings } = yield* Office;
-  return yield* ProductGroups.addNamed({ [settings.language]: name }, true);
+  return yield* ProductGroups.addNamed({ [settings.language]: name }, { hidden: true });
 });
 
 /** A product for the accounts of a plan, which only staff give to customers. */
@@ -751,13 +751,26 @@ export const settle = Effect.fn("Comparison.settle")(function* (id: ServerId, { 
 export const countOf = ({ different, lost, stray }: Compared): number =>
   stray.length + lost.length + Number.sumAll(Array.map(different, ({ differences }) => differences.length));
 
-/** Looks at the accounts of a server and keeps what was found, so that the list of servers can say it. */
+/**
+ * Looks at the accounts of a server and keeps what was found, so that the list of servers can say it, and what its
+ * packages hold, so that the store can.
+ */
 export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
-  const accounts = yield* accountsOf(id);
+  // Not every panel tells both.
+  const packages = yield* Provisioning.packages(id).pipe(
+    Effect.asSome,
+    Effect.catchTag("Refused", () => Effect.succeedNone),
+  );
+  const accounts = yield* accountsOf(id).pipe(
+    Effect.asSome,
+    Effect.catchTag("Refused", () => Effect.succeedNone),
+  );
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const compared = yield* compare(yield* recordsOf(id), accounts);
+      if (Option.isSome(packages)) yield* PanelPackages.keep(id, packages.value);
+      if (Option.isNone(accounts)) return;
+      const compared = yield* compare(yield* recordsOf(id), accounts.value);
       const found = { at: compared.at, accounts: compared.accounts, differences: countOf(compared) };
       yield* writer
         .insert(tables.accountChecks)
@@ -767,10 +780,13 @@ export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
   );
 });
 
-/** The servers whose panels tell which accounts they have. */
+/** The servers whose panels tell which accounts or packages they have. */
 export const comparable = Effect.gen(function* () {
   const { read } = yield* Database;
-  const panels = Array.filter(yield* Modules.panelList, ({ enabled, lists }) => enabled && lists);
+  const panels = Array.filter(
+    yield* Modules.panelList,
+    ({ enabled, lists, tellsPackages }) => enabled && (lists || tellsPackages),
+  );
   const found = yield* read.query.servers.findMany({
     where: { module: { in: Array.map(panels, Struct.get("name")) } },
     columns: { id: true },

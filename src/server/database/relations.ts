@@ -94,9 +94,9 @@ export const relations = defineRelations(schema, (r) => ({
   productGroups: {
     products: r.many.products(),
     traits: r.many.traits({ from: r.productGroups.id, to: r.traits.groupId }),
-    recommendation: r.one.recommendations({ from: r.productGroups.id, to: r.recommendations.groupId }),
   },
-  productTraits: { trait: r.one.traits({ from: r.productTraits.traitId, to: r.traits.id, optional: false }) },
+  traits: { values: r.many.productTraits({ from: r.traits.id, to: r.productTraits.traitId }) },
+  serverPackages: { server: r.one.servers({ from: r.serverPackages.serverId, to: r.servers.id, optional: false }) },
   servers: {
     answers: r.many.serverChecks({ from: r.servers.id, to: r.serverChecks.serverId }),
     vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
@@ -131,7 +131,6 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
-    traits: r.many.productTraits({ from: r.products.id, to: r.productTraits.productId }),
     upgrades: r.many.products({
       from: r.products.id.through(r.productUpgrades.productId),
       to: r.products.id.through(r.productUpgrades.upgradeId),

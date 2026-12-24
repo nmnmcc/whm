@@ -29,8 +29,9 @@ export const MatchInputs = <M>(
   const [inStore, addons] = Array.partition(rest, (other) =>
     other.place === null ? Result.fail(other) : Result.succeed(other),
   );
-  const isAlike = ({ isFeature, module }: ProductEntry) =>
-    isFeature === (delivery._tag === "Feature") && module === (delivery._tag === "Account" ? delivery.plan.name : null);
+  const isAlike = ({ feature, module }: ProductEntry) =>
+    (feature !== null) === (delivery._tag === "Feature") &&
+    module === (delivery._tag === "Account" ? delivery.plan.name : null);
   // What is chosen already stays in sight, so that it can be taken out.
   const exchanges = Array.filter(
     place === null ? addons : inStore,

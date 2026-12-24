@@ -45,6 +45,7 @@ import type {
 } from "#domain/Ids";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { PanelName, RegistrarName } from "#domain/Modules";
+import { type Measure, PackageLimits } from "#domain/Packages";
 import type { PaidCycle } from "#domain/Prices";
 import { Feature, type ProductPart } from "#domain/Products";
 import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
@@ -256,6 +257,20 @@ export const accountChecks = snakeCase.table(
   (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
 );
 
+/** The packages of each server with what they hold, as its panel last told. */
+export const serverPackages = snakeCase.table(
+  "server_packages",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    name: text().notNull(),
+    limits: json(PackageLimits).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.serverId, t.name] })],
+);
+
 /** What is on sale. An add-on is a product that has no place in the store and is sold with others. */
 export const products = snakeCase.table(
   "products",
@@ -349,10 +364,17 @@ export const traits = snakeCase.table(
       .$type<ProductGroupId>()
       .notNull()
       .references(() => productGroups.id, { onDelete: "cascade" }),
-    name: json(TranslatedLine).notNull(),
+    /** The usual one is not written down. */
+    name: json(MaybeLine).notNull(),
+    /** The limit of its package that says how much a product has of it. */
+    measure: text().$type<Measure>(),
     position: integer().notNull(),
   },
-  (t) => [unique().on(t.id, t.groupId), index().on(t.groupId)],
+  (t) => [
+    unique().on(t.id, t.groupId),
+    index().on(t.groupId),
+    check("traits_named", sql`${t.measure} is not null or ${t.name} <> '{}'`),
+  ],
 );
 
 /** What a product has of the traits of its section, and of no other one. */
@@ -372,22 +394,6 @@ export const productTraits = snakeCase.table(
       "cascade",
     ),
     foreignKey({ columns: [t.traitId, t.groupId], foreignColumns: [traits.id, traits.groupId] }).onDelete("cascade"),
-  ],
-);
-
-/** The product that a section recommends. There is one at most, and it stands in the section. */
-export const recommendations = snakeCase.table(
-  "recommendations",
-  {
-    groupId: uuid().$type<ProductGroupId>().primaryKey(),
-    productId: uuid().$type<ProductId>().notNull(),
-    /** What stands at it, if not the usual word. */
-    text: json(MaybeLine).notNull(),
-  },
-  (t) => [
-    foreignKey({ columns: [t.productId, t.groupId], foreignColumns: [products.id, products.groupId] }).onDelete(
-      "cascade",
-    ),
   ],
 );
 
@@ -547,6 +553,11 @@ export const options = snakeCase.table(
     kind: optionKind().notNull(),
     minimum: integer().notNull().default(0),
     maximum: integer(),
+    step: integer().notNull().default(1),
+    /** What a quantity counts. */
+    unit: json(MaybeLine).notNull().default({}),
+    /** Whether a service that has some of a quantity can only get more. */
+    onlyMore: boolean().notNull().default(false),
     /** The name under which the module gets the choice. */
     moduleKey: text().notNull().default(""),
     hidden: boolean().notNull().default(false),
@@ -554,7 +565,10 @@ export const options = snakeCase.table(
   },
   (t) => [
     index().on(t.groupId),
-    check("options_quantities", sql`${t.minimum} >= 0 and (${t.maximum} is null or ${t.maximum} >= ${t.minimum})`),
+    check(
+      "options_quantities",
+      sql`${t.minimum} >= 0 and (${t.maximum} is null or ${t.maximum} >= ${t.minimum}) and ${t.step} >= 1`,
+    ),
   ],
 );
 

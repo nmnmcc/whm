@@ -1551,6 +1551,28 @@ suspended instead until the month is over, or until somebody raises the limit or
 is used only [every four hours](integrations.md#what-services-use), so it can cost some more than the limit says, and all of it
 is invoiced.
 
+## Options
+
+What customers choose about a product stands in **Products → Options and add-ons**. **New options** makes a group of them, and
+the group says which products have them. The store asks for its options in the order in which they stand here. There are
+three kinds:
+
+- **A choice** has several values, and each has its name, its value at the panel and its prices. One that is not
+  **Selectable** any more is no longer offered, and the services that have it keep it. **Services** says how many those are.
+  A value that a service has cannot be deleted, not even when the service has ended. The first one that is selectable is
+  the default.
+- **A switch** is on or off, and costs something only when it is on.
+- **A quantity** is a number, priced per unit. **At least** and **At most** limit it, and **Step** says in which steps it
+  goes: from 20 to 500 in steps of 10, for example. The **Unit**, such as GB, stands beside the number in the store, on
+  the pages and on invoices. With **Services can only get more of it**, a later [change](#changing-a-plan) can raise the number
+  and not lower it, as befits a disk that a server cannot make smaller.
+
+What an option costs is added to the price of the product, for each cycle and each currency. A price that is left empty adds
+nothing. The list shows beside each group how much its options add to a price, from the least to the most.
+
+A change of the options and their prices holds for new orders and for later changes of a service. The services that are there
+keep what they have, at the price that they have.
+
 ## Add-ons
 
 An add-on is a product that is sold with others instead of standing in the store by itself. So it has all that a product
@@ -1567,6 +1589,9 @@ service below a service.
 - Anything can be an add-on, even if it is none of your products: **New add-on** on the page of the service notes its
   name and its price, and invoices it at once if you want.
 - If the service goes to another cycle, the add-on stays in its own until it is changed to that of the service.
+
+**Products → Options and add-ons** lists them with the products that they are sold with, their prices, and how many services
+have one. It can be narrowed to the add-ons of one product.
 
 ## The end of a service
 

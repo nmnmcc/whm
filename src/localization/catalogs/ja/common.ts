@@ -325,6 +325,9 @@ export const common: Common = {
     none: "ほかのプランや期間はありません",
     options: "オプション",
     priced: (name: string, price: string) => `${name}（${price}）`,
+    atLeast: (least: string): string => `${least} 以上`,
+    between: (least: string, most: string): string => `${least}～${most}`,
+    inSteps: (range: string, step: string): string => `${range}（${step} 刻み）`,
     each: (price: string) => `1 つあたり ${price}`,
   },
   files: {

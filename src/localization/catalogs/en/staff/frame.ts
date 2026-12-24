@@ -31,7 +31,6 @@ export const frame = {
     payments: "Payments",
     balances: "Credit and corrections",
     files: "Files",
-    extras: "Options and add-ons",
     health: "Status",
     work: "Automatic tasks",
     records: "Records",

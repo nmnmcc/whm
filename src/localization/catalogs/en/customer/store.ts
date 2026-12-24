@@ -8,7 +8,6 @@ export const store = {
   nothing: "No products",
   soldOut: "Sold out",
   choose: (name: string): string => `Choose ${name}`,
-  recommended: "Recommended",
   included: "Included",
   without: "Not included",
   pricesIn: "Prices in",
@@ -28,14 +27,12 @@ export const store = {
   withSetup: (price: string, setup: string): string => `${price}, plus ${setup} setup fee`,
   plus: (name: string, added: string): string => `${name} (+ ${added})`,
   billed: "Term",
-  atLeast: (least: string): string => `At least ${least}`,
   payments: (n: Count): string =>
     plural(n, {
       one: `${n.text} payment, then paid in full`,
       other: `${n.text} payments, then paid in full`,
     }),
   endsAfter: (n: Count): string => plural(n, { one: `Ends after ${n.text} day`, other: `Ends after ${n.text} days` }),
-  between: (least: string, most: string): string => `From ${least} to ${most}`,
   addons: "Add-ons",
   put: "Add to cart",
   today: "Today",

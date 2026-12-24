@@ -17,7 +17,7 @@ import { Views } from "#components/Views";
 import type { Wording } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ProductId } from "#domain/Ids";
-import type { ProductGroupView } from "#domain/ProductGroups";
+import type { ProductGroupEntry } from "#domain/ProductGroups";
 import type { ProductDraft, ProductView } from "#domain/Products";
 import { isSold, type SoldProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -78,7 +78,7 @@ const Menu = More.make("ProductDeeds", About, {
     command: RemoveProduct,
     args: ({ id }: About) => ({ params: { id } }),
     needs: "catalog.delete",
-    backTo: ({ isAddon }) => (isAddon ? StaffRoute.Addons : StaffRoute.Products).href(),
+    backTo: ({ isAddon }) => (isAddon ? StaffRoute.Extras : StaffRoute.Products).href(),
   }),
 });
 
@@ -127,7 +127,7 @@ type Found<A> = AsyncResult.AsyncResult<A, Failure>;
 export interface Known {
   readonly product: ProductView;
   readonly draft: ProductDraft;
-  readonly groups: ReadonlyArray<ProductGroupView>;
+  readonly groups: ReadonlyArray<ProductGroupEntry>;
 }
 
 /** Where a product is found in the store, if it stands there. */

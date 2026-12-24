@@ -30,6 +30,7 @@ import { Refused } from "#domain/Errors";
 import { type DomainFees, type DomainPrices, fits, type LateTerm, usualPeriods } from "#domain/Extensions";
 import type { CustomerGroupId, CustomerId, OptionValueId, ProductId, ServiceId } from "#domain/Ids";
 import { canHave, type RegistrarName } from "#domain/Modules";
+import { isWithin, rangeFrom } from "#domain/Options";
 import type { PromotionCode } from "#domain/Promotions";
 import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
@@ -38,6 +39,7 @@ import * as Tax from "#domain/Tax";
 import { type CurrencyCode, type Extension, extensionOf, type HostName, isInternational } from "#domain/Text";
 import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
+import { quantityText } from "#localization/Measures";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -177,12 +179,15 @@ const choose = Effect.fnUntraced(function* (
   option: ProductOption,
   cycle: Cycle.Cycle,
   choices: Choices,
-  held: HashSet.HashSet<OptionValueId>,
+  /** What the service has, if there is one. */
+  has: Choices,
   { seesHidden, wording: { messages, translate, format } }: Pick<Buyer, "seesHidden" | "wording">,
 ) {
   const ids = HashSet.fromIterable(Array.map(option.values, Struct.get("id")));
   const given = Array.filter(choices, ({ value }) => HashSet.has(ids, value));
-  const isOffered = ({ hidden, id }: OptionValue) => seesHidden || HashSet.has(held, id) || !(hidden || option.hidden);
+  const held = (id: OptionValueId) => Array.findFirst(has, ({ value }) => value === id);
+  const isOffered = ({ hidden, id }: OptionValue) =>
+    seesHidden || Option.isSome(held(id)) || !(hidden || option.hidden);
   const value = Array.isReadonlyArrayNonEmpty(given)
     ? Array.findFirst(option.values, ({ id }) => id === given[0].value)
     : Array.findFirst(option.values, isOffered);
@@ -190,12 +195,18 @@ const choose = Effect.fnUntraced(function* (
     return yield* refuse("option_value_not_offered");
   }
   if (Option.isNone(value) || (option.kind === "toggle" && given.length === 0)) return Option.none<Chosen>();
-  const quantity = given[0]?.quantity ?? (option.kind === "quantity" ? option.minimum : 1);
-  const limits =
-    option.kind === "quantity" ? { minimum: option.minimum, maximum: option.maximum } : { minimum: 1, maximum: 1 };
-  if (quantity < limits.minimum || (Predicate.isNotNull(limits.maximum) && quantity > limits.maximum)) {
+  const before = Option.map(held(value.value.id), Struct.get("quantity"));
+  const range =
+    option.kind === "quantity"
+      ? rangeFrom(
+          option,
+          Option.getOrElse(before, () => 0),
+        )
+      : { minimum: 1, maximum: 1, step: 1 };
+  const quantity = given[0]?.quantity ?? range.minimum;
+  // Whoever has so many keeps them, whatever has become of the limits.
+  if (!Option.contains(before, quantity) && !isWithin(range, quantity))
     return yield* refuse("option_quantity_out_of_range");
-  }
   if (quantity === 0) return Option.none<Chosen>();
   const { price, setup } = Option.getOrElse(feesIn(value.value.prices, cycle), () => free);
   return Option.some<Chosen>({
@@ -203,7 +214,10 @@ const choose = Effect.fnUntraced(function* (
     label: {
       select: messages.invoice.option(translate(option.name), translate(value.value.name)),
       toggle: translate(option.name),
-      quantity: messages.invoice.option(translate(option.name), format.number(quantity)),
+      quantity: messages.invoice.option(
+        translate(option.name),
+        quantityText({ format, messages, translate }, quantity, option.unit),
+      ),
     }[option.kind],
     fees: times({ price, setup }, quantity),
   });
@@ -249,10 +263,9 @@ export const chosenFor = Effect.fn("Pricing.chosenFor")(function* (
   buyer: Asking,
   { choices, cycle, has = [] }: Pick<Asked, "choices" | "cycle" | "has">,
 ) {
-  const held = HashSet.fromIterable(Array.map(has, Struct.get("value")));
   const chosen = Array.getSomes(
     yield* Effect.forEach(Array.flatMap(optionGroups, Struct.get("options")), (option) =>
-      choose(option, cycle, choices, held, buyer),
+      choose(option, cycle, choices, has, buyer),
     ),
   );
   const values = HashSet.fromIterable(Array.map(chosen, ({ choice }) => choice.value));

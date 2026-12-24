@@ -750,7 +750,7 @@ export const chosenAmong = Effect.fnUntraced(function* (all: ReadonlyArray<Choic
   const values = yield* read.query.optionValues.findMany({
     where: { id: { in: Array.dedupe(Array.map(Array.flatten(all), Struct.get("value"))) } },
     columns: { id: true, name: true },
-    with: { option: { columns: { name: true, kind: true } } },
+    with: { option: { columns: { name: true, kind: true, unit: true } } },
   });
   return (choices: Choices) =>
     Array.getSomes(

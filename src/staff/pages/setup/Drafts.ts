@@ -6,7 +6,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { explain } from "#components/Failure";
-import type { Fields } from "#components/Fields";
+import type { Fields, Parts } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { Views } from "#components/Views";
@@ -14,6 +14,7 @@ import { type Wording, Words } from "#components/Words";
 import { endonyms, Language } from "#domain/Language";
 import type { Draft } from "#domain/Message";
 import { Attempt, keyed, variablesOf } from "#domain/Templates";
+import type { InEach } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -133,6 +134,40 @@ export const LanguageTabs = <M, C extends View.Children<M>>(
       .key(language)
       .attrs({ role: "group", "aria-label": endonyms[language] })
       .children(...panel),
+  );
+
+/** The same above a table that has a text in every language in each of some cells. */
+export const TextTabs = <M, Whole extends object, C extends View.Children<M>>(
+  h: Html.H<M>,
+  words: Wording,
+  { setup: { ownTemplates: own } }: StaffTexts,
+  form: Parts<Whole>,
+  {
+    cells,
+    ...tabs
+  }: {
+    readonly language: Language;
+    readonly open: (language: Language) => { readonly href: string };
+    readonly cells: ReadonlyArray<Pick<Form.Cell<InEach<string>, Whole>, "path" | "value">>;
+  },
+  ...panel: C
+) =>
+  LanguageTabs(
+    h,
+    words,
+    {
+      ...tabs,
+      written: Array.dedupe(Array.flatMap(cells, ({ value }) => Struct.keys(value))),
+      writtenLabel: own.hasText,
+      // What is wrong would not be seen otherwise.
+      wrong: Array.filter(
+        Language.literals,
+        (each) =>
+          each !== tabs.language && Array.some(cells, ({ path }) => form.problem(`${path}.${each}`) !== undefined),
+      ),
+      wrongLabel: own.incomplete,
+    },
+    ...panel,
   );
 
 export const DraftFields = <M, Whole extends object>(

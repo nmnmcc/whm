@@ -22,6 +22,7 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
 
     groups: () => inquiry(ProductGroups.list),
     addGroup: ({ payload }) => operation(ProductGroups.add(payload)),
+    group: ({ params }) => inquiry(ProductGroups.view(params.id)),
     arrangeGroups: ({ payload }) => operation(ProductGroups.arrange(payload)),
     editGroup: ({ params, payload }) => operation(ProductGroups.edit(params.id, payload)),
     removeGroup: ({ params }) => operation(ProductGroups.remove(params.id)),

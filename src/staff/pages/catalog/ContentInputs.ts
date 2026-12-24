@@ -1,75 +1,72 @@
 /** What customers read of a product, and where it stands in the store. */
-import { Array, Option, pipe, Record } from "effect";
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
+import { Part } from "#components/Record";
+import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import type { TraitId } from "#domain/Ids";
+import type { ProductId } from "#domain/Ids";
+import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductView } from "#domain/Products";
 import { noSearchTexts } from "#domain/SearchTexts";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
+import { Held, heldBy, traitName } from "./Compared.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import type { Shelves } from "./Parts.ts";
+
+/** How much a product has of what its group is compared by, as the table of the group says. */
+const Specifications = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, group: ProductGroupView, id: ProductId) => {
+  const { groups, products } = texts.catalog;
+  return Part(
+    h,
+    {
+      title: products.traits,
+      more: h.a.attr("href", StaffRoute.ProductGroup.href({ params: { id: group.id } })).children(products.toTraits),
+    },
+    Table(h, words, {
+      rows: group.traits,
+      key: (trait) => trait.id,
+      empty: { text: products.notCompared, add: null },
+      columns: [
+        { name: groups.trait, cell: (trait) => traitName(words, trait) },
+        {
+          name: groups.amount,
+          cell: ({ measure, values }) => {
+            const most = heldBy(group, id, measure);
+            if (measure !== null && most !== undefined) return Held(h, words, texts, measure, most);
+            const value = values[id];
+            return value === undefined ? "–" : words.translate(value) || groups.included;
+          },
+        },
+      ],
+    }),
+  );
+};
 
 export const ContentInputs = <M>(
   h: Html.H<M>,
   words: Wording,
-  { catalog: common }: StaffTexts,
+  texts: StaffTexts,
   form: Fields.Parts<Values>,
   product: ProductView,
-  { groups }: Pick<Shelves, "groups">,
+  { group, groups }: Pick<Shelves, "groups"> & { readonly group: ProductGroupView | null },
   marks: Marks<M>,
 ) => {
+  const { catalog: common } = texts;
   const fields = Fields.of(h, words, form);
   const own = common.products;
   const { whole } = form;
   const { place } = whole.value;
 
-  /** What a product has of all that its group compares. */
-  const traitsIn = (chosen: NonNullable<Values["place"]>) => {
-    const cellOf = (id: TraitId) => ({
-      path: `place.traits.${id}`,
-      value: chosen.traits[id] ?? null,
-      set: (had: (typeof chosen.traits)[string] | null): Values => ({
-        ...whole.value,
-        place: {
-          ...chosen,
-          traits: had === null ? Record.remove(chosen.traits, id) : Record.set(chosen.traits, id, had),
-        },
-      }),
-    });
-    return pipe(
-      groups,
-      Array.findFirst(({ id }) => id === chosen.groupId),
-      Option.map(({ id: edit, traits }) =>
-        fields.group(
-          "place.traits",
-          { label: own.traits },
-          Array.isReadonlyArrayEmpty(traits) && h.p.class("group-hint").children(own.notCompared),
-          ...Array.map(traits, ({ id, name }) =>
-            h.div
-              .key(id)
-              .children(
-                fields.switched(cellOf(id), { label: words.translate(name), start: {} }, (had) =>
-                  fields.translated(had, { label: own.traitValue }),
-                ),
-              ),
-          ),
-          h.p(h.a.attr("href", StaffRoute.ProductGroups.href({ search: { edit } })).children(own.toTraits)),
-        ),
-      ),
-      Option.getOrNull,
-    );
-  };
-
   const { path, set, value } = fields.cell("searchTexts");
   const wholeTexts: Parameters<typeof searchFields<M, Values>>[2] = {
     path,
     value,
-    set: (texts = noSearchTexts) => set(texts),
+    set: (next = noSearchTexts) => set(next),
   };
 
   return [
@@ -88,11 +85,7 @@ export const ContentInputs = <M>(
           {
             path: "place.groupId",
             value: place.groupId,
-            // Each group compares its products by something else.
-            set: (groupId) => ({
-              ...whole.value,
-              place: { ...place, groupId, traits: product.place?.groupId === groupId ? product.place.traits : {} },
-            }),
+            set: (groupId) => ({ ...whole.value, place: { ...place, groupId } }),
           },
           {
             label: own.group,
@@ -105,7 +98,7 @@ export const ContentInputs = <M>(
         ),
         marks(["place"]),
       ),
-    place !== null && traitsIn(place),
+    group !== null && Specifications(h, words, texts, group, product.id),
     place !== null && searchFields(fields, common, wholeTexts),
     marks(["searchTexts"]),
   ] as const;

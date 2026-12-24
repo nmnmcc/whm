@@ -19,7 +19,7 @@ import { UsagePrices } from "../Metering.ts";
 import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
-import { ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
+import { ProductGroupEntry, ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
 import {
   ProductChange,
   ProductDraft,
@@ -69,7 +69,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     HttpApiEndpoint.get("choices", "/catalog-choices", { success: CatalogChoices, error }),
 
     /** The groups of products, in the order of the shop. */
-    HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupView), error }),
+    HttpApiEndpoint.get("groups", "/product-groups", { success: Schema.Array(ProductGroupEntry), error }),
     /** Adds a group of products at the end of the shop. */
     HttpApiEndpoint.post("addGroup", "/product-groups", {
       payload: ProductGroupInput,
@@ -81,7 +81,9 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       NeedsOfStaff,
       "catalog.change",
     ),
-    /** Changes a group of products. */
+    /** A group of products, with what they are compared by and how much each of them has of it. */
+    HttpApiEndpoint.get("group", "/product-groups/:id", { params: group, success: ProductGroupView, error }),
+    /** Changes a group of products, and the whole table by which they are compared. */
     HttpApiEndpoint.put("editGroup", "/product-groups/:id", {
       params: group,
       payload: ProductGroupInput,

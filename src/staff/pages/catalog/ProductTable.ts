@@ -70,6 +70,28 @@ export const incomeOf = (
   ),
 });
 
+/** Some products, by their names. */
+export const namesOf = (
+  { format, translate }: Wording,
+  products: ReadonlyArray<ProductEntry>,
+  some: ReadonlyArray<ProductId>,
+): string =>
+  format.list(Array.flatMap(products, ({ id, name }) => (Array.contains(some, id) ? [translate(name)] : [])));
+
+/** How many of the services that could have something do have it. */
+export const shareOf = (
+  { format }: Wording,
+  { catalog: { options } }: StaffTexts,
+  having: number,
+  products: ReadonlyArray<ProductEntry>,
+  some: ReadonlyArray<ProductId>,
+): string => {
+  const all = Array.reduce(products, 0, (sum, { id, services }) => sum + (Array.contains(some, id) ? services : 0));
+  return Array.isReadonlyArrayEmpty(some)
+    ? format.number(having)
+    : options.shareOf(format.number(having), format.number(all));
+};
+
 interface Listed {
   /** Who reads it, and the currencies that prices are in. */
   readonly visit: Reader & { readonly site: { readonly currencies: ReadonlyArray<Currency> } };
@@ -78,6 +100,8 @@ interface Listed {
   /** Whether they are all there, so that they can be put in another order. */
   readonly isWhole: boolean;
   readonly empty: Nothing;
+  /** The products that these are added to, if they are add-ons. */
+  readonly hosts?: ReadonlyArray<ProductEntry>;
 }
 
 export const ProductTable = <M>(
@@ -85,7 +109,7 @@ export const ProductTable = <M>(
   words: Wording,
   texts: StaffTexts,
   rows: ReadonlyArray<ProductEntry>,
-  { empty, incomes, isWhole, visit }: Listed,
+  { empty, hosts, incomes, isWhole, visit }: Listed,
 ) => {
   const { catalog: common, titles } = texts;
   const own = common.products;
@@ -110,12 +134,17 @@ export const ProductTable = <M>(
       { name: common.state, isShort: true, cell: (product) => ProductState(h, texts, product) },
       {
         name: own.setup,
+        // What an add-on switches on is one name, and in this table there is room for it.
+        isShort: hosts !== undefined,
         cell: (product) =>
           h.div.children(
-            product.module === null ? own.noPanel : moduleName(product.module, words.naming),
+            product.feature ?? (product.module === null ? own.noPanel : moduleName(product.module, words.naming)),
             h.div.class("faint small").children(setup[product.setup]),
           ),
       },
+      ...(hosts === undefined
+        ? []
+        : [{ name: titles.Products, cell: ({ parents }: ProductEntry) => namesOf(words, hosts, parents) }]),
       ...Array.map(cyclesOf(rows), (cycle, index) => ({
         name: cycles[cycle],
         isNumber: true,
@@ -131,14 +160,22 @@ export const ProductTable = <M>(
       {
         name: titles.Services,
         isNumber: true,
-        cell: ({ id, services }) =>
-          services > 0 && visit.sees("Services")
-            ? h.a
-                .attr("href", StaffRoute.Services.href({ search: { productId: id } }))
-                .children(format.number(services))
-            : format.number(services),
+        cell: ({ id, parents, services }) => {
+          const count = hosts === undefined ? format.number(services) : shareOf(words, texts, services, hosts, parents);
+          return services > 0 && visit.sees("Services")
+            ? h.a.attr("href", StaffRoute.Services.href({ search: { productId: id } })).children(count)
+            : count;
+        },
       },
-      { name: own.stock, isNumber: true, cell: ({ stock }) => (stock === null ? null : format.number(stock)) },
+      ...(hosts === undefined
+        ? [
+            {
+              name: own.stock,
+              isNumber: true,
+              cell: ({ stock }: ProductEntry) => (stock === null ? null : format.number(stock)),
+            },
+          ]
+        : []),
       ...(incomes === null
         ? []
         : [
