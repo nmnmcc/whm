@@ -27,7 +27,7 @@ export const table = Effect.fn("OwnFiles.table")(function* <
       Array.map(columns, (column) => wording.messages.report.column[column]),
       Stream.fromIterable(Array.map(rowsIn(wording), (cells) => Array.map(columns, (column) => cells[column]))),
       wording,
-      yield* Modules.named,
+      yield* Modules.namedOpenly,
     ),
   };
 });

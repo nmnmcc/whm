@@ -990,6 +990,8 @@ export const transactions = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id),
     gateway: text().notNull(),
+    /** What was charged or debited, as far as somebody told, such as `Visa •••• 4242`. */
+    method: text().notNull().default(""),
     /** The gateway's name for it, which makes a repeated notification harmless. */
     reference: text().notNull(),
     /** The day on which the money moved. */

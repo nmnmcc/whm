@@ -24,7 +24,7 @@ import {
   QuoteId,
   ServiceId,
 } from "#domain/Ids";
-import { InvoiceFilter } from "#domain/Invoices";
+import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
 import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
@@ -194,13 +194,12 @@ export const CustomerRoute = Route.union({
     search: { edit: Schema.optionalKey(Schema.Literal("notes")) },
   }),
 
-  Invoices: Route.make("/invoices", { search: InvoiceFilter.fields }),
+  Invoices: Route.make("/invoices", { search: OwnInvoiceFilter.fields }),
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
     params: { id: InvoiceId },
     search: { payment: Schema.optional(Unpaid) },
   }),
-  GatherInvoices: Route.make("/joint-payments"),
   JointPayment: Route.make("/joint-payments/:id", {
     params: { id: JointPaymentId },
     search: { payment: Schema.optional(Unpaid) },

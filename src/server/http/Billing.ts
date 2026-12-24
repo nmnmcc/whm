@@ -15,6 +15,7 @@ import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import * as Peppol from "../Peppol.ts";
@@ -27,6 +28,7 @@ import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
 import { holdNote, visitor } from "./Gateways.ts";
+import { send } from "./Reports.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
@@ -35,8 +37,12 @@ const outcome = (isBooked: boolean) => ({ isBooked });
 
 export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
   handlers.handleAll({
-    invoices: ({ query }) => readOwn(Billing.list(query)),
-    owed: () => readOwn(Billing.owed),
+    invoices: ({ query }) => readOwn(OwnInvoices.list(query)),
+    invoiceSummary: () => readOwn(OwnInvoices.summary),
+    invoicesFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnInvoices.file(session, query)), send)),
+    scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
+    owed: () => readOwn(OwnInvoices.owed),
     invoice: ({ params }) => readOwn(Billing.view(params.id)),
     corrections: ({ query }) => readOwn(Billing.corrections(query)),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),

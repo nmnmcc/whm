@@ -64,11 +64,38 @@ layer(services, {
       yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
       const invoices = yield* asked(() => page.locator("main .list th a[href*='/invoices/']").allInnerTexts());
       assert.isAbove(invoices.length, 1);
-      yield* asked(() => page.locator("main a[href$='/joint-payments']").click());
-      yield* asked(() => page.waitForURL("**/joint-payments"));
+      yield* asked(() => page.locator("main").getByRole("button").filter({ hasText: "€" }).click());
+      yield* asked(() => page.waitForURL("**/joint-payments/*"));
       yield* Effect.forEach(invoices, (number) =>
-        asked(() => page.getByRole("checkbox", { name: `${number}:`, checked: true }).waitFor()),
+        asked(() => page.getByRole("rowheader", { name: number, exact: true }).waitFor()),
       );
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("choose invoices in their list, and pay for these or keep them in one file", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
+      const rows = page.locator("main .several tbody tr");
+      const boxes = rows.getByRole("checkbox");
+      const all = yield* asked(() => rows.count());
+      assert.isAbove(all, 1);
+      const bar = page.locator("main .chosen");
+
+      // One is paid on its page.
+      yield* asked(() => boxes.first().click());
+      yield* asked(() => bar.locator("a[href*='/invoices/']").waitFor());
+      yield* asked(() => boxes.nth(1).click());
+      const file = page.waitForEvent("download");
+      yield* asked(() => bar.locator("a[download]").click());
+      assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
+      yield* asked(() => bar.getByRole("button").filter({ hasText: "€" }).click());
+      yield* asked(() => page.waitForURL("**/joint-payments/*"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -169,7 +196,9 @@ layer(services, {
 
       const concerned = yield* visit(lena);
       yield* asked(() => concerned.goto(at("/invoices")));
-      const invoice = yield* asked(() => concerned.locator("main a[href*='/invoices/']").first().getAttribute("href"));
+      const invoice = yield* asked(() =>
+        concerned.locator("main .list a[href*='/invoices/']").first().getAttribute("href"),
+      );
       const theirs = [...pages, invoice ?? ""];
       assert.deepStrictEqual(yield* naming(concerned, theirs), theirs);
       assert.deepStrictEqual(yield* naming(yield* visit(hanako), pages), []);

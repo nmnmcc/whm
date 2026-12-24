@@ -47,7 +47,6 @@ export const titles: CustomerTexts["titles"] = {
   Corrections: "返還請求書・追加請求書",
   Credit: "残高",
   Statement: "取引明細",
-  GatherInvoices: "請求書をまとめて支払う",
   JointPayment: "請求書をまとめて支払う",
   PayMethods: "お支払い方法",
   Quotes: "見積書",

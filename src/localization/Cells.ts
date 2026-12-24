@@ -3,6 +3,7 @@ import { Array, Predicate, Record, Result } from "effect";
 
 import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
+import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonyms } from "#domain/Language";
 import type { ModuleKind, NamedModules } from "#domain/Modules";
 import type { PaymentView, WayToPay } from "#domain/Payments";
@@ -68,6 +69,17 @@ export const wayOf = (
   const way = moduleName(gateway, naming);
   return kind === "payment" ? way : document.moved(vocabulary.transactionKind[kind], way);
 };
+
+/** With what an invoice was paid so far, in one line: with credit, and by the names of what was charged. */
+export const paidWith = (
+  { format, messages: { document } }: Words<Pick<Messages, "document">>,
+  naming: Naming,
+  { paidBy, usesCredit }: Pick<OwnInvoiceEntry, "paidBy" | "usesCredit">,
+): string =>
+  format.list([
+    ...(usesCredit ? [document.credit] : []),
+    ...Array.map(paidBy, ({ gateway, method }) => (method === "" ? moduleName(gateway, naming) : method)),
+  ]);
 
 export const cellText = (
   cell: Cell,

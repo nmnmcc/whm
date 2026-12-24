@@ -46,7 +46,6 @@ export const titles = {
   Corrections: "Credit and debit notes",
   Credit: "Credit",
   Statement: "Statement",
-  GatherInvoices: "Pay several invoices",
   JointPayment: "Pay several invoices",
   PayMethods: "Payment methods",
   Quotes: "Quotes",

@@ -25,11 +25,9 @@ import { isPaying } from "#domain/Hold";
 import type { ActivityId, CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
-  InvoiceFilter,
   InvoiceInput,
   InvoiceView,
   JointPaymentView,
-  Owed,
   StaffInvoiceEntry,
   StaffInvoiceView,
   Withdrawal,
@@ -41,7 +39,7 @@ import type { CurrencyCode } from "#domain/Text";
 import { resolve, type Translated } from "#domain/Translated";
 import { shown } from "#localization/Sums";
 
-import * as Ahead from "./Ahead.ts";
+import type * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import * as Currencies from "./Currencies.ts";
@@ -68,7 +66,6 @@ import {
 } from "./Operation.ts";
 import * as Payables from "./Payables.ts";
 import * as Payments from "./Payments.ts";
-import { purchasesIn, ofPurchase } from "./Purchases.ts";
 import { ofCustomer, ofInvoice, ofOrder } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Several from "./Several.ts";
@@ -96,40 +93,34 @@ const balanceOf = (invoice: Pick<Ledger.Invoice, "credit" | "paid" | "payable" |
   invoice.status === "unpaid" ? Ledger.balanceOf(invoice) : Amount.zero;
 
 /** Customers do not see what has no number yet, or never got one. */
-const issued = { number: { isNotNull: true } } as const;
+export const issued = { number: { isNotNull: true } } as const;
 
-/** Invoices of the account as its customer sees them, the newest first. */
-const select = Effect.fnUntraced(function* (
-  { before, status }: InvoiceFilter,
-  others: { readonly jointPayments?: { readonly id: JointPaymentId } } = {},
-) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  return yield* read.query.invoices.findMany({
-    where: { id: after(before), customerId: customer.id, status: given(status), ...issued, ...others },
-    columns: {
-      id: true,
-      number: true,
-      status: true,
-      hold: true,
-      issuedOn: true,
-      dueOn: true,
-      isFinal: true,
-      total: true,
-      payable: true,
-      paid: true,
-      credit: true,
-    },
-    with: { customer: ofCustomer },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-});
+/** What the lists read of an invoice. */
+export const ofEntry = {
+  columns: {
+    id: true,
+    number: true,
+    status: true,
+    hold: true,
+    issuedOn: true,
+    dueOn: true,
+    isFinal: true,
+    total: true,
+    payable: true,
+    paid: true,
+    credit: true,
+  },
+  with: { customer: ofCustomer },
+} as const;
+
+type Listed = Pick<Ledger.Invoice, keyof (typeof ofEntry)["columns"]> & {
+  readonly customer: Pick<StaffInvoiceEntry["customer"], "group" | "id" | "name"> & {
+    readonly money: StaffInvoiceEntry["total"]["currency"];
+  };
+};
 
 /** A line of a list, for staff. Customers get the same without themselves. */
-export const entryOf = (
-  invoice: Effect.Success<ReturnType<typeof select>>[number],
-): Omit<StaffInvoiceEntry, keyof Ahead.Ahead> => {
+export const entryOf = (invoice: Listed): Omit<StaffInvoiceEntry, keyof Ahead.Ahead> => {
   const { money: currency, ...customer } = invoice.customer;
   return {
     ...Struct.pick(invoice, ["id", "number", "status", "issuedOn", "dueOn"]),
@@ -140,57 +131,6 @@ export const entryOf = (
     customer,
   };
 };
-
-/** The invoices of the account, the newest first. */
-export const list = Effect.fn("Billing.list")(function* (filter: InvoiceFilter) {
-  const found = yield* select(filter);
-  return pageOf(Array.map(found, (invoice) => Struct.omit(entryOf(invoice), ["customer"])));
-});
-
-/** What the account owes: each unpaid invoice with how it is paid, and what comes if it is not. */
-export const owed = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const office = yield* Office;
-  const chargedFor = yield* Payments.charged;
-  const found = yield* read.query.invoices.findMany({
-    where: { customerId: customer.id, status: "unpaid", ...issued },
-    columns: {
-      id: true,
-      number: true,
-      customerId: true,
-      dueOn: true,
-      hold: true,
-      owed: true,
-      gateway: true,
-      chargesTried: true,
-      payable: true,
-      paid: true,
-      credit: true,
-    },
-    with: { items: ofPurchase },
-    orderBy: { dueOn: "asc", id: "asc" },
-  });
-  const open = Array.filter(found, ({ hold }) => !isPaying(hold));
-  return {
-    balance: yield* accountMoney(Amount.sumAll(Array.map(open, Ledger.balanceOf))),
-    invoices: yield* Effect.forEach(
-      found,
-      Effect.fnUntraced(function* (invoice) {
-        const day = Invoices.nextCharge(invoice, office);
-        const method = chargedFor(invoice.gateway);
-        return {
-          ...Struct.pick(invoice, ["id", "number", "dueOn"]),
-          hold: invoice.hold?._tag ?? null,
-          balance: yield* accountMoney(Ledger.balanceOf(invoice)),
-          about: purchasesIn(customer.id, invoice.items),
-          charge: day === null || method === null ? null : { day, method },
-          suspendsOn: yield* Ahead.suspensionOf(invoice),
-        };
-      }),
-    ),
-  } satisfies Owed;
-}).pipe(Effect.withSpan("Billing.owed"));
 
 const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId) {
   const { read } = yield* Database;
@@ -317,7 +257,12 @@ export const view = Effect.fn("Billing.view")(function* (id: InvoiceId) {
 /** Several invoices of the account that are paid at once. */
 export const jointView = Effect.fn("Billing.jointView")(function* (id: JointPaymentId) {
   const { currency, customer } = yield* Account;
-  const found = yield* select({}, { jointPayments: { id } });
+  const { read } = yield* Database;
+  const found = yield* read.query.invoices.findMany({
+    ...ofEntry,
+    where: { customerId: customer.id, ...issued, jointPayments: { id } },
+    orderBy: { id: "desc" },
+  });
   if (Array.isReadonlyArrayEmpty(found)) return yield* new NotFound();
   const open = yield* Payables.openOf(id).pipe(
     Effect.catchTag("Refused", () => Effect.succeed(Array.empty<Ledger.Invoice>())),

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0a7f261c-f37c-4d46-a080-ca44d6afcac6",
+  "prevIds": [
+    "352ae4f0-67f5-497f-97d9-8c0a3a5a9ad8",
+    "fcca4982-2330-4bd2-8705-e981f4cfcee7"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "method"
+      ],
+      "writes": [
+        "s|col|public.transactions.method",
+        "n|col|public.transactions.method",
+        "e|col|public.transactions.method"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

@@ -215,6 +215,8 @@ export interface DocumentWords {
   /** The part of a quote that is due when it is accepted, and what is due some days later. */
   readonly deposit: (share: string) => string;
   readonly rest: (days: Count) => string;
+  /** The credit of the account, as a way to pay. */
+  readonly credit: string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;

@@ -12,7 +12,7 @@ import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
-import { OwedInvoice } from "./Invoices.ts";
+import { InvoiceEntry } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -347,7 +347,7 @@ export const OwnServiceView = Schema.Struct({
   /** What is to be paid for it now: the unpaid invoice that is due first. */
   owed: Schema.NullOr(
     Schema.Struct({
-      ...Struct.pick(OwedInvoice.fields, ["id", "number", "dueOn", "balance", "hold"]),
+      ...Struct.pick(InvoiceEntry.fields, ["id", "number", "dueOn", "balance", "hold"]),
       /** Whether nobody has to pay it any more once the service is cancelled, as nothing else is on it. */
       isWaived: Schema.Boolean,
     }),

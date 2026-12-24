@@ -540,10 +540,25 @@ twelve months will cost, with what is overdue in the first of them. It can be ke
 renewed. For a service, off asks for its end after the time that is paid, and on withdraws that. So it can be switched for
 services only with **Cancellation by customers**.
 
+### The invoices of a customer
+
+**Invoices** has every invoice of a customer, with what it is for, how it was paid or what will be charged for it, and how it
+stands. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
+something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
+narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
+ticked are downloaded as one PDF.
+
+**Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
+[payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
+Contacts read there about services and domains what they may see of them.
+
+Payments name the card or the account that was charged if the payment provider tells it, such as Visa •••• 4242, and
+the provider otherwise.
+
 ### Several invoices at once
 
-Customers with more than one unpaid invoice find **Pay several** above their invoices. They choose which, and pay the
-sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
+Customers with more than one unpaid invoice pay all of them with one click, on their first page or above their invoices, or
+tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
 
@@ -1002,7 +1017,7 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 ## Statement of account
 
 A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
-owe at its end. What is negative, they have in credit. Customers find it as **Statement** among their billing pages, and
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, and
 keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
 
@@ -1045,7 +1060,7 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
-notes**. Customers see those of their invoices. wsctl issues them by itself where something changes an invoice:
+notes**. Customers see theirs beside their invoices. wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |

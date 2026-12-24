@@ -24,6 +24,10 @@ export const FileNamePattern = Line.check(
 /** How many documents one file can have. Whoever wants more takes them month by month. */
 export const mostInFile = 500;
 
+/** The invoices that a customer has chosen for one file. */
+export const OwnInvoicesInFile = Schema.Struct({ invoices: some(InvoiceId) });
+export type OwnInvoicesInFile = typeof OwnInvoicesInFile.Type;
+
 /** Which invoices are printed into one file. What has no number yet is not among them. */
 export const InvoicesInFile = Schema.Struct({
   /** Only these, if they are chosen one by one. */

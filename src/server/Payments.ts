@@ -227,6 +227,7 @@ const bookPayment = Effect.fnUntraced(function* (gateway: GatewayName, event: Ex
     taken === undefined ? Ledger.inAccountCurrency(money) : Ledger.inCurrencyOf({ amount, ...taken }, money);
   const payment = {
     gateway,
+    method: event.method ?? event.kept?.label,
     reference,
     amount,
     taken,
@@ -950,7 +951,7 @@ const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
   );
 
 /** Charges a payment method. Answers whether the payment is booked already. */
-const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token }: Method, started: Started) {
+const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, label, token }: Method, started: Started) {
   const opened = yield* Modules.gateway(gateway);
   if (opened.charge === undefined) return yield* Ledger.refuse("gateway_disabled");
   const payable = yield* beginning(subject, gateway);
@@ -958,7 +959,10 @@ const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, token
   const events = yield* opened
     .charge(payable, secret, started)
     .pipe(Modules.logged(gateway, "charge", payable.number, yield* Payables.concernOf(subject.id)));
-  return yield* book(gateway, events);
+  return yield* book(
+    gateway,
+    Array.map(events, (event) => (event._tag === "Paid" ? { method: label, ...event } : event)),
+  );
 });
 
 /** Nobody pays an invoice twice at the same time. */

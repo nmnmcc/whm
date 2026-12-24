@@ -1,12 +1,21 @@
 /** The invoices of the account, and how the customer pays them. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
-import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView, Owed } from "../Invoices.ts";
+import {
+  InvoiceView,
+  JointPaymentView,
+  Owed,
+  OwnInvoiceEntry,
+  OwnInvoiceFilter,
+  OwnInvoiceSelection,
+  OwnInvoiceSummary,
+  Scheduled,
+} from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import {
@@ -30,7 +39,20 @@ const payMethod = { id: PayMethodId };
 export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     /** The invoices of the account, the newest first. */
-    HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
+    HttpApiEndpoint.get("invoices", "/invoices", { query: OwnInvoiceFilter, success: Page(OwnInvoiceEntry), error }),
+    /** By what that list can be narrowed down, with the credit and what was paid this year. */
+    HttpApiEndpoint.get("invoiceSummary", "/invoices/summary", { success: OwnInvoiceSummary, error }),
+    /** The same list for a spreadsheet, all of it at once. */
+    HttpApiEndpoint.get("invoicesFile", "/invoices/file", {
+      query: OwnInvoiceSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
+    /**
+     * What comes next by itself: the invoices that will be issued for what renews itself, and what is charged or due.
+     * It holds the services and the domains that whoever asks may see.
+     */
+    HttpApiEndpoint.get("scheduled", "/scheduled-payments", { success: Schema.Array(Scheduled), error }),
     /** What is to be paid, with what is charged by itself and when, and what is suspended if nobody pays. */
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, and the ways to pay it. */

@@ -167,9 +167,12 @@ export type RefundOutcome = typeof RefundOutcome.Type;
 export const Unpaid = Schema.Literals(["pending", "failed"]);
 export type Unpaid = typeof Unpaid.Type;
 
+/** So many invoices can be paid at once. */
+export const mostGathered = 50;
+
 /** Unpaid invoices that are paid at once. Each stays, and gets its part of the money. */
 export const InvoiceGathering = Schema.Struct({
-  invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(1), Schema.isMaxLength(50), Schema.isUnique()),
+  invoices: Schema.Array(InvoiceId).check(Schema.isMinLength(1), Schema.isMaxLength(mostGathered), Schema.isUnique()),
 });
 export type InvoiceGathering = typeof InvoiceGathering.Type;
 
@@ -208,6 +211,8 @@ export const PaymentView = Schema.Struct({
   kind: TransactionKind,
   /** One of the processors, or another way in the words of the staff. */
   gateway: Schema.String,
+  /** What was charged or debited, such as `Visa •••• 4242`, or empty if nobody told. */
+  method: Schema.String,
   reference: Schema.String,
   amount: Amount,
   /** The day on which the money moved. */

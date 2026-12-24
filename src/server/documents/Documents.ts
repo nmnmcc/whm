@@ -8,7 +8,7 @@ import { Base64 } from "effect/encoding";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Printed } from "#domain/CustomFields";
-import { type InvoicesInFile, mostInFile } from "#domain/Documents";
+import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
 import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
@@ -353,12 +353,16 @@ export const invoiceXml = Effect.fn("Documents.invoiceXml")(function* (
 });
 
 /** Those of the invoices that are wanted together, by their numbers. There is one more if there are too many. */
-const chosen = Effect.fnUntraced(function* ({ from, gateway, invoices, status, until }: InvoicesInFile) {
+const chosen = Effect.fnUntraced(function* (
+  { from, gateway, invoices, status, until }: InvoicesInFile,
+  customerId?: CustomerId,
+) {
   const { read } = yield* Database;
   return yield* read.query.invoices.findMany({
     columns: { id: true },
     where: {
       id: given(invoices === undefined ? undefined : { in: [...invoices] }),
+      customerId: given(customerId),
       number: { isNotNull: true },
       issuedOn: { gte: given(from), lte: given(until) },
       status: given(status),
@@ -374,16 +378,23 @@ export const invoicesInFile = Effect.fn("Documents.invoicesInFile")(function* (w
   return (yield* chosen(wanted)).length;
 });
 
-/** Invoices of many customers in one file, for whoever files or prints them all. */
-export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted: InvoicesInFile) {
-  const found = yield* chosen(wanted);
+const together = Effect.fnUntraced(function* (
+  wanted: InvoicesInFile,
+  { messages }: Pick<Wording, "messages">,
+  customerId?: CustomerId,
+) {
+  const found = yield* chosen(wanted, customerId);
   if (found.length > mostInFile) return yield* refuse("documents_too_many");
   const sheets = yield* Effect.forEach(found, ({ id }) => Effect.map(invoiceSheet(id), Struct.get("sheet")));
   if (!Array.isReadonlyArrayNonEmpty(sheets)) return yield* new NotFound();
-  const { messages } = yield* officeWording;
   const last = Array.lastNonEmpty(sheets);
   // Factur-X is one invoice in one file.
   return yield* printed(`${messages.document.invoices}-${sheets[0].number}-${last.number}`, sheets, null);
+});
+
+/** Invoices of many customers in one file, for whoever files or prints them all. */
+export const invoicesPdf = Effect.fn("Documents.invoicesPdf")(function* (wanted: InvoicesInFile) {
+  return yield* together(wanted, yield* officeWording);
 });
 
 /** A made-up invoice, on which staff see how their documents look. */
@@ -632,6 +643,12 @@ export const statementPdf = Effect.fn("Documents.statementPdf")(function* (filte
 
 /** The document of an invoice of the account. */
 export const ownInvoicePdf = (id: InvoiceId) => Effect.flatMap(Account, ({ customer }) => invoicePdf(id, customer.id));
+
+/** Several invoices of the account in one file. */
+export const ownInvoicesPdf = Effect.fn("Documents.ownInvoicesPdf")(function* (wanted: OwnInvoicesInFile) {
+  const { customer } = yield* Account;
+  return yield* together(wanted, yield* accountWording, customer.id);
+});
 
 /** The document of what corrects an invoice of the account. */
 export const ownCorrectionPdf = (id: CorrectionId) =>

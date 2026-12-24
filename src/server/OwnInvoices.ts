@@ -1,0 +1,254 @@
+/** The invoices of an account as its customer goes through them, with how each is paid and what comes next. */
+import { and, desc, eq, gte, isNotNull, sql } from "drizzle-orm";
+import { Array, Effect, Option, Order, pipe, Struct } from "effect";
+
+import type { CustomerSession } from "#domain/Access";
+import * as Amount from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
+import type { CustomerId } from "#domain/Ids";
+import {
+  type Owed,
+  OwnInvoiceColumn,
+  type OwnInvoiceEntry,
+  type OwnInvoiceFilter,
+  type OwnInvoiceSelection,
+  type OwnInvoiceSummary,
+  type Scheduled,
+} from "#domain/Invoices";
+import { pageOf, size } from "#domain/Page";
+import { chargeDays } from "#domain/Pursuit";
+import type { Cell } from "#domain/Reports";
+import type { HostName } from "#domain/Text";
+import { paidWith } from "#localization/Cells";
+import { purchasesName } from "#localization/Purchases";
+
+import * as Ahead from "./Ahead.ts";
+import * as Billing from "./Billing.ts";
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { after, folded, given, matching, searchable } from "./database/Search.ts";
+import * as InvoiceList from "./InvoiceList.ts";
+import * as Invoices from "./Invoices.ts";
+import * as Modules from "./Modules.ts";
+import { Account, accountMoney, Office } from "./Operation.ts";
+import * as Outlook from "./Outlook.ts";
+import * as OwnFiles from "./OwnFiles.ts";
+import * as Payments from "./Payments.ts";
+import { ofPurchase, purchasesIn } from "./Purchases.ts";
+
+/** What is still for something of the account that is called like this. */
+const isAbout = (customerId: CustomerId, site: HostName) => {
+  const service = { domain: site, customerId };
+  const domain = { name: site, customerId };
+  return {
+    items: {
+      OR: [{ service }, { upgrade: { service } }, { meter: { service } }, { domain }, { domainExtra: { domain } }],
+    },
+  };
+};
+
+/** What the list reads of an invoice beside what every list does. */
+const ofOwn = {
+  columns: { ...Billing.ofEntry.columns, owed: true, gateway: true, chargesTried: true },
+  with: {
+    ...Billing.ofEntry.with,
+    // An invoice that was cancelled has no other lines than those that were taken back.
+    items: { ...ofPurchase, columns: { ...ofPurchase.columns, standing: true }, where: {} },
+    allocations: {
+      columns: {},
+      where: { amount: { gt: Amount.zero }, transaction: { isStruck: false } },
+      with: { transaction: { columns: { gateway: true, method: true } } },
+      orderBy: { transactionId: "asc" },
+    },
+  },
+} as const;
+
+/** The invoices that are meant, the newest first. */
+const select = Effect.fnUntraced(function* (
+  { before, search = "", site, status, year }: OwnInvoiceFilter,
+  limit?: number,
+) {
+  const { read } = yield* Database;
+  const { customer, currency } = yield* Account;
+  return yield* read.query.invoices.findMany({
+    ...ofOwn,
+    where: {
+      id: after(before),
+      customerId: customer.id,
+      status: given(status),
+      ...Billing.issued,
+      RAW: ({ issuedOn }) => given(year === undefined ? undefined : sql`to_char(${issuedOn}, 'YYYY') = ${year}`),
+      ...(site === undefined ? {} : isAbout(customer.id, site)),
+      ...(search === ""
+        ? {}
+        : {
+            OR: [
+              { RAW: (invoice) => given(matching(search, searchable.invoice(invoice))) },
+              { RAW: (invoice) => InvoiceList.comingTo(search, invoice, sql`${currency.decimals}`) ?? sql`false` },
+              { items: { RAW: ({ description }) => given(matching(search, folded(description))) } },
+            ],
+          }),
+    },
+    orderBy: { id: "desc" },
+    ...(limit === undefined ? {} : { limit }),
+  });
+});
+
+const sameWay = (one: OwnInvoiceEntry["paidBy"][number], other: OwnInvoiceEntry["paidBy"][number]): boolean =>
+  one.gateway === other.gateway && one.method === other.method;
+
+/** The same with all that a customer is told of each. */
+const find = Effect.fnUntraced(function* (filter: OwnInvoiceFilter, limit?: number) {
+  const { customer } = yield* Account;
+  const office = yield* Office;
+  const chargedFor = yield* Payments.charged;
+  return yield* Effect.forEach(
+    yield* select(filter, limit),
+    Effect.fnUntraced(function* (invoice) {
+      const { allocations, credit, gateway, items, status } = invoice;
+      const day = status === "unpaid" ? Invoices.nextCharge(invoice, office) : null;
+      const method = chargedFor(gateway);
+      const billed = Array.filter(items, ({ standing }) => standing === "billed");
+      return {
+        ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
+        about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
+        paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
+        usesCredit: credit > 0,
+        charge: day === null || method === null ? null : { day, method },
+        suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
+      } satisfies OwnInvoiceEntry;
+    }),
+  );
+});
+
+/** The invoices of the account, the newest first. */
+export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceFilter) {
+  return pageOf(yield* find(filter, size + 1));
+});
+
+const byDue = Order.combine(
+  Order.mapInput(Order.String, ({ dueOn }: OwnInvoiceEntry) => dueOn),
+  Order.mapInput(Order.String, ({ id }: OwnInvoiceEntry) => id),
+);
+
+/** What the account owes: each unpaid invoice with how it is paid, and what comes if it is not. */
+export const owed = Effect.gen(function* () {
+  const invoices = Array.sort(yield* find({ status: "unpaid" }), byDue);
+  return {
+    // Nobody pays again while another payment is under way.
+    balance: yield* accountMoney(
+      Amount.sumAll(
+        Array.map(
+          Array.filter(invoices, ({ hold }) => hold !== "Payment"),
+          ({ balance }) => balance.amount,
+        ),
+      ),
+    ),
+    invoices,
+  } satisfies Owed;
+}).pipe(Effect.withSpan("OwnInvoices.owed"));
+
+/** The names of the services and domains of the account for which there are invoices. */
+const sites = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { domains, invoiceItems, invoices, services } = tables;
+  const ofAccount = and(eq(invoices.customerId, customer.id), isNotNull(invoices.number));
+  const ofServices = yield* read
+    .selectDistinct({ name: services.domain })
+    .from(invoiceItems)
+    .innerJoin(invoices, eq(invoices.id, invoiceItems.invoiceId))
+    .innerJoin(services, eq(services.id, invoiceItems.serviceId))
+    .where(and(ofAccount, eq(services.customerId, customer.id)));
+  const ofDomains = yield* read
+    .selectDistinct({ name: domains.name })
+    .from(invoiceItems)
+    .innerJoin(invoices, eq(invoices.id, invoiceItems.invoiceId))
+    .innerJoin(domains, eq(domains.id, invoiceItems.domainId))
+    .where(and(ofAccount, eq(domains.customerId, customer.id)));
+  return pipe(
+    [...ofServices, ...ofDomains],
+    Array.flatMap(({ name }) => (name === null ? [] : [name])),
+    Array.dedupe,
+    Array.sortBy(Order.String),
+  );
+});
+
+/** What stands above the list, and by what it can be narrowed down. */
+export const summary = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { today } = yield* Office;
+  const { invoices, transactions } = tables;
+  const year = sql<string>`to_char(${invoices.issuedOn}, 'YYYY')`;
+  const [moved] = yield* read
+    .select({ amount: sql`coalesce(sum(${transactions.amount}), 0)`.mapWith(transactions.amount) })
+    .from(transactions)
+    .where(and(eq(transactions.customerId, customer.id), gte(transactions.paidOn, CalendarDate.startOfYear(today))));
+  const years = yield* read
+    .selectDistinct({ year })
+    .from(invoices)
+    .where(and(eq(invoices.customerId, customer.id), isNotNull(invoices.number)))
+    .orderBy(desc(year));
+  const chargedFor = yield* Payments.charged;
+  return {
+    credit: yield* accountMoney(customer.credit),
+    method: chargedFor(null),
+    paidThisYear: yield* accountMoney(moved?.amount ?? Amount.zero),
+    years: Array.map(years, Struct.get("year")),
+    sites: yield* sites,
+  } satisfies OwnInvoiceSummary;
+}).pipe(Effect.withSpan("OwnInvoices.summary"));
+
+/** The list as a file for a spreadsheet, all of it at once. */
+export const file = Effect.fn("OwnInvoices.file")(function* (session: CustomerSession, selection: OwnInvoiceSelection) {
+  const entries = yield* find(selection);
+  const modules = yield* Modules.namedOpenly;
+  return yield* OwnFiles.table(session, "invoices", OwnInvoiceColumn.literals, (words) =>
+    Array.map(entries, (entry): Readonly<Record<OwnInvoiceColumn, Cell>> => ({
+      number: { _tag: "Text", value: entry.number ?? "" },
+      issuedOn: { _tag: "Day", value: entry.issuedOn },
+      dueOn: { _tag: "Day", value: entry.dueOn },
+      contents: { _tag: "Text", value: purchasesName(words, entry.about) },
+      gateway: { _tag: "Text", value: paidWith(words, { modules, translate: words.translate }, entry) },
+      status: { _tag: "InvoiceStatus", value: entry.status },
+      amount: { _tag: "Money", value: entry.total },
+      outstanding: { _tag: "Money", value: entry.balance },
+    })),
+  );
+});
+
+/** How much of what comes is told. The outlook of the renewals has the rest. */
+const mostScheduled = 8;
+
+const byDay = Order.mapInput(Order.String, ({ day }: Scheduled) => day);
+
+/** What comes next by itself: charges for what is unpaid, and the invoices for what renews itself. */
+export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: CustomerSession) {
+  const { settings, today } = yield* Office;
+  const { currency } = yield* Account;
+  const { invoices } = yield* owed;
+  const unpaid = Array.flatMap(
+    invoices,
+    ({ balance: amount, charge, dueOn, hold, id, number, status }): ReadonlyArray<Scheduled> => {
+      const about = { _tag: "Invoice", id, number, status } as const;
+      if (charge !== null) return [{ ...charge, step: "charge", about, amount }];
+      return hold === null && dueOn >= today ? [{ day: dueOn, step: "due", about, method: null, amount }] : [];
+    },
+  );
+  const coming = Array.flatMap(
+    yield* Outlook.invoiced(session),
+    ({ amount, day, invoicedOn, method, what }): ReadonlyArray<Scheduled> => {
+      const about = { _tag: "Renewal", what } as const;
+      const each = { about, amount: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
+      const charged = Option.getOrElse(Array.head(chargeDays(day, settings)), () => day);
+      return [
+        { ...each, day: invoicedOn, step: "invoice", method: null },
+        method === null
+          ? { ...each, day, step: "due", method }
+          : { ...each, day: CalendarDate.max(invoicedOn, charged), step: "charge", method },
+      ];
+    },
+  );
+  return Array.take(Array.sort([...unpaid, ...coming], byDay), mostScheduled);
+});

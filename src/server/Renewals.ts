@@ -67,17 +67,29 @@ export const periodsUntil = (
       : Option.map(next(from), (end) => [{ start: from, end } satisfies Cycle.Period, end] as const),
   );
 
-/**
- * The last day on which a period may begin for which the customer gets an
- * invoice today. It differs between what is paid monthly or yearly.
- */
-export const horizon = Effect.map(
+/** How many days before a period begins its invoice is issued. It differs between what is paid monthly or yearly. */
+const lead = Effect.map(
   Office,
-  ({ settings: { domainsDueBefore, invoiceDaysBefore }, today }) =>
+  ({ settings: { domainsDueBefore, invoiceDaysBefore } }) =>
     (kind: Kind) =>
       // A domain is due some days before it expires, and so invoiced as much earlier.
-      CalendarDate.addDays(today, invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0)),
+      invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0),
 );
+
+/** The last day on which a period may begin for which the customer gets an invoice today. */
+export const horizon = Effect.gen(function* () {
+  const { today } = yield* Office;
+  const days = yield* lead;
+  return (kind: Kind) => CalendarDate.addDays(today, days(kind));
+});
+
+/** The day on which the invoice for a period is issued. What should have been before is issued next. */
+export const invoicedOn = Effect.gen(function* () {
+  const { today } = yield* Office;
+  const days = yield* lead;
+  return (kind: Kind, start: CalendarDate.CalendarDate) =>
+    CalendarDate.max(today, CalendarDate.addDays(start, -days(kind)));
+});
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
 export const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>

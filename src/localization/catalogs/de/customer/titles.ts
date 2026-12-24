@@ -47,7 +47,6 @@ export const titles: CustomerTexts["titles"] = {
   Corrections: "Korrekturen und Nachbelastungen",
   Credit: "Guthaben",
   Statement: "Kontoauszug",
-  GatherInvoices: "Mehrere Rechnungen bezahlen",
   JointPayment: "Mehrere Rechnungen bezahlen",
   PayMethods: "Zahlungsmittel",
   Quotes: "Angebote",

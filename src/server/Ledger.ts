@@ -286,6 +286,8 @@ export interface Taking {
 
 export interface Payment {
   readonly gateway: string;
+  /** What was charged or debited, if that is known. */
+  readonly method?: string | undefined;
   /** The gateway's name for the payment. One that is known already is not booked again. It is empty if there is none. */
   readonly reference: string;
   readonly amount: Amount.Amount;
@@ -619,7 +621,7 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
   if (yield* isKnown(payment.gateway, name)) return Option.none();
   const returned = Amount.negate(Amount.sumAll(Array.map(sources, Struct.get("amount"))));
   const refund = yield* enter({
-    gateway: payment.gateway,
+    ...Struct.pick(payment, ["gateway", "method"]),
     reference: name,
     amount: returned,
     refundOf: payment.id,
@@ -721,8 +723,7 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee
   const { parts, rest, total } = leftOf(payment);
   if (total === 0) return yield* refuse("amount_exceeds_balance");
   const struck = yield* enter({
-    gateway: payment.gateway,
-    reference: payment.reference,
+    ...Struct.pick(payment, ["gateway", "method", "reference"]),
     amount: Amount.negate(total),
     taken: takingOf(payment, Amount.negate(total)),
     fee,
@@ -751,8 +752,12 @@ export const restore = Effect.fn("Ledger.restore")(function* (payment: Transacti
     }),
   );
   const amount = Amount.negate(struck.amount);
-  const { gateway, id, reference: name } = payment;
-  const back = yield* enter({ gateway, reference: name, amount, taken: takingOf(payment, amount), restoreOf: id });
+  const back = yield* enter({
+    ...Struct.pick(payment, ["gateway", "method", "reference"]),
+    amount,
+    taken: takingOf(payment, amount),
+    restoreOf: payment.id,
+  });
   for (const { amount: part, invoiceId } of struck.allocations) {
     yield* give(back, yield* invoiceOf(invoiceId), Amount.negate(part));
   }

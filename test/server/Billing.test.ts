@@ -17,6 +17,7 @@ import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Transactions from "#server/Transactions";
@@ -44,7 +45,9 @@ const invoiceFor = Effect.fnUntraced(function* (customerId: CustomerId, amount: 
 });
 
 const listFor = (customerId: CustomerId) =>
-  Effect.map(inquiry(ofAccount(customerId)(Billing.list({}))), ({ entries }) => Array.map(entries, Struct.get("id")));
+  Effect.map(inquiry(ofAccount(customerId)(OwnInvoices.list({}))), ({ entries }) =>
+    Array.map(entries, Struct.get("id")),
+  );
 const found = (filter: StaffInvoiceFilter) =>
   Effect.map(inquiry(InvoiceList.list(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));
 

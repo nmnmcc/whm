@@ -17,6 +17,7 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { InvoiceViews } from "./InvoiceViews.ts";
 
 class GetStatement extends UiHttpApi.QueryService<GetStatement>()("customer/GetStatement", {
   ...queries,
@@ -54,6 +55,7 @@ export const Statement = Html.component({
                 }).attrs({ rel: "external", download: "" }),
               ],
             }),
+            InvoiceViews(h, texts, "Statement"),
             SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
             Loaded(h, words, h.queries.statement, (statement) =>
               StatementTable(h, words, statement, (id) => CustomerRoute.Invoice.href({ params: { id } })),
