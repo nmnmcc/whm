@@ -15,6 +15,17 @@ export class ListProjects extends UiHttpApi.QueryService<ListProjects>()("staff/
   group: "projects",
   endpoint: "list",
 }) {}
+/** What is still to be done on all projects. */
+export class ListTasks extends UiHttpApi.QueryService<ListTasks>()("staff/ListTasks", {
+  ...queries,
+  group: "projects",
+  endpoint: "tasks",
+}) {}
+export class CountProjects extends UiHttpApi.QueryService<CountProjects>()("staff/CountProjects", {
+  ...queries,
+  group: "projects",
+  endpoint: "counts",
+}) {}
 export class ListProjectStatuses extends UiHttpApi.QueryService<ListProjectStatuses>()("staff/ListProjectStatuses", {
   ...queries,
   group: "projectSetup",

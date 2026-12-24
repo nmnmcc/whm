@@ -16,8 +16,7 @@ them never sees anything of them: no menu entry, no part on the pages of custome
 ## Who sees a project
 
 The role of someone says under **Settings → Roles** what they may do with projects. Who may see projects sees those that they
-are responsible for, that they have a task of, or that they watch, and who may see all projects sees all of them, and can
-narrow the list down to their own under **Support → Projects**. To work on what they see, with tasks, time, messages and
+are responsible for, that they have a task of, or that they watch, and who may see all projects sees all of them. To work on what they see, with tasks, time, messages and
 files, takes a permission to change projects. Starting projects, editing them, deleting them and billing their time are
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
 their own.
@@ -27,6 +26,20 @@ from **New project** under **Related** on the page of the ticket. It is linked t
 service are those of the ticket. The pages of a customer, of a ticket and of an
 invoice show their
 projects.
+
+## The list of projects
+
+**Support → Projects** begins with the projects that go on, that which is due first before the rest. The views above the list
+show your own, those that wait for their customer, those that are overdue, those with something that is not billed yet, and
+those that are done. A project waits for its customer while a task of theirs is still to be done. Each line says how
+many tasks are done, how long was worked, whose timer runs, and what is not billed yet: the price of the project, or the
+chargeable time at the rate of the project. Search finds a title, a customer, or the number of a linked ticket.
+
+**Tasks** beside the title has what is still to be done on all projects that go on. Tick a task off, or start and stop
+your timer, without opening its project. Narrow the list down to a person, to what the customer does, to a project, or to
+what is due soon.
+
+Both lists keep what you have narrowed down as a [view](operating.md#saved-views).
 
 ## The page of a project
 

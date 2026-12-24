@@ -83,6 +83,7 @@ export const titles = {
   SplitTicket: "Split ticket",
   Ticket: "Ticket",
   Projects: "Projects",
+  Tasks: "Tasks",
   NewProject: "New project",
   Project: "Project",
   ProjectTime: "Time of project",

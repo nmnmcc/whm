@@ -6,16 +6,17 @@ const plural = pluralOf("en");
 export const projects = {
   list: {
     title: "Project",
+    search: "Title, customer, ticket number",
     state: "Status",
     assignee: "Responsible",
     nobody: "Nobody",
-    progress: "Progress",
-    noCustomer: "No customer",
-    whose: "Show",
     mine: "Mine",
-    narrowed: "Projects of one customer, ticket or invoice",
-    everything: "All projects",
     empty: "No matching projects",
+    /** What is listed, projects or tasks. */
+    kinds: "Lists",
+    tasks: "Tasks",
+    begun: "Start",
+    waiting: "Waiting for customer",
   },
   newProject: {
     about: "Project",
@@ -58,6 +59,10 @@ export const projects = {
     },
   },
   tasks: {
+    search: "Task, project",
+    views: "Views",
+    mine: "Mine",
+    allDone: "All done",
     title: "Task",
     assignee: "Assigned to",
     nobody: "Nobody",

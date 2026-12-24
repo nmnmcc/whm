@@ -7,16 +7,16 @@ const plural = pluralOf("fr");
 export const projects: StaffTexts["projects"] = {
   list: {
     title: "Projet",
+    search: "Titre, client, numéro de demande",
     state: "Statut",
     assignee: "Responsable",
     nobody: "Personne",
-    progress: "Avancement",
-    noCustomer: "Aucun client",
-    whose: "Affichage",
     mine: "Les miens",
-    narrowed: "Projets d’un client, d’une demande ou d’une facture",
-    everything: "Tous les projets",
     empty: "Aucun projet correspondant",
+    kinds: "Listes",
+    tasks: "Tâches",
+    begun: "Début",
+    waiting: "En attente du client",
   },
   newProject: {
     about: "Projet",
@@ -63,6 +63,10 @@ export const projects: StaffTexts["projects"] = {
     },
   },
   tasks: {
+    search: "Tâche, projet",
+    views: "Vues",
+    mine: "Les miennes",
+    allDone: "Tout est fait",
     title: "Tâche",
     assignee: "Attribuée à",
     nobody: "Personne",

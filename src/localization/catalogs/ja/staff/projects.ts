@@ -5,16 +5,16 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const projects: StaffTexts["projects"] = {
   list: {
     title: "プロジェクト",
+    search: "タイトル、顧客、お問い合わせ番号",
     state: "ステータス",
     assignee: "担当者",
     nobody: "未割り当て",
-    progress: "進捗",
-    noCustomer: "顧客なし",
-    whose: "表示",
     mine: "自分のプロジェクト",
-    narrowed: "特定の顧客、お問い合わせ、請求書のプロジェクト",
-    everything: "すべてのプロジェクト",
     empty: "該当するプロジェクトなし",
+    kinds: "一覧",
+    tasks: "タスク",
+    begun: "開始",
+    waiting: "顧客の対応待ち",
   },
   newProject: {
     about: "プロジェクト",
@@ -55,6 +55,10 @@ export const projects: StaffTexts["projects"] = {
     },
   },
   tasks: {
+    search: "タスク、プロジェクト",
+    views: "ビュー",
+    mine: "自分のタスク",
+    allDone: "すべて完了",
     title: "タスク",
     assignee: "担当者",
     nobody: "未割り当て",

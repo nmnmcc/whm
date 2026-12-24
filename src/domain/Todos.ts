@@ -2,6 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
+import { DueBy } from "./DueBy.ts";
 import { AdminId, TodoId, TodoStepId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
@@ -9,7 +10,7 @@ import { Hit } from "./Search.ts";
 import { some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
 import { Line, Notes, OptionalLine } from "./Text.ts";
-import { DueBy, WhoseWork } from "./Workbench.ts";
+import { WhoseWork } from "./Workbench.ts";
 
 /** What somebody has to do about a domain if no registrar does it. */
 export const HandWork = DomainJob.pick(["register", "transfer", "renew"]);

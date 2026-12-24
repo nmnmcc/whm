@@ -2,9 +2,10 @@
 import { Array } from "effect";
 
 import { FilterChoice } from "#components/Filter";
+import type { DueBy } from "#domain/DueBy";
 import type { AdminId } from "#domain/Ids";
 import type { Colleague } from "#domain/Support";
-import type { DueBy, WhoseWork } from "#domain/Workbench";
+import type { WhoseWork } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 /** Whose work the address asks for. */

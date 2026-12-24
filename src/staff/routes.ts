@@ -114,7 +114,7 @@ import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
-import { ProjectFilter, ProjectStatusId, TimeState } from "#domain/Projects";
+import { ProjectFilter, ProjectStanding, ProjectStatusId, ProjectTaskFilter, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
@@ -481,7 +481,15 @@ export const StaffRoute = Route.union({
     // The message from which somebody came, which is chosen already.
     search: { reply: Schema.optionalKey(TicketReplyId) },
   }),
-  Projects: Route.make("/admin/projects", { search: ProjectFilter.fields }),
+  Projects: Route.make("/admin/projects", {
+    search: {
+      ...ProjectFilter.fields,
+      /** Without one it has those that go on. */
+      state: Schema.optionalKey(Schema.Union([Schema.Literal("any"), ProjectStanding, ProjectStatusId])),
+      saving,
+    },
+  }),
+  Tasks: Route.make("/admin/projects/tasks", { search: { ...ProjectTaskFilter.fields, saving } }),
   NewProject: Route.make("/admin/projects/new", {
     search: { customer: Schema.optionalKey(CustomerId), ticket: Schema.optionalKey(TicketId) },
   }),
@@ -910,6 +918,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Ticket: "support",
   SplitTicket: "support",
   Projects: "projects",
+  Tasks: "projects",
   NewProject: "projects.create",
   Project: "projects",
   ProjectTime: "projects",

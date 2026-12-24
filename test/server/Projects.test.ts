@@ -19,7 +19,9 @@ import {
   minutesIn,
   type ProjectCosts,
   type ProjectEdit,
+  type ProjectFilter,
   type ProjectInput,
+  type ProjectTaskFilter,
   type ProjectView,
   type TaskAnswerInput,
 } from "#domain/Projects";
@@ -35,6 +37,7 @@ import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as ProjectList from "#server/ProjectList";
 import * as Projects from "#server/Projects";
 import * as ProjectTime from "#server/ProjectTime";
 import * as ReplyTimes from "#server/ReplyTimes";
@@ -143,6 +146,10 @@ const post = (
 const show = (member: Projects.Member, id: ProjectId, part: ProjectPart, shows: boolean) =>
   by(member, (who) => Projects.show(id, part, shows, who));
 
+const projectsFor = (member: Projects.Member, filter: ProjectFilter) => seen(member, () => ProjectList.list(filter));
+
+const counted = (member: Projects.Member) => seen(member, () => ProjectList.counts);
+
 const switchOn = World.setRules({ projects: true, projectsShown: ["tasks"] });
 
 /** A project as somebody in the account sees it who may see tickets as well. */
@@ -158,6 +165,109 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.strictEqual(yield* Desk.answerOf(begin(ada)), "done");
     }),
   );
+  test.effect("are listed by how they stand, who works on them, when they are due and what is not billed yet", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const grace = yield* addMember("Grace", ["projects", "projects.change"]);
+      const { id: lena } = yield* World.addCustomer("Lena Schmidt");
+      const today = CalendarDate.make("2025-01-15");
+
+      const shop = yield* begin(ada, {
+        title: "Shop",
+        customerId: lena,
+        assigneeId: grace.id,
+        dueOn: addDays(today, 3),
+      });
+      const move = yield* begin(ada, {
+        title: "Move",
+        customerId: lena,
+        startsOn: addDays(today, -13),
+        dueOn: addDays(today, -1),
+      });
+      const ideas = yield* begin(ada, { title: "Ideas" });
+      const old = yield* begin(ada, { title: "Old", status: "done" });
+      yield* by(ada, (who) => Projects.setCosts(shop, { terms: hourly(6000), hours: null }, who));
+      yield* by(ada, (who) => Projects.setCosts(move, fixed(40_000, "done"), who));
+
+      const task = yield* addTask(ada, shop, "Write the texts");
+      const asked = yield* by(ada, (who) =>
+        Projects.addTask(
+          shop,
+          { title: "Send the pictures", assigneeId: "customer", dueOn: addDays(today, -2), checklist: [] },
+          who,
+        ),
+      );
+      yield* enter(ada, shop, { minutes: 30, taskId: task });
+      yield* enter(ada, shop, { minutes: 15, isCharged: false });
+      yield* start(grace, shop, task);
+
+      const titled = (filter: ProjectFilter, member = ada) =>
+        Effect.map(projectsFor(member, filter), ({ entries }) => Array.map(entries, Struct.get("title")));
+      const byDay = { order: { by: "dueOn", isDescending: false } } as const;
+
+      assert.deepStrictEqual(yield* titled({}), ["Old", "Ideas", "Move", "Shop"]);
+      // What is due on no day comes last.
+      assert.deepStrictEqual(yield* titled({ state: "unfinished", ...byDay }), ["Move", "Shop", "Ideas"]);
+      assert.deepStrictEqual(yield* titled({ state: "finished" }), ["Old"]);
+      assert.deepStrictEqual(yield* titled({ state: "done" }), ["Old"]);
+      assert.deepStrictEqual(yield* titled({ state: "waiting" }), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ assigneeId: grace.id }), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ only: "mine" }, grace), ["Shop"]);
+      assert.deepStrictEqual(yield* titled({ due: "late" }), ["Move"]);
+      assert.deepStrictEqual(yield* titled({ due: "week", ...byDay }), ["Move", "Shop"]);
+      assert.deepStrictEqual(yield* titled({ billing: "unbilled" }), ["Move", "Shop"]);
+      assert.deepStrictEqual(yield* titled({ search: "schmidt" }), ["Move", "Shop"]);
+
+      // Only time that has ended and is charged is not billed yet, and all of it was worked.
+      const { entries } = yield* projectsFor(ada, { search: "shop" });
+      const [entry] = entries;
+      assert.lengthOf(entries, 1);
+      World.isWith(entry ?? {}, { minutes: 45, isWaiting: true, progress: { tasks: 2, done: 0 } });
+      assert.strictEqual(entry?.unbilled?.amount, 3000);
+      assert.deepStrictEqual(
+        Array.map(entry?.timers ?? [], ({ admin }) => admin?.name),
+        ["Grace"],
+      );
+
+      const open = (filter: ProjectTaskFilter, member = ada) =>
+        Effect.map(
+          seen(member, () => ProjectList.tasks(filter)),
+          ({ entries: found }) => Array.map(found, Struct.get("title")),
+        );
+      yield* addTask(ada, old, "Never done");
+      yield* by(ada, (who) =>
+        Projects.addTask(ideas, { title: "Collect", assigneeId: ada.id, dueOn: null, checklist: [] }, who),
+      );
+      assert.deepStrictEqual(yield* open({}), ["Send the pictures", "Write the texts", "Collect"]);
+      assert.deepStrictEqual(yield* open({}, grace), ["Send the pictures", "Write the texts"]);
+      assert.deepStrictEqual(yield* open({ only: "mine" }), ["Collect"]);
+      assert.deepStrictEqual(yield* open({ holder: "customer" }), ["Send the pictures"]);
+      assert.deepStrictEqual(yield* open({ projectId: ideas }), ["Collect"]);
+      // The words may be of the task and of its project.
+      assert.deepStrictEqual(yield* open({ search: "shop texts" }), ["Write the texts"]);
+      assert.deepStrictEqual(yield* open({ search: "ideas texts" }), []);
+      assert.deepStrictEqual(yield* open({ due: "late" }), ["Send the pictures"]);
+
+      // Whoever begins a project watches it, so that it is theirs too.
+      assert.deepStrictEqual(yield* counted(ada), {
+        projects: { unfinished: 3, mine: 3, waiting: 1, late: 1, unbilled: 2, finished: 1 },
+        tasks: { all: 3, mine: 1, late: 1, week: 1 },
+      });
+      assert.deepStrictEqual(yield* counted(grace), {
+        projects: { unfinished: 1, mine: 1, waiting: 1, late: 0, unbilled: 1, finished: 0 },
+        tasks: { all: 2, mine: 0, late: 1, week: 1 },
+      });
+
+      // A price that does not wait until the project is done is billed at once.
+      yield* by(ada, (who) => Projects.setCosts(move, fixed(40_000, "next"), who));
+      assert.deepStrictEqual(yield* titled({ billing: "unbilled" }), ["Shop"]);
+
+      yield* by(ada, (who) => Projects.tick(shop, asked, true, who));
+      assert.deepStrictEqual(yield* titled({ state: "waiting" }), []);
+      assert.deepStrictEqual(yield* open({ holder: "customer" }), []);
+    }),
+  );
 
   test.effect("are seen by whoever works on them, and all of them only by those who may", () =>
     Effect.gen(function* () {
@@ -169,7 +279,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const other = yield* begin(lead, { title: "Mail migration" });
       const titlesFor = (member: Projects.Member) =>
         Effect.map(
-          seen(member, (who) => Projects.list({}, who)),
+          seen(member, () => ProjectList.list({})),
           ({ entries }) => Array.map(entries, Struct.get("title")),
         );
       assert.deepStrictEqual(yield* titlesFor(grace), ["Website relaunch"]);
@@ -369,7 +479,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       // A ticket that takes in another one is of its projects too, and one that goes to somebody else of none of them.
       const older = yield* Desk.open(lena, department);
       const projectsOf = (ticketId: typeof ticket) =>
-        by(ada, (who) => Projects.list({ ticketId }, who)).pipe(
+        seen(ada, () => ProjectList.list({ ticketId })).pipe(
           Effect.map(({ entries }) => Array.map(entries, ({ title }) => title)),
         );
       const merged = yield* operation(Filing.merge({ tickets: [older.id, ofLena.id] })).pipe(Desk.asAdmin(ada.id));

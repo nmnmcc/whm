@@ -84,6 +84,7 @@ export const titles: StaffTexts["titles"] = {
   SplitTicket: "Dividir um chamado",
   Ticket: "Chamado",
   Projects: "Projetos",
+  Tasks: "Tarefas",
   NewProject: "Novo projeto",
   Project: "Projeto",
   ProjectTime: "Horas do projeto",

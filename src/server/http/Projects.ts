@@ -6,6 +6,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { inquiry, operation } from "../Operation.ts";
+import * as ProjectList from "../ProjectList.ts";
 import * as Projects from "../Projects.ts";
 import { workers } from "../ProjectStaff.ts";
 import * as ProjectStatuses from "../ProjectStatuses.ts";
@@ -27,7 +28,9 @@ const look = <A, E, R>(act: (member: Projects.Member) => Effect.Effect<A, E, R>)
 
 export const ProjectsLive = HttpApiBuilder.group(Api, "projects", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => look((who) => Projects.list(query, who)),
+    list: ({ query }) => inquiry(ProjectList.list(query)),
+    tasks: ({ query }) => inquiry(ProjectList.tasks(query)),
+    counts: () => inquiry(ProjectList.counts),
     create: ({ payload }) => change((who) => Projects.create(payload, who)),
     payer: ({ params }) => inquiry(Projects.payer(params.id)),
     get: ({ params }) => look((who) => Projects.view(params.id, who)),

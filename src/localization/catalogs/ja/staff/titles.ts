@@ -84,6 +84,7 @@ export const titles: StaffTexts["titles"] = {
   SplitTicket: "お問い合わせの分割",
   Ticket: "お問い合わせ",
   Projects: "プロジェクト",
+  Tasks: "タスク",
   NewProject: "新しいプロジェクト",
   Project: "プロジェクト",
   ProjectTime: "プロジェクトの作業時間",

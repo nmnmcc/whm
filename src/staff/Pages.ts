@@ -197,6 +197,7 @@ export const pages = {
     import("./pages/support/Departments.ts").then((file) => file.Departments),
   ),
   Projects: Component.lazy("Projects", () => import("./pages/projects/Projects.ts").then((file) => file.Projects)),
+  Tasks: Component.lazy("Tasks", () => import("./pages/projects/Tasks.ts").then((file) => file.Tasks)),
   NewProject: Component.lazy("NewProject", () =>
     import("./pages/projects/NewProject.ts").then((file) => file.NewProject),
   ),
@@ -498,6 +499,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductFields: (route) => pages.ProductFields(h, of(route)),
     TicketStatuses: (route) => pages.TicketStatuses(h, of(route)),
     Projects: (route) => pages.Projects(h, of(route)),
+    Tasks: (route) => pages.Tasks(h, of(route)),
     NewProject: (route) => pages.NewProject(h, of(route)),
     Project: (route) => pages.Project(h, of(route)),
     ProjectTime: (route) => pages.ProjectTime(h, of(route)),

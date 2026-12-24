@@ -25,8 +25,13 @@ import {
   OwnProjectView,
   ProjectCosts,
   ProjectEdit,
+  ProjectCounts,
   ProjectEntry,
   ProjectFilter,
+  ProjectOrder,
+  ProjectTaskEntry,
+  ProjectTaskFilter,
+  ProjectTaskOrder,
   ProjectInput,
   ProjectMessageInput,
   ProjectPayer,
@@ -71,8 +76,20 @@ const ofFile = { ...params, fileId: ProjectFileId };
 /** Projects, for the staff who work on them. */
 export class ProjectsApi extends HttpApiGroup.make("projects")
   .add(
-    /** The projects that the administrator may see, the newest first. */
-    HttpApiEndpoint.get("list", "/projects", { query: ProjectFilter, success: Page(ProjectEntry), error }),
+    /** The projects that the administrator may see. */
+    HttpApiEndpoint.get("list", "/projects", {
+      query: ProjectFilter,
+      success: ProjectOrder.Part(ProjectEntry),
+      error,
+    }),
+    /** What is still to be done on the projects that the administrator may see. */
+    HttpApiEndpoint.get("tasks", "/project-tasks", {
+      query: ProjectTaskFilter,
+      success: ProjectTaskOrder.Part(ProjectTaskEntry),
+      error,
+    }),
+    /** How many projects and tasks there are: those that go on, those of the administrator, those that are late, and others. */
+    HttpApiEndpoint.get("counts", "/project-counts", { success: ProjectCounts, error }),
     /** Begins a project. */
     HttpApiEndpoint.post("create", "/projects", { payload: ProjectInput, success: ProjectId, error }).annotate(
       NeedsOfStaff,

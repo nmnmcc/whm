@@ -419,6 +419,58 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("find what is due on all projects, tick it off and time it there, and keep the list as a view", () =>
+    Effect.gen(function* () {
+      const staff = yield* Office;
+      const page = yield* opened(staff);
+      const problems = listenTo(page);
+      const about = page.locator("main");
+      const front = page.locator("dialog[open]");
+      yield* asked(() => page.goto(at("/admin/projects/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByRole("textbox", { name: "Title" }).fill("Winter catalogue"));
+      yield* asked(() => about.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.waitForURL(/\/projects\/[\da-f-]{36}$/u));
+      for (const title of ["Choose the pictures", "Print the catalogue"]) {
+        yield* asked(() => page.locator("main .head").getByRole("link", { name: "Add task" }).click());
+        yield* asked(() => front.getByRole("textbox", { name: "Task" }).fill(title));
+        yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+        yield* asked(() => about.getByRole("link", { name: title }).waitFor());
+      }
+
+      yield* asked(() => page.goto(at("/admin/projects"), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByRole("searchbox").fill("catalogue"));
+      yield* asked(() => page.waitForURL(/search=catalogue/u));
+      const line = about.getByRole("row", { name: "Winter catalogue" });
+      yield* asked(() => line.getByText("0 / 2").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      const lists = about.getByRole("navigation", { name: "Lists" });
+      yield* asked(() => lists.getByRole("link", { name: "Tasks" }).click());
+      yield* asked(() => page.waitForURL(/\/projects\/tasks$/u));
+      yield* asked(() => about.getByRole("searchbox").fill("catalogue"));
+      const taskOf = (title: string) => about.getByRole("row", { name: title });
+      yield* asked(() => taskOf("Print the catalogue").getByRole("button", { name: "Start timer" }).click());
+      yield* asked(() => taskOf("Print the catalogue").getByRole("button", { name: "Stop timer" }).click());
+      yield* asked(() => taskOf("Print the catalogue").getByRole("button", { name: "Start timer" }).waitFor());
+      yield* asked(() => taskOf("Choose the pictures").getByRole("checkbox").check());
+      yield* asked(() => taskOf("Choose the pictures").waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => about.getByRole("link", { name: "Save current view" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "Name" }).fill("Catalogue"));
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      const view = about.getByRole("link", { name: "Catalogue 1" });
+      yield* asked(() => view.waitFor());
+
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.goto(at("/admin/projects?search=catalogue"), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByText("1 / 2").waitFor());
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("enter time by its length or by the clock, and bill what is chargeable", () =>
     Effect.gen(function* () {
       const staff = yield* Office;

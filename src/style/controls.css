@@ -642,12 +642,13 @@ textarea {
     background: none;
     color: inherit;
     font: inherit;
+    text-decoration: none;
     cursor: pointer;
   }
   & > :hover {
     background: var(--key-hover);
   }
-  & > :is(:has(:checked), [aria-pressed="true"]) {
+  & > :is(:has(:checked), [aria-pressed="true"], [aria-current]) {
     background: var(--inverse);
     color: var(--on-inverse);
     font-weight: 700;
@@ -700,6 +701,18 @@ progress {
   }
   &.meter-bad::-moz-progress-bar {
     background: var(--red);
+  }
+}
+
+/* The same in a line of a list. */
+.progress-line {
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  white-space: nowrap;
+
+  & > progress {
+    inline-size: 4.5rem;
   }
 }
 

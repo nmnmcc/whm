@@ -6,14 +6,12 @@ import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { Editing } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import * as More from "#components/More";
 import { Day } from "#components/Show";
 import { Table } from "#components/Table";
-import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { ProjectId, ProjectTaskId } from "#domain/Ids";
@@ -25,13 +23,13 @@ import { Clock } from "../../Clock.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { StartTimer, StopTimer, workersIn } from "./Queries.ts";
+import { workersIn } from "./Queries.ts";
+import { Others, taskControls, TaskName, TaskOf, TimerButton } from "./TaskControls.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
 class AddTask extends UiHttpApi.CommandService<AddTask>()("staff/AddTask", { ...of, endpoint: "addTask" }) {}
 class EditTask extends UiHttpApi.CommandService<EditTask>()("staff/EditTask", { ...of, endpoint: "editTask" }) {}
-class TickTask extends UiHttpApi.CommandService<TickTask>()("staff/TickTask", { ...of, endpoint: "tick" }) {}
 class RemoveTask extends UiHttpApi.CommandService<RemoveTask>()("staff/RemoveTask", {
   ...of,
   endpoint: "removeTask",
@@ -41,35 +39,20 @@ class ArrangeTasks extends UiHttpApi.CommandService<ArrangeTasks>()("staff/Arran
   endpoint: "arrange",
 }) {}
 
-const Of = Schema.Struct({ id: ProjectId, taskId: ProjectTaskId });
-
 const AddForm = Form.about("AddTaskForm", ProjectId, {
   input: TaskInput,
   command: AddTask,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const EditForm = Form.about("EditTaskForm", Of, {
+const EditForm = Form.about("EditTaskForm", TaskOf, {
   input: TaskInput,
   command: EditTask,
   args: (payload, params) => ({ params, payload }),
 });
 
-const TaskTick = Toggle.make("TaskTick", Of, (params, isDone) => TickTask.make({ params, payload: { isDone } }));
-
-/** Time that is worked on none of the tasks has a line as well. */
-const Work = Schema.Struct({ id: ProjectId, taskId: Schema.NullOr(ProjectTaskId) });
-const StartButton = Action.make("StartButton", Work, {
-  command: StartTimer,
-  args: ({ id, taskId }) => ({ params: { id }, payload: { taskId } }),
-});
-const StopButton = Action.make("StopButton", ProjectId, {
-  command: StopTimer,
-  args: (id) => ({ params: { id } }),
-});
-
 /** A task, and the orders in which the tasks would stand if it moved by one. */
 const Moving = Schema.Struct({
-  ...Of.fields,
+  ...TaskOf.fields,
   up: Schema.Array(ProjectTaskId),
   down: Schema.Array(ProjectTaskId),
 });
@@ -144,73 +127,10 @@ export const ProjectTasks = Html.component({
         ...(Array.isReadonlyArrayEmpty(loose) ? [] : [{ key: "none", task: null, time: loose }]),
       ];
 
-      /** What a line is, with the box that says whether it is done. */
-      const nameOf = ({ task }: Row) => {
-        if (task === null) return h.span.class("faint").children(texts.projects.time.noTask);
-        const isDone = task.doneAt !== null;
-        return h.div.class("with-box").children(
-          TaskTick(h, {
-            key: task.id,
-            props: {
-              subject: { id, taskId: task.id },
-              id: task.id,
-              isOn: isDone,
-              isOff: false,
-              label: common.about(own.tick, task.title),
-              isBox: true,
-              isBare: true,
-              told: { on: messages.vocabulary.taskState.done, off: common.saved },
-            },
-          }),
-          h.a
-            .class(isDone && "faint")
-            .attr("href", StaffRoute.Project.href({ params, search: { edit: task.id } }))
-            .children(task.title),
+      const timersOf = ({ time: entries }: Row) =>
+        Array.flatMap(entries, ({ admin, span }) =>
+          span._tag === "Running" ? [{ admin, startedAt: span.startedAt }] : [],
         );
-      };
-
-      /** Whose timers run, and for how long all of them have worked. */
-      const workedOn = ({ time: entries }: Row) => {
-        const others = Array.filter(
-          entries,
-          ({ admin, span }) => span._tag === "Running" && admin?.id !== visit.session?.id,
-        );
-        return h.div(
-          format.worked(workedIn(entries, Amount.zero, clock.now).minutes),
-          Array.isReadonlyArrayNonEmpty(others) &&
-            h.div
-              .class("faint small")
-              .children(
-                own.runs(format.list(Array.map(others, ({ admin }) => admin?.name ?? texts.projects.time.former))),
-              ),
-        );
-      };
-
-      /** The button for the timer of the reader. Nobody works on what is done, or is up to the customer. */
-      const timerOf = ({ key, task, time: entries }: Row) => {
-        const isMine = Array.some(
-          entries,
-          ({ admin, span }) => span._tag === "Running" && admin?.id === visit.session?.id,
-        );
-        if (isMine) {
-          return StopButton(h, {
-            key: `stop-${key}`,
-            props: { subject: id, label: texts.projects.project.stop, icon: "pause", isBare: true },
-          });
-        }
-        return (
-          (task === null || (task.doneAt === null && !task.isForCustomer)) &&
-          StartButton(h, {
-            key: `start-${key}`,
-            props: {
-              subject: { id, taskId: task?.id ?? null },
-              label: texts.projects.project.start,
-              icon: "play",
-              isBare: true,
-            },
-          })
-        );
-      };
 
       const menuOf = (task: TaskView) => {
         const index = Option.getOrElse(
@@ -265,7 +185,17 @@ export const ProjectTasks = Html.component({
           key: ({ key }) => key,
           empty: { text: own.empty, add: null },
           columns: [
-            { name: own.title, cell: nameOf },
+            {
+              name: own.title,
+              cell: ({ task }) =>
+                task === null
+                  ? h.span.class("faint").children(texts.projects.time.noTask)
+                  : TaskName(
+                      h,
+                      { texts, words },
+                      { subject: { id, taskId: task.id }, title: task.title, isDone: task.doneAt !== null },
+                    ),
+            },
             {
               name: own.assignee,
               cell: ({ task }) =>
@@ -287,10 +217,23 @@ export const ProjectTasks = Html.component({
                 );
               },
             },
-            { name: shown.duration, isNumber: true, cell: workedOn },
+            {
+              name: shown.duration,
+              isNumber: true,
+              cell: (row) =>
+                h.div(
+                  format.worked(workedIn(row.time, Amount.zero, clock.now).minutes),
+                  Others(h, { texts, words }, visit.session, timersOf(row)),
+                ),
+            },
             {
               name: own.timer,
-              cell: timerOf,
+              cell: (row) =>
+                TimerButton(h, texts, visit.session, {
+                  subject: { id, taskId: row.task?.id ?? null },
+                  timers: timersOf(row),
+                  isOpen: row.task === null || (row.task.doneAt === null && !row.task.isForCustomer),
+                }),
             },
             {
               name: null,
@@ -330,14 +273,4 @@ export const ProjectTasks = Html.component({
       );
     },
   })
-  .pipe(
-    Component.provide([
-      AddTask.layer,
-      EditTask.layer,
-      TickTask.layer,
-      StopTimer.layer,
-      RemoveTask.layer,
-      ArrangeTasks.layer,
-      StartTimer.layer,
-    ]),
-  );
+  .pipe(Component.provide([AddTask.layer, EditTask.layer, ...taskControls, RemoveTask.layer, ArrangeTasks.layer]));

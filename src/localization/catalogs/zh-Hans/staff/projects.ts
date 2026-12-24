@@ -5,16 +5,16 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 export const projects: StaffTexts["projects"] = {
   list: {
     title: "项目",
+    search: "标题、客户、工单编号",
     state: "状态",
     assignee: "负责人",
     nobody: "未分配",
-    progress: "进度",
-    noCustomer: "无客户",
-    whose: "范围",
-    mine: "我的项目",
-    narrowed: "某个客户、工单或账单的项目",
-    everything: "所有项目",
+    mine: "我的",
     empty: "没有匹配的项目",
+    kinds: "列表",
+    tasks: "任务",
+    begun: "开始",
+    waiting: "等待客户",
   },
   newProject: {
     about: "项目",
@@ -55,6 +55,10 @@ export const projects: StaffTexts["projects"] = {
     },
   },
   tasks: {
+    search: "任务、项目",
+    views: "视图",
+    mine: "我的",
+    allDone: "全部完成",
     title: "任务",
     assignee: "执行人",
     nobody: "未分配",

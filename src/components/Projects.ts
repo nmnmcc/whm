@@ -19,6 +19,19 @@ export const ProgressOf = <M>(h: Html.H<M>, { format, messages }: Wording, { don
     : Meter(h, { label: text, value: done, most: tasks });
 };
 
+/** The same in a line of a list. */
+export const ProgressLine = <M>(h: Html.H<M>, { format, messages }: Wording, { done, tasks }: Progress) =>
+  tasks === 0
+    ? null
+    : h.div.class("progress-line").children(
+        h.progress.attrs({
+          value: `${done}`,
+          max: `${tasks}`,
+          "aria-label": messages.common.project.progress(format.number(done), format.count(tasks)),
+        }),
+        h.span(`${format.number(done)} / ${format.number(tasks)}`),
+      );
+
 /** Hours and minutes, which read more easily than minutes alone. */
 export const worked = ({ format, messages }: Wording, minutes: number): string =>
   messages.common.project.worked(format.number(Math.floor(minutes / 60)), format.number(minutes % 60));

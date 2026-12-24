@@ -43,9 +43,7 @@ import {
   type OwnProjectView,
   type ProjectCosts,
   type ProjectEdit,
-  type ProjectEntry,
   type ProjectFee,
-  type ProjectFilter,
   type ProjectInput,
   type ProjectMessageInput,
   type ProjectPayer,
@@ -70,7 +68,7 @@ import { type StoredFile, sending } from "./Attachments.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given, naming } from "./database/Search.ts";
+import { after, given, naming } from "./database/Search.ts";
 import { mailAdmin, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
@@ -126,7 +124,7 @@ export const switchedOn = Effect.gen(function* () {
 });
 
 /** Whether a project is one that someone is given, has a task of, or watches. */
-const isMine = ({ assigneeId, id }: Readonly<Record<"assigneeId" | "id", AnyColumn>>, adminId: AdminId) =>
+export const isMine = ({ assigneeId, id }: Readonly<Record<"assigneeId" | "id", AnyColumn>>, adminId: AdminId) =>
   or(
     eq(assigneeId, adminId),
     sql`exists (select from project_tasks as task where task.project_id = ${id} and task.assignee_id = ${adminId})`,
@@ -227,7 +225,7 @@ const customerOf = Effect.fnUntraced(function* (id: CustomerId | null) {
 });
 
 /** What an hour of work usually costs whoever pays in a currency. */
-const usualRate = Effect.fnUntraced(function* (currency: Quoted) {
+export const usualRate = Effect.fnUntraced(function* (currency: Quoted) {
   const { settings } = yield* Office;
   return settings.projectRate === null ? null : yield* Currencies.local(settings.projectRate, currency);
 });
@@ -1042,25 +1040,8 @@ export const unlinkInvoice = Effect.fn("Projects.unlinkInvoice")(function* (
   yield* record(project, { _tag: "ProjectInvoiceUnlinked", ...named(project), invoice: invoiceNumberOf(invoice) });
 });
 
-/** How many tasks each of some projects has, and how many of them are done. */
-const progressOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
-  const { read } = yield* Database;
-  const counted = Array.isReadonlyArrayNonEmpty(ids)
-    ? yield* read
-        .select({ projectId: projectTasks.projectId, tasks: count(), done: count(projectTasks.doneAt) })
-        .from(projectTasks)
-        .where(inArray(projectTasks.projectId, ids))
-        .groupBy(projectTasks.projectId)
-    : [];
-  return (id: ProjectId) =>
-    Option.match(
-      Array.findFirst(counted, (each) => each.projectId === id),
-      { onNone: () => ({ tasks: 0, done: 0 }), onSome: ({ done, tasks }) => ({ tasks, done }) },
-    );
-});
-
 /** What the time that was worked on projects, and their prices, were billed as. */
-const billedItems = (projectId: SQLWrapper) =>
+export const billedItems = (projectId: SQLWrapper) =>
   sql`(select ${timeEntries.billableId} from ${timeEntries} where ${timeEntries.projectId} = ${projectId}
     union select ${projects.billableId} from ${projects} where ${projects.id} = ${projectId})`;
 
@@ -1072,52 +1053,6 @@ const billedIn = (id: ProjectId) =>
       .from(invoiceItems)
       .where(inArray(invoiceItems.billableId, billedItems(sql`${id}::uuid`))),
   );
-
-export const list = Effect.fn("Projects.list")(function* (
-  { before, customerId, invoiceId, only, search, state: meaning, ticketId }: ProjectFilter,
-  member: Member,
-) {
-  yield* switchedOn;
-  const { read } = yield* Database;
-  const like = { ilike: containing(search ?? "") };
-  const found = yield* read.query.projects.findMany({
-    where: {
-      AND: [
-        seenBy(member),
-        only === "mine" ? mine(member.id) : {},
-        { id: after(before), customerId: given(customerId) },
-        meaning === undefined ? {} : { state: { meaning } },
-        search === undefined || search === "" ? {} : { OR: [{ title: like }, { tickets: { number: like } }] },
-        ticketId === undefined ? {} : { tickets: { id: ticketId } },
-        invoiceId === undefined
-          ? {}
-          : {
-              OR: [
-                { invoices: { id: invoiceId } },
-                { billable: { lines: { invoiceId } } },
-                { time: { billable: { lines: { invoiceId } } } },
-              ],
-            },
-      ],
-    },
-    with: { customer: ofName, assignee: colleague, state },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  const progress = yield* progressOf(Array.map(found, Struct.get("id")));
-  return pageOf(
-    Array.map(found, ({ assignee, createdAt, customer, dueOn, id, state: status, title }): ProjectEntry => ({
-      id,
-      title,
-      customer,
-      assignee,
-      status,
-      dueOn,
-      progress: progress(id),
-      createdAt,
-    })),
-  );
-});
 
 type Entry = typeof timeEntries.$inferSelect;
 

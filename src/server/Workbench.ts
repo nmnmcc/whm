@@ -8,6 +8,7 @@ import { and, eq, isNotNull, isNull, lt, or, type SQL, sql, type SQLWrapper } fr
 import { Array, DateTime, Effect, HashMap, Option, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
+import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
 import { EventName, needsOfEvent } from "#domain/Hooks";
 import { ActivityId, type AdminId, TicketId, TodoId } from "#domain/Ids";
@@ -29,7 +30,6 @@ import {
   type QueueFilter,
   QueueOrder,
   Waiting,
-  reach,
 } from "#domain/Workbench";
 
 import * as Colleagues from "./Colleagues.ts";

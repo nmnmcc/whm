@@ -84,6 +84,7 @@ export const titles: StaffTexts["titles"] = {
   SplitTicket: "拆分工單",
   Ticket: "工單",
   Projects: "專案",
+  Tasks: "任務",
   NewProject: "新增專案",
   Project: "專案",
   ProjectTime: "專案工時",

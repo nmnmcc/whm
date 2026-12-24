@@ -3,6 +3,7 @@ import { and, eq, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle
 import { Array, Effect, HashMap, Option } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
+import { reach } from "#domain/DueBy";
 import { NotFound } from "#domain/Errors";
 import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
 import { RelatedKind } from "#domain/Matter";
@@ -10,7 +11,6 @@ import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
 import type { TodoFilter, TodoInput, TodosDone, TodoStepInput, TodoView } from "#domain/Todos";
-import { reach } from "#domain/Workbench";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
