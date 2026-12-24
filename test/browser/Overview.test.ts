@@ -350,7 +350,7 @@ layer(services, {
           yield* asked(() => page.setViewportSize(wide));
           yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
           yield* asked(() => page.keyboard.press("Control+k"));
-          yield* asked(() => page.keyboard.type("Lena"));
+          yield* asked(() => page.locator("dialog[open]").getByRole("combobox").fill("Lena"));
           yield* asked(() => page.getByRole("button", { name: /^Show all results/u }).waitFor());
           assert.deepStrictEqual(problems, []);
           return (yield* asked(() => page.locator("#app").textContent())) ?? "";

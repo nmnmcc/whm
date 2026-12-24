@@ -64,8 +64,22 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
  * may watch it, and whoever sees what payment providers hold also has them asked anew, which changes nothing there.
  */
 const own = [
-  ...["Balances", "Board", "Calendar", "NewKey", "Notebook", "Profile", "Security", "Todo", "Todos"],
-  ...["Customer", "Domain", "Invoice", "Order", "Orders", "Quote", "Service"],
+  "Balances",
+  "Board",
+  "Calendar",
+  "Customer",
+  "Domain",
+  "Invoice",
+  "NewKey",
+  "Notebook",
+  "Order",
+  "Orders",
+  "Profile",
+  "Quote",
+  "Security",
+  "Service",
+  "Todo",
+  "Todos",
 ];
 
 /** A colleague who may see everything, and change nothing. */
