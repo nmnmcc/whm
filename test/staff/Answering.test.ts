@@ -104,11 +104,11 @@ const http = Layer.effect(
           Effect.flatMap(DateTime.now, (changedAt) => json(DraftView, { ...draft, changedAt, unsent: null }));
         if (asks === "DELETE sending") return yield* of(answer);
         return asks === "PUT draft"
-          ? yield* of(yield* Schema.decodeUnknownEffect(Schema.fromJsonString(DraftInput))(body))
+          ? yield* of(yield* Schema.decodeEffect(Schema.fromJsonString(DraftInput))(body))
           : new Response(null, { status: 204 });
       }).pipe(
         Effect.orDie,
-        Effect.map((answer) => HttpClientResponse.fromWeb(request, answer)),
+        Effect.map((response) => HttpClientResponse.fromWeb(request, response)),
       ),
     ).pipe(HttpClient.mapRequest(HttpClientRequest.prependUrl("https://billing.example"))),
   ),
