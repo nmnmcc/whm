@@ -18,6 +18,8 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     module: "模組",
+    action: "操作",
+    took: "用時",
     result: "結果",
     failed: "失敗",
     succeeded: "成功",

@@ -226,10 +226,10 @@ to the same browser. What visitors write is not kept, and neither are files or w
 ### With other services
 
 Customers can sign in with an account that they have at Google, Microsoft, GitHub, or any other service that speaks
-[OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings → Sign-in with
-other services**:
+[OpenID Connect](https://openid.net/developers/how-connect-works/). You set each one up in **Settings →
+Sign-in**:
 
-1. Add the service. The page shows its **return address**, which ends with what you enter under **Name in the return
+1. Press **New connection** and choose the service. The page shows its **return address**, which ends with what you enter under **Name in the return
    address**.
 2. Register wsctl at the service with that return address:
    - At Google, in the Google Cloud console among the _Credentials_ of _APIs & Services_, as an OAuth client ID of the type _Web

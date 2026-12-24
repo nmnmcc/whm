@@ -17,6 +17,8 @@ export const logs: StaffTexts["logs"] = {
   },
   calls: {
     module: "Module",
+    action: "Action",
+    took: "Durée",
     result: "Résultat",
     failed: "Échec",
     succeeded: "Réussi",

@@ -423,7 +423,7 @@ of these are true:
 - The address of the customer is in another country than yours.
 - A tax authority has confirmed their VAT number, and the number is not one of your country.
 
-wsctl asks the authorities that are switched on in **Settings → Tax authorities**. It asks as soon as a number is
+wsctl asks the authorities that are switched on in **Settings → Tax**. It asks as soon as a number is
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
 get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
@@ -627,7 +627,8 @@ and what is kept with it is charged no more, but another kept payment method is.
 
 ### How customers see the ways to pay
 
-Each provider in **Settings → Payment providers** has, below its own settings, how customers see it:
+**Settings → Payment methods** has the providers that are set up, in the order in which customers see them. Choose one to
+change how it looks to them:
 
 - **Position**: the ways are offered in this order, on the invoice and in the order form.
 - **Name for customers**, in each language that you want. The button then says "Pay with" and the name, and the order form
@@ -1132,8 +1133,8 @@ only for the account.
 ### Delivery through Peppol
 
 Peppol is a network of access points that pass e-invoices to each other. wsctl hands each document of an account that
-receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up in **Settings →
-Peppol access points**. It sends from your **Peppol ID**, which it has to have registered for you.
+receives through Peppol to your access point when it is issued, and asks until it has arrived. Set it up with
+**Settings → All connections → New connection**. It sends from your **Peppol ID**, which it has to have registered for you.
 
 Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
 or **Failed**, with what the access point said. A delivery that failed is in **Operations → Status → Failed work**, and

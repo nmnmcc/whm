@@ -112,6 +112,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   removed: [[], [{ _tag: "CNAME", host: "www", ttl: 3600, target: "example.org" }]],
   rule: ["Left alone"],
   rules: [1, 31],
+  secret: ["API key"],
   sender: ["bo@example.net"],
   sessions: [1, 3],
   service: ["example.org"],

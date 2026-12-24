@@ -139,7 +139,7 @@ export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token
 /** Where an administrator comes back to who has let wsctl into a mailbox, and the pages to go on from there. */
 export const consentReturn = call(consentPath);
 export const mailAccountPage = (id: MailAccountId) => link(() => StaffRoute.MailAccount.href({ params: { id } }));
-export const mailAccountsPage = link(() => StaffRoute.MailAccounts.href());
+export const mailAccountsPage = link(() => StaffRoute.Connections.href({ search: { kind: "mail" } }));
 /** Where the pictures of texts are, for where those are read outside of any page. */
 export const pictureAddresses = Effect.map(
   Site,

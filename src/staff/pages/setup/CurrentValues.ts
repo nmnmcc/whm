@@ -58,13 +58,13 @@ export const currentValues = (
   ];
   return {
     Connections: state.broken === 0 ? "" : own.hub.broken(format.count(state.broken)),
-    Gateways: named(state.gateways),
-    Registrars: named(state.registrars),
-    AccessPoints: named(state.accessPoints),
-    Authorities: named(state.authorities),
-    MailAccounts: now.mail(number(state.mailboxes.read), number(state.mailboxes.sending)),
-    Hooks: number(state.hooks),
-    IdentityProviders: list(state.signInServices),
+    gateway: named(state.gateways),
+    registrar: named(state.registrars),
+    accessPoint: named(state.accessPoints),
+    authority: named(state.authorities),
+    mail: now.mail(number(state.mailboxes.read), number(state.mailboxes.sending)),
+    hook: number(state.hooks),
+    signIn: list(state.signInServices),
 
     company: together(rules.companyName, rules.companyAddress?.locality),
     accounts: own.registration[rules.registration],

@@ -878,7 +878,20 @@ export const notified = Effect.fn("Payments.notified")(function* (
   yield* Limits.allow(["notification", Limits.visitorOf(ip)], { limit: 600, window: "1 minute" });
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.notified === undefined) return yield* Ledger.refuse("gateway_disabled");
-  const events = yield* opened.notified(notification).pipe(Effect.tapErrorTag("ModuleError", turnedAway(gateway)));
+  const events = yield* opened.notified(notification).pipe(
+    Effect.catchTag("ModuleError", (error) =>
+      // What was signed before the secret was replaced may still be under way.
+      Effect.flatMap(
+        Modules.replacedGateway(gateway),
+        Option.match({
+          onNone: () => Effect.fail(error),
+          onSome: ({ notified: read }) =>
+            read === undefined ? Effect.fail(error) : Effect.mapError(read(notification), () => error),
+        }),
+      ),
+    ),
+    Effect.tapErrorTag("ModuleError", turnedAway(gateway)),
+  );
   if (Array.isReadonlyArrayEmpty(events)) return yield* noteTold(gateway, "", "Nothing in it is for wsctl.", null);
   return yield* Effect.forEach(events, (event) => bookTold(gateway, event), { discard: true });
 });

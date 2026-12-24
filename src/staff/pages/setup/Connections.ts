@@ -7,6 +7,7 @@ import { ToastProvider } from "effect/ui/kit";
 import * as Action from "#components/Action";
 import { finding } from "#components/Directory";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
@@ -15,44 +16,24 @@ import { Table } from "#components/Table";
 import { told } from "#components/Toasts";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import {
-  Connection,
-  ConnectionKind,
-  ConnectionTrial,
-  type ConnectionView,
-  daysShown,
-  keyOf,
-  kindOf,
-  needsSomebody,
-} from "#domain/Connections";
+import { ConnectionKind, type ConnectionView, daysShown, keyOf, kindOf, needsSomebody } from "#domain/Connections";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { At, Days, nameOf, placeOf, serviceOf, State } from "./ConnectionParts.ts";
+import { At, Days, nameOf, placeOf, serviceOf, State, usesOf } from "./ConnectionParts.ts";
+import { ConnectionTest } from "./ConnectionTest.ts";
 import { ListConnections } from "./Parts.ts";
 
-const group = "connections";
-
-class TestConnection extends UiHttpApi.CommandService<TestConnection>()("staff/TestConnection", {
-  ...commands,
-  group,
-  endpoint: "test",
-}) {}
 class TestConnections extends UiHttpApi.CommandService<TestConnections>()("staff/TestConnections", {
   ...commands,
-  group,
+  group: "connections",
   endpoint: "testAll",
 }) {}
 
-const TestOne = Action.make("TestConnection", Connection, {
-  command: TestConnection,
-  args: (payload) => ({ payload }),
-});
 const TestAll = Action.make("TestConnections", Schema.Null, { command: TestConnections, args: () => ({}) });
 
 const Message = UiSchema.TaggedEnum({
-  Tested: { name: Schema.String, trial: ConnectionTrial },
   TestedAll: { count: Schema.Int },
 });
 
@@ -69,16 +50,6 @@ export const Connections = Html.component({
   .make({
     init: () => null,
     update: {
-      Tested: ($, { name, trial }) => {
-        const own = $.reads.texts.connections;
-        const text = ConnectionTrial.match(trial, {
-          Works: () => own.works(name),
-          Sent: () => own.sent,
-          Untried: () => own.untried(name),
-          Fails: () => own.fails(name),
-        });
-        return $.set($.model).send(ToastProvider, told(text));
-      },
       TestedAll: ($, { count }) => {
         const { texts, words } = $.reads;
         return $.set($.model).send(ToastProvider, told(texts.connections.tested(words.format.count(count))));
@@ -119,7 +90,13 @@ export const Connections = Html.component({
                 href: StaffRoute.Connections.href({ search: value === undefined ? {} : { only: value } }),
                 isCurrent: only === value,
               });
+              const mails = Array.filter(all, ({ what }) => what._tag === "Mail");
               return h.div.class("stack").children(
+                kind === "mail" &&
+                  !Array.some(mails, ({ what }) => what._tag === "Mail" && what.sends) &&
+                  h.p
+                    .class("notice notice-warn")
+                    .children(Icon(h, "info"), h.span(texts.setup.mailAccounts.sendsNowhere)),
                 Views(h, titles.Connections, [
                   view(messages.common.all, undefined, all.length),
                   view(own.problems, "problems", Array.countBy(all, needsSomebody)),
@@ -147,13 +124,15 @@ export const Connections = Html.component({
                         const service = serviceOf(words, texts, what);
                         return h.div(
                           h.a.attr("href", placeOf(what)).children(name),
-                          name !== service && h.div.class("faint small").children(service),
+                          ...Array.map([...(name === service ? [] : [service]), ...usesOf(texts, what)], (text) =>
+                            h.div.key(text).class("faint small").children(text),
+                          ),
                         );
                       },
                     },
                     { name: own.type, cell: ({ what }) => own.kinds[kindOf(what)] },
                     {
-                      name: own.lastDays(format.count(daysShown)),
+                      name: own.lastDays(format.count(daysShown.inList)),
                       isShort: true,
                       cell: ({ days }) => Days(h, words, texts, days),
                     },
@@ -166,12 +145,9 @@ export const Connections = Html.component({
                       name: null,
                       isShort: true,
                       cell: ({ what }) =>
-                        TestOne(h, {
+                        ConnectionTest(h, {
                           key: keyOf(what),
-                          props: { subject: what, label: own.test, look: "text" },
-                          onEmit: {
-                            Done: ({ result }) => Message.Tested({ name: nameOf(words, what), trial: result }),
-                          },
+                          props: { connection: what, name: nameOf(words, what), look: "text" },
                         }),
                     },
                   ],
@@ -182,4 +158,4 @@ export const Connections = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListConnections.layer, TestConnection.layer, TestConnections.layer]));
+  .pipe(Component.provide([ListConnections.layer, TestConnections.layer]));

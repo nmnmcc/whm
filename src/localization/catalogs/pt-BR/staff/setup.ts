@@ -485,21 +485,26 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     unset: "Não configurado",
     inUse: "Em uso",
-    way: {
-      title: "Exibição",
-      name: "Nome para os clientes",
-      nameHint: "Vazio: nome padrão",
-      atOrder: "Oferecer nos pedidos",
-      convertsTo: "Moeda dos pagamentos",
-      takes: (currencies: string) => `Somente ${currencies}`,
-      ownCurrency: "Moeda da fatura",
+    use: {
+      gateway: "Oferecer aos clientes",
+      registrar: "Usar para domínios",
+      authority: "Usar para números de IVA",
+      accessPoint: "Entregar faturas eletrônicas",
     },
-    noWay: "Nenhum provedor de pagamento em uso",
-    offer: "Oferecer aos clientes",
-    use: "Usar para domínios",
     notifications: "Notificações",
     address: (name: string) => `Endereço para ${name}:`,
     events: "Eventos:",
+  },
+  ways: {
+    connection: "Conexão",
+    currency: "Moeda",
+    name: "Nome para os clientes",
+    nameHint: (name: string) => `Vazio: ${name}`,
+    atOrder: "Oferecer nos pedidos",
+    convertsTo: "Moeda dos pagamentos",
+    takes: (currencies: string) => `Somente ${currencies}`,
+    ownCurrency: "Moeda da fatura",
+    none: "Nenhum provedor de pagamento em uso",
   },
   currencies: {
     add: "Nova moeda",
@@ -632,12 +637,6 @@ export const setup: StaffTexts["setup"] = {
     forget: "Excluir",
     forgetQuestion: (name: string) => `Excluir os dados de ${name}`,
     forgetConsequence: "Configurações e registros são excluídos; os pagamentos ficam na contabilidade",
-  },
-  authorities: {
-    use: "Usar para números de IVA",
-  },
-  accessPoints: {
-    use: "Entregar faturas eletrônicas",
   },
   registration: {
     open: "Qualquer pessoa",

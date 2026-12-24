@@ -1,8 +1,8 @@
 /** How a connection is shown wherever there is one: its name, its place, its state and its last days. */
-import { Array, DateTime } from "effect";
+import { Array, DateTime, Option } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { type Mood, Status } from "#components/Show";
+import { Day, type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { type ConnectionDay, type ConnectionState, ConnectionView } from "#domain/Connections";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -31,13 +31,17 @@ export const serviceOf = ({ messages, translate }: Wording, texts: StaffTexts, w
     SignIn: ({ kind }) => messages.vocabulary.providerKind[kind],
   });
 
-/** Where it is set up. */
+/** What a mail account is there for. */
+export const usesOf = ({ connections: { uses } }: StaffTexts, what: What): ReadonlyArray<string> =>
+  what._tag === "Mail" ? [...(what.sends ? [uses.sends] : []), ...(what.reads ? [uses.reads] : [])] : [];
+
+/** Its page. */
 export const placeOf = (what: What): string =>
   What.match(what, {
     Module: ({ kind, name }) => modulePlace[kind](name).href,
     Mail: ({ id }) => StaffRoute.MailAccount.href({ params: { id } }),
     Hook: ({ id }) => StaffRoute.Hook.href({ params: { id } }),
-    SignIn: ({ id }) => StaffRoute.IdentityProviders.href({ search: { edit: id } }),
+    SignIn: ({ id }) => StaffRoute.IdentityProvider.href({ params: { id } }),
   });
 
 const moods = { good: "good", failing: "bad", waits: "warn", off: "quiet" } as const satisfies Readonly<
@@ -64,13 +68,12 @@ export const At = <M>(h: Html.H<M>, { format }: Wording, at: DateTime.Utc) =>
 const lookOf = ({ failed, worked }: ConnectionDay) =>
   failed > 0 ? (worked > 0 ? "day-mixed" : "day-failed") : worked > 0 ? "day-good" : "day-unused";
 
-/** The last days as small bars. Who hears the page is told how many were good. */
-export const Days = <M>(
-  h: Html.H<M>,
+/** How many of some days were good, bad and unused, as far as there were any. */
+const summary = (
   { format }: Wording,
   { connections: { days: own } }: StaffTexts,
   days: ReadonlyArray<ConnectionDay>,
-) => {
+): string => {
   const bad = Array.countBy(days, ({ failed }) => failed > 0);
   const unused = Array.countBy(days, ({ failed, worked }) => failed + worked === 0);
   const said = [
@@ -78,14 +81,43 @@ export const Days = <M>(
     { count: bad, say: own.failed },
     { count: unused, say: own.unused },
   ];
-  const label = format.list(
+  return format.list(
     Array.map(
       Array.filter(said, ({ count }) => count > 0),
       ({ count, say }) => say(format.count(count)),
     ),
   );
+};
+
+const bars = <M>(h: Html.H<M>, days: ReadonlyArray<ConnectionDay>) =>
+  Array.map(days, (day) => h.span.key(day.day).class(lookOf(day)));
+
+/** The last days as small bars, for a list. Who hears the page is told how many were good. */
+export const Days = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, days: ReadonlyArray<ConnectionDay>) => {
+  const label = summary(words, texts, days);
   return h.span
     .class("days")
     .attrs({ role: "img", "aria-label": label, title: label })
-    .children(...Array.map(days, (day) => h.span.key(day.day).class(lookOf(day))));
+    .children(...bars(h, days));
+};
+
+/** The same across a page, with the first and the last day below. */
+export const LastDays = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, days: ReadonlyArray<ConnectionDay>) => {
+  const { format } = words;
+  const ends = [...Option.toArray(Array.head(days)), ...Option.toArray(Array.last(days))];
+  return h.section.class("card stack").children(
+    h.div
+      .class("row-apart")
+      .children(
+        h.h2(texts.connections.lastDays(format.count(days.length))),
+        h.span.class("faint small").children(summary(words, texts, days)),
+      ),
+    h.div
+      .class("days days-wide")
+      .attr("aria-hidden", "true")
+      .children(...bars(h, days)),
+    h.div
+      .class("row-apart faint small")
+      .children(...Array.map(ends, ({ day }) => h.span.key(day).children(Day(h, words, day)))),
+  );
 };

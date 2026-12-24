@@ -26,6 +26,7 @@ import { AfterOrder, LockableField, ProfileField, ProjectPart, RegistrationMode,
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { gatewayChoices } from "#localization/Cells";
 
+import { connectionsOf } from "../../Links.ts";
 import { blankMarkup, MarkupFields } from "../../MarkupFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -128,7 +129,7 @@ export const Settings = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { settings: labels, setup, titles } = texts;
+      const { connections, settings: labels, setup, titles } = texts;
       const own = setup.settings;
       const { vocabulary } = words.messages;
       const { section } = h.props;
@@ -750,15 +751,10 @@ export const Settings = Html.component({
                     ...Struct.pick(values, ["taxCompound", "taxInclusive", "taxPerLine"]),
                   },
                 }),
-              Lines(
-                h,
-                own.also,
-                Array.map(["TaxRules", "Authorities"] as const, (tag) => ({
-                  key: tag,
-                  name: titles[tag],
-                  href: StaffRoute[tag].href(),
-                })),
-              ),
+              Lines(h, own.also, [
+                { key: "rules", name: titles.TaxRules, href: StaffRoute.TaxRules.href() },
+                { key: "authorities", name: connections.kinds.authority, href: connectionsOf("authority") },
+              ]),
             ),
           ),
           Match.orElse(() => null),

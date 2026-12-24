@@ -1,0 +1,405 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "758e789a-0c0b-49a8-b1d5-e1c0319353db",
+  "prevIds": [
+    "aca97595-eae4-47d1-8258-74e9260b7f81"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "former_settings"
+      ],
+      "writes": [
+        "s|tbl|public.former_settings",
+        "n|tbl|public.former_settings",
+        "e|tbl|public.former_settings",
+        "n|rel|public.former_settings",
+        "n|type|public.former_settings",
+        "n|rel|public.former_settings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "module_secrets"
+      ],
+      "writes": [
+        "s|tbl|public.module_secrets",
+        "n|tbl|public.module_secrets",
+        "e|tbl|public.module_secrets",
+        "n|rel|public.module_secrets",
+        "n|type|public.module_secrets",
+        "n|rel|public.module_secrets_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "connection_tests",
+        "took"
+      ],
+      "writes": [
+        "s|col|public.connection_tests.took",
+        "n|col|public.connection_tests.took",
+        "e|col|public.connection_tests.took"
+      ],
+      "reads": [
+        "n|tbl|public.connection_tests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "module_logs",
+        "took"
+      ],
+      "writes": [
+        "s|col|public.module_logs.took",
+        "n|col|public.module_logs.took",
+        "e|col|public.module_logs.took"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "former_settings"
+      ],
+      "writes": [
+        "s|fk|public.former_settings.former_settings_account_settings_key_fkey",
+        "n|fk|public.former_settings.former_settings_account_settings_key_fkey",
+        "e|fk|public.former_settings.former_settings_account_settings_key_fkey",
+        "n|con|public.former_settings.former_settings_account_settings_key_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.former_settings",
+        "n|sch|public",
+        "n|tbl|public.settings",
+        "n|sch|public",
+        "n|col|public.former_settings.account",
+        "n|col|public.settings.key",
+        "e|uniqueness|public.settings.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "module_secrets"
+      ],
+      "writes": [
+        "s|fk|public.module_secrets.module_secrets_account_settings_key_fkey",
+        "n|fk|public.module_secrets.module_secrets_account_settings_key_fkey",
+        "e|fk|public.module_secrets.module_secrets_account_settings_key_fkey",
+        "n|con|public.module_secrets.module_secrets_account_settings_key_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.module_secrets",
+        "n|sch|public",
+        "n|tbl|public.settings",
+        "n|sch|public",
+        "n|col|public.module_secrets.account",
+        "n|col|public.settings.key",
+        "e|uniqueness|public.settings.key"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "module_secrets"
+      ],
+      "writes": [
+        "s|fk|public.module_secrets.module_secrets_admin_id_admins_id_fkey",
+        "n|fk|public.module_secrets.module_secrets_admin_id_admins_id_fkey",
+        "e|fk|public.module_secrets.module_secrets_admin_id_admins_id_fkey",
+        "n|con|public.module_secrets.module_secrets_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.module_secrets",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.module_secrets.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "former_settings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "module_secrets",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "connection_tests",
+        "name": "took",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_settings",
+        "name": "account",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_settings",
+        "name": "sealed",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_settings",
+        "name": "until",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "took",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "account",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "setting",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_settings",
+        "name": "former_settings_account_settings_key_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account"
+        ],
+        "schemaTo": "public",
+        "tableTo": "settings",
+        "columnsTo": [
+          "key"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "module_secrets_account_settings_key_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "account"
+        ],
+        "schemaTo": "public",
+        "tableTo": "settings",
+        "columnsTo": [
+          "key"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "module_secrets_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_secrets",
+        "name": "module_secrets_pkey",
+        "columns": [
+          "account",
+          "setting"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "former_settings",
+        "name": "former_settings_pkey",
+        "columns": [
+          "account"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

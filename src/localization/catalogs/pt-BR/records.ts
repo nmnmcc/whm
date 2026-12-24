@@ -464,6 +464,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Aplicativo ${name} permitido`,
   ApplicationWithdrawn: ({ name }) => `Permissão de ${name} revogada`,
   ApplicationSecretRenewed: ({ name }) => `Segredo de ${name} renovado`,
+  SecretReplaced: ({ name, secret }) => `“${secret}” de ${name} substituído`,
   SigningKeyReplaced: () => "Chave de assinatura para aplicativos substituída",
   PhonePinCompared: ({ isRight }) => (isRight ? "PIN de telefone correto" : "PIN de telefone incorreto"),
   EntryLinksAllowed: ({ on }) => (on ? "Links de acesso permitidos" : "Links de acesso não mais permitidos"),

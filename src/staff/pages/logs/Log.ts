@@ -1,6 +1,6 @@
 /** How the logs look: their entries by days, each of which may open beside the others. */
 import { Array, type DateTime, Schema, Struct } from "effect";
-import { UiSchema, type View } from "effect/ui";
+import { UiHttpApi, UiSchema, type View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import type { IconName } from "#components/Icon";
@@ -10,6 +10,15 @@ import { Empty } from "#components/Show";
 import type { Wording } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { queries } from "../../Client.ts";
+
+/** What other systems were asked, and what they answered. */
+export class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCalls", {
+  ...queries,
+  group: "logs",
+  endpoint: "calls",
+}) {}
 
 interface Reads {
   readonly words: Wording;

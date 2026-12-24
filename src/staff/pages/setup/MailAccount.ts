@@ -49,7 +49,7 @@ const Menu = More.make("Menu", MailAccountId, {
   remove: More.doing({ command: RemoveMailAccount, needs: "settings.delete", args }),
 });
 
-const { MailAccounts: list } = Router.navigable(StaffRoute);
+const { Connections: list } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({ Asked: { url: Schema.URLFromString }, Removed: {} });
 
@@ -68,7 +68,7 @@ export const MailAccount = Html.component({
     init: () => null,
     update: {
       Asked: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.push({ search: { kind: "mail" } }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;

@@ -18,6 +18,8 @@ export const logs = {
   },
   calls: {
     module: "Module",
+    action: "Action",
+    took: "Time taken",
     result: "Result",
     failed: "Failed",
     succeeded: "Succeeded",

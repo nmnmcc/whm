@@ -455,21 +455,26 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     unset: "未设置",
     inUse: "使用中",
-    way: {
-      title: "显示",
-      name: "向客户显示的名称",
-      nameHint: "留空：默认名称",
-      atOrder: "下单时提供",
-      convertsTo: "收款货币",
-      takes: (currencies: string) => `仅支持 ${currencies}`,
-      ownCurrency: "账单货币",
+    use: {
+      gateway: "提供给客户",
+      registrar: "用于域名",
+      authority: "用于查询增值税号",
+      accessPoint: "送达电子账单",
     },
-    noWay: "没有启用的支付平台",
-    offer: "提供给客户",
-    use: "用于域名",
     notifications: "通知",
     address: (name: string) => `${name} 的通知地址：`,
     events: "事件：",
+  },
+  ways: {
+    connection: "连接",
+    currency: "货币",
+    name: "向客户显示的名称",
+    nameHint: (name: string) => `留空：${name}`,
+    atOrder: "下单时提供",
+    convertsTo: "收款货币",
+    takes: (currencies: string) => `仅支持 ${currencies}`,
+    ownCurrency: "账单货币",
+    none: "没有启用的支付平台",
   },
   currencies: {
     add: "新建货币",
@@ -595,12 +600,6 @@ export const setup: StaffTexts["setup"] = {
     forget: "删除",
     forgetQuestion: (name: string) => `删除 ${name} 的数据`,
     forgetConsequence: "删除设置和记录；付款保留在账目中",
-  },
-  authorities: {
-    use: "用于查询增值税号",
-  },
-  accessPoints: {
-    use: "送达电子账单",
   },
   registration: {
     open: "所有人",

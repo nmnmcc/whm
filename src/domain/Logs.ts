@@ -62,6 +62,8 @@ export const ModuleLogEntry = Schema.Struct({
   request: Schema.String,
   response: Schema.String,
   failed: Schema.Boolean,
+  /** How many milliseconds the answer took. `null` if the other system told it without being asked. */
+  took: Schema.NullOr(Schema.Int),
   createdAt: Schema.DateTimeUtc,
 });
 export type ModuleLogEntry = typeof ModuleLogEntry.Type;

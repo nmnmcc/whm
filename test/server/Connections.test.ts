@@ -81,7 +81,7 @@ layer(World.layer, { buildPerTest: true })("The connections", (test) => {
         ["resellerclub", "good"],
       ]);
       const stripe = yield* of("stripe");
-      assert.lengthOf(stripe.days, daysShown);
+      assert.lengthOf(stripe.days, daysShown.inList);
       assert.strictEqual(stripe.days.at(-1)?.day, World.begin);
 
       yield* World.setDay("2025-01-16");

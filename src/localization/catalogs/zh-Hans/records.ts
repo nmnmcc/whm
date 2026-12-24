@@ -423,6 +423,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `授权应用 ${name}`,
   ApplicationWithdrawn: ({ name }) => `撤销对 ${name} 的授权`,
   ApplicationSecretRenewed: ({ name }) => `重新生成 ${name} 的密钥`,
+  SecretReplaced: ({ name, secret }) => `更换 ${name} 的“${secret}”`,
   SigningKeyReplaced: () => "更换应用签名密钥",
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),

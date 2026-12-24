@@ -36,7 +36,7 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Trouble } from "./Connection.ts";
+import { Trouble } from "./ServerConnection.ts";
 
 class Compare extends UiHttpApi.QueryService<Compare>()("staff/CompareAccounts", {
   ...outside,

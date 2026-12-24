@@ -6,10 +6,11 @@
  * as not every service makes sure that it is the person's.
  */
 import { and, count, eq } from "drizzle-orm";
-import { DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
+import { NotFound } from "#domain/Errors";
 import type { NewcomerRegistration, ProviderEdit, ProviderInput, ProvenStep, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
@@ -114,6 +115,11 @@ export const providers = Effect.gen(function* () {
   );
 }).pipe(Effect.withSpan("Identities.providers"));
 
+export const providerOf = Effect.fn("Identities.providerOf")(function* (id: IdentityProviderId) {
+  const found = Array.findFirst(yield* providers, (one) => one.id === id);
+  return yield* Effect.fromOption(found, () => new NotFound());
+});
+
 /** Those with which customers sign in, as the pages offer them. */
 export const offered = Database.use(({ read }) =>
   read.query.identityProviders.findMany({
@@ -124,14 +130,11 @@ export const offered = Database.use(({ read }) =>
 ).pipe(Effect.withSpan("Identities.offered"));
 
 /** Makes sure that a service is where the operator says. That takes the network, so it comes before the operation. */
-const located = <A extends ProviderEdit>(input: A) =>
-  Effect.as(
-    OpenId.use((openId) => openId.check({ kind: input.kind, issuer: input.issuer?.href ?? null })),
-    {
-      ...input,
-      issuer: input.issuer?.href ?? null,
-    },
-  );
+const located = Effect.fnUntraced(function* <A extends ProviderEdit>(input: A) {
+  const issuer = input.issuer?.href ?? null;
+  const [took] = yield* Effect.timed(OpenId.use((openId) => openId.check({ kind: input.kind, issuer })));
+  return { took, provider: { ...input, issuer } };
+});
 
 /** Looks once more whether a service is where the operator says. */
 export const check = Effect.fn("Identities.check")(function* (id: IdentityProviderId) {
@@ -143,7 +146,8 @@ export const check = Effect.fn("Identities.check")(function* (id: IdentityProvid
 });
 
 export const addProvider = Effect.fn("Identities.addProvider")(function* (input: ProviderInput) {
-  const { secret, ...values } = yield* located(input);
+  const { provider, took } = yield* located(input);
+  const { secret, ...values } = provider;
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -157,7 +161,7 @@ export const addProvider = Effect.fn("Identities.addProvider")(function* (input:
         ),
       );
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
-      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null);
+      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null, took);
       return id;
     }),
   );
@@ -167,7 +171,8 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
   id: IdentityProviderId,
   input: ProviderEdit,
 ) {
-  const { secret, ...values } = yield* located(input);
+  const { provider, took } = yield* located(input);
+  const { secret, ...values } = provider;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -181,7 +186,7 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
         .set({ ...values, ...changed })
         .where(eq(identityProviders.id, id));
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
-      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null);
+      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null, took);
     }),
   );
 });

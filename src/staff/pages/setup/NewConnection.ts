@@ -105,7 +105,7 @@ export const NewConnection = Html.component({
             name: format.list(Array.map(ProviderKind.literals, (name) => messages.vocabulary.providerKind[name])),
             needed: [setup.identityProviders.clientId, setup.identityProviders.secret],
             existing: countOf(({ _tag }) => _tag === "SignIn"),
-            href: StaffRoute.IdentityProviders.href({ search: { edit: "new" } }),
+            href: StaffRoute.NewIdentityProvider.href(),
           },
           ...modules("accessPoint", views.accessPoint),
           ...modules("authority", views.authority),
@@ -145,7 +145,7 @@ export const NewConnection = Html.component({
                     columns: [
                       { name: setup.name, cell: ({ name }) => name },
                       { name: own.type, isShort: true, cell: ({ kind: of }) => own.kinds[of] },
-                      { name: own.credentials, cell: ({ needed }) => format.list(needed) || "–" },
+                      { name: own.required, cell: ({ needed }) => format.list(needed) || "–" },
                       { name: own.existing, isNumber: true, cell: ({ existing }) => format.number(existing) },
                       {
                         name: null,

@@ -71,7 +71,7 @@ export const NewHook = Html.component({
                             may: visit.may,
                           },
                         ),
-                        fields.finish(words.messages.common.save, StaffRoute.Hooks.href()),
+                        fields.finish(words.messages.common.save, StaffRoute.NewConnection.href()),
                       );
                     },
                   }),

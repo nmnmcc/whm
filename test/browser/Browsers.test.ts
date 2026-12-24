@@ -5,7 +5,7 @@
  */
 import { NodeHttpClient } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer } from "effect";
+import { Array, Context, Effect, Layer, String } from "effect";
 import { Digest } from "effect/crypto";
 import { firefox, webkit } from "playwright-core";
 
@@ -87,7 +87,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           assert.strictEqual(page.url(), `${url}${address}`);
         }),
       );
-      assert.deepStrictEqual(problems, []);
+      // So WebKit calls a question that a page has asked wsctl and then left without the answer.
+      const isLeft = String.endsWith("due to access control checks.");
+      assert.deepStrictEqual(
+        Array.filter(problems, (problem) => !isLeft(problem)),
+        [],
+      );
     }).pipe(Effect.scoped),
   );
 });

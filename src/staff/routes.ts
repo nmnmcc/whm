@@ -97,7 +97,7 @@ import { Language } from "#domain/Language";
 import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { RecordId, RelatedKind } from "#domain/Matter";
-import { AccessPointName, AuthorityName, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
+import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
@@ -552,7 +552,6 @@ export const StaffRoute = Route.union({
     params: { id: ServerId },
     search: { show: Schema.optional(ComparisonView) },
   }),
-  MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
   Connections: Route.make("/admin/connections", {
@@ -566,8 +565,15 @@ export const StaffRoute = Route.union({
   NewConnection: Route.make("/admin/connections/new", {
     search: { kind: Schema.optionalKey(ConnectionKind), find: Schema.optionalKey(Schema.String) },
   }),
-  Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
-  Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
+  Connection: Route.make("/admin/connections/:kind/:name", {
+    params: { kind: AccountKind, name: ModuleName },
+    search: {
+      edit: Schema.optionalKey(Schema.Literal("yes")),
+      /** The setting of which the secret is replaced. */
+      secret: Schema.optionalKey(Schema.String),
+    },
+  }),
+  Ways: Route.make("/admin/payment-methods", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
   Backups: Route.make("/admin/backups"),
   Imports: Route.make("/admin/imports"),
@@ -577,13 +583,12 @@ export const StaffRoute = Route.union({
   }),
   Numbers: Route.make("/admin/numbers", { search: { edit: Schema.optionalKey(DocumentKind) } }),
   UnionTaxRules: Route.make("/admin/tax-rules/european-union"),
-  Authorities: Route.make("/admin/tax-authorities", { search: { edit: Schema.optionalKey(AuthorityName) } }),
-  AccessPoints: Route.make("/admin/access-points", { search: { edit: Schema.optionalKey(AccessPointName) } }),
   TaxRules: Route.make("/admin/tax-rules", { search: { edit: editing(TaxRuleId) } }),
   Blocks: Route.make("/admin/blocked-networks", { search: { edit: editing(BlockId) } }),
   MailDomains: Route.make("/admin/refused-mail-domains"),
   Captcha: Route.make("/admin/captcha"),
-  IdentityProviders: Route.make("/admin/sign-in-services", { search: { edit: editing(IdentityProviderId) } }),
+  NewIdentityProvider: Route.make("/admin/sign-in-services/new"),
+  IdentityProvider: Route.make("/admin/sign-in-services/:id", { params: { id: IdentityProviderId } }),
   Applications: Route.make("/admin/applications", { search: { edit: editing(ApplicationId) } }),
   Plugins: Route.make("/admin/plugins", {
     search: {
@@ -598,7 +603,6 @@ export const StaffRoute = Route.union({
     params: { message: TemplateName },
     search: { language: Schema.optionalKey(Language) },
   }),
-  Hooks: Route.make("/admin/hooks"),
   NewHook: Route.make("/admin/hooks/new"),
   Hook: Route.make("/admin/hooks/:id", {
     params: { id: HookId },
@@ -853,13 +857,12 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewServer: "settings.change",
   Server: "settings",
   ServerAccounts: "services",
-  MailAccounts: "settings",
   NewMailAccount: "all",
   MailAccount: "settings",
   Connections: "settings",
   NewConnection: "settings.change",
-  Gateways: "settings",
-  Registrars: "settings",
+  Connection: "settings",
+  Ways: "settings",
   Currencies: "settings",
   Files: "settings",
   // A copy holds everything, so only who may do everything gets to it.
@@ -872,16 +875,14 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Blocks: "settings",
   MailDomains: "settings",
   Captcha: "settings",
-  IdentityProviders: "settings",
+  NewIdentityProvider: "settings.change",
+  IdentityProvider: "settings",
   Applications: "settings",
   Plugins: "settings",
   UnionTaxRules: "settings",
-  Authorities: "settings",
-  AccessPoints: "settings",
   MailTemplates: "settings",
   MailTemplate: "settings",
   OwnTemplates: "settings",
-  Hooks: "settings",
   NewHook: "settings.change",
   Hook: "settings",
   HookDelivery: "settings",
@@ -926,7 +927,7 @@ export const needsOf = (tag: Tag): ReadonlyArray<Need> => {
 };
 
 /** Through what these pages set up go all files, and the links that let people in. */
-const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount", "MailAccounts"];
+const guarded: ReadonlyArray<Tag> = ["Files", "MailAccount"];
 
 /** What the forms and buttons of a page need, unless they say something else: to change what the page is about. */
 export const usualOn = (route: StaffRoute): Need | null => {

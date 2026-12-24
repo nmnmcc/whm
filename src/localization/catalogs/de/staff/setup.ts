@@ -458,21 +458,26 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     unset: "Nicht eingerichtet",
     inUse: "In Gebrauch",
-    way: {
-      title: "Anzeige",
-      name: "Name für die Kundschaft",
-      nameHint: "Leer: Standardname",
-      atOrder: "Bei Bestellungen anbieten",
-      convertsTo: "Zahlungswährung",
-      takes: (currencies: string) => `Nur ${currencies}`,
-      ownCurrency: "Rechnungswährung",
+    use: {
+      gateway: "Der Kundschaft anbieten",
+      registrar: "Für Domains verwenden",
+      authority: "Für USt-IdNrn. verwenden",
+      accessPoint: "E-Rechnungen zustellen",
     },
-    noWay: "Kein Zahlungsanbieter in Gebrauch",
-    offer: "Der Kundschaft anbieten",
-    use: "Für Domains verwenden",
     notifications: "Benachrichtigungen",
     address: (name: string) => `Adresse für ${name}:`,
     events: "Ereignisse:",
+  },
+  ways: {
+    connection: "Verbindung",
+    currency: "Währung",
+    name: "Name für die Kundschaft",
+    nameHint: (name: string) => `Leer: ${name}`,
+    atOrder: "Bei Bestellungen anbieten",
+    convertsTo: "Zahlungswährung",
+    takes: (currencies: string) => `Nur ${currencies}`,
+    ownCurrency: "Rechnungswährung",
+    none: "Kein Zahlungsanbieter in Gebrauch",
   },
   currencies: {
     add: "Neue Währung",
@@ -600,12 +605,6 @@ export const setup: StaffTexts["setup"] = {
     forget: "Löschen",
     forgetQuestion: (name: string) => `Daten von ${name} löschen`,
     forgetConsequence: "Einstellungen und Daten werden gelöscht; Zahlungen bleiben in den Büchern",
-  },
-  authorities: {
-    use: "Für USt-IdNrn. verwenden",
-  },
-  accessPoints: {
-    use: "E-Rechnungen zustellen",
   },
   registration: {
     open: "Alle",

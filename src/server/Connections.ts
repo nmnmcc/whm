@@ -1,9 +1,10 @@
 /** All connections as one list, and the tests of them. */
-import { eq, gte, max, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, Result, Schema } from "effect";
+import { and, avg, eq, gte, max, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Order, Result, Schema, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  type AccountConnection,
   Connection,
   type ConnectionDay,
   type ConnectionState,
@@ -13,7 +14,7 @@ import {
   keyOf,
   needsSomebody,
 } from "#domain/Connections";
-import type { AccountKind, ModuleName, ModuleView } from "#domain/Modules";
+import type { AccountKind, ModuleInput, ModuleName, ModuleView } from "#domain/Modules";
 
 import { dayIn } from "./Books.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
@@ -26,6 +27,7 @@ import * as MailAccounts from "./MailAccounts.ts";
 import * as Modules from "./Modules.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office, operation } from "./Operation.ts";
+import * as Payments from "./Payments.ts";
 
 const { connectionTests, hookDeliveries, identities, moduleLogs } = tables;
 
@@ -66,9 +68,9 @@ const momentOf = (moments: ReadonlyArray<Moment>, key: string): DateTime.Utc | n
 /** The last test of each connection, and the last one that it has passed. */
 const tests = Effect.gen(function* () {
   const { read } = yield* Database;
-  const { connection, createdAt, id, trouble } = connectionTests;
+  const { connection, createdAt, id, took, trouble } = connectionTests;
   const all = yield* read
-    .selectDistinctOn([connection], { of: connection, at: createdAt, trouble })
+    .selectDistinctOn([connection], { of: connection, at: createdAt, trouble, took })
     .from(connectionTests)
     .orderBy(connection, sql`${id} desc`);
   const passed = yield* read
@@ -105,28 +107,31 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
 
 type Tested = Effect.Success<typeof tests>;
 
-/** The accounts at modules of a kind. What was never set up is no connection yet. */
-const modules = Effect.fnUntraced(function* <E, R>(
+/** The account at a module, which was set up. */
+const standingOf = Effect.fnUntraced(function* (
   kind: AccountKind,
-  list: Effect.Effect<ReadonlyArray<ModuleView>, E, R>,
+  { enabled, label, name }: ModuleView,
   tested: Tested,
 ) {
-  return yield* Effect.forEach(
-    Array.filter(yield* list, ({ settings }) => settings !== null),
-    Effect.fnUntraced(function* ({ enabled, label, name }) {
-      const connection = { _tag: "Module", kind, name } as const;
-      const { call, succeededAt } = yield* callsOf(name);
-      const { passedAt, test } = tested(connection);
-      const trouble = troubleOf([test, call]);
-      return {
-        what: { ...connection, label },
-        state: enabled ? (trouble === null ? "good" : "failing") : "off",
-        trouble,
-        succeededAt: latest([passedAt, succeededAt]),
-      } satisfies Standing;
-    }),
-  );
+  const connection = { _tag: "Module", kind, name } as const;
+  const { call, succeededAt } = yield* callsOf(name);
+  const { passedAt, test } = tested(connection);
+  const trouble = troubleOf([test, call]);
+  return {
+    what: { ...connection, label },
+    state: enabled ? (trouble === null ? "good" : "failing") : "off",
+    trouble,
+    succeededAt: latest([passedAt, succeededAt]),
+  } satisfies Standing;
 });
+
+const isSetUp = ({ settings }: ModuleView) => settings !== null;
+
+/** The accounts at modules of a kind. What was never set up is no connection yet. */
+const modules = <E, R>(kind: AccountKind, list: Effect.Effect<ReadonlyArray<ModuleView>, E, R>, tested: Tested) =>
+  Effect.flatMap(list, (views) =>
+    Effect.forEach(Array.filter(views, isSetUp), (view) => standingOf(kind, view, tested)),
+  );
 
 const mails = (tested: Tested) =>
   Effect.map(
@@ -136,7 +141,7 @@ const mails = (tested: Tested) =>
       const { passedAt, test } = tested(connection);
       const trouble = unread ?? troubleOf([test, readAt === null ? null : { at: readAt, trouble: null }]);
       return {
-        what: { ...connection, address, service: service._tag },
+        what: { ...connection, address, service: service._tag, sends, reads: departmentId !== null },
         // One that neither reads nor sends does nothing.
         state: departmentId === null && !sends ? "off" : isOpen ? (trouble === null ? "good" : "failing") : "waits",
         trouble,
@@ -203,17 +208,21 @@ export const broken = Effect.map(standing, Array.countBy(needsSomebody));
 /** How often it was so. */
 const often = (condition: ReturnType<typeof sql>) => sql`count(*) filter (where ${condition})`.mapWith(Number);
 
+/** A moment before some days up to today, wherever they begin. */
+const before = (days: number) => Effect.map(Office, ({ now }) => DateTime.subtract(now, { days: days + 1 }));
+
+/** A call that got no answer. */
+const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
+
 /** How each of the last days went: calls and tests, and for a hook what was sent. */
-const counted = Effect.gen(function* () {
+const counted = Effect.fnUntraced(function* (count: number) {
   const { read } = yield* Database;
-  const { now, settings, today } = yield* Office;
+  const { settings, today } = yield* Office;
   const zone = DateTime.zoneToString(settings.timeZone);
-  // A moment before all these days, wherever they begin.
-  const from = DateTime.subtract(now, { days: daysShown + 1 });
+  const from = yield* before(count);
   const dayOf = (createdAt: Parameters<typeof dayIn>[0]) =>
     sql<CalendarDate.CalendarDate>`${dayIn(createdAt, zone)}`.as("day");
 
-  const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
   const callDay = dayOf(moduleLogs.createdAt);
   const calls = yield* read
     .select({
@@ -248,8 +257,8 @@ const counted = Effect.gen(function* () {
     .where(gte(hookDeliveries.createdAt, from))
     .groupBy(hookDeliveries.hookId, sentDay);
 
-  const days = Array.makeBy(daysShown, (index) => CalendarDate.addDays(today, index + 1 - daysShown));
-  return (what: ConnectionView["what"]): ReadonlyArray<ConnectionDay> => {
+  const days = Array.makeBy(count, (index) => CalendarDate.addDays(today, index + 1 - count));
+  return (what: Connection): ReadonlyArray<ConnectionDay> => {
     const own = [
       ...Array.filter(tried, ({ of }) => of === keyOf(what)),
       ...(what._tag === "Module" ? Array.filter(calls, ({ of }) => of === what.name) : []),
@@ -270,22 +279,80 @@ const counted = Effect.gen(function* () {
 export const list = Effect.gen(function* () {
   // The days that are shown go on by themselves.
   yield* beyond;
-  const daysOf = yield* counted;
+  const daysOf = yield* counted(daysShown.inList);
   return Array.map(yield* standing, (one): ConnectionView => ({ ...one, days: daysOf(one.what) }));
 }).pipe(Effect.withSpan("Connections.list"));
+
+/** How often an account was asked today, and how long it took to answer in the last days. */
+const asked = Effect.fnUntraced(function* (module: ModuleName) {
+  const { read } = yield* Database;
+  const { settings, today } = yield* Office;
+  const isToday = sql`${dayIn(moduleLogs.createdAt, DateTime.zoneToString(settings.timeZone))} = ${today}`;
+  const [found] = yield* read
+    .select({
+      calls: often(isToday),
+      unanswered: often(sql`${isToday} and ${isUnanswered}`),
+      took: avg(moduleLogs.took),
+    })
+    .from(moduleLogs)
+    .where(and(eq(moduleLogs.module, module), gte(moduleLogs.createdAt, yield* before(daysShown.onPage))));
+  const { calls = 0, took = null, unanswered = 0 } = found ?? {};
+  return { today: { calls, unanswered }, took: took === null ? null : Math.round(Number(took)) };
+});
+
+/** An account at a module of a plugin, whether or not it is set up. */
+export const account = Effect.fn("Connections.account")(function* (kind: AccountKind, name: ModuleName) {
+  // The days that are shown go on by themselves.
+  yield* beyond;
+  const view = yield* Modules.account(kind, name);
+  if (!isSetUp(view)) return { account: view, standing: null } satisfies AccountConnection;
+  const connection = { _tag: "Module", kind, name } as const;
+  const tested = yield* tests;
+  const daysOf = yield* counted(daysShown.onPage);
+  const { test } = tested(connection);
+  const entered = yield* Modules.secretsOf(kind, name);
+  return {
+    account: view,
+    standing: {
+      ...Struct.omit(yield* standingOf(kind, view, tested), ["what"]),
+      ...(yield* asked(name)),
+      days: daysOf(connection),
+      test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),
+      secrets: Array.map(view.secrets, (secret) => {
+        const last = Array.findFirst(entered, ({ setting }) => setting === secret);
+        return {
+          name: secret,
+          changedAt: Option.getOrNull(Option.map(last, ({ changedAt }) => changedAt)),
+          changedBy: Option.getOrNull(Option.flatMapNullishOr(last, ({ admin }) => admin?.name)),
+        };
+      }),
+      formerUntil: yield* Modules.formerUntil(kind, name),
+    },
+  } satisfies AccountConnection;
+});
+
+const saves = {
+  gateway: Payments.saveGateway,
+  registrar: Modules.saveRegistrar,
+  authority: Modules.saveAuthority,
+  accessPoint: Modules.saveAccessPoint,
+} as const;
+
+/** Sets up an account, or changes it. */
+export const save = Effect.fn("Connections.save")((kind: AccountKind, input: ModuleInput) => saves[kind](input));
 
 /** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
 const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | ModuleError, R>) =>
   Effect.gen(function* () {
-    const result = yield* Effect.result(trial);
+    const [took, result] = yield* Effect.timed(Effect.result(trial));
     if (Result.isFailure(result)) {
       if (!Schema.is(ModuleError)(result.failure)) return yield* Effect.fail(result.failure);
       const detail = `${result.failure.reason}: ${result.failure.detail}`;
-      yield* ConnectionTests.keep(connection, detail);
+      yield* ConnectionTests.keep(connection, detail, took);
       return { _tag: "Fails", detail } satisfies ConnectionTrial;
     }
     if (!result.success) return { _tag: "Untried" } satisfies ConnectionTrial;
-    yield* ConnectionTests.keep(connection, null);
+    yield* ConnectionTests.keep(connection, null, took);
     return { _tag: "Works" } satisfies ConnectionTrial;
   });
 

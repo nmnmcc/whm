@@ -949,6 +949,7 @@ const outdated = Effect.gen(function* () {
     tables;
   const {
     domainFindings: findings,
+    formerSettings,
     incomingMails,
     keptCalls,
     leases,
@@ -977,6 +978,7 @@ const outdated = Effect.gen(function* () {
     [sessions, lt(sessions.expiresAt, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
+    [formerSettings, lt(formerSettings.until, now)],
     [leases, lt(leases.until, sql`now()`)],
     [tries, lt(tries.backAt, sql`now()`)],
     [mistakes, lt(mistakes.createdAt, old)],

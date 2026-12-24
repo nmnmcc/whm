@@ -1997,3 +1997,11 @@ summary {
     background: linear-gradient(var(--ink) 50%, var(--red) 50%);
   }
 }
+.days-wide {
+  display: flex;
+
+  & > span {
+    flex: 1;
+    block-size: 1.75rem;
+  }
+}

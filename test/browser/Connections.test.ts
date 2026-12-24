@@ -1,6 +1,6 @@
 /** What wsctl is connected with, whether that works, and what else could be connected. */
 import { assert, layer } from "@effect/vitest";
-import { Effect } from "effect";
+import { Effect, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { asked, listenTo, opened, wide } from "./person.ts";
@@ -47,7 +47,46 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The connec
       yield* asked(() => page.getByRole("row").filter({ hasText: "Stripe" }).waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("link", { name: "Set up: Mollie", exact: true }).click());
       yield* asked(() => page.getByLabel("API key").first().waitFor());
-      assert.include(page.url(), "/admin/gateways?edit=mollie");
+      assert.include(page.url(), "/admin/connections/gateway/mollie");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have a page of their own, on which one secret is replaced without the others", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const save = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).last().click());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/connections/gateway/stripe");
+      yield* asked(() => page.getByLabel("Secret key").fill("sk_test_1"));
+      yield* asked(() => page.getByLabel("Webhook signing secret").fill("whsec_1"));
+      // One that is not offered yet is not tried, and Stripe is not asked by a test.
+      yield* asked(() => page.getByLabel("Offer to customers").uncheck());
+      yield* save("Save");
+      yield* asked(() => page.getByRole("heading", { name: "Credentials", exact: true }).waitFor());
+
+      const row = page.getByRole("row").filter({ hasText: "Webhook signing secret" });
+      yield* asked(() => row.getByRole("link", { name: "Replace", exact: true }).click());
+      yield* asked(() => page.getByLabel("New value").fill("whsec_2"));
+      yield* asked(() => page.getByLabel("Former value").selectOption({ label: "Valid for 1 day" }));
+      yield* save("Replace");
+      yield* asked(() => page.getByText(/^Former value valid until/u).waitFor());
+      assert.isFalse(String.includes("secret=")(page.url()));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say to customers what the operator calls a way to pay", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/payment-methods");
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Bank transfer" }).first().click());
+      yield* asked(() => page.getByLabel("Name for customers").first().fill("By bank"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "By bank", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -337,6 +337,14 @@ export const GatewayView = Schema.Struct({
 });
 export type GatewayView = typeof GatewayView.Type;
 
+/** A module of any kind with the account there. What only payment providers have is `null` for the others. */
+export const AccountView = Schema.Struct({
+  ...GatewayView.fields,
+  /** Whether it is an account for tests, where nothing is paid or registered in truth. Only one that says so is known. */
+  isTest: Schema.NullOr(Schema.Boolean),
+});
+export type AccountView = typeof AccountView.Type;
+
 /** What wsctl asks of a server to be let in, in the words of its panel. */
 const Entry = Schema.Struct({ label: Words, hint: Schema.NullOr(Words) });
 
@@ -378,6 +386,23 @@ export type PanelPlan = typeof PanelPlan.Type;
 export const planNamed = ({ fields, name, plan }: Pick<PanelView, "fields" | "name" | "plan">, called: string) =>
   plan === null ? null : ({ name, settings: { ...blankSettings(fields), [plan]: called } } satisfies PanelPlan);
 
-/** The settings of a module as a form sends them. Its plugin checks them, and secrets that are left out stay. */
-export const ModuleInput = Schema.Struct({ name: ModuleName, enabled: Schema.Boolean, settings: ModuleSettings });
+/** The settings of an account as a form sends them. The plugin checks them, and secrets that are left out stay. */
+export const AccountInput = Schema.Struct({ enabled: Schema.Boolean, settings: ModuleSettings });
+export type AccountInput = typeof AccountInput.Type;
+
+/** The same with the module that it is for. */
+export const ModuleInput = Schema.Struct({ name: ModuleName, ...AccountInput.fields });
 export type ModuleInput = typeof ModuleInput.Type;
+
+/**
+ * For how long notices that were signed with a former secret are still taken. One that others may know ends now.
+ */
+export const FormerFor = Schema.Literals(["now", "hour", "day"]);
+export type FormerFor = typeof FormerFor.Type;
+
+/** A new secret for one that is stored. */
+export const SecretInput = Schema.Struct({
+  value: Secret,
+  former: FormerFor,
+});
+export type SecretInput = typeof SecretInput.Type;

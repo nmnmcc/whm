@@ -33,6 +33,26 @@ that were sent. Bank transfer has nothing that could be tested.
 
 **New connection** has all services that wsctl can be connected with, what each asks for, and the way to its form.
 
+The page of an account at a payment provider, a registrar, an access point or a tax authority shows more: the last 30
+days, how many calls there were today and how many got no answer, how long an answer took on average in these days, whether
+the account is one for tests where the provider tells, the last test, the settings, and the last calls.
+
+### Replace a key
+
+A key that ends, or that somebody has seen who should not have, is replaced on the page of the account. Each secret that is
+stored there has the day on which it was entered and who did that, but never the secret itself. **Replace** takes the new
+one and leaves every other setting as it is:
+
+1. Make the new key at the provider, and leave the old one valid for now.
+2. Press **Replace** at the key in wsctl, and enter the new one. wsctl tries it first. One that does not work is not
+   stored, and the old one stays in use.
+3. Delete the old key at the provider.
+
+A provider that signs its notifications may have sent some with the old secret just before. For those, choose how long the
+**Former value** stays valid: not at all, for an hour, or for a day. Until then, wsctl takes notifications that were signed with either of
+them, and nothing else uses the old one. If somebody else knows it, choose **Invalid at once**. After that time
+wsctl deletes it. Replacing a secret again ends the former one at once.
+
 ## When another system does not answer
 
 wsctl first writes down what is to be done, in the same transaction as the reason for it, and does it in the background
@@ -583,7 +603,8 @@ in **Settings → Automation** switches the daily looks off, and the pages of se
 
 ## Registrars
 
-A registrar is entered in **Settings → Registrars**, and chosen for each extension in **Products → Domain extensions**.
+A registrar is entered with **Settings → All connections → New connection**, and chosen for each extension in **Products →
+Domain extensions**.
 
 | What wsctl does there                                                          | Namecheap                                     | NameSilo                            | ResellerClub                                      |
 | ------------------------------------------------------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------- |
@@ -746,8 +767,9 @@ entry that staff get is for them to have it done.
 
 ## Payment providers
 
-They are in **Settings → Payment providers**. Switching one off ends new payments only. What was paid before still
-arrives, and can be paid back.
+They are in **Settings → Payments**, and how customers see them is in [Payment
+methods](billing.md#how-customers-see-the-ways-to-pay). Switching one off ends new payments only. What was paid before
+still arrives, and can be paid back.
 
 | What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
 | --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
@@ -1064,7 +1086,7 @@ deliveries, and whether your web server lets the address through without a sign-
 ## Tax authorities
 
 They say whether the VAT number of a customer is valid. [Billing](billing.md#reverse-charge) says what wsctl makes of
-the answer. Switch them on in **Settings → Tax authorities**.
+the answer. Switch them on with **New connection** in **Settings → Tax**.
 
 |                      | VIES                                                               | HMRC                                  |
 | -------------------- | ------------------------------------------------------------------ | ------------------------------------- |
@@ -1087,7 +1109,7 @@ invented numbers.
 ## Peppol access points
 
 They deliver the [e-invoices](billing.md#delivery-through-peppol) of the accounts that receive through Peppol. Set one
-up in **Settings → Peppol access points**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose
+up with **Settings → All connections → New connection**. There is one so far: [e-invoice.be](https://e-invoice.be), in Belgium, whose
 API is documented in public.
 
 At e-invoice.be, sign in to its app, open the company, and copy the key from **API settings**. Its Peppol IDs have to

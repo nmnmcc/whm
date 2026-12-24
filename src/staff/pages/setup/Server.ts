@@ -17,8 +17,8 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Connection } from "./Connection.ts";
 import { PanelEntrance } from "./PanelEntrance.ts";
+import { ServerConnection } from "./ServerConnection.ts";
 import { AnswerBadge, EditForm, EditServer, filled, ListPanels, ServerInputs, ServerState } from "./ServerForm.ts";
 
 class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
@@ -111,7 +111,7 @@ export const Server = Html.component({
                     }),
                   ],
                 }),
-                Connection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
+                ServerConnection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
                 (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
                   Part(
                     h,

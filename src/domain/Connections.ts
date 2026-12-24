@@ -1,11 +1,11 @@
 /** Everything outside that wsctl works with, as one list: what it is, whether it works, and how that went lately. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Channel } from "./Hooks.ts";
 import { HookId, IdentityProviderId, MailAccountId } from "./Ids.ts";
 import { MailServiceName } from "./MailAccounts.ts";
-import { AccountKind, ModuleName, Words } from "./Modules.ts";
+import { AccountKind, AccountView, ModuleName, Words } from "./Modules.ts";
 import { ProviderKind } from "./Vocabulary.ts";
 
 /** One of them, by what it is. */
@@ -51,8 +51,8 @@ export const ConnectionState = Schema.Literals([
 ]);
 export type ConnectionState = typeof ConnectionState.Type;
 
-/** For how many days the list says how it went. */
-export const daysShown = 14;
+/** For how many days the list says how it went, and the page of one connection. */
+export const daysShown = { inList: 14, onPage: 30 } as const;
 
 /**
  * How a day went: how often the other system did its part when it was called, tested or sent something, and how often it
@@ -65,7 +65,15 @@ export const ConnectionView = Schema.Struct({
   /** What it is, with what it is called and the service behind it. */
   what: Schema.TaggedUnion({
     Module: { ...Connection.cases.Module.fields, label: Words },
-    Mail: { ...Connection.cases.Mail.fields, address: Schema.String, service: MailServiceName },
+    Mail: {
+      ...Connection.cases.Mail.fields,
+      address: Schema.String,
+      service: MailServiceName,
+      /** Whether wsctl sends its mails through it. */
+      sends: Schema.Boolean,
+      /** Whether wsctl makes tickets of what arrives there. */
+      reads: Schema.Boolean,
+    },
     Hook: { ...Connection.cases.Hook.fields, name: Schema.String, channel: Channel },
     SignIn: { ...Connection.cases.SignIn.fields, name: Schema.String, kind: ProviderKind },
   }),
@@ -77,6 +85,44 @@ export const ConnectionView = Schema.Struct({
   succeededAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type ConnectionView = typeof ConnectionView.Type;
+
+/** A secret that is stored of an account, without the secret. */
+export const SecretView = Schema.Struct({
+  /** The setting that it is. */
+  name: Schema.String,
+  /** When it was entered, if that is known. */
+  changedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Who has entered it, unless a program did. */
+  changedBy: Schema.NullOr(Schema.String),
+});
+export type SecretView = typeof SecretView.Type;
+
+/** How the connection to an account does, and what is known of its secrets. */
+export const AccountStanding = Schema.Struct({
+  ...Struct.omit(ConnectionView.fields, ["what"]),
+  /** The last test. */
+  test: Schema.NullOr(
+    Schema.Struct({
+      at: Schema.DateTimeUtc,
+      /** What the other system said against it. */
+      trouble: Schema.NullOr(Schema.String),
+      /** How many milliseconds it took. */
+      took: Schema.Int,
+    }),
+  ),
+  /** How often the other system was asked today, and how often it did not answer. */
+  today: Schema.Struct({ calls: Schema.Int, unanswered: Schema.Int }),
+  /** How many milliseconds an answer took on average in the days that are shown. */
+  took: Schema.NullOr(Schema.Int),
+  secrets: Schema.Array(SecretView),
+  /** Until when notices are taken that were signed with a secret that was replaced. */
+  formerUntil: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type AccountStanding = typeof AccountStanding.Type;
+
+/** An account at a module of a plugin: what it is told, and how it does once it is set up. */
+export const AccountConnection = Schema.Struct({ account: AccountView, standing: Schema.NullOr(AccountStanding) });
+export type AccountConnection = typeof AccountConnection.Type;
 
 /** Whether somebody has to do something about it. */
 export const needsSomebody = ({ state }: Pick<ConnectionView, "state">): boolean =>

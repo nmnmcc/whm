@@ -486,6 +486,8 @@ export const Activity = Schema.TaggedUnion({
   TodoStepReopened: { ...Todo, step: Text },
   TodoRemoved: Todo,
   RecordSaved: { record: RecordKind, name: Text },
+  /** Another secret was entered for a connection, such as a new key of a payment provider. */
+  SecretReplaced: { name: Text, secret: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */
   ServerSilent: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },
   /** A server takes connections again where it did not. */
