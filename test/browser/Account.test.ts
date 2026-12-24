@@ -71,7 +71,7 @@ layer(services, {
       yield* asked(() => page.getByRole("searchbox").fill(""));
       yield* asked(() => page.waitForURL("**/tickets"));
       yield* asked(() => rows.first().waitFor());
-      const views = page.locator("main .views button");
+      const views = page.locator("main .views a");
       yield* asked(() => views.last().click());
       yield* asked(() => page.waitForURL("**/tickets?turn=closed"));
       yield* asked(() => views.first().click());
@@ -115,25 +115,25 @@ layer(services, {
         asked(() => page.locator(`main button[aria-pressed=${isPressed}]`).getByText(name, { exact: true }).waitFor());
       yield* asked(() => page.goto(at("/tickets?turn=yours"), { waitUntil: "networkidle" }));
       yield* asked(() => page.locator("main .list tbody a").first().click());
-      yield* press("Useful");
-      yield* pressed("Useful", true);
-      yield* press("Useful");
-      yield* pressed("Useful", false);
+      yield* press("Hilfreich");
+      yield* pressed("Hilfreich", true);
+      yield* press("Hilfreich");
+      yield* pressed("Hilfreich", false);
 
       yield* asked(() => page.locator("main a[href$='?edit=copies']").click());
       const copies = page.locator("dialog[open]");
-      yield* asked(() => copies.getByRole("checkbox", { name: /^Jonas Schmidt/u }).check());
-      yield* asked(() => copies.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => page.locator("main aside, main section").getByText("jonas@example.com").first().waitFor());
+      yield* asked(() => copies.getByRole("checkbox", { name: /^Kanzlei/u }).check());
+      yield* asked(() => copies.getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => page.locator("main aside, main section").getByText("kanzlei@example.com").first().waitFor());
 
-      yield* press("Close ticket");
-      yield* asked(() => button("Reopen ticket").waitFor());
+      yield* press("Anfrage schließen");
+      yield* asked(() => button("Anfrage wieder öffnen").waitFor());
       assert.strictEqual(yield* asked(() => page.locator("main [name=message]").count()), 0);
-      yield* press("Good");
-      yield* pressed("Good", true);
-      yield* press("Reopen ticket");
+      yield* press("Gut");
+      yield* pressed("Gut", true);
+      yield* press("Anfrage wieder öffnen");
       yield* asked(() => page.locator("main [name=message]").waitFor());
-      yield* asked(() => page.locator("main .log").getByText("Reopened").waitFor());
+      yield* asked(() => page.locator("main .log").getByText("Wieder geöffnet").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
