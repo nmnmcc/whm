@@ -92,6 +92,12 @@ export const TicketMenu = Html.component({
                 icon: "file",
                 href: StaffRoute.Ticket.href({ params: { id }, search: { form: "bill" } }),
               },
+            requester._tag === "Customer" &&
+              visit.may("billing.change") && {
+                label: texts.support.fee.propose,
+                icon: "handshake",
+                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "propose" } }),
+              },
             requester._tag === "Guest" && {
               name: "block",
               label: own.block.label,

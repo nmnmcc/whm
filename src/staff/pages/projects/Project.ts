@@ -142,6 +142,18 @@ export const Project = Html.component({
                 : format.money({ amount: billing.rate, currency: billing.currency }),
             ],
             [
+              own.limit,
+              billing === null || billing.agreed === null
+                ? null
+                : format.money({ amount: billing.agreed.limit, currency: billing.currency }),
+            ],
+            [
+              own.billedSoFar,
+              billing === null || billing.agreed === null
+                ? null
+                : format.money({ amount: billing.agreed.billed, currency: billing.currency }),
+            ],
+            [
               own.watchers,
               Array.isReadonlyArrayEmpty(watchers) ? null : format.list(Array.map(watchers, ({ name }) => name)),
             ],

@@ -52,6 +52,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainEnded: "Domain no longer renewable",
     TicketOpened: "Request received",
     TicketReplied: "Reply to a ticket",
+    TicketFee: "Paid work proposed in a ticket",
     TicketLink: "New link to a ticket of a guest",
     TicketClosed: "Ticket closed without an answer",
     TicketOpinion: "Question how good the help was",

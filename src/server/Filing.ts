@@ -59,6 +59,7 @@ const {
   objections,
   ticketAliases,
   ticketDrafts,
+  ticketFees,
   ticketPlans,
   ticketReplies,
   tickets,
@@ -221,6 +222,8 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
         // Whoever had the ticket has no way into it any more.
         yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, id));
         yield* writer.delete(objections).where(eq(objections.ticketId, id));
+        // What was proposed to somebody is not for somebody else.
+        yield* writer.delete(ticketFees).where(eq(ticketFees.ticketId, id));
       }
       yield* changing(
         ticket,
@@ -331,6 +334,8 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       );
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
       yield* writer.delete(objections).where(inArray(objections.ticketId, strangers));
+      yield* writer.delete(ticketFees).where(inArray(ticketFees.ticketId, strangers));
+      yield* writer.update(ticketFees).set({ ticketId: id }).where(inArray(ticketFees.ticketId, formerIds));
       yield* writer.update(objections).set({ ticketId: id }).where(inArray(objections.ticketId, formerIds));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));

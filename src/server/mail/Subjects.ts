@@ -25,6 +25,7 @@ import type {
   QuoteId,
   QuoteMessageId,
   ServiceId,
+  TicketFeeId,
   TicketId,
   TicketReplyId,
 } from "#domain/Ids";
@@ -64,6 +65,7 @@ import * as DailyHistory from "../DailyHistory.ts";
 import { Database } from "../database/Database.ts";
 import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
+import * as Fees from "../Fees.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
 import * as Invoices from "../Invoices.ts";
@@ -450,6 +452,35 @@ const aboutTicketLink = Effect.fnUntraced(function* ({ ticketId: id }: { readonl
       subject: ticket.subject,
       link: linkFor(reader),
       validUntil: ticket.accessEndsAt === null ? "" : format.instant(ticket.accessEndsAt),
+    }),
+  };
+});
+
+/** Paid work in a ticket, for as long as the customer can accept it. */
+const aboutFee = Effect.fnUntraced(function* ({ feeId: id }: { readonly feeId: TicketFeeId }) {
+  const { read } = yield* Database;
+  const { ticket, ...fee } = yield* asked(
+    read.query.ticketFees.findFirst({
+      where: { id, state: "offered" },
+      with: { ticket: { with: { department: true, state: true } } },
+    }),
+  );
+  const { total } = yield* asked(
+    Effect.map(Fees.entries(ticket.id), (entries) =>
+      Option.getOrUndefined(Array.findFirst(entries, (entry) => entry.id === id)),
+    ),
+  );
+  const linkFor = yield* linksTo(ticket);
+  return {
+    ticket: subjectFrom(ticket, null),
+    language: ticket.language,
+    facts: ({ format }: Wording, reader: Reader) => ({
+      ticket: ticket.number,
+      subject: ticket.subject,
+      description: fee.description,
+      total: format.money(total),
+      validUntil: format.day(fee.validUntil),
+      link: linkFor(reader),
     }),
   };
 });
@@ -871,6 +902,7 @@ const abouts = {
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
   TicketLink: aboutTicketLink,
+  TicketFee: aboutFee,
   TicketClosed: ({ asksOpinion, ticketId }) =>
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({
       ticket,

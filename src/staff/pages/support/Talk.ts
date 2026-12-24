@@ -49,6 +49,7 @@ import { MessageMenu } from "./MessageMenu.ts";
 import { Moving } from "./Moving.ts";
 import { Others } from "./Others.ts";
 import { Planning, Plans } from "./Plans.ts";
+import { Proposals, Proposing } from "./Proposing.ts";
 import { Rewriting } from "./Rewriting.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
 import { Filling, hasFields, TicketFields } from "./TicketFields.ts";
@@ -289,6 +290,15 @@ export const Talk = Html.component({
             }),
           };
         }
+        if (form === "propose" && requester._tag === "Customer") {
+          return {
+            title: texts.support.fee.propose,
+            form: Proposing(h, {
+              props: { ticketId: id, customerId: requester.id },
+              onEmit: { Proposed: finished },
+            }),
+          };
+        }
         return form === "bill" && requester._tag === "Customer"
           ? {
               title: texts.titles.NewBillable,
@@ -345,6 +355,7 @@ export const Talk = Html.component({
             props: { customer: Struct.pick(requester, ["id", "name", "group"]), userId: ticket.userId },
           }),
         customerId !== null && Others(h, { props: { customerId, ticketId: id } }),
+        Array.isReadonlyArrayNonEmpty(ticket.fees) && Proposals(h, { props: { ticketId: id, fees: ticket.fees } }),
         ProjectsOf(h, { props: { of: { _tag: "Ticket", ticketId: id, customerId } } }),
         ticket.opinion !== null &&
           Part(

@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "3a5080db-1ed7-4ad4-8822-1663d5de1bbe",
+  "prevIds": [
+    "fd4388c7-6490-4cd4-8220-72c763f1c057",
+    "dee83465-d2ba-4e6f-ae0e-81cf9d1436df"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tickets",
+        "closed_at"
+      ],
+      "writes": [
+        "s|col|public.tickets.closed_at",
+        "n|col|public.tickets.closed_at",
+        "e|col|public.tickets.closed_at"
+      ],
+      "reads": [
+        "n|tbl|public.tickets",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tickets",
+        "name": "closed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

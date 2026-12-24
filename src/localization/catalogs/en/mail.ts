@@ -387,6 +387,14 @@ export const mail: Messages["mail"] = {
         given("link", "You can reply here:\n{{link}}"),
       ),
     },
+    TicketFee: {
+      subject: "{{subject}}",
+      body: letter(
+        "We can do this for your request {{ticket}} as soon as you accept it:",
+        "{{description}}\nAt most: {{total}}\nValid until: {{validUntil}}",
+        given("link", "You can accept or decline it here:\n{{link}}"),
+      ),
+    },
     TicketLink: {
       subject: "{{subject}}",
       body: letter(

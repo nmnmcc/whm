@@ -161,6 +161,7 @@ const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
 const Repricing = { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int, day: CalendarDate };
 const Ticket = { ticketId: TicketId, ticket: Text };
+const Fee = { ...Ticket, description: Text, amount: Money };
 const Project = { projectId: ProjectId, project: Text };
 const Server = { serverId: ServerId, name: Text };
 /** A task of a project, by its title. `task` names the work of a job. */
@@ -350,6 +351,11 @@ export const Activity = Schema.TaggedUnion({
   TicketNoted: Ticket,
   /** Staff billed the customer for something while they answered. It became a billable item. */
   TicketBilled: { ...Ticket, description: Text, amount: Money },
+  /** Paid work was proposed to the customer in a ticket, and what became of that. */
+  TicketFeeProposed: Fee,
+  TicketFeeAccepted: Fee,
+  TicketFeeDeclined: Fee,
+  TicketFeeWithdrawn: Fee,
   /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
@@ -381,6 +387,8 @@ export const Activity = Schema.TaggedUnion({
 
   ProjectCreated: Project,
   ProjectEdited: { ...Project, changes: Schema.Array(ProjectChange) },
+  /** A customer has accepted that so much may be billed for it. */
+  ProjectAgreed: { ...Project, amount: Money },
   ProjectDeleted: Project,
   TaskAdded: OfTask,
   TaskEdited: OfTask,

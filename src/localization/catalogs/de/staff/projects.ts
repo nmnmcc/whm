@@ -31,6 +31,8 @@ export const projects: StaffTexts["projects"] = {
     state: "Status",
     progress: "Fortschritt",
     rate: "Stundensatz",
+    limit: "Vereinbarte Obergrenze",
+    billedSoFar: "Bisher berechnet",
     watchers: "Wird beobachtet von",
     created: "Angelegt",
     start: "Zeitmessung starten",

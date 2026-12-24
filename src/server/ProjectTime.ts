@@ -18,6 +18,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { accountMoney, accountWording, asked, first, known, Office, withAccount } from "./Operation.ts";
 import {
+  billedFor,
   locked,
   type Member,
   minutesOf,
@@ -164,6 +165,10 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
           taxable,
         };
       });
+      const amount = Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)));
+      if (project.limit !== null && Amount.sum(yield* billedFor(id), amount) > project.limit) {
+        return yield* refuse("agreed_limit");
+      }
       const billables = yield* Renewals.charge(items, invoicing);
       yield* Effect.forEach(Array.zip(groups, billables), ([group, billableId]) =>
         writer
@@ -175,7 +180,7 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
         _tag: "TimeBilled",
         ...named(project),
         minutes: minutesOf(found),
-        amount: yield* accountMoney(Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)))),
+        amount: yield* accountMoney(amount),
       });
     }),
   );

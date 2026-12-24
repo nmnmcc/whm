@@ -3,7 +3,8 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { AttachmentId, TicketReplyId } from "../Ids.ts";
+import { FeeView } from "../Fees.ts";
+import { AttachmentId, TicketFeeId, TicketReplyId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { SupportHours } from "../ReplyTimes.ts";
 import {
@@ -30,6 +31,7 @@ const error = [Refused, NotFound];
 const params = { number: TicketNumber };
 const ofReply = { ...params, replyId: TicketReplyId };
 const ofFile = { ...params, id: AttachmentId };
+const ofFee = { ...params, id: TicketFeeId };
 /** Null takes back what was said before. */
 const verdict = Schema.Struct({ isUseful: Schema.NullOr(Schema.Boolean) });
 
@@ -96,6 +98,21 @@ export class TicketsApi extends HttpApiGroup.make("tickets")
     HttpApiEndpoint.put("judge", "/tickets/:number/opinion", { params, payload: OpinionInput, error }).annotate(
       NeedsOfCustomer,
       "support",
+    ),
+    /** Paid work that staff have proposed in a ticket, with what it costs and the invoice that would come of it. */
+    HttpApiEndpoint.get("fee", "/tickets/:number/fees/:id", { params: ofFee, success: FeeView, error }),
+    /**
+     * Accepts paid work. An amount becomes a billable item, and hours become a project, on which no more is billed than was
+     * accepted.
+     */
+    HttpApiEndpoint.post("acceptFee", "/tickets/:number/fees/:id/acceptance", { params: ofFee, error }).annotate(
+      NeedsOfCustomer,
+      "quotes",
+    ),
+    /** Declines paid work. */
+    HttpApiEndpoint.post("declineFee", "/tickets/:number/fees/:id/refusal", { params: ofFee, error }).annotate(
+      NeedsOfCustomer,
+      "quotes",
     ),
     /** A file of a ticket. */
     HttpApiEndpoint.get("download", "/tickets/:number/attachments/:id", { params: ofFile, success: Download, error }),

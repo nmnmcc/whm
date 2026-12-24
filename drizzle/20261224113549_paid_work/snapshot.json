@@ -1,0 +1,524 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fd4388c7-6490-4cd4-8220-72c763f1c057",
+  "prevIds": [
+    "d6008168-fdef-4a11-a3d5-f8c412f3060b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "fee_state"
+      ],
+      "writes": [
+        "s|enum|public.fee_state",
+        "n|enum|public.fee_state",
+        "e|enum|public.fee_state",
+        "n|type|public.fee_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_fees"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_fees",
+        "n|tbl|public.ticket_fees",
+        "e|tbl|public.ticket_fees",
+        "n|rel|public.ticket_fees",
+        "n|type|public.ticket_fees",
+        "n|rel|public.ticket_fees_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.fee_state"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "rate"
+      ],
+      "writes": [
+        "s|col|public.projects.rate",
+        "n|col|public.projects.rate",
+        "e|col|public.projects.rate"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "limit"
+      ],
+      "writes": [
+        "s|col|public.projects.limit",
+        "n|col|public.projects.limit",
+        "e|col|public.projects.limit"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_fees",
+        "ticket_fees_ticket_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_fees_ticket_id_id_index",
+        "n|idx|public.ticket_fees_ticket_id_id_index",
+        "e|idx|public.ticket_fees_ticket_id_id_index",
+        "n|rel|public.ticket_fees_ticket_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public",
+        "n|col|public.ticket_fees.ticket_id",
+        "n|col|public.ticket_fees.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_fees",
+        "ticket_fees_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_fees_admin_id_index",
+        "n|idx|public.ticket_fees_admin_id_index",
+        "e|idx|public.ticket_fees_admin_id_index",
+        "n|rel|public.ticket_fees_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public",
+        "n|col|public.ticket_fees.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_fees"
+      ],
+      "writes": [
+        "s|fk|public.ticket_fees.ticket_fees_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_fees.ticket_fees_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_fees.ticket_fees_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_fees.ticket_fees_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_fees.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_fees"
+      ],
+      "writes": [
+        "s|fk|public.ticket_fees.ticket_fees_admin_id_admins_id_fkey",
+        "n|fk|public.ticket_fees.ticket_fees_admin_id_admins_id_fkey",
+        "e|fk|public.ticket_fees.ticket_fees_admin_id_admins_id_fkey",
+        "n|con|public.ticket_fees.ticket_fees_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_fees",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.ticket_fees.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|public.projects.projects_agreed",
+        "n|ck|public.projects.projects_agreed",
+        "e|ck|public.projects.projects_agreed",
+        "n|con|public.projects.projects_agreed"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.projects.rate",
+        "n|col|public.projects.limit"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_fees",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "fee_state",
+        "values": [
+          "offered",
+          "accepted",
+          "declined",
+          "withdrawn"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "rate",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "limit",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "description",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "details",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "terms",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "taxable",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "due_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "valid_until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "state",
+        "type": "fee_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'offered'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_ticket_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_fees",
+        "name": "ticket_fees_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_agreed",
+        "value": "num_nulls(\"rate\", \"limit\") in (0, 2) and coalesce(\"limit\", 1) > 0",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

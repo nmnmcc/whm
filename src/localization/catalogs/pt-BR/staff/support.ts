@@ -145,6 +145,17 @@ export const support: StaffTexts["support"] = {
       blocked: "Bloqueado",
     },
   },
+  fee: {
+    title: "Trabalho pago",
+    propose: "Propor trabalho pago",
+    proposed: "Proposto ao cliente",
+    details: "Conteúdo",
+    dueOn: "Pronto até",
+    withdraw: "Retirar",
+    withdrawQuestion: (description) => `Retirar “${description}”`,
+    withdrawConsequence: "O cliente não poderá mais aceitar",
+    byHours: "Por horas, como projeto",
+  },
   split: {
     replies: "Mensagens a mover",
     repliesHint: "Pelo menos uma a mover e uma a manter, sem contar notas",

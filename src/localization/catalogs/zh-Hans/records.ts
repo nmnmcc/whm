@@ -522,6 +522,15 @@ export const activity: Messages["activity"] = (format) => ({
   AccountFileChanged: ({ shared, title }) =>
     shared ? `修改客户可见的文件“${title}”` : `修改仅员工可见的文件“${title}”`,
   AccountFileRemoved: ({ title }) => `删除文件“${title}”`,
+  TicketFeeProposed: ({ amount, description, ticket }) =>
+    `在工单 ${ticket} 中提出“${description}”，${format.money(amount)}`,
+  TicketFeeAccepted: ({ amount, description, ticket }) =>
+    `接受工单 ${ticket} 中的“${description}”，${format.money(amount)}`,
+  TicketFeeDeclined: ({ amount, description, ticket }) =>
+    `拒绝工单 ${ticket} 中的“${description}”，${format.money(amount)}`,
+  TicketFeeWithdrawn: ({ amount, description, ticket }) =>
+    `撤回工单 ${ticket} 中的“${description}”，${format.money(amount)}`,
+  ProjectAgreed: ({ amount, project }) => `为项目“${project}”约定 ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `在工单 ${ticket} 中为“${description}”计费 ${format.money(amount)}`,
 });

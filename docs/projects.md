@@ -52,6 +52,14 @@ items](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) always ar
 Time that was billed cannot be changed or removed any more, and a project with billed time cannot be deleted. The database
 itself refuses it. Once the billable item is deleted, the time can be billed again.
 
+### Hours that were accepted
+
+Hours that a customer accepts [in a ticket](support.md#billing-from-a-ticket) become a project that is linked to the ticket. It
+begins with the rate that they accepted, and **Agreed limit** says what they pay at most, before taxes: more than that cannot be
+billed on it. Further hours that they accept in the same ticket raise the limit, as long as the project is open, and the
+last rate that they accepted is the one that the form offers. **Billed so far** says how much of it is used up. Such a
+project stays with its customer.
+
 ## Messages, files and mails
 
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the

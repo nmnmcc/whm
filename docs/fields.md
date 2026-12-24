@@ -47,6 +47,9 @@ there, and it is in no mail, no notification, no list and no file of personal da
 activity log keeps that they did. For that they need the permission **Sign-in and contacts** with a customer,
 **Passwords and transfer codes** with a service, and **Change** of **Support** with a ticket.
 
+The passwords of a ticket are deleted 30 days after it was closed, as nobody needs them any more by then. Whoever opens it again
+later fills them in anew.
+
 ## Fields of customers
 
 **Ask at sign-up** puts a field into the sign-up and the first order. Others are in the profile, where customers fill in and

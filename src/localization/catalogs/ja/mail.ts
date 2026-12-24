@@ -395,6 +395,14 @@ export const mail: Messages["mail"] = {
         given("link", "ご返信はこちらからお願いします。\n{{link}}"),
       ),
     },
+    TicketFee: {
+      subject: "{{subject}}",
+      body: letter(
+        "お問い合わせ {{ticket}} について、ご承諾いただけましたら次の作業を承ります。",
+        "{{description}}\n上限：{{total}}\n有効期限：{{validUntil}}",
+        given("link", "承諾または辞退はこちらからお願いいたします：\n{{link}}"),
+      ),
+    },
     TicketLink: {
       subject: "{{subject}}",
       body: letter(

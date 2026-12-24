@@ -17,6 +17,7 @@ import * as GuestKeys from "../GuestKeys.ts";
 import { first, known } from "../Operation.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Support from "../Support.ts";
+import * as TicketStatuses from "../TicketStatuses.ts";
 import { oneOf } from "./Ground.ts";
 import type { Domains, Services } from "./Holdings.ts";
 import type { Moneys } from "./Money.ts";
@@ -236,6 +237,7 @@ const conversations = Effect.fnUntraced(function* ({ conversations: { messages, 
     }),
   );
   yield* inParts(named, (some) => writer.insert(tables.tickets).values(some));
+  yield* TicketStatuses.settle();
   const replies = Array.map(valuesOf(messages), ({ reply }) => reply);
   yield* inParts(replies, (some) => writer.insert(tables.ticketReplies).values(some));
   // The others know already who waits for whom.

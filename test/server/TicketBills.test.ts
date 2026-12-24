@@ -1,11 +1,20 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, DateTime, Effect, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { Invoicing } from "#domain/Billables";
-import type { AdminId, TicketId } from "#domain/Ids";
+import { CalendarDate } from "#domain/CalendarDate";
+import type { FeeInput } from "#domain/Fees";
+import type { AdminId, CustomerId, ProjectId, TicketFeeId, TicketId } from "#domain/Ids";
+import type { TicketNumber } from "#domain/Support";
+import { ContactPermission } from "#domain/Vocabulary";
 import * as Billables from "#server/Billables";
-import { inquiry, operation } from "#server/Operation";
+import { Database } from "#server/database/Database";
+import * as Filing from "#server/Filing";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Projects from "#server/Projects";
+import * as ProjectTime from "#server/ProjectTime";
+import * as Support from "#server/Support";
 import * as TicketBills from "#server/TicketBills";
 
 import * as Desk from "../support/desk.ts";
@@ -15,6 +24,210 @@ const bill = (admin: AdminId, ticket: TicketId, invoicing: Invoicing, descriptio
   operation(TicketBills.bill(ticket, { description, amount: Amount.Price.make(4000), taxable: true, invoicing })).pipe(
     Desk.asAdmin(admin),
   );
+
+const byAmount = (amount: number, invoicing: Invoicing = "next"): FeeInput["terms"] => ({
+  _tag: "Fixed",
+  amount: Amount.Price.make(amount),
+  invoicing,
+});
+const byHours = (hours: number, rate: number): FeeInput["terms"] => ({
+  _tag: "Hours",
+  hours,
+  rate: Amount.Price.make(rate),
+});
+
+const propose = (admin: AdminId, ticket: TicketId, terms: FeeInput["terms"], values: Partial<FeeInput> = {}) =>
+  operation(
+    TicketBills.propose(ticket, {
+      description: "New design",
+      details: "The first page and the shop.",
+      terms,
+      taxable: true,
+      dueOn: null,
+      ...values,
+    }),
+  ).pipe(Desk.asAdmin(admin));
+
+type Answer = typeof TicketBills.accept | typeof TicketBills.decline;
+
+/** Answers the last thing that was proposed in a ticket. */
+const respond = (id: CustomerId, number: TicketNumber, answer: Answer) =>
+  Effect.gen(function* () {
+    const fee = yield* lastOf(id, number);
+    return yield* World.onAccount(id, Support.asCustomer(answer(number, fee.id)));
+  });
+
+const lastOf = (id: CustomerId, number: TicketNumber) =>
+  Effect.flatMap(Desk.view(id, number), ({ fees }) => known(Effect.succeed(fees.at(-1))));
+
+const feeOf = (id: CustomerId, number: TicketNumber, fee: TicketFeeId) =>
+  inquiry(
+    ofAccount(id)(Support.asCustomer(TicketBills.view(number, fee, World.contactOf(id, ContactPermission.literals)))),
+  );
+
+const standings = (id: CustomerId, number: TicketNumber) =>
+  Effect.map(Desk.view(id, number), ({ fees }) => Array.map(fees, Struct.get("standing")));
+
+const said = (admin: AdminId, id: TicketId) =>
+  Effect.map(Desk.staffView(admin, id), ({ events }) =>
+    Array.filter(
+      Array.map(events, ({ activity }) => activity._tag),
+      String.startsWith("TicketFee"),
+    ),
+  );
+
+/** A customer with a ticket that Ada answers. */
+const office = Effect.gen(function* () {
+  yield* World.setDay("2026-03-02");
+  yield* World.setRules({ projects: true });
+  const ada = yield* Desk.addAdmin("Ada");
+  const desk = yield* Desk.addDepartment("Desk");
+  const { id } = yield* World.addCustomer();
+  return { ada, desk, id, ticket: yield* Desk.open(id, desk) };
+});
+
+layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
+  test.effect("is billed once the customer has accepted it, and only then", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      const billed = Effect.map(inquiry(Billables.list({ customerId: id })), ({ entries }) =>
+        Array.map(entries, ({ description, plan }) => [description, plan?._tag ?? null]),
+      );
+      const told = yield* Desk.telling(propose(ada, ticket.id, byAmount(4000)));
+      assert.deepStrictEqual(told, ["TicketFee to Customer"]);
+      assert.strictEqual(yield* Desk.status(ticket.id), "answered");
+      assert.deepStrictEqual(yield* billed, []);
+
+      const { id: fee } = yield* lastOf(id, ticket.number);
+      World.isWith(yield* feeOf(id, ticket.number, fee), {
+        description: "New design",
+        details: "The first page and the shop.",
+        standing: "offered",
+        proposer: "Ada",
+        total: Amount.Amount.make(4000),
+        validUntil: CalendarDate.make("2026-03-16"),
+      });
+
+      const heard = yield* Desk.telling(respond(id, ticket.number, TicketBills.accept));
+      assert.deepStrictEqual(heard, ["StaffTicketNews to Person"]);
+      assert.strictEqual(yield* Desk.status(ticket.id), "customer_reply");
+      assert.deepStrictEqual(yield* billed, [["New design", "NextInvoice"]]);
+      assert.deepStrictEqual(yield* standings(id, ticket.number), ["accepted"]);
+      assert.strictEqual(yield* Desk.answerOf(respond(id, ticket.number, TicketBills.accept)), "fee_closed");
+      assert.deepStrictEqual(yield* said(ada, ticket.id), ["TicketFeeAccepted", "TicketFeeProposed"]);
+    }),
+  );
+
+  test.effect("names the invoice on which it will be, if that is known", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      const invoiceOf = (terms: FeeInput["terms"]) =>
+        Effect.gen(function* () {
+          yield* propose(ada, ticket.id, terms);
+          const { id: fee } = yield* lastOf(id, ticket.number);
+          const { invoice } = yield* feeOf(id, ticket.number, fee);
+          return invoice?.issuedOn ?? null;
+        });
+      assert.strictEqual(yield* invoiceOf(byAmount(4000, "now")), "2026-03-02");
+      assert.isNull(yield* invoiceOf(byAmount(4000, "held")));
+      assert.isNull(yield* invoiceOf(byAmount(4000, "next")));
+      assert.isNull(yield* invoiceOf(byHours(1, 5000)));
+    }),
+  );
+
+  test.effect("by the hour becomes a project, on which no more is billed than was accepted", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      const who = { id: ada, permissions: ["all"] } as const;
+      const viewed = (project: ProjectId) => inquiry(Projects.view(project, who)).pipe(Desk.asAdmin(ada));
+      yield* propose(ada, ticket.id, byHours(2, 5000), { dueOn: CalendarDate.make("2026-04-01") });
+      yield* respond(id, ticket.number, TicketBills.accept);
+      const { read } = yield* Database;
+      const { id: project } = yield* known(read.query.projects.findFirst({ where: { customerId: id } }));
+      const agreed = yield* viewed(project);
+      World.isWith(agreed, { title: "New design", dueOn: CalendarDate.make("2026-04-01") });
+      assert.deepStrictEqual(Array.map(agreed.tickets ?? [], Struct.get("id")), [ticket.id]);
+      World.isWith(agreed.billing ?? undefined, { rate: 5000, agreed: { limit: 10_000, billed: 0 } });
+
+      const work = (minutes: number) =>
+        Effect.gen(function* () {
+          const endedAt = yield* DateTime.now;
+          const startedAt = DateTime.subtract(endedAt, { minutes });
+          const entry = yield* operation(
+            ProjectTime.enter(project, { adminId: ada, taskId: null, startedAt, endedAt }, who),
+          ).pipe(Desk.asAdmin(ada));
+          return yield* operation(
+            ProjectTime.bill(
+              project,
+              { entries: [entry], rate: Amount.Price.make(5000), taxable: true, invoicing: "now" },
+              who,
+            ),
+          ).pipe(Desk.asAdmin(ada), Desk.answerOf);
+        });
+      assert.strictEqual(yield* work(90), "done");
+      assert.strictEqual(yield* work(45), "agreed_limit");
+      assert.strictEqual(yield* work(30), "done");
+      World.isWith((yield* viewed(project)).billing ?? undefined, { agreed: { limit: 10_000, billed: 10_000 } });
+
+      yield* propose(ada, ticket.id, byHours(1, 6000));
+      yield* respond(id, ticket.number, TicketBills.accept);
+      World.isWith((yield* viewed(project)).billing ?? undefined, {
+        rate: 6000,
+        agreed: { limit: 16_000, billed: 10_000 },
+      });
+      assert.strictEqual(yield* work(60), "done");
+    }),
+  );
+
+  test.effect("can be declined, is taken back, and expires", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      yield* propose(ada, ticket.id, byAmount(1000));
+      yield* respond(id, ticket.number, TicketBills.decline);
+      yield* propose(ada, ticket.id, byAmount(2000));
+      const second = yield* lastOf(id, ticket.number);
+      const withdraw = operation(TicketBills.withdraw(ticket.id, second.id)).pipe(Desk.asAdmin(ada));
+      yield* withdraw;
+      assert.strictEqual(yield* Desk.answerOf(withdraw), "fee_closed");
+      yield* propose(ada, ticket.id, byAmount(3000));
+      yield* World.setDay("2026-03-16");
+      assert.deepStrictEqual(yield* standings(id, ticket.number), ["declined", "withdrawn", "offered"]);
+      yield* World.setDay("2026-03-17");
+      assert.deepStrictEqual(yield* standings(id, ticket.number), ["declined", "withdrawn", "expired"]);
+      assert.strictEqual(yield* Desk.answerOf(respond(id, ticket.number, TicketBills.accept)), "fee_closed");
+      assert.deepStrictEqual((yield* inquiry(Billables.list({ customerId: id }))).entries, []);
+    }),
+  );
+
+  test.effect("is for the customer to whom it was proposed", () =>
+    Effect.gen(function* () {
+      const { ada, desk, id, ticket } = yield* office;
+      const { id: stranger } = yield* World.addCustomer("Eve");
+      yield* propose(ada, ticket.id, byAmount(1000));
+      const { id: fee } = yield* lastOf(id, ticket.number);
+      const other = yield* Desk.open(id, desk);
+      assert.strictEqual(yield* Desk.answerOf(feeOf(stranger, ticket.number, fee)), "NotFound");
+      assert.strictEqual(yield* Desk.answerOf(feeOf(id, other.number, fee)), "NotFound");
+      const guest = yield* Desk.openAsGuest(desk);
+      assert.strictEqual(yield* Desk.answerOf(propose(ada, guest.id, byAmount(1000))), "ticket_without_customer");
+      // It goes along into a ticket of the same customer, and to nobody else.
+      yield* operation(Filing.merge({ tickets: [other.id, ticket.id] })).pipe(Desk.asAdmin(ada));
+      const { fees } = yield* Desk.view(id, ticket.number);
+      assert.deepStrictEqual(Array.map(fees, Struct.get("id")), [fee]);
+      const { id: merged } = yield* Desk.staffView(ada, other.id);
+      yield* operation(Filing.move(merged, { customerId: stranger, contactId: null })).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual((yield* Desk.staffView(ada, merged)).fees, []);
+    }),
+  );
+
+  test.effect("by the hour needs projects", () =>
+    Effect.gen(function* () {
+      const { ada, ticket } = yield* office;
+      yield* World.setRules({ projects: false });
+      assert.strictEqual(yield* Desk.answerOf(propose(ada, ticket.id, byHours(1, 5000))), "projects_disabled");
+    }),
+  );
+});
 
 layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
   test.effect("makes billable items that are invoiced as staff say", () =>

@@ -137,6 +137,18 @@ export const support = {
       blocked: "Blocked",
     },
   },
+  /** Paid work that the customer of a ticket can accept. */
+  fee: {
+    title: "Paid work",
+    propose: "Propose paid work",
+    proposed: "Proposed to the customer",
+    details: "Scope",
+    dueOn: "Done by",
+    withdraw: "Withdraw",
+    withdrawQuestion: (description: string): string => `Withdraw “${description}”`,
+    withdrawConsequence: "The customer can no longer accept it",
+    byHours: "By the hour, as a project",
+  },
   split: {
     replies: "Messages to move",
     repliesHint: "At least one to move and one to stay, not counting notes",

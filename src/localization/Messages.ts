@@ -22,6 +22,7 @@ import type { Format as EinvoiceFormat } from "#domain/Electronic";
 import type { Obstacle, Rule, Stranger } from "#domain/Errors";
 import type { ExportColumn } from "#domain/Exports";
 import type { LateStage } from "#domain/Extensions";
+import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading, Unread } from "#domain/Hosted";
 import type { Task } from "#domain/Job";
@@ -314,6 +315,7 @@ export interface Vocabulary {
   readonly quoteWish: Names<QuoteWish["_tag"]>;
   readonly payoutSource: Names<PayoutSource>;
   readonly payoutState: Names<PayoutState>;
+  readonly feeStanding: Names<FeeStanding>;
   readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;

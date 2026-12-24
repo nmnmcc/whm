@@ -1,7 +1,7 @@
 import { Effect, Predicate } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentVisitor } from "#domain/api/Access";
+import { CurrentCustomer, CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Automation from "../Automation.ts";
@@ -41,6 +41,12 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
     reopen: ({ params }) => changeOwn(Support.asCustomer(Support.reopen(params.number))),
     judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
+    fee: ({ params }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) =>
+        readOwn(Support.asCustomer(TicketBills.view(params.number, params.id, session))),
+      ),
+    acceptFee: ({ params }) => changeOwn(Support.asCustomer(TicketBills.accept(params.number, params.id))),
+    declineFee: ({ params }) => changeOwn(Support.asCustomer(TicketBills.decline(params.number, params.id))),
     download: ({ params }) =>
       Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),
   }),
@@ -116,6 +122,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     admit: ({ params, payload }) => operation(Support.admit(params.id, params.reply, payload)),
     dismissMail: ({ params }) => operation(Support.dismissMail(params.id, params.reply)),
     bill: ({ params, payload }) => operation(TicketBills.bill(params.id, payload)),
+    propose: ({ params, payload }) => operation(TicketBills.propose(params.id, payload)),
+    withdrawFee: ({ params }) => operation(TicketBills.withdraw(params.id, params.feeId)),
     plan: ({ params, payload }) => operation(Automation.plan(params.id, payload)),
     dropPlan: ({ params }) => operation(Automation.drop(params.id, params.planId)),
     download: ({ params }) => Effect.map(inquiry(Support.staffAttachment(params.id)), download),

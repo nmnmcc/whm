@@ -52,6 +52,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainEnded: "Domínio não pode mais ser renovado",
     TicketOpened: "Solicitação recebida",
     TicketReplied: "Resposta a um chamado",
+    TicketFee: "Trabalho pago proposto em um chamado",
     TicketLink: "Novo link para o chamado de um visitante",
     TicketClosed: "Chamado encerrado sem resposta",
     TicketOpinion: "Pergunta sobre a qualidade da ajuda",

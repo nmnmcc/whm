@@ -21,7 +21,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, auditAccount, first, Office, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
-import { entryPage, pageAt } from "./Site.ts";
+import { entryPage, pageBelow } from "./Site.ts";
 
 const { customers, tokens } = tables;
 
@@ -42,7 +42,7 @@ const seatOf = Effect.fnUntraced(function* (userId: UserId, customerId: Customer
 
 /** Makes a link into the account for one of those who get into it. */
 export const make = Effect.fn("EntryLinks.make")(function* ({ to, userId }: EntryRequest) {
-  const page = to === undefined ? Option.some(CustomerRoute.Home()) : yield* pageAt(to);
+  const page = to === undefined ? Option.some(CustomerRoute.Home()) : yield* pageBelow(to);
   return Option.isNone(page) ? yield* new NotFound() : yield* into(page.value, userId);
 });
 

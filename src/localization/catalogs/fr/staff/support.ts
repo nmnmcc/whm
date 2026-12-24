@@ -145,6 +145,17 @@ export const support: StaffTexts["support"] = {
       blocked: "Bloqué",
     },
   },
+  fee: {
+    title: "Prestation payante",
+    propose: "Proposer une prestation payante",
+    proposed: "Proposée au client",
+    details: "Contenu",
+    dueOn: "Terminé le",
+    withdraw: "Retirer",
+    withdrawQuestion: (description) => `Retirer « ${description} »`,
+    withdrawConsequence: "Le client ne pourra plus l’accepter",
+    byHours: "Au temps passé, en tant que projet",
+  },
   split: {
     replies: "Messages à déplacer",
     repliesHint: "Au moins un à déplacer et un à garder, hors notes",
