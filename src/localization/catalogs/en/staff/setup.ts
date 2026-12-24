@@ -927,6 +927,7 @@ export const setup = {
       unpaid: "Total unpaid",
       until: "Until",
       used: "Used",
+      mailbox: "Mailbox",
       username: "User name",
       validUntil: "Valid until",
       view: "View",

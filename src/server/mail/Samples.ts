@@ -120,6 +120,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     unpaid: balance,
     until: format.instantWithZone(now),
     used: format.quantity(Quantity.make(80_000)),
+    mailbox: "info@example.com",
     username: "example",
     validUntil: format.day(addDays(today, 30)),
     view: messages.vocabulary.invoiceStatus.unpaid,

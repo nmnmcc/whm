@@ -40,7 +40,7 @@ const Asked = Html.component({
     // Whoever comes to a page that says nothing about this service learns that there is none.
     if (!Array.contains(partsOf(rightsOf(h.reads.visit, service), service), params.part)) return Missing(h, {});
     return {
-      mail: () => Mail(h, { props: { service, isAdding: search.form === "mailbox" } }),
+      mail: () => Mail(h, { props: { service, search } }),
       usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props }),
       plan: () => Plan(h, { props }),

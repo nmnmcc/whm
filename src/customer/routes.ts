@@ -73,7 +73,14 @@ const SecurityPart = Schema.Literals([
 export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
-const servicePart = { form: Schema.optionalKey(Schema.Literals(["mailbox", "limit"])) };
+const servicePart = {
+  form: Schema.optionalKey(Schema.Literals(["mailbox", "forward", "limit"])),
+  /** The mailbox or the forwarded name that the form is about. Without one it is for a new one. */
+  address: Schema.optionalKey(Schema.String),
+  /** Which addresses are listed, if not all. */
+  show: Schema.optionalKey(Schema.Literals(["mailbox", "forward"])),
+};
+export const ServicePartSearch = Schema.Struct(servicePart);
 
 /** The pages about a domain beside its first one. */
 const domainPart = {

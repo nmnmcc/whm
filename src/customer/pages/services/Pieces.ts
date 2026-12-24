@@ -22,7 +22,7 @@ import { hrefOf } from "./Address.ts";
 import { LookButton } from "./Deeds.ts";
 import { planOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
-import { GetMailboxes } from "./Queries.ts";
+import { GetMail } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { sizeOf } from "./Used.ts";
 
@@ -33,7 +33,7 @@ const MailboxCount = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { mailboxes: { query: GetMailboxes, args: ({ props: { id } }) => ({ params: { id } }) } },
+  queries: { mail: { query: GetMail, args: ({ props: { id } }) => ({ params: { id } }) } },
 })
   .make({
     init: () => null,
@@ -41,18 +41,18 @@ const MailboxCount = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       return h.span.attr("aria-live", "polite").children(
-        Option.match(AsyncResult.value(h.queries.mailboxes), {
+        Option.match(AsyncResult.value(h.queries.mail), {
           onNone: () => "–",
-          onSome: (all) =>
+          onSome: ({ mailboxes }) =>
             texts.services.pieces.mailboxes(
-              words.format.count(all.length),
-              sizeOf(words, Number.sumAll(Array.map(all, Struct.get("usedMegabytes")))),
+              words.format.count(mailboxes.length),
+              sizeOf(words, Number.sumAll(Array.map(mailboxes, Struct.get("usedMegabytes")))),
             ),
         }),
       );
     },
   })
-  .pipe(Component.provide(GetMailboxes.layer));
+  .pipe(Component.provide(GetMail.layer));
 
 const Piece = Schema.TaggedUnion({
   Domain: {},
@@ -124,7 +124,7 @@ export const Pieces = Html.component({
           return space === null ? plan : own.plan(plan, space);
         },
         Certificate: () => seen !== null && seen.certificate._tag === "Shown" && seen.certificate.issuer,
-        Mail: () => (rights.seesMailboxes ? MailboxCount(h, { props: { id } }) : null),
+        Mail: () => (rights.mail ? MailboxCount(h, { props: { id } }) : null),
         Backups: () => null,
         Addon: (which) => {
           const addon = addonIn(which);

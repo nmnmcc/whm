@@ -240,6 +240,15 @@ export const mail: Messages["mail"] = {
       subject: `新密码：${service}`,
       body: letter(`您的服务 ${service} 已设置新密码。`, "以下链接可显示一次新密码，有效期至 {{until}}：\n{{link}}"),
     },
+    MailboxSettings: {
+      subject: "邮箱：{{mailbox}}",
+      body: letter(
+        "邮箱 {{mailbox}} 已创建。邮件程序需要以下设置。",
+        details(["用户名：", "mailbox"], ["服务器：", "server"]),
+        "收件：IMAP，端口 993，SSL/TLS\n发件：SMTP，端口 465，SSL/TLS",
+        "密码请向创建邮箱的人索取。",
+      ),
+    },
     ServiceSuspended: {
       subject: `服务已暂停：${service}`,
       body: letter(

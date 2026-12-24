@@ -1,7 +1,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Domain, type Panel } from "@nmnmcc/wsctl/plugin";
 import { database, failureOf, Panels, type Reply } from "@nmnmcc/wsctl/plugin/testing";
-import { Effect, Option, Redacted, Schema } from "effect";
+import { Effect, Option, Redacted, Schema, String } from "effect";
 
 import { cpanel } from "../src/CPanel.ts";
 
@@ -35,6 +35,18 @@ const product = {
   oversell: false,
   keepDns: false,
 };
+
+/** What cPanel's own API answers that did what it was asked to. */
+const done = (data: string) => accepted(`{"uapi":{"status":1,"errors":null,"data":${data}}}`);
+
+/** What asks a function of it for the account of these tests. */
+const asking = (name: string, parameters: Readonly<Record<string, string>> = {}) =>
+  [
+    "uapi_cpanel",
+    { "cpanel.user": "joshop", "cpanel.module": "Email", "cpanel.function": name, ...parameters },
+  ] as const;
+
+const mailOf = ({ mail }: Panel.Panel) => (mail === undefined ? Effect.die("There is no mail.") : Effect.succeed(mail));
 
 const open = (answers: Readonly<Record<string, Reply>>, settings: Schema.Json = product) =>
   Effect.gen(function* () {
@@ -374,29 +386,20 @@ layer(database())("cPanel", (it) => {
 
   it.effect("makes a mailbox through WHM with cPanel's own API, and says why cPanel refuses one", () =>
     Effect.gen(function* () {
-      const made = accepted('{"uapi":{"status":1,"errors":null,"data":"info+example.com"}}');
-      const { calls, panel } = yield* open({ uapi_cpanel: made });
-      const mailbox = { name: "info", password: Redacted.make("a long secret phrase"), quotaMegabytes: null };
-      yield* panel.addMailbox?.(account, mailbox) ?? Effect.die("There are no mailboxes.");
+      const { calls, panel } = yield* open({ uapi_cpanel: done('"info+example.com"') });
+      const mailbox = {
+        name: "info",
+        password: Redacted.make("a long secret phrase"),
+        quotaMegabytes: null,
+        tells: null,
+      };
+      yield* (yield* mailOf(panel)).addMailbox(account, mailbox);
       assert.deepStrictEqual(yield* calls, [
-        [
-          "uapi_cpanel",
-          {
-            "cpanel.user": "joshop",
-            "cpanel.module": "Email",
-            "cpanel.function": "add_pop",
-            email: "info",
-            domain: "example.com",
-            password: "a long secret phrase",
-          },
-        ],
+        asking("add_pop", { email: "info", domain: "example.com", password: "a long secret phrase" }),
       ]);
       const taken = accepted('{"uapi":{"status":0,"errors":["The account info@example.com already exists."]}}');
-      const refusing = yield* open({ uapi_cpanel: taken });
-      const failure = yield* failureOf(
-        refusing.panel.addMailbox?.(account, { ...mailbox, quotaMegabytes: 500 }) ??
-          Effect.die("There are no mailboxes."),
-      );
+      const refusing = yield* mailOf((yield* open({ uapi_cpanel: taken })).panel);
+      const failure = yield* failureOf(refusing.addMailbox(account, { ...mailbox, quotaMegabytes: 500 }));
       assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account info@example.com already exists." });
     }),
   );
@@ -404,7 +407,7 @@ layer(database())("cPanel", (it) => {
   it.effect("lists the mailboxes of an account without its main account, and says why cPanel refuses", () =>
     Effect.gen(function* () {
       // As cPanel documents them, with the main account among the mailboxes.
-      const pops = `{"uapi":{"status":1,"errors":null,"data":[
+      const pops = `[
         {"email":"Main Account","login":"joshop","user":"joshop","domain":"example.com","_diskused":2097152,
           "_diskquota":0,"diskquota":"unlimited","suspended_login":0,"suspended_incoming":0,"mtime":1415894498},
         {"email":"info@example.com","login":"info@example.com","user":"info","domain":"example.com","_diskused":524288,
@@ -413,24 +416,91 @@ layer(database())("cPanel", (it) => {
         {"email":"old@shop.example","login":"old@shop.example","user":"old","domain":"shop.example","_diskused":0,
           "_diskquota":0,"diskquota":"unlimited","txtdiskquota":"unlimited","suspended_login":1,"suspended_incoming":0,
           "mtime":1415894498}
-      ]}}`;
-      const { calls, panel } = yield* open({ uapi_cpanel: accepted(pops) });
-      const mailboxes = yield* panel.mailboxes?.(account) ?? Effect.die("There are no mailboxes.");
-      assert.deepStrictEqual(mailboxes, [
+      ]`;
+      const { calls, panel } = yield* open({ uapi_cpanel: done(pops) });
+      assert.deepStrictEqual(yield* (yield* mailOf(panel)).mailboxes(account), [
         { address: "info@example.com", usedMegabytes: 0.5, quotaMegabytes: 250, suspended: false },
         { address: "old@shop.example", usedMegabytes: 0, quotaMegabytes: null, suspended: true },
       ]);
-      assert.deepStrictEqual(yield* calls, [
-        [
-          "uapi_cpanel",
-          { "cpanel.user": "joshop", "cpanel.module": "Email", "cpanel.function": "list_pops_with_disk" },
-        ],
-      ]);
+      assert.deepStrictEqual(yield* calls, [asking("list_pops_with_disk")]);
       const refusing = yield* open({
         uapi_cpanel: accepted('{"uapi":{"status":0,"errors":["The account is suspended."],"data":null}}'),
       });
-      const failure = yield* failureOf(refusing.panel.mailboxes?.(account) ?? Effect.die("There are no mailboxes."));
+      const failure = yield* failureOf((yield* mailOf(refusing.panel)).mailboxes(account));
       assert.deepStrictEqual(failure, { reason: "Refused", detail: "The account is suspended." });
+    }),
+  );
+
+  it.effect("changes the space and, if there is a new one, the password of a mailbox, and deletes it", () =>
+    Effect.gen(function* () {
+      const { calls, panel } = yield* open({ uapi_cpanel: done("null") });
+      const mail = yield* mailOf(panel);
+      const password = Redacted.make("a long secret phrase");
+      yield* mail.editMailbox(account, "info@example.com", { password: null, quotaMegabytes: null });
+      yield* mail.editMailbox(account, "info@shop.example", { password, quotaMegabytes: 250 });
+      yield* mail.removeMailbox(account, "info@shop.example");
+      const other = { email: "info", domain: "shop.example" };
+      assert.deepStrictEqual(yield* calls, [
+        asking("edit_pop_quota", { email: "info", domain: "example.com", quota: "0" }),
+        asking("edit_pop_quota", { ...other, quota: "250" }),
+        asking("passwd_pop", { ...other, password: "a long secret phrase" }),
+        asking("delete_pop", other),
+      ]);
+    }),
+  );
+
+  it.effect("lists what is forwarded to addresses alone, and makes new forwards before it deletes old ones", () =>
+    Effect.gen(function* () {
+      const forwarders = `[
+        {"dest":"team@example.com","forward":"mira@example.org","html_dest":"team@example.com"},
+        {"dest":"robot@example.com","forward":"|/home/joshop/bin/answer"},
+        {"dest":"nobody@example.com","forward":":fail: No such person"}
+      ]`;
+      const listing = yield* open({ uapi_cpanel: done(forwarders) });
+      const old = { mailbox: "team", target: Domain.Email.make("mira@example.org") };
+      assert.deepStrictEqual(yield* (yield* mailOf(listing.panel)).forwards(account), [old]);
+      assert.deepStrictEqual(yield* listing.calls, [asking("list_forwarders", { domain: "example.com" })]);
+      const { calls, panel } = yield* open({ uapi_cpanel: done("null") });
+      const next = { mailbox: "team", target: Domain.Email.make("noor@example.org") };
+      yield* (yield* mailOf(panel)).changeForwards(account, { added: [next], removed: [old] });
+      assert.deepStrictEqual(yield* calls, [
+        asking("add_forwarder", { domain: "example.com", email: "team", fwdopt: "fwd", fwdemail: next.target }),
+        asking("delete_forwarder", { address: "team@example.com", forwarder: old.target }),
+      ]);
+    }),
+  );
+
+  it.effect("tells and changes what becomes of mail to addresses that nobody has", () =>
+    Effect.gen(function* () {
+      const told = (value: string) =>
+        Effect.gen(function* () {
+          const quoted = String.replaceAll('"', '\\"')(value);
+          const all = `[
+            {"domain":"shop.example","defaultaddress":":blackhole:"},
+            {"domain":"example.com","defaultaddress":"${quoted}"}
+          ]`;
+          const { calls, panel } = yield* open({ uapi_cpanel: done(all) });
+          const unmatched = yield* (yield* mailOf(panel)).unmatched(account);
+          assert.deepStrictEqual(yield* calls, [asking("list_default_address", { user: "joshop" })]);
+          return unmatched;
+        });
+      assert.deepStrictEqual(yield* told('":fail: No Such User Here"'), { _tag: "Refused" });
+      assert.deepStrictEqual(yield* told(":blackhole:"), { _tag: "Discarded" });
+      assert.deepStrictEqual(yield* told("info@example.com"), { _tag: "Kept", mailbox: "info@example.com" });
+      // The main account of cPanel and programs are nothing that customers choose here.
+      assert.isNull(yield* told("joshop"));
+      assert.isNull(yield* told('"|/home/joshop/bin/answer@night"'));
+      const { calls, panel } = yield* open({ uapi_cpanel: done("null") });
+      const mail = yield* mailOf(panel);
+      yield* mail.setUnmatched(account, { _tag: "Refused" });
+      yield* mail.setUnmatched(account, { _tag: "Discarded" });
+      yield* mail.setUnmatched(account, { _tag: "Kept", mailbox: "info@example.com" });
+      const domain = "example.com";
+      assert.deepStrictEqual(yield* calls, [
+        asking("set_default_address", { domain, fwdopt: "fail", failmsgs: "No such person at this address" }),
+        asking("set_default_address", { domain, fwdopt: "blackhole" }),
+        asking("set_default_address", { domain, fwdopt: "fwd", fwdemail: "info@example.com" }),
+      ]);
     }),
   );
 

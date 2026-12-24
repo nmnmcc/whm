@@ -147,6 +147,8 @@ export const Message = Schema.TaggedUnion({
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
+  /** What programs for mail have to be told, for whoever gets a new mailbox. */
+  MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
@@ -372,6 +374,7 @@ export const kinds: Record<Purpose, MailKind> = {
   DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServicePassword: "product",
+  MailboxSettings: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",

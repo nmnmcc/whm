@@ -294,6 +294,14 @@ export const Activity = Schema.TaggedUnion({
   ServiceActed: { ...Service, action: ServiceAction },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
+  /** A mailbox got another password, or more or less space. */
+  MailboxChanged: { ...Service, address: Text },
+  /** A mailbox was deleted with all that was in it. */
+  MailboxRemoved: { ...Service, address: Text },
+  /** Other addresses of the domain of a service are forwarded at its panel. */
+  SiteForwardsChanged: Service,
+  /** Something else becomes of mail to an address of the domain of a service that nobody has. */
+  UnmatchedMailChanged: Service,
   CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */

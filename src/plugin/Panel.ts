@@ -26,7 +26,15 @@ import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
 export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } from "#domain/Modules";
 export type { PanelPackage as Package } from "#domain/Packages";
-export type { Mailbox, NewMailbox, Usage } from "#domain/Services";
+export type { Usage } from "#domain/Services";
+export {
+  type Mailbox,
+  type MailboxEdit,
+  type NewMailbox,
+  SiteForward,
+  type SiteForwardsChange,
+  Unmatched,
+} from "#domain/SiteMail";
 export type {
   Account,
   Created,
@@ -37,6 +45,7 @@ export type {
   Owner,
   Panel,
   PanelDriver,
+  PanelMail,
   Reached,
   Server,
 } from "#server/modules/Panel";

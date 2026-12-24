@@ -249,6 +249,15 @@ export const mail: Messages["mail"] = {
         "Ce lien l’affiche une seule fois, jusqu’au {{until}} :\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "Boîte aux lettres : {{mailbox}}",
+      body: letter(
+        "La boîte aux lettres {{mailbox}} est prête. Les logiciels de messagerie ont besoin de ces paramètres.",
+        details(["Nom d’utilisateur : ", "mailbox"], ["Serveur : ", "server"]),
+        "Courrier entrant : IMAP, port 993, SSL/TLS\nCourrier sortant : SMTP, port 465, SSL/TLS",
+        "La personne qui a créé la boîte aux lettres connaît le mot de passe.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Service suspendu : ${service}`,
       body: letter(

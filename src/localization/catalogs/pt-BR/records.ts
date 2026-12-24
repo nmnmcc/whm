@@ -268,6 +268,11 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
+  MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
+  MailboxRemoved: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} excluída`,
+  SiteForwardsChanged: ({ service }) => `Encaminhamentos de e-mail do serviço ${service} alterados`,
+  UnmatchedMailChanged: ({ service }) =>
+    `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Serviço ${service} instalado`,

@@ -24,6 +24,7 @@ import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
+import * as SiteMail from "../SiteMail.ts";
 import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
@@ -68,10 +69,23 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     readUsage: ({ params: { id } }) => wished((customerId) => Provisioning.measure({ customerId, id })),
     metering: ({ params }) => readOwn(Metering.overview(params.id)),
     limitUsage: ({ params, payload }) => changeOwn(Services.limitUsage(params.id, payload)),
-    mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
-    allMailboxes: () => wished(Provisioning.allMailboxes),
+    mail: ({ params: { id } }) => wished((customerId) => SiteMail.view({ customerId, id })),
+    allMailboxes: () => wished(SiteMail.allMailboxes),
     addMailbox: ({ params: { id }, payload }) =>
-      wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
+      wished((customerId) => SiteMail.addMailbox({ customerId, id }, payload)),
+    editMailbox: ({ params: { id, mailbox }, payload }) =>
+      wished((customerId) => SiteMail.editMailbox({ customerId, id }, mailbox, payload)),
+    removeMailbox: ({ params: { id, mailbox } }) =>
+      wished((customerId) => SiteMail.removeMailbox({ customerId, id }, mailbox)),
+    mailProfile: ({ params: { id, mailbox } }) =>
+      Effect.map(
+        wished((customerId) => SiteMail.profile({ customerId, id }, mailbox)),
+        send,
+      ),
+    changeForwards: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteMail.changeForwards({ customerId, id }, payload)),
+    setUnmatched: ({ params: { id }, payload }) =>
+      wished((customerId) => SiteMail.setUnmatched({ customerId, id }, payload)),
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>

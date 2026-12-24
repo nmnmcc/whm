@@ -906,6 +906,7 @@ export const setup: StaffTexts["setup"] = {
       unpaid: "Offener Gesamtbetrag",
       until: "Bis",
       used: "Verbrauch",
+      mailbox: "Postfach",
       username: "Benutzername",
       validUntil: "Gültig bis",
       view: "Ansicht",

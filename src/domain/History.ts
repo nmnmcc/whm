@@ -39,6 +39,10 @@ export const needsOfHistory = {
 
   ServiceActed: "services",
   MailboxMade: "services",
+  MailboxChanged: "services",
+  MailboxRemoved: "services",
+  SiteForwardsChanged: "services",
+  UnmatchedMailChanged: "services",
   CancellationRequested: "services",
   CancellationDismissed: "services",
   UsageLimitSet: "services",

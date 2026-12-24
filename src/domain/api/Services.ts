@@ -16,9 +16,6 @@ import { InvoiceName } from "../Reference.ts";
 import { RenewalFilter, RenewalOffer } from "../Renewals.ts";
 import {
   Cancellation,
-  Mailbox,
-  NewMailbox,
-  OwnMailbox,
   OwnServiceEntry,
   OwnServiceView,
   PasswordLink,
@@ -26,6 +23,7 @@ import {
   SignInTo,
   UsageHistory,
 } from "../Services.ts";
+import { MailboxEdit, NewMailbox, OwnMailbox, SiteForwardsChange, SiteMail, Unmatched } from "../SiteMail.ts";
 import { HostName } from "../Text.ts";
 import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
@@ -33,6 +31,7 @@ import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: ServiceId };
+const oneMailbox = { ...params, mailbox: Schema.String.check(Schema.isMaxLength(320)) };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ServicesApi extends HttpApiGroup.make("services")
@@ -110,21 +109,49 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.URLFromString,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
-    /** The mailboxes in the account of the service, which are as much as being in the panel. */
-    HttpApiEndpoint.get("mailboxes", "/services/:id/mailboxes", {
-      params,
-      success: Schema.Array(Mailbox),
-      error: limited,
-    }).annotate(NeedsOfCustomer, "services.access"),
+    /** The mailboxes of the service, what is forwarded, and what becomes of the rest. It is as much as being in the panel. */
+    HttpApiEndpoint.get("mail", "/services/:id/mail", { params, success: SiteMail, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     /** The mailboxes of all services of the account, as far as their panels tell, for what is the same with each of them. */
     HttpApiEndpoint.get("allMailboxes", "/mailboxes", { success: Schema.Array(OwnMailbox), error: limited }).annotate(
       NeedsOfCustomer,
       "services.access",
     ),
-    /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
+    /** Makes a mailbox for the domain of the service. */
     HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", {
       params,
       payload: NewMailbox,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Gives a mailbox another password, or more or less space. */
+    HttpApiEndpoint.put("editMailbox", "/services/:id/mailboxes/:mailbox", {
+      params: oneMailbox,
+      payload: MailboxEdit,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Deletes a mailbox with all that is in it. */
+    HttpApiEndpoint.delete("removeMailbox", "/services/:id/mailboxes/:mailbox", {
+      params: oneMailbox,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** A file from which the mail program of an Apple device sets itself up for a mailbox. The password is not in it. */
+    HttpApiEndpoint.get("mailProfile", "/services/:id/mailboxes/:mailbox/profile", {
+      params: oneMailbox,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "application/x-apple-aspen-config" }),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Puts forwards of the domain in the place of others, and leaves all that it does not name. */
+    HttpApiEndpoint.post("changeForwards", "/services/:id/forwards/changes", {
+      params,
+      payload: SiteForwardsChange,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "services.access"),
+    /** Says what becomes of mail to an address of the domain that nobody has. */
+    HttpApiEndpoint.put("setUnmatched", "/services/:id/unmatched-mail", {
+      params,
+      payload: Unmatched,
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
     /** Chooses the password of the service at its panel. */

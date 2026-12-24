@@ -144,6 +144,10 @@ export const needsOfEvent = {
 
   ServiceActed: "services",
   MailboxMade: "services",
+  MailboxChanged: "services",
+  MailboxRemoved: "services",
+  SiteForwardsChanged: "services",
+  UnmatchedMailChanged: "services",
   ServiceEdited: "services",
   ServiceEntered: "services",
   ServiceHandedOver: "services",

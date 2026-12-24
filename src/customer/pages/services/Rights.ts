@@ -26,8 +26,7 @@ export const rightsOf = (
     /** Whether something can be ordered for it as it is now. */
     adds: isOpen && productId !== null && may("orders"),
     signsIn: opens && abilities.login,
-    seesMailboxes: opens && abilities.listsMailboxes,
-    makesMailboxes: opens && abilities.mailboxes,
+    mail: opens && abilities.mail,
     shortcuts: opens ? abilities.shortcuts : [],
     password: opens ? abilities.password : null,
     actions: may("services.change") ? abilities.actions : [],
@@ -45,12 +44,12 @@ export type ServiceRights = ReturnType<typeof rightsOf>;
 
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
-  { changesPlan, ends, makesMailboxes, seesMailboxes }: ServiceRights,
+  { changesPlan, ends, mail }: ServiceRights,
   { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
-    mail: seesMailboxes || makesMailboxes,
+    mail,
     usage: abilities.usage || space !== null || isMetered,
     access: isLive && server !== null,
     plan: changesPlan,

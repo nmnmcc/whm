@@ -264,6 +264,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
+  MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
+  MailboxRemoved: ({ service, address }) => `サービス ${service} のメールボックス ${address} を削除`,
+  SiteForwardsChanged: ({ service }) => `サービス ${service} のメール転送を変更`,
+  UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,

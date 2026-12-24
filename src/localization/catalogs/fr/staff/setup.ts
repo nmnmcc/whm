@@ -933,6 +933,7 @@ export const setup: StaffTexts["setup"] = {
       unpaid: "Total impayé",
       until: "Jusqu’à",
       used: "Consommation",
+      mailbox: "Boîte aux lettres",
       username: "Nom d’utilisateur",
       validUntil: "Valable jusqu’au",
       view: "Vue",

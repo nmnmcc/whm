@@ -210,18 +210,26 @@ const panel = Effect.map(
         }),
     };
     const entrance = { signIn: () => Effect.succeed(new URL(addressIn({ url: url.href }, path.panel("admin")))) };
-    // Its mailboxes are not kept: each account has one, and the demo shows only that a new one is asked for.
-    const mailing = {
-      addMailbox: () => Effect.void,
-      mailboxes: ({ domain, username }: Panel.Held) =>
-        Effect.succeed([
-          {
-            address: `info@${domain ?? `${username}.example`}`,
-            usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
-            quotaMegabytes: 1024,
-            suspended: false,
-          },
-        ]),
+    // Its mail is not kept: each account has one mailbox, and the demo shows only that something is asked for.
+    const mailing: Pick<Panel.Panel, "mail"> = {
+      mail: {
+        mailboxes: ({ domain, username }) =>
+          Effect.succeed([
+            {
+              address: `info@${domain ?? `${username}.example`}`,
+              usedMegabytes: 40 + (Math.abs(Hash.string(username)) % 400),
+              quotaMegabytes: 1024,
+              suspended: false,
+            },
+          ]),
+        forwards: () => Effect.succeed([{ mailbox: "hello", target: Email.make("lena@example.com") }]),
+        unmatched: () => Effect.succeed({ _tag: "Refused" }),
+        addMailbox: () => Effect.void,
+        editMailbox: () => Effect.void,
+        removeMailbox: () => Effect.void,
+        changeForwards: () => Effect.void,
+        setUnmatched: () => Effect.void,
+      },
     };
     /** Any panel, with as much of it as its plugin says that it can do. */
     return ({ driver, fields, name, nature }: Panel.PanelModule): Panel.PanelDriver => ({
