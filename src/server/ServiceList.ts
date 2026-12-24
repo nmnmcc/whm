@@ -19,6 +19,7 @@ import { Database } from "./database/Database.ts";
 import type { relations } from "./database/relations.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import { isSetup } from "./Failures.ts";
 import { suspendedAfter, unpaidFor } from "./LateServices.ts";
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
@@ -28,9 +29,7 @@ import * as Taxes from "./Taxes.ts";
 const { customers, failures } = tables;
 
 /** The services that their panels could not set up. Nobody has tried it again or done without it since. */
-const unmade = (ids: SQLWrapper) =>
-  sql`exists (select from ${failures} where ${failures.matter} ->> 'id' = ${ids}::text
-    and ${failures.task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
+const unmade = (ids: SQLWrapper) => sql`exists (select from ${failures} where ${isSetup(failures, ids)})`;
 
 /** What the database is asked of services. */
 type Condition = RelationsFilter<typeof relations.services, typeof relations>;
@@ -126,10 +125,10 @@ export const counts = Effect.fn("ServiceList.counts")(function* (filter: Service
   );
 });
 
-const select = Effect.fnUntraced(function* ({ before, ...filter }: StaffServiceFilter) {
+const select = Effect.fnUntraced(function* (where: Condition) {
   const { read } = yield* Database;
   return yield* read.query.services.findMany({
-    where: { ...(yield* meant(filter)), id: after(before) },
+    where,
     columns: { ...Services.ofEntry.columns, username: true, gateway: true, spareUntil: true },
     with: {
       ...Services.ofEntry.with,
@@ -158,11 +157,10 @@ const unmadeAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) 
 const cancelledOn = (kind: CancelKind, { nextDue }: Found, today: CalendarDate.CalendarDate) =>
   kind === "immediate" || nextDue === null ? today : CalendarDate.max(nextDue, today);
 
-/** The services that match, the newest first. */
-export const list = Effect.fn("ServiceList.list")(function* (filter: StaffServiceFilter) {
+/** What the list tells of services. */
+const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
   const { today } = yield* Office;
   const taxation = yield* Taxes.now;
-  const { entries, isLast } = pageOf(yield* select(filter));
   const failed = yield* unmadeAmong(Array.flatMap(entries, ({ id, status }) => (status === "pending" ? [id] : [])));
   const stops = yield* Ahead.stopsOf(
     Array.dedupe(Array.flatMap(entries, ({ customer, status }) => (isLiveService(status) ? [customer.id] : []))),
@@ -184,22 +182,30 @@ export const list = Effect.fn("ServiceList.list")(function* (filter: StaffServic
     return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
   };
 
-  return {
-    isLast,
-    entries: Array.map(entries, (service): StaffServiceEntry => {
-      const { customer: payer, gateway, id, server, spareUntil, status, username } = service;
-      const { customer, ...paying } = payerFrom(payer, taxation);
-      return {
-        ...Services.entryOf(service, paying),
-        customer,
-        server,
-        username,
-        gateway,
-        spareUntil,
-        hasFailed: HashSet.has(failed, id),
-        overdueSince: isLiveService(status) ? Option.getOrNull(HashMap.get(late, id)) : null,
-        stopsOn: stopOf(service),
-      };
-    }),
-  };
+  return Array.map(entries, (service): StaffServiceEntry => {
+    const { customer: payer, gateway, id, server, spareUntil, status, username } = service;
+    const { customer, ...paying } = payerFrom(payer, taxation);
+    return {
+      ...Services.entryOf(service, paying),
+      customer,
+      server,
+      username,
+      gateway,
+      spareUntil,
+      hasFailed: HashSet.has(failed, id),
+      overdueSince: isLiveService(status) ? Option.getOrNull(HashMap.get(late, id)) : null,
+      stopsOn: stopOf(service),
+    };
+  });
+});
+
+/** The services that match, the newest first. */
+export const list = Effect.fn("ServiceList.list")(function* ({ before, ...filter }: StaffServiceFilter) {
+  const { entries, isLast } = pageOf(yield* select({ ...(yield* meant(filter)), id: after(before) }));
+  return { entries: yield* entriesOf(entries), isLast };
+});
+
+/** Some services, not more than fit into a part of a list. */
+export const those = Effect.fn("ServiceList.those")(function* (ids: ReadonlyArray<ServiceId>) {
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* select({ id: { in: [...ids] } }));
 });

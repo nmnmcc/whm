@@ -13,6 +13,7 @@ import { Database } from "#server/database/Database";
 import * as Debtors from "#server/Debtors";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 
@@ -165,6 +166,29 @@ layer(Post.layer, { buildPerTest: true })("Customers who are late", (test) => {
         Effect.map(Debtors.send([each], usual), (refused) => Array.map(refused, ({ rule }) => rule)),
       );
       assert.deepStrictEqual(rules, [["invoice_not_unpaid"], ["payment_under_way"], ["invoice_on_hold"]]);
+      assert.strictEqual(yield* sentOf("PaymentReminder"), 0);
+    }),
+  );
+
+  test.effect("are not reminded of what they object to, or have moved the charge of", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const objected = yield* invoiceFor(id, "2025-01-18");
+      const moved = yield* invoiceFor(id, "2025-01-18");
+      yield* World.setDay("2025-01-22");
+      const day = CalendarDate.make("2025-01-30");
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(objected), (invoice) => Holds.question(invoice, day)),
+      );
+      yield* World.onAccount(
+        id,
+        Effect.flatMap(Ledger.invoiceOf(moved), (invoice) => Holds.postpone(invoice, day)),
+      );
+      // With a day on which they pay, the reminder would take the place of what they have said.
+      const refused = yield* Debtors.send([objected, moved], until("2025-02-10"));
+      assert.deepStrictEqual(Array.dedupe(Array.map(refused, Struct.get("rule"))), ["invoice_on_hold"]);
+      assert.strictEqual(refused.length, 2);
       assert.strictEqual(yield* sentOf("PaymentReminder"), 0);
     }),
   );

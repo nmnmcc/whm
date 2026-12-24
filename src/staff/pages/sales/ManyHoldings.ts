@@ -175,14 +175,14 @@ const Handling = <M>(
 const Refused = { refused: Refusals(Schema.String) };
 const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: { refused: HoldingsRefusals } });
 
-const Route = StaffRoute.subset(["CustomerHoldings", "Services"]);
+const Route = StaffRoute.subset(["CustomerProducts", "Services"]);
 
 /** The page with a form in front of it, or without one. */
 const pageWith = (route: typeof Route.Type, form?: HoldingsDeed) => {
   const asked = form === undefined ? {} : { form };
   return route._tag === "Services"
     ? StaffRoute.Services.href({ search: { ...Struct.omit(route.search, ["form"]), ...asked } })
-    : StaffRoute.CustomerHoldings.href({
+    : StaffRoute.CustomerProducts.href({
         params: route.params,
         search: { ...Struct.omit(route.search, ["form"]), ...asked },
       });
@@ -255,7 +255,7 @@ export const HoldingsActions = Html.component({
         DomainStatus: isOf.domains,
         Registrar: isOf.domains,
         // Records are not deleted across customers.
-        Remove: route._tag === "CustomerHoldings",
+        Remove: route._tag === "CustomerProducts",
       };
       const mayDo = (deed: HoldingsDeed) => isFor[deed] && visit.may(needOfWork(blank[deed]));
       const deed = route.search.form;

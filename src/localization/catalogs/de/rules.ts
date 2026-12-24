@@ -155,7 +155,7 @@ export const rule: Messages["rule"] = {
   handover_unpaid: "Erste Rechnung der Bestellung unbezahlt",
   dispute_not_answerable: "Rückbuchung nur beim Zahlungsanbieter zu bearbeiten",
   currency_not_published: "Kein Kurs der Europäischen Zentralbank für die Standardwährung",
-  invoice_on_hold: "Rechnung zurückgestellt; Zahlung unterwegs oder im Inkasso",
+  invoice_on_hold: "Rechnung zurückgestellt",
   invoice_renewal_exists: "Unbezahlte Rechnung bereits vorhanden",
   invoice_sells_credit: "Rechnung über Guthaben; keine weiteren Posten möglich",
   joint_payments_disabled: "Nur eine Rechnung je Zahlung",
@@ -180,6 +180,7 @@ export const rule: Messages["rule"] = {
   option_quantity_out_of_range: "Gewählte Menge außerhalb des zulässigen Bereichs",
   order_not_pending: "Bestellung bereits bearbeitet",
   order_not_cancellable: "Bestellung nicht mehr stornierbar",
+  order_brings_nothing_back: "Nichts in dieser Bestellung lässt sich zurückholen",
   order_is_pending: "Bestellung bereits ausstehend",
   order_not_paid: "Keine Zahlung zu dieser Bestellung, die erstattet werden kann",
   order_not_refunded:

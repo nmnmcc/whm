@@ -43,7 +43,10 @@ class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/D
   endpoint: "dismiss",
 }) {}
 
-const RetryAllButton = Action.make("RetryAllButton", Schema.Null, { command: RetryAllFailures, args: () => ({}) });
+const RetryAllButton = Action.make("RetryAllButton", Schema.Null, {
+  command: RetryAllFailures,
+  args: () => ({ payload: {} }),
+});
 const DismissButton = Action.make("DismissButton", FailureId, {
   command: DismissFailure,
   needs: "settings.change",

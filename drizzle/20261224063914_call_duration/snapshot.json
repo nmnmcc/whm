@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9a850b1b-838d-4b98-9e57-e3a809836441",
+  "prevIds": [
+    "294c638d-a840-4a10-9e94-ab742175011c"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "module_logs",
+        "took"
+      ],
+      "writes": [
+        "s|col|public.module_logs.took",
+        "n|col|public.module_logs.took",
+        "e|col|public.module_logs.took"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "took",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

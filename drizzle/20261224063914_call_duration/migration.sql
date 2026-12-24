@@ -1,0 +1,1 @@
+ALTER TABLE "module_logs" ADD COLUMN "took" integer;

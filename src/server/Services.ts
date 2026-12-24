@@ -41,6 +41,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -176,6 +177,7 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
     .set({ ...values, ...(values.status === undefined ? {} : { suspendedOn }) })
     .where(eq(services.id, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
+  if (values.status !== undefined && values.status !== "pending") yield* Failures.settleSetup([id]);
   if (before !== undefined) yield* Metering.follow(id, before);
 });
 
@@ -729,6 +731,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     promotion: rest.promotion?.code ?? null,
     hasPassword: Predicate.isNotNull(rest.password),
     panel,
+    failedSetup: rest.status === "pending" ? yield* Failures.setupOf(id) : null,
     // Without a panel there is only the state that can be changed. What a machine can do depends on its panel.
     actions: Array.filter(
       ServiceAction.literals,

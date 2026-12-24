@@ -38,7 +38,7 @@ export interface Reads {
 /** What there is to see of a customer. A view of several pages names them below itself. */
 const views = {
   overview: ["Customer"],
-  holdings: ["CustomerHoldings"],
+  holdings: ["CustomerProducts"],
   billing: ["CustomerCredit", "CustomerPayMethods", "CustomerStatement", "CustomerTaxId"],
   records: ["CustomerNotes", "CustomerMails", "CustomerFiles"],
   profile: ["CustomerProfile", "CustomerContacts", "CustomerData"],
