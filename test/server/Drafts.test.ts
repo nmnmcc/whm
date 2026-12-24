@@ -219,7 +219,7 @@ layer(World.layer, { buildPerTest: true })("Staff who open a ticket for a custom
   test.effect("give it to nobody who would not see it", () =>
     Effect.gen(function* () {
       const { ada, customerId, departmentId } = yield* asked;
-      const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["billing"], overview: [] }));
+      const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["billing"], leavesOut: [] }));
       const clerk = yield* Desk.addAdmin("Clara", [], { roleId });
       const said = { ...input(departmentId), assigneeId: clerk };
       assert.strictEqual(

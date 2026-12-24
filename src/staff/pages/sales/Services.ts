@@ -1,5 +1,6 @@
 /** The services of all customers. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,6 +10,7 @@ import { Page } from "#components/Page";
 import { Day, Pager } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { ServiceStatus } from "#domain/Vocabulary";
 
@@ -16,8 +18,10 @@ import { queries } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetCounts } from "../../Waiting.ts";
 import { Recurring } from "./Recurring.ts";
 
 class ListServices extends UiHttpApi.QueryService<ListServices>()("staff/ListServices", {
@@ -32,7 +36,10 @@ export const Services = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { services: { query: ListServices, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    services: { query: ListServices, args: ({ props: { route } }) => ({ query: route.search }) },
+    counts: { query: GetCounts, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -49,6 +56,28 @@ export const Services = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
+            Views(
+              h,
+              own.state,
+              stateViews(words, {
+                names: { pending: vocabulary.serviceStatus.pending, active: vocabulary.serviceStatus.active },
+                counts: Option.match(AsyncResult.value(h.queries.counts), {
+                  onNone: () => ({}),
+                  onSome: ({ activeServices, pendingServices }) => ({
+                    active: activeServices,
+                    pending: pendingServices,
+                  }),
+                }),
+                now: search.status,
+                href: (status) =>
+                  StaffRoute.Services.href({
+                    search: {
+                      ...Struct.omit(search, ["before", "status"]),
+                      ...(status === undefined ? {} : { status }),
+                    },
+                  }),
+              }),
+            ),
             Filter(
               h,
               FilterText({ label: own.services.search, name: "search", value: search.search }),
@@ -94,4 +123,4 @@ export const Services = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListServices.layer));
+  .pipe(Component.provide([ListServices.layer, GetCounts.layer]));

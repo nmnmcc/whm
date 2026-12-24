@@ -329,7 +329,7 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
 
       yield* asked(() => bar.getByRole("link", { name: "Send reminder" }).click());
-      const effects = inFront.locator(".consequences li");
+      const effects = inFront.locator(".effects li");
       yield* asked(() => effects.first().getByText("Mails").waitFor());
       assert.strictEqual(yield* asked(() => effects.first().locator(".number").innerText()), "1");
       const agreed = CalendarDate.addDays(CalendarDate.fromMidnight(yield* DateTime.now), 5);
@@ -359,19 +359,19 @@ layer(services, {
   it.effect("are called as in the menu, and have those that share their place below that", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
-      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.goto(at("/admin/board"), { waitUntil: "networkidle" }));
       const heading = page.getByRole("heading", { level: 1 });
       const beside = page.locator("main .views").first();
       const current = beside.locator("[aria-current]");
-      assert.strictEqual(yield* asked(() => heading.innerText()), "To do");
-      assert.strictEqual(yield* asked(() => current.innerText()), "Overview");
+      assert.strictEqual(yield* asked(() => heading.innerText()), "Notes");
+      assert.strictEqual(yield* asked(() => current.innerText()), "Board");
       const [title, tabs] = yield* Effect.all([boxOf(heading), boxOf(beside)]);
       assert.isAtLeast(tabs.y, title.y + title.height);
 
-      yield* asked(() => beside.getByRole("link", { name: "To-do list" }).click());
-      yield* asked(() => current.getByText("To-do list", { exact: true }).waitFor());
-      assert.strictEqual(yield* asked(() => heading.innerText()), "To do");
-      assert.match(yield* asked(() => page.title()), /^To-do list · /u);
+      yield* asked(() => beside.getByRole("link", { name: "Notebook" }).click());
+      yield* asked(() => current.getByText("Notebook", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => heading.innerText()), "Notes");
+      assert.match(yield* asked(() => page.title()), /^Notebook · /u);
     }).pipe(Effect.scoped),
   );
 
@@ -483,8 +483,8 @@ layer(services, {
       const shows = (name: string) =>
         asked(() => page.locator(".pane-entry").getByRole("heading", { name, exact: true }).waitFor());
 
-      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main a[href$='/admin/orders?status=pending']").first().click());
+      yield* asked(() => page.goto(at("/admin?kind=Order"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Check orders one by one" }).click());
       yield* asked(() => shown.waitFor());
       yield* asked(() => page.waitForURL(/[?&]open=/u));
       const waiting = yield* asked(() => rows.count());

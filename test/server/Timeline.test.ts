@@ -40,7 +40,7 @@ const activities = (filter: ActivityFilter) =>
 
 /** An administrator who may do no more than this. */
 const addClerk = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
-  const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, overview: [] }));
+  const roleId = yield* operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut: [] }));
   return yield* Desk.addAdmin(name, [], { roleId });
 });
 

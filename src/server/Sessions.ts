@@ -45,6 +45,9 @@ type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId
 /** For how long it is not written down that a session is still used. */
 const untold = Duration.minutes(5);
 
+/** Whoever asked for something since then is taken to be still there. */
+export const lately = Effect.map(DateTime.now, DateTime.subtractDuration(Duration.minutes(15)));
+
 type Lifetimes = Pick<Settings, "customerIdleHours" | "customerSessionDays" | "staffIdleMinutes" | "staffSessionHours">;
 
 /** How long a session lasts without being used, and at all. */

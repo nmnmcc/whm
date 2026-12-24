@@ -1,6 +1,6 @@
 /**
  * Colleagues whom somebody names with an @ in what the staff write to each other. They get a mail about it, and find it
- * on their first page until they have dealt with it.
+ * among what they are told until they have dealt with it.
  */
 import { Array, Effect, Struct } from "effect";
 

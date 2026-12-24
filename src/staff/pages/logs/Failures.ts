@@ -1,5 +1,5 @@
 /** Work that wsctl gave up. */
-import { Array, Option, Record, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -23,6 +23,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { RetryButton } from "./Retry.ts";
+import { workName } from "./TroubleText.ts";
 
 const group = "logs";
 
@@ -173,7 +174,7 @@ export const Failures = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common, rule: rules, vocabulary } = words.messages;
+      const { common, rule: rules } = words.messages;
       const { failures: own } = texts.logs;
       const mayChange = visit.may("settings.change");
 
@@ -192,18 +193,12 @@ export const Failures = Html.component({
           [...(matter === null ? [] : [pageOf(matter)]), ...(system === null ? [] : [system])],
           ({ tag }) => visit.sees(tag),
         );
-        const about = task === "mail" ? Option.getOrElse(Record.get(names, subject), () => subject) : subject;
         return h.li
           .key(id)
           .class("card stack")
           .children(
             h.div.children(
-              h.h2
-                .class("with-icon")
-                .children(
-                  Icon(h, "warning"),
-                  h.span(about === "" ? vocabulary.task[task] : own.about(vocabulary.task[task], about)),
-                ),
+              h.h2.class("with-icon").children(Icon(h, "warning"), h.span(workName(h.reads, { subject, task }))),
               h.p.class("faint small").children(Moment(h, words, createdAt)),
             ),
             troubleOf(trouble, task),
@@ -227,8 +222,6 @@ export const Failures = Html.component({
               ),
           );
       };
-      /** Mails are known by what they are for. */
-      const names: Readonly<Record<string, string>> = texts.templates.title;
 
       return Page(h, {
         props: { title: texts.titles.Failures },

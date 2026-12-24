@@ -5,21 +5,21 @@ import { Sign } from "#components/Sign";
 import { Amount } from "#domain/Amount";
 import type { Language } from "#domain/Language";
 import { CurrencyCode } from "#domain/Text";
-import { frame as de } from "#localization/catalogs/de/staff/frame";
-import { frame as en } from "#localization/catalogs/en/staff/frame";
+import { texts as de } from "#localization/catalogs/de/staff/index";
+import { texts as en } from "#localization/catalogs/en/staff/index";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
-import { frame as fr } from "#localization/catalogs/fr/staff/frame";
-import { frame as ja } from "#localization/catalogs/ja/staff/frame";
-import { frame as ptBR } from "#localization/catalogs/pt-BR/staff/frame";
-import { frame as zhHans } from "#localization/catalogs/zh-Hans/staff/frame";
-import { frame as zhHant } from "#localization/catalogs/zh-Hant/staff/frame";
+import { texts as fr } from "#localization/catalogs/fr/staff/index";
+import { texts as ja } from "#localization/catalogs/ja/staff/index";
+import { texts as ptBR } from "#localization/catalogs/pt-BR/staff/index";
+import { texts as zhHans } from "#localization/catalogs/zh-Hans/staff/index";
+import { texts as zhHant } from "#localization/catalogs/zh-Hant/staff/index";
 import type { Format } from "#localization/Format";
 import { areas } from "#staff/Navigation";
 
 import type { Markup, Shown } from "./Sheet.ts";
 import { type Texts, texts } from "./Texts.ts";
 
-const frames: Readonly<Record<Language, StaffTexts["frame"]>> = {
+const staff: Readonly<Record<Language, StaffTexts>> = {
   en,
   "zh-Hans": zhHans,
   "zh-Hant": zhHant,
@@ -61,7 +61,8 @@ const income = { amount: Amount.make(14_880), currency: { code: CurrencyCode.mak
 /** Nobody can use it, so it is one picture for whoever hears the page. */
 export const Workbench = (h: Markup, language: Language, format: Format): Shown => {
   const words = texts[language].workbench;
-  const { areas: names, groups } = frames[language];
+  const { frame, titles } = staff[language];
+  const { areas: names } = frame;
   const waiting = format.number(tasks.length);
   return h.div
     .class("workbench")
@@ -94,7 +95,7 @@ export const Workbench = (h: Markup, language: Language, format: Format): Shown 
                 ),
               h.div.children(h.p(words.customers), h.strong(format.number(1240))),
               h.div.children(h.p(words.services), h.strong(format.number(2310))),
-              h.div.class("due").children(h.p(groups.queue), h.strong(waiting)),
+              h.div.class("due").children(h.p(titles.Queue), h.strong(waiting)),
             ),
           h.table.children(
             h.thead(

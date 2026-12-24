@@ -36,7 +36,7 @@ const note = (title: string, values: Partial<BoardNoteInput> = {}): BoardNoteInp
 });
 
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
-  operation(Staff.addRole({ name, permissions, overview: [] }));
+  operation(Staff.addRole({ name, permissions, leavesOut: [] }));
 const addClerk = (name: string, roleId: RoleId) => Desk.addAdmin(name, [], { roleId });
 const steps = (...done: ReadonlyArray<boolean>) =>
   Array.zipWith(["Copy", "Compare"], done, (title, isDone) => ({ title, isDone }));
@@ -144,6 +144,21 @@ layer(World.layer, { buildPerTest: true })("What the staff plan", (test) => {
       const left = yield* ofCustomer.pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(Array.map(left.entries, Struct.get("id")), [check]);
     }),
+  );
+
+  test.effect("is done with others at once, and what is gone meanwhile is not missed", () =>
+    Effect.gen(function* () {
+      const [one, two, gone] = yield* Effect.all([
+        operation(Todos.add(todo("One", { status: "pending" }))),
+        operation(Todos.add(todo("Two", { status: "pending" }))),
+        operation(Todos.add(todo("Gone"))),
+      ]);
+      yield* operation(Todos.remove(gone));
+      yield* operation(Todos.moveAll({ todos: [one, two, gone], status: "done" }));
+      assert.isEmpty(yield* titles);
+      yield* operation(Todos.moveAll({ todos: [two], status: "pending" }));
+      assert.deepStrictEqual(yield* titles, ["Two"]);
+    }).pipe((effect) => Effect.flatMap(Desk.addAdmin("Ada"), (ada) => Desk.asAdmin(ada)(effect))),
   );
 
   test.effect("consists of steps, and says since when each is done", () =>

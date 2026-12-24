@@ -2,11 +2,9 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const frame: StaffTexts["frame"] = {
   consequences: {
-    title: "Auswirkungen",
     mails: "E-Mails",
     suspension: (service: string) => `Sperrung von ${service}`,
     never: "Keine Sperrung",
-    more: (count: string) => `${count} weitere`,
   },
   related: "Zugehörig",
   areas: {
@@ -21,7 +19,6 @@ export const frame: StaffTexts["frame"] = {
     setup: "Einstellungen",
   },
   groups: {
-    queue: "Zu erledigen",
     notes: "Notizen",
     mailing: "Rundschreiben",
     changes: "Änderungen und Kündigungen",

@@ -272,6 +272,14 @@ export const CustomerFilter = Schema.Struct({
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
 
+/** The customers who were there in the last quarter of an hour. */
+export const OnlineCustomers = Schema.Struct({
+  count: Schema.Int,
+  /** The last of them, by when they were there. */
+  latest: Schema.Array(Schema.Struct({ customer: CustomerName, seenAt: Schema.DateTimeUtc })),
+});
+export type OnlineCustomers = typeof OnlineCustomers.Type;
+
 /** Somebody besides the owner, who signs in with the permissions that they are given, or only gets copies of mails. */
 const contact = {
   /** Whoever is invited may say it themselves when they come. */

@@ -123,12 +123,20 @@ export type QueueFilter = typeof QueueFilter.Type;
 export const QueueCountsFilter = Schema.Struct(narrowing);
 export type QueueCountsFilter = typeof QueueCountsFilter.Type;
 
-/** How much of each kind waits. What the one who asks may not see is left out. */
-export const QueueCounts = Schema.Array(Schema.Struct({ kind: QueueKind, count: Schema.Int }));
+/** How much of each kind waits for the one who asks. What does not wait for them is left out. */
+export const QueueCounts = Schema.Array(
+  Schema.Struct({
+    kind: QueueKind,
+    count: Schema.Int,
+    /** How many entries the list of all kinds has for it. Late invoices are fewer entries there than they are. */
+    entries: Schema.Int,
+  }),
+);
 export type QueueCounts = typeof QueueCounts.Type;
 
 /** Something that waits, by its kind and the ID of its entry. */
-const Reference = Schema.Struct({ kind: QueueKind, id: RecordId });
+export const Reference = Schema.Struct({ kind: QueueKind, id: RecordId });
+export type Reference = typeof Reference.Type;
 
 /** What was left as it was, and why. */
 export const QueueRefusals = Refusals(Reference);

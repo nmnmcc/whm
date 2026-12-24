@@ -8,7 +8,16 @@ import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts
 import { ActivityEntry } from "../Logs.ts";
 import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
-import { Colleague, NewTodo, TodoFilter, TodoInput, TodoProgress, TodoSteps, TodoView } from "../Todos.ts";
+import {
+  Colleague,
+  NewTodo,
+  TodoFilter,
+  TodoInput,
+  TodoProgress,
+  TodosProgress,
+  TodoSteps,
+  TodoView,
+} from "../Todos.ts";
 import {
   AssigneeFilter,
   Assigning,
@@ -49,6 +58,8 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       NeedsOfStaff,
       "any",
     ),
+    /** Says how far several to-dos are, such as that all of them are done. What is not there any more is left out. */
+    HttpApiEndpoint.put("moveTodos", "/queue/todos", { payload: TodosProgress, error }).annotate(NeedsOfStaff, "any"),
     /** Sets the steps of a to-do and which of them are done. One that was done already keeps the time of that. */
     HttpApiEndpoint.put("setTodoSteps", "/todos/:id/steps", { params: todo, payload: TodoSteps, error }).annotate(
       NeedsOfStaff,
