@@ -145,11 +145,6 @@ export const billing = {
   billables: {
     edit: "Edit billable item",
     invoicing: "Invoiced",
-    invoicings: {
-      now: "At once, on its own invoice",
-      next: "With the next invoice",
-      held: "Not yet",
-    },
     worth: "Price",
     fixed: "Fixed amount",
     byHours: "By the hour",

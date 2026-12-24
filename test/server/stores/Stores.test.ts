@@ -14,6 +14,7 @@ import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
 import { addAdmin, addDepartment, answerOf, asAdmin, stored, upload } from "../../support/desk.ts";
+import { blank } from "../../support/projects.ts";
 import * as S3 from "../../support/s3.ts";
 import * as World from "../../support/world.ts";
 
@@ -74,22 +75,7 @@ const planning = (text: string) =>
   Effect.gen(function* () {
     yield* World.setRules({ projects: true });
     const lead = { id: yield* addAdmin("Lead"), permissions: ["all"] as const };
-    const project = yield* operation(
-      Projects.create(
-        {
-          title: "Move",
-          customerId: null,
-          assigneeId: null,
-          status: "open",
-          dueOn: null,
-          serviceId: null,
-          draft: null,
-          ticketId: null,
-          taskListId: null,
-        },
-        lead,
-      ),
-    ).pipe(asAdmin(lead.id));
+    const project = yield* operation(Projects.create({ ...blank, title: "Move" }, lead)).pipe(asAdmin(lead.id));
     yield* withFiles(
       [upload("plan.txt", text)],
       (files) => operation(Projects.addFiles(project, files, lead)),

@@ -139,11 +139,6 @@ export const billing: StaffTexts["billing"] = {
   billables: {
     edit: "請求予定項目を編集",
     invoicing: "請求時期",
-    invoicings: {
-      now: "すぐに単独の請求書で",
-      next: "次回の請求書と一緒に",
-      held: "未定",
-    },
     worth: "料金",
     fixed: "定額",
     byHours: "時間 × 単価",

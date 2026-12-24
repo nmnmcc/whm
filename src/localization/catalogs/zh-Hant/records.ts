@@ -552,6 +552,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketFeeWithdrawn: ({ amount, description, ticket }) =>
     `撤回工單 ${ticket} 中的「${description}」，${format.money(amount)}`,
   ProjectAgreed: ({ amount, project }) => `為專案「${project}」約定 ${format.money(amount)}`,
+  ProjectPriceBilled: ({ amount, project }) => `將專案「${project}」計費，金額 ${format.money(amount)}`,
   TicketBilled: ({ amount, description, ticket }) =>
     `在工單 ${ticket} 中為「${description}」計費 ${format.money(amount)}`,
 });

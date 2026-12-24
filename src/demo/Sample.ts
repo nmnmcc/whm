@@ -44,7 +44,7 @@ import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
-import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
+import { ProjectInput, ProjectMessageInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
@@ -1859,36 +1859,37 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       customerId: id,
       assigneeId: ada?.id ?? null,
       status: "open",
+      startsOn: today,
       dueOn: CalendarDate.addDays(today, 21),
       serviceId: null,
       draft: "https://kopie.toechter.example/",
+      costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
-      taskListId: null,
+      tasks: Array.map(
+        [
+          { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
+          {
+            title: "Kopie prüfen",
+            dueOn: CalendarDate.addDays(today, 14),
+            assigneeId: "customer",
+            checklist: ["Alle Seiten sind da", "Bilder und Preise stimmen", "Eine Testbestellung kommt an"],
+          },
+          { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
+        ],
+        (task) => ({ assigneeId: ada?.id ?? null, checklist: [], ...task }),
+      ),
     }),
   });
-  const [copied] = yield* Effect.forEach(
-    [
-      { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
-      {
-        title: "Kopie prüfen",
-        dueOn: CalendarDate.addDays(today, 14),
-        assigneeId: "customer",
-        checklist: ["Alle Seiten sind da", "Bilder und Preise stimmen", "Eine Testbestellung kommt an"],
-      },
-      { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
-    ],
-    (task) =>
-      Effect.flatMap(given(TaskInput, { assigneeId: ada?.id ?? null, checklist: [], ...task }), (payload) =>
-        projects.addTask({ params: { id: moving }, payload }),
-      ),
-  );
+  const {
+    tasks: [copied],
+  } = yield* projects.get({ params: { id: moving } });
   if (ada !== undefined && copied !== undefined) {
     const endedAt = yield* DateTime.now;
     yield* projects.enterTime({
       params: { id: moving },
-      payload: { adminId: ada.id, taskId: copied, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+      payload: { adminId: ada.id, taskId: copied.id, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
     });
-    yield* projects.tick({ params: { id: moving, taskId: copied }, payload: { isDone: true } });
+    yield* projects.tick({ params: { id: moving, taskId: copied.id }, payload: { isDone: true } });
   }
   yield* projects.post({
     params: { id: moving },

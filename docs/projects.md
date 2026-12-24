@@ -5,8 +5,8 @@ order: 8.5
 ---
 
 A project is work that takes longer than an answer: a website that is built, a move from another provider, a server that is
-set up. It has a title, a status, someone who is responsible for it and a due day, and it is for a customer or for nobody
-yet. It can name the service of the customer that it is about, and the address of a draft, where the customer sees how far the
+set up. It has a title, a status, someone who is responsible for it, the day on which it begins and the one on which it is
+due, and it is for a customer or for nobody yet. It can name the service of the customer that it is about, and the address of a draft, where the customer sees how far the
 work is before everybody does. Its tasks say what is to be done, the time worked on it becomes billable items, and its page
 keeps what was written and added there.
 
@@ -22,8 +22,9 @@ files, takes a permission to change projects. Starting projects, editing them, d
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
 their own.
 
-A project that comes from a ticket starts from **New project** under **Related** on the page of the ticket. It is linked
-to the ticket, and its customer and its service are those of the ticket. The pages of a customer, of a ticket and of an
+**New project** asks for all of it at once: what it is, what it costs, and its tasks. One that comes from a ticket starts
+from **New project** under **Related** on the page of the ticket. It is linked to the ticket, and its customer and its
+service are those of the ticket. The pages of a customer, of a ticket and of an
 invoice show their
 projects.
 
@@ -34,9 +35,17 @@ colours, and add your own, each of which means that a project is open or done. A
 to another one.
 
 Tasks stand in an order that you can change, each with someone who does it and a due day. The progress of a project is how
-many of its tasks are done. **Save tasks as list**, in the menu of a project, makes a task list of them, and a new
-project can begin with one, or take one later. Under **Settings → Task lists** you write such lists yourself. Each task of a
-list is due some days after the list was taken, or has no due day.
+many of its tasks are done.
+
+A new project can begin with a task list. Each task of a list is due so many working days after the project begins, or has
+no due day. The page for a new project lays them out at once: choose the list and the start, and change every name and day
+as you like. The project itself is due with its last task then. If you change the start again, the days move along, except
+those that you have written yourself. Working days are those with hours under **Settings → Reply times**, without the rest
+days there.
+
+**Save tasks as list**, in the menu of a project, makes a list of its tasks, and **Add tasks from list** adds those of one
+to a project that is there already, counted from today, or from its start if that lies ahead. Under **Settings → Task
+lists** you write such lists yourself.
 
 ### Tasks for the customer
 
@@ -48,6 +57,26 @@ it to happen, and confirm the task, which is done then. Not every line has to be
 why, and it is a task of whoever is responsible for the project. What they ticked and wrote is a message of the project, and they
 get it by mail.
 
+## What a project costs
+
+**Billing** says what the customer pays, when a project begins and at any time later on its page:
+
+- **Fixed price**: one amount for all of it, however long it takes. It becomes a [billable
+  item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) with the title of the project, once. That is
+  invoiced as soon as you set the project to a status that means done, or at once, with the next invoice, or when you decide. If
+  you change or remove a status under **Settings → Statuses of projects**, nothing is billed by that.
+- **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Projects**,
+  converted for customers who pay in another currency.
+- **Free of charge**: nothing is billed.
+
+**Agreed hours** says for how long the work was planned. By the hour, no more is billed than these hours come to at the
+agreed rate, before taxes.
+
+A price that was billed cannot be changed any more, and its project cannot be deleted. Once the billable item is deleted, it
+can be billed again. Saying what a project costs takes the permission to bill projects. Whoever may only create projects
+begins them by the hour at the usual rate. A project without a customer has neither a price nor a rate, as it has no
+currency. If a project goes over to another customer, its price or rate is converted to their currency.
+
 ## Time
 
 **Start timer** on a project or a task begins to count, and **Stop timer** ends it. Everyone has one timer at most: a second
@@ -55,8 +84,8 @@ one is refused until the first one stops, also if both are started at the same m
 up to a day at a time and never in the future, for yourself, or for others by whoever may edit projects.
 
 **Bill time** makes billable items of time that has ended, one for each task, at a rate per hour in the currency of the
-customer, so a project without a customer has no time to bill. The rate under **Settings → Projects** is the one that
-the form offers, converted for customers who pay in another currency. The minutes of each task are added up and become
+customer. Only a project that is billed by the hour has it, and only with a customer. The form offers the rate of the
+project. The minutes of each task are added up and become
 hours that are rounded up to a hundredth, so that no minute is given away. The items are invoiced at once, with the next
 invoice of the customer, or when staff decide, as [billable
 items](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) always are.
@@ -67,10 +96,9 @@ itself refuses it. Once the billable item is deleted, the time can be billed aga
 ### Hours that were accepted
 
 Hours that a customer accepts [in a ticket](support.md#billing-from-a-ticket) become a project that is linked to the ticket. It
-begins with the rate that they accepted, and **Agreed limit** says what they pay at most, before taxes: more than that cannot be
-billed on it. Further hours that they accept in the same ticket raise the limit, as long as the project is open, and the
-last rate that they accepted is the one that the form offers. **Billed so far** says how much of it is used up. Such a
-project stays with its customer.
+is billed by the hour at the rate that they accepted, and has the hours as agreed ones. **Agreed limit** says what they
+pay at most, and **Billed so far** how much of it is used up. Further hours that they accept in the same ticket at the same
+rate are added, as long as the project is open. Hours at another rate become a project of their own.
 
 ## Messages, files and mails
 
@@ -88,7 +116,8 @@ whoever is named watch it by themselves. **History** on the page of a project li
 
 Under **Settings → Projects**, **Projects visible to customers** lets each customer see their own projects under **Projects** in
 their account, as soon as they have one: the status, who is responsible, the service and the draft, the due day, the progress, the
-tickets that it came from, and the fee. That is the rate and the limit that they accepted, and what was billed so far.
+tickets that it came from, and the fee. That is the price of all of it, or the rate and the limit, and what was billed so
+far.
 
 You choose what else they see: the tasks, the time worked, the files, and the messages to them. Where they see messages they also
 write some, and where they see files they add their own, with the same limits as in tickets. Notes of staff are never among
@@ -99,7 +128,7 @@ as with the other parts of the account.
 
 Under **Reports**, **Projects** lists the projects that were begun in a period and how far they are, **Time worked** adds up
 the time of each person on each project and how much of it was billed, and **Income from projects** what customers paid for
-that time, less what credit notes took back.
+that time and for fixed prices, less what credit notes took back.
 
 ## What it does not do
 

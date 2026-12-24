@@ -276,6 +276,7 @@ export const hooks: StaffTexts["hooks"] = {
     TimeEdited: "已修改工時",
     TimeRemoved: "已刪除工時",
     TimeBilled: "已為工時開立帳單",
+    ProjectPriceBilled: "已為專案價格開立帳單",
     ProjectFileAdded: "已向專案新增檔案",
     ProjectFileRemoved: "已刪除專案檔案",
     ProjectNoted: "專案中給員工的訊息",

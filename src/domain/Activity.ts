@@ -403,6 +403,8 @@ export const Activity = Schema.TaggedUnion({
   ProjectEdited: { ...Project, changes: Schema.Array(ProjectChange) },
   /** A customer has accepted that so much may be billed for it. */
   ProjectAgreed: { ...Project, amount: Money },
+  /** The price for all of it was billed. */
+  ProjectPriceBilled: { ...Project, amount: Money },
   ProjectDeleted: Project,
   TaskAdded: OfTask,
   TaskEdited: OfTask,

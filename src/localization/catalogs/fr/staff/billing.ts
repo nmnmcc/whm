@@ -160,11 +160,6 @@ export const billing: StaffTexts["billing"] = {
   billables: {
     edit: "Modifier l’élément facturable",
     invoicing: "Facturation",
-    invoicings: {
-      now: "Tout de suite, sur une facture à part",
-      next: "Avec la prochaine facture",
-      held: "Pas encore",
-    },
     worth: "Prix",
     fixed: "Montant fixe",
     byHours: "À l’heure",

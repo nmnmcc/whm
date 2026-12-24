@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 
 import * as Amount from "./Amount.ts";
-import { costOf, Invoicing, Worth } from "./Billables.ts";
+import { costOf, Worth } from "./Billables.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import { TicketFeeId } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -10,6 +10,7 @@ import { Currency, Money } from "./Money.ts";
 import { QuoteLine } from "./Quotes.ts";
 import { Charged, Policy } from "./Tax.ts";
 import { Line, Notes } from "./Text.ts";
+import { Invoicing } from "./Vocabulary.ts";
 
 /** For how many days a customer can accept what staff have proposed. */
 export const validity = 14;

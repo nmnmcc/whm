@@ -296,6 +296,9 @@ export const common: Common = {
     checklist: "Lista de verificação",
     limit: "Limite",
     rate: "Valor por hora",
+    hourly: (price) => `${price} por hora`,
+    price: "Preço",
+    start: "Início",
     billed: "Cobrado",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, {

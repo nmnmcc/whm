@@ -574,6 +574,7 @@ export const relations = defineRelations(schema, (r) => ({
     assignee: r.one.admins({ from: r.projects.assigneeId, to: r.admins.id }),
     service: r.one.services({ from: r.projects.serviceId, to: r.services.id }),
     state: r.one.projectStatuses({ from: r.projects.status, to: r.projectStatuses.id, optional: false }),
+    billable: r.one.billables({ from: r.projects.billableId, to: r.billables.id }),
     watchers: r.many.admins({
       from: r.projects.id.through(r.projectWatchers.projectId),
       to: r.admins.id.through(r.projectWatchers.adminId),

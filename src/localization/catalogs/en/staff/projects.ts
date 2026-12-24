@@ -1,3 +1,7 @@
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
 /** The texts of the pages about projects. */
 export const projects = {
   list: {
@@ -14,10 +18,14 @@ export const projects = {
     empty: "No matching projects",
   },
   newProject: {
-    fromTicket: "Linked to the ticket and its customer",
+    about: "Project",
+    tasks: "Tasks",
+    ticket: "Ticket",
     taskList: "Task list",
-    noTaskList: "None",
-    create: "Create project",
+    listed: (name: string, tasks: Count): string =>
+      `${name}, ${tasks.text} ${plural(tasks, { one: "task", other: "tasks" })}`,
+    hours: "hours",
+    usual: (price: string): string => `Usually ${price}`,
   },
   project: {
     title: "Title",
@@ -28,7 +36,6 @@ export const projects = {
     status: "Status",
     state: "Status",
     progress: "Progress",
-    rate: "Rate per hour",
     limit: "Agreed limit",
     billedSoFar: "Billed so far",
     watchers: "Watched by",
@@ -40,6 +47,7 @@ export const projects = {
     log: "History",
     forms: {
       edit: "Edit project",
+      costs: "Edit billing",
       bill: "Bill time",
       keep: "Save tasks as list",
       link: "Link ticket or invoice",
@@ -127,7 +135,7 @@ export const projects = {
     name: "Name",
     tasks: "Tasks",
     addTask: "Add task",
-    days: "Due after days",
+    days: "Due after working days",
     empty: "No task lists",
     removeQuestion: (name: string): string => `Delete task list “${name}”`,
     removeConsequence: "Projects keep their tasks",
