@@ -1,7 +1,7 @@
 /** Makes one ticket of two. Staff say which of them stays, and see before what it will hold. */
 import { Array, DateTime, Option, pipe, Predicate, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
@@ -14,7 +14,7 @@ import { CustomerId, TicketId } from "#domain/Ids";
 import type { StaffTicketEntry } from "#domain/Support";
 import { StaffTicketView } from "#domain/Support";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { openOf } from "./TicketCustomer.ts";
@@ -30,7 +30,7 @@ class GetOther extends UiHttpApi.QueryService<GetOther>()("staff/GetTicketToMerg
   endpoint: "get",
 }) {}
 class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staff/MergeTickets", {
-  ...commands,
+  ...removals,
   group: "staffTickets",
   endpoint: "merge",
 }) {}
@@ -41,6 +41,7 @@ const MergeForm = Form.about("MergeForm", TicketId, {
   input: Merger,
   command: MergeTickets,
   args: ({ other, stays }, id) => ({ payload: { tickets: [id, other], into: stays } }),
+  backTo: (_, stays) => StaffRoute.Ticket.href({ params: { id: stays } }),
   isOnceOnly: true,
 });
 
@@ -89,9 +90,6 @@ const Candidates = Html.component({
   }),
 });
 
-const Message = UiSchema.TaggedEnum({ Sent: { id: TicketId } });
-const Events = UiSchema.TaggedEnum({ Merged: { id: TicketId } });
-
 const ownerOf = ({ requester }: StaffTicketView) => (requester._tag === "Customer" ? requester.id : requester.email);
 const filesOf = ({ replies }: StaffTicketView) => Array.flatMap(replies, ({ attachments }) => attachments).length;
 
@@ -99,13 +97,12 @@ export const Merging = Html.component({
   name: "Merging",
   props: Schema.Struct({ ticket: StaffTicketView }),
   model: Schema.Null,
-  message: Message,
-  events: Events,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
-    update: { Sent: ($, { id }) => $.emit(Events.Merged({ id })) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { merging: own, ticket: labels, tickets } = texts.support;
@@ -114,7 +111,6 @@ export const Merging = Html.component({
       const customerId = ticket.requester._tag === "Customer" ? ticket.requester.id : null;
       return MergeForm(h, {
         props: { subject: ticket.id, initial: { other: "", stays: ticket.id } },
-        onEmit: { Sent: ({ result }) => Message.Sent({ id: result }) },
         view: (form) => {
           const fields = Fields.of(h, words, form);
           const { path, set, value } = form.whole;

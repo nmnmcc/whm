@@ -25,7 +25,7 @@ import { StaffInvoiceView } from "#domain/Invoices";
 import { Outcome } from "#domain/Payments";
 import { addressIn } from "#domain/Site";
 
-import { addresses, commands } from "../../Client.ts";
+import { addresses, commands, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -67,7 +67,7 @@ class CopyInvoice extends UiHttpApi.CommandService<CopyInvoice>()("staff/CopyInv
   endpoint: "copyInvoice",
 }) {}
 class RemoveDraft extends UiHttpApi.CommandService<RemoveDraft>()("staff/RemoveDraft", {
-  ...commands,
+  ...removals,
   group: "staffBilling",
   endpoint: "removeDraft",
 }) {}

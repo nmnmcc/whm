@@ -13,6 +13,7 @@ import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
+import { GoingOn, goneTo, kept } from "#components/GoingOn";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
@@ -30,8 +31,7 @@ import { addressIn } from "#domain/Site";
 import { type StaffReplyView, StaffTicketView, TicketEdit, type TicketEvent, type TicketFiling } from "#domain/Support";
 import { activityText } from "#localization/ActivityText";
 
-import { addresses, commands } from "../../Client.ts";
-import { leaving } from "../../Going.ts";
+import { addresses, commands, removals } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -60,6 +60,13 @@ class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWai
   endpoint: "nextWaiting",
 }) {}
 
+/** A change after which they do not see the ticket any more. */
+class GiveTicketAway extends UiHttpApi.CommandService<GiveTicketAway>()("staff/GiveTicketAway", {
+  ...removals,
+  group: "staffTickets",
+  endpoint: "edit",
+}) {}
+
 const Latest = Schema.NullOr(ActivityId);
 
 const Message = UiSchema.TaggedEnum({
@@ -77,15 +84,13 @@ const Message = UiSchema.TaggedEnum({
   Finished: {},
   /** Somebody else takes care of it now, perhaps in another department. */
   HandedOver: { isAway: Schema.Boolean },
-  /** It is one with another ticket now, and this one stays. */
-  Merged: { id: TicketId },
   Written: { isNote: Schema.Boolean },
   /** The ticket with which to go on. */
   Found: { next: Schema.NullOr(TicketId) },
   Removed: {},
 });
 
-const { Ticket: address, Tickets: list } = Router.navigable(StaffRoute);
+const { Ticket: address } = Router.navigable(StaffRoute);
 
 const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;
 
@@ -133,7 +138,8 @@ export const Talk = Html.component({
       const { around, visit, words } = $.reads;
       const { id } = ticket;
       const filed: TicketFiling = { ...filingOf(ticket), ...model.changed };
-      const away = leaving(around, list());
+      /** The next ticket of the list that this one stands beside, or the list. */
+      const away = goneTo(around.beside?.next ?? StaffRoute.Tickets.href());
 
       /** Whether somebody who files it like that sees it no more, as neither it nor its department is theirs. */
       const isAway = ({ assigneeId, departmentId }: TicketFiling) =>
@@ -143,21 +149,23 @@ export const Talk = Html.component({
           Option.getOrElse(AsyncResult.value($.queries.departments), () => []),
           departmentId,
         );
-      const file = (filing: TicketEdit, before: TicketEdit | null) =>
-        $.set({
+      const file = (filing: TicketEdit, before: TicketEdit | null) => {
+        const change = { params: { id }, payload: { ...filing, seen: model.seen } };
+        const outcome = {
+          onSuccess: () => Message.Filed(),
+          onFailure: (failure: Failure) => Message.Failed({ filing, failure }),
+        };
+        const next = $.set({
           ...model,
           asked: null,
           before,
           changed: { ...model.changed, ...filing },
           underway: model.underway + 1,
-        }).run(
-          EditTicket.make({ params: { id }, payload: { ...filing, seen: model.seen } }).pipe(
-            Command.match({
-              onSuccess: () => Message.Filed(),
-              onFailure: (failure) => Message.Failed({ filing, failure }),
-            }),
-          ),
-        );
+        });
+        return isAway({ ...filed, ...filing })
+          ? next.run(GiveTicketAway.make(change).pipe(Command.match(outcome)))
+          : next.run(EditTicket.make(change).pipe(Command.match(outcome)));
+      };
       const landed = { ...model, underway: model.underway - 1 };
 
       return Message.match(message, {
@@ -170,33 +178,34 @@ export const Talk = Html.component({
         Filed: () =>
           isAway(filed)
             ? $.set({ ...landed, isGone: true })
-                .run(away)
+                .send(GoingOn, away)
                 .send(ToastProvider, told(words.messages.common.saved))
             : $.set(landed).send(
                 ToastProvider,
                 model.before === null ? told(words.messages.common.undone) : undoable(words, id),
               ),
-        Failed: ({ failure, filing }) =>
-          $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
+        Failed: ({ failure, filing }) => {
+          const next = $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
             ToastProvider,
             told(explain(failure, words)),
-          ),
+          );
+          return isAway(filed) ? next.send(GoingOn, kept) : next;
+        },
         TookBack: () => (model.before === null ? model : file(model.before, null)),
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
         Noticed: () => ({ ...model, seen: latestOf(ticket) }),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         HandedOver: ({ isAway: isElsewhere }) =>
           isElsewhere
-            ? $.set({ ...model, isGone: true }).run(away)
-            : $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
-        Merged: ({ id: stays }) => $.run(address.push({ params: { id: stays } }).pipe(Command.asNoop)),
+            ? $.set({ ...model, isGone: true }).send(GoingOn, away)
+            : $.send(GoingOn, goneTo(StaffRoute.Ticket.href({ params: { id } }))),
         Written: ({ isNote }) => {
           // Beside a list, whoever has answered goes on in that list.
           const then = isNote || around.beside !== null ? "stay" : (visit.session?.afterAnswer ?? "stay");
           return then === "stay"
             ? model
             : then === "list"
-              ? $.run(away)
+              ? $.send(GoingOn, away)
               : $.run(
                   FindWaiting.make({}).pipe(
                     Command.match({
@@ -207,8 +216,9 @@ export const Talk = Html.component({
                 );
         },
         // If nothing waits any more, the list shows that.
-        Found: ({ next }) => $.run(next === null ? away : address.push({ params: { id: next } }).pipe(Command.asNoop)),
-        Removed: () => $.set({ ...model, isGone: true }).run(away),
+        Found: ({ next }) =>
+          next === null ? $.send(GoingOn, away) : $.run(address.push({ params: { id: next } }).pipe(Command.asNoop)),
+        Removed: () => ({ ...model, isGone: true }),
       });
     },
     subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
@@ -303,10 +313,7 @@ export const Talk = Html.component({
         if (form === "merge") {
           return {
             title: texts.support.merging.title,
-            form: Merging(h, {
-              props: { ticket },
-              onEmit: { Merged: ({ id: stays }) => Message.Merged({ id: stays }) },
-            }),
+            form: Merging(h, { props: { ticket } }),
           };
         }
         if (form === "plan") {
@@ -526,4 +533,4 @@ export const Talk = Html.component({
       });
     },
   })
-  .pipe(Component.provide([choicesLayer, EditTicket.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, EditTicket.layer, GiveTicketAway.layer, FindWaiting.layer]));

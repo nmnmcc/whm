@@ -18,7 +18,7 @@ import { ServerId } from "#domain/Ids";
 import { ServerEdit } from "#domain/Servers";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -49,7 +49,7 @@ class GetServerState extends UiHttpApi.QueryService<GetServerState>()("staff/Get
 }) {}
 
 class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/RemoveServer", {
-  ...commands,
+  ...removals,
   group: "setup",
   endpoint: "removeServer",
 }) {}

@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -11,7 +11,7 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { Extension as ExtensionName } from "#domain/Text";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditExtension, EditForm, ExtensionInputs, filled } from "./ExtensionForm.ts";
@@ -23,7 +23,7 @@ class GetExtension extends UiHttpApi.QueryService<GetExtension>()("staff/GetExte
   endpoint: "extension",
 }) {}
 class RemoveExtension extends UiHttpApi.CommandService<RemoveExtension>()("staff/RemoveExtension", {
-  ...commands,
+  ...removals,
   group: "catalog",
   endpoint: "removeExtension",
 }) {}
@@ -32,17 +32,14 @@ const RemoveButton = Action.make("RemoveButton", ExtensionName, {
   command: RemoveExtension,
   needs: "catalog.delete",
   args: (extension) => ({ params: { extension } }),
+  backTo: () => StaffRoute.Extensions.href(),
 });
-
-const { Extensions: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const Extension = Html.component({
   name: "Extension",
   props: Schema.Struct({ route: StaffRoute.subset(["Extension"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
     extension: { query: GetExtension, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -52,7 +49,7 @@ export const Extension = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { currencies, extension: wanted, others } = h.queries;
@@ -72,7 +69,6 @@ export const Extension = Html.component({
                       look: "bad",
                       doubt: { question: texts.catalog.question(extension), consequence: texts.catalog.consequence },
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ],
               }),

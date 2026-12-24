@@ -11,6 +11,7 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
+import { GoingOn, GoOn } from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import * as Unsent from "#components/Unsent";
 import { Words } from "#components/Words";
@@ -65,6 +66,8 @@ const Page = Component.provide(
   [
     { provider: Words, props: () => reader },
     Rights,
+    GoingOn,
+    GoOn.layer,
     { provider: Unsent.Unsent, props: ({ owner }) => ({ owner }) },
     Unsent.layer,
   ],
