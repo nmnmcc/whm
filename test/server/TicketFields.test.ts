@@ -16,10 +16,12 @@ import * as Filing from "#server/Filing";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketFields from "#server/TicketFields";
+import * as TicketStatuses from "#server/TicketStatuses";
 
 import {
   addAdmin,
   addDepartment,
+  addStatus,
   answer,
   answerOf,
   asAdmin,
@@ -224,6 +226,54 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       const back = yield* staffView(admin, opened.id);
       assert.deepStrictEqual(valuesOf(back.fields)[1], ["server_name", "web1"]);
       assert.deepStrictEqual(valuesOf(back.keptFields), [["contract", "A-7"]]);
+    }),
+  );
+
+  test.effect("lose a password once the ticket has been closed for thirty days, and nothing else", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2025-03-01");
+      const { desk, id } = yield* office;
+      const { number } = yield* ask(id, desk, { server_name: text("web1"), root_password: text("hunter2") });
+      const act = (doing: typeof Support.close) => World.onAccount(id, Support.asCustomer(doing(number)));
+      const isStored = Effect.map(view(id, number), ({ fields }) => valuesOf(fields));
+      const [kept, gone] = Array.map([true, false] as const, (isThere) => [
+        ["root_password", { isStored: isThere }],
+        ["server_name", "web1"],
+      ]);
+      yield* World.liveThrough("2025-04-15");
+      assert.deepStrictEqual(yield* isStored, kept);
+      yield* act(Support.close);
+      yield* World.liveThrough("2025-05-10");
+      yield* act(Support.reopen);
+      yield* World.liveThrough("2025-05-20");
+      assert.deepStrictEqual(yield* isStored, kept);
+      yield* act(Support.close);
+      yield* World.liveThrough("2025-06-18");
+      assert.deepStrictEqual(yield* isStored, kept);
+      yield* World.liveThrough("2025-06-21");
+      assert.deepStrictEqual(yield* isStored, gone);
+    }),
+  );
+
+  test.effect("count a ticket as closed since its status means that, or another one has taken its place", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2025-03-01");
+      const { admin, desk, id } = yield* office;
+      const shelved = yield* addStatus("Shelved", "resting");
+      const { id: ticket, number } = yield* ask(id, desk, {
+        server_name: text("web1"),
+        root_password: text("hunter2"),
+      });
+      yield* answer(admin, ticket, { status: shelved });
+      const isStored = Effect.map(view(id, number), ({ fields }) => valuesOf(fields)[0]);
+      yield* operation(
+        TicketStatuses.edit(shelved, { name: { en: "Shelved" }, hue: null, meaning: "done", position: 9 }),
+      );
+      yield* World.liveThrough("2025-03-20");
+      yield* operation(TicketStatuses.remove(shelved, { successor: "closed" }));
+      assert.deepStrictEqual(yield* isStored, ["root_password", { isStored: true }]);
+      yield* World.liveThrough("2025-04-02");
+      assert.deepStrictEqual(yield* isStored, ["root_password", { isStored: false }]);
     }),
   );
 

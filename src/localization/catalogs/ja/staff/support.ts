@@ -127,6 +127,17 @@ export const support: StaffTexts["support"] = {
       blocked: "ブロック済み",
     },
   },
+  fee: {
+    title: "有償作業",
+    propose: "有償作業を提案する",
+    proposed: "顧客に提案しました",
+    details: "内容",
+    dueOn: "完了予定日",
+    withdraw: "取り下げる",
+    withdrawQuestion: (description) => `「${description}」を取り下げる`,
+    withdrawConsequence: "顧客は承諾できなくなります",
+    byHours: "作業時間による請求（プロジェクト）",
+  },
   split: {
     replies: "移すメッセージ",
     repliesHint: "移すものと残すものを各 1 件以上（メモを除く）",

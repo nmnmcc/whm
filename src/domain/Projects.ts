@@ -259,8 +259,16 @@ export const ProjectView = Schema.Struct({
   tickets: Schema.NullOr(Schema.Array(ProjectTicket)),
   /** None for those who may not see invoices, and for a project without a customer. */
   invoices: Schema.NullOr(Schema.Array(ProjectInvoice)),
-  /** How time is billed, if there is a customer to bill it to: in their currency, at the rate of the operator. */
-  billing: Schema.NullOr(Schema.Struct({ currency: Currency, rate: Schema.NullOr(Amount.Price) })),
+  /** How time is billed, if there is a customer to bill it to, in their currency. */
+  billing: Schema.NullOr(
+    Schema.Struct({
+      currency: Currency,
+      /** What an hour costs: what the customer has accepted, or what the operator usually takes. */
+      rate: Schema.NullOr(Amount.Price),
+      /** What the customer has accepted at most, and how much of it is billed. */
+      agreed: Schema.NullOr(Schema.Struct({ limit: Amount.Amount, billed: Amount.Amount })),
+    }),
+  ),
 });
 export type ProjectView = typeof ProjectView.Type;
 

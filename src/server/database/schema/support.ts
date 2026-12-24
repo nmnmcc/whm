@@ -21,6 +21,7 @@ import { Schema } from "effect";
 import { ActorKind } from "#domain/Actor";
 import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
+import { FeeState, FeeTerms } from "#domain/Fees";
 import type {
   ActivityId,
   AdminId,
@@ -41,6 +42,7 @@ import type {
   ReplyReminderId,
   ServerId,
   ServiceId,
+  TicketFeeId,
   TicketId,
   TicketPlanId,
   TicketReplyId,
@@ -72,7 +74,7 @@ import {
 } from "#domain/Vocabulary";
 import { RestDays, WorkWeek } from "#domain/WorkTime";
 
-import { address, bytes, id, instant, json } from "../columns.ts";
+import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
@@ -88,6 +90,7 @@ export const ticketSource = pgEnum("ticket_source", TicketSource.literals);
 /** By what somebody is chosen to whom a ticket is given. */
 export const ticketSharing = pgEnum("ticket_sharing", ["InTurn", "FewestOpen"]);
 export const ticketMeaning = pgEnum("ticket_meaning", TicketMeaning.literals);
+export const feeState = pgEnum("fee_state", FeeState.literals);
 export const planLimit = pgEnum("plan_limit", PlanLimit.literals);
 export const closers = pgEnum("closers", Closers.literals);
 export const planState = pgEnum("plan_state", PlanState.literals);
@@ -207,6 +210,8 @@ export const tickets = snakeCase.table(
     tags: json(Schema.Array(Tag)).notNull().default([]),
     /** Who may close it, if that is not as the department says. */
     closedBy: closers(),
+    /** Since when it is over, if it is. */
+    closedAt: instant(),
     /** Whether the requester was asked for an opinion, which happens once. */
     askedOpinion: boolean().notNull().default(false),
     /** When somebody has written last, be it who asked or staff. */
@@ -551,6 +556,31 @@ export const ticketRuleRuns = snakeCase.table(
     index().on(t.ruleId, t.ranAt),
     index().on(t.ticketId),
   ],
+);
+
+/** Paid work that staff have proposed to the customer of a ticket. */
+export const ticketFees = snakeCase.table(
+  "ticket_fees",
+  {
+    id: id<TicketFeeId>(),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+    /** Who has proposed it. */
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    description: text().notNull(),
+    details: text().notNull(),
+    terms: json(FeeTerms).notNull(),
+    taxable: boolean().notNull(),
+    dueOn: day(),
+    /** The last day on which it can be accepted. */
+    validUntil: day().notNull(),
+    state: feeState().notNull().default("offered"),
+  },
+  (t) => [index().on(t.ticketId, t.id), index().on(t.adminId)],
 );
 
 /** What is done once with one ticket. */

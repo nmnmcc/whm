@@ -194,8 +194,13 @@ export const needsOfEvent = {
   TicketPlanned: "support",
   TicketPlanSettled: "support",
   TicketBilled: "support",
+  TicketFeeProposed: "support",
+  TicketFeeAccepted: "support",
+  TicketFeeDeclined: "support",
+  TicketFeeWithdrawn: "support",
 
   ProjectCreated: "projects",
+  ProjectAgreed: "projects",
   ProjectEdited: "projects",
   ProjectDeleted: "projects",
   TaskAdded: "projects",

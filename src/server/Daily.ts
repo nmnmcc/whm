@@ -1087,6 +1087,7 @@ const outdated = Effect.gen(function* () {
     tables;
   const {
     domainFindings: findings,
+    fieldValues,
     formerSettings,
     incomingMails,
     keptCalls,
@@ -1131,6 +1132,17 @@ const outdated = Effect.gen(function* () {
     [premiumNames, lt(premiumNames.foundAt, Premiums.outdated(now))],
     [assignments, yield* Workbench.settled],
     [ticketVisits, lt(ticketVisits.seenAt, ago(1))],
+    // Whoever opens a ticket again after so long fills its passwords in anew.
+    [
+      fieldValues,
+      sql`${isNotNull(fieldValues.secret)} and ${inArray(
+        fieldValues.ticketId,
+        read
+          .select({ id: tickets.id })
+          .from(tickets)
+          .where(lt(tickets.closedAt, ago(30))),
+      )}`,
+    ],
     // What nobody has gone on with for so long nobody will send.
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],

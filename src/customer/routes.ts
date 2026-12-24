@@ -1,5 +1,5 @@
 /** The pages for customers and visitors. Every link is printed from here, so that none leads to nowhere. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
@@ -26,6 +26,7 @@ import {
   ProjectId,
   QuoteId,
   ServiceId,
+  TicketFeeId,
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
@@ -262,10 +263,17 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new", {
     search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
   }),
-  /** Guests have the key of their ticket in the link. With `edit` there is the form in front of it that changes a part. */
+  /**
+   * Guests have the key of their ticket in the link. In front of it there is the form that changes a part with `edit`, and
+   * paid work that staff have proposed with `fee`.
+   */
   Ticket: Route.make("/tickets/:number", {
     params: { number: TicketNumber },
-    search: { key: text, edit: Schema.optionalKey(Schema.Literals(["fields", "copies"])) },
+    search: {
+      key: text,
+      edit: Schema.optionalKey(Schema.Literals(["fields", "copies"])),
+      fee: Schema.optionalKey(TicketFeeId),
+    },
   }),
   Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
@@ -313,6 +321,14 @@ const open: ReadonlyArray<Name> = [
 ];
 /** Whether a page is there for visitors. */
 export const isOpen = ({ _tag }: CustomerRoute): boolean => Array.contains(open, _tag);
+
+/** The page for customers that has an address, if it is one of the installation at a place. */
+export const pageAt = (address: string, place: URL): Option.Option<CustomerRoute> => {
+  const found = URL.parse(address, place);
+  return found?.origin === place.origin
+    ? Option.filter(CustomerRoute.parse(`${found.pathname}${found.search}`), ({ _tag }) => _tag !== "NotFound")
+    : Option.none();
+};
 
 /** Whether somebody comes to a ticket with its key from a mail. Without it, a visitor is asked where to send another one. */
 const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && route.search.key !== undefined;

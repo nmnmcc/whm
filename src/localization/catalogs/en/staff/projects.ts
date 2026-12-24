@@ -29,6 +29,8 @@ export const projects = {
     state: "Status",
     progress: "Progress",
     rate: "Rate per hour",
+    limit: "Agreed limit",
+    billedSoFar: "Billed so far",
     watchers: "Watched by",
     created: "Created",
     start: "Start timer",

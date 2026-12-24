@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
+import type { Amount } from "#domain/Amount";
 import type {
   AdminId,
   BillableId,
@@ -83,11 +84,15 @@ export const projects = snakeCase.table(
       .default("open")
       .references(() => projectStatuses.id),
     dueOn: day(),
+    /** What an hour costs that a customer has accepted in a ticket, and how much may be billed at most. */
+    rate: bigint({ mode: "number" }).$type<Amount>(),
+    limit: bigint({ mode: "number" }).$type<Amount>(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    check("projects_agreed", sql`num_nulls(${t.rate}, ${t.limit}) in (0, 2) and coalesce(${t.limit}, 1) > 0`),
     index().on(t.customerId, t.id),
     index().on(t.assigneeId),
     index().on(t.status),

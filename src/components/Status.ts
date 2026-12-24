@@ -2,6 +2,7 @@
 import type { Html } from "effect/ui/html";
 
 import type { DisputeState } from "#domain/Disputes";
+import type { FeeStanding } from "#domain/Fees";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading } from "#domain/Hosted";
 import type { PayoutState } from "#domain/Payouts";
@@ -78,6 +79,14 @@ export const PayoutBadge = badge<PayoutState>((names) => names.payoutState, {
   paid: "good",
   declined: "quiet",
   withdrawn: "quiet",
+});
+
+export const FeeBadge = badge<FeeStanding>((names) => names.feeStanding, {
+  offered: "warn",
+  accepted: "good",
+  declined: "quiet",
+  withdrawn: "quiet",
+  expired: "quiet",
 });
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, {

@@ -31,6 +31,8 @@ export const projects: StaffTexts["projects"] = {
     state: "状态",
     progress: "进度",
     rate: "每小时费率",
+    limit: "约定上限",
+    billedSoFar: "已计费",
     watchers: "关注者",
     created: "创建时间",
     start: "启动计时器",

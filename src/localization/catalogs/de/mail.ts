@@ -410,6 +410,14 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    TicketFee: {
+      subject: "{{subject}}",
+      body: letter(
+        "zu Ihrer Anfrage {{ticket}} können wir Folgendes erledigen, sobald Sie es annehmen:",
+        "{{description}}\nHöchstens: {{total}}\nGültig bis: {{validUntil}}",
+        given("link", "Hier können Sie es annehmen oder ablehnen:\n{{link}}"),
+      ),
+    },
     TicketLink: {
       subject: "{{subject}}",
       body: letter(

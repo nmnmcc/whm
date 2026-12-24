@@ -520,6 +520,15 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Edited the file “${title}”, visible to the customer`
       : `Edited the file “${title}”, visible to staff only`,
   AccountFileRemoved: ({ title }) => `Deleted the file “${title}”`,
+  TicketFeeProposed: ({ amount, description, ticket }) =>
+    `Proposed “${description}” for ${format.money(amount)} in ticket ${ticket}`,
+  TicketFeeAccepted: ({ amount, description, ticket }) =>
+    `Accepted “${description}” for ${format.money(amount)} in ticket ${ticket}`,
+  TicketFeeDeclined: ({ amount, description, ticket }) =>
+    `Declined “${description}” for ${format.money(amount)} in ticket ${ticket}`,
+  TicketFeeWithdrawn: ({ amount, description, ticket }) =>
+    `Withdrew “${description}” for ${format.money(amount)} in ticket ${ticket}`,
+  ProjectAgreed: ({ amount, project }) => `Agreed on ${format.money(amount)} for the project “${project}”`,
   TicketBilled: ({ amount, description, ticket }) =>
     `Billed ${format.money(amount)} for “${description}” in ticket ${ticket}`,
 });

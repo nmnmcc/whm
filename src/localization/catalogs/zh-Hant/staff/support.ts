@@ -127,6 +127,17 @@ export const support: StaffTexts["support"] = {
       blocked: "已封鎖",
     },
   },
+  fee: {
+    title: "收費工作",
+    propose: "提出收費工作",
+    proposed: "已向客戶提出",
+    details: "內容",
+    dueOn: "完成日期",
+    withdraw: "撤回",
+    withdrawQuestion: (description) => `撤回「${description}」`,
+    withdrawConsequence: "客戶將無法再接受",
+    byHours: "依工時，建立專案",
+  },
   split: {
     replies: "要移出的訊息",
     repliesHint: "移出和保留各至少一則，不計備註",

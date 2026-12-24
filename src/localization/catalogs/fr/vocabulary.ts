@@ -195,6 +195,13 @@ export const vocabulary: Messages["vocabulary"] = {
   commissionState: { maturing: "Non confirmée", payable: "À verser", takenBack: "Annulée" },
   quoteWish: { Change: "Modification demandée", Again: "Demandé à nouveau" },
   payoutSource: { commission: "Commission", credit: "Crédit" },
+  feeStanding: {
+    offered: "À accepter",
+    accepted: "Acceptée",
+    declined: "Refusée",
+    withdrawn: "Retirée",
+    expired: "Expirée",
+  },
   payoutState: { waiting: "À virer", paid: "Viré", declined: "Refusé", withdrawn: "Retiré" },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
   restart: { never: "En continu", yearly: "À partir de 1 chaque année", monthly: "À partir de 1 chaque mois" },

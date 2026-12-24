@@ -179,6 +179,7 @@ export const vocabulary: Messages["vocabulary"] = {
   commissionState: { maturing: "待确认", payable: "可提取", takenBack: "已收回" },
   quoteWish: { Change: "申请修改", Again: "重新申请" },
   payoutSource: { commission: "佣金", credit: "余额" },
+  feeStanding: { offered: "待接受", accepted: "已接受", declined: "已拒绝", withdrawn: "已撤回", expired: "已过期" },
   payoutState: { waiting: "待汇款", paid: "已汇款", declined: "已拒绝", withdrawn: "已撤回" },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
   restart: { never: "连续编号", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },
