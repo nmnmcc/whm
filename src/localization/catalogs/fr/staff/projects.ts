@@ -31,6 +31,8 @@ export const projects: StaffTexts["projects"] = {
     state: "Statut",
     progress: "Avancement",
     rate: "Taux horaire",
+    limit: "Plafond convenu",
+    billedSoFar: "Déjà facturé",
     watchers: "Suivi par",
     created: "Créé le",
     start: "Démarrer le chronomètre",

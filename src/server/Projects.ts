@@ -4,10 +4,12 @@
  * given, have a task of, or watch, and with a permission all of them.
  * Customers see their own as far as the operator shows them.
  */
-import { and, type AnyColumn, count, eq, inArray, max, or, sql } from "drizzle-orm";
+import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import type { Activity, ProjectChange } from "#domain/Activity";
+import * as Amount from "#domain/Amount";
+import { costOf } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type {
@@ -51,7 +53,7 @@ import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
 import * as Mentions from "./Mentions.ts";
-import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { Account, accountMoney, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 import { self } from "./Staff.ts";
 
@@ -276,6 +278,58 @@ export const create = Effect.fn("Projects.create")(function* (
   return project.id;
 });
 
+/**
+ * Work by the hour that a customer has accepted in a ticket: a project, or more of the one that the last such work in this
+ * ticket has become, as long as it is open.
+ */
+export const agree = Effect.fn("Projects.agree")(function* (
+  ticket: { readonly id: TicketId; readonly customerId: CustomerId | null },
+  {
+    assigneeId,
+    limit,
+    rate,
+    ...about
+  }: Record<"limit" | "rate", Amount.Amount> & Pick<ProjectInput, "assigneeId" | "dueOn" | "title">,
+) {
+  yield* switchedOn;
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const before = yield* read.query.projects.findFirst({
+    where: {
+      customerId: given(ticket.customerId ?? undefined),
+      limit: { isNotNull: true },
+      state: { meaning: "open" },
+      tickets: { id: ticket.id },
+    },
+    orderBy: { id: "desc" },
+  });
+  if (before !== undefined) {
+    yield* writer
+      .update(projects)
+      .set({ rate, limit: Amount.sum(before.limit ?? Amount.zero, limit), dueOn: about.dueOn ?? before.dueOn })
+      .where(eq(projects.id, before.id));
+    return yield* record(before, { _tag: "ProjectAgreed", ...named(before), amount: yield* accountMoney(limit) });
+  }
+  // Whoever has proposed it need not be somebody who works on projects.
+  const own = yield* worker(assigneeId).pipe(
+    Effect.map((found) => found?.id ?? null),
+    Effect.orElseSucceed(() => null),
+  );
+  const project = yield* known(
+    first(
+      writer
+        .insert(projects)
+        .values({ ...about, customerId: ticket.customerId, assigneeId: own, rate, limit, createdAt: now })
+        .returning(),
+    ),
+  );
+  yield* addWatchers(project.id, [own]);
+  yield* writer.insert(projectTickets).values({ projectId: project.id, ticketId: ticket.id });
+  yield* record(project, { _tag: "ProjectCreated", ...named(project) });
+  return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount: yield* accountMoney(limit) });
+});
+
 /** Whether the project has something of its customer that would be another's if it moved. */
 const isBound = Effect.fnUntraced(function* (id: ProjectId) {
   const writer = yield* Writer;
@@ -286,6 +340,7 @@ const isBound = Effect.fnUntraced(function* (id: ProjectId) {
       and(
         eq(projects.id, id),
         or(
+          isNotNull(projects.limit),
           sql`exists (select from ${projectTickets} where ${projectTickets.projectId} = ${projects.id})`,
           sql`exists (select from ${projectInvoices} where ${projectInvoices.projectId} = ${projects.id})`,
           sql`exists (select from ${timeEntries} where ${timeEntries.projectId} = ${projects.id} and ${timeEntries.billableId} is not null)`,
@@ -701,6 +756,20 @@ export const minutesOf = (entries: ReadonlyArray<Pick<typeof timeEntries.$inferS
     endedAt === null ? sum : sum + minutesBetween(startedAt, endedAt),
   );
 
+/** What the time that was worked on a project has been billed as so far. */
+export const billedFor = Effect.fnUntraced(function* (id: ProjectId) {
+  const { read } = yield* Database;
+  const own = read
+    .select({ id: timeEntries.billableId })
+    .from(timeEntries)
+    .where(and(eq(timeEntries.projectId, id), isNotNull(timeEntries.billableId)));
+  const found = yield* read.query.billables.findMany({
+    where: { RAW: (billable) => inArray(billable.id, own) },
+    columns: { worth: true },
+  });
+  return Amount.sumAll(Array.map(found, ({ worth }) => costOf(worth)));
+});
+
 export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member: Member) {
   yield* switchedOn;
   const { read } = yield* Database;
@@ -751,7 +820,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
   const [operator] = yield* Currencies.list;
   const money = customer === null ? null : customer.money;
   const currency = money === null ? null : { code: money.code, decimals: money.decimals };
-  const rate =
+  const usual =
     money === null || settings.projectRate === null || operator === undefined
       ? null
       : convert(settings.projectRate, operator, money);
@@ -794,7 +863,14 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
             total: { amount: total, currency },
             isLinked: Array.some(linked, (each) => each.id === invoice.id),
           })),
-    billing: currency === null ? null : { currency, rate },
+    billing:
+      currency === null
+        ? null
+        : {
+            currency,
+            rate: project.rate ?? usual,
+            agreed: project.limit === null ? null : { limit: project.limit, billed: yield* billedFor(id) },
+          },
   } satisfies ProjectView;
 });
 

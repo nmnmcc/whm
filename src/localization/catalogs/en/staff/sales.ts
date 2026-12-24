@@ -32,6 +32,17 @@ export const sales = {
   },
   notes: "Internal notes",
   reason: "Reason",
+  /** What is on record beside what the server or the registrar says. */
+  records: {
+    field: "Field",
+    here: "On record",
+    result: "Result",
+    same: "Same",
+    differs: "Different",
+    adopt: "Use this",
+    again: "Read again",
+    missing: "No such account on the server",
+  },
   handover: {
     link: "Move to another customer",
     customer: "New customer",
@@ -328,7 +339,6 @@ export const sales = {
       counterHint: "What the counter shows",
       silent: (time: string) => `No answer from the panel since ${time}`,
     },
-    edit: "Edit service",
     editHint: "Changes nothing on the server",
     cycle: "Billing cycle",
     overdueExempt: "Never suspend for non-payment",
@@ -550,7 +560,6 @@ export const sales = {
     authCode: "Transfer code",
     showAuthCode: "Show transfer code",
     mailed: "Mailed to the registrant",
-    edit: "Edit domain",
     editHint: "At the registrar, only the extras change",
     byHand: "None, by hand",
     language: "Language of the name",

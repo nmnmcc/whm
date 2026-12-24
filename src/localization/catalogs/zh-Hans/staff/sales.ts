@@ -32,6 +32,17 @@ export const sales: StaffTexts["sales"] = {
   },
   notes: "内部备注",
   reason: "原因",
+  /** What is on record beside what the server or the registrar says. */
+  records: {
+    field: "字段",
+    here: "登记",
+    result: "结果",
+    same: "一致",
+    differs: "不一致",
+    adopt: "采用",
+    again: "重新读取",
+    missing: "服务器上没有对应的账户",
+  },
   handover: {
     link: "转移给其他客户",
     customer: "新客户",
@@ -318,7 +329,6 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "计数器显示的数值",
       silent: (time: string) => `自 ${time} 起面板无应答`,
     },
-    edit: "编辑服务",
     editHint: "不改动服务器",
     cycle: "计费周期",
     overdueExempt: "欠费时不暂停",
@@ -539,7 +549,6 @@ export const sales: StaffTexts["sales"] = {
     authCode: "转移码",
     showAuthCode: "显示转移码",
     mailed: "已通过邮件发送给注册人",
-    edit: "编辑域名",
     editHint: "在注册商处仅附加服务会更改",
     byHand: "无，手动管理",
     language: "名称的语言",

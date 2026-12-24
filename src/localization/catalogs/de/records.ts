@@ -602,6 +602,15 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Datei „${title}“ geändert, sichtbar für das Kundenkonto`
       : `Datei „${title}“ geändert, sichtbar nur für das Team`,
   AccountFileRemoved: ({ title }) => `Datei „${title}“ gelöscht`,
+  TicketFeeProposed: ({ amount, description, ticket }) =>
+    `„${description}“ für ${format.money(amount)} in Anfrage ${ticket} vorgeschlagen`,
+  TicketFeeAccepted: ({ amount, description, ticket }) =>
+    `„${description}“ für ${format.money(amount)} in Anfrage ${ticket} angenommen`,
+  TicketFeeDeclined: ({ amount, description, ticket }) =>
+    `„${description}“ für ${format.money(amount)} in Anfrage ${ticket} abgelehnt`,
+  TicketFeeWithdrawn: ({ amount, description, ticket }) =>
+    `„${description}“ für ${format.money(amount)} in Anfrage ${ticket} zurückgezogen`,
+  ProjectAgreed: ({ amount, project }) => `${format.money(amount)} für das Projekt „${project}“ vereinbart`,
   TicketBilled: ({ amount, description, ticket }) =>
     `${format.money(amount)} für „${description}“ in Anfrage ${ticket} abgerechnet`,
 });

@@ -37,6 +37,17 @@ export const sales: StaffTexts["sales"] = {
   },
   notes: "Notes internes",
   reason: "Motif",
+  /** What is on record beside what the server or the registrar says. */
+  records: {
+    field: "Champ",
+    here: "Enregistré",
+    result: "Résultat",
+    same: "Identique",
+    differs: "Différent",
+    adopt: "Reprendre",
+    again: "Relire",
+    missing: "Aucun compte correspondant sur le serveur",
+  },
   handover: {
     link: "Transférer à un autre client",
     customer: "Nouveau client",
@@ -340,7 +351,6 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "Valeur affichée par le compteur",
       silent: (time: string) => `Le panneau ne répond plus depuis le ${time}`,
     },
-    edit: "Modifier le service",
     editHint: "Ne modifie rien sur le serveur",
     cycle: "Périodicité",
     overdueExempt: "Ne jamais suspendre pour impayé",
@@ -562,7 +572,6 @@ export const sales: StaffTexts["sales"] = {
     authCode: "Code de transfert",
     showAuthCode: "Afficher le code de transfert",
     mailed: "Envoyé au titulaire par e-mail",
-    edit: "Modifier le domaine",
     editHint: "Au bureau d’enregistrement, seules les options changent",
     byHand: "Aucun, gestion manuelle",
     language: "Langue du nom",

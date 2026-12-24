@@ -31,7 +31,7 @@ import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
 import { mailTo } from "./EndingService.ts";
 import { GetCourse } from "./GetService.ts";
-import { ListPlaces } from "./ListPlaces.ts";
+import { ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
   ...commands,

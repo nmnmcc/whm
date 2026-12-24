@@ -68,17 +68,25 @@ export interface Summed {
   readonly total: Amount.Amount;
 }
 
-/** From the net amount to the sum to pay. */
-export const sumsOf = (
-  { currency, subtotal, taxes, taxInclusive, total }: Summed,
+/** The taxes that are a part of a sum, or that come on top of it. */
+export const taxesOf = (
+  { currency, taxes, taxInclusive }: Pick<Summed, "currency" | "taxes" | "taxInclusive">,
   { format, messages: { document } }: Wording,
 ): ReadonlyArray<Sum> => {
   const money = (amount: Amount.Amount) => format.money({ amount, currency });
-  const charged = Array.map(taxes, ({ amount, base, name, rate }) => ({
+  return Array.map(taxes, ({ amount, base, name, rate }) => ({
     label: (taxInclusive ? document.taxIncluded : document.tax)(name, format.rate(rate), money(base)),
     value: money(amount),
     isTotal: false,
   }));
+};
+
+/** From the net amount to the sum to pay. */
+export const sumsOf = (summed: Summed, wording: Wording): ReadonlyArray<Sum> => {
+  const { currency, subtotal, taxes, taxInclusive, total } = summed;
+  const { document } = wording.messages;
+  const money = (amount: Amount.Amount) => wording.format.money({ amount, currency });
+  const charged = taxesOf(summed, wording);
   const sum = { value: money(total), isTotal: true };
   if (Array.isReadonlyArrayEmpty(taxes)) return [{ label: document.total, ...sum }];
   return taxInclusive

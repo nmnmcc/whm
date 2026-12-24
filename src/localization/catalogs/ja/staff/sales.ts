@@ -32,6 +32,17 @@ export const sales: StaffTexts["sales"] = {
   },
   notes: "社内メモ",
   reason: "理由",
+  /** What is on record beside what the server or the registrar says. */
+  records: {
+    field: "項目",
+    here: "登録内容",
+    result: "結果",
+    same: "一致",
+    differs: "相違",
+    adopt: "採用",
+    again: "再取得",
+    missing: "サーバーに該当するアカウントなし",
+  },
   handover: {
     link: "別の顧客へ移管",
     customer: "新しい顧客",
@@ -322,7 +333,6 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "カウンターの表示値",
       silent: (time: string) => `${time} からパネルの応答がありません`,
     },
-    edit: "サービスの編集",
     editHint: "サーバー側は変更なし",
     cycle: "請求サイクル",
     overdueExempt: "未払いでも停止しない",
@@ -543,7 +553,6 @@ export const sales: StaffTexts["sales"] = {
     authCode: "認証コード",
     showAuthCode: "認証コードを表示",
     mailed: "登録者にメールで送信",
-    edit: "ドメインの編集",
     editHint: "レジストラ側の変更は追加オプションのみ",
     byHand: "なし（手動）",
     language: "名前の言語",

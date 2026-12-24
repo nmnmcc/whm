@@ -23,9 +23,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetService } from "./GetService.ts";
-import { ListPlaces } from "./ListPlaces.ts";
 import { RecordGroups } from "./RecordGroups.ts";
-import { ServiceFields } from "./ServiceFields.ts";
+import { ListPlaces, ServiceFields } from "./ServiceFields.ts";
 import { ChosenProduct, GetChoosable } from "./SoldFields.ts";
 
 class EnterService extends UiHttpApi.CommandService<EnterService>()("staff/EnterService", {
@@ -152,13 +151,24 @@ export const NewService = Html.component({
             });
             return fields.sheet(
               ...RecordGroups(fields, own.groups, {
-                ...shared,
-                what: [status, ...shared.what, options],
+                what: [status, ...shared.what, shared.quantity, shared.domain, options],
+                where: shared.isPlaced ? [shared.server, shared.username, shared.password, shared.ip] : [],
                 money: [
-                  ...shared.money,
+                  shared.cycle,
+                  shared.price,
+                  shared.first,
+                  shared.way,
+                  shared.subscription,
                   fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
                 ],
-                dates: [fields.day(fields.cell("registeredOn"), { label: sales.service.since }), ...shared.dates],
+                dates: [
+                  fields.day(fields.cell("registeredOn"), { label: sales.service.since }),
+                  shared.nextDue,
+                  shared.completesOn,
+                  shared.endsOn,
+                  fields.checkbox(fields.cell("overdueExempt"), { label: sales.service.overdueExempt }),
+                  shared.spareUntil,
+                ],
               }),
               shared.notes,
               fields.submit(words.messages.common.save),

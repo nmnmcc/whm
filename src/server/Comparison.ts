@@ -10,25 +10,26 @@ import { Array, Effect, HashMap, Match, Option, pipe, Predicate, Record, String,
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
-import type {
-  Compared,
-  Comparison,
-  Correction,
-  Difference,
-  DifferentService,
-  Ending,
-  FirstDue,
-  LostService,
-  PanelAccount,
-  PlanTakeover,
-  StrayAccount,
-  Takeover,
-  TakeoverResult,
+import {
+  type Compared,
+  type Comparison,
+  type Correction,
+  type Difference,
+  type DifferentService,
+  type Ending,
+  type FirstDue,
+  KnownAccount,
+  type LostService,
+  type PanelAccount,
+  type PlanTakeover,
+  type StrayAccount,
+  type Takeover,
+  type TakeoverResult,
 } from "#domain/Comparison";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import type { ProductGroupId, ProductId, ServerId } from "#domain/Ids";
+import type { ProductGroupId, ProductId, ServerId, ServiceId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
 import { Email } from "#domain/Text";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
@@ -314,6 +315,49 @@ export const view = Effect.fn("Comparison.view")(function* (id: ServerId) {
         inquiry(Effect.map(recordsOf(id), ({ server }) => Struct.pick(server, ["name", "module", "hostname"]))),
         (server): Comparison => ({ _tag: "Unanswered", server, trouble: Provisioning.troubleOf(failure) }),
       ),
+    ),
+  );
+});
+
+const knownOf = (
+  id: ServiceId,
+  { products, server, services }: Records,
+  accounts: ReadonlyArray<Listed>,
+): KnownAccount =>
+  Option.match(
+    // All services take part, so that an account of another one is never taken for this one's.
+    Array.findFirst(pair(accounts, services).pairs, ([, service]) => service.id === id),
+    {
+      onNone: () => ({ _tag: "Missing" }),
+      onSome: ([account, service]) => ({
+        _tag: "Found",
+        ...Struct.pick(account, ["domain", "ip", "plan", "username"]),
+        isServerIp: account.ip === server.ip,
+        product: pipe(
+          products,
+          // An option of the service can say which plan it has, whatever that of its product is.
+          Array.findFirst(({ id: productId, plan }) =>
+            service.plan === account.plan ? productId === service.productId : plan !== "" && plan === account.plan,
+          ),
+          Option.map(Struct.pick(["id", "name"])),
+          Option.getOrNull,
+        ),
+        status: statusOf(account),
+      }),
+    },
+  );
+
+/** What the panel of a service has as its account. */
+export const accountOf = Effect.fn("Comparison.accountOf")(function* (id: ServiceId) {
+  const { serverId } = yield* inquiry(
+    Database.use(({ read }) => asked(read.query.services.findFirst({ where: { id }, columns: { serverId: true } }))),
+  );
+  if (serverId === null || !(yield* Provisioning.listsAccounts(serverId)))
+    return KnownAccount.make({ _tag: "Unlisted" });
+  return yield* accountsOf(serverId).pipe(
+    Effect.flatMap((accounts) => inquiry(Effect.map(recordsOf(serverId), (records) => knownOf(id, records, accounts)))),
+    Effect.catchTag("ModuleError", (failure) =>
+      Effect.succeed<KnownAccount>({ _tag: "Unanswered", trouble: Provisioning.troubleOf(failure) }),
     ),
   );
 });

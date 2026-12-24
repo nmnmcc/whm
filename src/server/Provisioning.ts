@@ -1122,6 +1122,9 @@ export const troubleOf = (failure: ModuleError): ServerTrouble => ({
   certificate: failure.certificate ?? null,
 });
 
+/** Whether the panel of a server lists its accounts. */
+export const listsAccounts = (id: ServerId) => Effect.map(reach(id), ({ driver }) => driver.accounts !== undefined);
+
 /** All accounts that a server has, whoever made them. */
 export const accounts = Effect.fn("Provisioning.accounts")(function* (id: ServerId) {
   const { driver, server } = yield* reach(id);

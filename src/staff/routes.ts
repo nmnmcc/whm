@@ -166,7 +166,7 @@ export const ProfilePart = Schema.Literals([
 export type ProfilePart = typeof ProfilePart.Type;
 
 /** The forms that can be in front of a ticket. */
-export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill"]);
+export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill", "propose"]);
 
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
@@ -334,22 +334,12 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals([
-          "edit",
-          "fields",
-          "handover",
-          "suspend",
-          "password",
-          "end",
-          "move",
-          "hand",
-          "reading",
-          "limit",
-        ]),
+        Schema.Literals(["fields", "handover", "suspend", "password", "end", "move", "hand", "reading", "limit"]),
       ),
     },
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
+  EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
   ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
   PriceChanges: Route.make("/admin/price-changes", {
     search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
@@ -369,8 +359,9 @@ export const StaffRoute = Route.union({
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
-    search: { form: Schema.optionalKey(Schema.Literals(["edit", "handover", "nameservers", "registry"])) },
+    search: { form: Schema.optionalKey(Schema.Literals(["handover", "nameservers", "registry"])) },
   }),
+  EditDomain: Route.make("/admin/domains/:id/edit", { params: { id: DomainId } }),
   DomainFindings: Route.make("/admin/domain-findings", { search: DomainFindingFilter.fields }),
   HostedDomains: Route.make("/admin/hosted-domains", { search: HostedFilter.fields }),
   /** What the registry says of any name. */
@@ -820,6 +811,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewService: "services.change",
   Service: "services",
   CancelRequests: "services",
+  EditService: "services.change",
   ServiceChange: "services",
   PriceChanges: "services",
   NewPriceChange: "services.change",
@@ -829,6 +821,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Domains: "services",
   NewDomain: "services.change",
   Domain: "services",
+  EditDomain: "services.change",
   DomainFindings: "services",
   HostedDomains: "services",
   Whois: "services",

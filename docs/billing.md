@@ -302,6 +302,14 @@ once, within 24 hours, so no mail has the password itself. The link goes to the 
 when the password is changed again or the service is given to another customer. With **Not sent** nobody is told. The
 password is kept with the service, and the log says who has looked at it.
 
+**Edit** puts the record right, and changes nothing on the server. Beside each field stands what the server has now, in red
+where it is something else, and **Use this** takes that over into the form. Nothing is kept before you save. wsctl finds the
+account by the same signs as [when it compares a whole server](first-steps.md#customers-you-already-have). Below are the price, the cycle, the due date
+and until when it runs. None of that makes an invoice. The user name, the server and the password decide which account the
+customer gets into, so they need the permission for passwords.
+
+**Edit** on the page of a domain is the same with its registrar, which tells the status and the day of expiry.
+
 ### Products of a customer
 
 **Products** on the page of a customer has everything that they have and had in one list: services, add-ons and domains, with

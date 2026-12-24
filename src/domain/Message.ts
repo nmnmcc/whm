@@ -41,6 +41,7 @@ import {
   ServiceId,
   TaxIdCheckId,
   TemplateId,
+  TicketFeeId,
   TicketId,
   TicketReplyId,
   TodoId,
@@ -173,6 +174,8 @@ export const Message = Schema.TaggedUnion({
   TicketReplied: { replyId: TicketReplyId },
   /** A new link to a ticket for whoever opened it without an account, who has asked for it. */
   TicketLink: { ticketId: TicketId },
+  /** Paid work was proposed in a ticket, which the customer can accept. */
+  TicketFee: { feeId: TicketFeeId },
   /** wsctl has closed a ticket because nobody answered any more. */
   TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
   /** Asks whoever opened a ticket how good the help was. */
@@ -370,6 +373,7 @@ export const kinds: Record<Purpose, MailKind> = {
   TicketOpened: "support",
   TicketReplied: "support",
   TicketLink: "support",
+  TicketFee: "support",
   TicketClosed: "support",
   TicketOpinion: "support",
   MailRefused: "support",

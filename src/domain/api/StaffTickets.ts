@@ -6,6 +6,7 @@ import { TicketPlanInput } from "../Automation.ts";
 import { TicketBill } from "../Billables.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { FeeInput } from "../Fees.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -15,6 +16,7 @@ import {
   MailFilterId,
   OwnTicketStatusId,
   TicketId,
+  TicketFeeId,
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
@@ -224,6 +226,19 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.post("bill", "/tickets/:id/bills", {
       params,
       payload: TicketBill,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /**
+     * Proposes paid work to the customer of the ticket, who gets a mail about it. They can accept it for 14 days, and nothing
+     * is billed before.
+     */
+    HttpApiEndpoint.post("propose", "/tickets/:id/fees", { params, payload: FeeInput, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** Takes paid work back that the customer has not answered yet. */
+    HttpApiEndpoint.delete("withdrawFee", "/tickets/:id/fees/:feeId", {
+      params: { ...params, feeId: TicketFeeId },
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Plans something that is done with the ticket later. */

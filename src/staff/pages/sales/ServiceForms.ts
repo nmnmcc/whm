@@ -1,5 +1,5 @@
-/** The forms about one service: its record, its suspension, its password and its end. */
-import { Array, Equal, Option, Redacted, Schema } from "effect";
+/** The forms in front of the page of a service: its suspension, its password, its end, and whose it is. */
+import { Array, Option, Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,7 +8,6 @@ import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Loaded } from "#components/Loaded";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -19,37 +18,19 @@ import * as Proration from "#domain/Proration";
 import { Questions } from "#domain/Questions";
 import { DueDayMove } from "#domain/Renewals";
 import { ServiceCourse } from "#domain/ServiceCourse";
-import {
-  Billing,
-  PanelAbilities,
-  PanelWork,
-  PasswordChange,
-  ServiceEdit,
-  type ServicePlaces,
-  StaffServiceView,
-  StaffSuspension,
-} from "#domain/Services";
-import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
+import { PanelAbilities, PanelWork, PasswordChange, StaffServiceView, StaffSuspension } from "#domain/Services";
+import { isLiveService } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { EndingService, mailTo } from "./EndingService.ts";
 import { ByHand } from "./FailedSetup.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
-import { ListPlaces } from "./ListPlaces.ts";
-import { RecordGroups } from "./RecordGroups.ts";
-import { ServiceFields } from "./ServiceFields.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
 
-class EditService extends UiHttpApi.CommandService<EditService>()("staff/EditService", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "edit",
-}) {}
 class AnswerFields extends UiHttpApi.CommandService<AnswerFields>()("staff/AnswerServiceFields", {
   ...commands,
   group: "staffServices",
@@ -65,17 +46,6 @@ class SetPassword extends UiHttpApi.CommandService<SetPassword>()("staff/SetServ
   group: "staffServices",
   endpoint: "setPassword",
 }) {}
-
-const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Billing }), {
-  input: ServiceEdit,
-  command: EditService,
-  // Billing begins anew from the day that is sent, so it is left out if nobody has touched it.
-  args: ({ billing, ...values }, { billing: known, id }) => ({
-    params: { id },
-    payload: billing === undefined || Equal.equals(billing, known) ? values : { ...values, billing },
-  }),
-});
-const filled = Form.filled(ServiceEdit);
 
 const FieldsForm = Form.about("ServiceFieldsForm", ServiceId, {
   input: Schema.Struct({ questions: Questions }),
@@ -114,70 +84,25 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "end", "move", "hand"])),
+    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "move", "hand"])),
   }),
   model: Schema.Null,
   message: Message,
   events: Events,
-  reads: { words: Words, texts: Texts, visit: Visit },
-  queries: {
-    places: { query: ListPlaces, args: ({ props: { form } }) => (form === "edit" ? {} : undefined) },
-  },
+  reads: { words: Words, texts: Texts },
 })
   .make({
     init: () => null,
     update: { Finished: ($) => $.emit(Events.Finished()) },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { texts, words } = h.reads;
+      const { common } = words.messages;
       const { frame, sales, titles } = texts;
       const own = sales.service;
       const { abilities, course, form: open, service } = h.props;
       const { id } = service;
       const back = StaffRoute.Service.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
-
-      const editing = (places: ServicePlaces) => {
-        const { billing, first } = service;
-        return EditForm(h, {
-          props: { subject: { id, billing }, initial: filled({ ...service, firstAmount: first.amount }) },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const { set, value } = form.whole;
-            const shared = ServiceFields(
-              words,
-              texts,
-              fields,
-              { path: "", value, set: (next) => set({ ...value, ...next }) },
-              {
-                places,
-                currency: first.currency,
-                isAddon: service.parent !== null,
-                mayLink: visit.may("services.passwords"),
-                stored: service,
-              },
-            );
-            const status = fields.select(fields.cell("status"), {
-              label: sales.state,
-              options: Array.map(
-                // Only what is paid again and again can be paid in full one day.
-                Array.filter(
-                  ServiceStatus.literals,
-                  (each) => each !== "completed" || fields.cell("billing").value?._tag === "Recurring",
-                ),
-                (each) => ({ value: each, label: vocabulary.serviceStatus[each] }),
-              ),
-            });
-            return fields.sheet(
-              h.p(own.editHint),
-              ...RecordGroups(fields, sales.enter.groups, { ...shared, what: [status, ...shared.what] }),
-              shared.notes,
-              fields.finish(common.save, back),
-            );
-          },
-        });
-      };
 
       const answering = () =>
         FieldsForm(h, {
@@ -319,7 +244,6 @@ export const ServiceForms = Html.component({
         });
 
       const forms = {
-        edit: { title: own.edit, form: () => Loaded(h, words, h.queries.places, editing) },
         fields: { title: texts.titles.CustomFields, form: () => answering() },
         handover: {
           title: sales.handover.link,
@@ -344,13 +268,4 @@ export const ServiceForms = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([
-      ListPlaces.layer,
-      EditService.layer,
-      AnswerFields.layer,
-      MoveDueDay.layer,
-      WorkAtPanel.layer,
-      SetPassword.layer,
-    ]),
-  );
+  .pipe(Component.provide([AnswerFields.layer, MoveDueDay.layer, WorkAtPanel.layer, SetPassword.layer]));

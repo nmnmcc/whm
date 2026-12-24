@@ -25,7 +25,7 @@ export class WorkAtRegistrar extends UiHttpApi.CommandService<WorkAtRegistrar>()
   group: "staffDomains",
   endpoint: "work",
 }) {}
-class GetInformation extends UiHttpApi.QueryService<GetInformation>()("staff/GetInformation", {
+export class GetInformation extends UiHttpApi.QueryService<GetInformation>()("staff/GetInformation", {
   ...outside,
   group: "staffDomains",
   endpoint: "information",

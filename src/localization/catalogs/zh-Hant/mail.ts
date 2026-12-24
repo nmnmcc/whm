@@ -386,6 +386,14 @@ export const mail: Messages["mail"] = {
       subject: "{{subject}}",
       body: letter("您的請求 {{ticket}} 有新回覆：", "{{message}}", given("link", "您可以在此回覆：\n{{link}}")),
     },
+    TicketFee: {
+      subject: "{{subject}}",
+      body: letter(
+        "關於您的請求 {{ticket}}，您接受後我們即可開始以下工作：",
+        "{{description}}\n上限：{{total}}\n有效期限至：{{validUntil}}",
+        given("link", "您可以在這裡接受或拒絕：\n{{link}}"),
+      ),
+    },
     TicketLink: {
       subject: "{{subject}}",
       body: letter(

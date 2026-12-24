@@ -25,18 +25,49 @@ const wordsOf = (inline: Exclude<Markdown.Inline, { readonly content: unknown }>
     Image: ({ alt }) => alt,
   });
 
-const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
+/** What stands in a block, piece by piece. Code has no marks in it. */
+const contentsIn = (block: Markdown.Block): ReadonlyArray<string | ReadonlyArray<Markdown.Inline>> =>
   Match.valueTags(block, {
-    Heading: ({ content }) => [textOf(content)],
-    Paragraph: ({ content }) => [textOf(content)],
+    Heading: ({ content }) => [content],
+    Paragraph: ({ content }) => [content],
     CodeBlock: ({ value }) => [value],
-    List: ({ items }) => Array.flatMap(items, ({ blocks }) => Array.flatMap(blocks, textsIn)),
-    Blockquote: ({ blocks }) => Array.flatMap(blocks, textsIn),
-    Island: ({ blocks }) => Array.flatMap(blocks, textsIn),
+    List: ({ items }) => Array.flatMap(items, ({ blocks }) => Array.flatMap(blocks, contentsIn)),
+    Blockquote: ({ blocks }) => Array.flatMap(blocks, contentsIn),
+    Island: ({ blocks }) => Array.flatMap(blocks, contentsIn),
     Table: ({ bodyRows, headerRow }) =>
-      Array.flatMap([headerRow, ...bodyRows], ({ cells }) => Array.map(cells, ({ content }) => textOf(content))),
+      Array.flatMap([headerRow, ...bodyRows], ({ cells }) => Array.map(cells, ({ content }) => content)),
     ThematicBreak: () => [],
   });
+
+const textsIn = (block: Markdown.Block): ReadonlyArray<string> =>
+  Array.map(contentsIn(block), (content) => (typeof content === "string" ? content : textOf(content)));
+
+const linksIn = (inline: Markdown.Inline): ReadonlyArray<string> =>
+  inline._tag === "Link" ? [inline.url] : "content" in inline ? Array.flatMap(inline.content, linksIn) : [];
+
+/**
+ * Where the links of a text lead, each address once.
+ *
+ * **Example** (Addresses in an answer)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { linksOf } from "#domain/Markdown";
+ *
+ * deepStrictEqual(linksOf("- [Mail](https://example.com/mail)\n- **https://example.com**"), [
+ *   "https://example.com/mail",
+ *   "https://example.com",
+ * ]);
+ * ```
+ */
+export const linksOf = (text: string): ReadonlyArray<string> =>
+  pipe(
+    read(text).blocks,
+    Array.flatMap(contentsIn),
+    Array.flatMap((content) => (typeof content === "string" ? [] : Array.flatMap(content, linksIn))),
+    Array.dedupe,
+  );
 
 /** The beginning of a text in one line. */
 export const lineOf = (text: string, longest: number): string => {
