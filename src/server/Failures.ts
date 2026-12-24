@@ -1,5 +1,5 @@
 /** What wsctl could not do and staff have to look at: they are told by mail, and have it done again or do without. */
-import { and, eq, exists, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import type { FailureId, ServerId, ServiceId } from "#domain/Ids";
@@ -112,16 +112,6 @@ export const about = Effect.fn("Failures.about")(function* (ids: ReadonlyArray<s
     orderBy: { id: "desc" },
   });
   return found;
-});
-
-/** How much was given up that names a server or a service there. */
-export const countAt = Effect.fn("Failures.countAt")(function* (id: ServerId) {
-  const { read } = yield* Database;
-  const here = read
-    .select({ id: services.id })
-    .from(services)
-    .where(and(eq(services.serverId, id), sql`${failures.names} ? ${services.id}::text`));
-  return yield* read.$count(failures, or(naming(failures.names, [id]), exists(here)));
 });
 
 const ofServer = { columns: { id: true, name: true, hostname: true } } as const;
@@ -284,6 +274,28 @@ export const settle = Effect.fn("Failures.settle")(function* (task: Task) {
 const isFor = (matter: typeof failures.matter, serverId: ServerId) =>
   sql`(${matter} ->> 'id' = ${serverId}::text or exists (
     select from ${services} where ${services.id}::text = ${matter} ->> 'id' and ${services.serverId} = ${serverId}))`;
+
+/** How much was given up of what a server was to do. */
+export const countAt = Effect.fn("Failures.countAt")(function* (id: ServerId) {
+  const { read } = yield* Database;
+  return yield* read.$count(failures, isFor(failures.matter, id));
+});
+
+/** What was given up at some time of what a server was to do, the latest first. */
+export const givenUpAt = Effect.fn("Failures.givenUpAt")(function* (
+  serverId: ServerId,
+  createdAt: { readonly gte: DateTime.Utc; readonly lte?: DateTime.Utc },
+  limit: number,
+) {
+  const { read } = yield* Database;
+  const found: ReadonlyArray<FailureEntry> = yield* read.query.failures.findMany({
+    ...shown,
+    where: { createdAt, RAW: ({ matter }) => isFor(matter, serverId) },
+    orderBy: { id: "desc" },
+    limit,
+  });
+  return found;
+});
 
 /** The jobs that were given up, the latest first. */
 export const list = Effect.fn("Failures.list")(function* (filter: FailureFilter) {

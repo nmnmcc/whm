@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Availabilities } from "#components/Availabilities";
 import { LinkButton } from "#components/Button";
 import { Close, Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
@@ -21,7 +22,6 @@ import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Availabilities } from "./Availabilities.ts";
 import { Feed } from "./Feed.ts";
 import { Follow } from "./Follow.ts";
 import { IssueLink, MaintenanceLink, OwnServices } from "./Issues.ts";
@@ -204,7 +204,7 @@ export const Status = Html.component({
                     ],
                   }),
                 ),
-              Array.isReadonlyArrayNonEmpty(servers) && Availabilities(h, words, texts.content, servers, loadedAt),
+              Array.isReadonlyArrayNonEmpty(servers) && Availabilities(h, words, servers, loadedAt),
               Array.isReadonlyArrayNonEmpty(planned) &&
                 Part(
                   h,

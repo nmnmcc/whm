@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "50a5a9be-a07c-4993-a6a5-d19848bfa697",
+  "prevIds": [
+    "46e40eac-afce-475b-8f59-2aefe41f4f8d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "issue_updates",
+        "mailed"
+      ],
+      "writes": [
+        "s|col|public.issue_updates.mailed",
+        "n|col|public.issue_updates.mailed",
+        "e|col|public.issue_updates.mailed"
+      ],
+      "reads": [
+        "n|tbl|public.issue_updates",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_updates",
+        "name": "mailed",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "0",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

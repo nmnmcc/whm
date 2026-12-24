@@ -1,5 +1,5 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, desc, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, or, type SQL, sql } from "drizzle-orm";
 import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
@@ -59,7 +59,7 @@ import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered as inSequence } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, folded, given, isFrom, matching, searchable } from "./database/Search.ts";
+import { after, given, inAnyLanguage, isFrom, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
@@ -467,9 +467,6 @@ export const reference = ({ id, number }: { readonly id: OrderId; readonly numbe
 
 export type Found = NonNullable<Effect.Success<ReturnType<typeof find>>>;
 
-/** The names that something has in every language. */
-const named = (translated: SQLWrapper) => folded(sql`jsonb_path_query_array(${translated}, '$.*')::text`);
-
 /** Orders with something in them, whether that is new, changed or renewed. */
 const having = <Service, Domain>(service: Service, domain: Domain) => [
   { services: service },
@@ -525,7 +522,7 @@ const select = Effect.fnUntraced(function* (
   const { read } = yield* Database;
   const { currency, customer } = yield* Account;
   const isOwn = isOf(customer.id);
-  const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, named(name))) };
+  const isNamed = { RAW: ({ name }: typeof tables.products) => given(matching(search, inAnyLanguage(name))) };
   const found = yield* read.query.orders.findMany({
     where: {
       customerId: customer.id,
@@ -544,7 +541,7 @@ const select = Effect.fnUntraced(function* (
                     { RAW: (service: typeof tables.services) => given(matching(search, searchable.service(service))) },
                     {
                       RAW: ({ custom }: typeof tables.services) =>
-                        given(matching(search, named(sql`${custom} -> 'name'`))),
+                        given(matching(search, inAnyLanguage(sql`${custom} -> 'name'`))),
                     },
                     { product: isNamed },
                   ],

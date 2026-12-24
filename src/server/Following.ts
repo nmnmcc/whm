@@ -4,12 +4,13 @@
  * others. Whoever has no account leaves an address, and shows that it is theirs.
  */
 import { and, asc, eq, inArray, ne, notInArray, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Redacted, Result, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Order, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { NotFound } from "#domain/Errors";
 import { FollowerInput, type FollowingInput, type NetworkNews, usualNews } from "#domain/Following";
 import type { ContactId, NetworkIssueId, ServerId } from "#domain/Ids";
+import type { AudienceQuery } from "#domain/IssueRecords";
 import type { NetworkMessage } from "#domain/Message";
 import type { Email } from "#domain/Text";
 import { type IssueKind, LiveServiceStatus, mayRead, OpenCustomerStatus } from "#domain/Vocabulary";
@@ -28,6 +29,8 @@ import { confirmFollowingPage } from "./Site.ts";
 const { contacts, customers, followers, issueFollowings, networkIssues, serverFollowings, servers, services } = tables;
 
 type Issue = Pick<typeof networkIssues.$inferSelect, "id" | "kind" | "serverId">;
+/** One that is there, or one that somebody is still writing. */
+type AnyIssue = Pick<Issue, "kind" | "serverId"> & { readonly id: NetworkIssueId | null };
 
 /** As what customers hear of an issue while it goes on. */
 const newsOf = (kind: IssueKind): NetworkNews => (kind === "maintenance" ? "maintenance" : "outage");
@@ -45,15 +48,15 @@ const followsServer = (customerId: SQLWrapper, serverId: SQLWrapper) =>
     ${hasService(customerId, eq(services.serverId, serverId))})`;
 
 /** Whether a customer wants to hear of an issue: as they have said of it, or else by its server and what there is to tell. */
-const wants = ({ id, serverId }: Issue, news: NetworkNews) =>
+const wants = ({ id, serverId }: AnyIssue, news: NetworkNews) =>
   sql<boolean>`coalesce(
     (select ${issueFollowings.isFollowed} from ${issueFollowings}
-      where ${and(eq(issueFollowings.customerId, customers.id), eq(issueFollowings.issueId, id))}),
+      where ${and(eq(issueFollowings.customerId, customers.id), id === null ? sql`false` : eq(issueFollowings.issueId, id))}),
     ${customers.networkNews} @> jsonb_build_array(${news}::text)
       and ${serverId === null ? hasService(customers.id) : followsServer(customers.id, sql`${serverId}::uuid`)})`;
 
 /** The accounts that get mails about an issue. If the state of the network is for nobody, it is for those who have a service there. */
-const accountsFor = Effect.fnUntraced(function* (issue: Issue, news: NetworkNews) {
+const accountsFor = Effect.fnUntraced(function* (issue: AnyIssue, news: NetworkNews) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const isAdmitted = mayRead(settings.networkReaders, true)
@@ -62,7 +65,7 @@ const accountsFor = Effect.fnUntraced(function* (issue: Issue, news: NetworkNews
       ? sql`false`
       : hasService(customers.id, eq(services.serverId, issue.serverId));
   return yield* read
-    .select({ id: customers.id, email: customers.email })
+    .select({ id: customers.id, email: customers.email, language: customers.language })
     .from(customers)
     .where(and(inArray(customers.status, OpenCustomerStatus.literals), isAdmitted, wants(issue, news)))
     .orderBy(asc(customers.id));
@@ -74,27 +77,49 @@ const strangersFor = Effect.fnUntraced(function* (news: NetworkNews, reached: Re
   const { settings } = yield* Office;
   if (!mayRead(settings.networkReaders, false) || !Array.contains(usualNews, news)) return [];
   return yield* read
-    .select({ email: followers.email })
+    .select({ email: followers.email, language: followers.language })
     .from(followers)
     .where(notInArray(followers.email, [...reached]))
     .orderBy(asc(followers.email));
 });
 
-/** Sends a message about an issue to everybody who follows it. */
-const spread = Effect.fnUntraced(function* (issue: Issue, news: NetworkNews, message: NetworkMessage) {
-  const writer = yield* Writer;
-  const { now } = yield* Office;
+/** Everybody who gets a mail about an issue, each of them once. */
+const recipientsOf = Effect.fnUntraced(function* (issue: AnyIssue, news: NetworkNews) {
   const accounts = yield* accountsFor(issue, news);
   const strangers = yield* strangersFor(
     news,
     Array.flatMap(accounts, ({ email }) => Array.fromNullishOr(email)),
   );
+  return { accounts, strangers };
+});
+
+/** How many would get a mail about an issue now, and in which languages. */
+export const audience = Effect.fn("Following.audience")(function* ({ issueId, kind, serverId }: AudienceQuery) {
+  const issue = { id: issueId ?? null, kind, serverId: serverId ?? null };
+  const { accounts, strangers } = yield* recipientsOf(issue, newsOf(kind));
+  const all = Array.map([...accounts, ...strangers], Struct.get("language"));
+  const languages = Array.map(Array.dedupe(all), (language) => ({
+    language,
+    recipients: Array.countBy(all, (one) => one === language),
+  }));
+  return {
+    recipients: all.length,
+    languages: Array.sortWith(languages, ({ recipients }) => -recipients, Order.Number),
+  };
+});
+
+/** Sends a message about an issue to everybody who follows it, and answers how many they are. */
+const spread = Effect.fnUntraced(function* (issue: Issue, news: NetworkNews, message: NetworkMessage) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { accounts, strangers } = yield* recipientsOf(issue, news);
   yield* Effect.forEach(accounts, ({ id }) => mailCustomer(id, message), { discard: true });
   yield* Effect.forEach(strangers, ({ email }) => mail({ _tag: "Follower", email }, message), { discard: true });
   yield* writer.update(networkIssues).set({ mailedAt: now }).where(eq(networkIssues.id, issue.id));
+  return accounts.length + strangers.length;
 });
 
-/** Tells everybody who follows an issue what is new about it. */
+/** Tells everybody who follows an issue what is new about it, and answers how many they are. */
 export const tellOf = (issue: Issue, message: NetworkMessage) => spread(issue, newsOf(issue.kind), message);
 
 /** Tells those who want to know what was learned from an issue. */

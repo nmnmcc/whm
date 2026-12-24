@@ -583,5 +583,13 @@ export interface SharedMessages extends Pick<
     readonly reinstallConsequence: string;
   };
   readonly metering: MeteringWords;
+  /** How the servers were in the last days. */
+  readonly network: {
+    readonly availability: string;
+    /** What is said of a day without an outage. */
+    readonly fine: string;
+    /** What there was, and on which days. */
+    readonly on: (state: string, days: string) => string;
+  };
   readonly registry: RegistryWords;
 }

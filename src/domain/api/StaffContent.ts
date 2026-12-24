@@ -18,13 +18,15 @@ import { DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
 import {
-  IssueSummaryInput,
-  IssueUpdateInput,
+  DisturbedServer,
+  AudienceQuery,
+  IssueAudience,
+  IssueCounts,
   NetworkIssueDetail,
-  NetworkIssueEdit,
-  NetworkIssueInput,
+  NetworkIssueFilter,
   NetworkIssueRecord,
-} from "../NetworkIssues.ts";
+} from "../IssueRecords.ts";
+import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit, NetworkIssueInput } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { PictureView } from "../Pictures.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -151,19 +153,32 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       NeedsOfStaff,
       "content.delete",
     ),
-    /** What disturbs the operation or will, and what did, the newest first. */
+    /** What disturbs the operation or will, and what did. What began last comes first. */
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
-      query: { before: Schema.optionalKey(NetworkIssueId) },
+      query: NetworkIssueFilter,
       success: Page(NetworkIssueRecord),
       error,
     }),
+    /** How many disturbances there are now, how many are planned or over, and of how many nobody was told yet. */
+    HttpApiEndpoint.get("networkIssueCounts", "/network-issue-counts", { success: IssueCounts, error }),
+    /**
+     * How many would get a mail about a disturbance now, by their language: the customers who follow its server, which are
+     * those with a service there unless they have chosen otherwise, and everybody else who follows the network.
+     */
+    HttpApiEndpoint.get("networkIssueAudience", "/network-issue-audience", {
+      query: AudienceQuery,
+      success: IssueAudience,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** What was told of each server in the last 90 days, from which it follows how much of that time it was there. */
+    HttpApiEndpoint.get("disturbedServers", "/disturbed-servers", { success: Schema.Array(DisturbedServer), error }),
     /** Writes down something that disturbs the operation or will. Customers learn of it as soon as something is told. */
     HttpApiEndpoint.post("addNetworkIssue", "/network-issues", {
       payload: NetworkIssueInput,
       success: NetworkIssueId,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
-    /** An outage or planned work with all that was told of it. */
+    /** An outage or planned work with all that was told of it, what became of the mails, and what else happened then. */
     HttpApiEndpoint.get("networkIssue", "/network-issues/:id", {
       params: networkIssue,
       success: NetworkIssueDetail,

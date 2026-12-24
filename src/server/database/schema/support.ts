@@ -909,6 +909,8 @@ export const issueUpdates = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     postedAt: instant().notNull(),
+    /** To how many it went as a mail. The log of the mails has less if some were erased since. */
+    mailed: integer().notNull().default(0),
   },
   (t) => [index().on(t.issueId), index().on(t.adminId)],
 );

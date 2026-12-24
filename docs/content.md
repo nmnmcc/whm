@@ -100,19 +100,28 @@ of who reads them.
 
 ## Network status
 
-Under **Network issues** you tell what does not work and what you plan. An issue says which **server** it is about, what of that
-server is **affected**, such as the web or the mail, and when it began. All else is told by its **updates**. Each says how far
-you are, when it will be over, and by when you tell more. An update stays as you wrote it, so readers can follow what happened
-when. What was wrong in one is put right by the next. Someone who writes through the [API](api.md) can also leave an issue without
-an update: it is a draft then, which only staff see.
+Under **Operations → Network issues** you tell what does not work and what you plan. An issue says which **server** it is about,
+what of that server is **affected**, such as the web or the mail, and when it began. All else is told by its **updates**. Each
+says how far you are, when it will be over, and by when you tell more. An update stays as you wrote it, so readers can follow what
+happened when. What was wrong in one is put right by the next.
 
-An issue that is **Scheduled** is over at its end. All others last until an update says that they are resolved. They ended at the
-time that you enter there, or right then if you enter none.
+When [a server does not answer](#how-the-servers-are), its page has **New network issue**. The form has the server then, what of
+it does not answer, and since when. Nobody but staff is told anything before you publish it. **Draft for staff only** keeps an
+issue without an update, until its first one is published on its page.
+
+An issue that is **Scheduled** is over at its end. All others last until you **close** them, or until an update says that they are
+resolved. They ended at the time that you enter there, or right then if you enter none. If wsctl has seen the server come back, it
+suggests that time.
 
 Once it is over, a **summary** can say what had happened and why, with the **measures** that you take so that it does not happen
 again, and which of them are done. Readers see it as soon as it is published.
 
-Each issue has a page of its own, whose address stays the same, so mails and answers in tickets can link to it. The page about the
+The page of an issue has beside its updates what became of [the mails](#mails-about-the-network), and what else happened on that
+server between its begin and its end: jobs that failed for good, and the tickets of customers about their services there. Staff
+see of that what they may see elsewhere. The list has also how the servers were in the last 90 days, as customers see it on the
+page about the network.
+
+Each issue has a public page of its own, whose address stays the same, so mails and answers in tickets link to it. The page about the
 network has first what is wrong now, then the servers, what is planned and what is over. Customers see with each issue and each
 server which of their own services are there.
 
@@ -133,9 +142,10 @@ can subscribe only then. Customers hear in any case of trouble with a server tha
 
 ### Mails about the network
 
-**Mail it to customers**, beside each update, sends it to those who follow the network. A summary goes out by itself when it is
-published first. Of planned work wsctl tells again seven days before and one day before, with the
-[daily work](operating.md#the-daily-work), unless a mail about it has gone out since.
+**Mail it to customers**, below each update, sends it to those who follow the network. How many that are stands beside it, and
+for a new issue also in which languages they read. A summary goes out by itself when it is published first. Of planned work
+wsctl tells again seven days before and one day before, with the [daily work](operating.md#the-daily-work), unless a mail about
+it has gone out since.
 
 An account follows the servers on which it has an active or suspended service, and hears of outages and planned work. An issue
 without a server goes to all who have such a service. With **Notifications** on the page about the network, the owner of an account

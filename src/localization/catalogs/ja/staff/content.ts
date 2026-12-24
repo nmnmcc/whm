@@ -69,7 +69,6 @@ export const content: StaffTexts["content"] = {
     consequence: "本文には名前だけが残り、元に戻せません",
   },
   networkIssues: {
-    add: "障害・メンテナンスを追加する",
     edit: "障害・メンテナンスの編集",
     kind: "種類",
     server: "サーバー",
@@ -91,5 +90,13 @@ export const content: StaffTexts["content"] = {
     day: "日付",
     isDone: "完了",
     isPublished: "公開",
+    empty: "障害・メンテナンスはありません",
+    mailed: "通知数",
+    expected: "終了予定",
+    asDraft: "下書き（スタッフのみに表示）",
+    publish: "公開する",
+    close: "終了を知らせる",
+    mails: "メール",
+    stages: { current: "発生中", planned: "予定", over: "終了", draft: "下書き" },
   },
 };
