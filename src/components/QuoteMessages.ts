@@ -29,13 +29,10 @@ export const QuoteMessages = <M>(
   written: ReadonlyArray<QuoteMessageView>,
   {
     href,
-    isStaff: isReaderStaff,
     operator,
   }: {
     /** Where a file can be had. */
     readonly href: (file: QuoteFileId) => string;
-    /** Whether staff read it, whose own side is that of the operator. */
-    readonly isStaff: boolean;
     /** Who has written what is of nobody any more. */
     readonly operator: string;
   },
@@ -45,7 +42,7 @@ export const QuoteMessages = <M>(
       ...Array.map(written, ({ createdAt, files, id, isStaff, message, name, wish }) =>
         h.li
           .key(id)
-          .class(isStaff === isReaderStaff ? "message message-own" : "message")
+          .class(isStaff ? "message message-staff" : "message")
           .children(
             h.div
               .class("row-apart")

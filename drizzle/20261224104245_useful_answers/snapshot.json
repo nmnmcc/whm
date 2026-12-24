@@ -1,0 +1,124 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "018a98e1-bbb9-4bce-a170-abf755bb36d4",
+  "prevIds": [
+    "0c2a9d5f-706b-43c1-85ad-e646d4eee193",
+    "e2d9ed41-d863-4449-a2b3-1cd5d5c7dc88"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_replies"
+      ],
+      "writes": [
+        "s|ck|public.ticket_replies.ticket_replies_rating",
+        "n|ck|public.ticket_replies.ticket_replies_rating",
+        "e|ck|public.ticket_replies.ticket_replies_rating",
+        "n|con|public.ticket_replies.ticket_replies_rating"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "e|col|public.ticket_replies.rating",
+        "e|col|public.ticket_replies.author"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_replies",
+        "is_useful"
+      ],
+      "writes": [
+        "s|col|public.ticket_replies.is_useful",
+        "n|col|public.ticket_replies.is_useful",
+        "e|col|public.ticket_replies.is_useful"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_replies",
+        "rating"
+      ],
+      "writes": [
+        "s|col|public.ticket_replies.rating",
+        "n|col|public.ticket_replies.rating",
+        "e|col|public.ticket_replies.rating"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_replies"
+      ],
+      "writes": [
+        "s|ck|public.ticket_replies.ticket_replies_useful",
+        "n|ck|public.ticket_replies.ticket_replies_useful",
+        "e|ck|public.ticket_replies.ticket_replies_useful",
+        "n|con|public.ticket_replies.ticket_replies_useful"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_replies",
+        "n|sch|public",
+        "n|col|public.ticket_replies.is_useful",
+        "n|col|public.ticket_replies.author"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "is_useful",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_replies",
+        "name": "ticket_replies_useful",
+        "value": "\"is_useful\" is null or \"author\" = 'staff'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"ticket_replies\",\"rating\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"ticket_replies\",\"ticket_replies_rating\"]"
+    }
+  ]
+}

@@ -52,6 +52,7 @@ import {
   CopiesInput,
   DepartmentInput,
   MailFilterInput,
+  OpinionInput,
   ReplyInput,
   StaffReplyInput,
   TicketEdit,
@@ -1582,7 +1583,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       message: "Gern. Tragen Sie die Kanzlei unter **Kontakte** ein, und wählen Sie dort die Kopien der Rechnungen.",
     }),
   });
-  yield* visitor.customer.tickets.close({ params: { number: forwarded.number } });
+  const over = { params: { number: forwarded.number } };
+  yield* visitor.customer.tickets.close(over);
+  const { opinion, replies } = yield* visitor.customer.tickets.get(over);
+  yield* Effect.forEach(
+    Array.filter(replies, ({ author }) => author === "staff"),
+    ({ id: replyId }) =>
+      visitor.customer.tickets.rate({ params: { ...over.params, replyId }, payload: { isUseful: true } }),
+  );
+  yield* visitor.customer.tickets.judge({
+    ...over,
+    payload: yield* given(OpinionInput, {
+      scores: Array.map(opinion?.scores ?? [], ({ adminId }) => ({ adminId, score: 5 as const })),
+      comment: "Schnell und klar.",
+    }),
+  });
   const asked = yield* office.staff.staffTickets.openForGuest({
     payload: yield* written(TicketForGuestInput, {
       departmentId,

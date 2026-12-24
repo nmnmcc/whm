@@ -96,7 +96,7 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Support nach Abteilung",
-      about: "Im Zeitraum eröffnete Anfragen, mit Antwortzeit und Bewertung",
+      about: "Im Zeitraum eröffnete Anfragen, mit Antwortzeit und hilfreichen Antworten",
     },
     tags: {
       title: "Anfragen nach Schlagwort",
@@ -250,6 +250,7 @@ export const report: Messages["report"] = {
     billedHours: "Abgerechnete Stunden",
     firstReplyHours: "Zeit bis zur ersten Antwort (Median, Stunden)",
     rating: "Durchschnittliche Bewertung",
+    useful: "Hilfreiche Antworten",
     company: "Firma",
     phone: "Telefon",
     language: "Sprache",

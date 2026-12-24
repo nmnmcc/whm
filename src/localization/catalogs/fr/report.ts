@@ -94,7 +94,7 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Assistance par service",
-      about: "Demandes ouvertes pendant la période, avec délai de réponse et note",
+      about: "Demandes ouvertes pendant la période, avec délai de réponse et réponses utiles",
     },
     tags: {
       title: "Demandes par étiquette",
@@ -248,6 +248,7 @@ export const report: Messages["report"] = {
     billedHours: "Heures facturées",
     firstReplyHours: "Délai médian de première réponse (heures)",
     rating: "Note moyenne",
+    useful: "Réponses utiles",
     company: "Société",
     phone: "Téléphone",
     language: "Langue",

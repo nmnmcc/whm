@@ -297,7 +297,8 @@ export const reports = {
     tickets: "Count",
     stillOpen: "Count",
     firstReplyHours: "Decimal",
-    rating: "Decimal",
+    /** How many of the answers that somebody has said something about were useful. */
+    useful: "Rate",
   }),
   tags: about(true, { tag: "Text", tickets: "Count", stillOpen: "Count" }),
   /** What each administrator answered customers, month by month. Notes among staff are not in it. */

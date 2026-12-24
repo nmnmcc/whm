@@ -104,6 +104,8 @@ export const support: StaffTexts["support"] = {
     watchers: "Suivie par",
     asDepartment: "Selon le service d’assistance",
     opinion: "Avis du demandeur",
+    useful: "Utile pour le demandeur",
+    useless: "Pas utile pour le demandeur",
     take: "M’attribuer la demande",
     close: "Fermer la demande",
     contact: "Contact",

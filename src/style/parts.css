@@ -1428,7 +1428,8 @@ div.empty {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--gap-l);
 
-  &:not(.form-pairs, .form-rows) {
+  /* In one of two columns it is as wide as what stands above it. */
+  &:not(.form-pairs, .form-rows, .beside > * > *) {
     max-inline-size: var(--measure);
   }
   &:is(.form-pairs, .form-rows) {
@@ -2010,7 +2011,7 @@ summary {
   gap: var(--gap-s);
   padding: 1rem;
 }
-.message-own {
+.message-staff {
   background: var(--head);
 }
 .message-note {

@@ -477,7 +477,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
               ticketId: ticket.id,
               author: "staff",
               message: "Done",
-              rating: 4,
+              isUseful: true,
               createdAt: DateTime.add(opened, { minutes: 90 }),
             },
           ]);
@@ -502,7 +502,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       assert.deepStrictEqual(yield* tableOf("servers"), [
         "One | cPanel & WHM | 1 | 0 | 0 |  | $10.00 | $25.00 | -$15.00",
       ]);
-      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 4"]);
+      assert.deepStrictEqual(yield* tableOf("support", period), ["Hilfe | 1 | 1 | 1.5 | 100%"]);
       assert.deepStrictEqual(yield* tableOf("credit"), ["Ada | customer0@example.com | USD | $5.00"]);
     }),
   );

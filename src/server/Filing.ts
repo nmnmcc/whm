@@ -46,6 +46,7 @@ import {
   state as stateShown,
   tellAssignee,
   tellRequester,
+  tellWatchers,
   type Ticket,
   update,
   withCopies,
@@ -119,18 +120,33 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
 
 /** Changes a ticket, and writes into the log what is different then. */
 export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, change: Effect.Effect<A, E, R>) {
-  const before = yield* described(ticket.id);
+  const { read } = yield* Database;
+  const filedIn = known(
+    read.query.tickets.findFirst({
+      where: { id: ticket.id },
+      columns: { departmentId: true },
+      with: { state: stateShown },
+    }),
+  );
+  const [before, former] = yield* Effect.all([described(ticket.id), filedIn]);
   yield* change;
-  const after = yield* described(ticket.id);
+  const [after, { departmentId, state }] = yield* Effect.all([described(ticket.id), filedIn]);
+  const isTurned = (former.state.meaning === "done") !== (state.meaning === "done");
   const changes = pipe(
     TicketField.literals,
-    Array.filter((field) => before[field] !== after[field]),
+    // That it is closed or open again stands in the log already.
+    Array.filter((field) => before[field] !== after[field] && !(field === "status" && isTurned)),
     // What a subject said before may be the very thing that has to go.
     Array.map((field): TicketChange => ({ field, from: field === "subject" ? null : before[field], to: after[field] })),
   );
   if (Array.isReadonlyArrayNonEmpty(changes)) {
-    yield* record(ticket, { _tag: "TicketEdited", ...referenceOf(ticket), changes });
-  }
+    yield* record(ticket, {
+      _tag: "TicketEdited",
+      ...referenceOf(ticket),
+      changes,
+      departmentId: departmentId === former.departmentId ? null : departmentId,
+    });
+  } else if (isTurned) yield* tellWatchers(ticket.id);
   yield* askOpinion(ticket);
 });
 

@@ -96,6 +96,8 @@ export const support = {
     watchers: "Watched by",
     asDepartment: "As set for the department",
     opinion: "Opinion of the requester",
+    useful: "Useful to the requester",
+    useless: "Not useful to the requester",
     take: "Assign to me",
     close: "Close ticket",
     contact: "Contact",

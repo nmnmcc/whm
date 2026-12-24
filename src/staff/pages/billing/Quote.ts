@@ -336,7 +336,6 @@ export const Quote = Html.component({
                                 visit.site,
                                 addresses.staffQuotes.download({ params: { id: quote.id, fileId } }),
                               ),
-                            isStaff: true,
                             operator: visit.site.companyName,
                           }),
                         QuoteAnswer(h, { props: { id: quote.id } }),

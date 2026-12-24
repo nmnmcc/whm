@@ -42,6 +42,7 @@ import type { Section } from "#domain/Settings";
 import type { RuleName } from "#domain/SettingsVersions";
 import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
+import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
 import type { MailAction, TemplateName, Variable } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
@@ -342,6 +343,10 @@ export interface Vocabulary {
   /** Who may close a ticket. */
   readonly closers: Names<Closers>;
   /** What staff can change about a ticket. */
+  /** What a ticket is to whoever asked. */
+  readonly ticketTurn: Names<TicketTurn>;
+  /** How good the help was. */
+  readonly rating: Readonly<Record<Rating, string>>;
   readonly ticketField: Names<TicketField>;
   readonly priority: Names<Priority>;
   /** Who sees something that the operator publishes. */

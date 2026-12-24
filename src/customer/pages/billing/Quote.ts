@@ -209,7 +209,6 @@ export const Quote = Html.component({
                     Array.isReadonlyArrayNonEmpty(quote.messages) &&
                       QuoteMessages(h, words, quote.messages, {
                         href: (fileId) => addressIn(visit.site, addresses.quotes.download({ params: { id, fileId } })),
-                        isStaff: false,
                         operator: visit.site.companyName,
                       }),
                     QuoteReply(h, { props: { id } }),

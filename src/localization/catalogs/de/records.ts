@@ -439,6 +439,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[state],
   TicketJudged: ({ ticket }) => `Support in Anfrage ${ticket} bewertet`,
   TicketClosed: ({ ticket }) => `Anfrage ${ticket} geschlossen`,
+  TicketReopened: ({ ticket }) => `Anfrage ${ticket} wieder geöffnet`,
   AccountCreated: () => "Konto angelegt",
   AccountClosed: () => "Konto geschlossen",
   CustomerErased: () => "Kundendaten gelöscht; Buchungen bleiben",
