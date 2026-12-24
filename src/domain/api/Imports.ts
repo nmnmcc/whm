@@ -5,12 +5,24 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
 import { besideFiles } from "../Files.ts";
-import { ImportFile, ImportMode, ImportPlan, ImportReport, ImportView, OriginSearch, OriginView } from "../Imports.ts";
+import {
+  ImportFile,
+  ImportMode,
+  ImportNames,
+  ImportPlan,
+  ImportReport,
+  ImportView,
+  OriginSearch,
+  OriginView,
+} from "../Imports.ts";
 import { Page } from "../Page.ts";
 import { expects } from "../Problem.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
+
+/** How large the files of an import can be together. */
+export const importMegabytes = 256;
 
 /** What is done with the files, and how they are read. */
 export const ImportOrder = Schema.Struct({ plan: ImportPlan, ...ImportMode.fields });
@@ -36,7 +48,7 @@ const withTables = Schema.Struct({ input: besideFiles(ImportOrder), ...tables })
   HttpApiSchema.asMultipart({
     maxParts: 1 + ImportFile.literals.length,
     maxFieldSize: "4 MiB",
-    maxTotalSize: "256 MiB",
+    maxTotalSize: `${importMegabytes} MiB`,
   }),
 );
 
@@ -53,6 +65,8 @@ export class ImportsApi extends HttpApiGroup.make("imports")
     HttpApiEndpoint.post("import", "/imports", { payload: withTables, success: ImportReport, error })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /** What is here that the files of an import can name, such as products and servers. Their plan can say that a name there means one of these. */
+    HttpApiEndpoint.get("names", "/imports/names", { success: ImportNames, error }),
     /** Which record of another system the records here were, the newest record here first. */
     HttpApiEndpoint.get("origins", "/imports/origins", {
       query: OriginSearch,

@@ -279,7 +279,7 @@ layer(settled, { timeout: "2 minutes" })("The program", (it) => {
 
       const env = yield* installedBy(resolve("."));
       const tried = yield* run(["import", "try", folder, "--report", report], env);
-      assert.include(tried.out, "✗ services.csv:2 product: There is no “Starter” here.");
+      assert.include(tried.out, "✗ services.csv:2 product: No “Starter” here");
       assert.include(tried.out, "Nothing was taken over, as something is refused.");
       assert.strictEqual(tried.code, 1, tried.err);
       assert.include(yield* files.readFileString(join(report, "refused", "services.csv")), "problem");

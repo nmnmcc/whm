@@ -6,7 +6,21 @@
  * Records name each other by the IDs that they have in the other system. wsctl keeps for each what became of it, so
  * that nothing comes twice when an import is done again. An import only adds: what is here already stays as it is.
  */
-import { Array, DateTime, Effect, Option, pipe, Record, Schema, SchemaTransformation, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Effect,
+  Option,
+  pipe,
+  Predicate,
+  Record,
+  Result,
+  Schema,
+  SchemaAST,
+  SchemaTransformation,
+  String,
+  Struct,
+} from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
@@ -397,6 +411,62 @@ const usual = columnsFor({ days: "ymd", decimal: ".", zone: DateTime.zoneMakeOff
 /** The columns that a file can have, in their order. */
 export const columnsOf = (file: ImportFile): ReadonlyArray<string> => Struct.keys(usual[file].fields);
 
+const Names = Schema.Array(Schema.String);
+
+/** What is here and can be named in the files, each by a name that nothing else of its kind has. */
+export const ImportNames = Schema.Struct({
+  group: Names,
+  currency: Names,
+  gateway: Names,
+  product: Names,
+  server: Names,
+  registrar: Names,
+  department: Names,
+  status: Names,
+  admin: Names,
+});
+export type ImportNames = typeof ImportNames.Type;
+
+const naming: Readonly<Partial<Record<ImportFile, Readonly<Record<string, keyof ImportNames>>>>> = {
+  customers: { group: "group", currency: "currency", gateway: "gateway" },
+  services: { product: "product", server: "server", gateway: "gateway" },
+  domains: { registrar: "registrar", gateway: "gateway" },
+  invoices: { gateway: "gateway" },
+  payments: { gateway: "gateway" },
+  tickets: { department: "department", status: "status" },
+  messages: { admin: "admin" },
+};
+
+/** The words of which a column has one, if it knows so few. */
+const wordsOf = (schema: Schema.Top): ReadonlyArray<string> => {
+  const { ast } = Schema.toType(schema);
+  if (SchemaAST.isBoolean(ast)) return ["yes", "no"];
+  if (!SchemaAST.isUnion(ast)) return [];
+  const words = Array.filterMap(ast.types, (type) =>
+    SchemaAST.isLiteral(type) && Predicate.isString(type.literal) ? Result.succeed(type.literal) : Result.failVoid,
+  );
+  return words.length === ast.types.length ? words : [];
+};
+
+/** What a column has one of: a few words, the countries, or what is here by its name. */
+export type ColumnChoice =
+  | { readonly _tag: "Words"; readonly words: Array.NonEmptyReadonlyArray<string> }
+  | { readonly _tag: "Country" }
+  | { readonly _tag: "Named"; readonly what: keyof ImportNames };
+
+/** What a column has one of, unless anything can stand in it. The plan can say of other words which of these they mean. */
+export const choiceIn = (file: ImportFile, column: string): Option.Option<ColumnChoice> => {
+  const fields: Readonly<Record<string, Schema.Top>> = usual[file].fields;
+  const what = naming[file]?.[column];
+  if (what !== undefined) return Option.some({ _tag: "Named", what });
+  if (column === "country") return Option.some({ _tag: "Country" });
+  return Record.get(fields, column).pipe(
+    Option.map(wordsOf),
+    Option.filter(Array.isReadonlyArrayNonEmpty),
+    Option.map((words) => ({ _tag: "Words", words })),
+  );
+};
+
 /** Every record but the lines of invoices, which come and go with their invoice, has an ID and is remembered by it. */
 export const ImportKind = ImportFile.pick([
   "customers",
@@ -562,6 +632,11 @@ export const ImportReport = Schema.Struct({
   faults: Schema.Array(ImportProblem),
   /** The columns that no record has, by their file. Nothing is read from them. */
   ignored: Schema.Array(Schema.Struct({ file: ImportFile, column: Schema.String })),
+  /**
+   * What stands in the files where one of a few words or the name of something here belongs, and is none, each once. The
+   * plan can say with `values` what it means.
+   */
+  unassigned: Schema.Array(Schema.Struct({ file: ImportFile, column: Schema.String, value: Schema.String })),
   counts: Schema.Array(ImportCount),
   sums: Schema.Array(ImportSum),
   /** The sequences that go on from a higher number, as an invoice from there has the ones before. */
