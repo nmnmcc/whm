@@ -67,16 +67,23 @@ export const billing: CustomerTexts["billing"] = {
     reason: "内容",
     empty: "変動はありません",
   },
-  statement: {
-    download: "PDF をダウンロード",
-  },
   payMethods: {
     perInvoice: "請求書ごとに選択",
     empty: "お支払い方法はありません",
   },
   corrections: {
     reason: "理由",
-    empty: "返還請求書・追加請求書はありません",
+    empty: "返金・訂正はありません",
+    search: "番号、請求書",
+    destination: "返金先",
+    credited: (year: string) => `${year} 年の返還請求書`,
+    added: (year: string) => `${year} 年の追加請求書`,
+    refunded: (year: string) => `${year} 年の返金`,
+    states: { Invoice: "減額済み", Credit: "残高に加算済み", Refund: "返金済み" },
+    part: "項目",
+    was: "訂正前",
+    change: "訂正",
+    now: "訂正後",
   },
   quotes: {
     subject: "件名",

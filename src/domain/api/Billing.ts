@@ -2,10 +2,16 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
+import {
+  OwnCorrectionEntry,
+  OwnCorrectionFilter,
+  OwnCorrectionSelection,
+  OwnCorrectionSummary,
+  OwnCorrectionView,
+} from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import {
   InvoiceView,
   JointPaymentView,
@@ -57,10 +63,24 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
     /** An invoice with its lines, its payments, and the ways to pay it. */
     HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
-    /** The credit notes and debit notes to them. */
+    /** The credit notes and debit notes to them, and money that went back without one, the latest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
-      query: CorrectionFilter,
-      success: Page(CorrectionEntry),
+      query: OwnCorrectionFilter,
+      success: Page(OwnCorrectionEntry),
+      error,
+    }),
+    /** What the credit notes, the debit notes and the refunds of this year come to. */
+    HttpApiEndpoint.get("correctionSummary", "/corrections/summary", { success: OwnCorrectionSummary, error }),
+    /** The same list for a spreadsheet, all of it at once. */
+    HttpApiEndpoint.get("correctionsFile", "/corrections/file", {
+      query: OwnCorrectionSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
+    /** A credit note or debit note with its lines, and what it changed about its invoice. */
+    HttpApiEndpoint.get("correction", "/corrections/:id", {
+      params: { id: CorrectionId },
+      success: OwnCorrectionView,
       error,
     }),
     /** Has several unpaid invoices be paid at once. Answers with what is to be paid for them. */

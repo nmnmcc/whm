@@ -4,7 +4,6 @@ import { Array, Effect, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import {
-  type CorrectionFilter,
   type CreditNoteInput,
   type DebitNoteInput,
   restOf,
@@ -613,10 +612,4 @@ const selectCorrections = Effect.fnUntraced(function* ({ before, customerId, kin
 /** The credit notes and debit notes that match, the latest first. */
 export const staffCorrections = Effect.fn("Billing.staffCorrections")(function* (filter: StaffCorrectionFilter) {
   return pageOf(yield* selectCorrections(filter));
-});
-
-/** The credit notes and debit notes of the account, the latest first. */
-export const corrections = Effect.fn("Billing.corrections")(function* (filter: CorrectionFilter) {
-  const { customer } = yield* Account;
-  return pageOf(Array.map(yield* selectCorrections({ ...filter, customerId: customer.id }), Struct.omit(["customer"])));
 });

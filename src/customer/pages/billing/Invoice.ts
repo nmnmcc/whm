@@ -4,8 +4,8 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
-import { ElectronicButtons, ElectronicLinks } from "#components/Electronic";
+import { DownloadButton, LinkButton } from "#components/Button";
+import { ElectronicButtons } from "#components/Electronic";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
@@ -15,9 +15,8 @@ import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import type { Format } from "#domain/Electronic";
+import { isReceived } from "#domain/Electronic";
 import type { InvoiceView } from "#domain/Invoices";
-import { addressIn } from "#domain/Site";
 import { wayOf } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
@@ -45,9 +44,6 @@ class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/Awai
 }) {}
 
 const Message = UiSchema.TaggedEnum({ Begun: {} });
-
-/** The e-invoices of an account that receives the PDF alone are for staff. */
-const isReceived = (einvoice: Format | null): boolean => einvoice !== null && einvoice !== "pdf";
 
 const { Invoice: address } = Router.navigable(CustomerRoute);
 
@@ -147,13 +143,13 @@ export const Invoice = Html.component({
                 title: page.title(h.h1),
                 state: hold === null ? InvoiceBadge(h, words, status) : HoldBadge(h, words, hold),
                 actions: [
-                  LinkButton(h, {
+                  DownloadButton(h, visit.site, {
                     label: own.pdf,
-                    href: addressIn(visit.site, addresses.documents.invoice({ params: { id } })),
-                  }).attrs({ rel: "external", download: "" }),
+                    path: addresses.documents.invoice({ params: { id } }),
+                  }),
                   ...(isReceived(einvoice)
-                    ? ElectronicButtons(h, words, (syntax) =>
-                        addressIn(visit.site, addresses.documents.invoiceXml({ params: { id, syntax } })),
+                    ? ElectronicButtons(h, words, visit.site, (syntax) =>
+                        addresses.documents.invoiceXml({ params: { id, syntax } }),
                       )
                     : []),
                 ],
@@ -215,33 +211,11 @@ export const Invoice = Html.component({
                         name: document.description,
                         cell: ({ id: correction, kind, number: noted }) =>
                           h.a
-                            .attrs({
-                              href: addressIn(
-                                visit.site,
-                                addresses.documents.correction({ params: { id: correction } }),
-                              ),
-                              rel: "external",
-                              download: "",
-                            })
+                            .attr("href", CustomerRoute.Correction.href({ params: { id: correction } }))
                             .children(document.numbered(vocabulary.documentKind[kind], noted)),
                       },
                       { name: document.issuedOn, cell: ({ issuedOn: day }) => Day(h, words, day) },
                       { name: texts.billing.corrections.reason, cell: ({ reason }) => reason },
-                      ...(Array.some(corrections, (one) => isReceived(one.einvoice))
-                        ? [
-                            {
-                              name: words.messages.common.einvoice.file,
-                              cell: ({ einvoice: received, id: correction }: (typeof corrections)[number]) =>
-                                isReceived(received) &&
-                                ElectronicLinks(h, words, (syntax) =>
-                                  addressIn(
-                                    visit.site,
-                                    addresses.documents.correctionXml({ params: { id: correction, syntax } }),
-                                  ),
-                                ),
-                            },
-                          ]
-                        : []),
                       {
                         name: document.amount,
                         cell: ({ total: amount }) => format.money({ amount, currency }),

@@ -88,6 +88,7 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Invoice: { area: "billing", of: "Invoices" },
   JointPayment: { area: "billing", of: "Invoices" },
   Corrections: { area: "billing", of: "Invoices" },
+  Correction: { area: "billing", of: "Invoices" },
   Credit: { area: "billing", of: "Credit" },
   Statement: { area: "billing", of: "Invoices" },
   PayMethods: { area: "billing", of: "PayMethods" },

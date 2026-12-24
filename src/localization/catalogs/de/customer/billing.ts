@@ -70,16 +70,23 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Grund",
     empty: "Keine Änderungen",
   },
-  statement: {
-    download: "PDF herunterladen",
-  },
   payMethods: {
     perInvoice: "Wahl bei jeder Rechnung",
     empty: "Keine Zahlungsmittel",
   },
   corrections: {
     reason: "Grund",
-    empty: "Keine Korrekturen oder Nachbelastungen",
+    empty: "Keine Erstattungen oder Korrekturen",
+    search: "Nummer, Rechnung",
+    destination: "Verbleib",
+    credited: (year: string) => `Korrekturen ${year}`,
+    added: (year: string) => `Nachbelastungen ${year}`,
+    refunded: (year: string) => `Erstattet ${year}`,
+    states: { Invoice: "Abgezogen", Credit: "Gutgeschrieben", Refund: "Erstattet" },
+    part: "Position",
+    was: "Vorher",
+    change: "Korrektur",
+    now: "Nachher",
   },
   quotes: {
     subject: "Betreff",

@@ -1,0 +1,287 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "86546a15-fc1f-45d5-9971-28890ac7f024",
+  "prevIds": [
+    "6049f389-02a1-44ce-827d-f05ce467d062"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "allocations",
+        "correction_id"
+      ],
+      "writes": [
+        "s|col|public.allocations.correction_id",
+        "n|col|public.allocations.correction_id",
+        "e|col|public.allocations.correction_id"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "credit_entries",
+        "correction_id"
+      ],
+      "writes": [
+        "s|col|public.credit_entries.correction_id",
+        "n|col|public.credit_entries.correction_id",
+        "e|col|public.credit_entries.correction_id"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "reason"
+      ],
+      "writes": [
+        "s|col|public.transactions.reason",
+        "n|col|public.transactions.reason",
+        "e|col|public.transactions.reason"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "allocations",
+        "allocations_correction_id_index"
+      ],
+      "writes": [
+        "s|idx|public.allocations_correction_id_index",
+        "n|idx|public.allocations_correction_id_index",
+        "e|idx|public.allocations_correction_id_index",
+        "n|rel|public.allocations_correction_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public",
+        "n|col|public.allocations.correction_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "credit_entries",
+        "credit_entries_correction_id_index"
+      ],
+      "writes": [
+        "s|idx|public.credit_entries_correction_id_index",
+        "n|idx|public.credit_entries_correction_id_index",
+        "e|idx|public.credit_entries_correction_id_index",
+        "n|rel|public.credit_entries_correction_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|col|public.credit_entries.correction_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "allocations"
+      ],
+      "writes": [
+        "s|fk|public.allocations.allocations_correction_id_corrections_id_fkey",
+        "n|fk|public.allocations.allocations_correction_id_corrections_id_fkey",
+        "e|fk|public.allocations.allocations_correction_id_corrections_id_fkey",
+        "n|con|public.allocations.allocations_correction_id_corrections_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.allocations",
+        "n|sch|public",
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.allocations.correction_id",
+        "n|col|public.corrections.id",
+        "e|uniqueness|public.corrections.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "credit_entries"
+      ],
+      "writes": [
+        "s|fk|public.credit_entries.credit_entries_correction_id_corrections_id_fkey",
+        "n|fk|public.credit_entries.credit_entries_correction_id_corrections_id_fkey",
+        "e|fk|public.credit_entries.credit_entries_correction_id_corrections_id_fkey",
+        "n|con|public.credit_entries.credit_entries_correction_id_corrections_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.credit_entries",
+        "n|sch|public",
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.credit_entries.correction_id",
+        "n|col|public.corrections.id",
+        "e|uniqueness|public.corrections.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "correction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "correction_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "reason",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_correction_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "correction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_correction_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "correction_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "allocations",
+        "name": "allocations_correction_id_corrections_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "correction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "corrections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "credit_entries",
+        "name": "credit_entries_correction_id_corrections_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "correction_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "corrections",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

@@ -241,6 +241,9 @@ export const relations = defineRelations(schema, (r) => ({
     added: r.many.invoiceItems(),
     /** What a credit note took back. */
     credited: r.many.creditedItems(),
+    /** What went back to the customer for it: money, or credit. */
+    returned: r.many.allocations(),
+    granted: r.many.creditEntries(),
   },
   deliveries: {
     invoice: r.one.invoices({ from: r.deliveries.invoiceId, to: r.invoices.id, optional: false }),
@@ -289,10 +292,12 @@ export const relations = defineRelations(schema, (r) => ({
       optional: false,
     }),
     invoice: r.one.invoices({ from: r.allocations.invoiceId, to: r.invoices.id, optional: false }),
+    correction: r.one.corrections({ from: r.allocations.correctionId, to: r.corrections.id }),
   },
   creditEntries: {
     admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
     transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
+    correction: r.one.corrections({ from: r.creditEntries.correctionId, to: r.corrections.id }),
   },
   activities: {
     /** Who acted is one of these two. */

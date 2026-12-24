@@ -205,6 +205,7 @@ export const report: Messages["report"] = {
     domain: "Domínio",
     ending: "Efeito",
     reason: "Motivo",
+    destination: "Destino",
     registrar: "Registrador",
     expiresOn: "Expira em",
     daysFromExpiry: "Dias desde a expiração",

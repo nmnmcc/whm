@@ -10,6 +10,7 @@ import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
+import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
@@ -417,7 +418,9 @@ interface FeedWords {
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
-  readonly column: Names<ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnProductColumn>;
+  readonly column: Names<
+    ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnCorrectionColumn | OwnProductColumn
+  >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;

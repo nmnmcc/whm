@@ -3,7 +3,7 @@ import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
-import { CorrectionFilter } from "#domain/Corrections";
+import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
@@ -13,6 +13,7 @@ import {
   CategoryId,
   CommissionId,
   ContactId,
+  CorrectionId,
   DomainId,
   EmailLogId,
   InvoiceId,
@@ -204,7 +205,8 @@ export const CustomerRoute = Route.union({
     params: { id: JointPaymentId },
     search: { payment: Schema.optional(Unpaid) },
   }),
-  Corrections: Route.make("/corrections", { search: CorrectionFilter.fields }),
+  Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
+  Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
   Credit: Route.make("/credit", { search: CreditFilter.fields }),
   Statement: Route.make("/statement", { search: SpanFilter.fields }),
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),

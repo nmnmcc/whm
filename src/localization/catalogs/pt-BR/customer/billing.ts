@@ -74,16 +74,23 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Motivo",
     empty: "Nenhuma alteração",
   },
-  statement: {
-    download: "Baixar PDF",
-  },
   payMethods: {
     perInvoice: "Escolha em cada fatura",
     empty: "Nenhuma forma de pagamento",
   },
   corrections: {
     reason: "Motivo",
-    empty: "Nenhuma nota de crédito ou débito",
+    empty: "Nenhum reembolso ou correção",
+    search: "Número, fatura",
+    destination: "Destino",
+    credited: (year: string) => `Notas de crédito ${year}`,
+    added: (year: string) => `Notas de débito ${year}`,
+    refunded: (year: string) => `Reembolsado ${year}`,
+    states: { Invoice: "Descontado", Credit: "Creditado", Refund: "Reembolsado" },
+    part: "Item",
+    was: "Antes",
+    change: "Correção",
+    now: "Depois",
   },
   quotes: {
     subject: "Assunto",

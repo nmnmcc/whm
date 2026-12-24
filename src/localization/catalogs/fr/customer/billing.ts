@@ -74,16 +74,23 @@ export const billing: CustomerTexts["billing"] = {
     reason: "Motif",
     empty: "Aucun mouvement",
   },
-  statement: {
-    download: "Télécharger le PDF",
-  },
   payMethods: {
     perInvoice: "Choix à chaque facture",
     empty: "Aucun moyen de paiement",
   },
   corrections: {
     reason: "Motif",
-    empty: "Aucun avoir ni note de débit",
+    empty: "Aucun remboursement ni correction",
+    search: "Numéro, facture",
+    destination: "Destination",
+    credited: (year: string) => `Avoirs ${year}`,
+    added: (year: string) => `Notes de débit ${year}`,
+    refunded: (year: string) => `Remboursé ${year}`,
+    states: { Invoice: "Déduit", Credit: "Crédité", Refund: "Remboursé" },
+    part: "Élément",
+    was: "Avant",
+    change: "Correction",
+    now: "Après",
   },
   quotes: {
     subject: "Objet",

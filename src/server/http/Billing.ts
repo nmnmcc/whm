@@ -15,6 +15,7 @@ import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as OwnCorrections from "../OwnCorrections.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
@@ -44,7 +45,11 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
     owed: () => readOwn(OwnInvoices.owed),
     invoice: ({ params }) => readOwn(Billing.view(params.id)),
-    corrections: ({ query }) => readOwn(Billing.corrections(query)),
+    corrections: ({ query }) => readOwn(OwnCorrections.list(query)),
+    correctionSummary: () => readOwn(OwnCorrections.summary),
+    correctionsFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnCorrections.file(session, query)), send)),
+    correction: ({ params }) => readOwn(OwnCorrections.view(params.id)),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>

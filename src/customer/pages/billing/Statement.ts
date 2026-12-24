@@ -3,15 +3,13 @@ import { Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton } from "#components/Button";
+import { Filter, FilterSpan } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
-import { SpanViews } from "#components/SpanViews";
 import { StatementTable } from "#components/Statement";
 import { Words } from "#components/Words";
-import { addressIn } from "#domain/Site";
-import { spanOf } from "#domain/Spans";
 
 import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -39,24 +37,27 @@ export const Statement = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { search } = h.props.route;
-      const span = spanOf(search, words.today);
       return Page(h, {
         props: { title: texts.titles.Statement, isPrivate: true },
         view: (page) =>
-          h.section.class("stack stack-l").children(
+          h.section.class("stack").children(
             Head(h, {
               title: page.title(h.h1),
-              about: words.format.span(span),
               actions: [
-                LinkButton(h, {
-                  label: texts.billing.statement.download,
-                  icon: "download",
-                  href: addressIn(visit.site, addresses.statements.document({ query: search })),
-                }).attrs({ rel: "external", download: "" }),
+                DownloadButton(h, visit.site, { label: "PDF", path: addresses.statements.document({ query: search }) }),
+                DownloadButton(h, visit.site, { label: "CSV", path: addresses.statements.file({ query: search }) }),
               ],
             }),
             InvoiceViews(h, texts, "Statement"),
-            SpanViews(h, { props: { span, from: search.from, until: search.until, today: words.today } }),
+            Filter(
+              h,
+              FilterSpan({
+                label: words.messages.statement.period,
+                from: { name: "from", value: search.from },
+                until: { name: "until", value: search.until },
+                none: "twelve_months",
+              }),
+            ),
             Loaded(h, words, h.queries.statement, (statement) =>
               StatementTable(h, words, statement, (id) => CustomerRoute.Invoice.href({ params: { id } })),
             ),

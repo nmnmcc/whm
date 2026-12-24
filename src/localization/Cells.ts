@@ -1,6 +1,7 @@
 /** The values of reports as their readers see them. */
 import { Array, Predicate, Record, Result } from "effect";
 
+import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
 import { CreditReason } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
@@ -69,6 +70,23 @@ export const wayOf = (
   const way = moduleName(gateway, naming);
   return kind === "payment" ? way : document.moved(vocabulary.transactionKind[kind], way);
 };
+
+export const correctionKindName = (
+  { messages: { vocabulary } }: Pick<Words<Pick<Messages, "vocabulary">>, "messages">,
+  kind: OwnCorrectionKind,
+): string => (kind === "refund" ? vocabulary.transactionKind.refund : vocabulary.documentKind[kind]);
+
+/** Where that is now what a credit note took back: with an invoice, with the credit, or where it was paid from. */
+export const destinationName = (
+  { messages: { document, vocabulary } }: Pick<Words<Pick<Messages, "document" | "vocabulary">>, "messages">,
+  naming: Naming,
+  destination: Destination,
+): string =>
+  Destination.match(destination, {
+    Invoice: () => vocabulary.documentKind.invoice,
+    Credit: () => document.credit,
+    Refund: ({ gateway, method }) => (method === "" ? moduleName(gateway, naming) : method),
+  });
 
 /** With what an invoice was paid so far, in one line: with credit, and by the names of what was charged. */
 export const paidWith = (

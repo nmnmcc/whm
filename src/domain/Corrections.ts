@@ -5,11 +5,14 @@
 import { Array, Schema, Struct } from "effect";
 
 import * as Amount from "./Amount.ts";
-import { CalendarDate } from "./CalendarDate.ts";
-import { CorrectionId, CustomerId, InvoiceId, InvoiceItemId } from "./Ids.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
+import { Format } from "./Electronic.ts";
+import { CorrectionId, CustomerId, InvoiceId, InvoiceItemId, TransactionId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { PaymentView } from "./Payments.ts";
 import { expects } from "./Problem.ts";
-import { CustomerName } from "./Reference.ts";
+import { Rate } from "./Rate.ts";
+import { CustomerName, InvoiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { CorrectionKind } from "./Vocabulary.ts";
@@ -36,14 +39,96 @@ export type CorrectionEntry = typeof CorrectionEntry.Type;
 export const StaffCorrectionEntry = Schema.Struct({ ...CorrectionEntry.fields, customer: CustomerName });
 export type StaffCorrectionEntry = typeof StaffCorrectionEntry.Type;
 
-export const CorrectionFilter = Schema.Struct({
-  kind: Schema.optionalKey(CorrectionKind),
-  before: Schema.optionalKey(CorrectionId),
+/** What a customer finds in the list of what changed after an invoice: notes, and money that went back without one. */
+export const OwnCorrectionKind = Schema.Literals([...CorrectionKind.literals, "refund"]);
+export type OwnCorrectionKind = typeof OwnCorrectionKind.Type;
+
+/** Where that went what was taken back. */
+export const Destination = Schema.TaggedUnion({
+  /** Less has to be paid for the invoice. */
+  Invoice: {},
+  /** It is credit of the account. */
+  Credit: {},
+  /** The money went back in the way in which it was paid. */
+  Refund: Struct.pick(PaymentView.fields, ["gateway", "method"]),
 });
-export type CorrectionFilter = typeof CorrectionFilter.Type;
+export type Destination = typeof Destination.Type;
+
+export const OwnCorrectionEntry = Schema.Struct({
+  id: Schema.Union([CorrectionId, TransactionId]),
+  kind: OwnCorrectionKind,
+  /** The number of the note, or what the payment provider calls the refund. */
+  number: Schema.String,
+  issuedOn: CalendarDate,
+  /** The invoice that it is about. A refund of money that no invoice got is about none. */
+  invoice: Schema.NullOr(InvoiceName),
+  /** Empty if nobody gave one. */
+  reason: Schema.String,
+  /** What was given back is negative, and what a debit note adds is not. A refund is without what a note tells of it. */
+  amount: Money,
+  /** Nothing for a debit note, which is paid with its invoice. */
+  destination: Schema.NullOr(Destination),
+});
+export type OwnCorrectionEntry = typeof OwnCorrectionEntry.Type;
+
+export const OwnCorrectionSelection = Schema.Struct({
+  kind: Schema.optionalKey(OwnCorrectionKind),
+  /** A part of a number, or of the number of the invoice. */
+  search: Schema.optionalKey(OptionalLine),
+  /** The year in which it was issued. */
+  year: Schema.optionalKey(Year),
+});
+export type OwnCorrectionSelection = typeof OwnCorrectionSelection.Type;
+
+export const OwnCorrectionFilter = Schema.Struct({
+  ...OwnCorrectionSelection.fields,
+  before: Schema.optionalKey(OwnCorrectionEntry.fields.id),
+});
+export type OwnCorrectionFilter = typeof OwnCorrectionFilter.Type;
+
+/** What the documents of this year come to, and the years to choose from. */
+export const OwnCorrectionSummary = Schema.Struct({
+  credited: Money,
+  added: Money,
+  /** The money that went back, with a credit note or without. */
+  refunded: Money,
+  /** The years in which there is something, the latest first. */
+  years: Schema.Array(Year),
+});
+export type OwnCorrectionSummary = typeof OwnCorrectionSummary.Type;
+
+/** The columns of the list as a file. */
+export const OwnCorrectionColumn = Schema.Literals([
+  "issuedOn",
+  "kind",
+  "number",
+  "invoice",
+  "reason",
+  "destination",
+  "amount",
+]);
+export type OwnCorrectionColumn = typeof OwnCorrectionColumn.Type;
+
+/** What a part of an invoice came to before a note, and what it comes to since. */
+const Changed = Schema.Struct({ was: Amount.Amount, now: Amount.Amount });
+
+/** A credit note or debit note with its lines, and what it changed about its invoice. */
+export const OwnCorrectionView = Schema.Struct({
+  ...OwnCorrectionEntry.fields,
+  id: CorrectionId,
+  kind: CorrectionKind,
+  lines: Schema.Array(Schema.Struct({ description: Schema.String, amount: Amount.Amount })),
+  subtotal: Changed,
+  taxes: Schema.Array(Schema.Struct({ ...Changed.fields, name: Schema.String, rate: Rate })),
+  total: Changed,
+  /** The format of its e-invoice, if there is one. */
+  einvoice: Schema.NullOr(Format),
+});
+export type OwnCorrectionView = typeof OwnCorrectionView.Type;
 
 export const StaffCorrectionFilter = Schema.Struct({
-  ...CorrectionFilter.fields,
+  kind: Schema.optionalKey(CorrectionKind),
+  before: Schema.optionalKey(CorrectionId),
   /** Part of a number or of the name of a customer. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),

@@ -1,7 +1,7 @@
 /** What customers do with their account, their tickets and what they owe. */
 import { assert, layer } from "@effect/vitest";
 import { DateTime, Effect, String, Struct } from "effect";
-import type { Page } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
@@ -96,6 +96,37 @@ layer(services, {
       assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
       yield* asked(() => bar.getByRole("button").filter({ hasText: "€" }).click());
       yield* asked(() => page.waitForURL("**/joint-payments/*"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("lead from what was corrected to the invoice before and after it, and to its documents", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const kept = (link: Locator) =>
+        Effect.gen(function* () {
+          const file = page.waitForEvent("download");
+          yield* asked(() => link.click());
+          return (yield* asked(() => file)).suggestedFilename();
+        });
+      yield* asked(() => page.goto(at("/corrections"), { waitUntil: "networkidle" }));
+      const note = page.locator("main .list th a").first();
+      const number = yield* asked(() => note.innerText());
+      assert.match(yield* kept(page.locator("main .head a[download]")), /\.csv$/);
+      yield* asked(() => note.click());
+      yield* asked(() => page.getByRole("heading", { level: 1 }).filter({ hasText: number }).waitFor());
+      assert.include(yield* kept(page.locator("main .head a[download]").first()), number);
+      const total = page.locator("main table").last().locator("tbody tr").last().getByRole("cell");
+      const [was, change, now] = yield* asked(() => total.allInnerTexts());
+      assert.notStrictEqual(was, now);
+      assert.include(change, "€");
+      yield* asked(() => page.locator("main .figures a[href*='/invoices/']").click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
+      yield* asked(() => page.locator("main a[href*='/corrections/']").filter({ hasText: number }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

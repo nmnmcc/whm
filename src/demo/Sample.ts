@@ -15,6 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { CreditNoteInput } from "#domain/Corrections";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { FieldInput } from "#domain/CustomFields";
@@ -1610,10 +1611,21 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     payload: yield* given(InvoiceInput, {
       due: CalendarDate.addDays(today, 14),
       notes: "",
-      lines: [{ description: "Beratung, 2 Stunden", amount: 18_000, taxable: true }],
+      lines: [{ description: "Beratung, 2,5 Stunden", amount: 22_500, taxable: true }],
     }),
   });
   yield* office.staff.staffBilling.issueInvoice({ params: { id: advice }, payload: { announce: true } });
+  // Half an hour too much was written down.
+  const { lines } = yield* office.staff.staffBilling.invoice({ params: { id: advice } });
+  yield* office.staff.staffBilling.addCreditNote({
+    params: { id: advice },
+    payload: yield* given(CreditNoteInput, {
+      lines: Array.map(lines, (line) => ({ id: line.id, amount: 4500 })),
+      reason: "Es waren nur 2 Stunden",
+      time: null,
+      notify: true,
+    }),
+  });
   // Work by the hour comes with the next invoice that Lena gets anyway.
   yield* office.staff.staffBilling.addBillable({
     params: { id },

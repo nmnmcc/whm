@@ -67,14 +67,24 @@ export const billing: CustomerTexts["billing"] = {
     reason: "原因",
     empty: "没有变动",
   },
-  statement: {
-    download: "下载 PDF",
-  },
   payMethods: {
     perInvoice: "每张账单单独选择",
     empty: "没有付款方式",
   },
-  corrections: { reason: "原因", empty: "没有贷项或借项通知单" },
+  corrections: {
+    reason: "原因",
+    empty: "没有退款或更正",
+    search: "编号、账单",
+    destination: "去向",
+    credited: (year: string) => `${year} 年贷项通知单`,
+    added: (year: string) => `${year} 年借项通知单`,
+    refunded: (year: string) => `${year} 年退款`,
+    states: { Invoice: "已抵减", Credit: "已入账", Refund: "已退款" },
+    part: "项目",
+    was: "原金额",
+    change: "更正",
+    now: "现金额",
+  },
   quotes: {
     subject: "主题",
     empty: "没有报价单",

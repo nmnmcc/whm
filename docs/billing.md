@@ -1017,8 +1017,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 ## Statement of account
 
 A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
-owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, and
-keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
+last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
 
 It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
@@ -1060,7 +1060,7 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
-notes**. Customers see theirs beside their invoices. wsctl issues them by itself where something changes an invoice:
+notes**. wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |
@@ -1072,6 +1072,12 @@ notes**. Customers see theirs beside their invoices. wsctl issues them by itself
 | A late fee                                                         | A debit note                              |
 
 Customers get these by mail, with the PDF. For those that staff write, staff choose.
+
+Customers find them as **Refunds and corrections** beside their invoices, together with money that went back without a
+document, such as what was paid too much. Each says what it is about, why, and where the money went: it was taken off the
+invoice, became credit, or went back to the card or account that had paid. Above them is what the documents and refunds of
+this year come to. The list can be narrowed down by kind and year, searched by number, and kept as a CSV file. The page of a
+credit note or debit note has its lines and shows the invoice before and after it.
 
 All of this is in the menu on the page of the invoice, under **Correct**.
 

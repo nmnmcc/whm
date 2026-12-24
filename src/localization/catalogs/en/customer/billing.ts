@@ -70,16 +70,24 @@ export const billing = {
     reason: "Reason",
     empty: "No changes",
   },
-  statement: {
-    download: "Download PDF",
-  },
   payMethods: {
     perInvoice: "Chosen with each invoice",
     empty: "No payment methods",
   },
   corrections: {
     reason: "Reason",
-    empty: "No credit or debit notes",
+    empty: "No refunds or corrections",
+    search: "Number, invoice",
+    destination: "Destination",
+    credited: (year: string) => `Credit notes ${year}`,
+    added: (year: string) => `Debit notes ${year}`,
+    refunded: (year: string) => `Refunded ${year}`,
+    /** What became of it. */
+    states: { Invoice: "Deducted", Credit: "Credited", Refund: "Refunded" },
+    part: "Item",
+    was: "Before",
+    change: "Correction",
+    now: "After",
   },
   quotes: {
     subject: "Subject",

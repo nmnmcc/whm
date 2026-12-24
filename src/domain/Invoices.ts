@@ -2,7 +2,7 @@
 import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
@@ -173,9 +173,6 @@ export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 
 /** Customers do not see drafts. */
 export const IssuedStatus = InvoiceStatus.pick(["unpaid", "paid", "cancelled", "refunded"]);
-
-/** A year, as an address has it. */
-const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/));
 
 /** Which of the invoices of the account are meant. */
 export const OwnInvoiceSelection = Schema.Struct({
