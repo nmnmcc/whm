@@ -18,7 +18,7 @@ import * as Problem from "#domain/Problem";
 import { NewSoundField, Questions, SoundField } from "#domain/Questions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { TextTabs } from "./Drafts.ts";
 
 export class ListFields extends UiHttpApi.QueryService<ListFields>()("staff/ListFields", {
@@ -42,7 +42,7 @@ class EditField extends UiHttpApi.CommandService<EditField>()("staff/EditField",
   endpoint: "editField",
 }) {}
 class RemoveField extends UiHttpApi.CommandService<RemoveField>()("staff/RemoveField", {
-  ...removals,
+  ...commands,
   group: "fields",
   endpoint: "removeField",
 }) {}
