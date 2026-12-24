@@ -323,6 +323,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "採用公布的稅率",
     exchange_rates: "採用歐洲中央銀行的匯率",
     reprice: "更新溢價網域的價格",
+    price_change: "通知新價格並在商店生效",
     meter: "彙總上月用量",
     invoice: "開立帳單",
     lapse: "結束對承諾付款的等待",

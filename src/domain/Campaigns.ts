@@ -63,6 +63,10 @@ export const ReceiptState = Schema.Literals([
 ]);
 export type ReceiptState = typeof ReceiptState.Type;
 
+/** The same of a mail that everybody gets for whom it is. */
+export const MailState = ReceiptState.pick(["waiting", "ordered", "sent", "returned", "failed"]);
+export type MailState = typeof MailState.Type;
+
 export const CampaignProgress = Schema.Record(ReceiptState, Schema.Int);
 export type CampaignProgress = typeof CampaignProgress.Type;
 

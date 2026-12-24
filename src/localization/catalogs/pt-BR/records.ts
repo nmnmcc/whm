@@ -288,17 +288,29 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `Serviço ${service} ajustado ao servidor`,
   ServiceEntered: ({ service }) => `Serviço ${service} cadastrado manualmente`,
   ServiceHandedOver: ({ service, from, to }) => `Serviço ${service} transferido de ${from} para ${to}`,
-  PricesChanged: ({ of, count }) =>
+  PricesChanged: ({ of, count, day }) =>
     of === "Services"
       ? plural(format.count(count), {
-          one: `Preço de ${format.number(count)} serviço alterado`,
-          many: `Preços de ${format.number(count)} de serviços alterados`,
-          other: `Preços de ${format.number(count)} serviços alterados`,
+          one: `Novo preço de ${format.number(count)} serviço a partir de ${format.day(day)} programado`,
+          many: `Novos preços de ${format.number(count)} de serviços a partir de ${format.day(day)} programados`,
+          other: `Novos preços de ${format.number(count)} serviços a partir de ${format.day(day)} programados`,
         })
       : plural(format.count(count), {
-          one: `Preço de ${format.number(count)} domínio alterado`,
-          many: `Preços de ${format.number(count)} de domínios alterados`,
-          other: `Preços de ${format.number(count)} domínios alterados`,
+          one: `Novo preço de ${format.number(count)} domínio a partir de ${format.day(day)} programado`,
+          many: `Novos preços de ${format.number(count)} de domínios a partir de ${format.day(day)} programados`,
+          other: `Novos preços de ${format.number(count)} domínios a partir de ${format.day(day)} programados`,
+        }),
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Novo preço de ${format.number(count)} serviço a partir de ${format.day(day)} retirado`,
+          many: `Novos preços de ${format.number(count)} de serviços a partir de ${format.day(day)} retirados`,
+          other: `Novos preços de ${format.number(count)} serviços a partir de ${format.day(day)} retirados`,
+        })
+      : plural(format.count(count), {
+          one: `Novo preço de ${format.number(count)} domínio a partir de ${format.day(day)} retirado`,
+          many: `Novos preços de ${format.number(count)} de domínios a partir de ${format.day(day)} retirados`,
+          other: `Novos preços de ${format.number(count)} domínios a partir de ${format.day(day)} retirados`,
         }),
   DomainEdited: ({ domain }) => `Domínio ${format.host(domain)} editado`,
   DomainEntered: ({ domain }) => `Domínio ${format.host(domain)} cadastrado manualmente`,

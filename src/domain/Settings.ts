@@ -386,6 +386,8 @@ const usual = {
   mailFirstInvoice: setting(Schema.Boolean, true),
   /** How many days customers have for the first invoice of an order. */
   firstInvoiceDays: setting(Days, 0),
+  /** How many days before they pay a new price customers have to be told of it. */
+  priceNoticeDays: setting(Days, 30),
 
   taxes: setting(Schema.Boolean, false),
   taxInclusive: setting(Schema.Boolean, false),
@@ -692,6 +694,7 @@ export const sectionOf: Readonly<
   afterOrder: "services",
   mailFirstInvoice: "services",
   firstInvoiceDays: "services",
+  priceNoticeDays: "services",
   cancellation: "services",
   panelLinks: "services",
   taxes: "taxes",

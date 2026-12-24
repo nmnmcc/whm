@@ -295,6 +295,7 @@ export const Settings = Html.component({
               }),
               fields.checkbox(cell("mailFirstInvoice"), said("mailFirstInvoice")),
               counted(cell("firstInvoiceDays"), "days", said("firstInvoiceDays")),
+              counted(cell("priceNoticeDays"), "days", said("priceNoticeDays")),
               possibly("cancelOrdersAfter", 14, "days", "afterDue"),
               fields.optionalSelect(cell("handWork"), {
                 ...said("handWork"),

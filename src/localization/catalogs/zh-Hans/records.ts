@@ -281,7 +281,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `按服务器信息更正服务 ${service}`,
   ServiceEntered: ({ service }) => `手动录入服务 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `将服务 ${service} 从 ${from} 转移至 ${to}`,
-  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}的价格`,
+  PricesChanged: ({ of, count, day }) =>
+    `安排 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}自 ${format.day(day)} 起的新价格`,
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    `撤回 ${format.number(count)} 个${of === "Services" ? "服务" : "域名"}自 ${format.day(day)} 起的新价格`,
   DomainEdited: ({ domain }) => `修改域名 ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `手动录入域名 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `将域名 ${format.host(domain)} 从 ${from} 转移至 ${to}`,

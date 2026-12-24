@@ -36,6 +36,13 @@ export type BoardNoteId = typeof BoardNoteId.Type;
 export const CalendarEventId = id().pipe(Schema.brand("CalendarEventId"));
 export type CalendarEventId = typeof CalendarEventId.Type;
 
+/** A change of prices that is planned or was made. */
+export const PriceChangeId = id().pipe(Schema.brand("PriceChangeId"));
+export type PriceChangeId = typeof PriceChangeId.Type;
+/** What a change of prices does to one service or domain. */
+export const RepricedItemId = id().pipe(Schema.brand("RepricedItemId"));
+export type RepricedItemId = typeof RepricedItemId.Type;
+
 export const CampaignId = id().pipe(Schema.brand("CampaignId"));
 export type CampaignId = typeof CampaignId.Type;
 

@@ -286,7 +286,7 @@ const all: ReadonlyArray<Section> = [
       pages("extras", entry("Addons", StaffRoute.Addons), entry("OptionGroups", StaffRoute.OptionGroups)),
       page("Extensions", StaffRoute.Extensions),
       page("Promotions", StaffRoute.Promotions),
-      page("PriceChange", StaffRoute.PriceChange),
+      page("PriceChanges", StaffRoute.PriceChanges),
     ],
   },
   {

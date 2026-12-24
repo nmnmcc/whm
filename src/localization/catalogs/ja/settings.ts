@@ -108,6 +108,7 @@ export const settings: Messages["settings"] = {
     afterOrder: { label: "注文後のページ" },
     mailFirstInvoice: { label: "最初の請求書をメールで送る" },
     firstInvoiceDays: { label: "注文のお支払い期限" },
+    priceNoticeDays: { label: "新しい料金の予告期間" },
     cancellation: { label: "顧客による解約" },
     panelLinks: { label: "cPanel に表示するリンク" },
 

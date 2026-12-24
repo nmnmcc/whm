@@ -145,6 +145,7 @@ const Invoice = { invoiceId: InvoiceId, invoice: Text };
 const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
+const Repricing = { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int, day: CalendarDate };
 const Ticket = { ticketId: TicketId, ticket: Text };
 const Project = { projectId: ProjectId, project: Text };
 const Server = { serverId: ServerId, name: Text };
@@ -285,8 +286,9 @@ export const Activity = Schema.TaggedUnion({
   ServiceEntered: Service,
   /** Another customer has it now. The names are those of the two. */
   ServiceHandedOver: { ...Service, from: Text, to: Text },
-  /** How many services or domains of one customer got another price at once. */
-  PricesChanged: { of: Schema.Literals(["Services", "Domains"]), count: Schema.Int },
+  /** How many services or domains of one customer cost something else from a day on, or will not after all. */
+  PricesChanged: Repricing,
+  PriceChangeWithdrawn: Repricing,
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },

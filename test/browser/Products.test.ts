@@ -1,4 +1,4 @@
-/** Products from the draft to the store, and what a service costs by how much of it is used. */
+/** Products from the draft to the store, what a service costs by how much of it is used, and new prices. */
 import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
 import type { Page } from "playwright-core";
@@ -117,6 +117,50 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByRole("dialog").getByLabel("Disk space").fill("20480"));
       yield* press(page, "Save");
       yield* asked(() => part.getByRole("cell", { name: "20 GB", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("get new prices on a day, which staff see before, plan, and can withdraw until then", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const asking = page.getByRole("dialog");
+      const plan = Effect.gen(function* () {
+        yield* press(page, "Schedule");
+        yield* asked(() => asking.getByRole("button", { name: "Schedule", exact: true }).click());
+        yield* asked(() => page.waitForURL(/price-changes\/[0-9a-f-]{36}$/));
+      });
+
+      // Everything in euros becomes a tenth dearer, but what has a change ahead already.
+      yield* go(page, "/admin/price-changes/new");
+      yield* asked(() => page.getByLabel("Percentage", { exact: true }).fill("10"));
+      yield* asked(() => page.getByRole("cell", { name: "€99.00", exact: true }).waitFor());
+      yield* seen(page, "Another change scheduled");
+      yield* plan;
+      // Several prices change, so the rule stands for them.
+      yield* seen(page, "+10%");
+      yield* seen(page, "First renewal");
+      yield* asked(() => page.getByRole("link", { name: "VPS S", exact: true }).click());
+      // As its price of now, it is told with the discount of the customer's group.
+      yield* asked(() => page.getByText(/^€89\.10 from /).waitFor());
+
+      yield* go(page, "/admin/price-changes");
+      yield* asked(() => page.getByRole("link", { name: "Services", exact: true }).last().click());
+      yield* press(page, "Withdraw");
+      yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Withdraw", exact: true }).click());
+      yield* asked(() => page.getByRole("button", { name: "Withdraw", exact: true }).waitFor({ state: "detached" }));
+      yield* seen(page, "Dropped");
+      assert.strictEqual(yield* asked(() => page.getByText("Last renewal", { exact: true }).count()), 0);
+
+      // A product becomes dearer in the store too, although nobody has it.
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Business");
+      yield* follow(page, "Change price");
+      yield* asked(() => page.getByRole("textbox", { name: "Monthly, EUR" }).fill("14"));
+      yield* plan;
+      yield* seen(page, "€14.00");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

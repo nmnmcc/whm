@@ -237,6 +237,16 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciá-lo aqui:\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "Novos preços a partir de {{day}}",
+      body: letter(
+        "A partir de {{day}}, estes preços mudam:",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "O novo preço vale a partir da primeira renovação nesse dia ou depois. O que já foi pago não muda.",
+        "Você encontra seus serviços e domínios aqui:\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `{{share}} da quantidade incluída usados: ${service}`,
       body: letter(
@@ -647,6 +657,7 @@ export const mail: Messages["mail"] = {
     see_project: "Ver projeto",
     see_quote: "Ver orçamento",
     see_service: "Ver serviço",
+    see_services: "Ver serviços",
     see_mail: "Ver e-mail",
     see_campaign: "Abrir campanha",
     see_servers: "Ver servidores",
@@ -678,6 +689,8 @@ export const mail: Messages["mail"] = {
   findings: { taken: "Adotados:", open: "Aguardando sua decisão:", more: "A página mostra mais diferenças." },
   fault: "Erro no wsctl; detalhes no log do programa",
   undelivered: (failed, of) => `${failed} de ${of} e-mails não entregues`,
+  repriced: ({ cycle, next, now }) =>
+    cycle === null ? `${next} em vez de ${now}` : `${next} em vez de ${now} (${cycle})`,
   renewal: {
     automatic: (price) => `Ele será renovado assim que a renovação for paga. A renovação custa ${price}.`,
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",

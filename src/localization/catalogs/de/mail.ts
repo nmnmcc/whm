@@ -242,6 +242,16 @@ export const mail: Messages["mail"] = {
         "Hier können Sie ihn verwalten:\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "Neue Preise ab {{day}}",
+      body: letter(
+        "ab {{day}} ändern sich diese Preise:",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "Der neue Preis gilt ab der ersten Verlängerung an diesem Tag oder danach. Bereits Bezahltes bleibt unverändert.",
+        "Ihre Dienste und Domains finden Sie hier:\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `{{share}} der enthaltenen Menge verbraucht: ${service}`,
       body: letter(
@@ -659,6 +669,7 @@ export const mail: Messages["mail"] = {
     see_project: "Projekt ansehen",
     see_quote: "Angebot ansehen",
     see_service: "Dienst ansehen",
+    see_services: "Dienste ansehen",
     see_mail: "E-Mail ansehen",
     see_campaign: "Kampagne öffnen",
     see_servers: "Server ansehen",
@@ -692,6 +703,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "Übernommen:", open: "Warten auf Ihre Entscheidung:", more: "Auf der Seite stehen weitere." },
   fault: "Fehler in wsctl; Einzelheiten im Protokoll des Programms",
   undelivered: (failed, of) => `${failed} von ${of} E-Mails nicht zugestellt`,
+  repriced: ({ cycle, next, now }) => (cycle === null ? `${next} statt ${now}` : `${next} statt ${now} (${cycle})`),
   renewal: {
     automatic: (price) => `Sie wird verlängert, sobald die Verlängerung bezahlt ist. Die Verlängerung kostet ${price}.`,
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",

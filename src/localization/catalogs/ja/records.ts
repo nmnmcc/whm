@@ -284,8 +284,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,
   ServiceEntered: ({ service }) => `サービス ${service} を手動で登録`,
   ServiceHandedOver: ({ service, from, to }) => `サービス ${service} を ${from} から ${to} へ移管`,
-  PricesChanged: ({ of, count }) =>
-    `${format.number(count)} 件の${of === "Services" ? "サービス" : "ドメイン"}の料金を変更`,
+  PricesChanged: ({ of, count, day }) =>
+    `${format.day(day)} からの${of === "Services" ? "サービス" : "ドメイン"} ${format.number(count)} 件の新しい料金を予定`,
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    `${format.day(day)} からの${of === "Services" ? "サービス" : "ドメイン"} ${format.number(count)} 件の新しい料金を取り消し`,
   DomainEdited: ({ domain }) => `ドメイン ${format.host(domain)} を編集`,
   DomainEntered: ({ domain }) => `ドメイン ${format.host(domain)} を手動で登録`,
   DomainHandedOver: ({ domain, from, to }) => `ドメイン ${format.host(domain)} を ${from} から ${to} へ移管`,

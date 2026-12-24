@@ -219,15 +219,25 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `Aligned service ${service} with its server`,
   ServiceEntered: ({ service }) => `Entered service ${service} by hand`,
   ServiceHandedOver: ({ service, from, to }) => `Moved service ${service} from ${from} to ${to}`,
-  PricesChanged: ({ of, count }) =>
+  PricesChanged: ({ of, count, day }) =>
     of === "Services"
       ? plural(format.count(count), {
-          one: `Changed the price of ${format.number(count)} service`,
-          other: `Changed the prices of ${format.number(count)} services`,
+          one: `Planned a new price for ${format.number(count)} service from ${format.day(day)}`,
+          other: `Planned new prices for ${format.number(count)} services from ${format.day(day)}`,
         })
       : plural(format.count(count), {
-          one: `Changed the price of ${format.number(count)} domain`,
-          other: `Changed the prices of ${format.number(count)} domains`,
+          one: `Planned a new price for ${format.number(count)} domain from ${format.day(day)}`,
+          other: `Planned new prices for ${format.number(count)} domains from ${format.day(day)}`,
+        }),
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Withdrew the new price for ${format.number(count)} service from ${format.day(day)}`,
+          other: `Withdrew the new prices for ${format.number(count)} services from ${format.day(day)}`,
+        })
+      : plural(format.count(count), {
+          one: `Withdrew the new price for ${format.number(count)} domain from ${format.day(day)}`,
+          other: `Withdrew the new prices for ${format.number(count)} domains from ${format.day(day)}`,
         }),
   DomainEdited: ({ domain }) => `Edited domain ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `Entered domain ${format.host(domain)} by hand`,
