@@ -361,12 +361,11 @@ export const Service = Html.component({
                       h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
                     cancellation !== null &&
                       h.section.class("notice notice-warn stack").children(
-                        h.h2(own.requested),
-                        h.p(
-                          cancellation === "end_of_period" && nextDue !== null
-                            ? own.endsOn(format.day(nextDue))
-                            : own.endsNow,
+                        h.h2(
+                          cancellation.endsOn > words.today ? own.endsOn(format.day(cancellation.endsOn)) : own.endsNow,
                         ),
+                        h.p(words.messages.vocabulary.endCause[cancellation.cause]),
+                        cancellation.reason !== "" && h.p.class("written").children(cancellation.reason),
                         DismissButton(h, {
                           props: {
                             subject: id,

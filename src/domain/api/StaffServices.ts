@@ -2,6 +2,8 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
+import { CalendarDate } from "../CalendarDate.ts";
+import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { Handover } from "../Holdings.ts";
@@ -15,15 +17,16 @@ import { DueDayMove } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
   Leniency,
-  Cancellation,
   CancelRequestEntry,
   CancelRequestFilter,
+  EndingQuotes,
   PanelAbilities,
   PanelWork,
   PasswordChange,
   ServiceCounts,
   ServiceCountsFilter,
   ServiceEdit,
+  ServiceEnding,
   ServicePlaces,
   ServicesInFile,
   SetupInput,
@@ -188,11 +191,28 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: InvoiceId,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    /** To end it at once needs `services.commands` too, as its panel deletes it then. */
+    /**
+     * Has the service end on a day, or on another one than was said before. Its panel deletes it then with all its data.
+     * To end it today needs `services.commands` too.
+     */
     HttpApiEndpoint.post("cancel", "/services/:id/cancellation", {
       params,
-      payload: Cancellation,
+      payload: ServiceEnding,
       error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** What is paid for the time after some days on which the service could end. */
+    HttpApiEndpoint.get("quoteEnding", "/services/:id/cancellation/quotes", {
+      params,
+      query: { on: Schema.optionalKey(CalendarDate) },
+      success: EndingQuotes,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** Changes nothing. It says which invoices would be withdrawn or reduced if the service ended like this. */
+    HttpApiEndpoint.post("foreseeEnding", "/services/:id/cancellation/consequences", {
+      params,
+      payload: ServiceEnding,
+      success: Consequences,
+      error,
     }).annotate(NeedsOfStaff, "services.change"),
     /** Lets the service go on. */
     HttpApiEndpoint.delete("dismissCancellation", "/services/:id/cancellation", { params, error }).annotate(

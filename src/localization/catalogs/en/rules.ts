@@ -122,6 +122,8 @@ export const rule: Messages["rule"] = {
   domain_extra_missing: "Domain without this extra",
   domain_extra_not_offered: "Extra not available for the domain or already in place",
   due_too_early: "Day in the past or before the due date of the invoice",
+  end_decided: "End decided by staff",
+  end_too_early: "End in the past",
   resumption_too_early: "Day of resumption today or in the past",
   due_day_out_of_reach: "Day not within one billing period after the next due date",
   domain_not_available: "Domain no longer available",

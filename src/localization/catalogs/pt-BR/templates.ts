@@ -40,6 +40,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     UsageWarning: "Quantidade incluída consumida",
     UsageLimitReached: "Limite de uso atingido",
     CancellationReceived: "Cancelamento recebido",
+    ServiceEnding: "Serviço prestes a terminar",
     ServiceEnded: "Serviço encerrado",
     DomainRegistered: "Domínio registrado",
     DomainTransferBegun: "Transferência de domínio iniciada",
@@ -115,7 +116,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     dueBy: "O momento até o qual uma disputa ou um chamado deve ser respondido",
     dueOn: "O dia até o qual algo deve ser pago ou feito",
     earned: "A comissão ganha no período",
-    end: "Quando o serviço deve terminar",
     failures: "Quantas falhas houve, se houve alguma",
     fields:
       "O que o destinatário preencheu em um campo personalizado da conta, indicado pela chave, como {{fields.origin}}",

@@ -5,6 +5,8 @@ export const frame: StaffTexts["frame"] = {
     mails: "E-mails",
     suspension: (service: string) => `Suspensão de ${service}`,
     never: "Sem suspensão",
+    withdrawn: (number: string) => `Fatura ${number} cancelada`,
+    reduced: (number: string) => `Fatura ${number} reduzida`,
   },
   related: "Relacionados",
   areas: {

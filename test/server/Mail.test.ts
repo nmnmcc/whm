@@ -16,6 +16,7 @@ import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { CancelKind, StaffNotice } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import * as Filing from "#server/Filing";
 import * as JobStore from "#server/JobStore";
 import * as MailAccounts from "#server/MailAccounts";
@@ -23,7 +24,6 @@ import * as Mails from "#server/Mails";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 import { Vault } from "#server/security/Vault";
-import * as Services from "#server/Services";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -780,7 +780,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const told = (kind: CancelKind) =>
         Effect.gen(function* () {
           const { id: serviceId } = yield* World.running(id, product);
-          yield* World.onAccount(id, Services.requestCancellation(serviceId, { kind, reason: "", stopDomain: false }));
+          yield* World.onAccount(id, Endings.request(serviceId, { kind, reason: "", stopDomain: false }));
           yield* World.work;
           const request = yield* Database.use(({ read }) =>
             known(read.query.cancelRequests.findFirst({ where: { serviceId } })),

@@ -270,11 +270,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `重启服务 ${service} 的机器`,
       reinstall: `重装服务 ${service} 的机器`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `申请立即取消服务 ${service}`,
-      end_of_period: `申请在到期时取消服务 ${service}`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `将服务 ${service} 的终止日期设为 ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `撤销服务 ${service} 的取消申请`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null

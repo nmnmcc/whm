@@ -305,6 +305,14 @@ export const mail: Messages["mail"] = {
         "お心当たりのない場合は、すぐにお問い合わせください。\n{{link}}",
       ),
     },
+    ServiceEnding: {
+      subject: `サービスの終了予定：${service}`,
+      body: letter(
+        `${service} は{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。`,
+        given("reason", "理由：{{reason}}"),
+        "必要なデータは、それまでに保存してください。ご不明な点は、こちらからお問い合わせください。\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `サービスが終了しました：${service}`,
       body: letter(
@@ -568,7 +576,7 @@ export const mail: Messages["mail"] = {
       subject: "解約の申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
       body: paragraphs(
         "{{customer}} 様から次のサービスの解約申請がありました：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
-        "終了時期：{{end}}",
+        "終了時期：{{endsOn}}",
         given("reason", "理由：{{reason}}"),
         "{{link}}",
       ),

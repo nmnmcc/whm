@@ -1,8 +1,9 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
-import { and, eq, getColumns, or, sql } from "drizzle-orm";
+import { and, eq, getColumns, gt, inArray, or, sql } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Result, Struct, Schema } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
+import type * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { Answers, FieldKey } from "#domain/CustomFields";
@@ -10,13 +11,10 @@ import * as Cycle from "#domain/Cycle";
 import type { CustomerId, ServiceId } from "#domain/Ids";
 import type { UsageLimit } from "#domain/Metering";
 import { MachineAction } from "#domain/Modules";
-import { pageOf, size } from "#domain/Page";
+import * as Proration from "#domain/Proration";
 import {
   type Leniency,
   Billing,
-  type Cancellation,
-  type CancelRequestEntry,
-  type CancelRequestFilter,
   Item,
   type ServiceEdit,
   type ServiceEntry,
@@ -36,15 +34,13 @@ import {
   type ServiceStatus,
 } from "#domain/Vocabulary";
 
-import { Actor } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
-import * as Domains from "./Domains.ts";
+import { given } from "./database/Search.ts";
 import * as Failures from "./Failures.ts";
 import * as Invoices from "./Invoices.ts";
-import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
+import { provision } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Newcomers from "./Newcomers.ts";
@@ -66,7 +62,6 @@ import {
   itemName,
   itemTaxable,
   ofInvoice,
-  ofName,
   ofOrder,
   ofPayer,
   ofProduct,
@@ -132,11 +127,25 @@ export const addonsOf = Effect.fn("Services.addonsOf")(function* (id: ServiceId)
   });
 });
 
-/** The day on which a service ends by itself, if there is one. An add-on does not outlive its service. */
-export const lastDayOf = Effect.fnUntraced(function* ({ endsOn, parentId }: Pick<Service, "endsOn" | "parentId">) {
-  const parent = Predicate.isNull(parentId) ? null : yield* serviceFrom(parentId);
-  const days = Array.filter([endsOn, parent?.endsOn ?? null], Predicate.isNotNull);
-  return Array.isReadonlyArrayNonEmpty(days) ? Array.reduce(days, days[0], CalendarDate.min) : null;
+const earliest = (days: ReadonlyArray<CalendarDate.CalendarDate | null>) => {
+  const set = Array.filter(days, Predicate.isNotNull);
+  return Array.isReadonlyArrayNonEmpty(set) ? Array.reduce(set, set[0], CalendarDate.min) : null;
+};
+
+/** The day on which a service ends by itself. An add-on does not outlive its service. */
+export const agreedEndOf = Effect.fnUntraced(function* ({ endsOn, parentId }: Pick<Service, "endsOn" | "parentId">) {
+  return Predicate.isNull(parentId) ? endsOn : earliest([endsOn, (yield* serviceFrom(parentId)).endsOn]);
+});
+
+/** The day on which a service ends, by itself or because that was asked for. */
+export const lastDayOf = Effect.fnUntraced(function* (service: Pick<Service, "endsOn" | "id" | "parentId">) {
+  const { read } = yield* Database;
+  const { id, parentId } = service;
+  const requests = yield* read.query.cancelRequests.findMany({
+    where: { serviceId: { in: Predicate.isNull(parentId) ? [id] : [id, parentId] }, done: false },
+    columns: { endsOn: true },
+  });
+  return earliest([yield* agreedEndOf(service), ...Array.map(requests, Struct.get("endsOn"))]);
 });
 
 /** Whether a service is suspended for a debt, and not for what staff decided. */
@@ -187,15 +196,25 @@ const resumeTime = Effect.fnUntraced(function* (service: Service, since: Calenda
     const days = CalendarDate.daysUntil(CalendarDate.max(since, registeredOn), CalendarDate.min(until ?? today, today));
     if (Predicate.isNull(nextDue) || days <= 0) return Effect.void;
     const due = CalendarDate.addDays(nextDue, days);
-    return writer
-      .update(tables.services)
-      .set({
-        nextDue: due,
-        nextInvoice: nextInvoice === null ? null : CalendarDate.addDays(nextInvoice, days),
-        completesOn: completesOn === null ? null : CalendarDate.addDays(completesOn, days),
-        anchorDay: CalendarDate.dayOfMonth(due),
-      })
-      .where(eq(tables.services.id, id));
+    const { cancelRequests } = tables;
+    // What was to end with the time that is paid for still does.
+    const isLast = and(
+      eq(cancelRequests.serviceId, id),
+      eq(cancelRequests.done, false),
+      eq(cancelRequests.endsOn, nextDue),
+    );
+    return Effect.andThen(
+      writer.update(cancelRequests).set({ endsOn: due }).where(isLast),
+      writer
+        .update(tables.services)
+        .set({
+          nextDue: due,
+          nextInvoice: nextInvoice === null ? null : CalendarDate.addDays(nextInvoice, days),
+          completesOn: completesOn === null ? null : CalendarDate.addDays(completesOn, days),
+          anchorDay: CalendarDate.dayOfMonth(due),
+        })
+        .where(eq(tables.services.id, id)),
+    );
   };
   yield* postpone(service, parent?.billingPausedOn ?? null);
   yield* Effect.forEach(yield* addonsOf(service.id), (addon) => postpone(addon, addon.billingPausedOn), {
@@ -326,6 +345,37 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
 });
 type Unpaid = Effect.Success<ReturnType<typeof unpaidLines>>[number];
 
+/**
+ * What was paid for the time of a service from a day on, by the lines that were paid for it or for changes of it: the part
+ * of each that nobody has taken back and that is for these days.
+ */
+export const unusedLines = Effect.fn("Services.unusedLines")(function* (id: ServiceId, day: CalendarDate.CalendarDate) {
+  const { read } = yield* Database;
+  const { invoiceItems: items, invoices, upgrades } = tables;
+  const isOf = [
+    and(eq(items.serviceId, id), inArray(items.kind, ["service", "promo"])),
+    inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
+  ];
+  const lines = yield* Effect.forEach(isOf, (condition) =>
+    read
+      .select({
+        id: items.id,
+        invoiceId: items.invoiceId,
+        amount: sql<Amount.Amount>`${items.amount} - ${items.credited}`.mapWith(items.amount),
+        start: items.periodStart,
+        end: items.periodEnd,
+      })
+      .from(items)
+      .innerJoin(invoices, eq(invoices.id, items.invoiceId))
+      .where(and(eq(invoices.status, "paid"), eq(items.standing, "billed"), gt(items.periodEnd, day), condition)),
+  );
+  return Array.flatMap(Array.flatten(lines), ({ amount, end, start, ...line }) =>
+    Predicate.isNull(start) || Predicate.isNull(end)
+      ? []
+      : [{ ...line, amount: Proration.since(amount, { start, end }, day) }],
+  );
+});
+
 /** Whether a line is for a change that the service has already. */
 export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Predicate.isNotNull(appliedOn);
 
@@ -421,65 +471,16 @@ export const requireChangeable = Effect.fn("Services.requireChangeable")(functio
 });
 
 /** The registration of the domain of a service, if its customer has that here too. */
-const registrationOf = Effect.fnUntraced(function* ({ customerId, domain }: Pick<Service, "customerId" | "domain">) {
+export const registrationOf = Effect.fnUntraced(function* ({
+  customerId,
+  domain,
+}: Pick<Service, "customerId" | "domain">) {
   if (Predicate.isNull(domain)) return undefined;
   const { read } = yield* Database;
   return yield* read.query.domains.findFirst({
     where: { customerId, name: domain, status: { in: [...LiveDomainStatus.literals] } },
     columns: { id: true, autoRenew: true },
   });
-});
-
-/**
- * Asks for the end of a service, now or when the time that is paid for ends.
- * Nothing more is billed for it, nor for its add-ons, which end with it.
- */
-export const requestCancellation = Effect.fn("Services.requestCancellation")(function* (
-  id: ServiceId,
-  { kind, reason, stopDomain }: Cancellation,
-) {
-  const writer = yield* Writer;
-  const actor = yield* Actor;
-  const { settings } = yield* Office;
-  if (actor._tag === "User" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
-  const service = yield* serviceOf(id);
-  if (!isLiveService(service.status)) return yield* refuse("service_not_active");
-  const request = yield* known(
-    first(
-      writer
-        .insert(tables.cancelRequests)
-        .values({ serviceId: id, kind, reason })
-        .returning({ id: tables.cancelRequests.id }),
-    ),
-  );
-  yield* Effect.forEach([service, ...(yield* addonsOf(id))], unbill, { discard: true });
-  if (stopDomain) {
-    const domain = yield* registrationOf(service);
-    if (domain?.autoRenew) yield* Domains.setAutoRenew(domain.id, false);
-  }
-  if (kind === "immediate") yield* provision(id, "terminateRequested");
-  if (actor._tag === "User") yield* mailStaff({ _tag: "StaffCancellation", serviceId: id });
-  yield* mailCustomer(service.customerId, { _tag: "CancellationReceived", requestId: request.id });
-  return yield* auditAccount({ _tag: "CancellationRequested", ...(yield* reference(service)), kind });
-});
-
-/** Lets a service whose cancellation was requested go on, because staff or its customer want that. */
-export const dismissCancellation = Effect.fn("Services.dismissCancellation")(function* (id: ServiceId) {
-  const writer = yield* Writer;
-  const actor = yield* Actor;
-  const { settings } = yield* Office;
-  if (actor._tag === "User" && !settings.cancellation) return yield* refuse("cancellation_not_offered");
-  const service = yield* serviceOf(id);
-  const { cancelRequests } = tables;
-  yield* asked(
-    first(
-      writer
-        .delete(cancelRequests)
-        .where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false)))
-        .returning({ id: cancelRequests.id }),
-    ),
-  );
-  return yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* reference(service)) });
 });
 
 /** Decides what the use of a service may cost in a month. */
@@ -568,14 +569,19 @@ export const reconcile = Effect.fn("Services.reconcile")(function* (
   yield* withdrawSurplus(yield* serviceFrom(id));
 });
 
-/** Changes the record of a service because staff want that, and nothing at its panel. Its dates and those of its add-ons follow. */
-export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
-  const { id } = service;
-  const dated = yield* Effect.forEach([service, ...(yield* addonsOf(id))], (each) =>
+/** Does what may move the last day of a service. Its other dates and those of its add-ons follow. */
+export const following = Effect.fnUntraced(function* <A, E, R>(service: Service, change: Effect.Effect<A, E, R>) {
+  const dated = yield* Effect.forEach([service, ...(yield* addonsOf(service.id))], (each) =>
     Effect.map(lastDayOf(each), (lastDay) => [each, lastDay] as const),
   );
-  yield* update(id, values);
+  const changed = yield* change;
   yield* Effect.forEach(dated, ([each, lastDay]) => reconcile(each, lastDay), { discard: true });
+  return changed;
+});
+
+/** Changes the record of a service because staff want that, and nothing at its panel. */
+export const revise = Effect.fn("Services.revise")(function* (service: Service, values: Values) {
+  yield* following(service, update(service.id, values));
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
@@ -639,8 +645,9 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
     .update(cancelRequests)
     .set({ done: true })
     .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
-    .returning({ id: cancelRequests.id });
-  const status = closed.length > 0 || service.status === "pending" ? "cancelled" : "terminated";
+    .returning({ cause: cancelRequests.cause });
+  const isWished = Array.some(closed, ({ cause }) => cause === "wish");
+  const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.
   yield* update(service.id, { status, terminatedOn: service.status === "pending" ? null : today });
   yield* release(service);
@@ -752,12 +759,16 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         ...withPlanned,
         parent: ofService,
         addons: { ...ofEntry, orderBy: { id: "asc" } },
-        cancelRequests: { where: { done: false }, columns: { kind: true } },
+        cancelRequests: {
+          where: { done: false },
+          columns: { cause: true, endsOn: true, isMailed: true, isRefunded: true, reason: true },
+        },
       },
     }),
   );
   const { customer: payer, firstAmount, addons, cancelRequests, parent, ...rest } = service;
   const { customer, money, ...paying } = payerFrom(payer, yield* Taxes.now);
+  const [ending] = cancelRequests;
   const own: ServiceView = {
     ...entryOf(rest, paying),
     ...Struct.pick(rest, [
@@ -780,10 +791,17 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
     planned: plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))),
-    cancellation: cancelRequests[0]?.kind ?? null,
+    cancellation: ending?.endsOn ?? null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };
-  return { own, rest, customer, first: money(firstAmount), panel: rest.product?.module ?? null };
+  return {
+    own,
+    rest,
+    customer,
+    ending: ending ?? null,
+    first: money(firstAmount),
+    panel: rest.product?.module ?? null,
+  };
 });
 
 /** A service of the account as its customer sees it. */
@@ -794,7 +812,7 @@ export const view = Effect.fn("Services.view")(function* (id: ServiceId) {
 
 /** A service as staff see it. */
 export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceId) {
-  const { own, rest, customer, first: firstPeriod, panel } = yield* details(id);
+  const { own, rest, customer, ending, first: firstPeriod, panel } = yield* details(id);
   const machine = Predicate.isNull(panel) ? [] : (yield* panelOf(panel)).nature.actions;
   const { read } = yield* Database;
   const move = yield* read.query.invoiceItems.findFirst({
@@ -820,6 +838,7 @@ export const staffView = Effect.fn("Services.staffView")(function* (id: ServiceI
     move:
       move === undefined || Predicate.isNull(move.periodEnd) ? null : { day: move.periodEnd, invoice: move.invoice },
     customer,
+    cancellation: ending,
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "staff"),
     item: yield* known(Effect.succeed(itemIn(rest))),
     first: firstPeriod,
@@ -853,28 +872,3 @@ export const places = Effect.gen(function* () {
     }),
   } satisfies ServicePlaces;
 }).pipe(Effect.withSpan("Services.places"));
-
-/** The cancellations that wait for their day or for the panel, the newest first. */
-export const cancelRequests = Effect.fn("Services.cancelRequests")(function* ({ before }: CancelRequestFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.cancelRequests.findMany({
-    where: { id: after(before), done: false },
-    columns: { id: true, kind: true, reason: true, createdAt: true },
-    with: {
-      service: {
-        columns: { ...ofService.columns, nextDue: true },
-        with: { ...ofService.with, customer: ofName },
-      },
-    },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  return pageOf(
-    Array.map(found, ({ service: { nextDue, customer, ...service }, ...request }): CancelRequestEntry => ({
-      ...request,
-      service: serviceName(service),
-      customer,
-      nextDue,
-    })),
-  );
-});

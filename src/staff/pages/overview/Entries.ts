@@ -70,7 +70,7 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Ticket: own,
     Order: ({ invoice }) => (invoice === null ? own() : InvoiceBadge(h, words, invoice.status)),
     Service: own,
-    Cancellation: ({ kind }) => Status(h, "info", words.messages.vocabulary.cancelKind[kind]),
+    Cancellation: ({ cause }) => Status(h, "info", words.messages.vocabulary.endCause[cause]),
     Invoice: overdue,
     Invoices: overdue,
     Domain: own,

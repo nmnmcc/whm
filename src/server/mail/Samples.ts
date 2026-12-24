@@ -57,7 +57,6 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     dueOn,
     earned: money(15),
     email: "reader@example.com",
-    end: messages.vocabulary.cancelKind.end_of_period,
     endsOn: format.day(addDays(today, 30)),
     event: sample.event,
     expiresOn,

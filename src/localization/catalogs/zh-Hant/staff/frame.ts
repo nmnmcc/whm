@@ -5,6 +5,8 @@ export const frame: StaffTexts["frame"] = {
     mails: "郵件",
     suspension: (service: string) => `暫停 ${service}`,
     never: "不暫停",
+    withdrawn: (number: string) => `帳單 ${number} 作廢`,
+    reduced: (number: string) => `帳單 ${number} 減少`,
   },
   related: "相關",
   areas: {

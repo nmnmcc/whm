@@ -193,7 +193,7 @@ export const SignInWith = Html.component({
 
       return Page(h, {
         props: { title: asked === null ? texts.titles.SignInWith : signIn.secondTitle },
-        view: (page) => h.section.class("entrance stack").children(page.title(h.h1), body),
+        view: (page) => h.section.class("stack").children(page.title(h.h1), body),
       });
     },
   })

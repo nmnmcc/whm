@@ -123,6 +123,8 @@ export const rule: Messages["rule"] = {
   domain_extra_missing: "Domaine sans cette option",
   domain_extra_not_offered: "Option non disponible pour le domaine ou déjà active",
   due_too_early: "Jour passé ou antérieur à l’échéance de la facture",
+  end_decided: "Fin décidée par l’équipe",
+  end_too_early: "Fin déjà passée",
   resumption_too_early: "Jour de réactivation déjà passé ou aujourd’hui",
   due_day_out_of_reach: "Jour hors de la période de facturation qui suit la prochaine échéance",
   domain_not_available: "Domaine plus disponible",

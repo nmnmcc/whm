@@ -654,8 +654,8 @@ const cancellations = part({
       columns: { serviceId: true },
       where: {
         done: false,
+        endsOn: { lte: today },
         service: { status: { in: [...LiveServiceStatus.literals] } },
-        OR: [{ kind: "immediate" }, { service: { OR: [{ nextDue: { isNull: true } }, { nextDue: { lte: today } }] } }],
       },
     });
   }),

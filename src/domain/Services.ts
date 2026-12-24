@@ -26,7 +26,7 @@ import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import { Trouble } from "./Trouble.ts";
-import { CancelKind, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
+import { CancelKind, EndCause, OptionKind, Quantities, ServiceStatus } from "./Vocabulary.ts";
 
 /** Something that a customer has and that is none of the products, in the words of the staff. */
 export const CustomItem = Schema.Struct({ name: TranslatedLine, taxable: Schema.Boolean });
@@ -44,6 +44,36 @@ export const Cancellation = Schema.Struct({
   stopDomain: Schema.Boolean,
 });
 export type Cancellation = typeof Cancellation.Type;
+
+/** How staff have a service end. */
+export const ServiceEnding = Schema.Struct({
+  /** The first day on which it is not there any more. Today means at once. */
+  endsOn: CalendarDate,
+  cause: EndCause,
+  /** What the customer reads about it. */
+  reason: Notes,
+  /** Whether what is paid for the time after that day becomes credit then. */
+  isRefunded: Schema.Boolean,
+  /** Whether its domain shall not be renewed any more either. */
+  stopDomain: Schema.Boolean,
+  /** Whether the customer gets mails about the end. */
+  isMailed: Schema.Boolean,
+});
+export type ServiceEnding = typeof ServiceEnding.Type;
+
+/** A day on which a service could end, and what is paid for the time after it, with taxes. */
+export const EndingQuote = Schema.Struct({ endsOn: CalendarDate, refund: Money });
+export type EndingQuote = typeof EndingQuote.Type;
+
+/** The days on which a service could end. */
+export const EndingQuotes = Schema.Struct({
+  /** When the time that is paid for is over. Nothing if that is so already, or if it is paid for only once. */
+  due: Schema.NullOr(EndingQuote),
+  today: EndingQuote,
+  /** The day that was asked about, unless it is over. */
+  chosen: Schema.NullOr(EndingQuote),
+});
+export type EndingQuotes = typeof EndingQuotes.Type;
 
 /** How something is billed. Only what recurs has a day on which it is due. */
 export const Billing = Schema.TaggedUnion({
@@ -312,6 +342,15 @@ export const Space = Schema.Struct({
 });
 export type Space = typeof Space.Type;
 
+/** The end of a service that was asked for, as its customer sees it. */
+export const OwnEnding = Schema.Struct({
+  /** The first day on which it is not there any more. */
+  endsOn: CalendarDate,
+  /** Whether it was the customer's wish. What staff have decided for another reason, only they can take back. */
+  isOwn: Schema.Boolean,
+});
+export type OwnEnding = typeof OwnEnding.Type;
+
 /** A line in the list of the services of the reader: a service with its add-ons, and how it does. */
 export const OwnServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
@@ -329,8 +368,8 @@ export const OwnServiceEntry = Schema.Struct({
   space: Schema.NullOr(Space),
   /** The certificate that its website showed last. Nothing before the first look. */
   certificate: Schema.NullOr(Schema.Struct({ state: CertificateState, validUntil: Schema.NullOr(Schema.DateTimeUtc) })),
-  /** How the customer wants it to end, if that was asked for. */
-  cancellation: Schema.NullOr(CancelKind),
+  /** On which day it ends, if that was asked for. */
+  cancellation: Schema.NullOr(OwnEnding),
   /** Whether its panel can be signed in to from here. */
   signsIn: Schema.Boolean,
 });
@@ -374,8 +413,8 @@ export const ServiceView = Schema.Struct({
   parent: Schema.NullOr(ServiceName),
   quantities: Quantities,
   addons: Schema.Array(ServiceEntry),
-  /** How the customer wants it to end, if that was asked for. */
-  cancellation: Schema.NullOr(CancelKind),
+  /** The day on which it ends, if that was asked for. */
+  cancellation: Schema.NullOr(CalendarDate),
   /** The registration of its domain, if the customer has that here too, and whether it renews itself. */
   registration: Schema.NullOr(Schema.Struct({ id: DomainId, autoRenew: Schema.Boolean })),
 });
@@ -410,8 +449,10 @@ export const OwnServiceView = Schema.Struct({
   suspendedOn: Schema.NullOr(CalendarDate),
   /** The day on which it is deleted with all its data if nobody pays for it, once it is suspended for that. */
   deletedOn: Schema.NullOr(CalendarDate),
-  /** What its customer has asked for, if it is to end. */
-  cancellation: Schema.NullOr(Schema.Struct({ kind: CancelKind, reason: Schema.String, askedAt: Schema.DateTimeUtc })),
+  /** On which day it ends and why, if that was asked for. */
+  cancellation: Schema.NullOr(
+    Schema.Struct({ ...OwnEnding.fields, reason: Schema.String, askedAt: Schema.DateTimeUtc }),
+  ),
   /** The registration of its domain, if the customer has that here too. */
   registration: Schema.NullOr(DomainEntry),
   /** What was seen of its domain. Nothing before the first look. */
@@ -474,6 +515,13 @@ export type SetupInput = typeof SetupInput.Type;
 /** A service as staff see it. */
 export const StaffServiceView = Schema.Struct({
   ...ServiceView.fields,
+  /** On which day it ends, why, and what comes with that, if it was asked for. */
+  cancellation: Schema.NullOr(
+    Schema.Struct({
+      ...Struct.omit(ServiceEnding.fields, ["reason", "stopDomain"]),
+      reason: Schema.String,
+    }),
+  ),
   customer: CustomerName,
   serverId: Schema.NullOr(ServerId),
   item: Item,
@@ -575,9 +623,9 @@ export const CancelRequestEntry = Schema.Struct({
   id: CancelRequestId,
   service: ServiceName,
   customer: CustomerName,
-  kind: CancelKind,
+  endsOn: CalendarDate,
+  cause: EndCause,
   reason: Schema.String,
-  nextDue: Schema.NullOr(CalendarDate),
   createdAt: Schema.DateTimeUtc,
 });
 export type CancelRequestEntry = typeof CancelRequestEntry.Type;

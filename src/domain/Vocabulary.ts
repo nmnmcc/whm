@@ -198,6 +198,10 @@ export type QueueKind = typeof QueueKind.Type;
 export const CancelKind = Schema.Literals(["immediate", "end_of_period"]);
 export type CancelKind = typeof CancelKind.Type;
 
+/** Why a service ends: its customer wants that, it was not paid, it was misused or ordered by mistake, or it is not offered any more. */
+export const EndCause = Schema.Literals(["wish", "unpaid", "abuse", "mistake", "discontinued", "other"]);
+export type EndCause = typeof EndCause.Type;
+
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 

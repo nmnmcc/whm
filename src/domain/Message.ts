@@ -150,6 +150,8 @@ export const Message = Schema.TaggedUnion({
   /** The use of a month costs as much as the customer has set as its limit. */
   UsageLimitReached: { serviceId: ServiceId },
   CancellationReceived: { requestId: CancelRequestId },
+  /** Staff have decided on the end, and nobody has asked for it. */
+  ServiceEnding: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
   DomainTransferBegun: { domainId: DomainId },
@@ -336,6 +338,7 @@ export const kinds: Record<Purpose, MailKind> = {
   UsageWarning: "product",
   UsageLimitReached: "product",
   CancellationReceived: "product",
+  ServiceEnding: "product",
   ServiceEnded: "product",
   DomainRegistered: "domain",
   DomainTransferBegun: "domain",

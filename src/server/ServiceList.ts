@@ -12,7 +12,7 @@ import type {
   StaffServiceEntry,
   StaffServiceFilter,
 } from "#domain/Services";
-import { type CancelKind, isLiveService, isRunningService, LiveServiceStatus } from "#domain/Vocabulary";
+import { isLiveService, isRunningService, LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
@@ -134,7 +134,7 @@ const select = Effect.fnUntraced(function* (where: Condition) {
       ...Services.ofEntry.with,
       customer: ofPayer,
       server: { columns: { id: true, name: true } },
-      cancelRequests: { where: { done: false }, columns: { kind: true } },
+      cancelRequests: { where: { done: false }, columns: { endsOn: true } },
     },
     orderBy: { id: "desc" },
     limit: size + 1,
@@ -152,10 +152,6 @@ const unmadeAmong = Effect.fnUntraced(function* (ids: ReadonlyArray<ServiceId>) 
     .where(and(inArray(services.id, ids), unmade(services.id)));
   return HashSet.fromIterable(Array.map(found, ({ id }) => id));
 });
-
-/** The day on which a service ends that is to be cancelled. */
-const cancelledOn = (kind: CancelKind, { nextDue }: Found, today: CalendarDate.CalendarDate) =>
-  kind === "immediate" || nextDue === null ? today : CalendarDate.max(nextDue, today);
 
 /** What the list tells of services. */
 const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
@@ -177,7 +173,7 @@ const entriesOf = Effect.fnUntraced(function* (entries: ReadonlyArray<Found>) {
     const days = [
       ...Option.toArray(HashMap.get(isRunningService(status) ? suspended : terminated, id)),
       ...(endsOn === null ? [] : [endsOn]),
-      ...Array.map(cancelRequests, ({ kind }) => cancelledOn(kind, service, today)),
+      ...Array.map(cancelRequests, ({ endsOn: day }) => CalendarDate.max(day, today)),
     ];
     return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
   };

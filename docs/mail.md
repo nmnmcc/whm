@@ -49,7 +49,8 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Limit of use reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that      |
 | New prices                                                                | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                |
 | Service changed                                                           | A change of plan, term or options was made                                                                                   |
-| Cancellation received                                                     | Somebody has cancelled a service                                                                                             |
+| Cancellation received                                                     | Somebody has cancelled a service, or staff have done it because the customer wants that                                      |
+| Service about to end                                                      | Staff have [a service end](billing.md#the-end-of-a-service) for another reason, on a day that is still to come               |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                          |
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |

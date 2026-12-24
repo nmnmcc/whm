@@ -7,11 +7,11 @@ import type { ServiceId } from "#domain/Ids";
 import type { ServiceCountsFilter, ServicesInFile, StaffServiceFilter } from "#domain/Services";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import * as Exports from "#server/Exports";
 import * as Failures from "#server/Failures";
 import { inquiry, known, operation } from "#server/Operation";
 import * as ServiceList from "#server/ServiceList";
-import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
 
@@ -120,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("The list of services", (test) => {
       yield* change(limited.id, { endsOn });
       yield* World.onAccount(
         customerId,
-        Services.requestCancellation(unwanted.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+        Endings.request(unwanted.id, { kind: "end_of_period", reason: "", stopDomain: false }),
       );
       World.isWith(yield* nextOf(limited.id), { status: "active", stopsOn: endsOn });
       World.isWith(yield* nextOf(unwanted.id), { status: "active", stopsOn: CalendarDate.make("2025-02-15") });

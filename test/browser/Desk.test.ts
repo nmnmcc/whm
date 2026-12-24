@@ -163,6 +163,8 @@ layer(services, {
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/admin/health"), { waitUntil: "networkidle" }));
       yield* asked(() => page.keyboard.press("/"));
+      // Playwright types faster than a page is drawn.
+      yield* asked(() => page.locator(".palette input:focus").waitFor());
       yield* asked(() => page.keyboard.type("tochter lena"));
       yield* asked(() => page.getByRole("option", { name: "Lena Schmidt" }).first().waitFor());
       yield* asked(() => page.keyboard.press("Enter"));
@@ -846,6 +848,66 @@ layer(services, {
       yield* asked(() => form.waitFor({ state: "detached" }));
       yield* choose("Change password");
       yield* asked(() => form.getByText("Last changed").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let staff end a service on a day, say before what comes of it, and keep it after all", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const head = page.locator("main .head");
+      const form = page.locator("dialog[open]");
+      const choose = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => head.getByRole("button", { name: "More" }).click());
+        yield* asked(() => page.getByRole("link", { name, exact: true }).click());
+        yield* asked(() => form.waitFor());
+      });
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const plan = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => plan.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      const id = String.replace(/^.*\//u, "")(new URL(page.url()).pathname);
+
+      yield* choose("End service");
+      yield* asked(() => form.getByRole("radio", { name: /paid until then/u }).waitFor());
+      yield* asked(() => form.getByRole("radio", { name: /, today/u }).check());
+      yield* asked(() => form.getByRole("checkbox", { name: "Unused time back as credit" }).waitFor());
+      yield* asked(() => form.getByRole("radio", { name: "On another day" }).check());
+      yield* asked(() => form.getByLabel("Day", { exact: true }).fill("2099-12-31"));
+      yield* asked(() => form.getByLabel("Reason", { exact: true }).selectOption({ label: "No longer offered" }));
+      yield* asked(() => form.getByLabel(/^Reason shown to the customer/u).fill("Der Server wird abgeschaltet"));
+      yield* asked(() => form.getByText("31 Dec 2099").waitFor());
+      yield* asked(() => form.getByText("lena@example.com").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => form.getByRole("button", { name: "End service", exact: true }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("heading", { name: "Ends on 31 Dec 2099" }).waitFor());
+
+      const home = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(home, url, "customer", lena);
+      const own = yield* opened(home);
+      yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      const said = yield* asked(() => own.locator("main").innerText());
+      assert.include(said, "Der Server wird abgeschaltet");
+      assert.include(said, "2099");
+      // Why it was decided is for staff, and only they can take it back.
+      assert.notInclude(said, "Nicht mehr angeboten");
+      assert.notInclude(said, "Kündigung zurücknehmen");
+
+      yield* choose("Change the end");
+      assert.strictEqual(yield* asked(() => form.getByLabel("Day", { exact: true }).inputValue()), "2099-12-31");
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main").getByRole("button", { name: "Keep service" }).click());
+      const doubt = page.getByRole("alertdialog");
+      yield* asked(() => doubt.getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.getByRole("heading", { name: "Ends on 31 Dec 2099" }).waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

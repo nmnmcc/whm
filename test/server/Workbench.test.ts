@@ -12,10 +12,10 @@ import * as Acceptance from "#server/Acceptance";
 import * as Colleagues from "#server/Colleagues";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import * as Failures from "#server/Failures";
 import * as Logs from "#server/Logs";
 import { inquiry, operation, withAccount } from "#server/Operation";
-import * as Services from "#server/Services";
 import * as Staff from "#server/Staff";
 import * as Todos from "#server/Todos";
 import * as Workbench from "#server/Workbench";
@@ -80,7 +80,7 @@ const busy = Effect.gen(function* () {
   const serviceId = service?.id ?? assert.fail("There is no service.");
   yield* World.onAccount(
     one,
-    Services.requestCancellation(serviceId, { kind: "end_of_period", reason: "Too slow", stopDomain: false }),
+    Endings.request(serviceId, { kind: "end_of_period", reason: "Too slow", stopDomain: false }),
   );
   yield* operation(
     Failures.record({ _tag: "Provision", serviceId, work: "suspendOverdue" }, "ada.example", {
@@ -114,7 +114,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       // Two invoices of one customer are one entry.
       World.isWith(entries[0]?.what, { count: 2, customers: 1, total: World.dollars(2000) });
       World.isWith(entries[2], { due: { _tag: "Moment", at: DateTime.makeUnsafe("2025-02-03T12:00:00Z") } });
-      World.isWith(entries[3]?.what, { kind: "end_of_period", reason: "Too slow" });
+      World.isWith(entries[3]?.what, { cause: "wish", reason: "Too slow" });
 
       assert.deepStrictEqual(yield* kindsFor(ada, { kind: "Invoice" }), ["Invoice", "Invoice"]);
       assert.deepStrictEqual(yield* kindsFor(ada, { due: "late" }), ["Invoices"]);

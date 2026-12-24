@@ -250,9 +250,10 @@ const every = (cycle: AnyColumn) =>
     sql` `,
   )} end)`;
 
-/** A service that its customer asked to end. */
-const isEnding = (service: AnyColumn) =>
-  sql`exists (select from ${cancelRequests} where ${cancelRequests.serviceId} = ${service} and not ${cancelRequests.done})`;
+/** Whether the end of a service that was asked for comes on a day or before. */
+const isOver = (service: AnyColumn, day: SQL) =>
+  sql`exists (select from ${cancelRequests}
+    where ${cancelRequests.serviceId} = ${service} and not ${cancelRequests.done} and ${cancelRequests.endsOn} <= ${day})`;
 
 /** The days on which something is due again, from its next due date until a day. */
 const renewing = (nextDue: AnyColumn, step: SQL, until: SQL) =>
@@ -400,7 +401,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         ${theirGroup}
         ${renewing(services.nextDue, every(services.cycle), until)}
         -- An add-on ends with the service that it is for.
-        where ${isRecurring(services)} and not ${isEnding(services.id)} and not ${isEnding(services.parentId)}
+        where ${isRecurring(services)}
+          and not ${isOver(services.id, sql`renewal.day`)} and not ${isOver(services.parentId, sql`renewal.day`)}
           and (${services.completesOn} is null or renewal.day < ${services.completesOn})
           and (${services.endsOn} is null or renewal.day < ${services.endsOn})
         union all
@@ -697,7 +699,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       customer: customers.name,
       product: itemName,
       domain: services.domain,
-      ending: cancelRequests.kind,
+      ending: cancelRequests.endsOn,
+      cause: cancelRequests.cause,
       reason: cancelRequests.reason,
     },
     from: sql`from ${cancelRequests}

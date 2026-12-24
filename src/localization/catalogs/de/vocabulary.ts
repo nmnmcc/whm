@@ -222,9 +222,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Gekündigt",
     fraud: "Betrug",
   },
-  cancelKind: {
-    immediate: "Sofort",
-    end_of_period: "Zum Ende der Laufzeit",
+  endCause: {
+    wish: "Kundenwunsch",
+    unpaid: "Nicht bezahlt",
+    abuse: "Missbrauch",
+    mistake: "Versehentlich bestellt",
+    discontinued: "Nicht mehr angeboten",
+    other: "Sonstiges",
   },
   queueKind: {
     Ticket: "Anfrage",

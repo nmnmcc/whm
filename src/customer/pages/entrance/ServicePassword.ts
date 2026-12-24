@@ -58,7 +58,7 @@ export const ServicePassword = Html.component({
       return Page(h, {
         props: { title: texts.titles.ServicePassword, isPrivate: true },
         view: (page) =>
-          h.section.class("entrance stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.link, (link) => {
               if (link === null) return h.p.class("notice notice-bad").children(messages.rule.link_expired);

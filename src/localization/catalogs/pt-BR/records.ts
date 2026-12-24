@@ -279,11 +279,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `Máquina do serviço ${service} reiniciada`,
       reinstall: `Máquina do serviço ${service} reinstalada`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `Cancelamento imediato do serviço ${service} solicitado`,
-      end_of_period: `Cancelamento do serviço ${service} ao fim do período solicitado`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `Término do serviço ${service} definido para ${format.day(endsOn)}`,
   CancellationDismissed: ({ service }) => `Cancelamento do serviço ${service} retirado`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null

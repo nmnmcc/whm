@@ -52,6 +52,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Endings from "./Endings.ts";
 import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
@@ -759,15 +760,11 @@ const live = placed(isLiveService);
 /** Why the account of a service is deleted. */
 type End = "asked" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
-/** Whether the customer has asked for the end of the service and that time has come. */
-const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Service) {
-  const { read } = yield* Database;
+/** Whether the day has come for which the end of the service was asked for. */
+const isEndRequested = Effect.fnUntraced(function* ({ id }: Services.Service) {
   const { today } = yield* Office;
-  const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: id, done: false } });
-  return (
-    request !== undefined &&
-    (request.kind === "immediate" || Predicate.isNull(nextDue) || !CalendarDate.isAfter(nextDue, today))
-  );
+  const request = yield* Endings.openOf(id);
+  return request !== undefined && request.endsOn <= today;
 });
 
 /** Whether the day has come on which a service ends by itself. */
@@ -842,9 +839,12 @@ const end = (subject: Subject, why: End) =>
     record: (service) =>
       Effect.gen(function* () {
         if (!isOpenService(service.status)) return;
+        const request = yield* Endings.openOf(service.id);
+        if (request?.isRefunded) yield* Endings.refund(service, request);
         yield* Services.ended(service);
+        const isMailed = request?.isMailed ?? true;
         // An add-on that ends with its service has nothing to say of its own.
-        if (isLiveService(service.status) && why !== "withParent") {
+        if (isMailed && isLiveService(service.status) && why !== "withParent") {
           yield* mailCustomer(service.customerId, { _tag: "ServiceEnded", serviceId: service.id });
         }
       }),

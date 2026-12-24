@@ -187,16 +187,16 @@ interface Renewal {
   readonly line: Invoices.Line & { readonly period: Cycle.Period };
 }
 
-/** Prices periods of a service that follow each other. */
+/** Prices periods of a service that follow each other, up to the day on which it ends, if there is one. */
 export const pricedPeriods = Effect.fnUntraced(function* (
   service: Services.Service,
   buyer: Pricing.Buyer,
   periods: ReadonlyArray<Cycle.Period>,
+  endsOn: CalendarDate.CalendarDate | null,
 ) {
   const { wording } = buyer;
   const { custom } = service;
   const product = yield* productOf(service, buyer);
-  const endsOn = yield* Services.lastDayOf(service);
   const first = yield* Upgrades.nextRenewal(service.id);
   const planned = (yield* plannedFor({ serviceId: service.id })) ?? null;
   const item = { custom, product: product ?? null };
@@ -580,7 +580,7 @@ export const ahead = Effect.fnUntraced(function* (service: Services.Service, buy
   if (days === 0 || nextInvoice > CalendarDate.addDays(today, days) || period === undefined) {
     return yield* Ledger.refuse("renewal_not_offered");
   }
-  return yield* pricedPeriods(service, buyer, [period]);
+  return yield* pricedPeriods(service, buyer, [period], yield* Services.lastDayOf(service));
 });
 
 /** The services that the customer can renew now. */
@@ -656,8 +656,9 @@ export const prepare = Effect.fn("Renewals.prepare")(function* ({
 const kept = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  // Nothing more is billed once the end of a service, or of the one that an add-on is for, was asked for.
-  const isEnding = { cancelRequests: { done: false } };
+  const { today } = yield* Office;
+  // What only waits for its panel to be deleted, or for that of the one that it is an add-on for, is not billed any more.
+  const isEnding = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
   const isPaused = { billingPausedOn: { isNotNull: true } } as const;
   return {
     services: yield* read.query.services.findMany({
@@ -692,7 +693,7 @@ const serviceLines = Effect.fnUntraced(function* (
     nextInvoice: Predicate.isNull(endsOn) ? end : CalendarDate.min(end, CalendarDate.max(endsOn, periods[0].start)),
   });
   const open = yield* Invoices.uninvoiced({ serviceId: service.id }, service.nextDue, periods);
-  const renewals = yield* pricedPeriods(service, buyer, open);
+  const renewals = yield* pricedPeriods(service, buyer, open, endsOn);
   yield* keepPrices(renewals);
   return Array.map(renewals, Struct.get("line"));
 });

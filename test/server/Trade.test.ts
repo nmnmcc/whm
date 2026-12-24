@@ -5,6 +5,7 @@ import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String, Struct } 
 import { HttpEffect } from "effect/http";
 
 import { customerCookie, staffCookie } from "#domain/api/Access";
+import { CalendarDate } from "#domain/CalendarDate";
 import { Cart } from "#domain/Cart";
 import { DomainEntry } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
@@ -233,7 +234,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const { customerId } = yield* World.serviceNow(service.id);
       const path = `/services/${service.id}`;
       const renewals = Effect.map(read(OwnServiceView)(path, cookie), ({ cancellation, registration }) => ({
-        cancellation: cancellation?.kind ?? null,
+        cancellation: cancellation?.endsOn ?? null,
         id: registration?.id,
         autoRenew: registration?.autoRenew,
       }));
@@ -246,7 +247,11 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       assert.deepStrictEqual(yield* renewals, { cancellation: null, id: domain.id, autoRenew: true });
       const other = yield* contact(customerId, ["services.change", "domains.change"]);
       assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
-      assert.deepStrictEqual(yield* renewals, { cancellation: "end_of_period", id: domain.id, autoRenew: false });
+      assert.deepStrictEqual(yield* renewals, {
+        cancellation: CalendarDate.make("2025-02-15"),
+        id: domain.id,
+        autoRenew: false,
+      });
       World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("CancellationReceived"), 1);

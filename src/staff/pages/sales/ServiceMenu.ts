@@ -69,7 +69,7 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
 }).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "cancel" | "edit" | "handover" | "move" | "password" | "suspend";
+type Form = "edit" | "end" | "handover" | "move" | "password" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -134,7 +134,7 @@ export const entriesOf = (
 
   const isSuspended = status === "suspended";
   const showsChange = !isLate && status === "active";
-  const mayCancel = mayChange && isLive && cancellation === null;
+  const mayEnd = mayChange && isLive;
 
   return {
     front: More.possible([creating, resuming, isSuspended && writing, showsChange && changing]),
@@ -176,9 +176,15 @@ export const entriesOf = (
         isLive &&
         parent === null &&
         asking("handover", { label: sales.handover.link, icon: "customer", group: state }),
-      mayCancel && asking("cancel", { label: own.cancel, icon: "close", group: state, isBad: true }),
-      // Whoever cancels it can end it at once as well.
-      !mayCancel &&
+      mayEnd &&
+        asking("end", {
+          label: cancellation === null ? own.end : own.changeEnd,
+          icon: "close",
+          group: state,
+          isBad: true,
+        }),
+      // What does not run has no day on which it could end. Only what it has left at its panel goes.
+      !mayEnd &&
         mayWork &&
         can.has("terminate") && {
           name: "terminate",

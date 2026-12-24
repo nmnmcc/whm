@@ -122,6 +122,8 @@ export const rule: Messages["rule"] = {
   domain_extra_missing: "ドメインにこの追加オプションはありません",
   domain_extra_not_offered: "追加オプションは利用できないか、すでに付いています",
   due_too_early: "日付が過去か、請求書の支払期限より前です",
+  end_decided: "スタッフが決めた終了日",
+  end_too_early: "終了日が過去の日付",
   resumption_too_early: "再開日が明日以降ではありません",
   due_day_out_of_reach: "日付が、次回の支払期限から 1 回の請求周期以内にありません",
   domain_not_available: "ドメインは登録できなくなりました",

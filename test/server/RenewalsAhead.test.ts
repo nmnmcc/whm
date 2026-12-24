@@ -10,10 +10,10 @@ import { type DaysAhead, earliest } from "#domain/Renewals";
 import { CartQuote } from "#domain/Store";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Renewals from "#server/Renewals";
-import * as Services from "#server/Services";
 import * as Store from "#server/Store";
 import * as Upgrades from "#server/Upgrades";
 import * as Withdrawals from "#server/Withdrawals";
@@ -220,12 +220,9 @@ layer(World.layer, { buildPerTest: true })("A renewal ahead of time", (test) => 
       const free = yield* World.running(id, yield* World.addProduct({ prices: {}, values: { payType: "free" } }));
       yield* refused(renew(id, free.id), refusal);
 
-      yield* World.onAccount(
-        id,
-        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "", stopDomain: false }),
-      );
+      yield* World.onAccount(id, Endings.request(service.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       yield* refused(renew(id, service.id), { rule: "cancel_requests_one_open" });
-      yield* World.onAccount(id, Services.dismissCancellation(service.id));
+      yield* World.onAccount(id, Endings.dismiss(service.id));
       yield* operation(
         Writer.use((writer) =>
           writer.update(tables.services).set({ status: "suspended", suspension: { _tag: "Staff", note: "" } }),

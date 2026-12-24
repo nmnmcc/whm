@@ -158,8 +158,8 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       customerId: services.customerId,
       text: searchable.service(services),
       since: cancelRequests.createdAt,
-      day: sql`case when ${cancelRequests.kind} = 'end_of_period' then ${services.nextDue} end`,
-      said: sql`'kind', ${cancelRequests.kind}, 'reason', ${cancelRequests.reason}`,
+      day: cancelRequests.endsOn,
+      said: sql`'cause', ${cancelRequests.cause}, 'reason', ${cancelRequests.reason}`,
     },
     Invoice: {
       id: invoices.id,

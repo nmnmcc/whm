@@ -294,6 +294,14 @@ export const mail: Messages["mail"] = {
         "如果这不是您的本意，请立即联系我们：\n{{link}}",
       ),
     },
+    ServiceEnding: {
+      subject: `服务即将终止：${service}`,
+      body: letter(
+        `您的服务 ${service} 可使用至 {{endsOn}}，之后将连同所有数据一并删除。`,
+        given("reason", "原因：{{reason}}"),
+        "请在此之前保存您需要的内容。如有疑问，请联系我们：\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `服务已终止：${service}`,
       body: letter(`您的服务 ${service} 已终止，不会再产生费用。`, "如需再次使用或有任何疑问，请联系我们。"),
@@ -517,7 +525,7 @@ export const mail: Messages["mail"] = {
       subject: "取消申请：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
       body: paragraphs(
         "{{customer}} 申请终止以下服务：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
-        "终止时间：{{end}}",
+        "终止时间：{{endsOn}}",
         given("reason", "原因：{{reason}}"),
         "{{link}}",
       ),

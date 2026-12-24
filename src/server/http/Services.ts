@@ -8,13 +8,15 @@ import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { isRelinked, type OwnServiceView } from "#domain/Services";
 
+import { foreseen } from "../Consequences.ts";
 import * as Downloads from "../Downloads.ts";
+import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
 import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
-import { inquiry, ofAccount, operation } from "../Operation.ts";
+import { inquiry, ofAccount, Office, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -54,10 +56,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
         // For a contact who may not change domains there are none.
         payload.stopDomain && !mayAccess(session, "domains.change")
           ? Effect.fail(new NotFound())
-          : changeOwn(Services.requestCancellation(params.id, payload)),
+          : changeOwn(Endings.request(params.id, payload)),
       ),
 
-    withdrawCancellation: ({ params }) => changeOwn(Services.dismissCancellation(params.id)),
+    withdrawCancellation: ({ params }) => changeOwn(Endings.dismiss(params.id)),
 
     usage: ({ params }) => readOwn(Usage.history(params.id)),
     usageFile: ({ params }) =>
@@ -166,14 +168,16 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
 
     moveDueDay: ({ params, payload }) =>
       operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
-    cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
+    cancelRequests: ({ query }) => inquiry(Endings.list(query)),
     cancel: ({ params, payload }) =>
       Effect.andThen(
-        payload.kind === "immediate" ? permitted("services.commands") : Effect.void,
-        operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),
+        inquiry(Office.use(({ today }) => (payload.endsOn <= today ? permitted("services.commands") : Effect.void))),
+        operation(Services.withOwnerOf(params.id)(Endings.decide(params.id, payload))),
       ),
-    dismissCancellation: ({ params }) =>
-      operation(Services.withOwnerOf(params.id)(Services.dismissCancellation(params.id))),
+    quoteEnding: ({ params: { id }, query }) => readOwner(id, Endings.quotes(id, query.on ?? null)),
+    foreseeEnding: ({ params: { id }, payload }) =>
+      Effect.flatMap(subjectOf(id), ({ customerId }) => foreseen(customerId, Endings.decide(id, payload))),
+    dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
 
     changes: ({ params: { id } }) => readOwner(id, Upgrades.offers(id)),
     options: ({ params: { id } }) => readOwner(id, Upgrades.options(id)),

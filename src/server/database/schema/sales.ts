@@ -91,7 +91,7 @@ import {
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
-  CancelKind,
+  EndCause,
   type CorrectionKind,
   DomainExtra,
   DomainKind,
@@ -115,7 +115,7 @@ import { customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind } from "./system.ts";
 
-export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
+export const endCause = pgEnum("end_cause", EndCause.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
@@ -614,8 +614,15 @@ export const cancelRequests = snakeCase.table(
       .$type<ServiceId>()
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
-    kind: cancelKind().notNull(),
+    /** The first day on which the service is not there any more. */
+    endsOn: day().notNull(),
+    cause: endCause().notNull().default("wish"),
+    /** In the words of the customer, or for the customer. */
     reason: text().notNull().default(""),
+    /** Whether what is paid for longer becomes credit then. */
+    isRefunded: boolean().notNull().default(false),
+    /** Whether the customer hears of the end. */
+    isMailed: boolean().notNull().default(true),
     done: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()

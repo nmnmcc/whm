@@ -7,6 +7,7 @@ import { type Cancellation, OwnServiceEntry, OwnServiceView } from "#domain/Serv
 import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
 import * as Services from "#server/Services";
@@ -33,7 +34,7 @@ const page = (customerId: CustomerId, id: ServiceId) =>
   });
 
 const cancel = (customerId: CustomerId, id: ServiceId, kind: Cancellation["kind"]) =>
-  World.onAccount(customerId, Services.requestCancellation(id, { kind, reason: "Too slow", stopDomain: false }));
+  World.onAccount(customerId, Endings.request(id, { kind, reason: "Too slow", stopDomain: false }));
 
 const validUntil = DateTime.makeUnsafe("2025-04-15T00:00:00Z");
 
@@ -60,11 +61,8 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       assert.deepStrictEqual(entry.prices, [{ cycle: "monthly", price: World.dollars(1300) }]);
       World.isWith(entry, { isWebsite: true, cancellation: null });
 
-      yield* World.onAccount(
-        id,
-        Services.requestCancellation(entry.id, { kind: "end_of_period", reason: "", stopDomain: false }),
-      );
-      World.isWith(yield* only(id), { cancellation: "end_of_period" });
+      yield* World.onAccount(id, Endings.request(entry.id, { kind: "end_of_period", reason: "", stopDomain: false }));
+      World.isWith(yield* only(id), { cancellation: { endsOn: "2025-02-15", isOwn: true } });
     }),
   );
 
@@ -185,7 +183,7 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", payable: 1000 });
       const left = yield* page(customerId, one.id);
       assert.isNull(left.owed);
-      World.isWith(left.cancellation ?? undefined, { kind: "end_of_period", reason: "Too slow" });
+      World.isWith(left.cancellation ?? undefined, { endsOn: "2025-02-15", reason: "Too slow" });
 
       World.isWith((yield* page(customerId, two.id)).owed ?? undefined, { isWaived: true });
       yield* cancel(customerId, two.id, "end_of_period");

@@ -122,6 +122,8 @@ export const rule: Messages["rule"] = {
   domain_extra_missing: "域名没有此附加服务",
   domain_extra_not_offered: "域名不提供此附加服务，或已开通",
   due_too_early: "日期已过，或早于账单的付款期限",
+  end_decided: "由员工决定的终止",
+  end_too_early: "终止日期已过",
   resumption_too_early: "恢复日期须晚于今天",
   due_day_out_of_reach: "日期不在下次付款期限后的一个计费周期内",
   domain_not_available: "域名已不可注册",

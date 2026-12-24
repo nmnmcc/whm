@@ -163,7 +163,9 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       const quarterly = yield* World.addProduct({ prices: { quarterly: 3000 } });
       const ending = yield* World.running(grace, quarterly, {}, "quarterly");
       yield* writing((writer) =>
-        writer.insert(tables.cancelRequests).values({ serviceId: ending.id, kind: "end_of_period", reason: "" }),
+        writer
+          .insert(tables.cancelRequests)
+          .values({ serviceId: ending.id, endsOn: CalendarDate.make("2025-04-15"), reason: "" }),
       );
       const months = ["February", "March", "April", "May", "June", "July", "August", "September", "October"];
       assert.deepStrictEqual(yield* tableOf("forecast"), [

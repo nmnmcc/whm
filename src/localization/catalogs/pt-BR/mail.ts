@@ -300,6 +300,14 @@ export const mail: Messages["mail"] = {
         "Se não era isso que você queria, escreva para nós imediatamente:\n{{link}}",
       ),
     },
+    ServiceEnding: {
+      subject: `Serviço termina: ${service}`,
+      body: letter(
+        `O seu serviço ${service} funciona até {{endsOn}} e depois é excluído com todos os dados.`,
+        given("reason", "Motivo: {{reason}}"),
+        "Salve até lá o que você precisa. Se tiver alguma dúvida, escreva para nós:\n{{link}}",
+      ),
+    },
     ServiceEnded: {
       subject: `Serviço encerrado: ${service}`,
       body: letter(
@@ -548,7 +556,7 @@ export const mail: Messages["mail"] = {
       subject: "Cancelamento: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
         "{{customer}} quer encerrar este serviço: {{product}}{{#domain}} – {{domain}}{{/domain}}",
-        "Quando: {{end}}",
+        "Quando: {{endsOn}}",
         given("reason", "Motivo: {{reason}}"),
         "{{link}}",
       ),

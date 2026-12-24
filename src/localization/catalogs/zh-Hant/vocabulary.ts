@@ -206,9 +206,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "已取消",
     fraud: "詐騙",
   },
-  cancelKind: {
-    immediate: "立即",
-    end_of_period: "到期時",
+  endCause: {
+    wish: "客戶要求",
+    unpaid: "未付款",
+    abuse: "濫用",
+    mistake: "誤下單",
+    discontinued: "不再提供",
+    other: "其他",
   },
   queueKind: {
     Ticket: "工單",

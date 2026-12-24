@@ -122,6 +122,8 @@ export const rule: Messages["rule"] = {
   domain_extra_missing: "Domain ohne diese Zusatzleistung",
   domain_extra_not_offered: "Zusatzleistung für die Domain nicht verfügbar oder bereits vorhanden",
   due_too_early: "Tag in der Vergangenheit oder vor dem Fälligkeitsdatum der Rechnung",
+  end_decided: "Ende vom Team festgelegt",
+  end_too_early: "Ende in der Vergangenheit",
   resumption_too_early: "Tag der Entsperrung heute oder in der Vergangenheit",
   due_day_out_of_reach: "Tag nicht innerhalb eines Abrechnungszeitraums nach der nächsten Fälligkeit",
   domain_not_available: "Domain nicht mehr verfügbar",

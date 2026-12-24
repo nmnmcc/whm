@@ -275,11 +275,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `サービス ${service} のマシンを再起動`,
       reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `サービス ${service} の即時解約を申請`,
-      end_of_period: `サービス ${service} の期間満了時の解約を申請`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `サービス ${service} の終了日を ${format.day(endsOn)} に設定`,
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null

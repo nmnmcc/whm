@@ -7,6 +7,7 @@ import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { known, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Services from "#server/Services";
@@ -242,7 +243,7 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
       // What is to end can get nothing more, which is no mistake of whoever asks.
       yield* World.onAccount(
         ada.id,
-        Services.requestCancellation(wrong.id, { kind: "end_of_period", reason: "", stopDomain: false }),
+        Endings.request(wrong.id, { kind: "end_of_period", reason: "", stopDomain: false }),
       );
       assert.deepStrictEqual(yield* World.onAccount(ada.id, Upgrades.addonOffers(wrong.id)), []);
     }),

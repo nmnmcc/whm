@@ -1,10 +1,10 @@
-/** The forms about one service: its record, its suspension, its password and its cancellation. */
+/** The forms about one service: its record, its suspension, its password and its end. */
 import { Array, Equal, Option, Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { QuestionFields } from "#components/CustomFields";
-import { type Effect, Effects } from "#components/Effects";
+import { Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -22,7 +22,6 @@ import { DueDayMove } from "#domain/Renewals";
 import { ServiceCourse } from "#domain/ServiceCourse";
 import {
   Billing,
-  Cancellation,
   PanelAbilities,
   PanelWork,
   PasswordChange,
@@ -31,7 +30,7 @@ import {
   StaffServiceView,
   StaffSuspension,
 } from "#domain/Services";
-import { CancelKind, isLiveService, ServiceStatus } from "#domain/Vocabulary";
+import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
@@ -39,6 +38,7 @@ import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { EndingService, mailTo } from "./EndingService.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
@@ -73,11 +73,6 @@ class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverServi
   ...commands,
   group: "staffServices",
   endpoint: "handOver",
-}) {}
-class CancelService extends UiHttpApi.CommandService<CancelService>()("staff/CancelService", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "cancel",
 }) {}
 
 const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Billing }), {
@@ -118,12 +113,6 @@ const HandoverForm = Form.about("ServiceHandoverForm", ServiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const CancelForm = Form.about("CancelForm", ServiceId, {
-  input: Cancellation,
-  command: CancelService,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-
 const MoveForm = Form.about("MoveDueDayForm", ServiceId, {
   input: DueDayMove,
   command: MoveDueDay,
@@ -141,7 +130,7 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"])),
+    form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "end", "move"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -233,12 +222,6 @@ export const ServiceForms = Html.component({
           },
         });
 
-      const mailTo = (addresses: ReadonlyArray<string>): Effect => ({
-        icon: "mail",
-        name: frame.consequences.mails,
-        end: words.format.list(addresses),
-      });
-
       const isSuspended = service.status === "suspended";
       /** What stops and goes on together with it. */
       const addons = Array.filter(service.addons, ({ status }) => isLiveService(status));
@@ -267,7 +250,7 @@ export const ServiceForms = Html.component({
               ...SuspensionFields(h, texts, fields, form.whole, service.nextDue !== null),
               Effects(h, words, [
                 { icon: "suspend", name: serviceTitle(words, texts, service), end: own.suspension.stops },
-                ...(isMailed ? [mailTo(course.readers?.all ?? [])] : []),
+                ...(isMailed ? [mailTo(words, frame.consequences.mails, course.readers?.all ?? [])] : []),
                 ...(isBilled
                   ? []
                   : [{ icon: "renew", name: titles.Invoices, end: own.suspension.noInvoices } as const]),
@@ -330,39 +313,11 @@ export const ServiceForms = Html.component({
                   ],
                 },
               ),
-              isMailed.value && Effects(h, words, [mailTo(course.readers === null ? [] : [course.readers.owner])]),
+              isMailed.value &&
+                Effects(h, words, [
+                  mailTo(words, frame.consequences.mails, course.readers === null ? [] : [course.readers.owner]),
+                ]),
               fields.finish(next.change, back),
-            );
-          },
-        });
-
-      const kinds = visit.may("services.commands") ? CancelKind.literals : CancelKind.pick(["end_of_period"]).literals;
-
-      const cancelling = () =>
-        CancelForm(h, {
-          props: { subject: id, initial: { kind: "end_of_period", reason: "", stopDomain: false } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const kind = fields.cell("kind");
-            const isNow = kind.value === "immediate";
-            return fields.form(
-              fields.select(kind, {
-                label: own.when,
-                options: Array.map(kinds, (value) => ({ value, label: vocabulary.cancelKind[value] })),
-              }),
-              service.registration?.autoRenew === true &&
-                service.domain !== null &&
-                fields.checkbox(fields.cell("stopDomain"), {
-                  label: own.stopDomain(words.format.host(service.domain)),
-                }),
-              fields.area(fields.cell("reason"), { label: sales.reason }),
-              isNow &&
-                h.p
-                  .class("notice notice-bad")
-                  .attr("role", "alert")
-                  .children(service.panel === null ? own.endConsequence : own.terminateConsequence),
-              fields.finish(isNow ? own.cancelNow : own.cancel, back),
             );
           },
         });
@@ -399,7 +354,10 @@ export const ServiceForms = Html.component({
         handover: { title: sales.handover.link, form: () => handingOver() },
         suspend: { title: isSuspended ? own.changeSuspension : own.suspendTitle, form: () => suspending() },
         password: { title: own.password, form: () => choosingPassword() },
-        cancel: { title: own.cancel, form: () => cancelling() },
+        end: {
+          title: service.cancellation === null ? own.end : own.changeEnd,
+          form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
+        },
         move: { title: own.move, form: () => moving() },
       };
       return Front(h, {
@@ -417,7 +375,6 @@ export const ServiceForms = Html.component({
       MoveDueDay.layer,
       WorkAtPanel.layer,
       SetPassword.layer,
-      CancelService.layer,
       customerQueries,
     ]),
   );
