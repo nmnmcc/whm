@@ -4,6 +4,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
+import { Amount } from "#domain/Amount";
 import { customerCookie, staffCookie } from "#domain/api/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import { Cart } from "#domain/Cart";
@@ -17,7 +18,7 @@ import { InvoiceName } from "#domain/Reference";
 import { OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
 import { Email } from "#domain/Text";
-import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
+import { ChangeQuote, StaffPlans } from "#domain/Upgrades";
 import type { ContactPermission } from "#domain/Vocabulary";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
@@ -213,12 +214,17 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       yield* World.makeExchangeable(plan, large);
       const admin = yield* staff;
       const path = `/staff/services/${service.id}`;
-      const offered = yield* onlyOne(yield* read(Schema.Array(ChangeQuote))(`${path}/changes`, admin));
-      const change = { productId: large, cycle: "monthly", quantity: 1, choices: [] };
+      const { plans } = yield* read(StaffPlans)(`${path}/plans`, admin);
+      const change = { productId: large, cycle: "monthly", quantity: 1, choices: [], starts: "paid" };
       const quote = yield* read(ChangeQuote)(`${path}/quotes`, admin, "POST", change);
       assert.strictEqual(quote.due.amount, 2000);
-      assert.deepStrictEqual(offered, quote);
-      assert.deepStrictEqual(yield* read(Schema.Array(ServiceOption))(`${path}/options`, admin), []);
+      assert.deepStrictEqual(
+        Array.map(plans, ({ due, options, product: { id } }) => ({ id, due: due?.amount ?? null, options })),
+        [
+          { id: plan, due: null, options: [] },
+          { id: large, due: Amount.make(2000), options: [] },
+        ],
+      );
       World.isWith(yield* World.serviceNow(service.id), { productId: plan });
       const invoice = yield* read(InvoiceName)(`${path}/changes`, admin, "POST", change);
       const billed = yield* World.invoiceNow(invoice.id);

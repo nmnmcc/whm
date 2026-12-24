@@ -62,12 +62,23 @@ class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>(
   endpoint: "dismissCancellation",
 }) {}
 
+class WithdrawChange extends UiHttpApi.CommandService<WithdrawChange>()("staff/WithdrawChange", {
+  ...commands,
+  group: "staffServices",
+  endpoint: "withdrawChange",
+}) {}
+
 const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
   command: ShowAnswer,
   needs: "services.passwords",
   args: (params) => ({ params }),
   secretOf: ({ password }) => password,
 });
+const KeepButton = Action.make("KeepPlanButton", ServiceId, {
+  command: WithdrawChange,
+  args: (id) => ({ params: { id } }),
+});
+
 const DismissButton = Action.make("DismissButton", ServiceId, {
   command: DismissCancellation,
   args: (id) => ({ params: { id } }),
@@ -138,7 +149,7 @@ export const Service = Html.component({
       return LoadedPage(h, words, found, ({ abilities, course, service }) => {
         const { cancellation, customer, domain, failedSetup, id, nextDue, order, parent, registration, status } =
           service;
-        const { suspension } = service;
+        const { renewsAs, suspension } = service;
         const { cost, overdueSince, paidUntil, steps, suspendAfter, suspendedBy, tickets, way } = course;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
@@ -344,6 +355,25 @@ export const Service = Html.component({
                   notices: [
                     failedSetup !== null &&
                       h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
+                    renewsAs !== null &&
+                      h.section.class("notice stack").children(
+                        h.h2(
+                          common.change.coming(
+                            counted(words, words.translate(renewsAs.product.name), renewsAs.quantity),
+                          ),
+                        ),
+                        h.p(
+                          sales.change.renewal(format.day(renewsAs.from)),
+                          " · ",
+                          format.money(renewsAs.recurring),
+                          " · ",
+                          vocabulary.cycle[renewsAs.cycle],
+                        ),
+                        !renewsAs.isBilled &&
+                          KeepButton(h, {
+                            props: { subject: id, label: sales.change.keep, success: sales.change.withdrawn },
+                          }),
+                      ),
                     cancellation !== null &&
                       h.section.class("notice notice-warn stack").children(
                         h.h2(
@@ -433,5 +463,6 @@ export const Service = Html.component({
       ListWatched.layer,
       ShowAnswer.layer,
       DismissCancellation.layer,
+      WithdrawChange.layer,
     ]),
   );

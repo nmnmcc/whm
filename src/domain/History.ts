@@ -44,6 +44,8 @@ export const needsOfHistory = {
   UsageLimitSet: "services",
   DueDayMoved: "services",
   UpgradeApplied: "services",
+  ChangePlanned: "services",
+  ChangeWithdrawn: "services",
 
   DomainActed: "domains",
   ZoneChanged: "domains",

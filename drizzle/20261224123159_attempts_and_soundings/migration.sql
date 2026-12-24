@@ -10,7 +10,7 @@ CREATE TABLE "server_soundings" (
 );
 --> statement-breakpoint
 CREATE TABLE "attempts" (
-	"job" text PRIMARY KEY,
+	"job_id" text PRIMARY KEY,
 	"names" jsonb NOT NULL,
 	"made" jsonb NOT NULL
 );

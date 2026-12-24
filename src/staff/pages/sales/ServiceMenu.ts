@@ -69,7 +69,7 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
 }).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "end" | "handover" | "move" | "password" | "suspend";
+type Form = "end" | "handover" | "password" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -157,8 +157,12 @@ export const entriesOf = (
       mayChange &&
         status === "active" &&
         nextDue !== null &&
-        cancellation === null &&
-        asking("move", { label: own.move, icon: "schedule", group: terms }),
+        cancellation === null && {
+          label: sales.change.due.move,
+          icon: "schedule",
+          group: terms,
+          href: StaffRoute.ServiceChange.href({ params: { id }, search: { kind: "day" } }),
+        },
       mayChange &&
         isOpenService(status) &&
         parent === null && {

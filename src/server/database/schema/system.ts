@@ -509,8 +509,8 @@ export const failures = snakeCase.table("failures", {
  * here, or puts it into what was given up.
  */
 export const attempts = snakeCase.table("attempts", {
-  /** The ID of the job in the queue. */
-  job: text().primaryKey(),
+  /** By which the queue knows it. */
+  jobId: text().primaryKey(),
   names: json(Names).notNull(),
   /** The oldest first. */
   made: json(Schema.Array(JobAttempt)).notNull(),

@@ -37,6 +37,9 @@ const work = (amount: number): Invoices.Line => ({
 
 const twice = (day: string) => Effect.andThen(World.liveThrough(day), World.liveThrough(day));
 
+/** Another due day for one service alone, whose days until then are paid. */
+const to = (day: string) => ({ day: CalendarDate.CalendarDate.make(day), others: [], isBilled: true });
+
 layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
   test.effect("a service is billed once before it is due, suspended when that stays unpaid, and runs again", () =>
     Effect.gen(function* () {
@@ -309,30 +312,25 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       const { id } = yield* World.addCustomer();
       const other = yield* World.addCustomer("Lena");
       const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 2800 } }));
-      const move = (day: string) =>
-        World.onAccount(id, Renewals.moveDueDay(service.id, { day: CalendarDate.CalendarDate.make(day) }));
+      const move = (day: string) => World.onAccount(id, Renewals.moveDueDays(service.id, to(day)));
       const refused = (day: string) =>
         Effect.flip(move(day)).pipe(Effect.map((error) => (error._tag === "Refused" ? error.rule : error._tag)));
       assert.strictEqual(yield* refused("2025-02-15"), "due_day_out_of_reach");
       assert.strictEqual(yield* refused("2025-03-16"), "due_day_out_of_reach");
       assert.deepInclude(
-        yield* Effect.flip(
-          World.onAccount(
-            other.id,
-            Renewals.moveDueDay(service.id, { day: CalendarDate.CalendarDate.make("2025-03-01") }),
-          ),
-        ),
+        yield* Effect.flip(World.onAccount(other.id, Renewals.moveDueDays(service.id, to("2025-03-01")))),
         { _tag: "NotFound" },
       );
 
       const first = yield* move("2025-03-01");
-      World.isWith(yield* World.invoiceNow(first), { dueOn: "2025-02-15", total: 1400 });
+      assert(first !== null);
+      World.isWith(yield* World.invoiceNow(first.id), { dueOn: "2025-02-15", total: 1400 });
       World.isWith((yield* inquiry(Services.staffView(service.id))).move ?? undefined, { day: "2025-03-01" });
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-02-15", anchorDay: 15 });
       assert.strictEqual(yield* refused("2025-03-01"), "invoice_renewal_exists");
 
       // Nothing has moved if the customer does not want it.
-      yield* World.onAccount(id, Billing.cancel(first, { time: "rebilled", reason: "" }));
+      yield* World.onAccount(id, Billing.cancel(first.id, { time: "rebilled", reason: "" }));
       yield* World.setDay("2025-02-05");
       yield* World.onAccount(id, Renewals.invoice);
       const [renewal] = yield* World.unpaid(id);
@@ -341,7 +339,9 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       yield* World.pay(renewal, "renewal");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-15" });
 
-      const invoice = yield* World.invoiceNow(yield* move("2025-03-31"));
+      const second = yield* move("2025-03-31");
+      assert(second !== null);
+      const invoice = yield* World.invoiceNow(second.id);
       World.isWith(invoice, { total: 1445 });
       yield* World.pay(invoice, "days");
       World.isWith(yield* World.serviceNow(service.id), { nextDue: "2025-03-31", anchorDay: 31 });
@@ -354,6 +354,60 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
       assert.deepStrictEqual<unknown>(Array.map(lines, Struct.pick(["amount", "periodEnd", "periodStart"])), [
         { amount: 2800, periodStart: "2025-03-31", periodEnd: "2025-04-30" },
       ]);
+    }),
+  );
+
+  test.effect("services come to the same due day with one invoice, or for nothing", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const lena = yield* World.addCustomer("Lena");
+      const plan = yield* World.addProduct({ prices: { monthly: 2800 } });
+      const first = yield* World.running(id, plan);
+      yield* World.setDay("2025-01-20");
+      const second = yield* World.running(id, plan);
+      const theirs = yield* World.running(lena.id, plan);
+      const day = CalendarDate.CalendarDate.make("2025-03-01");
+      const others = [second.id];
+
+      const movable = yield* World.onAccount(id, Renewals.movable(second.id));
+      assert.deepStrictEqual(
+        Array.map(movable, (service) => [service.id, service.nextDue, service.latest]),
+        [
+          [second.id, "2025-02-20", "2025-03-20"],
+          [first.id, "2025-02-15", "2025-03-15"],
+        ],
+      );
+      const quote = yield* World.onAccount(id, Renewals.quoteDueDays(first.id, { day, others }));
+      assert.deepStrictEqual(quote.due, World.dollars(1400 + 900));
+      assert.deepStrictEqual(
+        Array.map(quote.services, ({ share }) => [share.days, share.of]),
+        [
+          [14, 28],
+          [9, 28],
+        ],
+      );
+      World.isWith(
+        yield* Effect.flip(
+          World.onAccount(id, Renewals.moveDueDays(first.id, { day, others: [theirs.id], isBilled: false })),
+        ),
+        { _tag: "NotFound" },
+      );
+
+      const invoice = yield* World.onAccount(id, Renewals.moveDueDays(first.id, { day, others, isBilled: true }));
+      assert(invoice !== null);
+      const billed = yield* World.invoiceNow(invoice.id);
+      World.isWith(billed, { total: 2300, dueOn: "2025-02-15" });
+      yield* World.pay(billed, "days");
+      for (const service of [first, second]) {
+        World.isWith(yield* World.serviceNow(service.id), { nextDue: day, nextInvoice: day, anchorDay: 1 });
+      }
+
+      // What nobody pays for holds at once.
+      const later = CalendarDate.CalendarDate.make("2025-03-10");
+      const move = { day: later, others, isBilled: false };
+      assert.isNull(yield* World.onAccount(id, Renewals.moveDueDays(first.id, move)));
+      World.isWith(yield* World.serviceNow(second.id), { nextDue: later, nextInvoice: later, anchorDay: 10 });
+      assert.lengthOf(yield* World.unpaid(id), 0);
     }),
   );
 

@@ -242,7 +242,7 @@
       "row": {
         "schema": "public",
         "table": "attempts",
-        "name": "job",
+        "name": "job_id",
         "type": "text",
         "typeSchema": null,
         "notNull": true,
@@ -359,7 +359,7 @@
         "table": "attempts",
         "name": "attempts_pkey",
         "columns": [
-          "job"
+          "job_id"
         ],
         "nameExplicit": false,
         "entityType": "pks"

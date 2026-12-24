@@ -128,6 +128,7 @@ export const logs: StaffTexts["logs"] = {
       exchange_rates: "Wechselkurse von der Europäischen Zentralbank übernehmen",
       reprice: "Preise von Premium-Domains aktualisieren",
       price_change: "Neue Preise ankündigen und in den Shop übernehmen",
+      change_plan: "Tarife mit der Verlängerung wechseln",
       meter: "Verbrauch des vergangenen Monats zusammenrechnen",
       invoice: "Rechnungen stellen",
       lapse: "Warten auf zugesagte Zahlungen beenden",

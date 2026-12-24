@@ -308,15 +308,13 @@ export const common: Common = {
     kept: "下書きをこのブラウザーに保存",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `${plan} へ変更`,
     cycle: "お支払い周期",
     dueNow: "今回のお支払い",
-    plans: "プランとお支払い周期",
     plan: "プラン",
     after: "以後の料金",
     none: "ほかのプランや期間はありません",
-    choose: "変更する",
-    question: (plan: string, cycle: string) => `${plan}（${cycle}）に変更`,
-    atOnce: "すぐに変更、今のお支払いなし",
     options: "オプション",
     priced: (name: string, price: string) => `${name}（${price}）`,
     each: (price: string) => `1 つあたり ${price}`,

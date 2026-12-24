@@ -140,6 +140,8 @@ export const hooks: StaffTexts["hooks"] = {
     UsageLimitSet: "使用料金の上限の設定・解除",
     UsageReported: "サービスの使用量の報告",
     UpgradeApplied: "サービスのプランの変更",
+    ChangePlanned: "更新時のプラン変更の予定",
+    ChangeWithdrawn: "プラン変更の取下げ",
     DomainActed: "レジストラでのドメインの操作",
     ZoneChanged: "ドメインの DNS レコードの変更",
     DomainEdited: "スタッフによるドメインの編集",

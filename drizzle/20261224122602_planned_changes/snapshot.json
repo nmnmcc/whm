@@ -1,0 +1,312 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d97226e4-40c3-4fb5-b812-df38f7007d7c",
+  "prevIds": [
+    "dee83465-d2ba-4e6f-ae0e-81cf9d1436df",
+    "018a98e1-bbb9-4bce-a170-abf755bb36d4"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "change_start"
+      ],
+      "writes": [
+        "s|enum|public.change_start",
+        "n|enum|public.change_start",
+        "e|enum|public.change_start",
+        "n|type|public.change_start"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "starts"
+      ],
+      "writes": [
+        "s|col|public.upgrades.starts",
+        "n|col|public.upgrades.starts",
+        "e|col|public.upgrades.starts"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|enum|public.change_start"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "starts_on"
+      ],
+      "writes": [
+        "s|col|public.upgrades.starts_on",
+        "n|col|public.upgrades.starts_on",
+        "e|col|public.upgrades.starts_on"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "withdrawn_on"
+      ],
+      "writes": [
+        "s|col|public.upgrades.withdrawn_on",
+        "n|col|public.upgrades.withdrawn_on",
+        "e|col|public.upgrades.withdrawn_on"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "upgrades",
+        "upgrades_planned"
+      ],
+      "writes": [
+        "s|idx|public.upgrades_planned",
+        "n|idx|public.upgrades_planned",
+        "e|idx|public.upgrades_planned",
+        "n|rel|public.upgrades_planned"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.upgrades.service_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "upgrades"
+      ],
+      "writes": [
+        "s|ck|public.upgrades.upgrades_starts_on",
+        "n|ck|public.upgrades.upgrades_starts_on",
+        "e|ck|public.upgrades.upgrades_starts_on",
+        "n|con|public.upgrades.upgrades_starts_on"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.upgrades.starts",
+        "n|col|public.upgrades.starts_on"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "upgrades"
+      ],
+      "writes": [
+        "s|ck|public.upgrades.upgrades_withdrawn",
+        "n|ck|public.upgrades.upgrades_withdrawn",
+        "e|ck|public.upgrades.upgrades_withdrawn",
+        "n|con|public.upgrades.upgrades_withdrawn"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|col|public.upgrades.withdrawn_on",
+        "n|col|public.upgrades.starts",
+        "n|col|public.upgrades.applied_on"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "change_start",
+        "values": [
+          "paid",
+          "renewal",
+          "now"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "starts",
+        "type": "change_start",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'paid'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "withdrawn_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "upgrades_planned",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"starts\" = 'renewal' and \"applied_on\" is null and \"withdrawn_on\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "upgrades_starts_on",
+        "value": "(\"starts\" = 'renewal') = (\"starts_on\" is not null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "upgrades_withdrawn",
+        "value": "\"withdrawn_on\" is null or (\"starts\" = 'renewal' and \"applied_on\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "test",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

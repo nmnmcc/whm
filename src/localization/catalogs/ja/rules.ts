@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   hooks_name_taken: "この名前は別の通知で使われています",
   todos_one_open: "同じタスクがすでに未完了です",
   cancel_requests_one_open: "解約はすでに申請されています",
+  change_billed: "次の期間はすでに別のプランで請求済みです",
   affiliates_one_per_customer: "アカウントはすでにアフィリエイトプログラムに参加しています",
   affiliates_code_taken: "このコードはすでに使われています",
   invoice_items_funds: "残高のチャージの金額が 0 か、課税対象になっています",

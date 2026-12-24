@@ -1,5 +1,5 @@
 /** The forms in front of the page of a service: its suspension, its password, its end, and whose it is. */
-import { Array, Option, Redacted, Schema } from "effect";
+import { Array, Redacted, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,13 +10,10 @@ import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
-import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength } from "#domain/Password";
-import * as Proration from "#domain/Proration";
 import { Questions } from "#domain/Questions";
-import { DueDayMove } from "#domain/Renewals";
 import { ServiceCourse } from "#domain/ServiceCourse";
 import { PanelAbilities, PanelWork, PasswordChange, StaffServiceView, StaffSuspension } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
@@ -35,11 +32,6 @@ class AnswerFields extends UiHttpApi.CommandService<AnswerFields>()("staff/Answe
   ...commands,
   group: "staffServices",
   endpoint: "answer",
-}) {}
-class MoveDueDay extends UiHttpApi.CommandService<MoveDueDay>()("staff/MoveDueDay", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "moveDueDay",
 }) {}
 class SetPassword extends UiHttpApi.CommandService<SetPassword>()("staff/SetServicePassword", {
   ...commands,
@@ -67,14 +59,6 @@ const PasswordForm = Form.about("PasswordForm", ServiceId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 
-const MoveForm = Form.about("MoveDueDayForm", ServiceId, {
-  input: DueDayMove,
-  command: MoveDueDay,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-
-const isDay = Schema.is(CalendarDate);
-
 const Message = UiSchema.TaggedEnum({ Finished: {} });
 const Events = UiSchema.TaggedEnum({ Finished: {} });
 
@@ -84,7 +68,7 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "move", "hand"])),
+    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -217,32 +201,6 @@ export const ServiceForms = Html.component({
           },
         });
 
-      const moving = () =>
-        MoveForm(h, {
-          props: { subject: id, initial: { day: "" } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const day = fields.cell("day");
-            const { anchorDay, cycle, nextDue, recurring } = service;
-            const days =
-              nextDue !== null && isDay(day.value)
-                ? Proration.until(recurring.amount, cycle, nextDue, anchorDay, day.value)
-                : Option.none();
-            return fields.form(
-              h.p(own.moveHint),
-              fields.day(day, {
-                label: own.newDay,
-                hint: Option.match(days, {
-                  onNone: () => undefined,
-                  onSome: ({ amount }) => own.moveCosts(words.format.money({ ...recurring, amount })),
-                }),
-              }),
-              fields.finish(own.moveNow, back),
-            );
-          },
-        });
-
       const forms = {
         fields: { title: texts.titles.CustomFields, form: () => answering() },
         handover: {
@@ -256,7 +214,6 @@ export const ServiceForms = Html.component({
           title: service.cancellation === null ? own.end : own.changeEnd,
           form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
         },
-        move: { title: own.move, form: () => moving() },
         hand: {
           title: own.failed.byHand,
           form: () => ByHand(h, { props: { service, back }, onEmit: { Finished: onEmit.Sent } }),
@@ -268,4 +225,4 @@ export const ServiceForms = Html.component({
       });
     },
   })
-  .pipe(Component.provide([AnswerFields.layer, MoveDueDay.layer, WorkAtPanel.layer, SetPassword.layer]));
+  .pipe(Component.provide([AnswerFields.layer, WorkAtPanel.layer, SetPassword.layer]));
