@@ -345,5 +345,8 @@ export type VersionId = typeof VersionId.Type;
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
 export type PayableId = typeof PayableId.Type;
 
+export const BackupRunId = id().pipe(Schema.brand("BackupRunId"));
+export type BackupRunId = typeof BackupRunId.Type;
+
 export const TrialId = id().pipe(Schema.brand("TrialId"));
 export type TrialId = typeof TrialId.Type;

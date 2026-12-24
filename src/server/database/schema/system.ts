@@ -17,12 +17,13 @@ import {
 import { Schema } from "effect";
 import { Jwk } from "effect/jose";
 
-import { SftpTarget } from "#domain/Backups";
+import { type CopyName, SftpTarget, StepTaken } from "#domain/Backups";
 import { ExportColumn, type ExportKind, Filter } from "#domain/Exports";
 import { Attempt, DeliveryStatus, Event, EventName, HookConditions } from "#domain/Hooks";
 import type {
   AdminId,
   ApiKeyId,
+  BackupRunId,
   BlockId,
   HookDeliveryId,
   ExportId,
@@ -396,14 +397,31 @@ export const backupPlan = snakeCase.table(
     savedAt: instant()
       .notNull()
       .default(sql`now()`),
-    /** When the last copy was made, wherever it went. */
-    madeAt: instant(),
+    /** When staff last tried a restore, as they have written it down. */
+    restoredOn: day(),
   },
   (t) => [
     check("backup_plan_one", sql`${t.id}`),
     check("backup_plan_one_target", sql`${t.storeId} IS NULL OR ${t.sftp} IS NULL`),
     check("backup_plan_key", sql`(${t.privateKey} IS NULL) = (${t.publicKey} IS NULL)`),
   ],
+);
+
+/** The copies that were made of everything, and those that were not. A copy is kept no longer than its record. */
+export const backupRuns = snakeCase.table(
+  "backup_runs",
+  {
+    id: id<BackupRunId>(),
+    name: text().$type<CopyName>().notNull(),
+    version: text().notNull(),
+    startedAt: instant().notNull(),
+    /** In bytes, and larger than a number of 32 bits can be. */
+    databaseBytes: bigint({ mode: "number" }),
+    attachmentBytes: bigint({ mode: "number" }),
+    writtenBytes: bigint({ mode: "number" }),
+    steps: json(Schema.Array(StepTaken)).notNull().default([]),
+  },
+  (t) => [index().on(t.startedAt)],
 );
 
 /**
