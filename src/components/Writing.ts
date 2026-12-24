@@ -1,6 +1,6 @@
 /** The field for a text with Markdown: buttons for its marks and for texts that are ready, and how it will look. */
 import { Array, Schema, String } from "effect";
-import { UiSchema, type View } from "effect/ui";
+import { Component, UiSchema, type View } from "effect/ui";
 import { Html, HtmlCommand } from "effect/ui/html";
 
 import { isLatestFirst, type ReplyView } from "#domain/Support";
@@ -9,7 +9,7 @@ import { Button } from "./Button.ts";
 import { type About, nameOf, Note } from "./Control.ts";
 import type * as Fields from "./Fields.ts";
 import type * as Form from "./Form.ts";
-import { Icon } from "./Icon.ts";
+import { Icon, type IconName } from "./Icon.ts";
 import { around, asCode, before, type Inserted, inserted, quoted, type Selection } from "./Insertion.ts";
 import { beginningOf, Prose, Unlinked } from "./Prose.ts";
 import type { Wording } from "./Words.ts";
@@ -27,11 +27,26 @@ const Message = UiSchema.TaggedEnum({
 
 const Text = Html.ref("Text", "textarea");
 
+const Place = Schema.Struct({
+  selection: Schema.NullOr(Span),
+});
+
+/**
+ * Where somebody is in the text that they write. A component among the tools reads it to put something in there, and
+ * tells it with `Changed` where they go on.
+ */
+export const Caret = Component.sharedKey({ name: "Pen", schema: Place, message: Message, receives: ["Changed"] });
+export const Changed = Message.Changed;
+
 /** What is known of a text while somebody writes it, besides the text. */
 const Pen = Html.component({
   name: "Pen",
+  props: Schema.Struct({
+    /** Whether somebody has just asked for the field, and writes in it at once. */
+    isAwaited: Schema.Boolean,
+  }),
   model: Schema.Struct({
-    selection: Schema.NullOr(Span),
+    ...Place.fields,
     /** The list of texts that is open. */
     open: Schema.NullOr(Schema.String),
     /** A part of the name of the text that they look for in it. */
@@ -40,8 +55,12 @@ const Pen = Html.component({
     isShown: Schema.Boolean,
   }),
   message: Message,
+  shares: { key: Caret, value: ({ model: { selection } }) => ({ selection }), schema: Place, receives: ["Changed"] },
 }).make({
-  init: () => ({ selection: null, open: null, sought: "", isShown: false }),
+  init: ($) => {
+    const first = $.set({ selection: null, open: null, sought: "", isShown: false });
+    return $.props.isAwaited ? first.run(HtmlCommand.focus(Text, () => Message.Placed())) : first;
+  },
   update: {
     Opened: ($, { name }) => ({ ...$.model, open: $.model.open === name ? null : name, sought: "" }),
     Sought: ($, { name }) => ({ ...$.model, sought: name }),
@@ -96,6 +115,7 @@ const Pen = Html.component({
 /** Texts that can be put into the one that somebody is writing. */
 export interface Ready {
   readonly title: string;
+  readonly icon?: IconName;
   readonly texts: ReadonlyArray<{
     readonly id: string;
     readonly name: string;
@@ -112,6 +132,7 @@ export const quotesIn = <A extends ReplyView>(
   authorOf: (reply: A) => string,
 ): Ready => ({
   title: messages.common.writing.quoteFrom,
+  icon: "copy",
   texts: Array.map(isLatestFirst(replies) ? replies : Array.reverse(replies), (reply) => ({
     id: reply.id,
     name: `${authorOf(reply)} · ${format.instant(reply.createdAt)}`,
@@ -120,35 +141,54 @@ export const quotesIn = <A extends ReplyView>(
   })),
 });
 
+/** What a message has below its text. The page puts it in order, and more beside it. */
+export interface Tools<M> {
+  /** The buttons that open the lists of texts. */
+  readonly lists: ReadonlyArray<Form.Drawn<M>>;
+  /** Shows how the text will look. */
+  readonly preview: Form.Drawn<M>;
+}
+
 /** As many are found without looking for them. */
 const few = 5;
 
 /** The marks are those that people know from other programs. Each has a button. */
-export const Writing = <M, Whole extends object, C extends View.Content<M, any>>(
+export const Writing = <M, Whole extends object, C extends View.Content<M, any>, T extends View.Content<M, any>>(
   h: Html.H<M>,
   words: Wording,
   form: Fields.Parts<Whole>,
   cell: Form.Cell<string, Whole>,
   {
     about,
+    below = null,
     field,
+    isAwaited,
     isOwn,
     lang,
     ready,
+    tools,
   }: {
+    /** Whether somebody has just asked for the field, and writes in it at once. */
+    readonly isAwaited: boolean;
     readonly about: About;
     /** Draws the field itself around its control. */
     readonly field: (control: Html.H<M>["textarea"]) => C;
     readonly isOwn: boolean;
     readonly lang: string | undefined;
     readonly ready: ReadonlyArray<Ready>;
+    /** The tools of a message, which stand below it and leave its name to what is above. Without them, all is above. */
+    readonly tools?: ((tools: Tools<M>) => ReadonlyArray<T | null>) | undefined;
+    /** What stands between the text and its tools. */
+    readonly below?: Form.Drawn<M> | null;
   },
 ) => {
   const own = words.messages.common.writing;
   const { value } = cell;
+  const offered = Array.filter(ready, ({ texts }) => Array.isReadonlyArrayNonEmpty(texts));
   return Pen(h, {
     // A form can have several, such as one in each language.
     key: cell.path,
+    props: { isAwaited },
     view: ({ changes, isShown, looks, open, opens, seeks, selection, sought, text }) => {
       const mark = (sign: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);
@@ -160,73 +200,86 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
           next,
         );
       };
-      return h.div.class("field").children(
-        h.div.class("row-apart").children(
-          h.label
-            .class("field-label")
-            .attr("for", form.id(cell.path))
-            .children(...nameOf(h, words, about)),
-          h.div
-            .class("marks")
-            .attrs({ role: "group", "aria-label": own.marks })
-            .children(
-              mark("B", own.bold, around("**")),
-              mark("I", own.italic, around("*")),
-              mark("</>", own.code, asCode),
-              mark("[ ]", own.link, around("[", "](https://)")),
-              mark("•", own.list, before("- ")),
-              mark(">", own.quote, before("> ")),
-              looks(Button(h, { label: own.preview, look: "text" })),
-            ),
-        ),
-        Array.some(ready, ({ texts }) => Array.isReadonlyArrayNonEmpty(texts)) &&
-          h.div
-            .class("row")
-            .children(
-              ...Array.map(ready, ({ texts, title }) =>
-                Array.isReadonlyArrayEmpty(texts)
-                  ? null
-                  : opens(h.button.class("button").children(title, Icon(h, "down")), title),
-              ),
-            ),
-        ...Array.map(ready, ({ texts, title }) =>
-          open === title
-            ? h.div
-                .key(title)
-                .class("card stack")
-                .children(
-                  texts.length > few &&
-                    h.label
-                      .class("box")
+      const marks = [
+        mark("B", own.bold, around("**")),
+        mark("I", own.italic, around("*")),
+        mark("</>", own.code, asCode),
+        mark("[ ]", own.link, around("[", "](https://)")),
+        mark("•", own.list, before("- ")),
+        mark(">", own.quote, before("> ")),
+      ];
+      const label = (look: string) =>
+        h.label
+          .class(look)
+          .attr("for", form.id(cell.path))
+          .children(...nameOf(h, words, about));
+      const group = h.div.class("marks").attrs({ role: "group", "aria-label": own.marks });
+      const list = ({ texts, title }: Ready) =>
+        h.div
+          .key(title)
+          .class("card stack")
+          .children(
+            texts.length > few &&
+              h.label
+                .class("box")
+                .children(seeks(h.input.attrs({ "aria-label": own.seek, placeholder: own.seek })), Icon(h, "search")),
+            h.ul
+              .class("stack choices")
+              .attr("aria-label", title)
+              .children(
+                ...Array.map(
+                  Array.filter(texts, ({ name }) => String.includes(sought)(String.toLowerCase(name))),
+                  ({ glimpse, id, name, text: addition }) => {
+                    const next = inserted(value, addition, selection);
+                    return h.li
+                      .key(id)
                       .children(
-                        seeks(h.input.attrs({ "aria-label": own.seek, placeholder: own.seek })),
-                        Icon(h, "search"),
-                      ),
-                  h.ul
-                    .class("stack choices")
-                    .attr("aria-label", title)
-                    .children(
-                      ...Array.map(
-                        Array.filter(texts, ({ name }) => String.includes(sought)(String.toLowerCase(name))),
-                        ({ glimpse, id, name, text: addition }) => {
-                          const next = inserted(value, addition, selection);
-                          return h.li
-                            .key(id)
-                            .children(
-                              changes(
-                                form.changes(Button(h, { label: name, look: "text" }), cell.set(next.text)),
-                                next,
-                              ),
-                              glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
-                            );
-                        },
-                      ),
+                        changes(form.changes(Button(h, { label: name, look: "text" }), cell.set(next.text)), next),
+                        glimpse !== undefined && h.div.class("glimpse faint small").children(glimpse),
+                      );
+                  },
+                ),
+              ),
+          );
+      const opened = Array.map(offered, (each) => (open === each.title ? list(each) : null));
+      const written = [field(text(h.textarea.attr("lang", lang))), Note(h, about)];
+      return h.div.class("field").children(
+        ...(tools === undefined
+          ? [
+              h.div
+                .class("row-apart")
+                .children(
+                  label("field-label"),
+                  group.children(...marks, looks(Button(h, { label: own.preview, look: "text" }))),
+                ),
+              Array.isReadonlyArrayNonEmpty(offered) &&
+                h.div
+                  .class("row")
+                  .children(
+                    ...Array.map(offered, ({ title }) =>
+                      opens(h.button.class("button").children(title, Icon(h, "down")), title),
                     ),
-                )
-            : null,
-        ),
-        field(text(h.textarea.attr("lang", lang))),
-        Note(h, about),
+                  ),
+              ...opened,
+              ...written,
+            ]
+          : [
+              label("unseen"),
+              ...written,
+              below,
+              h.div.class("row-apart").children(
+                h.div.class("tools").children(
+                  ...tools({
+                    lists: Array.map(offered, ({ icon, title }) =>
+                      opens(h.button.class("tool").children(icon !== undefined && Icon(h, icon), title), title),
+                    ),
+                    preview: looks(h.button.class("tool").children(Icon(h, "eye"), own.preview)),
+                  }),
+                ),
+                group.children(...marks),
+              ),
+              ...opened,
+            ]),
         isShown &&
           h.section
             .class("card")

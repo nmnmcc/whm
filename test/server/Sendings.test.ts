@@ -1,6 +1,6 @@
 /** Answers that are sent in a moment, and what can become of them until then. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Struct } from "effect";
+import { Array, DateTime, Effect, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AdminId, TicketId } from "#domain/Ids";
@@ -10,6 +10,7 @@ import * as Drafts from "#server/Drafts";
 import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
 import * as Sendings from "#server/Sendings";
+import * as Staff from "#server/Staff";
 
 import {
   addAdmin,
@@ -63,7 +64,15 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       const { sendsAt } = yield* order(ann, id, { status: "closed", note: "It was the queue." }, ["log.txt"]);
       World.isWith(yield* draftsOf(ann, id), {
         own: null,
-        sending: { message: "Restarted.", internal: false, note: "It was the queue.", files: 1, sendsAt },
+        sending: {
+          message: "Restarted.",
+          internal: false,
+          note: "It was the queue.",
+          files: 1,
+          sendsAt,
+          status: "closed",
+          assigneeId: ann,
+        },
       });
       yield* TestClock.adjust("29 seconds");
       assert.deepStrictEqual(yield* telling(Sendings.run), []);
@@ -116,7 +125,15 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       yield* TestClock.adjust("20 seconds");
       assert.deepStrictEqual(yield* telling(Sendings.run), ["StaffAnswerUnsent to Person"]);
       assert.deepStrictEqual(yield* said(ann, id), ["Nothing arrives.", "It works again."]);
-      World.isWith((yield* draftsOf(ann, id)).own ?? undefined, { message: "Restarted." });
+      const since = DateTime.subtractDuration(yield* DateTime.now, "30 seconds");
+      const unsent = { rule: "ticket_changed", since } as const;
+      World.isWith((yield* draftsOf(ann, id)).own ?? undefined, { message: "Restarted.", unsent });
+      // That stays with it while its writer goes on with it, and is over once it is sent.
+      const save = (message: string) =>
+        operation(Drafts.save(id, { message, internal: false, note: "" })).pipe(asAdmin(ann));
+      World.isWith((yield* save("Good to hear.")) ?? undefined, { message: "Good to hear.", unsent });
+      assert.isNull(yield* save(""));
+      World.isWith((yield* save("Good.")) ?? undefined, { message: "Good.", unsent: null });
 
       // A note of a colleague may be why it should not go out.
       yield* order(ann, id);
@@ -125,6 +142,67 @@ layer(World.layer, { buildPerTest: true })("An answer", (test) => {
       assert.deepStrictEqual(yield* telling(Sendings.run), ["StaffAnswerUnsent to Person"]);
       yield* TestClock.adjust("1 minute");
       assert.deepStrictEqual(yield* telling(Sendings.run), []);
+    }),
+  );
+
+  test.effect("says who takes care of the ticket from then on", () =>
+    Effect.gen(function* () {
+      const { ann, ben, ticket } = yield* desk;
+      const { id } = ticket;
+      const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["billing"], leavesOut: [] }));
+      const clerk = yield* addAdmin("Clara", [], { roleId });
+      const eve = yield* addAdmin("Eve", [], { notices: ["tickets"] });
+      assert.strictEqual(yield* answerOf(order(ann, id, { assigneeId: clerk })), "not_for_assignee");
+      const takerAfter = (values: Partial<StaffReplyInput>) =>
+        Effect.gen(function* () {
+          yield* order(ann, id, values);
+          yield* TestClock.adjust("30 seconds");
+          const mails = yield* telling(Sendings.run);
+          return [(yield* staffView(ben, id)).assignee?.name, mails];
+        });
+      assert.deepStrictEqual(yield* takerAfter({ assigneeId: null }), [undefined, ["TicketReplied to Customer"]]);
+      assert.deepStrictEqual(yield* takerAfter({}), ["Ann", ["TicketReplied to Customer"]]);
+      assert.deepStrictEqual(yield* takerAfter({ assigneeId: eve }), [
+        "Eve",
+        ["TicketReplied to Customer", "StaffAssignment to Person"],
+      ]);
+      // Whoever answers what somebody else takes care of leaves it with them.
+      assert.deepStrictEqual(yield* takerAfter({}), ["Eve", ["TicketReplied to Customer"]]);
+      yield* answer(ann, id, { message: "Mine now.", internal: true, assigneeId: ann });
+      const { assignee, events } = yield* staffView(ben, id);
+      assert.strictEqual(assignee?.name, "Ann");
+      assert.deepInclude(
+        Array.flatMap(events, ({ activity }) => (activity._tag === "TicketEdited" ? activity.changes : [])),
+        { field: "assignee", from: "Eve", to: "Ann" },
+      );
+    }),
+  );
+
+  test.effect("changes nothing of how the ticket was filed after it was written", () =>
+    Effect.gen(function* () {
+      const { ann, ben, departmentId, ticket } = yield* desk;
+      const { id } = ticket;
+      const sent = yield* order(ann, id, { status: "closed", assigneeId: ann });
+      World.isWith(sent, { status: "closed", assigneeId: ann });
+      yield* operation(Filing.edit(id, { priority: "low" })).pipe(asAdmin(ben));
+      World.isWith((yield* draftsOf(ann, id)).sending ?? undefined, { status: "closed", assigneeId: ann });
+      yield* operation(Filing.edit(id, { status: "customer_reply" })).pipe(asAdmin(ben));
+      yield* operation(
+        Filing.handOver(id, {
+          assigneeId: ben,
+          departmentId,
+          note: "",
+          watches: false,
+        }),
+      ).pipe(asAdmin(ben));
+      World.isWith((yield* draftsOf(ann, id)).sending ?? undefined, { status: "customer_reply", assigneeId: ben });
+      yield* TestClock.adjust("30 seconds");
+      yield* Sendings.run;
+      const after = yield* staffView(ben, id);
+      assert.deepStrictEqual(
+        [after.status.id, after.assignee?.name, after.replies.length],
+        ["customer_reply", "Ben", 2],
+      );
     }),
   );
 

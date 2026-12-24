@@ -485,16 +485,7 @@
   & .form > * {
     padding: 0.875rem var(--gap-m);
   }
-  & .row-apart > .field-label {
-    position: absolute;
-    clip-path: inset(50%);
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
   & textarea {
-    order: -1;
     min-block-size: 10rem;
     padding: 0;
     border: 0;
@@ -509,8 +500,17 @@
 .composer-to {
   display: flex;
   flex-wrap: wrap;
+  align-items: baseline;
   gap: 0.25rem 1rem;
   border-block: 1px solid var(--line);
+
+  & > a {
+    margin-inline-start: auto;
+  }
+}
+/* What it is to be stands at the start, and is no wider than its words. */
+.composer .row-apart > .segments {
+  flex: none;
 }
 .composer-text > .stack > .field {
   gap: var(--gap-m);
@@ -520,10 +520,30 @@
   gap: var(--gap-m);
   border-block-start: 1px solid var(--line);
 }
-@media (width >= 600px) {
-  .composer-end {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: end;
+/* What becomes of the ticket is chosen already, and can be changed. */
+.composer-filed {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--gap-m);
+
+  & .field-label {
+    color: var(--dim);
+    font: 400 var(--size-14) var(--face);
+  }
+  & .field-optional {
+    display: none;
+  }
+}
+/* What others have written meanwhile stands beside what was not sent. */
+@media (width >= 840px) {
+  .overtaken .beside,
+  .overtaken .beside > .stack {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .overtaken .beside > .stack {
+    grid-column: 1 / -1;
+    column-gap: var(--between);
   }
 }
 .sticky-notes:empty {

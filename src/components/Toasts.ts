@@ -1,5 +1,5 @@
 /** What is told for a moment at the edge of the window, so that nothing on the page moves. */
-import { Array } from "effect";
+import { Array, Duration } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 import { ToastProvider, type ToastRequest } from "effect/ui/kit";
@@ -11,16 +11,15 @@ import type { Wording } from "./Words.ts";
 const durations = { usual: 5000, long: 10_000 };
 
 /** The same text takes the place of itself. */
-export const told = (text: string): ToastRequest => ({
-  _tag: "RequestedAdd",
-  toast: { id: text, title: text, timeout: durations.usual },
-});
+export const told = (text: string) =>
+  ({ _tag: "RequestedAdd", toast: { id: text, title: text, timeout: durations.usual } }) satisfies ToastRequest;
 
 /** Tells something with a button. What is told next of the same thing takes its place. */
-export const offering = (id: string, text: string, action: string): ToastRequest => ({
-  _tag: "RequestedAdd",
-  toast: { id, title: text, description: action, timeout: durations.long },
-});
+export const offering = (id: string, text: string, action: string, lasts = Duration.millis(durations.long)) =>
+  ({
+    _tag: "RequestedAdd",
+    toast: { id, title: text, description: action, timeout: Duration.toMillis(lasts) },
+  }) satisfies ToastRequest;
 
 /** A page together with what is told on it. */
 export const Telling = <M, C extends View.Children<M>>(

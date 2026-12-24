@@ -71,11 +71,8 @@ export const support = {
     note: "Internal note",
     mention: "Mention",
     noteHint: "Staff only",
-    send: "Send reply",
-    sent: "Added to the conversation",
     signed: "With signature",
     canned: "Insert canned reply",
-    after: "Status afterwards",
     filing: "Properties",
     fields: "Custom fields",
     keptFields: "From earlier departments",
@@ -113,8 +110,6 @@ export const support = {
     openCustomer: "Open",
     moreOpen: (tickets: Count): string =>
       plural(tickets, { one: `${tickets.text} more open`, other: `${tickets.text} more open` }),
-    meanwhile: "Changed since the page was opened",
-    noticed: "Mark as seen",
     moveHint: "The previous requester loses access",
     noContact: "The account itself",
     rewrite: "Edit message",
@@ -143,6 +138,31 @@ export const support = {
     title: "Participants",
     count: (count: string, most: string): string => `${count} of ${most}`,
     addCopy: "Add address",
+  },
+  /** The field for an answer, and what becomes of what stands there. */
+  composer: {
+    sendAndClose: "Send and close",
+    sent: "Sent",
+    draft: "Draft",
+    draftAt: (at: string): string => `Draft ${at}`,
+    lost: "Not saved",
+    unsent: "Not sent",
+    /** Under an answer that others have overtaken, with when they did. */
+    overtaken: (at: string): string => `Not sent, new message ${at}`,
+    newMessages: "New messages",
+    changes: "Other changes",
+    asNote: "Save as note",
+    discard: "Delete draft",
+  },
+  /** Who else has a ticket open. */
+  online: {
+    title: "Online",
+    writing: "Writing",
+    isWriting: (name: string): string => `${name} is writing`,
+    reply: (at: string): string => `Reply, since ${at}`,
+    note: (at: string): string => `Note, since ${at}`,
+    takeOver: "Take over",
+    takeOverFrom: (name: string): string => `Take over the draft of ${name}`,
   },
   handover: {
     mail: "Notification",

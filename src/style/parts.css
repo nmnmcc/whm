@@ -136,7 +136,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, section > .row-apart) .button-text {
+:is(tbody, .lines-end, :is(section, .message) > .row-apart) .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;
@@ -1513,6 +1513,40 @@ div.empty {
 
   &:hover {
     background: var(--head);
+  }
+}
+/* What stands below a message, by name. It keeps its line, and the marks go to the next one where there is no room. */
+.tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  max-inline-size: 100%;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 var(--size-14) var(--face);
+  cursor: pointer;
+
+  & > .icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+  &:is([aria-expanded="true"], [aria-pressed="true"]) {
+    font-weight: 700;
+  }
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
   }
 }
 .choices {

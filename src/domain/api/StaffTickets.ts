@@ -35,6 +35,8 @@ import {
   MadeTicket,
   MailFilterInput,
   MailFilterView,
+  ReadyFilter,
+  ReadyTexts,
   ReplyInput,
   StaffFieldsInput,
   StaffReplyInput,
@@ -200,10 +202,22 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     /** What was begun in a ticket and is not sent yet, by the one who asks and by their colleagues. */
     HttpApiEndpoint.get("drafts", "/tickets/:id/drafts", { params, success: Drafts, error }),
     /** Keeps what the one who asks has written so far. Without any text nothing is kept. An answer takes the draft away. */
-    HttpApiEndpoint.put("saveDraft", "/tickets/:id/draft", { params, payload: DraftInput, error }).annotate(
-      NeedsOfStaff,
-      "support.change",
-    ),
+    HttpApiEndpoint.put("saveDraft", "/tickets/:id/draft", {
+      params,
+      payload: DraftInput,
+      success: Schema.NullOr(DraftView),
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /**
+     * What can be put into an answer in this ticket: canned replies, in which the placeholders are filled in already, and
+     * articles of the help that whoever asked can open. Name the canned replies that you use in `canned` of the answer.
+     */
+    HttpApiEndpoint.get("readyTexts", "/tickets/:id/ready-texts", {
+      params,
+      query: ReadyFilter,
+      success: ReadyTexts,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
     /**
      * Goes on with what a colleague has begun, who has no draft any more then. It comes below what the one who asks has
      * written, and is a note if one of the two was.
