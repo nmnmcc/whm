@@ -360,6 +360,7 @@ export const vocabulary: Messages["vocabulary"] = {
     invoice: "开具账单",
     lapse: "结束对承诺付款的等待",
     charge: "向已保存的付款方式扣款",
+    tell_charge: "发送扣款预告",
     warn_card: "发送银行卡到期通知",
     forget_card: "删除到期的银行卡",
     remind: "发送付款提醒和逾期通知",

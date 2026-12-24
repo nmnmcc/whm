@@ -114,6 +114,8 @@ export const Message = Schema.TaggedUnion({
   /** A payment was begun that takes some days, such as a bank debit. */
   PaymentPending: { payableId: PayableId },
   PaymentFailed: { payableId: PayableId },
+  /** An invoice is charged in some days, of which its customer wanted to be told. */
+  ChargeAhead: { invoiceId: InvoiceId },
   /** An invoice was to be charged in a way of which nothing is kept. */
   ChargeImpossible: { payableId: PayableId },
   /** A kept card ends this month. */
@@ -314,6 +316,7 @@ export const kinds: Record<Purpose, MailKind> = {
   InvoicePaid: "invoice",
   PaymentPending: "invoice",
   PaymentFailed: "invoice",
+  ChargeAhead: "invoice",
   ChargeImpossible: "invoice",
   PayMethodEnding: "invoice",
   PaymentReminder: "invoice",

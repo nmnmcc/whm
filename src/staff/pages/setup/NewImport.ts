@@ -313,7 +313,7 @@ export const NewImport = Html.component({
                     .class("row")
                     .children(plan.name, plan.isWrong ? Status(h, "bad", own.planWrong) : Status(h, "good", own.plan)),
                 h.div.class("row").children(
-                  h.label.class("button button-side").children(
+                  h.label.class("button").children(
                     Icon(h, "clip"),
                     h.span(common.files.add),
                     h.input

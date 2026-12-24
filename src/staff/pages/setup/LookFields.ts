@@ -33,12 +33,7 @@ const Sample = <M>(
             .attrs({ inert: "", "data-corners": brandCorners })
             .children(
               h.div.class("look-sample-title").children(company),
-              h.div
-                .class("look-sample-card")
-                .children(
-                  h.p(setup.look.sampleText),
-                  h.p(h.span.class("look-sample-link").children(setup.look.sampleLink)),
-                ),
+              h.div.class("look-sample-card").children(h.p(setup.look.sampleText), h.p(setup.look.sampleLink)),
               h.div
                 .class("row")
                 .children(

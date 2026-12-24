@@ -19,6 +19,7 @@ import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabular
 
 import { Database } from "./database/Database.ts";
 import { quietUntil, serviceIn } from "./LateServices.ts";
+import * as Ledger from "./Ledger.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Services from "./Services.ts";
@@ -29,10 +30,10 @@ const ofLate = {
 
 /** What of a customer decides on what is done about an invoice that they do not pay. */
 const ofDebtor = {
-  columns: { chargeExempt: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true },
+  columns: { chargeExempt: true, chargeLimit: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true },
   with: {
     group: { columns: { overdueExempt: true } },
-    payMethods: { columns: { id: true, gateway: true, isDefault: true, label: true, expires: true } },
+    payMethods: { ...Payments.inTurn, columns: { gateway: true, label: true, expires: true } },
   },
 } as const;
 
@@ -284,9 +285,20 @@ export const plan = (
   );
 };
 
-/** What is charged for an invoice, if its customer has left anything for that. */
-export const methodFor = ({ customer, gateway }: Found, usable: ReadonlyArray<GatewayName>) =>
-  Payments.methodAmong(customer.payMethods, gateway, usable);
+/** With what an invoice is paid that its customer has left for that, if there is anything. */
+const methodFor = (
+  { customer, gateway }: Pick<Found, "customer" | "gateway">,
+  usable: ReadonlyArray<GatewayName>,
+  today: CalendarDate.CalendarDate,
+) => Payments.methodsAmong(customer.payMethods, gateway, usable, today)[0];
+
+/** Whether an invoice is charged by itself. */
+export const isCharged = (
+  invoice: Found,
+  usable: ReadonlyArray<GatewayName>,
+  today: CalendarDate.CalendarDate,
+): boolean =>
+  Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) && methodFor(invoice, usable, today) !== undefined;
 
 /** How an unpaid invoice is to be paid, and what comes next if it is not. */
 export interface Ahead {
@@ -311,13 +323,11 @@ export const of = Effect.fn("Ahead.of")(function* (ids: ReadonlyArray<InvoiceId>
   const found = yield* find({ id: { in: [...ids] } });
   return HashMap.fromIterable(
     Array.map(found, (invoice): readonly [InvoiceId, Ahead] => {
-      const { customer, gateway } = invoice;
-      const method = methodFor(invoice, usable);
       return [
         invoice.id,
         {
-          way: wayOf(method, gateway, office.today),
-          next: nextOf(invoice, method !== undefined && !customer.chargeExempt, office),
+          way: wayOf(methodFor(invoice, usable, office.today), invoice.gateway, office.today),
+          next: nextOf(invoice, isCharged(invoice, usable, office.today), office),
         },
       ];
     }),
@@ -370,12 +380,11 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     credit: Amount.zero,
   });
   const invoice = Option.orElse(unpaid, () => Option.map(Option.fromNullOr(coming), next));
-  const method = Payments.methodAmong(
-    customer.payMethods,
-    Option.isSome(unpaid) ? unpaid.value.gateway : service.gateway,
-    usable,
-  );
-  const isCharged = method !== undefined && !customer.chargeExempt;
+  const { gateway } = Option.getOrElse(unpaid, () => service);
+  const method = methodFor({ customer, gateway }, usable, today);
+  // How much an invoice that is not issued yet comes to is not known.
+  const owed = Option.match(unpaid, { onNone: () => Amount.zero, onSome: Ledger.balanceOf });
+  const isAutomatic = method !== undefined && Payments.isCharged(customer, owed);
   const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
     Array.flatMap(items, ({ kind, periodStart, serviceId }) =>
       kind === "service" && serviceId === id && periodStart !== null ? [periodStart] : [],
@@ -383,7 +392,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   );
   return {
     way: wayOf(method, service.gateway, today),
-    isCharged,
+    isCharged: isAutomatic,
     paidUntil: Array.match(unpaidFrom, {
       onEmpty: () => service.nextDue,
       onNonEmpty: (days) => Array.min(days, Order.String),
@@ -393,7 +402,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     steps: Option.match(invoice, {
       onNone: () => [],
       onSome: (found) =>
-        Array.filter(plan(found, isCharged, settings, today), ({ on, step }) => on > today || step === "invoice"),
+        Array.filter(plan(found, isAutomatic, settings, today), ({ on, step }) => on > today || step === "invoice"),
     }),
   };
 });
@@ -404,9 +413,10 @@ export const stepsOf = Effect.fn("Ahead.stepsOf")(function* (id: InvoiceId) {
   const usable = yield* Payments.available;
   const [invoice] = yield* find({ id: { in: [id] } });
   if (invoice === undefined) return [];
-  const isCharged = methodFor(invoice, usable) !== undefined && !invoice.customer.chargeExempt;
-  return Array.flatMap(plan(invoice, isCharged, settings, today), ({ on, step }): ReadonlyArray<Pursuit> =>
-    step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
+  return Array.flatMap(
+    plan(invoice, isCharged(invoice, usable, today), settings, today),
+    ({ on, step }): ReadonlyArray<Pursuit> =>
+      step !== "invoice" && step !== "reminder" && step !== "notice" && on > today ? [{ step, on }] : [],
   );
 });
 
@@ -423,10 +433,10 @@ export const chargeSpan = Effect.fn("Ahead.chargeSpan")(function* (id: InvoiceId
   const usable = yield* Payments.available;
   const [invoice] = yield* find({ id: { in: [id] } });
   if (invoice === undefined || postponeDays === null || !invoice.owed) return null;
-  const { chargesTried, customer, dueOn, hold } = invoice;
+  const { chargesTried, dueOn, hold } = invoice;
   const isMoved = hold?._tag === "Postponed";
   const day = following(chargeDays(dueOn, settings), chargesTried);
-  if (day === null || customer.chargeExempt || methodFor(invoice, usable) === undefined) return null;
+  if (day === null || !isCharged(invoice, usable, today)) return null;
   if (hold !== null && !isMoved) return null;
   // The daily work may be over for today, so that what was put off is not charged before tomorrow.
   const from = CalendarDate.max(day, isMoved ? CalendarDate.addDays(today, 1) : today);

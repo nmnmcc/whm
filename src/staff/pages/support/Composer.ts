@@ -126,7 +126,7 @@ export const Composer = Html.component({
             .attr("aria-label", own.write)
             .children(
               fields.form(
-                h.div.class("composer-kind").children(
+                h.div.children(
                   form.control(h, internal.path, (within, tell) =>
                     Segments(within, {
                       label: own.write,

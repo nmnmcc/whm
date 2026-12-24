@@ -166,7 +166,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
-  PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
+  PayMethodsArranged: ({ methods }) => `Payment methods are charged in this order: ${format.list(methods)}`,
+  ChargingChosen: () => "Changed how invoices are charged",
   PayMethodRemoved: ({ label }) => `Deleted the payment method ${label}`,
   PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
   PayMethodLapsed: ({ label }) => `Deleted the payment method ${label}: no longer chargeable`,

@@ -41,9 +41,15 @@ import {
   InvoiceGathering,
   Keepers,
   Keeping,
+  KeepingWishes,
   Outcome,
   PayMethodEdit,
+  PayMethodOrder,
   PayMethodView,
+  Charging,
+  OwnCharge,
+  OwnChargeFilter,
+  OwnCharging,
   WayToPay,
 } from "../Payments.ts";
 import { MadeTicket } from "../Support.ts";
@@ -217,18 +223,22 @@ export class BillingApi extends HttpApiGroup.make("billing")
       success: PurchasedCredit,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
-    /** Decides whether each new invoice takes what it can from the credit. Until then it is as the operator has set it. */
-    HttpApiEndpoint.put("useCredit", "/credit/use", {
-      payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
-      error,
-    }).annotate(NeedsOfCustomer, "billing"),
-    /** The payment methods that are kept for the account. */
+    /** The payment methods that are kept for the account, in the order in which they are charged. */
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),
-    /** Charges this payment method first from now on. */
-    HttpApiEndpoint.post("preferPayMethod", "/payment-methods/:id/default", { params: payMethod, error }).annotate(
+    /** Decides in which order the payment methods are charged. If one is declined, the next one is charged. */
+    HttpApiEndpoint.put("arrangePayMethods", "/payment-methods/order", { payload: PayMethodOrder, error }).annotate(
       NeedsOfCustomer,
       "billing",
     ),
+    /** How the invoices of the account are paid by themselves. */
+    HttpApiEndpoint.get("charging", "/charging", { success: OwnCharging, error }),
+    /** Decides whether credit pays invoices by itself, whether and up to which amount they are charged, and what is done before and after. */
+    HttpApiEndpoint.put("chooseCharging", "/charging", { payload: Charging, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
+    /** What was charged to payment methods and what was declined, the latest first. */
+    HttpApiEndpoint.get("charges", "/charges", { query: OwnChargeFilter, success: Page(OwnCharge), error }),
     /** Changes the name of a payment method, its billing address, or until when its card is valid. */
     HttpApiEndpoint.patch("editPayMethod", "/payment-methods/:id", {
       params: payMethod,
@@ -242,9 +252,9 @@ export class BillingApi extends HttpApiGroup.make("billing")
     ),
     /** The payment providers with which a payment method can be kept. */
     HttpApiEndpoint.get("payMethodKeepers", "/payment-method-keepers", { success: Keepers, error }),
-    /** Begins to keep a payment method without paying: where the customer gives it. */
+    /** Begins to keep a payment method without paying: where the customer gives it. It gets what is wished for it then. */
     HttpApiEndpoint.post("keepPayMethod", "/payment-methods", {
-      payload: Schema.Struct({ gateway: GatewayName }),
+      payload: Schema.Struct({ gateway: GatewayName, wishes: Schema.optionalKey(KeepingWishes) }),
       success: Keeping,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),

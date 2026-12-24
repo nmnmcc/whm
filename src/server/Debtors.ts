@@ -162,7 +162,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
   const ids = Array.map(found, Struct.get("id"));
   const owners = yield* read.query.customers.findMany({
     where: { id: { in: ids } },
-    with: { group: { columns: { name: true, hue: true } }, money: true, payMethods: true },
+    with: { group: { columns: { name: true, hue: true } }, money: true, payMethods: Payments.inTurn },
   });
   const usable = yield* Payments.available;
   const overdue = yield* overdueOf(ids, filter);
@@ -176,7 +176,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
               {
                 customer: { id, name: owner.name, group },
                 email: owner.email,
-                way: Ahead.wayOf(Payments.methodAmong(payMethods, null, usable), null, today),
+                way: Ahead.wayOf(Payments.methodsAmong(payMethods, null, usable, today)[0], null, today),
                 count,
                 owed: { amount: owed, currency: { code, decimals } },
                 invoices: Option.getOrElse(Record.get(overdue, id), () => []),

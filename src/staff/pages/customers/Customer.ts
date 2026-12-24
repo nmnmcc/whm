@@ -416,7 +416,7 @@ export const Customer = Html.component({
         ] as const;
 
       const figures = ({ credit, createdAt, gateway, lastLoginAt, overdue, unpaid }: Found) => {
-        const owed = h.span.class(overdue.amount > 0 && "bad").children(format.money(unpaid));
+        const owed = h.span.class(overdue.amount > 0 && "late").children(format.money(unpaid));
         return Figures(h, [
           [
             labels.unpaid,

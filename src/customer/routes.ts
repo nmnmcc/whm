@@ -21,6 +21,7 @@ import {
   NetworkIssueId,
   OrderId,
   PayableId,
+  PayMethodId,
   PayoutId,
   ProjectId,
   QuoteId,
@@ -32,7 +33,7 @@ import { GatewayName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
-import { PayMethodsSearch, Unpaid } from "#domain/Payments";
+import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
@@ -156,7 +157,16 @@ export const CustomerRoute = Route.union({
   Files: Route.make("/account/files"),
   Mails: Route.make("/account/mails", { search: MailFilter.fields }),
   Mail: Route.make("/account/mails/:id", { params: { id: EmailLogId } }),
-  PayMethods: Route.make("/account/payment-methods", { search: PayMethodsSearch }),
+  /** What stands in front of it: the form that adds one, one that is changed, or one that is to be deleted. */
+  PayMethods: Route.make("/account/payment-methods", {
+    search: {
+      form: Schema.optionalKey(Schema.Literal("add")),
+      edit: Schema.optionalKey(PayMethodId),
+      remove: Schema.optionalKey(PayMethodId),
+      kept: Schema.optionalKey(KeptOutcome),
+      ...OwnChargeFilter.fields,
+    },
+  }),
   Affiliate: Route.make("/account/affiliate", {
     search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
   }),

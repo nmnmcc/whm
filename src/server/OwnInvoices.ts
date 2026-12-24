@@ -111,14 +111,15 @@ const entryOf = Effect.fnUntraced(function* (invoice: Effect.Success<ReturnType<
   const chargedFor = yield* Payments.charged;
   const { allocations, credit, gateway, items, status } = invoice;
   const day = status === "unpaid" ? Invoices.nextCharge(invoice, yield* Office) : null;
-  const method = chargedFor(gateway);
+  const entry = Billing.entryOf(invoice);
+  const [method, next = null] = chargedFor(gateway, entry.balance.amount);
   const billed = Array.filter(items, ({ standing }) => standing === "billed");
   return {
-    ...Struct.omit(Billing.entryOf(invoice), ["customer"]),
+    ...Struct.omit(entry, ["customer"]),
     about: purchasesIn(customer.id, Array.isReadonlyArrayNonEmpty(billed) ? billed : items),
     paidBy: Array.dedupeWith(Array.map(allocations, Struct.get("transaction")), sameWay),
     usesCredit: credit > 0,
-    charge: day === null || method === null ? null : { day, method },
+    charge: day === null || method === undefined ? null : { day, method, next },
     suspendsOn: status === "unpaid" ? yield* Ahead.suspensionOf(invoice) : null,
   } satisfies OwnInvoiceEntry;
 });
@@ -272,7 +273,7 @@ export const summary = Effect.gen(function* () {
   const chargedFor = yield* Payments.charged;
   return {
     credit: yield* accountMoney(customer.credit),
-    method: chargedFor(null),
+    method: chargedFor(null, Amount.zero)[0] ?? null,
     paidThisYear: yield* accountMoney(moved?.amount ?? Amount.zero),
     years: Array.map(years, Struct.get("year")),
     sites: yield* sites,
@@ -312,20 +313,22 @@ export const scheduled = Effect.fn("OwnInvoices.scheduled")(function* (session: 
     ({ balance: amount, charge, dueOn, hold, id, number, status }): ReadonlyArray<Scheduled> => {
       const about = { _tag: "Invoice", id, number, status } as const;
       if (charge !== null) return [{ ...charge, step: "charge", about, amount }];
-      return hold === null && dueOn >= today ? [{ day: dueOn, step: "due", about, method: null, amount }] : [];
+      return hold === null && dueOn >= today
+        ? [{ day: dueOn, step: "due", about, method: null, next: null, amount }]
+        : [];
     },
   );
   const coming = Array.flatMap(
     yield* Outlook.invoiced(session),
-    ({ amount, day, invoicedOn, method, what }): ReadonlyArray<Scheduled> => {
+    ({ amount, day, invoicedOn, methods: [method = null, next = null], what }): ReadonlyArray<Scheduled> => {
       const about = { _tag: "Renewal", what } as const;
       const each = { about, amount: { amount, currency: Struct.pick(currency, ["code", "decimals"]) } };
       const charged = Option.getOrElse(Array.head(chargeDays(day, settings)), () => day);
       return [
-        { ...each, day: invoicedOn, step: "invoice", method: null },
+        { ...each, day: invoicedOn, step: "invoice", method: null, next: null },
         method === null
-          ? { ...each, day, step: "due", method }
-          : { ...each, day: CalendarDate.max(invoicedOn, charged), step: "charge", method },
+          ? { ...each, day, step: "due", method, next }
+          : { ...each, day: CalendarDate.max(invoicedOn, charged), step: "charge", method, next },
       ];
     },
   );

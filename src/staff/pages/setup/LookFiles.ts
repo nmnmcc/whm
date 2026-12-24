@@ -99,11 +99,11 @@ const LookFileRow = Html.component({
               : h.img.attrs({ src: file.url, alt: own.label }),
         ),
       h.div
-        .class("stack look-file-about")
+        .class("stack")
         .children(h.h3(own.label), h.p.class("group-hint").id(hint).children(own.help), Outcome(h, words, submission)),
       h.div.class("row").children(
         h.label
-          .class("button button-side")
+          .class("button")
           .attr("aria-busy", submission._tag === "Pending" ? "true" : undefined)
           .children(
             Icon(h, "upload"),

@@ -373,7 +373,7 @@ const usual = {
   /** The day of the month on which those whose card ends in it are told. */
   endingNoticeDay: setting(Schema.NullOr(DayOfMonth), 1),
   /** Otherwise a card is forgotten in the month after its last one. */
-  keepExpiredMethods: setting(Schema.Boolean, false),
+  keepExpiredMethods: setting(Schema.Boolean, true),
   lateFee: setting(
     /** The minimum is in the currency of the operator, as a fixed fee is. */
     Schema.NullOr(Schema.Struct({ after: Days, fee: Charge, minimum: Schema.NullOr(Amount.Price) })),

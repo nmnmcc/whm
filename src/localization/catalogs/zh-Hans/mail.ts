@@ -134,6 +134,14 @@ export const mail: Messages["mail"] = {
         "请检查该付款方式，或在此付款：\n{{link}}",
       ),
     },
+    ChargeAhead: {
+      subject: "我们将于 {{day}} 为 {{invoice}} 扣款 {{balance}}",
+      body: letter(
+        "我们将于 {{day}} 自动为 {{invoice}} 扣款。",
+        "金额：{{balance}}\n付款方式：{{description}}",
+        "如果您想用其他方式付款，可在此之前在这里办理：\n{{link}}",
+      ),
+    },
     ChargeImpossible: {
       subject: "{{invoice}} 没有可扣款的付款方式",
       body: letter(

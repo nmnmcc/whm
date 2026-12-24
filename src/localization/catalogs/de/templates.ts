@@ -20,6 +20,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoicePaid: "Zahlung erhalten",
     PaymentPending: "Zahlung unterwegs",
     PaymentFailed: "Automatische Zahlung fehlgeschlagen",
+    ChargeAhead: "Abbuchung angekündigt",
     ChargeImpossible: "Nichts zum Abbuchen hinterlegt",
     PayMethodEnding: "Karte läuft ab",
     PaymentReminder: "Erinnerung, die Mitarbeitende senden",

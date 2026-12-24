@@ -1451,7 +1451,7 @@ export const addPayMethod = (customerId: CustomerId, token = "card", at: Gateway
   operation(
     Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
       Writer.use((writer) =>
-        writer.insert(tables.payMethods).values({ customerId, gateway: at, ...stored, label: "4242", isDefault: true }),
+        writer.insert(tables.payMethods).values({ customerId, gateway: at, ...stored, label: "4242", position: 0 }),
       ),
     ),
   );

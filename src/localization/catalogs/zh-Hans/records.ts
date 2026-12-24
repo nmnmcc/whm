@@ -225,7 +225,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `导出账户数据：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `保存付款方式 ${label}`,
-  PayMethodPreferred: ({ label }) => `将付款方式 ${label} 设为自动扣款方式`,
+  PayMethodsArranged: ({ methods }) => `调整付款方式的扣款顺序：${format.list(methods)}`,
+  ChargingChosen: () => "修改账单的自动扣款设置",
   PayMethodRemoved: ({ label }) => `删除付款方式 ${label}`,
   PayMethodChanged: ({ label }) => `修改付款方式 ${label}`,
   PayMethodLapsed: ({ label }) => `删除付款方式 ${label}：已无法扣款`,

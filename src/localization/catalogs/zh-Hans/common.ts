@@ -116,6 +116,12 @@ export const common: Common = {
   effects: "影响",
   moreEffects: (count) => `还有 ${count} 项`,
   about: (what, name) => `${what}：${name}`,
+  places: {
+    name: "顺序",
+    up: (name: string) => `上移${name}`,
+    down: (name: string) => `下移${name}`,
+    place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
+  },
   /** Work on several things at once. */
   several: {
     all: "全选",
@@ -162,7 +168,9 @@ export const common: Common = {
   older: "更早",
   payMethods: {
     method: "付款方式",
-    isDefault: "默认扣款",
+    added: "添加日期",
+    state: "状态",
+    valid: "有效",
     expired: "已过期",
     unusable: "已停用",
     name: "名称",
@@ -176,7 +184,6 @@ export const common: Common = {
     add: "新建付款方式",
     addWith: (provider: string) => `通过 ${provider} 添加`,
     edit: "编辑付款方式",
-    prefer: "设为默认扣款",
     question: (method: string) => `删除 ${method}`,
     consequence: "不再从此扣款",
     pending: "等待银行确认",

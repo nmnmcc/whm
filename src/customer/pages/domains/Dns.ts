@@ -185,7 +185,7 @@ export const Dns = Html.component({
                           { name: own.name, cell: (record) => h.code(Breaking(h, record.host)) },
                           {
                             name: own.value,
-                            cell: (record) => h.code.class("record-value").children(valueOf(record)),
+                            cell: (record) => h.code.children(valueOf(record)),
                           },
                           {
                             name: registry.records.priority,

@@ -142,6 +142,14 @@ export const mail: Messages["mail"] = {
         "Bitte prüfen Sie das Zahlungsmittel oder bezahlen Sie hier:\n{{link}}",
       ),
     },
+    ChargeAhead: {
+      subject: "Wir buchen {{balance}} für {{invoice}} am {{day}} ab",
+      body: letter(
+        "Wir buchen {{invoice}} am {{day}} automatisch ab.",
+        "Betrag: {{balance}}\nZahlungsmittel: {{description}}",
+        "Wenn Sie anders bezahlen möchten, können Sie das bis dahin hier tun:\n{{link}}",
+      ),
+    },
     ChargeImpossible: {
       subject: "Nichts hinterlegt für {{invoice}}",
       body: letter(

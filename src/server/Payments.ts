@@ -5,26 +5,14 @@
  * events, each of which counts once, whether it comes with an answer, in a
  * notification or both.
  */
-import { and, eq, sql } from "drizzle-orm";
-import {
-  Array,
-  DateTime,
-  Duration,
-  Effect,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Redacted,
-  Result,
-  Schema,
-  Struct,
-} from "effect";
+import { and, eq, max, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, pipe, Predicate, Redacted, Result, Schema, Struct } from "effect";
 import { Base64Url } from "effect/encoding";
 
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { isWrongIban } from "#domain/BankTransfers";
+import type { CalendarDate } from "#domain/CalendarDate";
 import { NotFound, Refused } from "#domain/Errors";
 import {
   type CorrectionId,
@@ -41,12 +29,15 @@ import type { MoneyMoved } from "#domain/MoneyMoved";
 import {
   type Checkout,
   type Element,
+  hasEnded,
   type Keepers,
   type Keeping as KeepingView,
+  KeepingWishes,
   type KeptMethod,
   kindOf,
   type KeptOutcome,
   type PayMethodEdit,
+  type PayMethodOrder,
   type PayMethodView,
   type Refund,
   type Side,
@@ -55,12 +46,12 @@ import {
 } from "#domain/Payments";
 import type { CurrencyCode, Email } from "#domain/Text";
 
-import { Actor } from "./Actor.ts";
+import { Actor, ActorKind } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
 import { beyond, remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { given, naming } from "./database/Search.ts";
+import { naming } from "./database/Search.ts";
 import * as Disputes from "./Disputes.ts";
 import * as Failures from "./Failures.ts";
 import * as Holds from "./Holds.ts";
@@ -126,17 +117,27 @@ export interface Subject {
   };
 }
 
-/** Keeps a payment method for later. The first one of a customer is charged by default. */
+/** Keeps a payment method for later. It is charged after those that are there already. */
 const keep = Effect.fnUntraced(function* (gateway: GatewayName, { token, label, expires }: Kept) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { payMethods } = tables;
-  const isFirst = (yield* writer.$count(payMethods, eq(payMethods.customerId, customer.id))) === 0;
+  const last = writer
+    .select({ position: max(payMethods.position) })
+    .from(payMethods)
+    .where(eq(payMethods.customerId, customer.id));
   const stored = yield* PaymentTokens.stored(token);
   const added = yield* (
     writer
       .insert(payMethods)
-      .values({ customerId: customer.id, gateway, ...stored, label, expires, isDefault: isFirst })
+      .values({
+        customerId: customer.id,
+        gateway,
+        ...stored,
+        label,
+        expires,
+        position: sql`coalesce((${last}), -1) + 1`,
+      })
       .onConflictDoUpdate({
         target: [payMethods.customerId, payMethods.gateway, payMethods.digest],
         // Whoever was told that it ends is told again of another end.
@@ -950,19 +951,18 @@ export const notified = Effect.fn("Payments.notified")(function* (
   return yield* Effect.forEach(events, (event) => bookTold(gateway, event), { discard: true });
 });
 
-/** The payment methods of a customer, beginning with the one that is charged by itself. */
+/** The order in which payment methods are charged. */
+export const inTurn = { orderBy: { position: "asc", id: "asc" } } as const;
+
+const keptBy = (customerId: CustomerId) =>
+  Database.use(({ read }) => read.query.payMethods.findMany({ ...inTurn, where: { customerId } }));
+
+/** The payment methods of a customer in the order in which they are charged. */
 export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: CustomerId) {
-  const { read } = yield* Database;
-  const found = yield* read.query.payMethods.findMany({
-    where: { customerId },
-    columns: { id: true, gateway: true, label: true, name: true, expires: true, address: true },
-    orderBy: { isDefault: "desc", id: "desc" },
-  });
   const usable = yield* available;
-  // If the customer has removed the one they chose, the latest takes its place.
-  return Array.map(found, (method, index): PayMethodView => ({
-    ...method,
-    isDefault: index === 0,
+  return Array.map(yield* keptBy(customerId), ({ createdAt: keptAt, ...method }): PayMethodView => ({
+    ...Struct.pick(method, ["id", "gateway", "label", "name", "expires", "address"]),
+    keptAt,
     isUsable: Array.contains(usable, method.gateway),
   }));
 });
@@ -970,51 +970,47 @@ export const methodsOf = Effect.fn("Payments.methodsOf")(function* (customerId: 
 /** The payment methods of the account. */
 export const methods = Effect.flatMap(Account, ({ customer }) => methodsOf(customer.id));
 
-type Choosable = Pick<typeof tables.payMethods.$inferSelect, "gateway" | "id" | "isDefault">;
-
-const byChoice = Order.combine(
-  Order.mapInput(Order.flip(Order.Boolean), ({ isDefault }: Choosable) => isDefault),
-  Order.mapInput(Order.flip(Order.String), ({ id }: Choosable) => id),
-);
-
 /**
- * Which of the payment methods that a customer has left pays in a way,
- * beginning with the one that they chose. In no particular way, any of them does.
+ * Which of the payment methods that a customer has left, in their order, pay in a way. In no particular way, any of
+ * them does. A card that has ended is tried only after the others.
  */
-export const methodAmong = <A extends Choosable>(
+export const methodsAmong = <A extends Pick<typeof tables.payMethods.$inferSelect, "expires" | "gateway">>(
   kept: ReadonlyArray<A>,
   gateway: GatewayName | null,
   usable: ReadonlyArray<GatewayName>,
-): A | undefined => {
+  today: CalendarDate,
+): ReadonlyArray<A> => {
   // A way that was switched off is as if none was chosen, and nothing kept with it can be charged.
   const ways = gateway !== null && Array.contains(usable, gateway) ? [gateway] : usable;
-  return Array.sort(
-    Array.filter(kept, (method) => Array.contains(ways, method.gateway)),
-    byChoice,
-  )[0];
+  const fit = Array.filter(kept, (method) => Array.contains(ways, method.gateway));
+  return [
+    ...Array.filter(fit, (method) => !hasEnded(method, today)),
+    ...Array.filter(fit, (method) => hasEnded(method, today)),
+  ];
 };
 
-/** Tells what is charged by itself for what the account pays in a way, if it is charged and something is kept. */
+/** Whether so much is charged by itself. More than the customer allows, and all of an exempt one, is paid by hand. */
+export const isCharged = (
+  { chargeExempt, chargeLimit }: Pick<typeof tables.customers.$inferSelect, "chargeExempt" | "chargeLimit">,
+  amount: Amount.Amount,
+): boolean => !chargeExempt && (chargeLimit === null || amount <= chargeLimit);
+
+/** Tells what is charged by itself for so much that the account pays in a way, one if the other is not kept any more. */
 export const charged = Effect.gen(function* () {
   const { customer } = yield* Account;
+  const { today } = yield* Office;
   const usable = yield* available;
-  const kept = customer.chargeExempt ? [] : yield* methods;
-  return (gateway: GatewayName | null): KeptMethod | null =>
-    Option.fromNullishOr(methodAmong(kept, gateway, usable)).pipe(
-      Option.map(Struct.pick(["id", "label", "name", "expires"])),
-      Option.getOrNull,
-    );
+  const kept = yield* keptBy(customer.id);
+  return (gateway: GatewayName | null, amount: Amount.Amount): ReadonlyArray<KeptMethod> =>
+    isCharged(customer, amount)
+      ? Array.map(methodsAmong(kept, gateway, usable, today), Struct.pick(["id", "label", "name", "expires"]))
+      : [];
 }).pipe(Effect.withSpan("Payments.charged"));
 
 type Method = typeof tables.payMethods.$inferSelect;
 
-const methodOf = (customerId: CustomerId, id?: PayMethodId) =>
-  Database.use(({ read }) =>
-    read.query.payMethods.findFirst({
-      where: { customerId, id: given(id) },
-      orderBy: { isDefault: "desc", id: "desc" },
-    }),
-  );
+const methodOf = (customerId: CustomerId, id: PayMethodId) =>
+  Database.use(({ read }) => read.query.payMethods.findFirst({ where: { customerId, id } }));
 
 /** Charges a payment method. Answers whether the payment is booked already. */
 const chargeBy = Effect.fnUntraced(function* (subject: Subject, { gateway, label, token }: Method, started: Started) {
@@ -1067,32 +1063,44 @@ const declined = <E, R>(
     ),
   );
 
-/** The payment method of a customer that pays in a way. */
-export const methodFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
-  const { read } = yield* Database;
-  const kept = yield* read.query.payMethods.findMany({ where: { customerId } });
-  return methodAmong(kept, gateway, yield* available);
+/** The payment methods of a customer that pay in a way, in the order in which they are charged. */
+export const methodsFor = Effect.fnUntraced(function* (customerId: CustomerId, gateway: GatewayName | null) {
+  const { today } = yield* Office;
+  return methodsAmong(yield* keptBy(customerId), gateway, yield* available, today);
 });
 
 /**
- * Pays an invoice with the payment method that the customer left for the way
- * in which it is paid. Nothing happens if there is none: then the customer
- * pays by hand. One that was declined is told to the customer, and one that
- * nobody answered is tried again.
+ * Pays an invoice with the first of the payment methods that the customer
+ * left for the way in which it is paid, other than those that were declined
+ * for it before. Nothing happens if there is none, or if the customer does not
+ * want it charged any more, as this may come long after it was ordered: then
+ * the customer pays by hand. After one that was declined the next one is
+ * charged, or the customer is told, and one that nobody answered is tried again.
  */
 export const charge = Effect.fn("Payments.charge")(function* (
-  subject: Subject & { readonly id: InvoiceId; readonly gateway: GatewayName | null },
+  subject: Subject & Pick<Ledger.Invoice, "credit" | "gateway" | "id" | "paid" | "payable">,
+  before: ReadonlyArray<PayMethodId>,
 ) {
   const { customerId, gateway, id } = subject;
-  const method = yield* inquiry(methodFor(customerId, gateway));
+  const kept = yield* Effect.gen(function* () {
+    const { customer } = yield* Account;
+    return isCharged(customer, Ledger.balanceOf(subject)) ? yield* methodsFor(customerId, gateway) : [];
+  }).pipe(ofAccount(customerId), inquiry);
+  const [method, next] = Array.filter(kept, (each) => !Array.contains(before, each.id));
   if (method === undefined) return;
+  const goOn = Effect.gen(function* () {
+    const { customer } = yield* Account;
+    return next !== undefined && customer.chargesNext
+      ? yield* Jobs.charge(id, [...before, method.id])
+      : yield* tellHowItStands("PaymentFailed", id);
+  });
   const started = (yield* inquiry(renews(id))) ? "renewal" : "unscheduled";
   yield* chargeBy(subject, method, started).pipe(
     Effect.catchTag(
       "ModuleError",
       Effect.fnUntraced(function* (error) {
         if (error.reason === "Unreachable") return yield* error;
-        return yield* declined(subject, method, error, tellHowItStands("PaymentFailed", id));
+        return yield* declined(subject, method, error, goOn);
       }),
     ),
   );
@@ -1422,60 +1430,105 @@ const keepingOf = Effect.fnUntraced(function* (gateway: GatewayName, side: Side)
   } satisfies Keeping;
 });
 
-/** What a processor holds while someone has a payment method kept there. It is good for an hour, for one customer. */
-const Held = Schema.fromJsonString(
+/** What is to be known again when someone comes back who has a payment method kept: what the processor holds, and what they want. */
+const Held = Schema.Struct({
+  held: Schema.NullOr(Schema.String),
+  /** The log names who had them, as whoever comes back may be anybody. */
+  wishes: Schema.NullOr(Schema.Struct({ ...KeepingWishes.fields, by: ActorKind })),
+});
+/** It is good for an hour, for one customer. */
+const Note = Schema.fromJsonString(
   Schema.Struct({
+    ...Held.fields,
     gateway: GatewayName,
     customerId: CustomerId,
-    held: Schema.String,
     until: Schema.DateTimeUtcFromString,
   }),
 );
 
-/** Seals what a processor holds, for the browser to bring back. */
-const noteOf = Effect.fnUntraced(function* (gateway: GatewayName, customerId: CustomerId, held: string) {
+/** Seals what is to be known again, for the browser to bring back. */
+const noteOf = Effect.fnUntraced(function* (gateway: GatewayName, customerId: CustomerId, about: typeof Held.Type) {
   const until = DateTime.addDuration(yield* DateTime.now, Duration.hours(1));
-  const text = yield* Effect.orDie(Schema.encodeEffect(Held)({ gateway, customerId, held, until }));
+  const text = yield* Effect.orDie(Schema.encodeEffect(Note)({ ...about, gateway, customerId, until }));
   return Base64Url.encode(yield* Vault.use((vault) => vault.seal("keeping", Redacted.make(text))));
 });
 
-/** What a note holds for a processor, if wsctl wrote it for this customer there, and not too long ago. */
+/** What a note holds, if wsctl wrote it for this customer and this processor, and not too long ago. */
 const heldIn = Effect.fnUntraced(function* (note: string | null, gateway: GatewayName, customerId: CustomerId) {
   const sealed = Option.flatMap(Option.fromNullOr(note), (text) => Result.getSuccess(Base64Url.decode(text)));
-  if (Option.isNone(sealed)) return null;
+  const nothing: typeof Held.Type = { held: null, wishes: null };
+  if (Option.isNone(sealed)) return nothing;
   const opened = yield* Vault.use((vault) => vault.tryOpen("keeping", sealed.value));
   const now = yield* DateTime.now;
   return pipe(
-    Option.flatMap(opened, (text) => Schema.decodeOption(Held)(Redacted.value(text))),
+    Option.flatMap(opened, (text) => Schema.decodeOption(Note)(Redacted.value(text))),
     Option.filter(
       (found) =>
         found.gateway === gateway && found.customerId === customerId && DateTime.isGreaterThan(found.until, now),
     ),
-    Option.map(Struct.get("held")),
-    Option.getOrNull,
+    Option.getOrElse(() => nothing),
   );
 });
 
 /**
  * Begins to keep a payment method without a payment: where the customer
  * gives it, on the page or at the processor. Answers also the note that the
- * browser keeps until it comes back, if the processor holds something.
+ * browser keeps until it comes back, if there is something to know again.
  */
 export const beginKeeping = Effect.fn("Payments.beginKeeping")(function* (
   customerId: CustomerId,
   gateway: GatewayName,
   side: Side,
+  wishes: KeepingWishes | null = null,
 ) {
   yield* allow(customerId);
   const opened = yield* Modules.gateway(gateway);
   if (opened.keep === undefined || (side === "staff" && opened.keepsFromHolder === true))
     return yield* Ledger.refuse("gateway_disabled");
+  // Nobody is sent to a processor with an address that would be refused afterwards.
+  const wanted = wishes === null ? null : { ...wishes, address: yield* verifyArea(wishes.address) };
   const keeping = yield* keepingOf(gateway, side).pipe(ofAccount(customerId), inquiry);
-  const { held, ...way } = yield* opened
+  const { held = null, ...way } = yield* opened
     .keep(keeping)
     .pipe(Modules.logged(gateway, "keep", customerId, { customerId, matters: [] }));
   const begun: KeepingView = way._tag === "Posted" ? yield* forwarded(way, keeping.customer.language) : way;
-  return { begun, note: held === undefined ? null : yield* noteOf(gateway, customerId, held) };
+  const by = yield* Actor;
+  const about = { held, wishes: wanted === null ? null : { ...wanted, by } };
+  return {
+    begun,
+    note: held === null && wanted === null ? null : yield* noteOf(gateway, customerId, about),
+  };
+});
+
+/** Gives a payment method that was just kept the name, the address and the place that somebody wanted for it. */
+const fulfil = Effect.fnUntraced(function* (
+  customerId: CustomerId,
+  gateway: GatewayName,
+  { token }: Kept,
+  { address, name, position }: KeepingWishes,
+) {
+  const digest = yield* PaymentTokens.digestOf(token);
+  const { read } = yield* Database;
+  const { payMethods } = tables;
+  const { expires, id } = yield* inquiry(
+    asked(
+      first(
+        read
+          .select()
+          .from(payMethods)
+          .where(
+            and(eq(payMethods.customerId, customerId), eq(payMethods.gateway, gateway), eq(payMethods.digest, digest)),
+          ),
+      ),
+    ),
+  );
+  if (name !== "" || address !== null) yield* edit(customerId, id, { name, address, expires });
+  const kept = Array.map(yield* inquiry(keptBy(customerId)), Struct.get("id"));
+  const others = Array.filter(kept, (each) => each !== id);
+  if (position === null || position >= others.length) return;
+  yield* operation(
+    withAccount(customerId)(arrange([...Array.take(others, position), id, ...Array.drop(others, position)])),
+  );
 });
 
 /**
@@ -1493,12 +1546,20 @@ export const finishKeeping = Effect.fn("Payments.finishKeeping")(function* (
   const opened = yield* Modules.formerGateway(gateway);
   if (opened.kept === undefined) return "pending" satisfies KeptOutcome;
   const customer = yield* holder.pipe(ofAccount(customerId), inquiry);
-  const held = yield* heldIn(note, gateway, customerId);
+  const { held, wishes } = yield* heldIn(note, gateway, customerId);
   const events = yield* opened
     .kept(customer, parameters, held)
     .pipe(Modules.logged(gateway, "kept", customerId, { customerId, matters: [] }));
   yield* book(gateway, events);
-  const outcome: KeptOutcome = Array.some(events, ({ _tag }) => _tag === "Kept") ? "kept" : "pending";
+  const added = Array.flatMap(events, (event) => (event._tag === "Kept" ? [event.kept] : []));
+  if (wishes !== null) {
+    // It is kept in any case. If the processor does not take the address, the page shows what is missing.
+    yield* Effect.forEach(added, (kept) => fulfil(customerId, gateway, kept, wishes), { discard: true }).pipe(
+      Effect.catchTag("ModuleError", () => Effect.void),
+      Effect.provideService(Actor, wishes.by),
+    );
+  }
+  const outcome: KeptOutcome = Array.isReadonlyArrayEmpty(added) ? "pending" : "kept";
   return outcome;
 });
 
@@ -1543,23 +1604,22 @@ export const edit = Effect.fn("Payments.edit")(function* (
   );
 });
 
-/** Makes a kept payment method the one that is charged. */
-export const prefer = Effect.fn("Payments.prefer")(function* (id: PayMethodId) {
+/** Puts the payment methods of the account in the order in which they are charged. */
+export const arrange = Effect.fn("Payments.arrange")(function* (ids: PayMethodOrder) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const { payMethods } = tables;
-  const own = eq(payMethods.customerId, customer.id);
-  yield* writer.update(payMethods).set({ isDefault: false }).where(own);
-  const { label } = yield* asked(
-    first(
-      writer
-        .update(payMethods)
-        .set({ isDefault: true })
-        .where(and(own, eq(payMethods.id, id)))
-        .returning({ label: payMethods.label }),
-    ),
+  const kept = yield* keptBy(customer.id);
+  const named = yield* Effect.forEach(ids, (id) =>
+    asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(kept, (each) => each.id === id)))),
   );
-  yield* auditAccount({ _tag: "PayMethodPreferred", label });
+  const arranged = [...named, ...Array.filter(kept, ({ id }) => !Array.contains(ids, id))];
+  yield* Effect.forEach(
+    arranged,
+    ({ id }, position) => writer.update(payMethods).set({ position }).where(eq(payMethods.id, id)),
+    { discard: true },
+  );
+  yield* auditAccount({ _tag: "PayMethodsArranged", methods: Array.map(arranged, Struct.get("label")) });
 });
 
 /** Forgets a payment method here, and has its processor forget it too. */

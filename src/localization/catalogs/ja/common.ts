@@ -116,6 +116,12 @@ export const common: Common = {
   effects: "影響",
   moreEffects: (count) => `ほか ${count} 件`,
   about: (what, name) => `${what}：${name}`,
+  places: {
+    name: "並び順",
+    up: (name: string) => `${name}を上へ移動`,
+    down: (name: string) => `${name}を下へ移動`,
+    place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
+  },
   /** Work on several things at once. */
   several: {
     all: "すべて選択",
@@ -162,7 +168,9 @@ export const common: Common = {
   older: "以前の項目",
   payMethods: {
     method: "お支払い方法",
-    isDefault: "既定の決済方法",
+    added: "追加日",
+    state: "状態",
+    valid: "有効",
     expired: "有効期限切れ",
     unusable: "使用されていません",
     name: "名前",
@@ -176,7 +184,6 @@ export const common: Common = {
     add: "お支払い方法を追加",
     addWith: (provider: string) => `${provider} で追加`,
     edit: "お支払い方法を編集",
-    prefer: "既定の決済方法にする",
     question: (method: string) => `${method} を削除`,
     consequence: "今後は請求されません",
     pending: "銀行の確認待ち",

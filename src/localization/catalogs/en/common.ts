@@ -124,6 +124,13 @@ export const common = {
   moreEffects: (count: string) => `${count} more`,
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
+  /** The places of things in an order that people make. */
+  places: {
+    name: "Order",
+    up: (name: string) => `Move ${name} up`,
+    down: (name: string) => `Move ${name} down`,
+    place: (name: string, place: Count, all: Count) => `${name}: place ${place.text} of ${all.text}`,
+  },
   /** Work on several things at once. */
   several: {
     all: "Select all",
@@ -175,7 +182,9 @@ export const common = {
   older: "Older",
   payMethods: {
     method: "Payment method",
-    isDefault: "Charged by default",
+    added: "Added",
+    state: "Status",
+    valid: "Valid",
     expired: "Expired",
     unusable: "Not in use",
     name: "Name",
@@ -189,7 +198,6 @@ export const common = {
     add: "New payment method",
     addWith: (provider: string) => `Add with ${provider}`,
     edit: "Edit payment method",
-    prefer: "Charge by default",
     question: (method: string) => `Delete ${method}`,
     consequence: "No more charges to it",
     pending: "Waiting for the bank",
