@@ -216,7 +216,7 @@ export const ServiceForms = Html.component({
         },
         hand: {
           title: own.failed.byHand,
-          form: () => ByHand(h, { props: { service, back }, onEmit: { Finished: onEmit.Sent } }),
+          form: () => ByHand(h, { props: { service, back } }),
         },
       };
       return Front(h, {

@@ -283,6 +283,13 @@ export const common: Common = {
   },
   /** A project, as both sides see it. */
   project: {
+    service: "関連する商品",
+    draft: "下書き",
+    assignee: "担当者",
+    checklist: "チェックリスト",
+    limit: "上限",
+    rate: "単価",
+    billed: "請求済み",
     progress: (done: string, tasks: Count): string => `${tasks.text} 件中 ${done} 件のタスクが完了`,
     noTasks: "タスクはありません",
     worked: (hours: string, minutes: string): string => `${hours} 時間 ${minutes} 分`,

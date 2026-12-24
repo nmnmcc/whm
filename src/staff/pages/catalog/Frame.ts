@@ -22,7 +22,7 @@ import type { ProductDraft, ProductView } from "#domain/Products";
 import { isSold, type SoldProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands } from "../../Client.ts";
+import { commands, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { GetProductDraft } from "./Drafts.ts";
 import { GetProduct, ListProductGroups, ProductState } from "./Parts.ts";
@@ -43,7 +43,7 @@ class DuplicateProduct extends UiHttpApi.CommandService<DuplicateProduct>()("sta
   endpoint: "duplicateProduct",
 }) {}
 class RemoveProduct extends UiHttpApi.CommandService<RemoveProduct>()("staff/RemoveProduct", {
-  ...commands,
+  ...removals,
   group: "catalog",
   endpoint: "removeProduct",
 }) {}

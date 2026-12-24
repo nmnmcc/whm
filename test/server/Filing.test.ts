@@ -3,13 +3,23 @@ import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
-import type { StaffTicketView, TicketEdit, TicketSplit, TicketView } from "#domain/Support";
+import { noTargets } from "#domain/ReplyTimes";
+import type {
+  StaffTicketView,
+  TicketEdit,
+  TicketHandover,
+  TicketPeople,
+  TicketSplit,
+  TicketView,
+} from "#domain/Support";
 import { Email } from "#domain/Text";
+import { always } from "#domain/WorkTime";
 import type { ActorKind } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
 import { inquiry, known, operation } from "#server/Operation";
+import * as ReplyTimes from "#server/ReplyTimes";
 import * as Staff from "#server/Staff";
 import * as Support from "#server/Support";
 
@@ -207,6 +217,103 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
+  test.effect("hands a ticket over with a note, and leaves it as urgent as it was", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
+      yield* operation(
+        ReplyTimes.save({
+          week: always,
+          restDays: [],
+          targets: { ...noTargets, medium: 60, next: 60 },
+          showsTargets: false,
+          showsHours: false,
+          departments: [{ id: sales, targets: { ...noTargets, medium: 10, next: 10 } }],
+          reminders: [],
+        }),
+      );
+      const grace = yield* addAdmin("Hopper", [desk]);
+      const seller = yield* addAdmin("Sally", [sales], { notices: ["tickets"] });
+      const ticket = yield* open(id, desk);
+      const { dueAt } = yield* staffView(grace, ticket.id);
+      assert.isNotNull(dueAt);
+      yield* TestClock.adjust("5 minutes");
+      const handOver = (who: AdminId, values: Partial<TicketHandover>) =>
+        operation(
+          Filing.handOver(ticket.id, {
+            departmentId: sales,
+            assigneeId: seller,
+            note: "",
+            watches: false,
+            ...values,
+          }),
+        ).pipe(asAdmin(who));
+
+      yield* reply(id, ticket.number);
+      const [last, opened] = (yield* staffView(grace, ticket.id)).events;
+      assert.strictEqual(yield* answerOf(handOver(grace, { seen: opened?.id ?? null })), "ticket_changed");
+      assert.strictEqual(yield* answerOf(handOver(seller, {})), "NotFound");
+
+      const seen = last?.id ?? null;
+      assert.deepStrictEqual(yield* telling(handOver(grace, { note: "They want a quote.", watches: true, seen })), [
+        "StaffAssignment to Person",
+      ]);
+      const handed = yield* staffView(seller, ticket.id);
+      World.isWith(handed, { departmentId: sales, assignee: { id: seller, name: "Sally" }, dueAt });
+      World.isWith(handed.replies.at(-1) ?? {}, {
+        internal: true,
+        name: "Hopper",
+        message: "They want a quote.",
+      });
+      assert.deepStrictEqual(Array.map(handed.watchers, Struct.get("id")), [grace]);
+      // The customer reads nothing of it, and whoever has handed it over sees it no more.
+      assert.lengthOf((yield* view(id, ticket.number)).replies, 2);
+      assert.strictEqual(yield* answerOf(staffView(grace, ticket.id)), "NotFound");
+
+      // Whoever takes it themselves is told nothing, and without a note there is none.
+      const all = yield* addAdmin("Ada");
+      assert.deepStrictEqual(yield* telling(handOver(all, { assigneeId: all })), []);
+      World.isWith(yield* staffView(all, ticket.id), { assignee: { id: all, name: "Ada" } });
+      assert.lengthOf((yield* staffView(all, ticket.id)).replies, 3);
+      yield* handOver(all, { assigneeId: null });
+      assert.isNull((yield* staffView(all, ticket.id)).assignee);
+    }),
+  );
+
+  test.effect("changes at once who has to do with a ticket, on both sides", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const [ann, ben] = [yield* addAdmin("Ann"), yield* addAdmin("Ben")];
+      const roleId = yield* operation(Staff.addRole({ name: "Clerks", permissions: ["billing"], leavesOut: [] }));
+      const clerk = yield* addAdmin("Clara", [], { roleId });
+      const ticket = yield* open(id, desk);
+      yield* operation(Support.watch(ticket.id, true)).pipe(asAdmin(ann));
+      const copies = [Email.make("books@example.org")];
+      const involve = (values: Partial<TicketPeople>) =>
+        operation(Filing.involve(ticket.id, { copies, watchers: [ann, ben], closedBy: "staff", ...values })).pipe(
+          asAdmin(admin),
+        );
+
+      assert.strictEqual(yield* answerOf(involve({ watchers: [clerk] })), "not_for_assignee");
+      yield* involve({});
+      const involved = yield* staffView(admin, ticket.id);
+      World.isWith(involved, { copies, closedBy: "staff" });
+      assert.sameMembers(Array.map(involved.watchers, Struct.get("id")), [ann, ben]);
+      yield* involve({ watchers: [ben], copies: [], closedBy: null });
+      const left = yield* staffView(admin, ticket.id);
+      World.isWith(left, { copies: [], closedBy: null });
+      assert.deepStrictEqual(Array.map(left.watchers, Struct.get("id")), [ben]);
+
+      const { id: stranger } = yield* World.addCustomer("Eve");
+      yield* involve({ owner: { customerId: stranger, contactId: null } });
+      assert.strictEqual(yield* answerOf(view(id, ticket.number)), "NotFound");
+      assert.lengthOf((yield* view(stranger, ticket.number)).replies, 1);
+      const { events } = yield* staffView(admin, ticket.id);
+      yield* involve({ owner: { customerId: stranger, contactId: null } });
+      assert.lengthOf((yield* staffView(admin, ticket.id)).events, events.length);
+    }),
+  );
+
   test.effect("gives a ticket of a guest to a customer, and takes it from the guest", () =>
     Effect.gen(function* () {
       const { admin, desk, email, id } = yield* office;
@@ -266,6 +373,29 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       assert.sameMembers([...all.formerNumbers], [one.number, two.number]);
       assert.include(said(all), `guest ${email}: It is urgent.`);
       assert.strictEqual(yield* answerOf(view(id, two.number)), "NotFound");
+    }),
+  );
+
+  test.effect("keeps the ticket that staff choose, which was opened when the first of them was", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const older = yield* open(id, desk);
+      yield* TestClock.adjust("1 hour");
+      const younger = yield* open(id, desk);
+      const other = yield* open(id, desk);
+      const into = (stays: TicketId) =>
+        operation(Filing.merge({ into: stays, tickets: [older.id, younger.id] })).pipe(asAdmin(admin));
+      const { createdAt } = yield* staffView(admin, older.id);
+      assert.strictEqual(yield* answerOf(into(other.id)), "NotFound");
+      assert.strictEqual(yield* into(younger.id), younger.id);
+      const left = yield* staffView(admin, younger.id);
+      World.isWith(left, {
+        number: younger.number,
+        formerNumbers: [older.number],
+        createdAt,
+      });
+      assert.strictEqual((yield* staffView(admin, older.id)).id, younger.id);
+      assert.lengthOf((yield* view(id, older.number)).replies, 2);
     }),
   );
 

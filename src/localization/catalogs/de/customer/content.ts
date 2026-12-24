@@ -7,6 +7,10 @@ const plural = pluralOf("de");
 
 export const content: CustomerTexts["content"] = {
   news: {
+    others: "Weitere Neuigkeiten",
+    subscribe: "Abonnieren",
+    copyLink: "Link kopieren",
+    mail: "E-Mail",
     empty: "Keine Neuigkeiten",
     all: "Alle",
     archive: "Nach Monaten",

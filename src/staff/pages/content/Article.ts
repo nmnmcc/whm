@@ -1,6 +1,6 @@
 /** An article of the help, for those who write it. */
 import { Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -16,7 +16,7 @@ import { CustomerRoute } from "#customer/routes";
 import { ArticleCounts, ArticleInput } from "#domain/Content";
 import { ArticleId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -35,7 +35,7 @@ class EditArticle extends UiHttpApi.CommandService<EditArticle>()("staff/EditArt
   endpoint: "editArticle",
 }) {}
 class RemoveArticle extends UiHttpApi.CommandService<RemoveArticle>()("staff/RemoveArticle", {
-  ...commands,
+  ...removals,
   group: "staffContent",
   endpoint: "removeArticle",
 }) {}
@@ -63,17 +63,14 @@ const RemoveButton = Action.make("RemoveButton", ArticleId, {
   command: RemoveArticle,
   needs: "content.delete",
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Articles.href(),
 });
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
-
-const { Articles: address } = Router.navigable(StaffRoute);
 
 export const Article = Html.component({
   name: "Article",
   props: Schema.Struct({ route: StaffRoute.subset(["Article"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     article: { query: GetArticle, args: ({ props }) => ({ params: props.route.params }) },
@@ -84,7 +81,7 @@ export const Article = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { articles: own } = texts.content;
@@ -152,7 +149,6 @@ export const Article = Html.component({
                       look: "bad",
                       doubt: { question: texts.catalog.question(name), consequence: texts.catalog.consequence },
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ),
               ),

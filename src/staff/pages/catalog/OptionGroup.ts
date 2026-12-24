@@ -13,7 +13,7 @@ import { Words } from "#components/Words";
 import { OptionGroupId } from "#domain/Ids";
 import { OptionGroupInput } from "#domain/Options";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { OptionInputs } from "./OptionInputs.ts";
@@ -31,7 +31,7 @@ class EditOptionGroup extends UiHttpApi.CommandService<EditOptionGroup>()("staff
   endpoint: "editOptionGroup",
 }) {}
 class RemoveOptionGroup extends UiHttpApi.CommandService<RemoveOptionGroup>()("staff/RemoveOptionGroup", {
-  ...commands,
+  ...removals,
   group: "catalog",
   endpoint: "removeOptionGroup",
 }) {}

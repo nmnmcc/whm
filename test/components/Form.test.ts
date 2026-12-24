@@ -9,12 +9,13 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
+import { GoingOn, GoOn } from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
-import { expects } from "#domain/Problem";
+import { expects, noNumber, unreadableNumber } from "#domain/Problem";
 import { Line, OptionalLine } from "#domain/Text";
 import { TranslatedBody, TranslatedLine } from "#domain/Translated";
 import { shared } from "#localization/catalogs/de/shared";
@@ -80,7 +81,7 @@ const FeePage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
 );
 
 /** A number that names something rather than counts it. */
@@ -119,7 +120,7 @@ const PortPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
 );
 
 const Wait = Schema.TaggedUnion({ None: {}, Days: { days: Schema.Int } });
@@ -260,7 +261,7 @@ const OrderPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
 );
 
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
@@ -288,7 +289,7 @@ const Both = Component.provide(
         ),
       ),
   }),
-  [{ provider: Words, props: () => reader }, Rights],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
 );
 
 /** What was sent, and what comes of it. */
@@ -488,6 +489,18 @@ layer(clients)("A form from the server", ({ effect }) => {
       const kept = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(state);
       assert.include(kept, "a setup to finish");
       assert.notInclude(kept, "a secret");
+    }),
+  );
+
+  it.effect("is there again as it was, also with numbers that nobody has written yet", () =>
+    Effect.gen(function* () {
+      const Held = Form.unfinished(
+        Schema.toEncoded(Schema.Struct({ name: Schema.String, prices: Schema.Array(Schema.NullOr(Schema.Finite)) })),
+      );
+      const held = { name: "NaN", prices: [noNumber, unreadableNumber, null, 12] };
+      const Written = Schema.fromJsonString(Schema.toCodecJson(Held));
+      const back = yield* Schema.decodeEffect(Written)(yield* Schema.encodeEffect(Written)(held));
+      assert.deepStrictEqual(back, held);
     }),
   );
 });

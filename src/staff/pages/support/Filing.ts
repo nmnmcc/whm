@@ -4,10 +4,9 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { IconButton } from "#components/Button";
-import { SelectField, Switch, TextField } from "#components/Control";
+import { SelectField, TextField } from "#components/Control";
 import { Rights } from "#components/Rights";
 import { serviceChoices } from "#components/ServiceChoices";
-import { Unfold } from "#components/Unfold";
 import { Words } from "#components/Words";
 import { CustomerId } from "#domain/Ids";
 import { StaffTicketView, TicketEdit, TicketFiling } from "#domain/Support";
@@ -122,6 +121,15 @@ export const Filing = Html.component({
         .children(
           choosing("status", tickets.state, filing.status, statusesIn(words, statuses), (status) => ({ status })),
           choosing(
+            "department",
+            tickets.department,
+            filing.departmentId,
+            departmentsIn(words, departments),
+            (departmentId) => ({
+              departmentId,
+            }),
+          ),
+          choosing(
             "assignee",
             tickets.assignee,
             filing.assigneeId,
@@ -132,15 +140,6 @@ export const Filing = Html.component({
             (assigneeId) => ({ assigneeId }),
           ),
           choosing(
-            "department",
-            tickets.department,
-            filing.departmentId,
-            departmentsIn(words, departments),
-            (departmentId) => ({
-              departmentId,
-            }),
-          ),
-          choosing(
             "priority",
             newTicket.priority,
             filing.priority,
@@ -148,9 +147,25 @@ export const Filing = Html.component({
             (priority) => ({ priority }),
           ),
           h.div.class("stack stack-s").children(
+            h.form
+              .attr("method", "post")
+              // One word is no page of its own, so the key that sends a form adds it.
+              .on("submit", Message.Ended())
+              .on("focusout", Message.Ended())
+              .children(
+                TextField(h, words, {
+                  id: h.id("tag"),
+                  name: "tag",
+                  label: own.tags,
+                  isRequired: true,
+                  value: tag,
+                  problem: isWrong ? own.tagsHint : undefined,
+                  onUpdate: (text) => Message.Typed({ text }),
+                }),
+              ),
             Array.isReadonlyArrayNonEmpty(filing.tags) &&
               h.ul
-                .class("row")
+                .class("row filing-tags")
                 .attr("aria-label", own.tags)
                 .children(
                   ...Array.map(filing.tags, (known) =>
@@ -169,58 +184,31 @@ export const Filing = Html.component({
                     ),
                   ),
                 ),
-            h.form
-              .attr("method", "post")
-              // One word is no page of its own, so the key that sends a form adds it.
-              .on("submit", Message.Ended())
-              .on("focusout", Message.Ended())
-              .children(
-                TextField(h, words, {
-                  id: h.id("tag"),
-                  name: "tag",
-                  label: own.addTag,
-                  isRequired: true,
-                  value: tag,
-                  problem: isWrong ? own.tagsHint : undefined,
-                  onUpdate: (text) => Message.Typed({ text }),
-                }),
-              ),
           ),
-          Switch(h, {
-            isChecked: filing.pinned,
-            label: tickets.pinned,
-            onToggle: (pinned) => Message.Chosen({ filing: { pinned } }),
-          }),
-          Unfold(
-            h,
-            own.more,
-            h.div.class("stack").children(
-              customerId !== null &&
-                ServicesOf(h, {
-                  props: { chosen: customerId },
-                  view: ({ services }) =>
-                    h.div.children(
-                      Array.isReadonlyArrayNonEmpty(services) &&
-                        choosing(
-                          "service",
-                          own.service,
-                          filing.serviceId,
-                          [{ value: null, label: words.messages.common.none }, ...serviceChoices(words, services)],
-                          (serviceId) => ({ serviceId }),
-                        ),
+          customerId !== null &&
+            ServicesOf(h, {
+              props: { chosen: customerId },
+              view: ({ services }) =>
+                h.div.children(
+                  Array.isReadonlyArrayNonEmpty(services) &&
+                    choosing(
+                      "service",
+                      own.service,
+                      filing.serviceId,
+                      [{ value: null, label: words.messages.common.none }, ...serviceChoices(words, services)],
+                      (serviceId) => ({ serviceId }),
                     ),
-                }),
-              choosing(
-                "closedBy",
-                vocabulary.ticketField.closedBy,
-                filing.closedBy,
-                [
-                  { value: null, label: own.asDepartment },
-                  ...Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
-                ],
-                (closedBy) => ({ closedBy }),
-              ),
-            ),
+                ),
+            }),
+          choosing(
+            "closedBy",
+            vocabulary.ticketField.closedBy,
+            filing.closedBy,
+            [
+              { value: null, label: own.asDepartment },
+              ...Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
+            ],
+            (closedBy) => ({ closedBy }),
           ),
         );
       return h.section.class("card stack").children(h.h2(own.filing), shown);

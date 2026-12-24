@@ -881,6 +881,34 @@
   font: 700 var(--size-20) var(--face);
 }
 
+/* Customers: the news, with their days in a column before them. */
+.announcements > li {
+  display: grid;
+  grid-template-columns: 7rem 1fr;
+  gap: 0.25rem 1rem;
+  padding-block: 1rem;
+
+  &:first-child {
+    padding-block-start: 0.25rem;
+  }
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+  & h2 {
+    font: 700 var(--size-16) var(--face);
+  }
+  & p {
+    max-inline-size: var(--measure);
+    overflow-wrap: anywhere;
+  }
+  @media (width < 600px) {
+    grid-template-columns: 1fr;
+  }
+}
+.announcements-day {
+  color: var(--dim);
+}
+
 /* Customers: the headings of an article. The one that is read is marked where the browser knows it. */
 .contents {
   scroll-target-group: auto;

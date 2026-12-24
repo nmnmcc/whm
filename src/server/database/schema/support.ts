@@ -28,6 +28,7 @@ import type {
   AnnouncementId,
   ArticleId,
   AttachmentId,
+  BillableId,
   CannedReplyId,
   CategoryId,
   ContactId,
@@ -81,7 +82,7 @@ import { address, bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
-import { invoices, services } from "./sales.ts";
+import { billables, invoices, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
@@ -586,6 +587,22 @@ export const ticketFees = snakeCase.table(
   (t) => [index().on(t.ticketId, t.id), index().on(t.adminId)],
 );
 
+/** What was billed in a ticket, by staff or as the customer has accepted it there. */
+export const ticketBillables = snakeCase.table(
+  "ticket_billables",
+  {
+    billableId: uuid()
+      .$type<BillableId>()
+      .primaryKey()
+      .references(() => billables.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.ticketId)],
+);
+
 /** What is done once with one ticket. */
 export const ticketPlans = snakeCase.table(
   "ticket_plans",
@@ -727,6 +744,10 @@ export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),
   title: json(TranslatedLine).notNull(),
   body: json(TranslatedBody).notNull(),
+  /** Who has written it. */
+  adminId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
   published: boolean().notNull().default(false),
   publishedAt: instant()
     .notNull()

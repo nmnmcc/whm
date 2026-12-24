@@ -1655,7 +1655,8 @@ that is paid for.
   be paid.
 - A ticket that is ticked goes along with all that was written in it, and shows the address of who has written it. Whoever
   had it cannot open it any more. Who may not change tickets is not offered any. All others stay with the old customer, as
-  orders do, and do not name the service any more.
+  orders do, and do not name the service any more. [Paid work](support.md#billing-from-a-ticket) that was proposed in it is
+  deleted, and the form says how much that is.
 - With **New password for the control panel**, whoever knew the old one gets in no more. Only panels that can change a
   password have it. The new customer sees the new one on the page of the service. A suspended service
   keeps the one it has until somebody changes it.

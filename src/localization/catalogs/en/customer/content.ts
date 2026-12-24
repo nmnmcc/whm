@@ -6,6 +6,10 @@ const plural = pluralOf("en");
 
 export const content = {
   news: {
+    others: "Other news",
+    subscribe: "Subscribe",
+    copyLink: "Copy link",
+    mail: "E-mail",
     empty: "No news",
     all: "All",
     archive: "By month",

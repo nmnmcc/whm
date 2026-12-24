@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import * as Cycle from "./Cycle.ts";
-import { BillableId, CustomerId, ProductId } from "./Ids.ts";
+import { BillableId, CustomerId, ProductId, TicketId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -96,15 +96,6 @@ export type BillableInput = typeof BillableInput.Type;
 export const Invoicing = Schema.Literals(["now", "next", "held"]);
 export type Invoicing = typeof Invoicing.Type;
 
-/** An amount with what it is for, which staff bill while they answer a ticket. */
-export const TicketBill = Schema.Struct({
-  description: Line,
-  amount: Amount.Price,
-  taxable: Schema.Boolean,
-  invoicing: Invoicing,
-});
-export type TicketBill = typeof TicketBill.Type;
-
 /** Something that was invoiced for the last time keeps its record, and can be planned again. */
 export const BillableEdit = Schema.Struct({ ...BillableInput.fields, plan: Schema.NullOr(PlanInput) });
 export type BillableEdit = typeof BillableEdit.Type;
@@ -139,6 +130,8 @@ export const BillableFilter = Schema.Struct({
   state: Schema.optionalKey(BillableState),
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
+  /** Only what was billed in this ticket. */
+  ticketId: Schema.optionalKey(TicketId),
   before: Schema.optionalKey(BillableId),
 });
 export type BillableFilter = typeof BillableFilter.Type;

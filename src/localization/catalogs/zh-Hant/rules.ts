@@ -83,6 +83,8 @@ export const rule: Messages["rule"] = {
   project_customer_linked: "專案已有其客戶的工單、帳單、已計費工時或已接受的工作",
   project_other_customer: "所屬客戶與專案的客戶不同",
   project_without_tasks: "專案沒有任務",
+  task_unseen: "客戶看不到此專案的任務",
+  task_answered: "此任務不再等待答覆",
   project_without_customer: "專案沒有客戶",
   fee_closed: "該提議已結束",
   end_before_begin: "結束時間早於開始時間",

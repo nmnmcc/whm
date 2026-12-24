@@ -3,10 +3,10 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
-import { TicketBill } from "../Billables.ts";
+import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { FeeInput } from "../Fees.ts";
+import { TicketBill, TicketPayer } from "../Fees.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -45,14 +45,16 @@ import {
   TicketFilter,
   TicketForCustomerInput,
   TicketForGuestInput,
+  TicketHandover,
   TicketMerger,
   TicketOwner,
+  TicketPeople,
   TicketRemoval,
   TicketsHandling,
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
-import { DeskOfColleague, TicketDesk } from "../TicketDesk.ts";
+import { DeskOfColleague, TicketDesk, TicketTakers } from "../TicketDesk.ts";
 import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -85,6 +87,8 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "reports.answers",
     ),
+    /** To whom a ticket can be given: who is there, and how many each has to do. */
+    HttpApiEndpoint.get("takers", "/ticket-takers", { success: TicketTakers, error }),
     /**
      * Opens a ticket for a customer, who gets the message by mail. If it is `internal`, it is a note, and the customer
      * hears of the ticket once staff answer in it.
@@ -113,10 +117,21 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: TicketEditInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
-    /** Gives a ticket to another customer or contact. */
-    HttpApiEndpoint.put("move", "/tickets/:id/requester", {
+    /** Gives the ticket to a department and to somebody there, with a note for them. */
+    HttpApiEndpoint.post("handOver", "/tickets/:id/handovers", { params, payload: TicketHandover, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** Changes who has to do with the ticket: whose it is, who gets copies, who watches it and who may close it. */
+    HttpApiEndpoint.put("involve", "/tickets/:id/people", { params, payload: TicketPeople, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** Changes nothing. It says what would come of giving the ticket to that customer or contact. */
+    HttpApiEndpoint.post("foreseeMove", "/tickets/:id/people/consequences", {
       params,
       payload: TicketOwner,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */
@@ -222,17 +237,16 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       params: reply,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
-    /** Bills the customer of the ticket for something, which becomes a billable item. */
-    HttpApiEndpoint.post("bill", "/tickets/:id/bills", {
-      params,
-      payload: TicketBill,
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Who pays for work in the ticket: their taxes, and the day of their next invoice. */
+    HttpApiEndpoint.get("payer", "/tickets/:id/payer", { params, success: TicketPayer, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /**
-     * Proposes paid work to the customer of the ticket, who gets a mail about it. They can accept it for 14 days, and nothing
-     * is billed before.
+     * Bills the customer of the ticket for work: an amount becomes a billable item, hours become a project. With an offer they get
+     * a mail first. They can accept it for 14 days, and nothing is billed before.
      */
-    HttpApiEndpoint.post("propose", "/tickets/:id/fees", { params, payload: FeeInput, error }).annotate(
+    HttpApiEndpoint.post("bill", "/tickets/:id/bills", { params, payload: TicketBill, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

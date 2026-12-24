@@ -416,6 +416,11 @@ export const Activity = Schema.TaggedUnion({
   /** Staff wrote something that only staff see, or to the customer. */
   ProjectNoted: Project,
   ProjectMessaged: Project,
+  /** The customer has written. */
+  ProjectAnswered: Project,
+  /** The customer has confirmed a task of theirs, or has given it back. */
+  TaskConfirmed: OfTask,
+  TaskReturned: OfTask,
   ProjectTicketLinked: { ...Project, ticket: Text },
   ProjectTicketUnlinked: { ...Project, ticket: Text },
   ProjectInvoiceLinked: { ...Project, invoice: Text },

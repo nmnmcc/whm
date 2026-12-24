@@ -29,7 +29,7 @@ import { customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListCustomerInvoices, ListCustomerTickets } from "../customers/Records.ts";
+import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { customerOf, ProjectAbout, ProjectFields } from "./ProjectFields.ts";
 import { isEnded } from "./ProjectTime.ts";
 
@@ -118,7 +118,7 @@ export const ProjectForms = Html.component({
       const { forms: own } = texts.projects;
       const { billables } = texts.billing;
       const { form, lists, project, statuses, workers } = h.props;
-      const { assignee, billing, customer, dueOn, id, status, tasks, time, title } = project;
+      const { assignee, billing, customer, draft, dueOn, id, service, status, tasks, time, title } = project;
       const back = StaffRoute.Project.href({ params: { id } });
       const finished = { Sent: () => Message.Finished() };
 
@@ -132,13 +132,19 @@ export const ProjectForms = Html.component({
               assigneeId: assignee?.id ?? null,
               status: status.id,
               dueOn,
+              serviceId: service?.id ?? null,
+              draft: draft === null ? null : new URL(draft),
             }),
           },
           onEmit: finished,
           view: (sent) => {
             const fields = Fields.of(h, words, sent);
             return fields.form(
-              ...ProjectFields(h, { texts, words, session: visit.session }, sent, sent.whole, { statuses, workers }),
+              ...ProjectFields(h, { texts, words, session: visit.session }, sent, sent.whole, {
+                service,
+                statuses,
+                workers,
+              }),
               fields.finish(common.save, back),
             );
           },
@@ -288,5 +294,6 @@ export const ProjectForms = Html.component({
       ListCustomerTickets.layer,
       ListCustomerInvoices.layer,
       customerQueries,
+      ListCustomerServices.layer,
     ]),
   );

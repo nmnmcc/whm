@@ -60,8 +60,8 @@ export const ProjectFiles = Html.component({
       const { format, messages } = words;
       const { files: own } = texts.projects;
       const { files, id } = h.props.project;
-      const mayRemove = (admin: { readonly id: string } | null) =>
-        admin?.id === visit.session?.id || visit.may("projects.edit");
+      const mayRemove = ({ adminId }: ProjectView["files"][number]) =>
+        adminId === visit.session?.id || visit.may("projects.edit");
       return Part(
         h,
         { title: messages.vocabulary.projectPart.files },
@@ -87,12 +87,12 @@ export const ProjectFiles = Html.component({
             {
               name: own.added,
               cell: (file) =>
-                h.div(Moment(h, words, file.createdAt), h.div.class("faint small").children(file.admin?.name)),
+                h.div(Moment(h, words, file.createdAt), h.div.class("faint small").children(file.by.name)),
             },
             {
               name: null,
               cell: (file) =>
-                mayRemove(file.admin) &&
+                mayRemove(file) &&
                 RemoveButton(h, {
                   key: file.id,
                   props: {

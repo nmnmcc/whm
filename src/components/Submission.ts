@@ -34,14 +34,15 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission)
 export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main") =>
   Button(h, { label, look, type: "submit", isBusy: submission._tag === "Pending" });
 
-/** The end of what stands in front of a page: the way on if there is one, with what that says, and the way back. */
-export const Finish = <M, C extends View.Content<M, any> | null>(
+/** The end of what stands in front of a page: the way on if there is one, with what that says, the way back, and other ways. */
+export const Finish = <M, C extends View.Content<M, any> | null, More extends View.Children<M> = []>(
   h: Html.H<M>,
   { messages: { common } }: Pick<Wording, "messages">,
   back: string,
   on: C,
   says = "",
+  ...more: More
 ) =>
   h.div
     .class("finish")
-    .children(on, LinkButton(h, { label: on === null ? common.close : wayBack(common, says), href: back }));
+    .children(on, LinkButton(h, { label: on === null ? common.close : wayBack(common, says), href: back }), ...more);

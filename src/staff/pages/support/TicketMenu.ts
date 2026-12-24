@@ -8,15 +8,17 @@ import { TicketId } from "#domain/Ids";
 import { StaffTicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
 
-import { commands } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { commands, removals } from "../../Client.ts";
+import { ticketKeys } from "../../Navigation.ts";
+import { StaffRoute, type TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { watchEntry } from "../../Watch.ts";
 import { AddMailFilter } from "./Desk.ts";
+import { EditTicket } from "./Filing.ts";
 
 class RemoveTicket extends UiHttpApi.CommandService<RemoveTicket>()("staff/RemoveTicket", {
-  ...commands,
+  ...removals,
   group: "staffTickets",
   endpoint: "remove",
 }) {}
@@ -33,7 +35,12 @@ type Subject = typeof Subject.Type;
 const watching = (watches: boolean) =>
   More.doing({ command: WatchTicket, args: ({ id }: Subject) => ({ params: { id }, payload: { watches } }) });
 
+const pinning = (pinned: boolean) =>
+  More.doing({ command: EditTicket, args: ({ id }: Subject) => ({ params: { id }, payload: { pinned } }) });
+
 const Entries = More.make("TicketEntries", Subject, {
+  pin: pinning(true),
+  unpin: pinning(false),
   watch: watching(true),
   unwatch: watching(false),
   block: More.doing({
@@ -44,6 +51,7 @@ const Entries = More.make("TicketEntries", Subject, {
     command: RemoveTicket,
     needs: "support.delete",
     args: ({ id }: Subject) => ({ params: { id } }),
+    backTo: () => StaffRoute.Tickets.href(),
   }),
 });
 
@@ -64,44 +72,73 @@ export const TicketMenu = Html.component({
     view: (h) => {
       const { texts, visit } = h.reads;
       const { ticket: own } = texts.support;
-      const { id, requester, watchers } = h.props.ticket;
+      const { id, pinned, replies, requester, watchers } = h.props.ticket;
+      const customerId = requester._tag === "Customer" ? requester.id : null;
+      const mayChange = visit.may("support.change");
+      const at = (form: TicketForm) => StaffRoute.Ticket.href({ params: { id }, search: { form } });
       const isWatched = Array.some(watchers, (watcher) => watcher.id === visit.session?.id);
       return Entries(h, {
         props: {
           subject: { id, sender: requester.email },
           entries: [
-            watchEntry(texts, isWatched),
-            visit.may("support.change") && {
-              label: own.describe,
-              icon: "edit",
-              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "description" } }),
+            { ...watchEntry(texts, isWatched), shortcut: ticketKeys.watch },
+            {
+              ...(pinned
+                ? { name: "unpin", label: texts.support.tickets.deeds.unpin }
+                : { name: "pin", label: texts.support.tickets.deeds.pin }),
+              icon: "flag",
+              shortcut: ticketKeys.pin,
+            },
+            mayChange && {
+              label: texts.support.plans.add,
+              icon: "schedule",
+              href: at("plan"),
+              shortcut: ticketKeys.plan,
+            },
+            mayChange && { label: own.describe, icon: "edit", href: at("description") },
+            mayChange && { label: texts.support.people.title, icon: "team", href: at("people") },
+            mayChange && {
+              label: texts.support.merging.title,
+              icon: "switch",
+              href: at("merge"),
+              shortcut: ticketKeys.merge,
+            },
+            mayChange &&
+              replies.length > 1 && {
+                label: texts.titles.SplitTicket,
+                icon: "copy",
+                href: StaffRoute.SplitTicket.href({ params: { id } }),
+              },
+            customerId !== null &&
+              visit.sees("NewOrder") && {
+                label: texts.titles.NewOrder,
+                icon: "cart",
+                href: StaffRoute.NewOrder.href({ params: { id: customerId } }),
+              },
+            customerId !== null &&
+              visit.may("billing.change") && {
+                label: texts.titles.NewBillable,
+                icon: "file",
+                href: at("bill"),
+                shortcut: ticketKeys.bill,
+              },
+            visit.sees("NewProject") && {
+              label: texts.titles.NewProject,
+              icon: "board",
+              href: StaffRoute.NewProject.href({
+                search: customerId === null ? { ticket: id } : { ticket: id, customer: customerId },
+              }),
             },
             {
               label: texts.titles.NewTodo,
               icon: "check",
               href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
             },
-            visit.may("customers") && {
-              label: own.move,
-              icon: "up",
-              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "requester" } }),
-            },
-            requester._tag === "Customer" &&
-              visit.may("billing.change") && {
-                label: texts.titles.NewBillable,
-                icon: "file",
-                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "bill" } }),
-              },
-            requester._tag === "Customer" &&
-              visit.may("billing.change") && {
-                label: texts.support.fee.propose,
-                icon: "handshake",
-                href: StaffRoute.Ticket.href({ params: { id }, search: { form: "propose" } }),
-              },
-            requester._tag === "Guest" && {
+            {
               name: "block",
               label: own.block.label,
-              icon: "lock",
+              icon: "suspend",
+              isBad: true,
               doubt: { question: own.block.question(requester.email), consequence: own.block.consequence },
               success: own.block.blocked,
             },
@@ -118,4 +155,4 @@ export const TicketMenu = Html.component({
       });
     },
   })
-  .pipe(Component.provide([RemoveTicket.layer, WatchTicket.layer, AddMailFilter.layer]));
+  .pipe(Component.provide([RemoveTicket.layer, WatchTicket.layer, AddMailFilter.layer, EditTicket.layer]));

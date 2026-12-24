@@ -448,6 +448,10 @@ export const relations = defineRelations(schema, (r) => ({
   billables: {
     customer: r.one.customers({ from: r.billables.customerId, to: r.customers.id, optional: false }),
     lines: r.many.invoiceItems(),
+    ticket: r.one.tickets({
+      from: r.billables.id.through(r.ticketBillables.billableId),
+      to: r.tickets.id.through(r.ticketBillables.ticketId),
+    }),
   },
   quotes: {
     customer: r.one.customers({ from: r.quotes.customerId, to: r.customers.id }),
@@ -567,6 +571,7 @@ export const relations = defineRelations(schema, (r) => ({
   projects: {
     customer: r.one.customers({ from: r.projects.customerId, to: r.customers.id }),
     assignee: r.one.admins({ from: r.projects.assigneeId, to: r.admins.id }),
+    service: r.one.services({ from: r.projects.serviceId, to: r.services.id }),
     state: r.one.projectStatuses({ from: r.projects.status, to: r.projectStatuses.id, optional: false }),
     watchers: r.many.admins({
       from: r.projects.id.through(r.projectWatchers.projectId),
@@ -599,11 +604,14 @@ export const relations = defineRelations(schema, (r) => ({
   projectMessages: {
     project: r.one.projects({ from: r.projectMessages.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectMessages.adminId, to: r.admins.id }),
+    contact: r.one.contacts({ from: r.projectMessages.contactId, to: r.contacts.id }),
   },
   projectFiles: {
     project: r.one.projects({ from: r.projectFiles.projectId, to: r.projects.id, optional: false }),
     admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
+    contact: r.one.contacts({ from: r.projectFiles.contactId, to: r.contacts.id }),
   },
   categories: { articles: r.many.articles() },
+  announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },
   articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
 }));

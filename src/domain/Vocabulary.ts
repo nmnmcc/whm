@@ -27,6 +27,7 @@ export const ContactPermission = Schema.Literals([
   "domains.transfer",
   "support",
   "projects",
+  "projects.change",
   "affiliate",
 ]);
 export type ContactPermission = typeof ContactPermission.Type;
@@ -285,8 +286,12 @@ export type ProjectMeaning = typeof ProjectMeaning.Type;
 export const ProjectPart = Schema.Literals(["tasks", "time", "files", "messages"]);
 export type ProjectPart = typeof ProjectPart.Type;
 
+/** How a task of a project stands: nobody has begun, somebody works on it, the customer has to say something, or it is done. */
+export const TaskState = Schema.Literals(["open", "begun", "waiting", "done"]);
+export type TaskState = typeof TaskState.Type;
+
 /** What staff can change about a project, as its log names it. */
-export const ProjectField = Schema.Literals(["title", "customer", "status", "assignee", "dueOn"]);
+export const ProjectField = Schema.Literals(["title", "customer", "status", "assignee", "dueOn", "service", "draft"]);
 export type ProjectField = typeof ProjectField.Type;
 
 /** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */

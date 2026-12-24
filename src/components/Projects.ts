@@ -1,9 +1,12 @@
-/** What both sides show of a project: how far it has come, and how long was worked on it. */
+/** What both sides show of a project: how far it has come, how long was worked on it, and what was written about it. */
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import type { Progress } from "#domain/Projects";
+import type { OwnProjectMessageView, Progress, TaskAnswer } from "#domain/Projects";
 
 import { Meter } from "./Control.ts";
+import { Prose, Unlinked } from "./Prose.ts";
+import { Facts, Moment, Status } from "./Show.ts";
 import type { Wording } from "./Words.ts";
 
 /** How many of the tasks are done, as a number and as a bar. */
@@ -18,3 +21,60 @@ export const ProgressOf = <M>(h: Html.H<M>, { format, messages }: Wording, { don
 /** Hours and minutes, which read more easily than minutes alone. */
 export const worked = ({ format, messages }: Wording, minutes: number): string =>
   messages.common.project.worked(format.number(Math.floor(minutes / 60)), format.number(minutes % 60));
+
+/** What the customer has said of a task, with what they have ticked. */
+const Answered = <M>(h: Html.H<M>, words: Wording, { checklist, isConfirmed, task, wishedFor }: TaskAnswer) => {
+  const { common, vocabulary } = words.messages;
+  return h.div.class("stack").children(
+    h.p(
+      Status(
+        h,
+        isConfirmed ? "good" : "warn",
+        common.about(vocabulary.taskAnswer[isConfirmed ? "confirmed" : "returned"], task),
+      ),
+    ),
+    Array.isReadonlyArrayNonEmpty(checklist) &&
+      h.ul
+        .class("ticks")
+        .attr("aria-label", common.project.checklist)
+        .children(
+          ...Array.map(checklist, ({ isTicked, text }) =>
+            h.li.key(text).children(Status(h, isTicked ? "good" : "quiet", text)),
+          ),
+        ),
+    Facts(h, [[vocabulary.taskAnswer.wishedFor, wishedFor === null ? null : Moment(h, words, wishedFor)]]),
+  );
+};
+
+/** One of the messages of a project, with what stands beside the name of whoever has written it. */
+export const ProjectMessage = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { answer, createdAt, id, isStaff, message, name }: OwnProjectMessageView,
+  {
+    isNote = false,
+    mark = null,
+    operator,
+  }: {
+    /** Whether it stays among staff. */
+    readonly isNote?: boolean;
+    readonly mark?: string | null;
+    /** Who has written what is of nobody any more. */
+    readonly operator: string;
+  },
+) =>
+  h.li
+    .key(id)
+    .class("message", isNote ? "message-note" : isStaff && "message-staff")
+    .children(
+      h.div
+        .class("row-apart")
+        .children(
+          h.div
+            .class("row")
+            .children(h.strong(name ?? operator), mark !== null && h.span.class("faint small").children(mark)),
+          h.span.class("faint small").children(Moment(h, words, createdAt)),
+        ),
+      answer !== null && Answered(h, words, answer),
+      message !== "" && (isStaff ? Prose(h, message) : Unlinked(h, message)),
+    );

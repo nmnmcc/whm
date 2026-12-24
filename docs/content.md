@@ -91,6 +91,10 @@ another one. Its address stays the same.
 News appears at the time that you enter, and not before. A draft is only for staff. Once there is news from more than one month,
 readers can look at each of them, as the clocks of your company show it.
 
+The page of each piece names whoever of your staff has written it, and some of what came shortly before and after it. From there
+readers copy its address or send it by mail. Customers who are signed in switch news and offers by mail on and off
+beside the news. The log keeps when they did so.
+
 Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 

@@ -25,7 +25,7 @@ import { endonyms } from "#domain/Language";
 import { QuoteAcceptance, QuoteInput, QuoteRead, type QuoteSetback, type StaffQuoteView } from "#domain/Quotes";
 import { addressIn } from "#domain/Site";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { addresses, commands, queries, removals } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
@@ -68,7 +68,7 @@ class DuplicateQuote extends UiHttpApi.CommandService<DuplicateQuote>()("staff/D
   endpoint: "duplicate",
 }) {}
 class RemoveQuote extends UiHttpApi.CommandService<RemoveQuote>()("staff/RemoveQuote", {
-  ...commands,
+  ...removals,
   group: "staffQuotes",
   endpoint: "remove",
 }) {}

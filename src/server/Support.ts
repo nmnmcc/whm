@@ -1574,14 +1574,16 @@ export const openForGuest = Effect.fn("Support.openForGuest")(function* (
 export const attend = (ticketId: TicketId, adminId: AdminId) =>
   Writer.use((writer) => writer.insert(ticketWatchers).values({ ticketId, adminId }).onConflictDoNothing());
 
+export const leave = (ticketId: TicketId, adminId: AdminId) =>
+  Writer.use((writer) =>
+    writer
+      .delete(ticketWatchers)
+      .where(and(eq(ticketWatchers.ticketId, ticketId), eq(ticketWatchers.adminId, adminId))),
+  );
+
 /** Says whether the administrator gets a mail about everything that happens to a ticket. */
 export const watch = Effect.fn("Support.watch")(function* (id: TicketId, watches: boolean) {
-  const writer = yield* Writer;
-  yield* asStaff(id, (_, adminId) =>
-    watches
-      ? attend(id, adminId)
-      : writer.delete(ticketWatchers).where(and(eq(ticketWatchers.ticketId, id), eq(ticketWatchers.adminId, adminId))),
-  );
+  yield* asStaff(id, (_, adminId) => (watches ? attend(id, adminId) : leave(id, adminId)));
 });
 
 /** Changes what is filled in for the custom fields of a ticket. */

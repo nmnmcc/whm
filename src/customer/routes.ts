@@ -24,6 +24,7 @@ import {
   PayMethodId,
   PayoutId,
   ProjectId,
+  ProjectTaskId,
   QuoteId,
   ServiceId,
   TicketFeeId,
@@ -35,6 +36,7 @@ import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
+import { OwnProjectFilter } from "#domain/Projects";
 import { OwnQuoteFilter } from "#domain/Quotes";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
@@ -214,8 +216,15 @@ export const CustomerRoute = Route.union({
   }),
   DomainServers: Route.make("/domains/:name/dns/servers", { params: { name: HostName } }),
   DomainHosts: Route.make("/domains/:name/dns/hosts", { params: { name: HostName } }),
-  Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
-  Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
+  Projects: Route.make("/projects", { search: OwnProjectFilter.fields }),
+  Project: Route.make("/projects/:id", {
+    params: { id: ProjectId },
+    search: {
+      do: Schema.optionalKey(Schema.Literals(["accept", "upload"])),
+      /** The task that is confirmed or given back. */
+      task: Schema.optionalKey(ProjectTaskId),
+    },
+  }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
   Order: Route.make("/orders/:id", {
     params: { id: OrderId },

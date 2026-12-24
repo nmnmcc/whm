@@ -83,6 +83,8 @@ export const rule: Messages["rule"] = {
   project_customer_linked: "プロジェクトに顧客のお問い合わせ、請求書、請求済みの作業時間または承諾済みの作業があります",
   project_other_customer: "プロジェクトとは別の顧客のものです",
   project_without_tasks: "プロジェクトにタスクがありません",
+  task_unseen: "このプロジェクトのタスクは顧客に公開されていません",
+  task_answered: "このタスクはすでに回答を受け付けていません",
   project_without_customer: "プロジェクトに顧客が割り当てられていません",
   fee_closed: "提案の受付は終了しています",
   end_before_begin: "終了が開始より前です",

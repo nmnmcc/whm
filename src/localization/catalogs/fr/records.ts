@@ -407,6 +407,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `Suppression de ${file} du projet « ${project} »`,
   ProjectNoted: ({ project }) => `Message à l’équipe dans le projet « ${project} »`,
   ProjectMessaged: ({ project }) => `Message au client dans le projet « ${project} »`,
+  ProjectAnswered: ({ project }) => `Message dans le projet « ${project} »`,
+  TaskConfirmed: ({ project, projectTask: task }) => `Confirmation de la tâche « ${task} » du projet « ${project} »`,
+  TaskReturned: ({ project, projectTask: task }) => `Renvoi de la tâche « ${task} » du projet « ${project} »`,
   ProjectTicketLinked: ({ project, ticket }) => `Liaison de la demande ${ticket} au projet « ${project} »`,
   ProjectTicketUnlinked: ({ project, ticket }) =>
     `Suppression du lien entre la demande ${ticket} et le projet « ${project} »`,

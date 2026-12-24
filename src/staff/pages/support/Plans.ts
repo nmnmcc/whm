@@ -4,9 +4,10 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Part } from "#components/Record";
+import { Rights } from "#components/Rights";
 import { Status, Moment, type Mood } from "#components/Show";
 import { Words } from "#components/Words";
 import { noAction, TicketPlanInput, TicketPlanView } from "#domain/Automation";
@@ -53,51 +54,54 @@ export const Plans = Html.component({
   }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, rights: Rights },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
+      const { rights, texts, words } = h.reads;
       const { vocabulary } = words.messages;
       const { plans: own } = texts.support;
       const { choices, plans, ticketId } = h.props;
 
-      return h.section.class("card stack").children(
-        h.h2(own.title),
-        Array.isReadonlyArrayNonEmpty(plans) &&
-          h.div.class("stack").children(
-            ...Array.map(plans, (plan) =>
-              h.div.key(plan.id).children(
-                h.div
-                  .class("row-apart")
-                  .children(
-                    Moment(h, words, plan.dueAt),
-                    Status(h, moods[plan.state], vocabulary.planState[plan.state]),
-                  ),
-                Doings(h, h.reads, plan.does, choices),
-                h.div
-                  .class("faint small")
-                  .children(vocabulary.planLimit[plan.limit], plan.planner !== null && ` · ${own.by(plan.planner)}`),
-                plan.trouble !== null &&
+      return Part(
+        h,
+        {
+          title: own.title,
+          more:
+            rights.may() &&
+            h.a
+              .attr("href", StaffRoute.Ticket.href({ params: { id: ticketId }, search: { form: "plan" } }))
+              .children(own.add),
+        },
+        Array.isReadonlyArrayEmpty(plans)
+          ? h.p.class("faint").children(words.messages.common.nothing)
+          : h.div.class("stack").children(
+              ...Array.map(plans, (plan) =>
+                h.div.key(plan.id).children(
                   h.div
-                    .class("small")
-                    .children(plan.state === "planned" && own.again, TroubleText(h, h.reads, plan.trouble)),
-                plan.state === "planned" &&
-                  DropButton(h, {
-                    key: plan.id,
-                    props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "text" },
-                  }),
+                    .class("row-apart")
+                    .children(
+                      Moment(h, words, plan.dueAt),
+                      Status(h, moods[plan.state], vocabulary.planState[plan.state]),
+                    ),
+                  Doings(h, h.reads, plan.does, choices),
+                  h.div
+                    .class("faint small")
+                    .children(vocabulary.planLimit[plan.limit], plan.planner !== null && ` · ${own.by(plan.planner)}`),
+                  plan.trouble !== null &&
+                    h.div
+                      .class("small")
+                      .children(plan.state === "planned" && own.again, TroubleText(h, h.reads, plan.trouble)),
+                  plan.state === "planned" &&
+                    DropButton(h, {
+                      key: plan.id,
+                      props: { subject: { id: ticketId, planId: plan.id }, label: own.drop, look: "text" },
+                    }),
+                ),
               ),
             ),
-          ),
-        LinkButton(h, {
-          label: own.add,
-          icon: "schedule",
-          look: "text",
-          href: StaffRoute.Ticket.href({ params: { id: ticketId }, search: { form: "plan" } }),
-        }),
       );
     },
   })

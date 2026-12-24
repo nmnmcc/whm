@@ -296,6 +296,6 @@ export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: stri
   return yield* operation(
     subscriber.value._tag === "Follower"
       ? Following.leave(subscriber.value.email)
-      : withAccount(subscriber.value.id)(Accounts.unsubscribe),
+      : withAccount(subscriber.value.id)(Accounts.chooseNews(false)),
   );
 });
