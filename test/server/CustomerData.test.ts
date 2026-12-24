@@ -93,7 +93,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
           const stored = yield* PaymentTokens.stored(Redacted.make("pm_secret_token"));
           yield* writer
             .insert(tables.payMethods)
-            .values({ customerId: id, gateway: "stripe", ...stored, label: "Visa •••• 4242" });
+            .values({ customerId: id, gateway: "stripe", ...stored, label: "Visa •••• 4242", position: 0 });
         }),
       );
 

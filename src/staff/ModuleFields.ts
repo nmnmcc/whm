@@ -15,6 +15,7 @@ type Setting = ModuleSettings[string];
 interface Labelled {
   readonly name: string;
   readonly input: Input;
+  readonly isRequired: boolean;
   readonly occasion: Field["occasion"];
   readonly label: string;
   readonly hint: string | undefined;
@@ -26,9 +27,10 @@ export type Inputs = ReadonlyArray<Labelled>;
 
 /** The settings of a module of a plugin, in the words that the plugin brings. */
 export const brought = ({ translate }: Wording, fields: ReadonlyArray<Field>): Inputs =>
-  Array.map(fields, ({ choices, hint, input, label, name, occasion }) => ({
+  Array.map(fields, ({ choices, hint, input, isRequired, label, name, occasion }) => ({
     name,
     input,
+    isRequired,
     occasion,
     label: translate(label),
     hint: hint === null ? undefined : translate(hint),
@@ -56,9 +58,9 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
   );
 
   return h.div.class("stack").children(
-    ...Array.map(inputs, ({ choices: named, hint, input, label, name, occasion }) => {
+    ...Array.map(inputs, ({ choices: named, hint, input, isRequired, label, name, occasion }) => {
       if (occasion !== null && cell.value[occasion.setting] !== occasion.is) return null;
-      const options = { label, hint, isDemanded: occasion?.isDemanded === true };
+      const options = { label, hint, isDemanded: isRequired };
       const at = <A extends Setting>(value: A): Form.Cell<A, Whole> => ({
         path: `${cell.path}.${name}`,
         value,
@@ -88,7 +90,7 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
                 set: (typed) =>
                   cell.set(typed === undefined ? Record.remove(cell.value, name) : { ...cell.value, [name]: typed }),
               },
-              { ...options, isDemanded: true, isStored: Array.contains(module.stored ?? [], name) },
+              { ...options, isStored: Array.contains(module.stored ?? [], name) },
             ),
           Text: ({ lines }) =>
             (lines ? fields.area : fields.text)(at(Predicate.isString(setting) ? setting : ""), options),

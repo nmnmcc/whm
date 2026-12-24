@@ -14,9 +14,11 @@ import {
   JointPaymentId,
   MailAccountId,
   MailId,
+  PayMethodId,
   QuoteId,
   ServerId,
   ServiceId,
+  TrialId,
 } from "./Ids.ts";
 import type { Matter } from "./Matter.ts";
 import { Message } from "./Message.ts";
@@ -103,7 +105,8 @@ export const Job = Schema.TaggedUnion({
   Provision: { serviceId: ServiceId, work: ServiceJob },
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
-  Charge: { invoiceId: InvoiceId },
+  /** Some payment methods may have been declined for it today. */
+  Charge: { invoiceId: InvoiceId, declined: Schema.Array(PayMethodId) },
   /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
   Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
   /** Has a processor forget a payment method that is no longer kept here. */
@@ -128,6 +131,8 @@ export const Job = Schema.TaggedUnion({
   File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
   /** Asks the panel of a server what each of its services uses. */
   Usage: { serverId: ServerId },
+  /** Deletes the account of a trial of a product. */
+  EndTrial: { trialId: TrialId },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -157,6 +162,7 @@ export const Task = Schema.Literals([
   "mailbox",
   "file",
   "usage",
+  "endTrial",
   "daily",
   "look",
   "move",
@@ -181,6 +187,7 @@ export const taskOf = Job.match({
   Mailbox: (): Task => "mailbox",
   File: (): Task => "file",
   Usage: (): Task => "usage",
+  EndTrial: (): Task => "endTrial",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
@@ -209,6 +216,7 @@ export const matterOf = Job.match({
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
+  EndTrial: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

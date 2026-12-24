@@ -84,7 +84,12 @@ const Deeds = More.make("QuoteDeeds", QuoteId, {
     args,
     leadsTo: (id) => StaffRoute.Quote.href({ params: { id }, search: { form: "edit" } }),
   }),
-  remove: More.doing({ command: RemoveQuote, needs: "billing.delete", args }),
+  remove: More.doing({
+    command: RemoveQuote,
+    needs: "billing.delete",
+    args,
+    backTo: () => StaffRoute.Quotes.href(),
+  }),
 });
 
 const EditForm = Form.about("QuoteForm", QuoteId, {
@@ -105,10 +110,9 @@ const Message = UiSchema.TaggedEnum({
   Finished: {},
   Accepted: { invoice: InvoiceId },
   Settled: {},
-  Removed: {},
 });
 
-const { Invoice: invoices, Quote: address, Quotes: list } = Router.navigable(StaffRoute);
+const { Invoice: invoices, Quote: address } = Router.navigable(StaffRoute);
 
 /** The quote as its form holds it. */
 const inputOf = ({ currency, deposit, recipient, ...quote }: StaffQuoteView): QuoteInput => ({
@@ -137,7 +141,6 @@ export const Quote = Html.component({
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
       Accepted: ($, { invoice }) => $.run(invoices.push({ params: { id: invoice } }).pipe(Command.asNoop)),
       Settled: ($) => $.model,
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -194,7 +197,7 @@ export const Quote = Html.component({
               },
             ],
           },
-          onEmit: { Done: ({ name }) => (name === "remove" ? Message.Removed() : Message.Settled()) },
+          onEmit: { Done: () => Message.Settled() },
         });
       };
 

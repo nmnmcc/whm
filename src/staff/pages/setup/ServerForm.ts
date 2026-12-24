@@ -18,6 +18,11 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 
+export class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
+  ...queries,
+  group: "setup",
+  endpoint: "server",
+}) {}
 export class ListPanels extends UiHttpApi.QueryService<ListPanels>()("staff/ListPanels", {
   ...queries,
   group: "setup",

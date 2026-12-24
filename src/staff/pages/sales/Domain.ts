@@ -10,7 +10,6 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
-import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
@@ -26,7 +25,6 @@ import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { leaving } from "../../Going.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -56,7 +54,11 @@ const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId,
 
 const Deeds = More.make("DomainDeeds", DomainId, {
   ...watching((id: DomainId) => ({ _tag: "Domain", id })),
-  remove: More.doing({ command: RemoveDomain, args: (id: DomainId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveDomain,
+    args: (id: DomainId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Domains.href(),
+  }),
 });
 
 type Mail = DomainNotice["mails"][number];
@@ -82,16 +84,16 @@ const ExtraLine = (
   ]);
 };
 
-const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Finished: {} });
 
-const { Domain: address, Domains: list } = Router.navigable(StaffRoute);
+const { Domain: address } = Router.navigable(StaffRoute);
 
 export const Domain = Html.component({
   name: "Domain",
   props: Schema.Struct({ route: StaffRoute.subset(["Domain"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { around: Around, words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) },
     watched: { query: ListWatched, args: () => ({}) },
@@ -101,7 +103,6 @@ export const Domain = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(leaving($.reads.around, list())),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -167,7 +168,6 @@ export const Domain = Html.component({
                 },
             ],
           },
-          onEmit: { Done: () => Message.Removed() },
         });
 
         return Page(h, {

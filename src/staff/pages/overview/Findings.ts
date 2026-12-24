@@ -36,7 +36,7 @@ const placeOf = Finding.match({
   KeyEnding: () => ({ tag: "ApiKeys" as const, href: StaffRoute.ApiKeys.href() }),
   ProxyUnknown: () => null,
   ClocksApart: () => null,
-  TestMode: () => ({ tag: "Gateways" as const, href: StaffRoute.Gateways.href() }),
+  TestMode: () => ({ tag: "Connections" as const, href: StaffRoute.Connections.href() }),
   BackupLate: () => ({ tag: "Backups" as const, href: StaffRoute.Backups.href() }),
   OneStepOnly: () => ({ tag: "Admins" as const, href: StaffRoute.Admins.href() }),
 });

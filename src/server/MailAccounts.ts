@@ -20,6 +20,7 @@ import {
 } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { readMailbox } from "./Jobs.ts";
@@ -185,18 +186,29 @@ const reachable = Effect.fnUntraced(function* (address: Email, id: DepartmentId)
     .where(and(eq(departments.id, id), isNull(departments.email)));
 });
 
+/** How long something took. */
+const timed = <A, E, R>(trial: Effect.Effect<A, E, R>) => Effect.map(Effect.timed(trial), ([took]) => took);
+
 /** What follows when an account has been saved. */
-const saved = Effect.fnUntraced(function* (id: MailAccountId, { address, departmentId }: Plain, canRead: boolean) {
+const saved = Effect.fnUntraced(function* (
+  id: MailAccountId,
+  { address, departmentId, sends }: Plain,
+  /** How long it took to try it, if that was possible. */
+  took: Duration.Duration | null,
+) {
   if (Predicate.isNotNull(departmentId)) {
     yield* reachable(address, departmentId);
-    if (canRead) yield* readMailbox(id);
+    if (took !== null) yield* readMailbox(id);
+  }
+  // One that neither reads nor sends has not been asked for anything.
+  if (took !== null && (sends || Predicate.isNotNull(departmentId))) {
+    yield* ConnectionTests.keep({ _tag: "Mail", id }, null, took);
   }
   yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address });
 });
 
 export const add = Effect.fn("MailAccounts.add")(function* ({ secret, ...input }: MailAccountInput) {
-  const hasAll = !isByConsent(input.service);
-  if (hasAll) yield* tried(input, { _tag: "Password", secret });
+  const took = isByConsent(input.service) ? null : yield* timed(tried(input, { _tag: "Password", secret }));
   const sealed = yield* Vault.use((vault) => vault.seal("mail", secret));
   return yield* operation(
     Effect.gen(function* () {
@@ -210,7 +222,7 @@ export const add = Effect.fn("MailAccounts.add")(function* ({ secret, ...input }
             .returning({ id: mailAccounts.id }),
         ),
       );
-      yield* saved(id, input, hasAll);
+      yield* saved(id, input, took);
       return id;
     }),
   );
@@ -233,10 +245,8 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
   const changed = yield* changedSecret("mail", secret, Equal.equals(before.service, input.service));
   const asksConsent = isByConsent(input.service);
   const isGranted = asksConsent && staysGranted(before, input);
-  const hasAll = !asksConsent || isGranted;
-  if (hasAll) {
-    yield* tried(input, secret === undefined || asksConsent ? yield* proofOf(before) : { _tag: "Password", secret });
-  }
+  const proof: Proof = secret === undefined || asksConsent ? yield* proofOf(before) : { _tag: "Password", secret };
+  const took = asksConsent && !isGranted ? null : yield* timed(tried(input, proof));
   return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -253,7 +263,7 @@ export const edit = Effect.fn("MailAccounts.edit")(function* (
       );
       // The numbers of its mails mean others in another mailbox.
       if (!isSameMailbox(before, input)) yield* writer.delete(takenMails).where(eq(takenMails.accountId, id));
-      yield* saved(id, input, hasAll);
+      yield* saved(id, input, took);
     }),
   );
 });
@@ -264,6 +274,12 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
     first(writer.delete(mailAccounts).where(eq(mailAccounts.id, id)).returning({ address: mailAccounts.address })),
   );
   yield* audit({ _tag: "RecordDeleted", record: "mailAccount", name: address });
+});
+
+/** Signs in once more, and does nothing else. */
+export const check = Effect.fn("MailAccounts.check")(function* (id: MailAccountId) {
+  const account = yield* find(id);
+  yield* tried(account, yield* proofOf(account));
 });
 
 /** Signs in once more. An account that sends also sends a mail to whoever asks, and the mailbox of one that reads is read. */
@@ -337,7 +353,7 @@ export const consented = Effect.fn("MailAccounts.consented")(function* (
     if (code === undefined) return yield* refused(error_description ?? error ?? "The service gave no consent.");
     const returnTo = yield* consentReturn;
     const grant = yield* Consent.obtain(service, yield* openSecret(account), { code, verifier, returnTo });
-    yield* tried(account, { _tag: "Token", secret: grant.token });
+    const took = yield* timed(tried(account, { _tag: "Token", secret: grant.token }));
     const sealed = yield* sealGrant(grant);
     return yield* operation(
       Effect.gen(function* () {
@@ -347,7 +363,7 @@ export const consented = Effect.fn("MailAccounts.consented")(function* (
           .update(mailAccounts)
           .set({ grant: sealed, trouble: null, failures: 0, dueAt })
           .where(eq(mailAccounts.id, id));
-        yield* saved(id, account, true);
+        yield* saved(id, account, took);
       }),
     );
   }).pipe(Effect.catchTag("ModuleError", ({ detail }) => note(id, detail)));

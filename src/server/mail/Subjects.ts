@@ -65,12 +65,14 @@ import type * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
 import * as GuestKeys from "../GuestKeys.ts";
 import { linesOf, tellingOf } from "../hooks/Telling.ts";
+import * as Invoices from "../Invoices.ts";
 import { balanceOf, type Invoice, nameOf } from "../Ledger.ts";
 import * as Logs from "../Logs.ts";
 import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
+import * as Payments from "../Payments.ts";
 import { agreedFor, withPlanned } from "../PlannedPrices.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
@@ -622,6 +624,19 @@ const abouts = {
     return { facts: (wording) => ({ ...facts(wording), awaitedUntil: wording.format.day(hold.until) }) };
   }),
   PaymentFailed: aboutPayable,
+  ChargeAhead: Effect.fnUntraced(function* ({ invoiceId }) {
+    const {
+      facts,
+      invoices: [invoice],
+    } = yield* aboutPayable({ payableId: invoiceId });
+    const day = Invoices.nextCharge(invoice, yield* Office);
+    const [method] = yield* Payments.methodsFor(invoice.customerId, invoice.gateway);
+    // It may have been moved or paid, and the payment method removed, before the mail is written.
+    if (day === null || method === undefined) return yield* new NotFound();
+    return {
+      facts: (wording) => ({ ...facts(wording), day: wording.format.day(day), description: method.label }),
+    };
+  }),
   ChargeImpossible: aboutPayable,
   PayMethodEnding: Effect.fnUntraced(function* ({ payMethodId: id }) {
     const { read } = yield* Database;

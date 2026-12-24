@@ -458,4 +458,30 @@ layer(database())("Enhance", (it) => {
       ]);
     }),
   );
+
+  it.effect("tells its plans, where a resource without a total has no limit", () =>
+    Effect.gen(function* () {
+      const { driver } = yield* playing({
+        [`GET /api/orgs/${main}/plans`]: listing([
+          {
+            id: 3,
+            name: "Basic",
+            planType: "shared",
+            resources: [
+              { name: "diskspace", total: 10_737_418_240 },
+              { name: "transfer" },
+              { name: "websites", total: 1 },
+              { name: "mailboxes", total: 5 },
+            ],
+            allowances: [],
+            selections: [],
+          },
+        ]),
+      });
+      const packages = yield* driver.packages?.(enhanced) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(packages, [
+        { name: "Basic", limits: { disk: 10240, traffic: null, websites: 1, mailboxes: 5, databases: undefined } },
+      ]);
+    }),
+  );
 });

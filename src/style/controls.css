@@ -304,6 +304,9 @@ textarea {
 
 /* A form like a list: in each row the name, the control, and at the end in which form or range it is. */
 .form-rows {
+  /* It may stand beside something, and then has little room in a wide window too. */
+  container-type: inline-size;
+
   & fieldset.field {
     gap: 0;
   }
@@ -397,7 +400,21 @@ textarea {
     border-block-start: 1px solid var(--line);
   }
 }
-@media (width < 700px) {
+/* With something beside it, it has room for the name and, at the end, the control. */
+.columns .form-rows .field:where(:not(.form-rows > *, :has(.field))) {
+  grid-template-columns: minmax(0, 1fr) auto;
+
+  & > .check-switch {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  & > :is(.field-hint, .field-problem) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    margin-block-start: 0.375rem;
+  }
+}
+@container (width < 41rem) {
   .form-rows .field:where(:not(.form-rows > *, :has(.field))) {
     grid-template-columns: minmax(0, 1fr);
 

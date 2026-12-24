@@ -5,7 +5,20 @@
  * module is in use or not.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Clock,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
@@ -14,6 +27,7 @@ import type { Matter } from "#domain/Matter";
 import {
   type AccessPointName,
   type AccountKind,
+  type AccountView,
   type AuthorityName,
   type GatewayName,
   type GatewayView,
@@ -24,18 +38,24 @@ import {
   type Named,
   type PanelView,
   type RegistrarName,
+  type SecretInput,
   type Words,
 } from "#domain/Modules";
 import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
+import { actingAdmin } from "./Actor.ts";
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import type { Gateway } from "./modules/Gateway.ts";
+import type { AccessPoint } from "./modules/AccessPoint.ts";
+import type { Authority } from "./modules/Authority.ts";
+import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
-import { audit, inquiry, officeWording, operation } from "./Operation.ts";
+import type { Registrar } from "./modules/Registrar.ts";
+import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
 import { Vault } from "./security/Vault.ts";
@@ -45,14 +65,22 @@ const Settings = Schema.fromJsonString(Schema.JsonObject);
 
 type Key = `${AccountKind}:${ModuleName}`;
 
+const settingsIn = Effect.fnUntraced(function* (sealed: Uint8Array) {
+  const text = yield* Vault.use((vault) => vault.open("plugin", sealed));
+  return yield* Effect.orDie(Schema.decodeEffect(Settings)(Redacted.value(text)));
+});
+
+const sealedOf = Effect.fnUntraced(function* (settings: Schema.JsonObject) {
+  const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(settings));
+  return yield* Vault.use((vault) => vault.seal("plugin", Redacted.make(text)));
+});
+
 /** The settings in a row, unsealed. */
 const unsealed = Effect.fnUntraced(function* (rows: ReadonlyArray<{ readonly value: Schema.Json }>) {
-  const vault = yield* Vault;
   const row = Array.head(rows);
   if (Option.isNone(row)) return Option.none();
   const { enabled, sealed } = yield* Effect.orDie(Schema.decodeUnknownEffect(Stored)(row.value.value));
-  const text = Redacted.value(yield* vault.open("plugin", sealed));
-  return Option.some({ enabled, settings: yield* Effect.orDie(Schema.decodeEffect(Settings)(text)) });
+  return Option.some({ enabled, settings: yield* settingsIn(sealed) });
 });
 
 const stored = { value: tables.settings.value };
@@ -114,12 +142,19 @@ const checked = Effect.fnUntraced(function* (
   return settings;
 });
 
+/** What is stored of an account and what is to be, with its settings unsealed. */
+interface Account {
+  readonly enabled: boolean;
+  readonly settings: Schema.JsonObject;
+}
+type Before = Option.Option<Account>;
+
 /**
  * The settings of a form together with the secrets that it left out, which
  * stay as they are. They stay only as long as they go to the place that they
  * were entered for.
  */
-const completed = (before: Effect.Success<ReturnType<typeof unsealed>>, given: Schema.JsonObject, module: Module) => {
+const completed = (before: Before, given: Schema.JsonObject, module: Module) => {
   const places = Array.filter(module.fields, ({ input }) => input._tag === "Address");
   const kept = Option.match(
     Option.filter(before, ({ settings }) => Array.every(places, ({ name }) => settings[name] === given[name])),
@@ -135,37 +170,132 @@ const completed = (before: Effect.Success<ReturnType<typeof unsealed>>, given: S
 const moduleIn = <M>(modules: ReadonlyMap<ModuleName, M>, name: ModuleName) =>
   Effect.fromOption(Option.fromNullishOr(modules.get(name)), () => new NotFound());
 
+/** What an account at a module can be asked to find out whether it works, if there is anything. It changes nothing. */
+type TrialOf<Opened> = (opened: Opened) => Effect.Effect<void, ModuleError> | undefined;
+
+/** Any name will do to ask a registrar. */
+const anyName = HostName.make("example.com");
+
+const trials = {
+  gateway: ({ trial }: Gateway) => trial,
+  registrar: ({ check }: Registrar) => Effect.asVoid(check([anyName])),
+  authority: ({ trial }: Authority) => trial,
+  accessPoint: ({ trial }: AccessPoint) => trial,
+} as const;
+
+/** Says whether there was something to try. */
+const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effect<boolean, ModuleError> =>
+  trial === undefined ? Effect.succeed(false) : Effect.as(trial, true);
+
+const nothingMore = () => Effect.void;
+
+const { formerSettings, moduleSecrets } = tables;
+
+const spans = { now: null, hour: Duration.hours(1), day: Duration.days(1) } as const;
+
+/** What happens to an account before and after it is stored. */
+interface Saving<Opened, Next, NextNeeds, Fits, FitsNeeds> {
+  /** What is to be stored, by what is there. */
+  readonly next: (module: AccountModule<unknown, unknown>, before: Before) => Effect.Effect<Account, Next, NextNeeds>;
+  readonly trialOf: TrialOf<Opened>;
+  /** Whether the account can be used here, once it lets wsctl in. */
+  readonly fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>;
+  /** For how long what was signed with a secret still counts once there is another. */
+  readonly formerFor: Duration.Duration | null;
+}
+
+/** Notes who has entered which secrets anew. Those that they replace end, or in a while. */
+const noteSecrets = Effect.fnUntraced(function* (
+  account: Key,
+  { secrets }: Pick<AccountModule<unknown, unknown>, "secrets">,
+  {
+    after,
+    before,
+    formerFor,
+  }: { readonly before: Before; readonly after: Account; readonly formerFor: Duration.Duration | null },
+) {
+  const former = Option.match(before, {
+    onNone: Record.empty<string, Schema.Json>,
+    onSome: ({ settings }) => settings,
+  });
+  const changed = Array.filter(
+    secrets,
+    (setting) => after.settings[setting] !== undefined && after.settings[setting] !== former[setting],
+  );
+  if (!Array.isReadonlyArrayNonEmpty(changed)) return;
+  const writer = yield* Writer;
+  const { now: changedAt } = yield* Office;
+  const adminId = yield* actingAdmin;
+  yield* writer
+    .insert(moduleSecrets)
+    .values(Array.map(changed, (setting) => ({ account, setting, changedAt, adminId })))
+    .onConflictDoUpdate({ target: [moduleSecrets.account, moduleSecrets.setting], set: { changedAt, adminId } });
+  yield* writer.delete(formerSettings).where(eq(formerSettings.account, account));
+  if (formerFor === null) return;
+  const until = DateTime.addDuration(changedAt, formerFor);
+  yield* writer.insert(formerSettings).values({ account, sealed: yield* sealedOf(former), until });
+});
+
 /**
- * Seals the settings of a form. An account that is to be used is tried first:
- * one that does not work is not saved, so that nobody learns of it from a
- * customer.
+ * Seals the settings of an account. One that is to be used is tried first: one
+ * that does not work is not saved, so that nobody learns of it from a customer.
  */
-const saveModule = Effect.fnUntraced(function* <Nature, Opened, E, R>(
-  record: AccountKind,
+const saveModule = Effect.fnUntraced(function* <Nature, Opened, Next, NextNeeds, Fits, FitsNeeds, Noted, NotedNeeds>(
+  kind: AccountKind,
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
-  { enabled, name, settings: entered }: ModuleInput,
-  trial: (opened: Opened) => Effect.Effect<void, E, R>,
+  name: ModuleName,
+  { fits, formerFor, next, trialOf }: Saving<Opened, Next, NextNeeds, Fits, FitsNeeds>,
+  noted: (module: Module) => Effect.Effect<void, Noted, NotedNeeds>,
 ) {
   const module = yield* moduleIn(modules, name);
-  const key: Key = `${record}:${name}`;
-  const given = yield* jsonOf(entered);
-  if (enabled) {
-    yield* Effect.flatMap(module.open(yield* completed(yield* settingsOf(key), given, module)), trial);
-  }
+  const key: Key = `${kind}:${name}`;
+  const wanted = yield* next(module, yield* settingsOf(key));
+  const [took, isTested] = yield* Effect.timed(
+    wanted.enabled
+      ? Effect.flatMap(module.open(wanted.settings), (account) => Effect.tap(tried(trialOf(account)), fits(account)))
+      : Effect.succeed(false),
+  );
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
-      const vault = yield* Vault;
       const before = yield* unsealed(yield* writer.select(stored).from(tables.settings).where(at(key)).for("update"));
-      const text = yield* Effect.orDie(Schema.encodeEffect(Settings)(yield* completed(before, given, module)));
-      const sealed = yield* vault.seal("plugin", Redacted.make(text));
-      const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled, sealed }));
+      const after = yield* next(module, before);
+      const sealed = yield* sealedOf(after.settings);
+      const value = yield* Effect.orDie(Schema.encodeEffect(Stored)({ enabled: after.enabled, sealed }));
       yield* writer
         .insert(tables.settings)
         .values({ key, value })
         .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
+      yield* noteSecrets(key, module, { before, after, formerFor });
+      yield* noted(module);
+      if (isTested) yield* ConnectionTests.keep({ _tag: "Module", kind, name }, null, took);
+    }),
+  );
+});
+
+/** Saves the settings of a form, and says so in the log. */
+const saveForm = Effect.fnUntraced(function* <Nature, Opened, Fits, FitsNeeds>(
+  kind: AccountKind,
+  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+  { enabled, name, settings: entered }: ModuleInput,
+  trialOf: TrialOf<Opened>,
+  fits: (opened: Opened) => Effect.Effect<void, Fits, FitsNeeds>,
+) {
+  const given = yield* jsonOf(entered);
+  yield* saveModule(
+    kind,
+    modules,
+    name,
+    {
+      next: (module, before) =>
+        Effect.map(completed(before, given, module), (settings): Account => ({ enabled, settings })),
+      trialOf,
+      fits,
+      formerFor: null,
+    },
+    Effect.fnUntraced(function* ({ label }) {
       const { language } = yield* officeWording;
-      yield* audit({ _tag: "RecordSaved", record, name: labelOf(module.label, name, language) });
+      yield* audit({ _tag: "RecordSaved", record: kind, name: labelOf(label, name, language) });
     }),
   );
 });
@@ -176,25 +306,100 @@ export const saveGateway = Effect.fn("Modules.saveGateway")(function* <E, R>(
   fits: (opened: Gateway) => Effect.Effect<void, E, R>,
 ) {
   const { gateway: modules } = yield* Registry;
-  yield* saveModule("gateway", modules, input, (opened) => Effect.andThen(opened.trial ?? Effect.void, fits(opened)));
+  yield* saveForm("gateway", modules, input, trials.gateway, fits);
 });
-
-/** Any name will do to ask a registrar for something that changes nothing. */
-const anyName = HostName.make("example.com");
 
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: ModuleInput) {
   const { registrar: modules } = yield* Registry;
-  yield* saveModule("registrar", modules, input, ({ check }) => Effect.asVoid(check([anyName])));
+  yield* saveForm("registrar", modules, input, trials.registrar, nothingMore);
 });
 
 export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input: ModuleInput) {
   const { authority: modules } = yield* Registry;
-  yield* saveModule("authority", modules, input, ({ trial = Effect.void }) => trial);
+  yield* saveForm("authority", modules, input, trials.authority, nothingMore);
 });
 
 export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: ModuleInput) {
   const { accessPoint: modules } = yield* Registry;
-  yield* saveModule("accessPoint", modules, input, ({ trial }) => trial);
+  yield* saveForm("accessPoint", modules, input, trials.accessPoint, nothingMore);
+});
+
+/**
+ * Replaces one secret of an account and leaves everything else as it is. The
+ * new one is tried first if the account is in use. What was signed with the
+ * former one can count for a while longer, as notices of payment may be under way.
+ */
+export const replaceSecret = Effect.fn("Modules.replaceSecret")(function* (
+  kind: AccountKind,
+  name: ModuleName,
+  setting: string,
+  { former, value }: SecretInput,
+) {
+  const registry = yield* Registry;
+  const given = yield* jsonOf({ [setting]: value });
+  const change = <Nature, Opened>(
+    modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+    trialOf: TrialOf<Opened>,
+  ) =>
+    saveModule(
+      kind,
+      modules,
+      name,
+      {
+        next: Effect.fnUntraced(function* (module, before) {
+          const { enabled, settings } = yield* Effect.fromOption(
+            Option.filter(before, () => Array.contains(module.secrets, setting)),
+            () => new NotFound(),
+          );
+          return {
+            enabled,
+            settings: yield* checked(
+              module,
+              Record.union(settings, given, (_, entered) => entered),
+            ),
+          };
+        }),
+        trialOf,
+        fits: nothingMore,
+        formerFor: spans[former],
+      },
+      Effect.fnUntraced(function* ({ fields, label }) {
+        const { language } = yield* officeWording;
+        const secret = Option.match(
+          Array.findFirst(fields, (field) => field.name === setting),
+          { onNone: () => setting, onSome: (field) => labelOf(field.label, setting, language) },
+        );
+        yield* audit({ _tag: "SecretReplaced", name: labelOf(label, name, language), secret });
+      }),
+    );
+  const changes = {
+    gateway: () => change(registry.gateway, trials.gateway),
+    registrar: () => change(registry.registrar, trials.registrar),
+    authority: () => change(registry.authority, trials.authority),
+    accessPoint: () => change(registry.accessPoint, trials.accessPoint),
+  };
+  yield* changes[kind]();
+});
+
+/** When each secret that is stored of an account was entered, and by whom, as far as that is known. */
+export const secretsOf = Effect.fn("Modules.secretsOf")(function* (kind: AccountKind, name: ModuleName) {
+  const { read } = yield* Database;
+  return yield* read.query.moduleSecrets.findMany({
+    where: { account: `${kind}:${name}` },
+    columns: { setting: true, changedAt: true },
+    with: { admin: { columns: { name: true } } },
+  });
+});
+
+/** Until when what was signed with a secret counts that was replaced, if it still does. */
+export const formerUntil = Effect.fn("Modules.formerUntil")(function* (kind: AccountKind, name: ModuleName) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const former = yield* read.query.formerSettings.findFirst({
+    where: { account: `${kind}:${name}`, until: { gt: now } },
+    columns: { until: true },
+  });
+  return former?.until ?? null;
 });
 
 /**
@@ -230,20 +435,63 @@ export const registrarList = viewsOf("registrar").pipe(Effect.withSpan("Modules.
 export const authorityList = viewsOf("authority").pipe(Effect.withSpan("Modules.authorityList"));
 export const accessPointList = viewsOf("accessPoint").pipe(Effect.withSpan("Modules.accessPointList"));
 
+/** What a payment provider tells of itself once it is set up. One that does not open tells nothing. */
+const gatewayView = Effect.fnUntraced(function* (module: GatewayModule) {
+  const view = yield* moduleView("gateway", module);
+  const set = view.settings === null ? Option.none() : yield* Effect.option(formerGateway(module.name));
+  return {
+    ...view,
+    notifications: module.nature.notifications,
+    currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
+    isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)),
+  } satisfies AccountView;
+});
+
 /** Every payment provider that the plugins bring, set up or not. */
 export const gatewayList = Effect.flatMap(Registry, ({ gateway: modules }) =>
   Effect.forEach(modules.values(), (module) =>
-    Effect.gen(function* () {
-      const view = yield* moduleView("gateway", module);
-      const set = view.settings === null ? Option.none() : yield* Effect.option(formerGateway(module.name));
-      return {
-        ...view,
-        notifications: module.nature.notifications,
-        currencies: Option.getOrNull(Option.flatMapNullishOr(set, ({ currencies }) => currencies)),
-      } satisfies GatewayView;
-    }),
+    Effect.map(gatewayView(module), (view): GatewayView => Struct.omit(view, ["isTest"])),
   ),
 ).pipe(Effect.withSpan("Modules.gatewayList"));
+
+/** A module of any kind with the account there, set up or not. */
+export const account = Effect.fn("Modules.account")(function* (kind: AccountKind, name: ModuleName) {
+  const {
+    accessPoint: accessPoints,
+    authority: authorities,
+    gateway: gateways,
+    registrar: registrars,
+  } = yield* Registry;
+  const plain = { notifications: null, currencies: null, isTest: null };
+  const views = {
+    gateway: () => Effect.flatMap(moduleIn(gateways, name), gatewayView),
+    registrar: Effect.fnUntraced(function* () {
+      const module = yield* moduleIn(registrars, name);
+      const view = yield* moduleView(kind, module);
+      const found = yield* settingsOf(`registrar:${name}`);
+      const set = Option.isNone(found) ? Option.none() : yield* Effect.option(module.open(found.value.settings));
+      return { ...view, ...plain, isTest: Option.getOrNull(Option.flatMapNullishOr(set, ({ isTest }) => isTest)) };
+    }),
+    authority: () =>
+      Effect.map(
+        Effect.flatMap(moduleIn(authorities, name), (module) => moduleView(kind, module)),
+        (view) => ({
+          ...view,
+          ...plain,
+        }),
+      ),
+    accessPoint: () =>
+      Effect.map(
+        Effect.flatMap(moduleIn(accessPoints, name), (module) => moduleView(kind, module)),
+        (view) => ({
+          ...view,
+          ...plain,
+        }),
+      ),
+  } satisfies Record<AccountKind, unknown>;
+  const view: AccountView = yield* views[kind]();
+  return view;
+});
 
 /** Every panel that the plugins bring, for whoever adds a server or a product. */
 export const panelList = Effect.gen(function* () {
@@ -259,6 +507,7 @@ export const panelList = Effect.gen(function* () {
     plan: nature.plan,
     options: nature.options,
     lists: driver.accounts !== undefined,
+    tellsPackages: driver.packages !== undefined,
     signsIn: driver.signIn !== undefined,
     enabled: isOnIn(switches, plugin),
   }));
@@ -366,6 +615,20 @@ export const offeredGateways = Effect.flatMap(Registry, ({ gateway: modules }) =
 export const formerGateway = Effect.fn("Modules.formerGateway")((name: GatewayName) =>
   openGateway(name, () => Effect.succeed(true)),
 );
+
+/** A payment provider with the settings that it had before a secret was replaced, as long as what was signed with that one counts. */
+export const replacedGateway = Effect.fn("Modules.replacedGateway")(function* (name: GatewayName) {
+  const { read } = yield* Database;
+  const module = Option.fromNullishOr((yield* Registry).gateway.get(name));
+  const former = yield* Effect.orDie(
+    read.query.formerSettings.findFirst({
+      where: { account: `gateway:${name}`, until: { gt: yield* DateTime.now } },
+      columns: { sealed: true },
+    }),
+  );
+  if (Option.isNone(module) || former === undefined) return Option.none();
+  return Option.some(yield* module.value.open(yield* settingsIn(former.sealed)));
+});
 
 /** The registrars that domains can go to. */
 export const registrarsInUse = Effect.flatMap(Registry, ({ registrar: modules }) =>
@@ -525,6 +788,8 @@ interface Call {
   readonly request: string;
   readonly response: string;
   readonly failed: boolean;
+  /** How long the answer took, in milliseconds. What another system tells by itself took none. */
+  readonly took: number | null;
 }
 
 /** Writes into the log what a module was asked to do, or has told. */
@@ -537,12 +802,42 @@ export const log = ({ customerId, matters }: Concern, call: Call) =>
 export const logged =
   (module: string, action: string, request: string, concern: Concern) =>
   <A, E, R>(call: Effect.Effect<A, E | ModuleError, R>) =>
-    call.pipe(
-      // What wsctl refuses by itself is no answer of the module.
-      Effect.tapError((error) =>
-        Schema.is(ModuleError)(error)
-          ? log(concern, { module, action, request, response: `${error.reason}: ${error.detail}`, failed: true })
-          : Effect.void,
-      ),
-      Effect.tap(() => log(concern, { module, action, request, response: "", failed: false })),
-    );
+    Effect.gen(function* () {
+      const askedAt = yield* Clock.currentTimeMillis;
+      const note = (answer: Pick<Call, "failed" | "response">) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          log(concern, { module, action, request, ...answer, took: Math.round(now - askedAt) }),
+        );
+      return yield* call.pipe(
+        // What wsctl refuses by itself is no answer of the module.
+        Effect.tapError((error) =>
+          Schema.is(ModuleError)(error)
+            ? note({ response: `${error.reason}: ${error.detail}`, failed: true })
+            : Effect.void,
+        ),
+        Effect.tap(() => note({ response: "", failed: false })),
+      );
+    });
+
+const testOf = Effect.fnUntraced(function* <Nature, Opened>(
+  record: AccountKind,
+  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+  name: ModuleName,
+  trialOf: TrialOf<Opened>,
+) {
+  const module = yield* moduleIn(modules, name);
+  const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
+  return yield* Effect.flatMap(module.open(settings), (opened) => tried(trialOf(opened)));
+});
+
+/** Tries an account as it is stored, in use or not. Says whether there was something to try. */
+export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name: ModuleName) {
+  const registry = yield* Registry;
+  const tests = {
+    gateway: () => testOf(kind, registry.gateway, name, trials.gateway),
+    registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
+    authority: () => testOf(kind, registry.authority, name, trials.authority),
+    accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
+  };
+  return yield* tests[kind]();
+});

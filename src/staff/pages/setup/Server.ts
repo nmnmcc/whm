@@ -1,6 +1,6 @@
 import { Array, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -13,19 +13,23 @@ import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Connection } from "./Connection.ts";
 import { PanelEntrance } from "./PanelEntrance.ts";
-import { AnswerBadge, EditForm, EditServer, filled, ListPanels, ServerInputs, ServerState } from "./ServerForm.ts";
+import { ServerConnection } from "./ServerConnection.ts";
+import {
+  AnswerBadge,
+  EditForm,
+  EditServer,
+  filled,
+  GetServer,
+  ListPanels,
+  ServerInputs,
+  ServerState,
+} from "./ServerForm.ts";
 
-class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
-  ...queries,
-  group: "setup",
-  endpoint: "server",
-}) {}
 class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/RemoveServer", {
   ...commands,
   group: "setup",
@@ -33,18 +37,19 @@ class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/Remov
 }) {}
 
 const Menu = More.make("Menu", ServerId, {
-  remove: More.doing({ command: RemoveServer, needs: "settings.delete", args: (id: ServerId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveServer,
+    needs: "settings.delete",
+    args: (id: ServerId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Servers.href(),
+  }),
 });
-
-const { Servers: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
 
 export const Server = Html.component({
   name: "Server",
   props: Schema.Struct({ route: StaffRoute.subset(["Server"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     server: { query: GetServer, args: ({ props: { route } }) => ({ params: route.params }) },
@@ -53,7 +58,7 @@ export const Server = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
@@ -107,11 +112,10 @@ export const Server = Html.component({
                           },
                         ],
                       },
-                      onEmit: { Done: () => Message.Removed() },
                     }),
                   ],
                 }),
-                Connection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
+                ServerConnection(h, { key: id, props: { id, hostname, fingerprint: server.fingerprint } }),
                 (Array.isReadonlyArrayNonEmpty(answers) || vitals !== null) &&
                   Part(
                     h,

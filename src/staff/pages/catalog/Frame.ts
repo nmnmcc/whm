@@ -12,13 +12,14 @@ import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
+import { Status } from "#components/Show";
 import { Views } from "#components/Views";
 import type { Wording } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { ProductId } from "#domain/Ids";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductDraft, ProductView } from "#domain/Products";
-import { isSold, type PublishedProductStatus } from "#domain/Vocabulary";
+import { isSold, type SoldProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands } from "../../Client.ts";
@@ -30,6 +31,11 @@ class SetProductStatus extends UiHttpApi.CommandService<SetProductStatus>()("sta
   ...commands,
   group: "catalog",
   endpoint: "setProductStatus",
+}) {}
+class KeepProduct extends UiHttpApi.CommandService<KeepProduct>()("staff/KeepProduct", {
+  ...commands,
+  group: "catalog",
+  endpoint: "keepProduct",
 }) {}
 class DuplicateProduct extends UiHttpApi.CommandService<DuplicateProduct>()("staff/DuplicateProduct", {
   ...commands,
@@ -56,13 +62,13 @@ type Tab = (typeof tabs)[number];
 const About = Schema.Struct({ id: ProductId, isAddon: Schema.Boolean });
 type About = typeof About.Type;
 
-const becomes = (status: PublishedProductStatus) =>
+const becomes = (status: SoldProductStatus) =>
   More.doing({ command: SetProductStatus, args: ({ id }: About) => ({ params: { id }, payload: { status } }) });
 
 const Menu = More.make("ProductDeeds", About, {
   list: becomes("listed"),
   unlist: becomes("unlisted"),
-  retire: becomes("retired"),
+  keep: More.doing({ command: KeepProduct, args: ({ id }: About) => ({ params: { id } }) }),
   duplicate: More.doing({
     command: DuplicateProduct,
     args: ({ id }: About) => ({ params: { id } }),
@@ -72,7 +78,7 @@ const Menu = More.make("ProductDeeds", About, {
     command: RemoveProduct,
     args: ({ id }: About) => ({ params: { id } }),
     needs: "catalog.delete",
-    leadsTo: (_, { isAddon }) => (isAddon ? StaffRoute.Addons : StaffRoute.Products).href(),
+    backTo: ({ isAddon }) => (isAddon ? StaffRoute.Addons : StaffRoute.Products).href(),
   }),
 });
 
@@ -85,7 +91,10 @@ const PutOnSale = Action.make("PutOnSale", ProductId, {
 interface Reads {
   readonly words: Wording;
   readonly texts: StaffTexts;
-  readonly visit: { readonly sees: (tag: StaffRoute["_tag"]) => boolean };
+  readonly visit: {
+    readonly sees: (tag: StaffRoute["_tag"]) => boolean;
+    readonly may: (needed: "catalog.change") => boolean;
+  };
 }
 
 const idOf = ({
@@ -107,6 +116,7 @@ export const frameLayers = [
   GetProductDraft.layer,
   ListProductGroups.layer,
   SetProductStatus.layer,
+  KeepProduct.layer,
   DuplicateProduct.layer,
   RemoveProduct.layer,
 ] as const;
@@ -141,7 +151,7 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
   view: (known: Known) => C,
 ) =>
   LoadedPage(h, words, AsyncResult.all({ draft, groups, product }), (known) => {
-    const { id, name: names, place, status } = known.product;
+    const { id, name: names, place, retirement, status } = known.product;
     const { catalog: common } = texts;
     const own = common.products;
     const name = words.translate(names);
@@ -150,18 +160,15 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
     const isPublished = status !== "draft";
     const group = Array.findFirst(known.groups, (one) => one.id === place?.groupId);
     const look = isFirst ? "main" : "side";
-    const change = (which: "list" | "retire" | "unlist", entry: Pick<More.Entry, "icon" | "label">) => ({
-      name: which,
-      success: common.status[which === "list" ? "listed" : which === "unlist" ? "unlisted" : "retired"],
-      ...entry,
-    });
+    /** The day on which its sale ends, if that is still to come. */
+    const ends = isSold(status) && retirement !== null ? words.format.day(retirement.on) : null;
     return Page(h, {
       props: { title: isFirst ? name : `${own.tabs[current]} · ${name}` },
       view: () =>
         h.section.class("stack-l stack").children(
           Head(h, {
             title: h.h1(name),
-            state: ProductState(h, texts, known.product),
+            state: ends === null ? ProductState(h, texts, known.product) : Status(h, "warn", own.retires(ends)),
             about: Option.match(group, {
               onNone: () => texts.titles.Addons,
               onSome: ({ name: called }) => words.translate(called),
@@ -195,12 +202,26 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
                 props: {
                   subject: { id, isAddon: place === null },
                   entries: [
-                    isPublished && status !== "listed" && change("list", { label: own.list, icon: "check" }),
-                    status !== "unlisted" && change("unlist", { label: own.unlist, icon: "minus" }),
                     isPublished &&
-                      status !== "retired" && {
-                        ...change("retire", { label: own.retire, icon: "suspend" }),
-                        doubt: { question: own.retireQuestion(name), consequence: own.retireConsequence },
+                      status !== "listed" && {
+                        name: "list",
+                        label: own.list,
+                        icon: "check",
+                        success: common.status.listed,
+                      },
+                    status !== "unlisted" && {
+                      name: "unlist",
+                      label: own.unlist,
+                      icon: "minus",
+                      success: common.status.unlisted,
+                    },
+                    ends !== null && { name: "keep", label: own.keep, icon: "check" },
+                    isPublished &&
+                      status !== "retired" &&
+                      visit.may("catalog.change") && {
+                        label: own.retire,
+                        icon: "suspend",
+                        href: StaffRoute.Product.href({ params: { id }, search: { do: "retire" } }),
                       },
                     { name: "duplicate", label: own.duplicate, icon: "copy" },
                     {

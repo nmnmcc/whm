@@ -35,6 +35,7 @@ import * as Payments from "./Payments.ts";
 import * as Peppol from "./Peppol.ts";
 import * as Listening from "./plugins/Listening.ts";
 import { Postman } from "./Postman.ts";
+import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Registration from "./Registration.ts";
 import * as SavedViews from "./SavedViews.ts";
@@ -43,6 +44,7 @@ import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import * as Trials from "./Trials.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
@@ -86,7 +88,8 @@ const perform = Job.match({
     Effect.flatMap(findDomain(domainId), (domain) =>
       domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
     ),
-  Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
+  Charge: ({ declined, invoiceId }) =>
+    Effect.flatMap(findInvoice(invoiceId), (invoice) => Payments.charge(invoice, declined)),
   Book: Payments.bookLater,
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),
@@ -99,6 +102,7 @@ const perform = Job.match({
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   File: Collecting.file,
   Usage: ({ serverId }) => Usage.readServer(serverId),
+  EndTrial: ({ trialId }) => Trials.end(trialId),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -173,6 +177,7 @@ const subjectOf = Job.match({
       inquiry,
       Effect.map(({ name }) => name),
     ),
+  EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
@@ -283,6 +288,8 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
+    yield* everyMinute(Products.retireDue, "The sale of no product was ended");
+    yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),
 );

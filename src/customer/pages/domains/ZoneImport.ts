@@ -67,7 +67,7 @@ export const ZoneImport = Html.component({
       const { common, registry } = words.messages;
       const { dns: own } = texts.domains;
       return h.div.class("stack").children(
-        h.label.class("button button-side").children(
+        h.label.class("button").children(
           Icon(h, "clip"),
           h.span(common.files.choose),
           h.input

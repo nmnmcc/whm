@@ -597,4 +597,32 @@ layer(database())("A reseller at DirectAdmin", (it) => {
       assert.strictEqual((yield* failureOf(usage({ body: usageOf("", "") }))).reason, "Unreachable");
     }),
   );
+
+  it.effect("tells its packages, each of which it is asked about", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(directadmin, {
+        CMD_API_PACKAGES_USER: ({ url }) => ({
+          body:
+            url.searchParams.get("package") === null
+              ? "list[]=basic&list[]=gold"
+              : url.searchParams.get("package") === "basic"
+                ? "bandwidth=10240&quota=1024.5&vdomains=1&nemails=5&mysql=0&aftp=OFF"
+                : "bandwidth=unlimited&quota=unlimited&vdomains=unlimited&nemails=unlimited",
+        }),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(yield* calls, [
+        ["CMD_API_PACKAGES_USER", {}],
+        ["CMD_API_PACKAGES_USER", { package: "basic" }],
+        ["CMD_API_PACKAGES_USER", { package: "gold" }],
+      ]);
+      assert.deepStrictEqual(packages, [
+        { name: "basic", limits: { disk: 1025, traffic: 10240, websites: 1, mailboxes: 5, databases: 0 } },
+        {
+          name: "gold",
+          limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: undefined },
+        },
+      ]);
+    }),
+  );
 });

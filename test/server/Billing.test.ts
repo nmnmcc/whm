@@ -84,7 +84,7 @@ const refund = (id: InvoiceId, amount: number, way: Way) =>
     return yield* Payments.refund(payment.id, { amount: positive(amount), way, reason: "", notify: false });
   });
 
-const addMethod = (customerId: CustomerId, token: string, isDefault = false) =>
+const addMethod = (customerId: CustomerId, token: string, position = 0) =>
   operation(
     Effect.flatMap(PaymentTokens.stored(Redacted.make(token)), (stored) =>
       Writer.use((writer) =>
@@ -92,7 +92,7 @@ const addMethod = (customerId: CustomerId, token: string, isDefault = false) =>
           first(
             writer
               .insert(tables.payMethods)
-              .values({ customerId, gateway: "stripe", ...stored, label: token, isDefault })
+              .values({ customerId, gateway: "stripe", ...stored, label: token, position })
               .returning({ id: tables.payMethods.id }),
           ),
         ),
@@ -407,7 +407,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       yield* Ref.set(trouble, undefined);
 
       const before = (yield* Ref.get(calls)).length;
-      const charge = Worker.handle({ _tag: "Charge", invoiceId: id }, 1);
+      const charge = Worker.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1);
       yield* Effect.all([Effect.exit(pay(card)), Effect.exit(charge)], { concurrency: "unbounded" });
       yield* Effect.exit(pay(card));
       assert.strictEqual((yield* Ref.get(calls)).length, before + 1);
@@ -494,32 +494,26 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
-  test.effect("with the method they prefer, until they remove it", () =>
+  test.effect("with the methods in their order, until they remove one", () =>
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { id: customerId } = yield* World.addCustomer();
       const grace = yield* World.addCustomer("Grace Hopper");
-      const { id: one } = yield* addMethod(customerId, "one", true);
-      const { id: two } = yield* addMethod(customerId, "two");
-      const { id: hers } = yield* addMethod(grace.id, "hers", true);
+      const { id: one } = yield* addMethod(customerId, "one");
+      const { id: two } = yield* addMethod(customerId, "two", 1);
+      const { id: hers } = yield* addMethod(grace.id, "hers");
       const methods = Effect.map(inquiry(ofAccount(customerId)(Payments.methods)), (all) =>
-        Array.map(all, ({ id, isDefault }) => [id, isDefault]),
+        Array.map(all, Struct.get("id")),
       );
-      const prefer = (id: PayMethodId) => World.onAccount(customerId, Payments.prefer(id));
+      const arrange = (...ids: ReadonlyArray<PayMethodId>) => World.onAccount(customerId, Payments.arrange(ids));
 
-      assert.deepStrictEqual(yield* methods, [
-        [one, true],
-        [two, false],
-      ]);
-      assert.strictEqual(yield* answerOf(prefer(hers)), "NotFound");
+      assert.deepStrictEqual(yield* methods, [one, two]);
+      assert.strictEqual(yield* answerOf(arrange(two, hers)), "NotFound");
       assert.strictEqual(yield* answerOf(Payments.forget(customerId, hers)), "NotFound");
-      yield* prefer(two);
-      assert.deepStrictEqual(yield* methods, [
-        [two, true],
-        [one, false],
-      ]);
+      yield* arrange(two);
+      assert.deepStrictEqual(yield* methods, [two, one]);
       yield* Payments.forget(customerId, two);
-      assert.deepStrictEqual(yield* methods, [[one, true]]);
+      assert.deepStrictEqual(yield* methods, [one]);
       yield* World.work;
       assert.include(yield* Ref.get(calls), "forget two");
     }),

@@ -51,7 +51,12 @@ export const InvoiceEntry = Schema.Struct({
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
 /** A charge that comes by itself, and what is charged. */
-export const Charge = Schema.Struct({ day: CalendarDate, method: KeptMethod });
+export const Charge = Schema.Struct({
+  day: CalendarDate,
+  method: KeptMethod,
+  /** The one that is charged as soon as that one is not kept any more. */
+  next: Schema.NullOr(KeptMethod),
+});
 
 /** The first and the last of some days on which something can be charged. */
 export const ChargeSpan = Schema.Struct({ from: CalendarDate, until: CalendarDate });
@@ -287,6 +292,8 @@ export const Scheduled = Schema.Struct({
   ]),
   /** What is charged. */
   method: Schema.NullOr(KeptMethod),
+  /** What is charged as soon as that is not kept any more. */
+  next: Schema.NullOr(KeptMethod),
   amount: Money,
 });
 export type Scheduled = typeof Scheduled.Type;
@@ -314,6 +321,8 @@ const narrowing = {
   /** Part of a number, what a customer is called, or an amount. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
+  /** With a line for this service. */
+  serviceId: Schema.optionalKey(ServiceId),
   /** A status, or a part of the unpaid ones: those that are late, and those that are left alone. */
   status: Schema.optionalKey(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"])),
 };

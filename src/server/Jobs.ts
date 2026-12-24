@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
+import { Array, Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
@@ -19,9 +19,11 @@ import {
   type InvoiceId,
   type MailAccountId,
   MailId,
+  type PayMethodId,
   type ServerId,
   type ServiceId,
   type UpgradeId,
+  type TrialId,
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
@@ -52,6 +54,7 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   File: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
+  EndTrial: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -228,8 +231,11 @@ export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: Cus
     jobs.offer({ _tag: "Hear", plugin, activityId, customerId }, { id: `hear:${plugin}:${activityId}` }),
   );
 
-export const charge = (invoiceId: InvoiceId) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+/** Charges an invoice. After payment methods that were declined for it today, it goes on with the next one. */
+export const charge = (invoiceId: InvoiceId, declined: ReadonlyArray<PayMethodId> = []) =>
+  Jobs.use((jobs) =>
+    jobs.offer({ _tag: "Charge", invoiceId, declined }, { id: Array.join(["charge", invoiceId, ...declined], ":") }),
+  );
 
 /** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
 export const forget = (method: {
@@ -255,6 +261,10 @@ export const askAuthorityAll = (authority: AuthorityName) =>
 /** Has the panel of a server asked what its services use, unless that is about to happen already. */
 export const askUsage = (serverId: ServerId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId }, { id: `usage:${serverId}` }));
+
+/** Has the account of a trial of a product deleted. */
+export const endTrial = (trialId: TrialId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

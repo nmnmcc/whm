@@ -8,7 +8,7 @@ import type * as Form from "#components/Form";
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { ProductGroupView } from "#domain/ProductGroups";
-import type { ProductEntry } from "#domain/Products";
+import type { ProductEntry, Shelf } from "#domain/Products";
 import { slugOf } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
 import { isSold, type ProductStatus } from "#domain/Vocabulary";
@@ -108,6 +108,44 @@ export const ProductChecks = <M, Whole extends object>(
     ),
   );
 };
+
+/** A group of the store that does not exist yet, with a name that nobody has given yet. */
+export const newGroup = { _tag: "NewGroup", name: {} } as const;
+
+/** Where new products are sold unless somebody says otherwise: in the first group, if there is one. */
+export const newShelf = (groups: ReadonlyArray<ProductGroupView>): typeof Shelf.Encoded =>
+  Array.isReadonlyArrayNonEmpty(groups) ? { _tag: "Group", id: groups[0].id } : newGroup;
+
+/** Where new products are sold: in one of the groups of the store, or in a new one with its name. */
+export const ShelfFields = <M, Whole extends object>(
+  fields: Fields<M, Whole>,
+  { path, set, value }: Form.Cell<typeof Shelf.Encoded, Whole>,
+  groups: ReadonlyArray<ProductGroupView>,
+  { translate }: Wording,
+  { catalog: { products: own } }: StaffTexts,
+) =>
+  [
+    Array.isReadonlyArrayNonEmpty(groups) &&
+      fields.select(
+        {
+          path,
+          value: value._tag === "NewGroup" ? "new" : value.id,
+          set: (id) => set(id === "new" ? newGroup : { _tag: "Group", id }),
+        },
+        {
+          label: own.group,
+          options: [
+            ...Array.map(groups, ({ id, name }) => ({ value: id, label: translate(name) })),
+            { value: "new", label: own.newGroup },
+          ],
+        },
+      ),
+    value._tag === "NewGroup" &&
+      fields.translated(
+        { path: `${path}.name`, value: value.name, set: (name) => set({ ...value, name }) },
+        { label: own.groupName },
+      ),
+  ] as const;
 
 /** The address of a page in the store. It follows the name until someone changes it. */
 export const followingSlug = (

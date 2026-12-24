@@ -35,14 +35,7 @@ import * as Proration from "#domain/Proration";
 import type { OwnDomainFees } from "#domain/Selling";
 import type { Settings } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
-import {
-  type CurrencyCode,
-  type Extension,
-  extensionOf,
-  type HostName,
-  isInternational,
-  type Slug,
-} from "#domain/Text";
+import { type CurrencyCode, type Extension, extensionOf, type HostName, isInternational } from "#domain/Text";
 import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 
@@ -94,13 +87,14 @@ export const buyerOf = Effect.fn("Pricing.buyerOf")(function* (customer: typeof 
   } satisfies Buyer;
 });
 
-type Wanted = { readonly id: { readonly in: Array<ProductId> } } | { readonly slug: Slug };
-
 /** Products with everything that has a price in the currency. */
-export const findProducts = Effect.fn("Pricing.findProducts")(function* (where: Wanted, currency: CurrencyCode) {
+export const findProducts = Effect.fn("Pricing.findProducts")(function* (
+  ids: ReadonlyArray<ProductId>,
+  currency: CurrencyCode,
+) {
   const { read } = yield* Database;
   return yield* read.query.products.findMany({
-    where,
+    where: { id: { in: [...ids] } },
     with: {
       group: { columns: { slug: true, name: true } },
       prices: { where: { currency } },
@@ -136,8 +130,7 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (where: 
 });
 export type Product = Effect.Success<ReturnType<typeof findProducts>>[number];
 
-export const findProduct = (id: ProductId, currency: CurrencyCode) =>
-  first(findProducts({ id: { in: [id] } }, currency));
+export const findProduct = (id: ProductId, currency: CurrencyCode) => first(findProducts([id], currency));
 
 type ProductOption = Product["optionGroups"][number]["options"][number];
 type OptionValue = ProductOption["values"][number];
@@ -922,7 +915,7 @@ export const cart = Effect.fn("Pricing.cart")(function* (
     ? yield* usablePromotion(given.promotion, buyer).pipe(about("promotion"))
     : (given.promotion ?? undefined);
   const all = Array.flatMap(given.products, (item) => [item, ...item.addons]);
-  const found = yield* findProducts({ id: { in: Array.map(all, Struct.get("productId")) } }, buyer.currency);
+  const found = yield* findProducts(Array.map(all, Struct.get("productId")), buyer.currency);
   const wanted = (id: ProductId) =>
     Number.sumAll(
       Array.map(

@@ -229,7 +229,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
-  PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
+  PayMethodsArranged: ({ methods }) => `お支払い方法の決済順を変更：${format.list(methods)}`,
+  ChargingChosen: () => "請求書の自動決済の設定を変更",
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
   PayMethodChanged: ({ label }) => `お支払い方法 ${label} を変更`,
   PayMethodLapsed: ({ label }) => `決済できなくなったお支払い方法 ${label} を削除`,
@@ -441,6 +442,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
+  SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
@@ -469,6 +471,7 @@ export const activity: Messages["activity"] = (format) => ({
   TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
+  ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,

@@ -14,7 +14,6 @@ import {
   snakeCase,
   text,
   unique,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
@@ -155,6 +154,12 @@ export const customers = snakeCase.table(
     appliesCredit: boolean(),
     /** Pays by hand, even if there is a payment method that could be charged. */
     chargeExempt: boolean().notNull().default(false),
+    /** The most that is charged by itself for one invoice. The customer pays more than that by hand. */
+    chargeLimit: bigint({ mode: "number" }).$type<typeof Amount.Positive.Type>(),
+    /** How many days before an invoice is charged its customer is told of that, if they want it. */
+    chargeNoticeDays: integer(),
+    /** Whether the next payment method is charged on the same day if one is declined. */
+    chargesNext: boolean().notNull().default(true),
     /** Never marked as inactive by itself. */
     staysActive: boolean().notNull().default(false),
     /** What is proposed first for paying, unless an order has asked for something else. */
@@ -187,6 +192,8 @@ export const customers = snakeCase.table(
     index().on(t.payerId),
     check("customers_email_lower", sql`${t.email} = lower(${t.email})`),
     check("customers_credit_covers", sql`${t.credit} >= 0`),
+    check("customers_charge_limit", sql`${t.chargeLimit} > 0`),
+    check("customers_charge_notice", sql`${t.chargeNoticeDays} > 0`),
     // What the books refer to stays, and nothing that tells who the customer was.
     check(
       "customers_erased",
@@ -374,7 +381,8 @@ export const payMethods = snakeCase.table(
     endingTold: boolean().notNull().default(false),
     /** Where its bills go, if not to the address of the account. */
     address: json(Address).$type<Placed<Address>>(),
-    isDefault: boolean().notNull().default(false),
+    /** They are charged in this order, the lowest first. */
+    position: integer().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -383,9 +391,6 @@ export const payMethods = snakeCase.table(
     index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.digest),
     check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
-    uniqueIndex("pay_methods_one_default")
-      .on(t.customerId)
-      .where(sql`${t.isDefault}`),
   ],
 );
 

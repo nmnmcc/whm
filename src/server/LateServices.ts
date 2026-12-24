@@ -3,8 +3,12 @@
  * suspends and ends them, and for whoever looks for them in a list. On which
  * day that happens to each of them is in `Ahead`.
  */
+import { Array, Order } from "effect";
+
 import * as CalendarDate from "#domain/CalendarDate";
 import { BilledServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
+
+import type { services } from "./database/schema/index.ts";
 
 /**
  * What is true of a service that nobody has paid for since so many days, or for
@@ -22,6 +26,31 @@ export const unpaidFor = (days: number, today: CalendarDate.CalendarDate) => {
       { meters: { lines: isOwedSince } },
     ],
   };
+};
+
+interface About<Service> {
+  readonly service: Service | null;
+}
+interface Line<Service> extends About<Service> {
+  readonly upgrade: About<Service> | null;
+  readonly meter: About<Service> | null;
+}
+
+/** What a line of an invoice is for, if that is a service: its time, a change of it, or what was used of it. */
+export const serviceIn = <Service>({ meter, service, upgrade }: Line<Service>): Service | null =>
+  service ?? upgrade?.service ?? meter?.service ?? null;
+
+type Spared = Pick<typeof services.$inferSelect, "remindsWhileSpared" | "spareUntil">;
+
+/**
+ * The last day on which nobody is reminded of an invoice, by what each of its lines is for. There is none unless staff
+ * spare all of it, and do so without a word.
+ */
+export const quietUntil = (lines: ReadonlyArray<Spared | null>): CalendarDate.CalendarDate | null => {
+  const days = Array.flatMap(lines, (service) =>
+    service === null || service.spareUntil === null || service.remindsWhileSpared ? [] : [service.spareUntil],
+  );
+  return days.length === lines.length && Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
 };
 
 /**

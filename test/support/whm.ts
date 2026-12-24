@@ -9,6 +9,8 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { Array, Context, Effect, HashMap, Layer, Option, Ref, String } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse, UrlParams } from "effect/http";
 
+import { refused } from "#server/modules/ModuleError";
+
 import { selfSigned } from "./tls.ts";
 
 interface Kept {
@@ -35,6 +37,16 @@ const listed = (user: string, { domain, email, suspended }: Kept) => ({
   owner: "root",
 });
 
+/** The packages that the operator has set up there, as WHM writes them. */
+const packages = [
+  { name: "starter", QUOTA: "10240", BWLIMIT: "102400", MAXADDON: "0", MAXPOP: "10", MAXSQL: "5" },
+  { name: "business", QUOTA: "51200", BWLIMIT: "unlimited", MAXADDON: "4", MAXPOP: "50", MAXSQL: "20" },
+  { name: "agency", QUOTA: "unlimited", BWLIMIT: "unlimited", MAXADDON: "unlimited", MAXPOP: "unlimited", MAXSQL: 0 },
+  { name: "shop", QUOTA: "51200", BWLIMIT: "unlimited", MAXADDON: "0", MAXPOP: "50", MAXSQL: "20" },
+  { name: "trial", QUOTA: "1024", BWLIMIT: "10240", MAXADDON: "0", MAXPOP: "1", MAXSQL: "1" },
+  { name: "vps-s", QUOTA: "20480", BWLIMIT: "unlimited", MAXADDON: "0", MAXPOP: "0", MAXSQL: "0" },
+];
+
 /** What a function of cPanel's own API answers through WHM. */
 const uapi = (data: unknown) => ({ uapi: { status: 1, errors: null, data } });
 
@@ -54,7 +66,13 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         const search = said("search");
         return { acct: Array.filter(all, (each) => search === "" || each.user === search) };
       }
+      case "listpkgs":
+        return { pkg: packages };
       case "createacct": {
+        if (Option.isSome(known)) return yield* refused(`This system already has an account named “${user}”.`);
+        if (!Array.some(packages, (each) => each.name === said("plan"))) {
+          return yield* refused(`The package “${said("plan")}” does not exist.`);
+        }
         const kept: Kept = { domain: said("domain"), email: said("contactemail"), suspended: false, mailboxes: [] };
         return yield* Effect.as(Ref.update(accounts, HashMap.set(user, kept)), {});
       }
@@ -119,10 +137,15 @@ export class Whm extends Context.Service<Whm, { readonly hostname: string; reado
           if (request.method === "GET") return HttpServerResponse.html("<!doctype html><title>cPanel</title>cPanel");
           const parameters = yield* request.urlParamsBody;
           const [path] = String.split("?")(request.url);
-          const data = yield* answer(String.replace("/json-api/", "")(path), (key) =>
+          const answered = yield* answer(String.replace("/json-api/", "")(path), (key) =>
             Option.getOrElse(UrlParams.getFirst(parameters, key), () => ""),
+          ).pipe(
+            Effect.match({
+              onSuccess: (data) => ({ metadata: { result: 1, reason: "OK" }, data }),
+              onFailure: ({ detail }) => ({ metadata: { result: 0, reason: detail } }),
+            }),
           );
-          return HttpServerResponse.jsonUnsafe({ metadata: { result: 1, reason: "OK" }, data });
+          return HttpServerResponse.jsonUnsafe(answered);
         }),
       );
       return { hostname, port: address.port };

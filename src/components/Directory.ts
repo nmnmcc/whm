@@ -29,16 +29,21 @@ interface Searched {
   readonly contents: ReadonlyArray<string>;
 }
 
+/** Whether each of the words that somebody looks for stands in something. Without words that is so everywhere. */
+export const finding = (text: string) => {
+  const wanted = pipe(text, String.toLowerCase, String.split(/\s+/u), Array.filter(String.isNonEmpty));
+  return (said: string): boolean => {
+    const all = String.toLowerCase(said);
+    return Array.every(wanted, (word) => String.includes(word)(all));
+  };
+};
+
 /** The places where each of the words stands, and what of their contents has been found. Without words these are all. */
 export const placesIn = <P extends Searched, Named extends { readonly title: string }>(
   groups: ReadonlyArray<Named & { readonly places: ReadonlyArray<P> }>,
   text: string,
 ) => {
-  const wanted = pipe(text, String.toLowerCase, String.split(/\s+/u), Array.filter(String.isNonEmpty));
-  const isIn = (said: string) => {
-    const all = String.toLowerCase(said);
-    return Array.every(wanted, (word) => String.includes(word)(all));
-  };
+  const isIn = finding(text);
   return pipe(
     groups,
     Array.map(({ places, title, ...group }) => ({

@@ -6,6 +6,7 @@ import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing
 import type { Shared, Step } from "#components/Place";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
+import { ConnectionKind } from "#domain/Connections";
 import type { CustomerId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { Section as Rules } from "#domain/Settings";
@@ -13,6 +14,7 @@ import type { SiteView, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
+import { connectionsOf } from "./Links.ts";
 import { customerOn, needs, StaffRoute } from "./routes.ts";
 
 /** The areas of the menu, in its order. */
@@ -62,24 +64,33 @@ interface Linked extends Entry {
 export type Session = Pick<StaffSession, "permissions" | "needsSecondStep">;
 type Hub = StaffTexts["setup"]["hub"];
 
-/** A page on which something is set up. The rules of the operator are one page for each of their sections. */
+/** A page on which something is set up. The rules of the operator are one page for each of their sections, and the connections one list for each kind. */
 export interface Place extends Linked {
-  readonly name: Rules | Entry["tag"];
+  readonly name: Rules | ConnectionKind | Entry["tag"];
 }
 
 /** Keys that are pressed one after the other. */
 type Keys = Array.NonEmptyReadonlyArray<string>;
 
 const isRules = Schema.is(Rules);
+const isKind = Schema.is(ConnectionKind);
 
-export const placeName = ({ settings, titles }: StaffTexts, { name, tag }: Pick<Place, "name" | "tag">): string =>
-  isRules(name) ? settings.section[name] : titles[tag];
+export const placeName = (
+  { connections, settings, titles }: StaffTexts,
+  { name, tag }: Pick<Place, "name" | "tag">,
+): string => (isRules(name) ? settings.section[name] : isKind(name) ? connections.kinds[name] : titles[tag]);
 
 const rules = (name: Rules, icon: IconName): Place => ({
   tag: "Settings",
   name,
   icon,
   href: () => StaffRoute.Settings.href({ params: { section: name } }),
+});
+const kind = (name: ConnectionKind, icon: IconName): Place => ({
+  tag: "Connections",
+  name,
+  icon,
+  href: () => connectionsOf(name),
 });
 const place = (tag: Entry["tag"], route: { readonly href: () => string }, icon: IconName): Place => ({
   ...entry(tag, route),
@@ -97,13 +108,14 @@ const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "connections",
     places: [
-      place("Gateways", StaffRoute.Gateways, "payment"),
-      place("Registrars", StaffRoute.Registrars, "domain"),
-      place("MailAccounts", StaffRoute.MailAccounts, "mail"),
-      place("Hooks", StaffRoute.Hooks, "webhook"),
-      place("IdentityProviders", StaffRoute.IdentityProviders, "key"),
-      place("AccessPoints", StaffRoute.AccessPoints, "send"),
-      place("Authorities", StaffRoute.Authorities, "report"),
+      place("Connections", StaffRoute.Connections, "plug"),
+      kind("gateway", "payment"),
+      kind("registrar", "domain"),
+      kind("mail", "mail"),
+      kind("hook", "webhook"),
+      kind("signIn", "key"),
+      kind("accessPoint", "send"),
+      kind("authority", "report"),
     ],
   },
   {
@@ -135,6 +147,7 @@ const setup: ReadonlyArray<SetupGroup> = [
     places: [
       rules("flow", "schedule"),
       rules("invoices", "invoice"),
+      place("Ways", StaffRoute.Ways, "payment"),
       place("Numbers", StaffRoute.Numbers, "order"),
       place("Currencies", StaffRoute.Currencies, "currency"),
       rules("taxes", "percent"),
@@ -545,13 +558,39 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
 
 const placesOfSetup = Array.flatMap(setup, ({ group, places }) => Array.map(places, (at) => ({ group, place: at })));
 
+const placeCalled = (called: Place["name"]) => Array.findFirst(placesOfSetup, ({ place: { name } }) => name === called);
+
 /** Where a section of the rules is among the places of the setup. */
-export const placeOfRules = (section: Rules) =>
-  Array.findFirst(placesOfSetup, ({ place: { name } }) => name === section);
+export const placeOfRules = (section: Rules) => placeCalled(section);
+
+/** Of which kind the connections are that a page is about, if it is about one kind. */
+const kindOn = (route: StaffRoute): ConnectionKind | undefined => {
+  switch (route._tag) {
+    case "Connections":
+    case "NewConnection":
+      return route.search.kind;
+    case "Connection":
+      return route.params.kind;
+    case "MailAccount":
+    case "NewMailAccount":
+      return "mail";
+    case "Hook":
+    case "NewHook":
+    case "HookDelivery":
+      return "hook";
+    case "IdentityProvider":
+    case "NewIdentityProvider":
+      return "signIn";
+    default:
+      return undefined;
+  }
+};
 
 /** Where a page is among those of the setup, which have no place in the menu. */
 export const setupOf = (route: StaffRoute) => {
   if (route._tag === "Settings") return placeOfRules(route.params.section);
+  const about = kindOn(route);
+  if (about !== undefined) return placeCalled(about);
   const path = StaffRoute.printPath(route);
   return Array.findFirst(placesOfSetup, ({ place: one }) => currentFor(one, path) !== undefined);
 };

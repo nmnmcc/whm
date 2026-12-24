@@ -140,6 +140,14 @@ export const mail: Messages["mail"] = {
         "お支払い方法をご確認いただくか、こちらからお支払いください。\n{{link}}",
       ),
     },
+    ChargeAhead: {
+      subject: "{{day}} に {{invoice}} の {{balance}} を決済します",
+      body: letter(
+        "{{day}} に {{invoice}} を自動で決済します。",
+        "金額：{{balance}}\nお支払い方法：{{description}}",
+        "別の方法でのお支払いをご希望の場合は、それまでにこちらからお手続きください。\n{{link}}",
+      ),
+    },
     ChargeImpossible: {
       subject: "{{invoice}} の自動決済に使えるお支払い方法がありません",
       body: letter(

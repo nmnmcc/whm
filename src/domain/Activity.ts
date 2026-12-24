@@ -21,6 +21,7 @@ import {
   ServiceId,
   TicketId,
   TodoId,
+  ProductId,
 } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
@@ -247,8 +248,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff took what is kept about the customer as a file. */
   CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },
-  /** It is the one that is charged by itself from now on. */
-  PayMethodPreferred: { label: Text },
+  /** They are charged in this order from now on. */
+  PayMethodsArranged: { methods: Schema.Array(Text) },
+  /** How invoices are charged by themselves: whether, up to which amount, with which notice, and what follows a decline. */
+  ChargingChosen: {},
   PayMethodRemoved: { label: Text },
   /** Its name, its end or the address of its bills, or what its processor knows of it. */
   PayMethodChanged: { label: Text },
@@ -497,6 +500,8 @@ export const Activity = Schema.TaggedUnion({
   TodoStepReopened: { ...Todo, step: Text },
   TodoRemoved: Todo,
   RecordSaved: { record: RecordKind, name: Text },
+  /** Another secret was entered for a connection, such as a new key of a payment provider. */
+  SecretReplaced: { name: Text, secret: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */
   ServerSilent: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },
   /** A server takes connections again where it did not. */
@@ -511,6 +516,8 @@ export const Activity = Schema.TaggedUnion({
   RecordsArranged: { record: RecordKind },
   /** Staff made many codes for promotions at once. */
   PromotionCodesMade: { prefix: Text, count: Schema.Int },
+  /** Staff had the panel of a server set up an account as a product says, for nobody. */
+  ProductTried: { productId: ProductId, name: Text, server: Text },
   /** Staff made the prices of extensions from what a registrar asks for them. */
   PricesAdopted: { registrar: Text, extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */

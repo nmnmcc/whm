@@ -29,6 +29,7 @@ import {
   occasionally,
   place,
   Secret as SecretLine,
+  type SettingFields,
   severalLines,
 } from "#domain/Modules";
 import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText, SecureAddress } from "#domain/Text";
@@ -170,7 +171,7 @@ const demanding = { "wsctl/demanding": true } as const;
  *
  * @since 0.1.0
  */
-export const Struct = <const F extends Schema.Struct.Fields>(fields: F) => {
+export const Struct = <const F extends SettingFields>(fields: F) => {
   const demanded = Array.filter(fieldsOf({ fields }), ({ occasion }) => occasion?.isDemanded === true);
   return Schema.Struct(fields).check(
     Schema.makeFilter(

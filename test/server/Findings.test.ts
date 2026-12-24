@@ -17,12 +17,7 @@ const name = HostName.make("example.com");
 const later = CalendarDate.make("2027-01-15");
 
 /** What the registrar is asked, and nothing else. */
-const asked = World.Outside.use(({ calls }) =>
-  Effect.map(
-    Ref.get(calls),
-    Array.filter((call) => call !== "check"),
-  ),
-);
+const asked = World.Outside.use(({ calls }) => Ref.get(calls));
 const findings = Effect.map(inquiry(Findings.list({})), ({ entries }) =>
   Array.map(entries, ({ found, isTaken, recorded }) => ({ isTaken, recorded, found })),
 );

@@ -205,7 +205,7 @@ export const of = <M, Whole extends object>(
   const inNotation = <A>(
     cell: Form.Cell<A, Whole>,
     notation: Form.Notation<A>,
-    options: Labelled,
+    options: Leading,
     isRequired: boolean,
     look: Typed,
   ) => {
@@ -305,7 +305,7 @@ export const of = <M, Whole extends object>(
       ),
       tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
       h.div.class("row").children(
-        h.label.class("button button-side").children(
+        h.label.class("button").children(
           Icon(h, "clip"),
           h.span(label),
           form.files(
@@ -463,7 +463,9 @@ export const of = <M, Whole extends object>(
       inLanguage(words.house, {
         ...options,
         // It may be blank as soon as another language has a text.
-        isDemanded: form.isRequired(cell, Struct.omit(cell.value, [words.house])),
+        isDemanded:
+          (options.isDemanded === true && Array.isArrayEmpty(others)) ||
+          form.isRequired(cell, Struct.omit(cell.value, [words.house])),
         wrong: form.ownProblem(cell.path),
       }),
       Unfold(
@@ -998,13 +1000,18 @@ export const of = <M, Whole extends object>(
       written(unitPrices(currency), noNumber)(cell, options),
     optionalUnitPrice: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(unitPrices(currency)), null)(cell, options),
-    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Labelled) =>
+    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Leading) =>
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
-    /** A choice of one. */
+    /** A choice of one. It can be left out only where nothing is a choice, or nothing was chosen yet. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>
-      chosen<A>(cell, options, keyed(options.options), form.refuses(cell.path, "")),
+      chosen<A>(
+        cell,
+        options,
+        keyed(options.options),
+        form.refuses(cell.path, "") || !Array.some([cell, ...options.options], ({ value }) => String.isEmpty(value)),
+      ),
     /** A choice of one or none. */
     optionalSelect: <A extends string>(
       cell: Form.Cell<A | null, Whole>,

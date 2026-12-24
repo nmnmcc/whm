@@ -7,15 +7,21 @@ import { Amount } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { GatewayName } from "#domain/Modules";
+import type { Charging as Rules, OwnChargeFilter } from "#domain/Payments";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
+import * as Accounts from "#server/Accounts";
 import * as Billing from "#server/Billing";
+import * as Charging from "#server/Charging";
+import * as Currencies from "#server/Currencies";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Erasure from "#server/Erasure";
 import * as Invoices from "#server/Invoices";
 import type { Gateway } from "#server/modules/Gateway";
 import { ModuleError } from "#server/modules/ModuleError";
-import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import { Account, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnCharges from "#server/OwnCharges";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
@@ -155,6 +161,183 @@ layer(World.layer, { buildPerTest: true })("Automatic charges", (test) => {
   );
 });
 
+/** How invoices are charged as long as nobody chose anything else. */
+const usual: Rules = { usesCredit: true, isAutomatic: true, limit: null, noticeDays: null, chargesNext: true };
+
+const choose = (customerId: CustomerId, change: Partial<Rules>) =>
+  World.onAccount(customerId, Charging.choose({ ...usual, ...change }));
+
+const chargesOf = (customerId: CustomerId, filter: OwnChargeFilter = {}) =>
+  inquiry(ofAccount(customerId)(OwnCharges.list(filter)));
+
+/** A customer with a renewal, and with payment methods in this order. */
+const keeping = Effect.fnUntraced(function* (...tokens: ReadonlyArray<string>) {
+  const { id } = yield* renewing();
+  yield* Effect.forEach(tokens, (token) => World.addPayMethod(id, token), { discard: true });
+  return id;
+});
+
+const renewalOf = (id: CustomerId) => Effect.flatMap(World.unpaid(id), ([invoice]) => known(Effect.succeed(invoice)));
+
+/** The same whose renewal was invoiced, which is charged on the 15th. */
+const withMethods = Effect.fnUntraced(function* (...tokens: ReadonlyArray<string>) {
+  const id = yield* keeping(...tokens);
+  yield* World.liveThrough("2025-02-01");
+  return { id, invoice: yield* renewalOf(id) };
+});
+
+const howMany = (kind: string) =>
+  Effect.flatMap(World.Outside, ({ calls }) =>
+    Effect.map(Ref.get(calls), (all) => Array.filter(all, String.startsWith(kind)).length),
+  );
+
+layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => {
+  test.effect("are charged one after the other on the same day, and the customer is told if none works", () =>
+    Effect.gen(function* () {
+      const customers = [yield* keeping("empty", "card"), yield* keeping("empty")];
+      yield* World.liveThrough("2025-02-01");
+      const renewals = yield* Effect.forEach(customers, renewalOf);
+      yield* World.liveThrough("2025-02-15");
+      const [works, none] = yield* Effect.forEach(renewals, ({ id }) => World.invoiceNow(id));
+      World.isWith(works, { status: "paid", paidOn: "2025-02-15" });
+      World.isWith(none, { status: "unpaid", chargesTried: 1 });
+      assert.strictEqual(yield* howMany("charge"), 3);
+      assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
+    }),
+  );
+
+  test.effect("are left alone after one was declined if the customer wants that", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("empty", "card");
+      yield* choose(id, { chargesNext: false });
+      yield* World.liveThrough("2025-02-15");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
+      assert.strictEqual(yield* howMany("charge"), 1);
+      assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
+    }),
+  );
+
+  test.effect("are charged before a card that has ended, wherever it stands", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* keepCard(id, "tok_1", "2024-12");
+      yield* keepCard(id, "tok_2", "2030-01");
+      const kept = yield* inquiry(ofAccount(id)(Payments.methods));
+      assert.deepStrictEqual(Array.map(kept, Struct.get("expires")), ["2024-12", "2030-01"]);
+      const charged = yield* inquiry(Payments.methodsFor(id, null));
+      assert.deepStrictEqual(Array.map(charged, Struct.get("expires")), ["2030-01", "2024-12"]);
+    }),
+  );
+
+  test.effect("stay in their order when an account becomes another, after those of the one that stays", () =>
+    Effect.gen(function* () {
+      const { id: remaining } = yield* World.addCustomer();
+      const { id: merged } = yield* World.addCustomer("Grace Hopper");
+      yield* keepCard(merged, "tok_1", "2031-01");
+      yield* keepCard(merged, "tok_2", "2032-01");
+      yield* keepCard(remaining, "tok_3", "2033-01");
+      yield* operation(Erasure.merge(merged, remaining));
+      const kept = yield* inquiry(ofAccount(remaining)(Payments.methods));
+      assert.deepStrictEqual(Array.map(kept, Struct.get("expires")), ["2033-01", "2031-01", "2032-01"]);
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("What customers decide about charges", (test) => {
+  test.effect("is up to which amount an invoice is charged by itself", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("card");
+      const next = Effect.map(inquiry(ofAccount(id)(OwnInvoices.view(invoice.id))), Struct.get("charge"));
+      World.isWith((yield* next) ?? undefined, { day: "2025-02-15" });
+      yield* choose(id, { limit: Amount.make(999) });
+      assert.isNull(yield* next);
+      yield* World.liveThrough("2025-02-15");
+      assert.strictEqual(yield* howMany("charge"), 0);
+      yield* choose(id, { limit: Amount.make(1000) });
+      yield* World.liveThrough("2025-02-16");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "paid" });
+    }),
+  );
+
+  test.effect("is whether anything is charged by itself, and staff see the same", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("card");
+      yield* choose(id, { isAutomatic: false });
+      const customer = yield* World.onAccount(id, Effect.map(Account, Struct.get("customer")));
+      World.isWith(customer, { chargeExempt: true });
+      yield* World.liveThrough("2025-02-15");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid" });
+      yield* World.onAccount(id, Accounts.agree({ chargeExempt: false }));
+      World.isWith(yield* inquiry(ofAccount(id)(Charging.view)), { isAutomatic: true, limit: null });
+    }),
+  );
+
+  test.effect("counts also for a charge that was ordered before, and is made only later", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("card");
+      const charge = Effect.andThen(Payments.charge(invoice, []), howMany("charge"));
+      yield* choose(id, { isAutomatic: false });
+      assert.strictEqual(yield* charge, 0);
+      yield* choose(id, { limit: Amount.make(999) });
+      assert.strictEqual(yield* charge, 0);
+      yield* choose(id, {});
+      assert.strictEqual(yield* charge, 1);
+    }),
+  );
+
+  test.effect("is how long before a charge they are told of it, once", () =>
+    Effect.gen(function* () {
+      const [id] = [yield* keeping("card"), yield* keeping("card")];
+      yield* World.liveThrough("2025-02-01");
+      yield* choose(id, { noticeDays: 3 });
+      const days = ["2025-02-11", "2025-02-12", "2025-02-13", "2025-02-15"];
+      assert.deepStrictEqual(yield* mailsThrough("ChargeAhead", days), [0, 1, 1, 1]);
+    }),
+  );
+
+  test.effect("is a limit in the currency of the account, which goes with that", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const eur = CurrencyCode.make("EUR");
+      yield* operation(Currencies.add({ code: eur, decimals: 2, rate: 0.9 }));
+      yield* choose(id, { limit: Amount.make(5000), noticeDays: 7 });
+      yield* World.onAccount(id, Accounts.edit({ currency: eur }));
+      World.isWith(yield* inquiry(ofAccount(id)(Charging.view)), { limit: null, noticeDays: 7 });
+    }),
+  );
+});
+
+layer(World.layer, { buildPerTest: true })("The record of charges", (test) => {
+  test.effect("has what was paid and what was declined, and says what is still owed, only of the account", () =>
+    Effect.gen(function* () {
+      const { id, invoice } = yield* withMethods("empty");
+      const { id: stranger } = yield* World.addCustomer("Grace Hopper");
+      yield* World.liveThrough("2025-02-15");
+      const [declinedOne, ...others] = (yield* chargesOf(id)).entries;
+      assert.lengthOf(others, 0);
+      World.isWith(declinedOne, { status: "declined", isOwed: true, method: "4242" });
+      assert.deepStrictEqual(Array.map(declinedOne?.invoices ?? [], Struct.get("id")), [invoice.id]);
+
+      yield* World.addPayMethod(id, "card");
+      const [, card] = yield* inquiry(ofAccount(id)(Payments.methods));
+      yield* Payments.pay({ customerId: id, id: invoice.id }, (yield* known(Effect.succeed(card))).id);
+      const { entries, isLast } = yield* chargesOf(id);
+      assert.isTrue(isLast);
+      assert.deepStrictEqual(
+        Array.map(entries, ({ isOwed, status }) => [status, isOwed]),
+        [
+          ["paid", false],
+          ["declined", false],
+        ],
+      );
+      const [latest] = entries;
+      const { id: before } = yield* known(Effect.succeed(latest));
+      assert.deepStrictEqual(Array.map((yield* chargesOf(id, { before })).entries, Struct.get("status")), ["declined"]);
+      assert.deepStrictEqual((yield* chargesOf(stranger)).entries, []);
+    }),
+  );
+});
+
 /** An invoice that is due and paid through bank transfer. */
 const byTransfer = Effect.gen(function* () {
   const { id: customerId } = yield* World.addCustomer();
@@ -201,8 +384,9 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* World.addPayMethod(id);
-      assert.isDefined(yield* Payments.methodFor(id, "stripe"));
-      assert.isDefined(yield* Payments.methodFor(id, "gocardless"), "a way that is off is as if none was chosen");
+      const methodsFor = (gateway: GatewayName | null) => inquiry(Payments.methodsFor(id, gateway));
+      assert.lengthOf(yield* methodsFor("stripe"), 1);
+      assert.lengthOf(yield* methodsFor("gocardless"), 1, "a way that is off is as if none was chosen");
       yield* Payments.saveGateway({
         name: "stripe",
         enabled: false,
@@ -213,8 +397,8 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
           publishableKey: "",
         },
       });
-      assert.isUndefined(yield* Payments.methodFor(id, "stripe"));
-      assert.isUndefined(yield* Payments.methodFor(id, null));
+      assert.lengthOf(yield* methodsFor("stripe"), 0);
+      assert.lengthOf(yield* methodsFor(null), 0);
     }),
   );
 
@@ -321,7 +505,7 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       ]);
       yield* Payments.pay({ customerId, id: byHand }, method);
       yield* Payments.collect(byStaff, method);
-      yield* Worker.handle({ _tag: "Charge", invoiceId: byItself }, 1);
+      yield* Worker.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);
       const numbers = yield* Effect.forEach([byHand, byStaff, byItself], (id) =>
         Effect.map(World.invoiceNow(id), Struct.get("number")),
       );
@@ -343,7 +527,7 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       assert.deepStrictEqual(offered.ways?.payMethods, []);
       const refusal = yield* Effect.flip(absentOnly(Payments.pay({ customerId, id }, method)));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_disabled" });
-      yield* absentOnly(Worker.handle({ _tag: "Charge", invoiceId: id }, 1));
+      yield* absentOnly(Worker.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1));
       World.isWith(yield* World.invoiceNow(id), { status: "paid" });
       assert.lengthOf(yield* charges, 1);
     }),

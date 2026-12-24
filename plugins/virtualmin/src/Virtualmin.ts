@@ -11,7 +11,7 @@
  * another plan, and change the limits of the owner besides it.
  */
 import { Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Effect, Option, Record, Redacted, Schema, String } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Redacted, Schema, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
@@ -55,6 +55,10 @@ const quotaOf = (blocks: string | undefined): number | null => {
   const counted = numberIn(blocks);
   return counted === null || counted === 0 ? null : Math.round(counted / 1024);
 };
+
+/** A limit of a plan, which Virtualmin writes as `Unlimited` if there is none. */
+const mostOf = (text: string | undefined): number | null | undefined =>
+  text === undefined ? undefined : numberIn(text);
 
 /** A limit as an option tells it, for a program that takes a number of a unit, or a word for none. */
 const amountOf = (limit: number | boolean | null, unit: number, none: string): string =>
@@ -125,10 +129,14 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
       Effect.map(Http.json(Written)(answer), ({ output }) => output),
     );
 
-  const list = (parameters: Readonly<Record<string, string>>) =>
-    Effect.flatMap(run("list-domains", { ...parameters, multiline: "" }), (answer) =>
+  const listed = (program: string, parameters: Readonly<Record<string, string>>) =>
+    Effect.flatMap(run(program, { ...parameters, multiline: "" }), (answer) =>
       Effect.map(Http.json(Listing)(answer), ({ data }) => data),
     );
+
+  const list = (parameters: Readonly<Record<string, string>>) => listed("list-domains", parameters);
+
+  const plans = listed("list-plans", {});
 
   /** The values of a virtual server. Virtualmin refuses to show one that is not there. */
   const shown = (domain: string) =>
@@ -139,7 +147,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
       ),
     );
 
-  return { list, run, shown, write };
+  return { list, plans, run, shown, write };
 };
 
 const madeOn = (seconds: number) =>
@@ -164,6 +172,24 @@ const listedOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Pane
   };
 };
 
+/** Plans come like virtual servers. Their name is an ID, and what they are called is one of their values. */
+const packageOf = ({ name, values }: (typeof Listing.Type)["data"][number]): Panel.Package => {
+  const domains = mostOf(valueOf(values, "maximum_doms"));
+  const traffic = mostOf(valueOf(values, "maximum_bw"));
+  return {
+    name: valueOf(values, "name") ?? name,
+    limits: {
+      disk: quotaOf(valueOf(values, "server_block_quota")),
+      // Virtualmin counts bytes, and takes nothing for no limit.
+      traffic: Predicate.isNumber(traffic) ? (traffic === 0 ? null : megabytesOf(traffic)) : traffic,
+      // An account always has the domain that it was made for.
+      websites: Predicate.isNumber(domains) ? Math.max(1, domains) : domains,
+      mailboxes: mostOf(valueOf(values, "maximum_mailbox")),
+      databases: mostOf(valueOf(values, "maximum_dbs")),
+    },
+  };
+};
+
 const domainOf = ({ domain }: Panel.Held): Effect.Effect<string, Failure.ModuleError> =>
   domain === null ? Failure.refused("Virtualmin makes every virtual server for a domain.") : Effect.succeed(domain);
 
@@ -183,6 +209,7 @@ export const virtualmin = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).run("info", { search: "host" })),
     accounts: (server) => Effect.map(connect(http, server).list({ toplevel: "" }), Array.map(listedOf)),
+    packages: (server) => Effect.map(connect(http, server).plans, Array.map(packageOf)),
     open: (server, settings) => {
       const { list, run, shown, write } = connect(http, server);
       const planOf = ({ options }: Panel.Account): string => options["plan"] || settings.plan;

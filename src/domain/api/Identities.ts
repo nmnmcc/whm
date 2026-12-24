@@ -108,6 +108,8 @@ export class IdentityProvidersApi extends HttpApiGroup.make("identityProviders")
   .add(
     /** The services with which people can sign in. */
     HttpApiEndpoint.get("list", "/identity-providers", { success: Schema.Array(ProviderView), error }),
+    /** One of them, with the address that it has to be told and how many people use it. */
+    HttpApiEndpoint.get("get", "/identity-providers/:id", { params, success: ProviderView, error }),
     /** Makes sure first that the service is where it is said to be. */
     HttpApiEndpoint.post("add", "/identity-providers", {
       payload: ProviderInput,

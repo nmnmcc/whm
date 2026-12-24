@@ -233,7 +233,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Dados da conta exportados: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
-  PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,
+  PayMethodsArranged: ({ methods }) => `As formas de pagamento são cobradas nesta ordem: ${format.list(methods)}`,
+  ChargingChosen: () => "Cobrança automática das faturas alterada",
   PayMethodRemoved: ({ label }) => `Forma de pagamento ${label} excluída`,
   PayMethodChanged: ({ label }) => `Forma de pagamento ${label} alterada`,
   PayMethodLapsed: ({ label }) => `Forma de pagamento ${label} excluída: cobrança não é mais possível`,
@@ -476,6 +477,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Aplicativo ${name} permitido`,
   ApplicationWithdrawn: ({ name }) => `Permissão de ${name} revogada`,
   ApplicationSecretRenewed: ({ name }) => `Segredo de ${name} renovado`,
+  SecretReplaced: ({ name, secret }) => `“${secret}” de ${name} substituído`,
   SigningKeyReplaced: () => "Chave de assinatura para aplicativos substituída",
   PhonePinCompared: ({ isRight }) => (isRight ? "PIN de telefone correto" : "PIN de telefone incorreto"),
   EntryLinksAllowed: ({ on }) => (on ? "Links de acesso permitidos" : "Links de acesso não mais permitidos"),
@@ -507,6 +509,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,
+  ProductTried: ({ name, server }) => `Ativação de ${name} testada em ${server}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Preços de ${plural(format.count(extensions), { one: `${format.number(extensions)} extensão`, many: `${format.number(extensions)} de extensões`, other: `${format.number(extensions)} extensões` })} importados de ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

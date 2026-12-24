@@ -25,14 +25,14 @@ import { creditContents } from "#localization/Cells";
 
 import * as Billing from "./Billing.ts";
 import * as Currencies from "./Currencies.ts";
-import { Database, Writer } from "./database/Database.ts";
+import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, folded, given, matching } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
-import { Account, accountMoney, auditAccount, Office } from "./Operation.ts";
+import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
 
@@ -202,7 +202,6 @@ export const summary = Effect.gen(function* () {
     used: yield* accountMoney(Amount.negate(of("used"))),
     commission: yield* accountMoney(of("commission")),
     limit: limit === null ? null : yield* accountMoney(limit),
-    isAutomatic: yield* Invoices.appliesCredit,
     years: pipe(sums, Array.map(Struct.get("year")), Array.dedupe, Array.sortBy(newestYear)),
     offer: {
       ...offer,
@@ -245,16 +244,4 @@ export const buy = Effect.fn("OwnCredit.buy")(function* ({ amount }: CreditPurch
   if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
   const { id } = yield* Invoices.sellCredit(amount, false);
   return id;
-});
-
-/** Has new invoices take what they can from the credit, or leave it until the customer decides. */
-export const useByItself = Effect.fn("OwnCredit.useByItself")(function* (isAutomatic: boolean) {
-  const writer = yield* Writer;
-  const { customer } = yield* Account;
-  if ((yield* Invoices.appliesCredit) === isAutomatic) return;
-  yield* writer
-    .update(tables.customers)
-    .set({ appliesCredit: isAutomatic })
-    .where(eq(tables.customers.id, customer.id));
-  yield* auditAccount({ _tag: "CreditUseChosen", isAutomatic });
 });

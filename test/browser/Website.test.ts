@@ -2,7 +2,7 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { Array, Context, Effect, FileSystem, Layer, String } from "effect";
-import type { BrowserContextOptions, Page } from "playwright-core";
+import type { Page } from "playwright-core";
 
 import { homeIn } from "#demo/Texts";
 import { Language } from "#domain/Language";
@@ -70,6 +70,14 @@ const strangeLetters = Effect.fnUntraced(function* (page: Page) {
   return Array.flatten(found);
 });
 
+/** The browser of the tests draws without hardware for it, for which the scene leaves its place to the pictures. */
+const hideWhoDraws = `
+  const { getExtension } = WebGL2RenderingContext.prototype;
+  WebGL2RenderingContext.prototype.getExtension = function (name) {
+    return name === "WEBGL_debug_renderer_info" ? null : getExtension.call(this, name);
+  };
+`;
+
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", (it) => {
   it.effect("can be read by everyone, on every screen, in light and in darkness", () =>
     Effect.gen(function* () {
@@ -102,54 +110,57 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
     }),
   );
 
-  it.effect("moves for nobody who wants it still", () =>
+  it.effect("tells everything without a scene, with a picture for each screen", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
-      const browser = yield* browsers;
-      const moving = (reducedMotion: "no-preference" | "reduce") =>
+      const page = yield* opened(yield* visitor(yield* browsers, { viewport: wide, javaScriptEnabled: false }));
+      yield* asked(() => page.goto(`${url}/`));
+      yield* Effect.forEach(["WebSystem Control 268", "Stripe", "Rehearsal", "10,000"], (text) =>
+        asked(() => page.locator("main").getByText(text).first().waitFor()),
+      );
+      const pictures = yield* asked(() => page.locator("main img").all());
+      yield* Effect.forEach(pictures, (picture) =>
         Effect.gen(function* () {
-          const page = yield* opened(yield* visitor(browser, { viewport: wide, reducedMotion }));
-          yield* asked(() => page.goto(`${url}/`, { waitUntil: "networkidle" }));
-          return yield* asked(() => page.evaluate(() => document.getAnimations().length));
-        }).pipe(Effect.scoped);
-      // The twelve months of the chart.
-      assert.deepStrictEqual([yield* moving("no-preference"), yield* moving("reduce")], [12, 0]);
+          yield* asked(() => picture.scrollIntoViewIfNeeded());
+          yield* asked(() => picture.evaluate((image: HTMLImageElement) => image.decode()));
+        }),
+      );
+      assert.strictEqual(pictures.length, 8);
     }),
   );
 
-  it.effect("says how many customers there are in the end, whether a browser draws them or not", () =>
+  it.effect("draws its scene, which moves for whoever does not mind, and is whole again when it cannot", () =>
     Effect.gen(function* () {
       const { url } = yield* Host;
       const browser = yield* browsers;
-      const seenWith = (options: BrowserContextOptions, prepare = "") =>
+      const live = (reducedMotion: "no-preference" | "reduce") =>
         Effect.gen(function* () {
-          const page = yield* opened(yield* visitor(browser, { viewport: wide, ...options }));
-          yield* asked(() => page.addInitScript(prepare));
+          const page = yield* opened(yield* visitor(browser, { viewport: { width: 320, height: 640 }, reducedMotion }));
+          const problems = listenTo(page);
+          yield* asked(() => page.addInitScript(hideWhoDraws));
           yield* asked(() => page.goto(`${url}/`));
-          yield* asked(() => page.locator("[data-each='1']").scrollIntoViewIfNeeded());
-          return {
-            canvas: page.locator("canvas.field"),
-            some: page.locator("[data-each='1']", { hasNotText: "10,000" }),
-            all: page.locator("[data-each='1']", { hasText: "10,000" }),
-          };
+          yield* asked(() => page.locator("html[data-ground]").waitFor());
+          const first = yield* asked(() => page.screenshot());
+          const second = yield* asked(() => page.screenshot());
+          return { page, problems, moves: !first.equals(second) };
         });
+      assert.isTrue((yield* live("no-preference")).moves);
 
-      const moving = yield* seenWith({});
-      yield* asked(() => moving.some.waitFor());
-      yield* asked(() => moving.all.waitFor());
-      assert.isTrue(yield* asked(() => moving.canvas.isVisible()));
+      const { moves, page, problems } = yield* live("reduce");
+      assert.isFalse(moves);
+      yield* asked(() =>
+        page.evaluate(() => scrollTo(0, (document.querySelector<HTMLElement>(".connections")?.offsetTop ?? 0) + 400)),
+      );
+      yield* asked(() => page.locator("html[data-ground='pale']").waitFor());
+      yield* asked(() => page.locator("[data-mark='connection'][style*='matrix']").first().waitFor());
 
-      const still = yield* seenWith({ reducedMotion: "reduce" });
-      assert.isTrue(yield* asked(() => still.all.isVisible()));
-      assert.isTrue(yield* asked(() => still.canvas.isVisible()));
-
-      // The picture behind the canvas is what is seen then.
-      const without = yield* seenWith({}, "HTMLCanvasElement.prototype.getContext = () => null;");
-      yield* asked(() => without.canvas.waitFor({ state: "detached" }));
-      assert.isTrue(yield* asked(() => without.all.isVisible()));
-
-      const unscripted = yield* seenWith({ javaScriptEnabled: false });
-      assert.isTrue(yield* asked(() => unscripted.all.isVisible()));
+      yield* asked(() =>
+        page.locator("canvas").evaluate((canvas: HTMLCanvasElement) => {
+          canvas.getContext("webgl2")?.getExtension("WEBGL_lose_context")?.loseContext();
+        }),
+      );
+      yield* asked(() => page.locator("canvas").waitFor({ state: "detached" }));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }),
   );
 

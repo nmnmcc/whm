@@ -8,6 +8,7 @@ import { agree } from "#domain/Discount";
 import { type HoldingsOrder, type HoldingsRefusals, HoldingsWork, needOfWork } from "#domain/Holdings";
 import type { DomainId, ServiceId } from "#domain/Ids";
 
+import * as CustomerProducts from "../CustomerProducts.ts";
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
@@ -114,6 +115,8 @@ export const work = Effect.fn("Holdings.work")(function* ({ domains, services, w
 
 export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
   handlers.handleAll({
+    ofCustomer: ({ params, query }) => inquiry(CustomerProducts.list(params.id, query)),
+    summary: ({ params, query }) => inquiry(CustomerProducts.summary(params.id, query)),
     work: ({ payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(payload)),
   }),
 );

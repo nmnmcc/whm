@@ -84,7 +84,7 @@ const RenewButton = Action.make("RenewButton", HookId, { command: RenewSecret, a
 const ForgetButton = Action.make("ForgetButton", HookId, { command: ForgetSecret, args });
 const SendFailedButton = Action.make("SendFailedButton", HookId, { command: SendFailed, args });
 
-const { Hook: address, Hooks: list } = Router.navigable(StaffRoute);
+const { Hook: address, Connections: list } = Router.navigable(StaffRoute);
 
 const Message = UiSchema.TaggedEnum({
   Copied: { id: HookId },
@@ -113,7 +113,7 @@ export const Hook = Html.component({
     init: () => ({ fresh: null }),
     update: {
       Copied: ($, { id }) => $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
+      Removed: ($) => $.run(list.push({ search: { kind: "hook" } }).pipe(Command.asNoop)),
       Renewed: (_, { fresh }) => ({ fresh }),
       Kept: () => ({ fresh: null }),
     },

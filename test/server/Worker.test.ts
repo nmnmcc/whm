@@ -242,7 +242,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Declined." }));
-      yield* Worker.handle({ _tag: "Charge", invoiceId: invoice.id }, 1);
+      yield* Worker.handle({ _tag: "Charge", invoiceId: invoice.id, declined: [] }, 1);
       yield* Ref.set(trouble, undefined);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);

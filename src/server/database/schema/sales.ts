@@ -297,6 +297,8 @@ export const invoices = snakeCase.table(
     /** How often its customer was told that it is overdue. */
     overdueNotices: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
+    /** Whether its customer was told when it is charged. */
+    chargeTold: boolean().notNull().default(false),
     lateFeeAdded: boolean().notNull().default(false),
     /** Set if another system has issued it. It is in the books of that one, and here for whoever asks for it. */
     past: pastStanding(),
@@ -411,6 +413,8 @@ export const services = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     /** The last day on which it is not suspended for not paying. */
     spareUntil: day(),
+    /** Whether its customer is reminded of what is unpaid until that day. */
+    remindsWhileSpared: boolean().notNull().default(true),
     /** The number of a subscription at a payment provider, by which staff find it there. */
     subscription: text().notNull().default(""),
     /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */

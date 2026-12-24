@@ -28,7 +28,6 @@ export const SearchForm = <M>(
   const kept = (part: keyof Narrowing, value: string | number | undefined) =>
     value !== undefined && h.input.attrs({ type: "hidden", name: part, value: `${value}` });
   return h.form
-    .class("finding")
     .attrs({
       method: "get",
       action: CustomerRoute.DomainSearch.href(),

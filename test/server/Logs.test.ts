@@ -181,7 +181,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const { id } = yield* World.addCustomer();
       const invoiceId = InvoiceId.make("01948a3e-0000-7000-8000-000000000001");
       const jobs: ReadonlyArray<Job> = [
-        { _tag: "Charge", invoiceId },
+        { _tag: "Charge", invoiceId, declined: [] },
         { _tag: "TaxId", customerId: id, number: "DE1" },
         { _tag: "TaxRates" },
       ];
@@ -208,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         { _tag: "Invoice", id: invoiceId },
       ]);
 
-      yield* operation(Failures.retryAll).pipe(asAdmin(yield* addAdmin("Grete")));
+      yield* operation(Failures.retryAll({})).pipe(asAdmin(yield* addAdmin("Grete")));
       assert.deepStrictEqual(
         Array.map(yield* Ref.get(waiting), (each) => each.job),
         jobs,

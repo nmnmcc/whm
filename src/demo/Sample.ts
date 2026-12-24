@@ -30,7 +30,7 @@ import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
 import { UsagePrices } from "#domain/Metering";
-import { ModuleInput } from "#domain/Modules";
+import { AccountInput } from "#domain/Modules";
 import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -194,7 +194,7 @@ export const people = [
 ] as const satisfies ReadonlyArray<Omit<typeof Registration.Encoded, "password">>;
 
 const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
-  const { catalog, mailTemplates, setup } = staff;
+  const { catalog, connections, mailTemplates, setup } = staff;
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "USD", decimals: 2, rate: 1.1 }) });
   yield* setup.addCurrency({ payload: yield* given(CurrencyInput, { code: "JPY", decimals: 0, rate: 160 }) });
   yield* setup.saveSettings({
@@ -249,9 +249,9 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
     }),
   });
   yield* setup.addMailDomain({ payload: yield* given(MailDomainInput, { domain: "throwaway.example" }) });
-  yield* setup.saveGateway({
-    payload: yield* given(ModuleInput, {
-      name: "banktransfer",
+  yield* connections.saveAccount({
+    params: { kind: "gateway", name: "banktransfer" },
+    payload: yield* given(AccountInput, {
       enabled: true,
       settings: {
         holder: "Aoi Hosting",

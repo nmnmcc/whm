@@ -12,7 +12,9 @@ import { Page } from "../Page.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
+import { ServiceCourse } from "../ServiceCourse.ts";
 import {
+  Leniency,
   Cancellation,
   CancelRequestEntry,
   CancelRequestFilter,
@@ -23,6 +25,7 @@ import {
   ServiceEdit,
   ServicePlaces,
   ServicesInFile,
+  SetupInput,
   SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
@@ -60,6 +63,16 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: ServiceEdit,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "services.change"),
+    /** What it costs with its taxes, how it is paid, what was done about its last invoice, and what comes next. */
+    HttpApiEndpoint.get("course", "/services/:id/course", { params, success: ServiceCourse, error }),
+    /**
+     * Decides what is done if nobody pays for it and its add-ons: whether they are ever suspended for that, until which
+     * day they are not, and whether the customer is reminded meanwhile.
+     */
+    HttpApiEndpoint.put("spare", "/services/:id/leniency", { params, payload: Leniency, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** Fills in custom fields of its product. Those that are not named stay as they are. */
     HttpApiEndpoint.put("answer", "/services/:id/fields", { params, payload: Answers, error }).annotate(
       NeedsOfStaff,
@@ -86,6 +99,22 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     /** Has the panel do something with the service, such as set it up or suspend it. */
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
+     * Tries once more to set up a service that is not, with another server, user name or password if need be. It is
+     * answered once the panel has made the account, or has refused.
+     */
+    HttpApiEndpoint.post("createAgain", "/services/:id/setup", { params, payload: SetupInput, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
+     * Takes a service that is not set up as set up, because somebody has made its account at the panel by hand. The
+     * customer gets the mail about it as usual.
+     */
+    HttpApiEndpoint.put("createdByHand", "/services/:id/setup", { params, error }).annotate(
       NeedsOfStaff,
       "services.commands",
     ),

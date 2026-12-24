@@ -77,7 +77,7 @@ export const CustomerProfile = Html.component({
             [own.name, name],
             [own.company, company === "" ? common.notGiven : Copyable(h, { props: { text: company, isName: true } })],
             [entrance.signIn.email, h.div.class("row").children(Breaking(h, email), opening("email", edit.email))],
-            [own.phone, phone === null ? common.notGiven : h.span.class("whole").children(format.phone(phone))],
+            [own.phone, phone === null ? common.notGiven : format.phone(phone)],
           ]),
         address: ({ address: place, postal }: Customer) =>
           place === null

@@ -36,14 +36,15 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 24. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 25. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-26. sends the [follow-ups](mail.md#follow-ups) that are due,
-27. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-28. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+26. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+27. sends the [follow-ups](mail.md#follow-ups) that are due,
+28. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+29. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-29. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-30. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-31. takes up moves of files that stopped,
-32. makes a [backup](#backups-by-wsctl), if you have set where they go.
+30. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+31. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+32. takes up moves of files that stopped,
+33. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -103,6 +104,15 @@ with `message="A job was given up"` and the ID of the entry as `failure`. Then
 - press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** after a system was
   away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
+
+A service that could not be set up says so on its own page as well, and in **Sales → Services** under **Set-up failed**:
+
+- **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
+- **Set up** tries it once more, with another server, user name or password if you change them there.
+- **Mark as set up** is for an account that you made at the panel by hand. wsctl keeps with the service what the panel knows
+  to be its account, and creates none. The customer gets the mail about the new service as usual.
+- **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
+  done again together.
 
 An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
 of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
@@ -305,10 +315,12 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 asked (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
-**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID.
+**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID. What
+happened to an invoice is also among what happened to the services and domains on it.
 [The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
 service, what its panel was asked and answered, which mails went out about it, and which work for it was given up. It
-answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`.
+answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`. With
+`?only=deeds` it leaves out what other systems were asked, as the page of a service does.
 `GET /api/staff/timeline` has everything of everyone, by days or by words. Whoever may not read the logs gets from a
 history only what was done, as far as they may see such things.
 
@@ -767,15 +779,15 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                                    |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                                      |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                          |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                               |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                            |
-| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**              |
-| Messages to the support address make no tickets       | **Settings → Mail accounts** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Operations → Status → Failed work**. Is the product set up **When paid**?                                                   |
-| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)              |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                    |
+| What you see                                          | Where to look                                                                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                           |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                             |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                 |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                      |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                   |
+| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**     |
+| Messages to the support address make no tickets       | **Settings → Mail** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
+| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?         |
+| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?           |

@@ -480,6 +480,11 @@ export const staffList = Effect.fn("Domains.staffList")(function* (filter: Staff
   return pageOf(yield* entriesOf(yield* select(filter), DomainAction.literals));
 });
 
+/** Some domains as staff see them, not more than fit into a part of a list. */
+export const staffThose = Effect.fn("Domains.staffThose")(function* (ids: ReadonlyArray<DomainId>) {
+  return Array.isReadonlyArrayEmpty(ids) ? [] : yield* entriesOf(yield* select({ ids }), DomainAction.literals);
+});
+
 const ownEntries = Effect.fnUntraced(function* (wanted: Wanted) {
   const { customer } = yield* Account;
   const { settings } = yield* Office;

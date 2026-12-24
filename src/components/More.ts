@@ -17,6 +17,7 @@ import { explain, Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
 import { IconName } from "./Icon.ts";
 import { Menu, MenuButton, MenuLink, MenuPart } from "./Menu.ts";
+import { Around } from "./Place.ts";
 import { Rights } from "./Rights.ts";
 import { told } from "./Toasts.ts";
 import { Words } from "./Words.ts";
@@ -55,6 +56,10 @@ const Entry = Schema.Union([
 ]);
 export type Entry = typeof Entry.Type;
 
+/** The entries that are there now. */
+export const possible = (entries: ReadonlyArray<Entry | false>): ReadonlyArray<Entry> =>
+  Array.filter(entries, (entry) => entry !== false);
+
 const lookOf = ({ isBad = false, isMain = false }: Entry): Look => (isMain ? "main" : isBad ? "bad" : "side");
 const whyNot = (entry: Entry) => ("why" in entry ? entry.why : undefined);
 const file = { rel: "external", download: "" };
@@ -69,6 +74,8 @@ const Refused = Refusals(Schema.String);
 
 /** What was done, and what of several things was left as it is. */
 const Done = { name: Schema.String, refused: Refused };
+/** The page that comes after it, if that is another one, and whether the subject is gone. */
+const After = { next: Schema.NullOr(Schema.String), isGone: Schema.Boolean };
 
 const refusedIn = (sent: unknown) => (Schema.is(Refused)(sent) ? sent : []);
 
@@ -76,18 +83,20 @@ const Message = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
   Closed: {},
   Confirmed: {},
-  Done: { ...Done, next: Schema.NullOr(Schema.String) },
+  Done: { ...Done, ...After },
   Failed: { failure: Failure },
 });
 
 /** Leads to a page that nobody knew before it was done, such as that of something new. */
-class Follow extends Command.Service<Follow>()("Follow", { args: { href: Schema.String } }) {
+class Follow extends Command.Service<Follow>()("Follow", {
+  args: { href: Schema.String, replace: Schema.Boolean },
+}) {
   static readonly layer = this.toLayer(
     Effect.map(
       Router.Router,
       (router) =>
-        ({ href }) =>
-          Effect.asVoid(router.navigate(href)),
+        ({ href, replace }) =>
+          Effect.asVoid(router.navigate(href, { replace })),
     ),
   );
 }
@@ -103,6 +112,7 @@ interface Doing<Subject, R> {
 /** Something that can be done: how it is sent to the server for the subject of the menu. */
 export const doing = <Subject, Args, Sent, R>({
   args,
+  backTo,
   command,
   leadsTo,
   needs,
@@ -111,13 +121,21 @@ export const doing = <Subject, Args, Sent, R>({
   readonly args: (subject: Subject) => Args;
   /** `null` if whoever sees the menu may do it. */
   readonly needs?: Need | null;
+  /** The list that is left once the subject is gone. If its page stands beside a list, the next one of that comes. */
+  readonly backTo?: (subject: Subject) => string;
   /** The page that comes after it, if that is another one. */
   readonly leadsTo?: (result: Sent, subject: Subject) => string;
 }): Doing<Subject, R> => {
   const run = (name: string, subject: Subject) =>
     command.make(args(subject)).pipe(
       Command.match({
-        onSuccess: (sent) => Message.Done({ name, refused: refusedIn(sent), next: leadsTo?.(sent, subject) ?? null }),
+        onSuccess: (sent) =>
+          Message.Done({
+            name,
+            refused: refusedIn(sent),
+            next: backTo === undefined ? (leadsTo?.(sent, subject) ?? null) : backTo(subject),
+            isGone: backTo !== undefined,
+          }),
         onFailure: (failure) => Message.Failed({ failure }),
       }),
     );
@@ -149,7 +167,7 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
     }),
     message: Message,
     events: Events,
-    reads: { words: Words, rights: Rights },
+    reads: { around: Around, words: Words, rights: Rights },
   })
     .make({
       init: () => ({ asked: null, doing: null }),
@@ -170,9 +188,13 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
               : start(value),
           Closed: () => $.evolve({ asked: () => null }),
           Confirmed: () => ($.model.asked === null ? $.model : start($.model.asked)),
-          Done: ({ name: done, next: href, refused }) => {
-            const ended = $.evolve({ doing: () => null }).emit(Events.Done({ name: done, refused }));
-            const next = href === null ? ended : ended.run(Follow.make({ href }).pipe(Command.asNoop));
+          Done: ({ isGone, name: done, next: href, refused }) => {
+            const ended = $.evolve({ doing: () => null });
+            // The page of what is gone tells nobody anything any more.
+            const heard = isGone ? ended : ended.emit(Events.Done({ name: done, refused }));
+            const goal = isGone ? ($.reads.around.beside?.next ?? href) : href;
+            const next =
+              goal === null ? heard : heard.run(Follow.make({ href: goal, replace: isGone }).pipe(Command.asNoop));
             const success = Option.flatMap(doneBy(entries, done), (entry) => Option.fromUndefinedOr(entry.success));
             return Option.match(success, {
               onNone: () => next,

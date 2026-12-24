@@ -45,8 +45,8 @@ export const pages = {
   CustomerCredit: Component.lazy("CustomerCredit", () =>
     import("./pages/customers/CustomerCredit.ts").then((file) => file.CustomerCredit),
   ),
-  CustomerHoldings: Component.lazy("CustomerHoldings", () =>
-    import("./pages/customers/CustomerHoldings.ts").then((file) => file.CustomerHoldings),
+  CustomerProducts: Component.lazy("CustomerProducts", () =>
+    import("./pages/customers/CustomerProducts.ts").then((file) => file.CustomerProducts),
   ),
   CustomerPayMethods: Component.lazy("CustomerPayMethods", () =>
     import("./pages/customers/CustomerPayMethods.ts").then((file) => file.CustomerPayMethods),
@@ -99,6 +99,12 @@ export const pages = {
   ),
   PriceChanges: Component.lazy("PriceChanges", () =>
     import("./pages/catalog/PriceChanges.ts").then((file) => file.PriceChanges),
+  ),
+  ImportPackages: Component.lazy("ImportPackages", () =>
+    import("./pages/catalog/ImportPackages.ts").then((file) => file.ImportPackages),
+  ),
+  ProductTrial: Component.lazy("ProductTrial", () =>
+    import("./pages/catalog/ProductTrial.ts").then((file) => file.ProductTrial),
   ),
   NewPriceChange: Component.lazy("NewPriceChange", () =>
     import("./pages/catalog/NewPriceChange.ts").then((file) => file.NewPriceChange),
@@ -270,17 +276,20 @@ export const pages = {
   ServerAccounts: Component.lazy("ServerAccounts", () =>
     import("./pages/setup/ServerAccounts.ts").then((file) => file.ServerAccounts),
   ),
-  MailAccounts: Component.lazy("MailAccounts", () =>
-    import("./pages/setup/MailAccounts.ts").then((file) => file.MailAccounts),
-  ),
   NewMailAccount: Component.lazy("NewMailAccount", () =>
     import("./pages/setup/NewMailAccount.ts").then((file) => file.NewMailAccount),
   ),
   MailAccount: Component.lazy("MailAccount", () =>
     import("./pages/setup/MailAccount.ts").then((file) => file.MailAccount),
   ),
-  Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
-  Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
+  Connections: Component.lazy("Connections", () =>
+    import("./pages/setup/Connections.ts").then((file) => file.Connections),
+  ),
+  NewConnection: Component.lazy("NewConnection", () =>
+    import("./pages/setup/NewConnection.ts").then((file) => file.NewConnection),
+  ),
+  Connection: Component.lazy("Connection", () => import("./pages/setup/Connection.ts").then((file) => file.Connection)),
+  Ways: Component.lazy("Ways", () => import("./pages/setup/Ways.ts").then((file) => file.Ways)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
   Files: Component.lazy("Files", () => import("./pages/setup/Files.ts").then((file) => file.Files)),
   Backups: Component.lazy("Backups", () => import("./pages/setup/Backups.ts").then((file) => file.Backups)),
@@ -290,12 +299,6 @@ export const pages = {
   UnionTaxRules: Component.lazy("UnionTaxRules", () =>
     import("./pages/setup/UnionTaxRules.ts").then((file) => file.UnionTaxRules),
   ),
-  Authorities: Component.lazy("Authorities", () =>
-    import("./pages/setup/Authorities.ts").then((file) => file.Authorities),
-  ),
-  AccessPoints: Component.lazy("AccessPoints", () =>
-    import("./pages/setup/AccessPoints.ts").then((file) => file.AccessPoints),
-  ),
   TaxRules: Component.lazy("TaxRules", () => import("./pages/setup/TaxRules.ts").then((file) => file.TaxRules)),
   Blocks: Component.lazy("Blocks", () => import("./pages/setup/Blocks.ts").then((file) => file.Blocks)),
   Captcha: Component.lazy("Captcha", () => import("./pages/setup/Captcha.ts").then((file) => file.Captcha)),
@@ -303,8 +306,11 @@ export const pages = {
   Applications: Component.lazy("Applications", () =>
     import("./pages/setup/Applications.ts").then((file) => file.Applications),
   ),
-  IdentityProviders: Component.lazy("IdentityProviders", () =>
-    import("./pages/setup/IdentityProviders.ts").then((file) => file.IdentityProviders),
+  NewIdentityProvider: Component.lazy("NewIdentityProvider", () =>
+    import("./pages/setup/NewIdentityProvider.ts").then((file) => file.NewIdentityProvider),
+  ),
+  IdentityProvider: Component.lazy("IdentityProvider", () =>
+    import("./pages/setup/IdentityProvider.ts").then((file) => file.IdentityProvider),
   ),
   MailDomains: Component.lazy("MailDomains", () =>
     import("./pages/setup/MailDomains.ts").then((file) => file.MailDomains),
@@ -318,7 +324,6 @@ export const pages = {
   OwnTemplates: Component.lazy("OwnTemplates", () =>
     import("./pages/setup/OwnTemplates.ts").then((file) => file.OwnTemplates),
   ),
-  Hooks: Component.lazy("Hooks", () => import("./pages/setup/Hooks.ts").then((file) => file.Hooks)),
   NewHook: Component.lazy("NewHook", () => import("./pages/setup/NewHook.ts").then((file) => file.NewHook)),
   Hook: Component.lazy("Hook", () => import("./pages/setup/Hook.ts").then((file) => file.Hook)),
   HookDelivery: Component.lazy("HookDelivery", () =>
@@ -400,7 +405,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CustomerFiles: (route) => pages.CustomerFiles(h, of(route)),
     CustomerContacts: (route) => pages.CustomerContacts(h, of(route)),
     CustomerCredit: (route) => pages.CustomerCredit(h, of(route)),
-    CustomerHoldings: (route) => pages.CustomerHoldings(h, of(route)),
+    CustomerProducts: (route) => pages.CustomerProducts(h, of(route)),
     CustomerPayMethods: (route) => pages.CustomerPayMethods(h, of(route)),
     CustomerStatement: (route) => pages.CustomerStatement(h, of(route)),
     CustomerData: (route) => pages.CustomerData(h, of(route)),
@@ -428,6 +433,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     CancelRequests: (route) => pages.CancelRequests(h, of(route)),
     ServiceChange: (route) => pages.ServiceChange(h, of(route)),
     PriceChanges: (route) => pages.PriceChanges(h, of(route)),
+    ImportPackages: (route) => pages.ImportPackages(h, of(route)),
     NewPriceChange: (route) => pages.NewPriceChange(h, of(route)),
     PriceChange: (route) => pages.PriceChange(h, of(route)),
     ProductPrice: (route) => pages.ProductPrice(h, of(route)),
@@ -494,6 +500,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductContent: (route) => pages.ProductTab(h, of(route)),
     ProductPrices: (route) => pages.ProductTab(h, of(route)),
     ProductDelivery: (route) => pages.ProductTab(h, of(route)),
+    ProductTrial: (route) => pages.ProductTrial(h, of(route)),
     ProductMatch: (route) => pages.ProductTab(h, of(route)),
     ProductGroups: (route) => pages.ProductGroups(h, of(route)),
     Addons: (route) => pages.Addons(h, of(route)),
@@ -518,11 +525,12 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewServer: (route) => pages.NewServer(h, of(route)),
     Server: (route) => pages.Server(h, of(route)),
     ServerAccounts: (route) => pages.ServerAccounts(h, of(route)),
-    MailAccounts: (route) => pages.MailAccounts(h, of(route)),
     NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
     MailAccount: (route) => pages.MailAccount(h, of(route)),
-    Gateways: (route) => pages.Gateways(h, of(route)),
-    Registrars: (route) => pages.Registrars(h, of(route)),
+    Connections: (route) => pages.Connections(h, of(route)),
+    NewConnection: (route) => pages.NewConnection(h, of(route)),
+    Connection: (route) => pages.Connection(h, of(route)),
+    Ways: (route) => pages.Ways(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),
     Files: (route) => pages.Files(h, of(route)),
     Backups: (route) => pages.Backups(h, of(route)),
@@ -532,16 +540,14 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     TaxRules: (route) => pages.TaxRules(h, of(route)),
     Blocks: (route) => pages.Blocks(h, of(route)),
     MailDomains: (route) => pages.MailDomains(h, of(route)),
-    IdentityProviders: (route) => pages.IdentityProviders(h, of(route)),
+    NewIdentityProvider: (route) => pages.NewIdentityProvider(h, of(route)),
+    IdentityProvider: (route) => pages.IdentityProvider(h, of(route)),
     Captcha: (route) => pages.Captcha(h, of(route)),
     Applications: (route) => pages.Applications(h, of(route)),
     Plugins: (route) => pages.Plugins(h, of(route)),
     UnionTaxRules: (route) => pages.UnionTaxRules(h, of(route)),
-    Authorities: (route) => pages.Authorities(h, of(route)),
-    AccessPoints: (route) => pages.AccessPoints(h, of(route)),
     MailTemplates: (route) => pages.MailTemplates(h, of(route)),
     MailTemplate: (route) => pages.MailTemplate(h, of(route)),
-    Hooks: (route) => pages.Hooks(h, of(route)),
     NewHook: (route) => pages.NewHook(h, of(route)),
     Hook: (route) => pages.Hook(h, of(route)),
     HookDelivery: (route) => pages.HookDelivery(h, of(route)),

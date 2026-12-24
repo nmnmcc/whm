@@ -1,5 +1,5 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
-import { and, eq, inArray, ne, notInArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, ne, notInArray, sql } from "drizzle-orm";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
@@ -16,7 +16,7 @@ import type {
 import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
-import { serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
+import { productTrials, serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { panelInUse } from "./Modules.ts";
 import type { PanelModule } from "./modules/Panel.ts";
@@ -183,6 +183,7 @@ export const remove = Effect.fn("Servers.remove")(function* (id: ServerId) {
     .update(services)
     .set({ serverId: null })
     .where(and(eq(services.serverId, id), notInArray(services.status, [...OpenServiceStatus.literals])));
+  yield* writer.delete(productTrials).where(and(eq(productTrials.serverId, id), isNotNull(productTrials.goneAt)));
   const { name } = yield* asked(
     first(writer.delete(servers).where(eq(servers.id, id)).returning({ name: servers.name })),
   );

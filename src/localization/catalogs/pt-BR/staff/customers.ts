@@ -188,6 +188,15 @@ export const customers: StaffTexts["customers"] = {
     title: "Condições",
     byGroup: (name: string) => `Do grupo ${name}`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "Produto, domínio ou nome de usuário",
+    kind: "Tipo",
+    addon: "Adicional",
+    parts: { used: "Em uso", ended: "Encerrados" },
+    startedOn: "Início",
+    yearly: "12 meses",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "Aplicar",
@@ -204,7 +213,6 @@ export const customers: StaffTexts["customers"] = {
     work: "Ação",
     certain: "Confirmar para toda a seleção",
     removeHint: "Só o que terminou, sem fatura em aberto ou paga, com adicionais; não pode ser desfeito",
-    sparedUntil: "Sem suspensão até",
   },
   access: {
     title: "Acesso",

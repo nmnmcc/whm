@@ -113,7 +113,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         Writer.use((writer) =>
           writer
             .insert(tables.payMethods)
-            .values({ customerId, gateway: "stripe", ...stored, label: "Visa •••• 4242", isDefault: true }),
+            .values({ customerId, gateway: "stripe", ...stored, label: "Visa •••• 4242", position: 0 }),
         ),
       );
       const [sales, help] = [yield* Desk.addDepartment("Sales"), yield* Desk.addDepartment("Help")];

@@ -3,13 +3,25 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, type Scope, Stream } from "effect";
+import {
+  Array,
+  Cause,
+  Config,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Redacted,
+  Schedule,
+  type Scope,
+  Stream,
+} from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
 import { type Browser, open, password, signIn } from "#demo/Browser";
-import { furnish, joao, placeHosting, staffEmail } from "#demo/Sample";
+import { furnish, joao, lena, placeHosting, staffEmail } from "#demo/Sample";
 import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -27,6 +39,27 @@ const disputed = Effect.gen(function* () {
     INSERT INTO disputes (customer_id, transaction_id, gateway, reference, amount, reason, state, due_by)
     SELECT customer_id, id, 'stripe', 'du_sample', amount, 'product_not_received', 'answer', now() + interval '7 days'
     FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
+});
+
+/**
+ * A service to sign in with, which is off. Whoever adds one has it asked where it is, and no test asks a real one, so it
+ * is written as wsctl would have written it.
+ */
+const entrance = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO identity_providers (kind, name, slug, issuer, client_id, secret, enabled)
+    VALUES ('oidc', 'Aoi ID', 'aoi-id', 'https://id.aoi.example/', 'wsctl', '\\x00', false)`;
+});
+
+/** Two cards that are kept for a customer, for the same reason. The provider is not there, so that neither is charged. */
+const kept = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO pay_methods (customer_id, gateway, token, digest, label, expires, position)
+    SELECT customers.id, 'stripe', convert_to(card.label, 'UTF8'), convert_to(card.label, 'UTF8'), card.label, card.expires, card.position
+    FROM customers, (VALUES ('Visa •••• 4242', '2099-08', 0), ('Mastercard •••• 1881', '2020-01', 1)) card (label, expires, position)
+    WHERE email = ${lena}`;
 });
 
 /** The sample begins today, so nobody in it is late. One customer is here, since the day before yesterday. */
@@ -81,6 +114,19 @@ const answered = Effect.fnUntraced(function* ({ staff: { setup } }: Browser, pla
       const certificate = trouble?.certificate ?? null;
       if (certificate !== null) yield* setup.trustCertificate({ params, payload: { certificate } });
     }),
+  );
+});
+
+/** Has the setup of a product been tried, now that a panel answers. */
+const tried = Effect.fnUntraced(function* ({ staff: { catalog, trials } }: Browser) {
+  const products = yield* catalog.products();
+  yield* Effect.forEach(
+    Array.filter(products, ({ place }) => place?.slug === "starter"),
+    ({ id }) =>
+      trials.tryProduct({
+        params: { id },
+        payload: { domain: HostName.make("trial.aoi.example"), serverId: null },
+      }),
   );
 });
 
@@ -158,11 +204,12 @@ export class Installation extends Context.Service<
       yield* within(name, quiet);
       yield* serve(url, port);
       const letters = yield* within(name, furnish(url));
-      yield* within(name, Effect.andThen(disputed, late));
+      yield* within(name, Effect.all([disputed, entrance, kept, late], { discard: true }));
       const office = yield* open(url);
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);
       yield* placeHosting(office);
+      yield* tried(office);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
         finished(program(directory, ["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),

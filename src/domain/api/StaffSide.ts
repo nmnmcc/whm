@@ -6,6 +6,7 @@ import { BackupsApi } from "./Backups.ts";
 import { CampaignsApi, FollowUpsApi } from "./Campaigns.ts";
 import { CatalogApi } from "./Catalog.ts";
 import { ComparisonApi } from "./Comparison.ts";
+import { ConnectionsApi } from "./Connections.ts";
 import { CustomerDataApi } from "./CustomerData.ts";
 import { CustomerFilesApi } from "./CustomerFiles.ts";
 import { CustomerNotesApi } from "./CustomerNotes.ts";
@@ -20,6 +21,7 @@ import { IdentityProvidersApi } from "./Identities.ts";
 import { ImportsApi } from "./Imports.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
+import { PackagesApi } from "./Packages.ts";
 import { PlacesApi } from "./Places.ts";
 import { PlanningApi } from "./Planning.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
@@ -41,6 +43,7 @@ import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
 import { StaffStatementsApi } from "./Statements.ts";
 import { StoresApi } from "./Stores.ts";
+import { TrialsApi } from "./Trials.ts";
 import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
@@ -68,8 +71,19 @@ const staff = HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, PlanningApi)
-  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi, ComparisonApi)
-  .add(PriceChangesApi, SellingApi, HoldingsApi)
+  .add(
+    StaffOrdersApi,
+    StaffServicesApi,
+    StaffDomainsApi,
+    StaffHostedApi,
+    CatalogApi,
+    SetupApi,
+    LookApi,
+    ComparisonApi,
+    PackagesApi,
+    TrialsApi,
+  )
+  .add(PriceChangesApi, SellingApi, HoldingsApi, ConnectionsApi)
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
   .add(ProjectsApi, ProjectSetupApi)
   .add(CustomerNotesApi, CustomerFilesApi)

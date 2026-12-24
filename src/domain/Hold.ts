@@ -41,6 +41,13 @@ export const usualWait = 14;
 /** Whether a payment for an invoice is under way, so that nobody should pay it again. */
 export const isPaying = (hold: HoldKind | null | undefined): boolean => hold === "Payment" || hold === "Transfer";
 
+/**
+ * Whether staff may remind of an invoice: not if the money is on its way, if somebody else asks for it, if the customer says
+ * that it is wrong, or if it is charged by itself on a day that they have chosen.
+ */
+export const isRemindable = (hold: HoldKind | null | undefined): boolean =>
+  hold === null || hold === undefined || hold === "Promise";
+
 /** The last day on which the money is waited for, during which nothing that the invoice is for is suspended. */
 export const waitsUntil = (hold: Hold | null): CalendarDate | null =>
   hold === null || hold._tag === "Collections" ? null : hold.until;

@@ -1,31 +1,33 @@
-/** The payment methods that providers keep for the customer, and the ways to add, change and remove them. */
-import { Array, Option, Schema } from "effect";
+/** The payment methods that providers keep for the customer, in the order in which they are charged, and what is charged. */
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { ProviderForm } from "#components/Element";
+import { LinkButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
-import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
-import * as More from "#components/More";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
-import { Head } from "#components/Record";
-import { Empty } from "#components/Show";
+import { Head, Part } from "#components/Record";
+import { Empty, Moment, Pager, Status } from "#components/Show";
+import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { PayMethodId } from "#domain/Ids";
-import { GatewayName } from "#domain/Modules";
-import { Element, Keeping, PayMethodEdit } from "#domain/Payments";
-import { moduleName } from "#localization/Cells";
+import { PayMethodEdit } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ChargingRules, GetCharging } from "./Charging.ts";
+import { KeepMethod } from "./KeepMethod.ts";
+import { payLink } from "./PayLink.ts";
+import { RemoveMethod } from "./RemoveMethod.ts";
+import { ChargesTable, ListScheduled } from "./Scheduled.ts";
 import { ListPayMethods } from "./Way.ts";
 
 class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("customer/ListKeepers", {
@@ -33,38 +35,27 @@ class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("customer/ListKe
   group: "billing",
   endpoint: "payMethodKeepers",
 }) {}
-class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("customer/KeepPayMethod", {
-  ...commands,
+class ListCharges extends UiHttpApi.QueryService<ListCharges>()("customer/ListCharges", {
+  ...queries,
   group: "billing",
-  endpoint: "keepPayMethod",
-  invalidates: () => [],
+  endpoint: "charges",
 }) {}
-class PreferPayMethod extends UiHttpApi.CommandService<PreferPayMethod>()("customer/PreferPayMethod", {
+class ArrangePayMethods extends UiHttpApi.CommandService<ArrangePayMethods>()("customer/ArrangePayMethods", {
   ...commands,
   group: "billing",
-  endpoint: "preferPayMethod",
+  endpoint: "arrangePayMethods",
 }) {}
 class EditPayMethod extends UiHttpApi.CommandService<EditPayMethod>()("customer/EditPayMethod", {
   ...commands,
   group: "billing",
   endpoint: "editPayMethod",
 }) {}
-class RemovePayMethod extends UiHttpApi.CommandService<RemovePayMethod>()("customer/RemovePayMethod", {
-  ...commands,
-  group: "billing",
-  endpoint: "removePayMethod",
-}) {}
 
-const AddButton = Action.make("AddButton", GatewayName, {
-  command: KeepPayMethod,
-  args: (gateway) => ({ payload: { gateway } }),
-});
-
-const args = (id: PayMethodId) => ({ params: { id } });
-const Menu = More.make("Menu", PayMethodId, {
-  prefer: More.doing({ command: PreferPayMethod, args }),
-  remove: More.doing({ command: RemovePayMethod, args }),
-});
+const MethodOrder = Order.make(
+  "MethodOrder",
+  { id: PayMethodId, about: Schema.Null },
+  { command: ArrangePayMethods, args: (payload) => ({ payload }) },
+);
 
 const EditForm = Form.about("EditForm", PayMethodId, {
   input: PayMethodEdit,
@@ -73,84 +64,74 @@ const EditForm = Form.about("EditForm", PayMethodId, {
 });
 const filled = Form.filled(PayMethodEdit);
 
-const Message = UiSchema.TaggedEnum({ Begun: { gateway: GatewayName, keeping: Keeping }, Saved: {} });
+const Message = UiSchema.TaggedEnum({ Saved: {} });
 
 const { PayMethods: address } = Router.navigable(CustomerRoute);
+const back = CustomerRoute.PayMethods.href();
 
 export const PayMethods = Html.component({
   name: "PayMethods",
   props: Schema.Struct({ route: CustomerRoute.subset(["PayMethods"]) }),
-  /** The form of a provider in which a method is added, which only that provider can open. */
-  model: Schema.Struct({ element: Schema.NullOr(Element) }),
+  model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     methods: { query: ListPayMethods, args: () => ({}) },
     keepers: { query: ListKeepers, args: () => ({}) },
+    charging: { query: GetCharging, args: () => ({}) },
+    scheduled: { query: ListScheduled, args: () => ({}) },
+    charges: { query: ListCharges, args: ({ props }) => ({ query: Struct.pick(props.route.search, ["before"]) }) },
   },
 })
   .make({
-    init: () => ({ element: null }),
-    update: {
-      Begun: ($, { gateway, keeping }) =>
-        Keeping.match(keeping, {
-          Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
-          Embedded: ({ element }) =>
-            $.set({ element }).run(address.push({ search: { add: gateway } }).pipe(Command.asNoop)),
-        }),
-      Saved: ($) => $.run(address.push().pipe(Command.asNoop)),
-    },
-    view: (h, { element }) => {
+    init: () => null,
+    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { common } = words.messages;
-      const own = common.payMethods;
-      const { empty, perInvoice } = texts.billing.payMethods;
-      const { add, edit, kept } = h.props.route.search;
+      const { common, document } = words.messages;
+      const { payMethods: shared } = common;
+      const { invoices, payMethods: own } = texts.billing;
+      const { before, edit, form, kept, remove } = h.props.route.search;
       const all = AsyncResult.all({ keepers: h.queries.keepers, methods: h.queries.methods });
+      const scheduled = Array.filter(
+        Option.getOrElse(AsyncResult.value(h.queries.scheduled), () => []),
+        ({ method }) => method !== null,
+      );
 
       return Page(h, {
-        props: { title: texts.titles.PayMethods },
+        props: { title: texts.titles.PayMethods, isPrivate: true },
         view: (page) =>
-          h.section.class("stack").children(
+          h.section.class("stack stack-l").children(
             Loaded(h, words, all, ({ keepers: { canRemove, gateways }, methods }) => {
               const title = page.title(h.h1);
-              if (Array.isReadonlyArrayEmpty(gateways) && Array.isReadonlyArrayEmpty(methods)) {
-                const invoices = {
-                  label: texts.titles.Invoices,
-                  icon: "invoice",
-                  href: CustomerRoute.Invoices.href(),
-                };
-                return h.div.class("stack").children(title, Empty(h, { text: perInvoice, add: invoices }));
-              }
-              const adding = Array.map(gateways, (gateway, index) =>
-                AddButton(h, {
-                  key: gateway,
-                  props: {
-                    subject: gateway,
-                    label: gateways.length === 1 ? own.add : own.addWith(moduleName(gateway, words.naming)),
-                    look: index === 0 ? "main" : "side",
-                  },
-                  onEmit: { Done: ({ result }) => Message.Begun({ gateway, keeping: result }) },
-                }),
-              );
+              const isKept = Array.isReadonlyArrayNonEmpty(methods);
               const editing = Option.getOrNull(Array.findFirst(methods, ({ id }) => id === edit));
-              return h.div.class("stack").children(
-                Head(h, { title, actions: Array.isReadonlyArrayEmpty(methods) ? [] : adding }),
-                kept === "pending" && h.p.class("notice").attr("role", "status").children(own.pending),
-                kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(own.failed),
-                Front(h, {
-                  key: "add",
-                  props: { title: add !== undefined && element !== null ? own.add : null, name: "add" },
-                  slots: {
-                    form:
-                      element === null
-                        ? null
-                        : ProviderForm(h, { key: element.clientSecret, props: { element, label: own.keep } }),
-                  },
+              const removing = Option.getOrNull(Array.findFirst(methods, ({ id }) => canRemove && id === remove));
+              const ids = Array.map(methods, ({ id }) => id);
+              return h.div.class("stack stack-l").children(
+                Head(h, {
+                  title,
+                  actions: [
+                    Array.isReadonlyArrayNonEmpty(gateways) &&
+                      LinkButton(h, {
+                        label: common.add,
+                        icon: "add",
+                        look: "main",
+                        href: CustomerRoute.PayMethods.href({ search: { form: "add" } }),
+                      }),
+                  ],
                 }),
+                kept === "pending" && h.p.class("notice").attr("role", "status").children(shared.pending),
+                kept === "failed" && h.p.class("notice notice-bad").attr("role", "alert").children(shared.failed),
+                Array.isReadonlyArrayNonEmpty(gateways) &&
+                  Front(h, {
+                    key: "add",
+                    props: { title: form === "add" ? shared.add : null, name: "form" },
+                    slots: { form: KeepMethod(h, { props: { gateways, kept: methods.length } }) },
+                  }),
                 Front(h, {
                   key: "edit",
-                  props: { title: editing === null ? null : own.edit, name: "edit" },
+                  props: { title: editing === null ? null : shared.edit, name: "edit" },
                   slots: {
                     form:
                       editing === null
@@ -159,42 +140,108 @@ export const PayMethods = Html.component({
                             key: editing.id,
                             props: { subject: editing.id, initial: filled(editing), success: common.saved },
                             onEmit: { Sent: () => Message.Saved() },
-                            view: (form) =>
-                              PayMethodInputs(h, words, Fields.of(h, words, form), {
+                            view: (inputs) =>
+                              PayMethodInputs(h, words, Fields.of(h, words, inputs), {
                                 region: visit.reading.region,
-                                back: CustomerRoute.PayMethods.href(),
+                                back,
                               }),
                           }),
                   },
                 }),
-                Array.isReadonlyArrayNonEmpty(methods)
-                  ? PayMethodTable(h, words, methods, ({ id, isDefault, label, name }) =>
-                      Menu(h, {
-                        key: id,
-                        props: {
-                          subject: id,
-                          label: name === "" ? label : name,
-                          entries: [
-                            !isDefault && { name: "prefer", label: own.prefer, icon: "star" },
-                            {
-                              label: common.edit,
-                              icon: "edit",
-                              href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
+                Front(h, {
+                  key: "remove",
+                  props: { title: removing === null ? null : shared.question(removing.label), name: "remove" },
+                  slots: {
+                    form:
+                      removing === null
+                        ? null
+                        : RemoveMethod(h, {
+                            key: removing.id,
+                            props: {
+                              method: removing,
+                              charges: Array.filter(scheduled, ({ method }) => method?.id === removing.id),
                             },
-                            canRemove && {
-                              name: "remove",
+                          }),
+                  },
+                }),
+                isKept
+                  ? PayMethodTable(h, words, {
+                      methods,
+                      place: ({ id, label }) =>
+                        MethodOrder(h, { key: id, props: { id, about: null, all: ids, label } }),
+                      actions: ({ id }) =>
+                        h.div.class("row row-end").children(
+                          LinkButton(h, {
+                            label: common.edit,
+                            look: "text",
+                            href: CustomerRoute.PayMethods.href({ search: { edit: id } }),
+                          }),
+                          canRemove &&
+                            LinkButton(h, {
                               label: common.remove,
-                              icon: "delete",
-                              isBad: true,
-                              doubt: { question: own.question(label), consequence: own.consequence },
-                            },
-                          ],
-                        },
-                      }),
-                    )
-                  : h.div.class("empty").children(h.p(empty), h.div.class("row").children(...adding)),
+                              look: "text",
+                              href: CustomerRoute.PayMethods.href({ search: { remove: id } }),
+                            }),
+                        ),
+                    })
+                  : Empty(
+                      h,
+                      Array.isReadonlyArrayEmpty(gateways)
+                        ? {
+                            text: own.perInvoice,
+                            add: { label: texts.titles.Invoices, href: CustomerRoute.Invoices.href() },
+                          }
+                        : { text: own.empty },
+                    ),
               );
             }),
+            h.div.class("columns columns-l").children(
+              Loaded(h, words, h.queries.charging, (charging) => ChargingRules(h, { props: charging })),
+              Array.isReadonlyArrayNonEmpty(scheduled) &&
+                Part(h, { title: invoices.scheduled }, ChargesTable(h, words, texts, scheduled)),
+            ),
+            Loaded(h, words, h.queries.charges, (charges) =>
+              Part(
+                h,
+                { title: own.charges },
+                Table(h, words, {
+                  rows: charges.entries,
+                  key: ({ id }) => id,
+                  empty: { text: own.noCharges, add: null },
+                  columns: [
+                    { name: document.day, cell: ({ at }) => Moment(h, words, at) },
+                    {
+                      name: invoices.invoice,
+                      cell: ({ invoices: paid }) =>
+                        h.div.class("row").children(
+                          ...Array.map(paid, ({ id, number }) =>
+                            h.a
+                              .key(id)
+                              .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
+                              .children(number),
+                          ),
+                        ),
+                    },
+                    { name: shared.method, cell: ({ method }) => method },
+                    {
+                      name: invoices.status,
+                      cell: ({ invoices: paid, isOwed, status }) =>
+                        h.div.class("row").children(
+                          Status(h, status === "paid" ? "good" : "bad", own.results[status]),
+                          isOwed &&
+                            Option.match(Array.head(paid), {
+                              onNone: () => null,
+                              onSome: ({ id }) =>
+                                LinkButton(h, { label: invoices.pay, look: "text", href: payLink(id) }),
+                            }),
+                        ),
+                    },
+                    { name: document.amount, isNumber: true, cell: ({ amount }) => words.format.money(amount) },
+                  ],
+                }),
+                Pager(h, words, before, nextOf(charges), (more) => CustomerRoute.PayMethods.href({ search: more })),
+              ),
+            ),
           ),
       });
     },
@@ -203,9 +250,10 @@ export const PayMethods = Html.component({
     Component.provide([
       ListPayMethods.layer,
       ListKeepers.layer,
-      KeepPayMethod.layer,
-      PreferPayMethod.layer,
+      GetCharging.layer,
+      ListScheduled.layer,
+      ListCharges.layer,
+      ArrangePayMethods.layer,
       EditPayMethod.layer,
-      RemovePayMethod.layer,
     ]),
   );

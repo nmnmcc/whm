@@ -68,12 +68,12 @@ export const list = Effect.fn("Timeline.list")(({ kind, ...filter }: TimelineFil
  * the logs learns what was done of the kinds of events that they may see, and
  * nothing of what other systems were asked or of what went wrong.
  */
-export const of = Effect.fn("Timeline.of")(function* (kind: RelatedKind, id: string, { before }: HistoryFilter) {
+export const of = Effect.fn("Timeline.of")(function* (kind: RelatedKind, id: string, { before, only }: HistoryFilter) {
   const { permissions } = yield* self;
   if (HashMap.isEmpty(yield* Search.shown(kind, [id]))) return yield* new NotFound();
   const filter = { about: id, ...(before === undefined ? {} : { before }) };
   return grants(permissions, "logs")
-    ? yield* partOf(filter, TimelineKind.literals)
+    ? yield* partOf(filter, only === undefined ? TimelineKind.literals : ["Activity", "Mail", "Failure"])
     : yield* partOf(
         filter,
         ["Activity"],

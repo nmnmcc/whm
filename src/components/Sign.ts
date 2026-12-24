@@ -1,33 +1,37 @@
 /** The sign of wsctl: a W of four strokes, each of them wider than the last. */
-import { Array, pipe } from "effect";
+import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
 /** The name that stands beside the sign. It is the same in every language. */
 export const name = "WebSystem Control";
 
 /** The widths of the strokes. In a small sign the thin ones would be lost. */
-const strokes: Readonly<Record<"large" | "small", ReadonlyArray<number>>> = {
+const widths: Readonly<Record<"large" | "small", ReadonlyArray<number>>> = {
   large: [1, 2, 3, 4],
   small: [1.6, 2.2, 2.8, 3.4],
 };
 
-const height = 12;
+export const height = 12;
 /** How far a stroke moves on its way down or up. */
 const slant = 2;
 
-/** The outline of the sign, 18 wide and 12 high. Its strokes go down and up in turn. */
+/** The strokes from left to right: how wide each of them is, and where it begins above and below. */
+export const strokesOf = (size: "large" | "small") =>
+  Array.mapAccum(widths[size], 0, (from, width, index) => {
+    const to = from + slant;
+    const [above, below] = index % 2 === 0 ? [from, to] : [to, from];
+    return [to + width, { above, below, width }];
+  })[1];
+
+/** The outline of the sign, 18 wide and 12 high. */
 export const outlineOf = (size: "large" | "small"): string =>
-  pipe(
-    strokes[size],
-    Array.reduce({ outline: "", from: 0 }, ({ from, outline }, width, index) => {
-      const to = from + slant;
-      const [start, end] = index % 2 === 0 ? [0, height] : [height, 0];
-      return {
-        outline: `${outline}M${from} ${start}H${from + width}L${to + width} ${end}H${to}Z`,
-        from: to + width,
-      };
-    }),
-  ).outline;
+  Array.join(
+    Array.map(
+      strokesOf(size),
+      ({ above, below, width }) => `M${above} 0H${above + width}L${below + width} ${height}H${below}Z`,
+    ),
+    "",
+  );
 
 export const Sign = <M>(h: Html.H<M>, size: "large" | "small" = "large") =>
   h.svg

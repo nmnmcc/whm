@@ -476,21 +476,28 @@ export const setup = {
   modules: {
     unset: "Not set up",
     inUse: "In use",
-    way: {
-      title: "Display",
-      name: "Name for customers",
-      nameHint: "Empty: default name",
-      atOrder: "Offer for orders",
-      convertsTo: "Payment currency",
-      takes: (currencies: string) => `Only ${currencies}`,
-      ownCurrency: "Invoice currency",
+    /** What it means that an account of each kind is on. */
+    use: {
+      gateway: "Offer to customers",
+      registrar: "Use for domains",
+      authority: "Use for VAT numbers",
+      accessPoint: "Deliver e-invoices",
     },
-    noWay: "No payment provider in use",
-    offer: "Offer to customers",
-    use: "Use for domains",
     notifications: "Notifications",
     address: (name: string) => `Address for ${name}:`,
     events: "Events:",
+  },
+  /** The ways in which customers can pay. */
+  ways: {
+    connection: "Connection",
+    currency: "Currency",
+    name: "Name for customers",
+    nameHint: (name: string) => `Empty: ${name}`,
+    atOrder: "Offer for orders",
+    convertsTo: "Payment currency",
+    takes: (currencies: string) => `Only ${currencies}`,
+    ownCurrency: "Invoice currency",
+    none: "No payment provider in use",
   },
   currencies: {
     add: "New currency",
@@ -620,12 +627,6 @@ export const setup = {
     forget: "Delete",
     forgetQuestion: (name: string) => `Delete data of ${name}`,
     forgetConsequence: "Settings and records are deleted; payments stay in the books",
-  },
-  authorities: {
-    use: "Use for VAT numbers",
-  },
-  accessPoints: {
-    use: "Deliver e-invoices",
   },
   /** Who can make an account. */
   registration: {

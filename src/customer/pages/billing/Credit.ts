@@ -15,37 +15,28 @@ import { Figures, Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
-import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CreditKind, type CreditOffer, kindOf } from "#domain/Credit";
 import { creditContents } from "#localization/Cells";
 
-import { addresses, commands, queries } from "../../Client.ts";
+import { addresses, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { CreditSwitch, GetCharging } from "./Charging.ts";
 import { TopUp } from "./TopUp.ts";
 
-class ListCredit extends UiHttpApi.QueryService<ListCredit>()("customer/ListCredit", {
-  ...queries,
-  group: "billing",
-  endpoint: "credit",
-}) {}
 class SumUpCredit extends UiHttpApi.QueryService<SumUpCredit>()("customer/SumUpCredit", {
   ...queries,
   group: "billing",
   endpoint: "creditSummary",
 }) {}
-class UseCredit extends UiHttpApi.CommandService<UseCredit>()("customer/UseCredit", {
-  ...commands,
+class ListCredit extends UiHttpApi.QueryService<ListCredit>()("customer/ListCredit", {
+  ...queries,
   group: "billing",
-  endpoint: "useCredit",
+  endpoint: "credit",
 }) {}
-
-const AutomaticSwitch = Toggle.make("AutomaticCredit", Schema.Null, (_, isAutomatic) =>
-  UseCredit.make({ payload: { isAutomatic } }),
-).pipe(Component.provide(UseCredit.layer));
 
 export const Credit = Html.component({
   name: "Credit",
@@ -56,6 +47,7 @@ export const Credit = Html.component({
   queries: {
     changes: { query: ListCredit, args: ({ props }) => ({ query: Struct.omit(props.route.search, ["form"]) }) },
     summary: { query: SumUpCredit, args: () => ({}) },
+    charging: { query: GetCharging, args: () => ({}) },
   },
 })
   .make({
@@ -68,6 +60,7 @@ export const Credit = Html.component({
       const { credit: own, invoices } = texts.billing;
       const { before, form, ...selection } = h.props.route.search;
       const summary = Option.getOrNull(AsyncResult.value(h.queries.summary));
+      const charging = Option.getOrNull(AsyncResult.value(h.queries.charging));
       const year = CalendarDate.yearOf(today);
 
       /** Why nothing can be added now, if that is so. */
@@ -112,22 +105,12 @@ export const Credit = Html.component({
                 [own.earned(year), summary.commission.amount > 0 ? format.money(summary.commission) : null],
                 [own.limit, summary.limit === null ? null : format.money(summary.limit)],
               ]),
-            summary !== null &&
+            charging !== null &&
               SettingLines(h, [
                 {
                   key: "automatic",
                   name: own.automatic,
-                  end: AutomaticSwitch(h, {
-                    props: {
-                      subject: null,
-                      id: "automatic-credit",
-                      isOn: summary.isAutomatic,
-                      isOff: false,
-                      label: own.automatic,
-                      isBare: true,
-                      told: { on: own.turnedOn, off: own.turnedOff },
-                    },
-                  }),
+                  end: CreditSwitch(h, { props: charging }),
                 },
               ]),
             Filter(
@@ -198,4 +181,4 @@ export const Credit = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCredit.layer, SumUpCredit.layer]));
+  .pipe(Component.provide([ListCredit.layer, SumUpCredit.layer, GetCharging.layer]));

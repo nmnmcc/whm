@@ -18,6 +18,7 @@ import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
+import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
@@ -97,6 +98,8 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofServices(query, session)), send)),
     get: ({ params }) => inquiry(Services.staffView(params.id)),
+    course: ({ params: { id } }) => readOwner(id, ServiceCourse.of(id)),
+    spare: ({ params: { id }, payload }) => operation(Services.withOwnerOf(id)(Services.spare(id, payload))),
     edit: ({ params: { id }, payload }) =>
       operation(
         Services.withOwnerOf(id)(
@@ -114,6 +117,17 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
 
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.work(subject, payload))),
+    createAgain: ({ params: { id }, payload }) =>
+      explained(
+        Effect.gen(function* () {
+          const service = yield* readOwner(id, Services.serviceOf(id));
+          // Whose account it is at the panel is decided by them, as when they are changed in the record.
+          const isNamed = payload.username !== "" && payload.username !== service.username;
+          if (isNamed || payload.password !== undefined) yield* permitted("services.passwords");
+          yield* Provisioning.createAgain(service, payload);
+        }),
+      ),
+    createdByHand: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.createdByHand)),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),

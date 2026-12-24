@@ -165,7 +165,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Exported account data: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Saved the payment method ${label}`,
-  PayMethodPreferred: ({ label }) => `Chose the payment method ${label} for automatic payments`,
+  PayMethodsArranged: ({ methods }) => `Payment methods are charged in this order: ${format.list(methods)}`,
+  ChargingChosen: () => "Changed how invoices are charged",
   PayMethodRemoved: ({ label }) => `Deleted the payment method ${label}`,
   PayMethodChanged: ({ label }) => `Changed the payment method ${label}`,
   PayMethodLapsed: ({ label }) => `Deleted the payment method ${label}: no longer chargeable`,
@@ -404,6 +405,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Revoked the access of ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renewed the secret of ${name}`,
+  SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
@@ -433,6 +435,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,
+  ProductTried: ({ name, server }) => `Tested the setup of ${name} on ${server}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Adopted the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} from ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

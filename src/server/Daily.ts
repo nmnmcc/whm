@@ -58,6 +58,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Connections from "./Connections.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import type { Subject } from "./DailyHistory.ts";
@@ -83,7 +84,7 @@ import {
   provision,
   registrar,
 } from "./Jobs.ts";
-import { suspendedAfter, unpaidFor } from "./LateServices.ts";
+import { quietUntil, serviceIn, suspendedAfter, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
@@ -390,6 +391,44 @@ const missingPayments = part({
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
+/** The first charges of those customers who want to be told of them before, so many days ahead as they chose. */
+const announcedCharges = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const invoices = yield* read.query.invoices.findMany({
+      where: {
+        ...pursued,
+        owed: true,
+        chargesTried: 0,
+        chargeTold: false,
+        customer: { payMethods: true, chargeExempt: false, chargeNoticeDays: { isNotNull: true } },
+      },
+      with: { customer: { columns: { chargeExempt: true, chargeLimit: true, chargeNoticeDays: true } } },
+    });
+    return Array.filter(invoices, (invoice) => {
+      const { chargeNoticeDays } = invoice.customer;
+      const [day] = chargeDays(invoice.dueOn, settings);
+      return (
+        day !== undefined &&
+        chargeNoticeDays !== null &&
+        Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) &&
+        day > today &&
+        CalendarDate.addDays(day, -chargeNoticeDays) <= today
+      );
+    });
+  }),
+  about: ({ id }) => ({ invoiceId: id }),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(tables.invoices).set({ chargeTold: true }).where(eq(tables.invoices.id, id));
+        yield* mailCustomer(customerId, { _tag: "ChargeAhead", invoiceId: id });
+      }),
+    ),
+});
+
 /**
  * Charges an invoice on its days with what is kept for its way to pay. If
  * nothing is kept for a way in which something could be, the customer learns
@@ -402,7 +441,17 @@ const charges = part({
     const keepers = yield* Payments.keepers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
-      columns: { id: true, customerId: true, dueOn: true, chargesTried: true, gateway: true },
+      columns: {
+        id: true,
+        customerId: true,
+        dueOn: true,
+        chargesTried: true,
+        gateway: true,
+        payable: true,
+        paid: true,
+        credit: true,
+      },
+      with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
       where: {
         ...pursued,
         owed: true,
@@ -412,7 +461,7 @@ const charges = part({
       },
     });
     return pipe(
-      invoices,
+      Array.filter(invoices, (invoice) => Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice))),
       Array.map((invoice) => ({
         ...invoice,
         reached: reachedBy(chargeDays(invoice.dueOn, settings), today),
@@ -427,8 +476,8 @@ const charges = part({
       Effect.gen(function* () {
         const writer = yield* Writer;
         yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
-        const method = yield* Payments.methodFor(customerId, gateway);
-        if (method !== undefined) yield* charge(id);
+        const methods = yield* Payments.methodsFor(customerId, gateway);
+        if (Array.isReadonlyArrayNonEmpty(methods)) yield* charge(id);
         else if (canKeep && chargesTried === 0) {
           yield* mailCustomer(customerId, { _tag: "ChargeImpossible", payableId: id });
         }
@@ -481,12 +530,21 @@ const endedMethods = forEach({
     Effect.andThen(Payments.forget(customerId, id), operation(note(task, { customerId }))),
 });
 
+/** Whether the lines of an invoice are for services that staff spare without a word. */
+const spared = { service: { columns: { remindsWhileSpared: true, spareUntil: true } } } as const;
+const ofSpared = {
+  where: { standing: "billed" },
+  columns: { id: true },
+  with: { ...spared, upgrade: { columns: { id: true }, with: spared }, meter: { columns: { id: true }, with: spared } },
+} as const;
+
 const reminders = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
+      with: { items: ofSpared },
       where: {
         ...pursued,
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
@@ -495,14 +553,19 @@ const reminders = part({
     });
     return pipe(
       invoices,
-      Array.map(({ issuedOn, remindersSent, ...invoice }) => {
-        const days = noticeDays(invoice.dueOn, settings);
+      Array.filter(({ items }) => {
+        const until = quietUntil(Array.map(items, serviceIn));
+        return until === null || until < today;
+      }),
+      Array.map(({ customerId, dueOn, id, issuedOn, remindersSent }) => {
+        const days = noticeDays(dueOn, settings);
         return {
-          ...invoice,
+          id,
+          customerId,
           reached: reachedBy(days, today),
           // The mail with the invoice stands for the notices of the days before.
           sent: Math.max(remindersSent, reachedBy(days, issuedOn)),
-          isOverdue: CalendarDate.isBefore(invoice.dueOn, today),
+          isOverdue: CalendarDate.isBefore(dueOn, today),
         };
       }),
       Array.filter(({ reached, sent }) => reached > sent),
@@ -912,6 +975,7 @@ const outdated = Effect.gen(function* () {
     tables;
   const {
     domainFindings: findings,
+    formerSettings,
     incomingMails,
     keptCalls,
     leases,
@@ -941,6 +1005,7 @@ const outdated = Effect.gen(function* () {
     [sessions, lt(sessions.expiresAt, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
+    [formerSettings, lt(formerSettings.until, now)],
     [leases, lt(leases.until, sql`now()`)],
     // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
     [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],
@@ -957,6 +1022,7 @@ const outdated = Effect.gen(function* () {
   const missed: ReadonlyArray<Rows> = [
     [moduleLogs, lt(moduleLogs.createdAt, old)],
     [hookDeliveries, lt(hookDeliveries.createdAt, old)],
+    [tables.connectionTests, lt(tables.connectionTests.createdAt, old)],
     // Money that has moved and is not booked waits for a decision, however long that takes.
     [failures, sql`${lt(failures.createdAt, old)} and ${isNull(failures.moved)}`],
     // What waits in a ticket stays until someone has decided about it.
@@ -1014,6 +1080,8 @@ const backups = atOnce({
   act: Effect.flatMap(inquiry(backupDue), ({ count: amount }) => Effect.as(Backups.order, amount)),
 });
 
+const connectionTests = atOnce({ due: Effect.map(Connections.testable, onlyCounted), act: Connections.testAll });
+
 /** What each task does. They are done in the order of `DailyTask`. */
 const parts = {
   tax_rates: taxRates,
@@ -1024,6 +1092,7 @@ const parts = {
   invoice: renewals,
   lapse: missingPayments,
   charge: charges,
+  tell_charge: announcedCharges,
   warn_card: endingMethods,
   forget_card: endedMethods,
   remind: reminders,
@@ -1044,6 +1113,7 @@ const parts = {
   rest: resting,
   tax_ids: taxIds,
   usage,
+  test: connectionTests,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
   delete: leftovers,

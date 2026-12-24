@@ -1,0 +1,346 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "4278c38a-210f-4afb-b7fc-d3ed3f806c4b",
+  "prevIds": [
+    "51a42c33-72c7-4b67-b705-37b514d90925"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "pay_methods",
+        "pay_methods_one_default"
+      ],
+      "writes": [
+        "s|idx|public.pay_methods_one_default",
+        "n|idx|public.pay_methods_one_default",
+        "e|idx|public.pay_methods_one_default",
+        "n|rel|public.pay_methods_one_default"
+      ],
+      "reads": [
+        "e|tbl|public.pay_methods",
+        "n|sch|public",
+        "e|col|public.pay_methods.customer_id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "charge_limit"
+      ],
+      "writes": [
+        "s|col|public.customers.charge_limit",
+        "n|col|public.customers.charge_limit",
+        "e|col|public.customers.charge_limit"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "charge_notice_days"
+      ],
+      "writes": [
+        "s|col|public.customers.charge_notice_days",
+        "n|col|public.customers.charge_notice_days",
+        "e|col|public.customers.charge_notice_days"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "charges_next"
+      ],
+      "writes": [
+        "s|col|public.customers.charges_next",
+        "n|col|public.customers.charges_next",
+        "e|col|public.customers.charges_next"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "position"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.position",
+        "n|col|public.pay_methods.position",
+        "e|col|public.pay_methods.position"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "charge_told"
+      ],
+      "writes": [
+        "s|col|public.invoices.charge_told",
+        "n|col|public.invoices.charge_told",
+        "e|col|public.invoices.charge_told"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "pay_methods",
+        "is_default"
+      ],
+      "writes": [
+        "s|col|public.pay_methods.is_default",
+        "n|col|public.pay_methods.is_default",
+        "e|col|public.pay_methods.is_default"
+      ],
+      "reads": [
+        "n|tbl|public.pay_methods",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_charge_limit",
+        "n|ck|public.customers.customers_charge_limit",
+        "e|ck|public.customers.customers_charge_limit",
+        "n|con|public.customers.customers_charge_limit"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.charge_limit"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "customers"
+      ],
+      "writes": [
+        "s|ck|public.customers.customers_charge_notice",
+        "n|ck|public.customers.customers_charge_notice",
+        "e|ck|public.customers.customers_charge_notice",
+        "n|con|public.customers.customers_charge_notice"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.charge_notice_days"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "charge_limit",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "charge_notice_days",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "charges_next",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "pay_methods",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "charge_told",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_charge_limit",
+        "value": "\"charge_limit\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "customers_charge_notice",
+        "value": "\"charge_notice_days\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"pay_methods\",\"is_default\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"pay_methods_one_default\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}
