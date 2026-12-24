@@ -743,6 +743,38 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("see all products of a customer in one list, and what they cost together", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Products", exact: true }).last().click());
+      const rows = page.locator(".records tbody tr");
+      yield* asked(() => rows.filter({ hasText: "Domain" }).first().waitFor());
+      yield* asked(() => rows.filter({ hasText: "Starter" }).first().waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Total" }).waitFor());
+      yield* asked(() => page.getByText("12 months").waitFor());
+
+      yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption("domain"));
+      yield* asked(() => page.waitForURL(/kind=domain/u));
+      yield* asked(() => rows.filter({ hasText: "Starter" }).first().waitFor({ state: "detached" }));
+      yield* asked(() => rows.filter({ hasText: "Domain" }).first().waitFor());
+      yield* asked(() =>
+        page
+          .getByRole("navigation", { name: "Status" })
+          .getByRole("link", { name: /^Ended/u })
+          .click(),
+      );
+      yield* asked(() => page.waitForURL(/part=ended/u));
+      yield* asked(() => page.getByText("Nothing found").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("say why a service could not be set up, and set it up with what staff correct", () =>
     Effect.gen(function* () {
       const office = yield* Office;

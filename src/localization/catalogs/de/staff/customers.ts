@@ -176,6 +176,15 @@ export const customers: StaffTexts["customers"] = {
     title: "Vereinbarungen",
     byGroup: (name: string) => `Aus der Gruppe ${name}`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "Produkt, Domain oder Benutzername",
+    kind: "Art",
+    addon: "Zusatzleistung",
+    parts: { used: "Genutzt", ended: "Beendet" },
+    startedOn: "Beginn",
+    yearly: "12 Monate",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "Anwenden",
@@ -192,7 +201,6 @@ export const customers: StaffTexts["customers"] = {
     work: "Aktion",
     certain: "Für die ganze Auswahl bestätigen",
     removeHint: "Nur Beendetes ohne offene oder bezahlte Rechnung, samt Zusatzleistungen; nicht rückgängig zu machen",
-    sparedUntil: "Keine Sperrung bis",
   },
   access: {
     title: "Anmeldung",

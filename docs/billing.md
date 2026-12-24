@@ -279,10 +279,20 @@ customers](mail.md#write-to-customers).
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
 customer, domain, address and user name, and **Export** makes a file of what the list has just then.
 
+### Products of a customer
+
+**Products** on the page of a customer has everything that they have and had in one list: services, add-ons and domains, with
+what is in use before what has ended. You can narrow it down by type, server or registrar, and billing cycle. A domain that is
+renewed for a year counts as yearly.
+
+**Total** adds up what renews by itself, for each cycle and for 12 months. What is cancelled, was not set up yet or does not
+renew is not in it. Prices are those of the list, before taxes that are added on the invoice. Beside it are the billable
+items that wait for an invoice.
+
 ### Several services at once
 
-Tick services in **Sales → Services**, or services and domains under **Services and domains** on the page of a customer, and
-choose below the list what is to be done with all of them:
+Tick services in **Sales → Services**, or services and domains under **Products** on the page of a customer, and choose
+below the list what is to be done with all of them:
 
 - set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set
   another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
