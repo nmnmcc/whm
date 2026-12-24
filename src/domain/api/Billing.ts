@@ -21,7 +21,7 @@ import {
   PurchasedCredit,
 } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
+import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId, PayoutRequestId } from "../Ids.ts";
 import {
   JointPaymentView,
   Owed,
@@ -52,8 +52,9 @@ import {
   OwnCharging,
   WayToPay,
 } from "../Payments.ts";
+import { PayoutWish } from "../Payouts.ts";
 import { MadeTicket } from "../Support.ts";
-import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
@@ -222,6 +223,15 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: OwnCreditPurchase,
       success: PurchasedCredit,
       error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Asks for some of the credit to be sent to a bank account. It is taken at once; staff send it, and the customer gets a mail. */
+    HttpApiEndpoint.post("requestPayout", "/credit/payout-requests", { payload: PayoutWish, error: limited })
+      .annotate(NeedsOfCustomer, "billing")
+      .middleware(Confirmed),
+    /** Withdraws such a request that staff have not dealt with. The credit is there again. */
+    HttpApiEndpoint.delete("withdrawPayout", "/credit/payout-requests/:id", {
+      params: { id: PayoutRequestId },
+      error,
     }).annotate(NeedsOfCustomer, "billing"),
     /** The payment methods that are kept for the account, in the order in which they are charged. */
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),

@@ -6,6 +6,7 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity, HandAction } from "#domain/Activity";
+import type { CommissionColumn, CommissionState } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
@@ -31,6 +32,7 @@ import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
+import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
@@ -297,6 +299,9 @@ export interface Vocabulary {
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
+  readonly commissionState: Names<CommissionState>;
+  readonly payoutSource: Names<PayoutSource>;
+  readonly payoutState: Names<PayoutState>;
   readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
@@ -424,7 +429,7 @@ export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
   readonly column: Names<
-    ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnCorrectionColumn | OwnProductColumn
+    ColumnName | ExportColumn | JournalColumn | OrderColumn | CommissionColumn | OwnCorrectionColumn | OwnProductColumn
   >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;

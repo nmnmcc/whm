@@ -192,6 +192,9 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "Under review",
     Collections: "In collection",
   },
+  commissionState: { maturing: "Not confirmed", payable: "Payable", takenBack: "Taken back" },
+  payoutSource: { commission: "Commission", credit: "Credit" },
+  payoutState: { waiting: "To be sent", paid: "Sent", declined: "Declined", withdrawn: "Withdrawn" },
   disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Continuous", yearly: "From 1 each year", monthly: "From 1 each month" },
   quoteStage: {
@@ -234,6 +237,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Invoice: "Overdue invoice",
     Domain: "Domain that differs",
     Dispute: "Payment dispute",
+    Payout: "Payout to send",
     Todo: "To-do",
     Failure: "Failed task",
   },

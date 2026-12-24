@@ -72,6 +72,7 @@ export const titles: StaffTexts["titles"] = {
   Disputes: "爭議",
   Balances: "餘額",
   Dispute: "爭議",
+  PayoutRequest: "提取申請",
   Quotes: "報價單",
   NewQuote: "新增報價單",
   Quote: "報價單",

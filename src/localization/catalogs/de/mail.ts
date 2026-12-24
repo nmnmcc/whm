@@ -435,6 +435,28 @@ export const mail: Messages["mail"] = {
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
       ),
     },
+    PayoutRequested: {
+      subject: "Auszahlung von {{amount}} beantragt",
+      body: letter(
+        "wir haben Ihren Antrag auf Auszahlung von {{amount}} erhalten. Wir überweisen den Betrag auf das Bankkonto von {{holder}} mit der Endung {{ending}} und schreiben Ihnen, sobald er unterwegs ist.",
+        "Falls Sie das nicht beantragt haben, melden Sie sich bitte sofort bei uns.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Auszahlung von {{amount}} überwiesen",
+      body: letter(
+        "wir haben {{amount}} auf das Bankkonto von {{holder}} mit der Endung {{ending}} überwiesen.",
+        "Verwendungszweck: {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Auszahlung von {{amount}} abgelehnt",
+      body: letter(
+        "die beantragte Auszahlung von {{amount}} können wir nicht vornehmen.",
+        "Grund: {{reason}}",
+        "Der Betrag steht in Ihrem Konto wieder zur Verfügung.",
+      ),
+    },
     AffiliateMonthly: {
       subject: "Ihr Partnerprogramm: {{period}}",
       body: letter(

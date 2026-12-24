@@ -193,6 +193,9 @@ const deleteOwned = Effect.fnUntraced(function* (
 /** Disputes that are not decided. */
 const isDisputed = { state: { in: ["answer" as const, "waits" as const] } };
 
+/** Money that the customer waits for. */
+const isWaiting = { outcome: { isNull: true as const } };
+
 /** Accounts for which nothing runs and nothing is open. */
 export const atRest = {
   NOT: {
@@ -218,7 +221,14 @@ export const forgettable = Effect.fnUntraced(function* (id?: CustomerId) {
       ...(id === undefined ? {} : { id }),
       status: { in: ["inactive", "closed"] },
       credit: Amount.zero,
-      AND: [atRest, { NOT: { OR: [{ invoices: paid }, { transactions: paid }, { disputes: isDisputed }] } }],
+      AND: [
+        atRest,
+        {
+          NOT: {
+            OR: [{ invoices: paid }, { transactions: paid }, { disputes: isDisputed }, { payoutRequests: isWaiting }],
+          },
+        },
+      ],
     },
   });
 });
@@ -277,8 +287,8 @@ export const close = Effect.fn("Erasure.close")(function* () {
 
 /**
  * Erases the account. What it has and owes ends as if it were closed. Credit
- * that it holds is the customer's money, and a dispute that is open needs what
- * is known of them, so with either it stays. People who can get into no other
+ * that it holds or waits for is the customer's money, and a dispute that is
+ * open needs what is known of them, so with either it stays. People who can get into no other
  * account go too, if `withUsers`.
  */
 export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
@@ -293,6 +303,11 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
   if (disputed !== undefined) return yield* Ledger.refuse("account_disputed");
   yield* end();
   if ((yield* Ledger.creditNow) > 0) return yield* Ledger.refuse("account_has_credit");
+  const isOwed = yield* read.query.payoutRequests.findFirst({
+    where: { customerId, ...isWaiting },
+    columns: { id: true },
+  });
+  if (isOwed !== undefined) return yield* Ledger.refuse("account_has_payouts");
   yield* together((holder) => holder.erase(customerId));
   const people = yield* writer
     .select({ userId: contacts.userId })
@@ -313,6 +328,7 @@ export const erase = Effect.fn("Erasure.erase")(function* (withUsers: boolean) {
       confirmedTaxId: null,
       timeZone: null,
       payerId: null,
+      payoutAccount: null,
       gateway: null,
       marketing: false,
       lastLoginAt: null,
@@ -403,7 +419,7 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
   );
   yield* writer
     .update(affiliates)
-    .set({ code: sql`${affiliates.id}::text`, visitors: 0 })
+    .set({ code: sql`${affiliates.id}::text` })
     .where(eq(affiliates.customerId, customerId));
   // What a record said there can be guessed from it.
   yield* writer.update(origins).set({ digest: "" }).where(eq(origins.customerId, customerId));
@@ -560,7 +576,7 @@ const bringPeople = Effect.fnUntraced(function* (merged: Customer, remaining: Cu
 /** An account is one affiliate at most. If both are, what the merged one has earned is earned by the other. */
 const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { affiliates, commissions, payouts, referrals } = tables;
+  const { affiliates, affiliateVisits, commissions, payouts, referrals } = tables;
   const affiliateOf = (customerId: CustomerId) =>
     first(writer.select().from(affiliates).where(eq(affiliates.customerId, customerId)));
   const from = yield* affiliateOf(mergedId);
@@ -571,10 +587,19 @@ const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remain
     (table) => writer.update(table).set({ affiliateId: into.id }).where(eq(table.affiliateId, from.id)),
     { discard: true },
   );
-  yield* writer
-    .update(affiliates)
-    .set({ visitors: into.visitors + from.visitors })
-    .where(eq(affiliates.id, into.id));
+  const visits = yield* writer
+    .select({ month: affiliateVisits.month, visitors: affiliateVisits.visitors })
+    .from(affiliateVisits)
+    .where(eq(affiliateVisits.affiliateId, from.id));
+  if (Array.isReadonlyArrayNonEmpty(visits)) {
+    yield* writer
+      .insert(affiliateVisits)
+      .values(Array.map(visits, (visit) => ({ ...visit, affiliateId: into.id })))
+      .onConflictDoUpdate({
+        target: [affiliateVisits.affiliateId, affiliateVisits.month],
+        set: { visitors: sql`${affiliateVisits.visitors} + excluded.visitors` },
+      });
+  }
   yield* writer.delete(affiliates).where(eq(affiliates.id, from.id));
 });
 

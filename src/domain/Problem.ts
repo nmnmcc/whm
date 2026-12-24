@@ -9,6 +9,7 @@ import { Array, Match, Option, pipe, Redacted, Schema, type SchemaAST, type Sche
 const shapes = {
   account_number: "an account number of 4 to 8 digits",
   alias_alone: "an alias (CNAME) without other records for the same name",
+  affiliate_code: "3 to 20 characters, only a to z and digits",
   area_with_country: "a country for the area",
   cart_filled: "something to order",
   cart_small: "at most 50 items",
@@ -34,6 +35,7 @@ const shapes = {
   file_size: "a file that is not larger than what is accepted",
   file_type: "a file of a type that is accepted",
   host: "a name such as example.com",
+  iban: "an IBAN with the right check digits",
   idn_language: "a language only for a new name in other letters than a to z",
   host_key: "a fingerprint such as SHA256: followed by 43 characters of Base64",
   certificate_fingerprint: "a SHA-256 fingerprint of 32 pairs of hexadecimal digits with colons between them",

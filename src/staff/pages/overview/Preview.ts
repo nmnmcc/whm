@@ -33,11 +33,24 @@ const pages = {
   Domain: Component.lazy("Domain", () => import("../sales/Domain.ts").then((file) => file.Domain)),
   Invoice: Component.lazy("Invoice", () => import("../billing/Invoice.ts").then((file) => file.Invoice)),
   Dispute: Component.lazy("Dispute", () => import("../billing/Dispute.ts").then((file) => file.Dispute)),
+  PayoutRequest: Component.lazy("PayoutRequest", () =>
+    import("../billing/PayoutRequest.ts").then((file) => file.PayoutRequest),
+  ),
   Todo: Component.lazy("Todo", () => import("../planning/Todo.ts").then((file) => file.Todo)),
   Failures: Component.lazy("Failures", () => import("../logs/Failures.ts").then((file) => file.Failures)),
 };
 
-const Previewed = StaffRoute.subset(["Ticket", "Order", "Service", "Domain", "Invoice", "Dispute", "Todo", "Failures"]);
+const Previewed = StaffRoute.subset([
+  "Ticket",
+  "Order",
+  "Service",
+  "Domain",
+  "Invoice",
+  "Dispute",
+  "PayoutRequest",
+  "Todo",
+  "Failures",
+]);
 
 const Message = UiSchema.TaggedEnum({
   /** It has come from the server anew. */
@@ -121,6 +134,7 @@ export const Preview = Html.component({
                       Domain: (one) => pages.Domain(h, of(one)),
                       Invoice: (one) => pages.Invoice(h, of(one)),
                       Dispute: (one) => pages.Dispute(h, of(one)),
+                      PayoutRequest: (one) => pages.PayoutRequest(h, of(one)),
                       Todo: (one) => pages.Todo(h, of(one)),
                       Failures: (one) => pages.Failures(h, of(one)),
                     }),

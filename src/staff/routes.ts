@@ -69,6 +69,7 @@ import {
   OwnProjectStatusId,
   OwnTicketStatusId,
   PayoutId,
+  PayoutRequestId,
   PictureId,
   PriceChangeId,
   ProductGroupId,
@@ -417,6 +418,10 @@ export const StaffRoute = Route.union({
   Dispute: Route.make("/admin/disputes/:id", {
     params: { id: DisputeId },
     search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
+  }),
+  PayoutRequest: Route.make("/admin/payout-requests/:id", {
+    params: { id: PayoutRequestId },
+    search: { form: Schema.optionalKey(Schema.Literals(["pay", "decline"])) },
   }),
   Quotes: Route.make("/admin/quotes", { search: StaffQuoteFilter.fields }),
   NewQuote: Route.make("/admin/quotes/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
@@ -800,6 +805,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Disputes: "billing.disputes",
   Dispute: "billing.disputes",
   Balances: "billing.balances",
+  PayoutRequest: "billing",
   Quotes: "billing",
   NewQuote: "billing.change",
   Quote: "billing",

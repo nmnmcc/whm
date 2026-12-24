@@ -140,7 +140,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       assert.deepStrictEqual(yield* kindsFor(clerk), ["Invoices", "Todo"]);
       assert.deepStrictEqual(yield* kindsFor(clerk, { kind: "Order" }), []);
       const counted = yield* inquiry(Workbench.counts({})).pipe(Desk.asAdmin(clerk));
-      assert.deepStrictEqual(Array.map(counted, Struct.get("kind")), ["Invoice", "Todo"]);
+      assert.deepStrictEqual(Array.map(counted, Struct.get("kind")), ["Invoice", "Payout", "Todo"]);
       assert.deepStrictEqual(Array.map(yield* inquiry(Colleagues.able("Order")), Struct.get("name")), ["Ada"]);
 
       const orders = Array.map(yield* listFor(ada, { kind: "Order" }), ({ id }) => ({ kind: "Order", id }) as const);
@@ -160,7 +160,7 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       assert.deepStrictEqual(yield* kindsFor(clerk), ["Invoices", "Todo"]);
       assert.deepStrictEqual(yield* kindsFor(clerk, { kind: "Order" }), []);
       const counted = yield* inquiry(Workbench.counts({})).pipe(Desk.asAdmin(clerk));
-      assert.deepStrictEqual(Array.map(counted, Struct.get("kind")), ["Invoice", "Todo"]);
+      assert.deepStrictEqual(Array.map(counted, Struct.get("kind")), ["Invoice", "Payout", "Todo"]);
 
       const orders = Array.map(yield* listFor(ada, { kind: "Order" }), ({ id }) => ({ kind: "Order", id }) as const);
       const given = Workbench.assign({ entries: orders, assigneeId: ada }).pipe(Desk.asAdmin(clerk));

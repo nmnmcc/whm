@@ -176,6 +176,9 @@ export const vocabulary: Messages["vocabulary"] = {
     Objection: "核查中",
     Collections: "已委托催收",
   },
+  commissionState: { maturing: "待确认", payable: "可提取", takenBack: "已收回" },
+  payoutSource: { commission: "佣金", credit: "余额" },
+  payoutState: { waiting: "待汇款", paid: "已汇款", declined: "已拒绝", withdrawn: "已撤回" },
   disputeState: { answer: "待答复", waits: "等待中", won: "已胜诉", lost: "已败诉" },
   restart: { never: "连续编号", yearly: "每年从 1 开始", monthly: "每月从 1 开始" },
   quoteStage: {
@@ -218,6 +221,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Invoice: "逾期账单",
     Domain: "信息不一致的域名",
     Dispute: "争议",
+    Payout: "待汇款的提取",
     Todo: "待办事项",
     Failure: "失败的任务",
   },

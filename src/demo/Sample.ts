@@ -16,6 +16,7 @@ import { CampaignInput } from "#domain/Campaigns";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
+import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { FieldInput } from "#domain/CustomFields";
@@ -35,6 +36,7 @@ import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
+import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
@@ -215,6 +217,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         lines: ["丸の内1-1-1"],
       },
       affiliates: true,
+      commissionToBank: true,
+      creditToBank: true,
       creditMinimum: 1000,
       creditLimit: 25_000,
       creditSteps: [2000, 5000, 10_000],
@@ -1471,7 +1475,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
     }),
     { discard: true },
   );
-  yield* visitor.customer.affiliate.join();
+  yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
 
   yield* office.staff.fields.addDepartmentField({
     params: { id: departmentId },
@@ -1627,6 +1631,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       reason: "Es waren nur 2 Stunden",
       time: null,
       notify: true,
+    }),
+  });
+  // Lena was given something for the trouble, and wants to have it on her bank account.
+  yield* office.staff.staffBilling.adjustCredit({
+    params: { id },
+    payload: yield* given(CreditChange, { amount: 2000, note: "Für den Ausfall am Wochenende" }),
+  });
+  yield* visitor.customer.billing.requestPayout({
+    payload: yield* given(PayoutWish, {
+      amount: 2000,
+      account: { holder: "Lena Schmidt", number: "DE89 3704 0044 0532 0130 00", bank: "", bic: "" },
     }),
   });
   // Work by the hour comes with the next invoice that Lena gets anyway.

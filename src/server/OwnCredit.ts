@@ -34,6 +34,7 @@ import * as Limits from "./Limits.ts";
 import * as Modules from "./Modules.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
+import * as PayoutRequests from "./PayoutRequests.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
 
 const newestYear = Order.flip(Order.String);
@@ -211,6 +212,7 @@ export const summary = Effect.gen(function* () {
       ),
       ways: yield* Billing.waysFor(customer, null, [], yield* accountMoney(offer.minimum ?? Amount.Amount.make(1))),
     } satisfies CreditOffer,
+    payouts: yield* PayoutRequests.own("credit"),
   } satisfies CreditSummary;
 }).pipe(Effect.withSpan("OwnCredit.summary"));
 

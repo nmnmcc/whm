@@ -189,6 +189,7 @@ export const QueueKind = Schema.Literals([
   "Invoice",
   "Domain",
   "Dispute",
+  "Payout",
   "Todo",
   "Failure",
 ]);

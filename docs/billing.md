@@ -656,6 +656,22 @@ a customer has ordered and not paid yet counts towards the balance. Credit that 
 refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
 customer an invoice for the amount, which becomes credit once it is paid.
 
+### Payouts to a bank account
+
+With **Payout of credit to bank accounts** and **Payout of commission to bank accounts**, which are both off at first,
+customers can ask you to send them their credit, or what they have [earned](#affiliates). They do it on their page
+**Credit** or **Affiliate program**, with the amount and the holder and number of the account, and enter their password.
+Next time they can choose the same account again, of which the page shows only how its number ends. A mail confirms what
+was asked for, so that they notice if it was somebody else.
+
+wsctl sends no money. Each request waits in [**Workbench → To do**](operating.md#what-waits) for whoever may change
+billing. Its page has the bank account to copy. Once you have made the transfer, **Mark as sent** takes the day and the
+reference, books it, and tells the customer. **Decline** tells the customer why.
+
+Credit leaves the account when it is asked for, so that nothing else is paid with it meanwhile, and comes back if you
+decline or the customer withdraws the request. Commission stays where it is until you have sent it, and cannot be paid out
+in another way while it waits. An account cannot be erased while a payout waits.
+
 ### Kept payment methods
 
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
@@ -1690,8 +1706,15 @@ With **Affiliate program** on, customers can get a link of their own, or staff m
 if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
 a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
 page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
+themselves, and note it, and affiliates turn it into credit or [have it sent to their bank
+account](#payouts-to-a-bank-account), from the **Minimum payout** on. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+
+Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
+the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
+the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. Below are the visits
+of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
+something, and not who bought it.
 
 They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
 was opened, for every order in that time. If somebody has followed several, the last one counts.

@@ -36,6 +36,7 @@ const {
   orders,
   paymentLinks,
   payMethods,
+  payoutRequests,
   quoteItems,
   quotes,
   services,
@@ -113,6 +114,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
         sql`select ${jointPayments.id} from ${jointPayments} where ${jointPayments.customerId} = ${id}`,
       ),
       creditEntries: own(creditEntries, creditEntries.customerId),
+      payoutRequests: own(payoutRequests, payoutRequests.customerId),
       disputes: own(disputes, disputes.customerId),
     },
     support: {

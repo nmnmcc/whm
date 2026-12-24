@@ -82,6 +82,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `沖銷：退款 ${refund} 中含有已使用的餘額`,
   Downgraded: ({ service }) => `${service} 未使用的時間`,
   Commission: () => "推廣佣金",
+  PayoutRequested: () => "提取至銀行帳戶",
+  PayoutReturned: () => "提取未完成",
   Imported: () => "從原有系統轉入",
   Adjusted: ({ note }) => note,
 });
@@ -327,6 +329,11 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `網域 ${format.host(domain)} 的「${vocabulary.domainExtra[extra]}」將於 ${format.day(endsOn)} 結束`,
   AffiliateJoined: () => "加入推廣計畫",
+  AffiliateCodeChanged: ({ from, to }) => `將推廣代碼從 ${from} 改為 ${to}`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `申請提取 ${format.money(amount)} 至銀行帳戶 ${account.ending}（${vocabulary.payoutSource[kind]}）`,
+  PayoutWithdrawn: ({ amount }) => `撤回提取 ${format.money(amount)} 的申請`,
+  PayoutDeclined: ({ amount, reason }) => `拒絕提取 ${format.money(amount)}：${reason}`,
   CommissionPaid: ({ amount }) => `將佣金 ${format.money(amount)} 轉為餘額`,
   CommissionApproved: ({ amount }) => `核准佣金 ${format.money(amount)}`,
   CommissionReversed: ({ amount }) => `撤銷佣金 ${format.money(amount)}`,

@@ -61,6 +61,7 @@ const {
   failures,
   invoices,
   orders,
+  payoutRequests,
   products,
   services,
   tickets,
@@ -193,6 +194,18 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       at: disputes.dueBy,
       said: sql`'reason', ${disputes.reason}`,
     },
+    Payout: {
+      id: payoutRequests.id,
+      from: sql`${payoutRequests}`,
+      where: isNull(payoutRequests.outcome),
+      about: related("Customer", payoutRequests.customerId),
+      customerId: payoutRequests.customerId,
+      text: folded(sql`${payoutRequests.account} ->> 'holder'`),
+      since: payoutRequests.createdAt,
+      said: sql`'source', ${payoutRequests.source}, 'amount', jsonb_build_object('amount', ${payoutRequests.amount},
+        'currency', (select jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
+          from ${currencies} where ${currencies.code} = ${customers.currency}))`,
+    },
     Todo: {
       id: todos.id,
       from: sql`${todos}`,
@@ -324,7 +337,7 @@ const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ entry: Row }));
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;

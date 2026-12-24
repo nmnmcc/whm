@@ -430,6 +430,28 @@ export const mail: Messages["mail"] = {
         "We have added {{amount}} of affiliate commission to the credit of your account. Thank you for recommending us.",
       ),
     },
+    PayoutRequested: {
+      subject: "Payout of {{amount}} requested",
+      body: letter(
+        "We have received your request to pay out {{amount}}. We will send it to the bank account of {{holder}} that ends in {{ending}}, and write to you once it is on its way.",
+        "If you did not request this, please contact us at once.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Payout of {{amount}} sent",
+      body: letter(
+        "We have sent {{amount}} to the bank account of {{holder}} that ends in {{ending}}.",
+        "Reference: {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Payout of {{amount}} declined",
+      body: letter(
+        "We cannot make the payout of {{amount}} that you requested.",
+        "Reason: {{reason}}",
+        "The amount is available in your account again.",
+      ),
+    },
     AffiliateMonthly: {
       subject: "Your affiliate figures: {{period}}",
       body: letter(

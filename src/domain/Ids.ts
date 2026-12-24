@@ -227,6 +227,9 @@ export type PayMethodId = typeof PayMethodId.Type;
 export const PayoutId = id().pipe(Schema.brand("PayoutId"));
 export type PayoutId = typeof PayoutId.Type;
 
+export const PayoutRequestId = id().pipe(Schema.brand("PayoutRequestId"));
+export type PayoutRequestId = typeof PayoutRequestId.Type;
+
 export const PictureId = id().pipe(Schema.brand("PictureId"));
 export type PictureId = typeof PictureId.Type;
 

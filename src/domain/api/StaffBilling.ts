@@ -27,6 +27,7 @@ import {
   DisputeId,
   InvoiceId,
   PayMethodId,
+  PayoutRequestId,
   TransactionId,
 } from "../Ids.ts";
 import {
@@ -70,6 +71,7 @@ import {
   TransactionSumsFilter,
   TransactionView,
 } from "../Payments.ts";
+import { PayoutPayment, PayoutRefusal, PayoutRequestFilter, PayoutRequestView } from "../Payouts.ts";
 import { DeliveryView } from "../Peppol.ts";
 import { RenewalChoice, UpcomingRenewals } from "../Renewals.ts";
 import { Refusals, some } from "../Several.ts";
@@ -86,6 +88,7 @@ const billables = Schema.Struct({ billables: some(BillableId) });
 const customer = { id: CustomerId };
 const billable = { id: BillableId };
 const payMethod = { id: CustomerId, method: PayMethodId };
+const payoutRequest = { id: PayoutRequestId };
 
 export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
   .add(
@@ -427,6 +430,30 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       params: { id: DisputeId },
       error,
     }).annotate(NeedsOfStaff, "billing.disputes.close"),
+    /** The requests of customers to have money sent to their bank account, the newest first. */
+    HttpApiEndpoint.get("payoutRequests", "/payout-requests", {
+      query: PayoutRequestFilter,
+      success: Page(PayoutRequestView),
+      error,
+    }),
+    /** Such a request, with the bank account. */
+    HttpApiEndpoint.get("payoutRequest", "/payout-requests/:id", {
+      params: payoutRequest,
+      success: PayoutRequestView,
+      error,
+    }),
+    /** Books what staff have sent themselves. The customer gets a mail. */
+    HttpApiEndpoint.post("payRequest", "/payout-requests/:id/payment", {
+      params: payoutRequest,
+      payload: PayoutPayment,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Declines a request. The customer has the credit or the commission again, and gets a mail with the reason. */
+    HttpApiEndpoint.post("declineRequest", "/payout-requests/:id/refusal", {
+      params: payoutRequest,
+      payload: PayoutRefusal,
+      error,
+    }).annotate(NeedsOfStaff, "billing.change"),
     /** What the payment providers hold, as they told it within the last quarter of an hour. */
     HttpApiEndpoint.get("balances", "/balances", { success: Schema.Array(ProviderBalances), error }).annotate(
       NeedsOfStaff,

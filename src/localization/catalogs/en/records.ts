@@ -87,6 +87,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Written off: refund ${refund} included credit already spent`,
   Downgraded: ({ service }) => `Unused time of ${service}`,
   Commission: () => "Affiliate commission",
+  PayoutRequested: () => "To be paid out to a bank account",
+  PayoutReturned: () => "Payout not made",
   Imported: () => "Taken over from the earlier system",
   Adjusted: ({ note }) => note,
 });
@@ -287,6 +289,11 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} of ${format.host(domain)} ends on ${format.day(endsOn)}`,
   AffiliateJoined: () => "Joined the affiliate programme",
+  AffiliateCodeChanged: ({ from, to }) => `Changed the affiliate code from ${from} to ${to}`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `Requested a payout of ${format.money(amount)} to bank account ${account.ending} (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Withdrew the request for a payout of ${format.money(amount)}`,
+  PayoutDeclined: ({ amount, reason }) => `Declined a payout of ${format.money(amount)}: ${reason}`,
   CommissionPaid: ({ amount }) => `Paid out ${format.money(amount)} of commission as credit`,
   CommissionApproved: ({ amount }) => `Approved ${format.money(amount)} of commission`,
   CommissionReversed: ({ amount }) => `Reversed ${format.money(amount)} of commission`,

@@ -1,11 +1,11 @@
 /** What customers do with their invoices, and how they pay them. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, String, Struct } from "effect";
+import { Array, Effect, String, Struct } from "effect";
 import type { Locator } from "playwright-core";
 
 import { open } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
-import { lena, staffEmail } from "#demo/Sample";
+import { joao, lena, staffEmail } from "#demo/Sample";
 import { Amount } from "#domain/Amount";
 import { InvoiceId } from "#domain/Ids";
 
@@ -290,6 +290,81 @@ layer(services, {
       yield* asked(() => page.locator("main .figures a[href*='/invoices/']").click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       yield* asked(() => page.locator("main a[href*='/corrections/']").filter({ hasText: number }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("join the affiliates with a code of their own, and choose where their link leads", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.goto(at("/account/affiliate"), { waitUntil: "networkidle" }));
+      // Whoever has not joined sees what each product earns.
+      assert.isAbove(yield* asked(() => main.locator(".list tbody tr").count()), 0);
+      const code = main.locator("form").getByRole("textbox");
+      const send = main.locator("form button[type=submit]");
+      yield* asked(() => code.fill("lena"));
+      yield* asked(() => send.click());
+      yield* asked(() => main.locator("form [role=alert]").waitFor());
+      yield* asked(() => code.fill("joao"));
+      yield* asked(() => send.click());
+      yield* asked(() => main.getByText(`${url}/a/joao`, { exact: true }).waitFor());
+
+      const choice = main.locator("select[name=to]");
+      const product = yield* asked(() => choice.locator("option").nth(1).getAttribute("value"));
+      yield* asked(() => choice.selectOption(product));
+      yield* asked(() => main.getByText(`${url}/a/joao?to=${encodeURIComponent(product ?? "")}`).waitFor());
+      yield* asked(() => page.goto(at(`/a/joao?to=${product}`)));
+      yield* asked(() => page.waitForURL(`**/store/${product}`));
+      // The browser tells of the code that was taken as well.
+      assert.deepStrictEqual(
+        Array.filter(problems, (problem) => !String.includes(problem, "409")),
+        [],
+      );
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("have credit sent to a bank account, and keep it after all", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { customers, staffBilling } = office.staff;
+      const [customer] = (yield* customers.list({ query: { search: joao } })).entries;
+      const params = { id: yield* Effect.fromNullishOr(customer?.id) };
+      yield* staffBilling.adjustCredit({ params, payload: { amount: Amount.make(3000), note: "For the trouble" } });
+      const credit = Effect.map(staffBilling.credit({ params, query: {} }), ({ entries }) =>
+        Array.reduce(entries, 0, (sum, { amount }) => sum + amount.amount),
+      );
+
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", joao);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      yield* asked(() => page.goto(at("/credit"), { waitUntil: "networkidle" }));
+      yield* asked(() => main.locator(".head a[href*='form=payout']").click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.locator("input[name=amount]").fill("10"));
+      yield* asked(() => form.locator("input[name='account.holder']").fill("João Souza"));
+      const number = form.locator("input[name='account.number']");
+      yield* asked(() => number.fill("DE89 3704 0044 0532 0130 01"));
+      yield* asked(() => form.locator(".button-main").click());
+      yield* asked(() => form.locator("input[aria-invalid=true]").waitFor());
+      yield* asked(() => number.fill("DE89 3704 0044 0532 0130 00"));
+      yield* asked(() => form.locator(".button-main").click());
+      yield* asked(() => form.waitFor({ state: "hidden" }));
+      const waiting = main.locator(".lines li").filter({ hasText: "3000" });
+      yield* asked(() => waiting.waitFor());
+      assert.strictEqual(yield* credit, 2000);
+      yield* asked(() => waiting.getByRole("button").click());
+      yield* asked(() => waiting.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* credit, 3000);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -433,6 +433,28 @@ export const mail: Messages["mail"] = {
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
       ),
     },
+    PayoutRequested: {
+      subject: "Versement de {{amount}} demandé",
+      body: letter(
+        "Nous avons reçu votre demande de versement de {{amount}}. Nous enverrons cette somme sur le compte bancaire de {{holder}} se terminant par {{ending}} et vous écrirons dès que le virement sera parti.",
+        "Si cette demande ne vient pas de vous, contactez-nous immédiatement.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Versement de {{amount}} effectué",
+      body: letter(
+        "Nous avons viré {{amount}} sur le compte bancaire de {{holder}} se terminant par {{ending}}.",
+        "Référence : {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Versement de {{amount}} refusé",
+      body: letter(
+        "Nous ne pouvons pas effectuer le versement de {{amount}} que vous avez demandé.",
+        "Motif : {{reason}}",
+        "Cette somme est de nouveau disponible sur votre compte.",
+      ),
+    },
     AffiliateMonthly: {
       subject: "Votre programme d’affiliation : {{period}}",
       body: letter(

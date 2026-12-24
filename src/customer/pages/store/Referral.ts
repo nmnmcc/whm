@@ -5,11 +5,12 @@ import { Html } from "effect/ui/html";
 
 import { Page } from "#components/Page";
 import { Words } from "#components/Words";
+import { rememberedDays } from "#domain/Affiliates";
 import { NotFound } from "#domain/Errors";
 
 import { Basket, Change, changing } from "../../Basket.ts";
 import { commands } from "../../Client.ts";
-import { CustomerRoute } from "../../routes.ts";
+import { CustomerRoute, type ProductPath } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
@@ -26,10 +27,9 @@ const Message = UiSchema.TaggedEnum({
   Unknown: {},
 });
 
-const { Store } = Router.navigable(CustomerRoute);
+const { Product, Store } = Router.navigable(CustomerRoute);
 
-/** How long it counts who brought someone. */
-const days = 90;
+const productAt = ([group, , product]: ProductPath) => Product.replace({ params: { group, product } });
 
 export const Referral = Html.component({
   name: "Referral",
@@ -49,15 +49,19 @@ export const Referral = Html.component({
           }),
         ),
       ),
-    update: {
-      Counted: ($) => {
-        const referral = {
-          code: $.props.route.params.code,
-          until: DateTime.add($.reads.visit.openedAt, { days }),
-        };
-        return $.send(Basket, changing(Change.Referred({ referral }))).run(Store.replace().pipe(Command.asNoop));
-      },
-      Unknown: ($) => $.run(Store.replace().pipe(Command.asNoop)),
+    update: ($, message) => {
+      const { params, search } = $.props.route;
+      const onward = (search.to === undefined ? Store.replace() : productAt(search.to)).pipe(Command.asNoop);
+      return Message.match(message, {
+        Counted: () => {
+          const referral = {
+            code: params.code,
+            until: DateTime.add($.reads.visit.openedAt, { days: rememberedDays }),
+          };
+          return $.send(Basket, changing(Change.Referred({ referral }))).run(onward);
+        },
+        Unknown: () => $.run(onward),
+      });
     },
     view: (h) => {
       const { texts, words } = h.reads;

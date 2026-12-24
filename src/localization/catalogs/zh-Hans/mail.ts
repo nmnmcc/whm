@@ -408,6 +408,21 @@ export const mail: Messages["mail"] = {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
     },
+    PayoutRequested: {
+      subject: "已收到您提取 {{amount}} 的申请",
+      body: letter(
+        "我们已收到您提取 {{amount}} 的申请。款项将汇至户名为 {{holder}}、尾号为 {{ending}} 的银行账户，汇出后我们会通知您。",
+        "如果这不是您本人的操作，请立即与我们联系。",
+      ),
+    },
+    PayoutSent: {
+      subject: "{{amount}} 已汇出",
+      body: letter("我们已将 {{amount}} 汇至户名为 {{holder}}、尾号为 {{ending}} 的银行账户。", "附言：{{reference}}"),
+    },
+    PayoutDeclined: {
+      subject: "提取 {{amount}} 的申请未通过",
+      body: letter("我们无法办理您提取 {{amount}} 的申请。", "原因：{{reason}}", "该金额已退回您的账户，可再次使用。"),
+    },
     AffiliateMonthly: {
       subject: "您的推广月报：{{period}}",
       body: letter(

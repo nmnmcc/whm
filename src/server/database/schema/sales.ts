@@ -57,6 +57,7 @@ import type {
   OrderLabelId,
   PayableId,
   PayoutId,
+  PayoutRequestId,
   ProductId,
   PromotionId,
   QuoteId,
@@ -74,6 +75,7 @@ import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
+import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
 import { Prospect } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
@@ -1395,7 +1397,6 @@ export const affiliates = snakeCase.table(
     commission: json(Charge),
     /** Whether it was agreed that renewals earn commission too. */
     recurring: boolean().notNull().default(false),
-    visitors: bigint({ mode: "number" }).notNull().default(0),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
     createdAt: instant()
@@ -1404,8 +1405,26 @@ export const affiliates = snakeCase.table(
   },
   (t) => [
     unique("affiliates_one_per_customer").on(t.customerId),
-    unique().on(t.code),
+    unique("affiliates_code_taken").on(t.code),
     check("affiliates_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+  ],
+);
+
+/** How many followed the link of an affiliate in a month. */
+export const affiliateVisits = snakeCase.table(
+  "affiliate_visits",
+  {
+    affiliateId: uuid()
+      .$type<AffiliateId>()
+      .notNull()
+      .references(() => affiliates.id, { onDelete: "cascade" }),
+    /** The first day of the month. */
+    month: day().notNull(),
+    visitors: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.affiliateId, t.month] }),
+    check("affiliate_visits_month", sql`extract(day from ${t.month}) = 1 and ${t.visitors} > 0`),
   ],
 );
 
@@ -1454,6 +1473,8 @@ export const commissions = snakeCase.table(
     earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
     price: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    /** The share of that price that it is. */
+    rate: integer().$type<Rate>(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** The day from which it can be paid out, or none while the payment of the invoice is taken back. */
     maturesOn: day(),
@@ -1468,7 +1489,7 @@ export const commissions = snakeCase.table(
     index().on(t.affiliateId),
     index().on(t.invoiceId),
     check("commissions_amount", sql`${t.earned} > 0 and ${t.amount} between 0 and ${t.earned}`),
-    check("commissions_price", sql`${t.price} > 0`),
+    check("commissions_price", sql`${t.price} > 0 and (${t.rate} is null or ${t.price} is not null)`),
   ],
 );
 
@@ -1489,4 +1510,40 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * Money that a customer wants to have on a bank account. What it takes from
+ * their credit is gone from there at once, and what it takes from their
+ * commission cannot be paid out again as long as it waits.
+ */
+export const payoutRequests = snakeCase.table(
+  "payout_requests",
+  {
+    id: id<PayoutRequestId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    source: text({ enum: PayoutSource.literals }).notNull(),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** Where it was to go when it was asked for, whatever the customer says afterwards. */
+    account: json(PayoutAccount).notNull(),
+    /** What became of it, and when. */
+    outcome: text({ enum: PayoutOutcome.literals }),
+    closedAt: instant(),
+    /** Under which it was paid, or why it was declined. */
+    note: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    index("payout_requests_waiting")
+      .on(t.id)
+      .where(sql`${t.outcome} is null`),
+    check("payout_requests_amount", sql`${t.amount} > 0`),
+    check("payout_requests_closed", sql`(${t.outcome} is null) = (${t.closedAt} is null)`),
+  ],
 );

@@ -48,6 +48,7 @@ import {
 import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
+import { AccountEnding } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
@@ -174,6 +175,10 @@ export const Message = Schema.TaggedUnion({
   /** Says what was agreed on, and when which part of it is to be paid. */
   QuoteAccepted: { quoteId: QuoteId },
   CommissionPaid: { amount: Money },
+  /** Money is to be sent to the bank account of the customer. */
+  PayoutRequested: { amount: Money, account: AccountEnding },
+  PayoutSent: { amount: Money, account: AccountEnding, reference: Schema.String },
+  PayoutDeclined: { amount: Money, reason: Schema.String },
   /** What came through the link of an affiliate in a month. */
   AffiliateMonthly: { affiliateId: AffiliateId, span: Span },
   /** The statement of the account for some days. */
@@ -352,6 +357,9 @@ export const kinds: Record<Purpose, MailKind> = {
   QuoteEnding: "invoice",
   QuoteAccepted: "invoice",
   CommissionPaid: "affiliate",
+  PayoutRequested: "invoice",
+  PayoutSent: "invoice",
+  PayoutDeclined: "invoice",
   AffiliateMonthly: "affiliate",
   Statement: "invoice",
   TaxIdUnknown: "invoice",

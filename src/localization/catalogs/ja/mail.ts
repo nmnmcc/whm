@@ -431,6 +431,28 @@ export const mail: Messages["mail"] = {
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
       ),
     },
+    PayoutRequested: {
+      subject: "{{amount}} のお支払いの申請を受け付けました",
+      body: letter(
+        "{{amount}} のお支払いの申請を受け付けました。{{holder}} 名義、末尾 {{ending}} の銀行口座へ送金し、手続きが済みましたらご連絡いたします。",
+        "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
+    PayoutSent: {
+      subject: "{{amount}} を送金しました",
+      body: letter(
+        "{{holder}} 名義、末尾 {{ending}} の銀行口座へ {{amount}} を送金しました。",
+        "振込時の記載事項：{{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "{{amount}} のお支払いについて",
+      body: letter(
+        "申請いただいた {{amount}} のお支払いは、承ることができませんでした。",
+        "理由：{{reason}}",
+        "この金額は、アカウントで再びご利用いただけます。",
+      ),
+    },
     AffiliateMonthly: {
       subject: "アフィリエイト月次報告：{{period}}",
       body: letter(

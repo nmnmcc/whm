@@ -134,6 +134,10 @@ export const needsOfEvent = {
   CommissionReversed: "billing",
   CommissionPaid: "billing",
   CommissionSettled: "billing",
+  AffiliateCodeChanged: "billing",
+  PayoutRequested: "billing",
+  PayoutWithdrawn: "billing",
+  PayoutDeclined: "billing",
 
   ServiceActed: "services",
   MailboxMade: "services",

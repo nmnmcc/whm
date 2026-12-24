@@ -22,6 +22,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AffiliateForms } from "./AffiliateForms.ts";
+import { PayoutsOf } from "./PayoutsOf.ts";
 
 const from = { ...queries, group: "staffAffiliates" } as const;
 
@@ -210,6 +211,7 @@ export const Affiliate = Html.component({
                 ]),
               ),
             ],
+            PayoutsOf(h, { props: { customerId: affiliate.customer.id, source: "commission" } }),
             commissions(),
             payouts(),
           ),

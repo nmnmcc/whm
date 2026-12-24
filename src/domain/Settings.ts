@@ -340,6 +340,8 @@ const usual = {
   /** The amounts that are proposed to customers who buy credit. */
   creditSteps: setting(Schema.Array(Amount.Positive).check(Schema.isMaxLength(6), Schema.isUnique()), []),
   creditNeedsOrder: setting(Schema.Boolean, false),
+  /** Whether customers can have their credit sent to a bank account. */
+  creditToBank: setting(Schema.Boolean, false),
   groupLines: setting(Schema.Boolean, true),
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
@@ -434,6 +436,8 @@ const usual = {
   commission: setting(Charge, { _tag: "Share", rate: Rate.Rate.make(10_000) }),
   commissionMaturesAfter: setting(Days, 30),
   minimumPayout: setting(Amount.Price, Amount.Amount.make(2500)),
+  /** Whether affiliates can have their commission sent to a bank account, and not only have it as credit. */
+  commissionToBank: setting(Schema.Boolean, false),
 
   closeTicketsAfter: setting(Schema.NullOr(Hours), 72),
   /** How the numbers of tickets are made, such as `{{year}}-{{number}}`. */
@@ -687,6 +691,7 @@ export const sectionOf: Readonly<
   creditLimit: "invoices",
   creditSteps: "invoices",
   creditNeedsOrder: "invoices",
+  creditToBank: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",
   transferDays: "invoices",
@@ -753,6 +758,7 @@ export const sectionOf: Readonly<
   commission: "affiliates",
   commissionMaturesAfter: "affiliates",
   minimumPayout: "affiliates",
+  commissionToBank: "affiliates",
   closeTicketsAfter: "support",
   reopenByMail: "support",
   copiesByMail: "support",

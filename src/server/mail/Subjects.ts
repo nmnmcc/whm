@@ -851,6 +851,12 @@ const abouts = {
     };
   }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  PayoutRequested: ({ account, amount }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), ...account }) }),
+  PayoutSent: ({ account, amount, reference }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reference, ...account }) }),
+  PayoutDeclined: ({ amount, reason }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reason }) }),
   AffiliateMonthly: Effect.fnUntraced(function* ({ affiliateId, span }) {
     const { earned, maturing, paidOut, payable, referred } = yield* Affiliates.figuresOf(affiliateId, span);
     const { href: link } = yield* Site.affiliatePage;

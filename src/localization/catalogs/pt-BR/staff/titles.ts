@@ -72,6 +72,7 @@ export const titles: StaffTexts["titles"] = {
   Disputes: "Disputas",
   Balances: "Saldos",
   Dispute: "Disputa",
+  PayoutRequest: "Solicitação de pagamento",
   Quotes: "Orçamentos",
   NewQuote: "Novo orçamento",
   Quote: "Orçamento",

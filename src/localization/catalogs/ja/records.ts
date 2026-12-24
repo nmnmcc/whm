@@ -82,6 +82,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `償却：返金 ${refund} に使用済みの残高が含まれていたため`,
   Downgraded: ({ service }) => `${service} の未使用期間分`,
   Commission: () => "アフィリエイト報酬",
+  PayoutRequested: () => "銀行口座への出金予定",
+  PayoutReturned: () => "出金の取りやめ",
   Imported: () => "以前のシステムからの引き継ぎ",
   Adjusted: ({ note }) => note,
 });
@@ -333,6 +335,11 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `ドメイン ${format.host(domain)} の「${vocabulary.domainExtra[extra]}」は ${format.day(endsOn)} に終了`,
   AffiliateJoined: () => "アフィリエイトプログラムに参加",
+  AffiliateCodeChanged: ({ from, to }) => `アフィリエイトコードを ${from} から ${to} に変更`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `銀行口座 ${account.ending} への ${format.money(amount)} の支払いを申請（${vocabulary.payoutSource[kind]}）`,
+  PayoutWithdrawn: ({ amount }) => `${format.money(amount)} の支払い申請を取り下げ`,
+  PayoutDeclined: ({ amount, reason }) => `${format.money(amount)} の支払い申請を却下：${reason}`,
   CommissionPaid: ({ amount }) => `報酬 ${format.money(amount)} を残高に振替`,
   CommissionApproved: ({ amount }) => `報酬 ${format.money(amount)} を承認`,
   CommissionReversed: ({ amount }) => `報酬 ${format.money(amount)} を取消`,

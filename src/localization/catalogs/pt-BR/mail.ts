@@ -427,6 +427,28 @@ export const mail: Messages["mail"] = {
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
       ),
     },
+    PayoutRequested: {
+      subject: "Pagamento de {{amount}} solicitado",
+      body: letter(
+        "Recebemos sua solicitação de pagamento de {{amount}}. Vamos enviar o valor para a conta bancária de {{holder}} com final {{ending}} e avisar você assim que ele for enviado.",
+        "Se você não fez essa solicitação, fale conosco imediatamente.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Pagamento de {{amount}} enviado",
+      body: letter(
+        "Enviamos {{amount}} para a conta bancária de {{holder}} com final {{ending}}.",
+        "Identificação: {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Pagamento de {{amount}} recusado",
+      body: letter(
+        "Não podemos fazer o pagamento de {{amount}} que você solicitou.",
+        "Motivo: {{reason}}",
+        "O valor está novamente disponível na sua conta.",
+      ),
+    },
     AffiliateMonthly: {
       subject: "Seu programa de afiliados: {{period}}",
       body: letter(
