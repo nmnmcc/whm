@@ -33,7 +33,7 @@ export const Telling = <M, C extends View.Children<M>>(
   ToastProvider(h, {
     props: { limit: 1, swipeDirections: ["down", "right"] },
     view: ({ action, close, root, title, toasts, viewport }) =>
-      h.div.class("window").children(
+      h.div.children(
         ...children(),
         viewport(h.div.class("toasts").attr("aria-label", notifications)).children(
           ...Array.map(toasts, (toast) =>

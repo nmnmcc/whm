@@ -644,6 +644,9 @@
 .stars {
   display: inline-flex;
 }
+.star-full > .icon {
+  fill: currentColor;
+}
 
 /* Customers: what belongs to them on their first page. */
 .parts {

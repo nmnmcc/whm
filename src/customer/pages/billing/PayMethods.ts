@@ -184,7 +184,15 @@ export const PayMethods = Html.component({
                             }),
                         ),
                     })
-                  : Empty(h, { text: Array.isReadonlyArrayEmpty(gateways) ? own.perInvoice : own.empty, add: null }),
+                  : Empty(
+                      h,
+                      Array.isReadonlyArrayEmpty(gateways)
+                        ? {
+                            text: own.perInvoice,
+                            add: { label: texts.titles.Invoices, href: CustomerRoute.Invoices.href() },
+                          }
+                        : { text: own.empty },
+                    ),
               );
             }),
             h.div.class("columns columns-l").children(

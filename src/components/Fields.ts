@@ -305,7 +305,7 @@ export const of = <M, Whole extends object>(
       ),
       tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
       h.div.class("row").children(
-        h.label.class("button button-side").children(
+        h.label.class("button").children(
           Icon(h, "clip"),
           h.span(label),
           form.files(

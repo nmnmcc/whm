@@ -186,7 +186,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
               ...Array.map(ready, ({ texts, title }) =>
                 Array.isReadonlyArrayEmpty(texts)
                   ? null
-                  : opens(h.button.class("button button-side").children(title, Icon(h, "down")), title),
+                  : opens(h.button.class("button").children(title, Icon(h, "down")), title),
               ),
             ),
         ...Array.map(ready, ({ texts, title }) =>

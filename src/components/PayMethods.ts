@@ -2,7 +2,7 @@
  * The payment methods that providers keep for a customer, as the customer
  * and the staff see them: what each is, and the form in which it is changed.
  */
-import { Array, String } from "effect";
+import { Array, Order, String } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -70,11 +70,12 @@ export const PayMethodTable = <M, Place extends Content<M>, Actions extends Cont
 
 type Edit = typeof PayMethodEdit.Encoded;
 
-/** The months of a card, and the years in which a card that is given today can end. */
+/** The months of a card, and the years in which one can end, with the one that it has now. */
 const months = Array.map(Array.range(1, 12), (month) => String.padStart(2, "0")(`${month}`));
-const yearsFrom = (today: CalendarDate) => {
+const yearsWith = (now: string, today: CalendarDate) => {
   const year = Number.parseInt(String.slice(0, 4)(today), 10);
-  return Array.map(Array.range(year - 1, year + 20), (each) => `${each}`);
+  const usual = Array.map(Array.range(year - 1, year + 20), (each) => `${each}`);
+  return Array.sort(Array.dedupe([now, ...usual]), Order.String);
 };
 
 /** The address to which a method belongs, if that is not the one of the account. */
@@ -120,7 +121,7 @@ export const PayMethodInputs = <M>(
           ),
           fields.select(
             { path: `${expires.path}-year`, value: year, set: (next) => expires.set(`${next}-${month}`) },
-            { label: own.year, options: Array.map(yearsFrom(words.today), (value) => ({ value, label: value })) },
+            { label: own.year, options: Array.map(yearsWith(year, words.today), (value) => ({ value, label: value })) },
           ),
         ),
       ),

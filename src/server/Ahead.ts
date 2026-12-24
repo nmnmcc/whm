@@ -384,7 +384,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   const method = methodFor({ customer, gateway }, usable, today);
   // How much an invoice that is not issued yet comes to is not known.
   const owed = Option.match(unpaid, { onNone: () => Amount.zero, onSome: Ledger.balanceOf });
-  const isCharged = method !== undefined && Payments.isCharged(customer, owed);
+  const isAutomatic = method !== undefined && Payments.isCharged(customer, owed);
   const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
     Array.flatMap(items, ({ kind, periodStart, serviceId }) =>
       kind === "service" && serviceId === id && periodStart !== null ? [periodStart] : [],
@@ -392,7 +392,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
   );
   return {
     way: wayOf(method, service.gateway, today),
-    isCharged,
+    isCharged: isAutomatic,
     paidUntil: Array.match(unpaidFrom, {
       onEmpty: () => service.nextDue,
       onNonEmpty: (days) => Array.min(days, Order.String),
@@ -402,7 +402,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
     steps: Option.match(invoice, {
       onNone: () => [],
       onSome: (found) =>
-        Array.filter(plan(found, isCharged, settings, today), ({ on, step }) => on > today || step === "invoice"),
+        Array.filter(plan(found, isAutomatic, settings, today), ({ on, step }) => on > today || step === "invoice"),
     }),
   };
 });

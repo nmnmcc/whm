@@ -364,7 +364,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
 
   it.effect("read that they pay each invoice by itself where no way to pay keeps payment methods", () =>
     Effect.gen(function* () {
-      const { page, problems } = yield* arriving(lena);
+      const { page, problems } = yield* arriving(joao);
       yield* go(page, "/account/payment-methods");
       yield* asked(() => page.locator("main .empty a").waitFor());
       assert.strictEqual(yield* asked(() => page.locator("main .empty a").getAttribute("href")), at("/invoices"));
