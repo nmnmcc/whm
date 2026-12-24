@@ -546,6 +546,13 @@ export const event: Messages["event"] = {
   open: "wsctl で開く",
 };
 
+export const objection: Messages["objection"] = {
+  fact: (name, value) => `${name}：${value}`,
+  subject: (number) => `請求書 ${number} の訂正`,
+  kind: "種類",
+  expected: "正しい金額",
+};
+
 export const handWork: Messages["handWork"] = {
   subject: (action, service) =>
     ({

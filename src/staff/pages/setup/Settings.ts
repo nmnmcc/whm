@@ -135,6 +135,7 @@ export const Settings = Html.component({
       const { section } = h.props;
       const needed = AsyncResult.all({ draft: h.queries.draft, settings: h.queries.settings });
       const departments = Option.getOrElse(AsyncResult.value(h.queries.departments), () => []);
+      const departmentChoices = Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) }));
       const changes = Option.match(AsyncResult.value(h.queries.draft), {
         onNone: () => [],
         onSome: (draft) => draft.changes,
@@ -176,7 +177,9 @@ export const Settings = Html.component({
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
-            | "remindQuotes",
+            | "postponeDays"
+            | "remindQuotes"
+            | "transferDays",
           start: number,
           unit: Unit,
           from?: From,
@@ -267,6 +270,21 @@ export const Settings = Html.component({
                   unit: (days) => unitOf("days", days),
                 }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
+              possibly("transferDays", 7, "days"),
+              possibly("postponeDays", 7, "days", "afterDue"),
+              Array.isReadonlyArrayNonEmpty(departments) &&
+                fields.switched(
+                  cell("objections"),
+                  { ...said("objections"), start: { departmentId: departments[0].id, days: 7 } },
+                  (taken) =>
+                    h.div.class("form form-pairs").children(
+                      fields.select(Form.at(taken, "departmentId"), {
+                        label: texts.support.tickets.department,
+                        options: departmentChoices,
+                      }),
+                      counted(Form.at(taken, "days"), "days", { label: own.objectionDays }),
+                    ),
+                ),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
             group(
@@ -300,7 +318,7 @@ export const Settings = Html.component({
               possibly("cancelOrdersAfter", 14, "days", "afterDue"),
               fields.optionalSelect(cell("handWork"), {
                 ...said("handWork"),
-                options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+                options: departmentChoices,
               }),
             ),
             group(

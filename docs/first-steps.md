@@ -77,9 +77,10 @@ is in [Mail](mail.md).
 
 ## 5. A way to pay
 
-Press **New connection** in **Settings → Payments** and choose a provider. For **Bank transfer** you enter the
-instructions that customers see. **Stripe** and **PayPal** need keys from there, and have to be told the address under
-**Notifications**. Switch on **Offer to customers** and save. [Panels, registrars and payments](integrations.md#payment-providers) has the details.
+Press **New connection** in **Settings → Payments** and choose a provider. For **Bank transfer** you enter the account
+that customers send the money to. **Stripe** and **PayPal** need keys from there, and have to be told the address under
+**Notifications**. Switch on **Offer to customers** and save. [Panels, registrars and
+payments](integrations.md#payment-providers) has the details.
 
 Begin with the test mode of the provider.
 

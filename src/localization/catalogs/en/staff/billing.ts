@@ -28,16 +28,6 @@ export const billing = {
     next: "Scheduled",
     lateBy: "Days overdue",
     lateFor: (n: Count) => plural(n, { one: `${n.text} day or more`, other: `${n.text} days or more` }),
-    step: {
-      charge: "Charge",
-      reminder: "Reminder",
-      notice: "Overdue notice",
-      late_fee: "Late fee",
-      suspension: "Suspension",
-      termination: "Termination",
-      cancellation: "Cancellation",
-      expiry: "Domain expires",
-    },
     group: "Group by",
     ungrouped: "Nothing",
     contents: "For",
@@ -92,6 +82,12 @@ export const billing = {
     deferUntil: "New due date",
     await: "Await payment",
     awaitHint: "No reminders, late fees or suspensions until the payment arrives",
+    transferHint: (day: string) =>
+      `Transfer announced by the customer; no reminders, charges or suspensions up to and including ${day}`,
+    postponedHint: (day: string) =>
+      `Charge moved by the customer; no reminders or suspensions up to and including ${day}`,
+    objectionHint: (day: string) =>
+      `The customer objects; no reminders, charges or suspensions up to and including ${day}`,
     promiseHint: (day: string) => `No reminders, charges or suspensions up to and including ${day}`,
     awaitUntil: "Wait until",
     awaitNoMore: "Stop waiting",

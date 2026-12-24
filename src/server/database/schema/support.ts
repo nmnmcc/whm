@@ -34,6 +34,7 @@ import type {
   DepartmentId,
   DownloadId,
   FieldId,
+  InvoiceId,
   NetworkIssueId,
   PictureId,
   ProductId,
@@ -75,7 +76,7 @@ import { address, bytes, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { products, servers } from "./catalog.ts";
 import { contacts, customers } from "./customers.ts";
-import { services } from "./sales.ts";
+import { invoices, services } from "./sales.ts";
 import { admins, storeOf } from "./system.ts";
 
 export const readers = pgEnum("readers", Readers.literals);
@@ -302,6 +303,22 @@ export const ticketWatchers = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] }), index().on(t.adminId)],
+);
+
+/** The tickets in which customers say that an invoice is wrong. There is one for each invoice at most. */
+export const objections = snakeCase.table(
+  "objections",
+  {
+    invoiceId: uuid()
+      .$type<InvoiceId>()
+      .primaryKey()
+      .references(() => invoices.id, { onDelete: "cascade" }),
+    ticketId: uuid()
+      .$type<TicketId>()
+      .notNull()
+      .references(() => tickets.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.ticketId)],
 );
 
 /** What someone has begun to write in a ticket and not sent yet. */

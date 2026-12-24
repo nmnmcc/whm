@@ -267,7 +267,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       const transfer = Payments.saveGateway({ name: "banktransfer", enabled: true, settings: {} });
       World.isWith(yield* Effect.flip(transfer), {
         rule: "module_settings_incomplete",
-        detail: "Payment instructions",
+        detail: "Account holder, Account number, Bank, BIC and Further instructions",
       });
     }),
   );

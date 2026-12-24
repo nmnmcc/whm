@@ -73,16 +73,8 @@ export const services: CustomerTexts["services"] = {
     wrong: "不一致の数",
   },
   setup: {
-    title: "開設",
-    steps: { payment: "お支払い", review: "確認", setup: "設定", done: "完了" },
-    task: "作業",
-    by: "担当",
-    payment: (amount: string) => `${amount} のお支払い`,
-    review: (order: string) => `ご注文 ${order} の確認`,
+    step: "設定",
     create: (product: string) => `${product} の設定`,
-    waiting: "未着手",
-    underWay: "進行中",
-    done: "完了",
   },
   panel: {
     open: "コントロールパネル",

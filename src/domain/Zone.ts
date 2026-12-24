@@ -70,7 +70,7 @@ export const hindering = (records: ReadonlyArray<ZoneRecord>, wanted: ZoneRecord
     records,
     (record) =>
       record.host === wanted.host &&
-      (record._tag === "CNAME" || wanted._tag === "CNAME" || Equal.equals(record, wanted)),
+      (record._tag === "CNAME" || wanted._tag === "CNAME" || recordKey(record) === recordKey(wanted)),
   );
 
 /** The records that a domain shall have. Those that wsctl does not know stay. */
@@ -113,9 +113,26 @@ export const before = (records: ReadonlyArray<ZoneRecord>, changes: ReadonlyArra
     changed(now, { removed: added, added: without(removed, now) }),
   );
 
-/** A record in short, such as `A www`. What only the registrar leads on has no kind in the domain name system. */
-export const shortly = ({ _tag, host }: ZoneRecord): string =>
-  `${_tag === "Redirect" || _tag === "Frame" ? "URL" : _tag} ${host}`;
+/** The kind of a record as people write it. What only the registrar leads on has none in the domain name system. */
+export const typeOf = ({ _tag }: ZoneRecord): string => (_tag === "Redirect" || _tag === "Frame" ? "URL" : _tag);
+
+/** A record in short, such as `A www`. */
+export const shortly = (record: ZoneRecord): string => `${typeOf(record)} ${record.host}`;
+
+/** What a record says of its name, as tables show it. */
+export const valueOf: (record: ZoneRecord) => string = ZoneRecord.match({
+  A: ({ address }) => address,
+  AAAA: ({ address }) => address,
+  CNAME: ({ target }) => target,
+  MX: ({ target }) => target,
+  TXT: ({ text }) => text,
+  SRV: ({ port, target, weight }) => `${weight} ${port} ${target}`,
+  Redirect: ({ url }) => url.href,
+  Frame: ({ url }) => url.href,
+});
+
+/** What tells a record from all others of its domain, as nothing is there twice. */
+export const recordKey = (record: ZoneRecord): string => `${shortly(record)} ${valueOf(record)}`;
 
 /** What a change does, and to which records. One that takes the place of another of its kind and name counts once. */
 export const outlineOf = ({ added, removed }: ZoneChange) =>
@@ -161,6 +178,18 @@ export type Zone = typeof Zone.Type;
 export const ZoneView = Schema.Struct({ ...Zone.fields, kinds: Schema.Array(RecordKind) });
 export type ZoneView = typeof ZoneView.Type;
 
+/** What other name servers answer for a record. */
+export const Compared = Schema.Struct({
+  record: ZoneRecord,
+  /** What they say of the same name and kind. Nothing if none of them answered. */
+  found: Schema.NullOr(Schema.Array(ZoneRecord)),
+});
+export type Compared = typeof Compared.Type;
+
+/** Whether they say what the record does, beside whatever else they say. For how long it is remembered does not matter. */
+export const isAnswered = ({ found, record }: Compared): boolean =>
+  found !== null && Array.some(found, (other) => Equal.equals({ ...other, ttl: record.ttl }, record));
+
 /** Sends the mail for an address of the domain to another. `*` stands for all that have no other target. */
 export const Forward = Schema.Struct({
   mailbox: Schema.String.pipe(Schema.decode(folded)).check(
@@ -196,6 +225,10 @@ export const Forwarding = Schema.Struct({
   forwards: Schema.NullOr(Schema.Array(Forward)),
 });
 export type Forwarding = typeof Forwarding.Type;
+
+/** The addresses whose mail goes on to others. Each has as many forwards as it has targets. */
+export const forwardedBy = (forwards: ReadonlyArray<Forward>): ReadonlyArray<string> =>
+  Array.dedupe(Array.map(forwards, ({ mailbox }) => mailbox));
 
 const addresses = Schema.Array(Schema.Union([Ipv4, Ipv6])).check(Schema.isMinLength(1), Schema.isMaxLength(10));
 

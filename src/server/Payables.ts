@@ -55,7 +55,7 @@ export const invoicesOf = Effect.fn("Payables.invoicesOf")(function* (id: Payabl
 export const openOf = Effect.fn("Payables.openOf")(function* (id: PayableId) {
   const { customer } = yield* Account;
   const unpaid = Array.filter(yield* invoicesOf(id, customer.id), ({ status }) => status === "unpaid");
-  const open = Array.filter(unpaid, ({ hold }) => !isPaying(hold));
+  const open = Array.filter(unpaid, ({ hold }) => !isPaying(hold?._tag));
   if (Array.isReadonlyArrayNonEmpty(open)) return open;
   return yield* Ledger.refuse(Array.isReadonlyArrayEmpty(unpaid) ? "invoice_not_unpaid" : "payment_under_way");
 });

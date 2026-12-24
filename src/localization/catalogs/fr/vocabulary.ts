@@ -145,6 +145,22 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Annulée",
     refunded: "Remboursée",
   },
+  objectionKind: {
+    amount: "Quantité ou montant",
+    contents: "Contenu",
+    party: "Coordonnées de facturation",
+    other: "Autre",
+  },
+  pursuitStep: {
+    charge: "Prélèvement",
+    reminder: "Rappel",
+    notice: "Relance",
+    late_fee: "Frais de retard",
+    suspension: "Suspension",
+    termination: "Suppression",
+    cancellation: "Annulation",
+    expiry: "Expiration du nom de domaine",
+  },
   documentKind: {
     invoice: "Facture",
     proforma: "Facture pro forma",
@@ -159,7 +175,14 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Paiement rétabli",
   },
   standing: { billed: "Facturé", withdrawn: "Retiré", waived: "Offert" },
-  hold: { Payment: "Paiement en cours", Promise: "Paiement promis", Collections: "En recouvrement" },
+  hold: {
+    Payment: "Paiement en cours",
+    Transfer: "Virement annoncé",
+    Promise: "Paiement promis",
+    Postponed: "Prélèvement reporté",
+    Objection: "En cours d’examen",
+    Collections: "En recouvrement",
+  },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },
   restart: { never: "En continu", yearly: "À partir de 1 chaque année", monthly: "À partir de 1 chaque mois" },
   quoteStage: {

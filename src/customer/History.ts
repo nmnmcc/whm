@@ -13,7 +13,7 @@ import { activityText } from "#localization/ActivityText";
 import { queries } from "./Client.ts";
 import { Texts } from "./Texts.ts";
 
-class ReadHistory extends UiHttpApi.QueryService<ReadHistory>()("customer/ReadHistory", {
+export class ReadHistory extends UiHttpApi.QueryService<ReadHistory>()("customer/ReadHistory", {
   ...queries,
   group: "account",
   endpoint: "history",

@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Layer, Option, Schema, String } from "effect";
+import { Array, Effect, Layer, Option, Schema, Stream, String } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -77,6 +77,24 @@ const owedNow = (id: CustomerId) =>
 const world = Layer.provideMerge(enclosures, World.layer);
 
 layer(world, { buildPerTest: true })("The statement of an account", (test) => {
+  test.effect("is a file with a row for each change", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const invoice = yield* invoiced(id, 1000);
+      yield* World.pay(invoice, "one", 400);
+      const { content } = yield* inquiry(
+        ofAccount(id)(Books.file(World.contactOf(id, ["billing"]), { from: day("2025-01-01"), until: day(ahead) })),
+      );
+      const text = yield* Stream.mkString(Stream.decodeText(content));
+      const amounts = Array.map(String.split("\r\n")(text), (row) => Array.drop(String.split(/[,;]/u)(row), 2));
+      assert.deepStrictEqual(Array.take(amounts, 3), [
+        ["Amount", "Balance due"],
+        ["10.00", "10.00"],
+        ["-4.00", "6.00"],
+      ]);
+    }),
+  );
+
   test.effect("begins with what was owed, gives what is owed after each change, and agrees with the ledger", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

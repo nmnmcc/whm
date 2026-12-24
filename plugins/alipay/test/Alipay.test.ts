@@ -100,7 +100,7 @@ const bare = (pem: string) => String.replace(/-----[A-Z ]+-----|\n/g, "")(pem);
 const methodOf = ({ url }: Received) => url.searchParams.get("method");
 
 /** Pays the latest checkout as the customer would, and gives what Alipay then tells. */
-const checkoutAndPay = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Gateway>) {
+const checkoutAndPay = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Processor>) {
   yield* visit(fake, yield* gateway.checkout(payable, computer));
   const [waiting] = yield* fake.waiting;
   assert.isDefined(waiting);

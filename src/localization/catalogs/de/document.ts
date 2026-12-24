@@ -44,6 +44,7 @@ export const document: Messages["document"] = {
   total: "Gesamtbetrag",
   deposit: (share) => `Anzahlung von ${share}, fällig bei Annahme`,
   rest: (days) => `Restbetrag, fällig ${plural(days, { one: `${days.text} Tag`, other: `${days.text} Tage` })} später`,
+  credit: "Guthaben",
   fromCredit: "Mit Guthaben verrechnet",
   toCredit: "Dem Guthaben gutgeschrieben",
   refunded: "Erstattet",

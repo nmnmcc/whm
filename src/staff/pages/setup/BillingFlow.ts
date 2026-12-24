@@ -163,12 +163,12 @@ export const BillingFlow = Html.component({
           },
           ...Array.map(Form.entriesOf(notices), (day, index) => ({
             key: `notice ${index}`,
-            name: texts.billing.invoices.step.notice,
+            name: words.messages.vocabulary.pursuitStep.notice,
             about: undefined,
             mail: "InvoiceOverdue" as const,
             // One that was just added stands last.
             place: known.overdueNoticeDays[index] ?? Number.POSITIVE_INFINITY,
-            day: dayField(day, "after", texts.billing.invoices.step.notice),
+            day: dayField(day, "after", words.messages.vocabulary.pursuitStep.notice),
             before: null,
             isOn: fields.changesBeside("delete", own.removeNotice, Form.removed(notices, index)),
           })),

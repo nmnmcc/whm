@@ -49,7 +49,7 @@ const addHook = operation(
   }),
 );
 const saveTransfer = (enabled: boolean) =>
-  Payments.saveGateway({ name: "banktransfer", enabled, settings: { instructions: { en: "To our bank." } } });
+  Payments.saveGateway({ name: "banktransfer", enabled, settings: World.bankAccount });
 const address = Email.make("desk@example.com");
 const addMails = MailAccounts.add({
   address,

@@ -4,8 +4,9 @@ import type { Html } from "effect/ui/html";
 
 import { type Format, type Receiving, Syntax } from "#domain/Electronic";
 import { type ParticipantId, type Scheme, schemes } from "#domain/Peppol";
+import type { SiteView } from "#domain/Site";
 
-import { LinkButton } from "./Button.ts";
+import { DownloadButton } from "./Button.ts";
 import type { Fields, Labelled } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import type { Wording } from "./Words.ts";
@@ -68,12 +69,14 @@ export const ReceivingFields = <M, Whole extends object>(
 export const peppolIdText = ({ scheme, value }: ParticipantId): string => `${scheme}:${value}`;
 
 /** The e-invoice of a document in each syntax, as buttons beside the one for its PDF. */
-export const ElectronicButtons = <M>(h: Html.H<M>, { messages }: Wording, hrefOf: (syntax: Syntax) => string) =>
+export const ElectronicButtons = <M>(
+  h: Html.H<M>,
+  { messages }: Wording,
+  site: Pick<SiteView, "url">,
+  pathOf: (syntax: Syntax) => string,
+) =>
   Array.map(Syntax.literals, (syntax) =>
-    LinkButton(h, { label: messages.common.einvoice[syntax], href: hrefOf(syntax) }).attrs({
-      rel: "external",
-      download: "",
-    }),
+    DownloadButton(h, site, { label: messages.common.einvoice[syntax], path: pathOf(syntax) }),
   );
 
 /** The same as links, as a row of a table has them. */

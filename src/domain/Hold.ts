@@ -12,14 +12,20 @@ export const Hold = Schema.TaggedUnion({
     /** The last day on which the payment is waited for. */
     until: CalendarDate,
   },
+  /** The customer says that they have sent the money. Then it is as if it were under way, but nobody else has told of it. */
+  Transfer: { gateway: Schema.String, until: CalendarDate },
   /** The customer has named a day on which they pay. Until it has passed nothing is suspended either, and they can pay. */
   Promise: { until: CalendarDate },
+  /** The customer has moved the charge to the day after this one. They can pay before. */
+  Postponed: { until: CalendarDate },
+  /** The customer says that it is wrong, and staff look into that. They can pay all the same. */
+  Objection: { until: CalendarDate },
   /** Somebody else collects the debt. */
   Collections: {},
 });
 export type Hold = typeof Hold.Type;
 
-export const HoldKind = Schema.Literals(["Payment", "Promise", "Collections"]);
+export const HoldKind = Schema.Literals(["Payment", "Transfer", "Promise", "Postponed", "Objection", "Collections"]);
 export type HoldKind = typeof HoldKind.Type;
 
 /** A payment that staff know of, such as a transfer that the customer has announced. */
@@ -33,7 +39,7 @@ export type HoldInput = typeof HoldInput.Type;
 export const usualWait = 14;
 
 /** Whether a payment for an invoice is under way, so that nobody should pay it again. */
-export const isPaying = (hold: Hold | null): boolean => hold?._tag === "Payment";
+export const isPaying = (hold: HoldKind | null | undefined): boolean => hold === "Payment" || hold === "Transfer";
 
 /** The last day on which the money is waited for, during which nothing that the invoice is for is suspended. */
 export const waitsUntil = (hold: Hold | null): CalendarDate | null =>

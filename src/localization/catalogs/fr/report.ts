@@ -212,6 +212,7 @@ export const report: Messages["report"] = {
     domain: "Domaine",
     ending: "Prise d’effet",
     reason: "Motif",
+    destination: "Destination",
     registrar: "Bureau d’enregistrement",
     expiresOn: "Expire le",
     daysFromExpiry: "Jours depuis l’expiration",

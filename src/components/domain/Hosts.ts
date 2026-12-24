@@ -11,6 +11,7 @@ import * as Action from "../Action.ts";
 import * as Fields from "../Fields.ts";
 import * as Form from "../Form.ts";
 import { Loaded } from "../Loaded.ts";
+import { Part } from "../Record.ts";
 import { asked, told } from "../RegistrarClient.ts";
 import { Table } from "../Table.ts";
 import { Words } from "../Words.ts";
@@ -61,61 +62,68 @@ export const Hosts = Html.component({
       const own = registry.hosts;
       const domain = words.format.host(name);
 
-      return h.div.class("stack stack-l").children(
-        h.p(own.hint(`ns1.${domain}`)),
+      return h.div.class("beside").children(
         Loaded(h, words, h.queries.hosts, ({ hosts }) =>
           hosts === null
-            ? h.section.class("stack").children(
-                h.h2(own.removal),
+            ? Part(
+                h,
+                { title: own.removal },
                 RemovalForm(h, {
                   props: { subject: id, initial: { label: "" }, success: own.removed },
                   view: (form) => {
                     const fields = Fields.of(h, words, form);
                     return fields.form(
                       h.p(own.noList),
-                      fields.text(fields.cell("label"), { label: own.label(domain) }),
+                      fields.text(fields.cell("label"), { label: own.name, unit: `.${domain}` }),
                       fields.submit(common.remove),
                     );
                   },
                 }),
               )
-            : Table(h, words, {
-                rows: hosts,
-                key: ({ label }) => label,
-                empty: { text: own.none, add: null },
-                columns: [
-                  { name: own.name, cell: ({ label }) => `${label}.${domain}` },
-                  {
-                    name: own.addresses,
-                    cell: ({ addresses }) =>
-                      h.div.children(...Array.map(addresses, (address) => h.div.key(address).children(address))),
-                  },
-                  {
-                    name: null,
-                    cell: ({ label }) =>
-                      RemoveButton(h, {
-                        key: label,
-                        props: {
-                          subject: { id, label },
-                          label: common.remove,
-                          look: "text",
-                          doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
-                        },
-                      }),
-                  },
-                ],
-              }),
+            : Part(
+                h,
+                { title: own.list },
+                Table(h, words, {
+                  rows: hosts,
+                  key: ({ label }) => label,
+                  empty: { text: own.none, add: null },
+                  columns: [
+                    { name: own.name, cell: ({ label }) => h.code(`${label}.${domain}`) },
+                    {
+                      name: own.addresses,
+                      cell: ({ addresses }) =>
+                        h.div.children(
+                          ...Array.map(addresses, (address) => h.div.key(address).children(h.code(address))),
+                        ),
+                    },
+                    {
+                      name: null,
+                      cell: ({ label }) =>
+                        RemoveButton(h, {
+                          key: label,
+                          props: {
+                            subject: { id, label },
+                            label: common.remove,
+                            look: "text",
+                            doubt: { question: own.question(`${label}.${domain}`), consequence: own.consequence },
+                          },
+                        }),
+                    },
+                  ],
+                }),
+              ),
         ),
-        h.section.class("stack").children(
-          h.h2(own.add),
+        Part(
+          h,
+          { title: own.add },
           HostForm(h, {
             props: { subject: id, initial: { label: "", addresses: [] }, success: own.saved },
             view: (form) => {
               const fields = Fields.of(h, words, form);
               return fields.form(
-                fields.text(fields.cell("label"), { label: own.label(domain), hint: own.labelHint }),
+                fields.text(fields.cell("label"), { label: own.name, hint: own.labelHint, unit: `.${domain}` }),
                 fields.lines(fields.cell("addresses"), { label: own.addressLines, hint: own.addressHint }),
-                fields.save(),
+                fields.submit(common.save),
               );
             },
           }),

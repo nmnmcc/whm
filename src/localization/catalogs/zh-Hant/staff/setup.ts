@@ -94,6 +94,7 @@ export const setup: StaffTexts["setup"] = {
     amount: "金額",
     afterOrder: { order: "訂單", invoice: "帳單", payment: "付款平台" },
     when: "時間",
+    objectionDays: "帳單擱置時長",
     lateFeeMinimum: "最低金額",
     lateFeeMinimumHint: "以預設貨幣計",
     againEvery: "間隔",

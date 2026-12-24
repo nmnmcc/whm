@@ -88,11 +88,8 @@ export const catalog: StaffTexts["catalog"] = {
     left: "剩餘數量",
     stockHint: "立即生效；每筆訂單減少一份",
     usage: {
-      title: "依用量計費",
       hint: "在價格之外按日曆月收取；變更自下個月起生效",
-      included: "每月包含",
       scheme: "計算方式",
-      schemes: { graduated: "各階梯分別依其單價計費", reached: "全部用量依達到的階梯單價計費" },
       from: "超過",
       perUnit: (currency) => `每 GB，${currency}`,
       byRate: "依匯率換算",

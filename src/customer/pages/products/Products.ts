@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -114,11 +114,10 @@ export const Products = Html.component({
               title: page.title(h.h1),
               actions: [
                 order !== null && LinkButton(h, { ...order, icon: "add", look: "main" }),
-                LinkButton(h, {
+                DownloadButton(h, visit.site, {
                   label: own.export,
-                  icon: "download",
-                  href: addresses.account.productsFile({ query: Struct.omit(filterAt(route), ["before"]) }),
-                }).attrs({ rel: "external", download: "" }),
+                  path: addresses.account.productsFile({ query: Struct.omit(filterAt(route), ["before"]) }),
+                }),
               ],
             }),
             Views(h, own.kind, [
@@ -177,10 +176,10 @@ export const Products = Html.component({
                         label: titles[route._tag],
                         rows: found.entries,
                         name: (product) => nameOf(words, product),
-                        href: ({ _tag, id }) =>
-                          _tag === "Domain"
-                            ? CustomerRoute.Domain.href({ params: { id } })
-                            : CustomerRoute.Service.href({ params: { id } }),
+                        href: (product) =>
+                          product._tag === "Domain"
+                            ? CustomerRoute.Domain.href({ params: { name: product.name } })
+                            : CustomerRoute.Service.href({ params: { id: product.id } }),
                         first: { name: own.name },
                         columns: [
                           { name: own.kind, cell: (_, product) => kind(product) },

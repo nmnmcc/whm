@@ -28,7 +28,7 @@ const Subject = Schema.TaggedUnion({ Service: { id: ServiceId }, Domain: { id: D
 
 type Turning = Command.Unmatched<unknown, Failure, EndService | KeepService | RenewDomain, "Effect">;
 
-const RenewalSwitch = Toggle.make("AutoRenewal", Subject, (subject, isOn): Turning => {
+export const RenewalSwitch = Toggle.make("AutoRenewal", Subject, (subject, isOn): Turning => {
   if (subject._tag === "Domain") {
     return RenewDomain.make({ params: { id: subject.id }, payload: { isAutomatic: isOn } });
   }

@@ -94,6 +94,7 @@ export const setup: StaffTexts["setup"] = {
     amount: "金額",
     afterOrder: { order: "注文", invoice: "請求書", payment: "決済サービス" },
     when: "時期",
+    objectionDays: "請求書を保留する期間",
     lateFeeMinimum: "最低額",
     lateFeeMinimumHint: "既定の通貨",
     againEvery: "間隔",

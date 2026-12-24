@@ -30,6 +30,11 @@ export const MoneyMoved = Schema.TaggedUnion({
     /** What the provider keeps. */
     fee: Schema.NullOr(Money),
     kept: Schema.NullOr(Kept),
+    /**
+     * What the customer paid with, as they know it, such as `Visa •••• 4242`. Left out by providers that do not tell it,
+     * and where the name of the provider says all.
+     */
+    method: Schema.optionalKey(Schema.String),
     /** Where the card is from that paid. Left out by providers that do not tell it, and for other ways to pay. */
     cardCountry: Schema.optionalKey(CountryCode),
   },

@@ -179,7 +179,7 @@ layer(World.layer, { buildPerTest: true })("The health of wsctl", (test) => {
         Payments.saveGateway({
           name: "banktransfer",
           enabled: true,
-          settings: { instructions: { en: "Send it to us." } },
+          settings: World.bankAccount,
         }),
       );
       assert.isEmpty(yield* left);

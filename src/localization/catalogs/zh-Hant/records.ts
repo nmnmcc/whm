@@ -535,6 +535,13 @@ export const event: Messages["event"] = {
   open: "在 wsctl 中開啟",
 };
 
+export const objection: Messages["objection"] = {
+  fact: (name, value) => `${name}：${value}`,
+  subject: (number) => `帳單 ${number} 更正`,
+  kind: "類型",
+  expected: "應付金額",
+};
+
 export const handWork: Messages["handWork"] = {
   subject: (action, service) =>
     ({

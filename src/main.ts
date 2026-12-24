@@ -74,7 +74,13 @@ const core = Program.core.pipe(
 /** What only the server does: it speaks to other systems, prints documents, and fetches and sends mails. */
 const outside = Layer.mergeAll(Program.mails, Drivers.layer, Ground.layer).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(Imap.layer, Smtp.outgoing, Thread.layer, Internet.layer, NodeDns.layer, Releases.layer),
+    Layer.mergeAll(
+      Imap.layer,
+      Smtp.outgoing,
+      Thread.layer,
+      Layer.provideMerge(Internet.layer, NodeDns.layer),
+      Releases.layer,
+    ),
   ),
   Layer.provideMerge(core),
 );

@@ -99,7 +99,7 @@ layer(Post.layer, { buildPerTest: true })("The expiry of a domain", (test) => {
       yield* Post.clear;
       yield* World.liveThrough("2025-12-16");
       assert.notInclude((yield* Post.letterTo(holder)).text, "https://");
-      assert.include((yield* Post.letterTo(customer.email)).text, `https://my.example/domains/${domain.id}`);
+      assert.include((yield* Post.letterTo(customer.email)).text, `https://my.example/domains/example.com`);
 
       const { notices: proofs } = yield* inquiry(Domains.staffView(domain.id));
       assert.sameMembers(

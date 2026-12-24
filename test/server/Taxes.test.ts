@@ -13,6 +13,7 @@ import * as Domains from "#server/Domains";
 import * as Invoices from "#server/Invoices";
 import * as Logs from "#server/Logs";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as OwnServices from "#server/OwnServices";
 import { type KnownArea, type KnownCountry, verifyArea } from "#server/Places";
 import * as Reports from "#server/Reports";
@@ -70,7 +71,7 @@ layer(World.layer, { buildPerTest: true })("Prices that contain the tax of the o
         lateRenewals: false,
       });
       const { id, service, big } = yield* bought("Ada", "AT");
-      const [first] = yield* inquiry(ofAccount(id)(Billing.list({}))).pipe(Effect.map(Struct.get("entries")));
+      const [first] = yield* inquiry(ofAccount(id)(OwnInvoices.list({}))).pipe(Effect.map(Struct.get("entries")));
       assert(first !== undefined);
       World.isWith(yield* World.invoiceNow(first.id), { total: 12_008, tax1: 0, taxInclusive: false });
 

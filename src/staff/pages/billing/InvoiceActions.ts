@@ -19,7 +19,7 @@ import { told } from "#components/Toasts";
 import { Words } from "#components/Words";
 import { zero } from "#domain/Amount";
 import { Syntax } from "#domain/Electronic";
-import { isPaying, waitsUntil } from "#domain/Hold";
+import { waitsUntil } from "#domain/Hold";
 import { CustomerId, InvoiceId, PayMethodId } from "#domain/Ids";
 import { StaffInvoiceView } from "#domain/Invoices";
 import { Outcome } from "#domain/Payments";
@@ -272,7 +272,7 @@ export const InvoiceActions = Html.component({
         icon: "undo",
         group: collect,
       };
-      const credit = ways === null || isPaying(hold) ? zero : ways.credit;
+      const credit = ways === null ? zero : ways.credit;
       const crediting: More.Entry = {
         name: "credit",
         label: own.fromCredit(format.money({ amount: credit, currency: balance.currency })),
@@ -329,13 +329,12 @@ export const InvoiceActions = Html.component({
             group: combine,
             href: StaffRoute.MergeInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
           },
-        isUnpaid &&
-          !isPaying(hold) && {
-            label: own.gather,
-            icon: "link",
-            group: combine,
-            href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
-          },
+        ways !== null && {
+          label: own.gather,
+          icon: "link",
+          group: combine,
+          href: StaffRoute.GatherInvoices.href({ params: { id: customer.id }, search: { chosen: id } }),
+        },
         isDraft && lines.length > 1 && opening("split", own.split, "copy", combine),
         copying,
       ];
@@ -363,7 +362,7 @@ export const InvoiceActions = Html.component({
       const all = Array.filter(mayChange ? [...first(), ...reads, ...changes] : reads, (entry) => entry !== false);
 
       const paying = () =>
-        ways !== null && !isPaying(hold) && Array.isReadonlyArrayNonEmpty(ways.payMethods)
+        ways !== null && Array.isReadonlyArrayNonEmpty(ways.payMethods)
           ? PayButton(h, {
               props: {
                 id,

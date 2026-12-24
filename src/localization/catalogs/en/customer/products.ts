@@ -27,4 +27,5 @@ export const products = {
   domainSettings: "Domain settings",
   /** What a domain costs that is renewed for several years at once. */
   perYears: (price: string, years: string) => `${price} / ${years} years`,
+  newPrice: (price: string) => `New price: ${price}`,
 };

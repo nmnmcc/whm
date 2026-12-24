@@ -88,11 +88,8 @@ export const catalog: StaffTexts["catalog"] = {
     left: "残数",
     stockHint: "すぐに反映されます。注文ごとに 1 つ減ります",
     usage: {
-      title: "従量課金",
       hint: "価格に加えて暦月ごとに請求。変更は翌月から適用されます",
-      included: "月間の無料分",
       scheme: "計算方法",
-      schemes: { graduated: "段階ごとの単価", reached: "到達した段階の単価を全量に適用" },
       from: "超過量",
       perUnit: (currency) => `1 GB あたり、${currency}`,
       byRate: "為替レートで換算",

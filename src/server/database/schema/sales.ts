@@ -231,6 +231,11 @@ export const invoices = snakeCase.table(
       .generatedAlwaysAs(sql`number is not null and number is distinct from proforma`),
     status: invoiceStatus().notNull(),
     hold: json(Hold),
+    /**
+     * The last day on which a transfer is waited for that the customer has announced. It is named once, so that nobody
+     * puts off what comes by announcing another.
+     */
+    transferUntil: day(),
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),
@@ -990,6 +995,8 @@ export const transactions = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id),
     gateway: text().notNull(),
+    /** What was charged or debited, as far as somebody told, such as `Visa •••• 4242`. */
+    method: text().notNull().default(""),
     /** The gateway's name for it, which makes a repeated notification harmless. */
     reference: text().notNull(),
     /** The day on which the money moved. */
@@ -1000,6 +1007,8 @@ export const transactions = snakeCase.table(
     refundOf: uuid()
       .$type<TransactionId>()
       .references((): AnyPgColumn => transactions.id),
+    /** Why it went back, as its customer reads it. */
+    reason: text().notNull().default(""),
     /** What it takes out of the books. */
     strikeOf: uuid()
       .$type<TransactionId>()
@@ -1160,10 +1169,15 @@ export const allocations = snakeCase.table(
       .notNull()
       .references(() => invoices.id),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** The credit note that took back what the invoice was paid for, if money went back for it. */
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .references(() => corrections.id),
   },
   (t) => [
     primaryKey({ columns: [t.transactionId, t.invoiceId] }),
     index().on(t.invoiceId),
+    index().on(t.correctionId),
     check("allocations_amount", sql`${t.amount} <> 0`),
   ],
 );
@@ -1215,6 +1229,10 @@ export const creditEntries = snakeCase.table(
     invoiceId: uuid()
       .$type<InvoiceId>()
       .references(() => invoices.id),
+    /** The credit note for which the invoice gave it. */
+    correctionId: uuid()
+      .$type<CorrectionId>()
+      .references(() => corrections.id),
     /** The money that it came with or went with, if no invoice got it. */
     transactionId: uuid()
       .$type<TransactionId>()
@@ -1231,6 +1249,7 @@ export const creditEntries = snakeCase.table(
   (t) => [
     index().on(t.customerId, t.id),
     index().on(t.invoiceId),
+    index().on(t.correctionId),
     index().on(t.transactionId),
     check("credit_entries_amount", sql`${t.amount} <> 0`),
     check("credit_entries_source", sql`${t.invoiceId} is null or ${t.transactionId} is null`),

@@ -66,6 +66,7 @@ import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { filled } from "#domain/Placeholders";
 import { type ReplyTargets, targetOf } from "#domain/ReplyTimes";
+import { departmentsIn } from "#domain/Settings";
 import {
   type Admission,
   type CannedReplyInput,
@@ -138,11 +139,12 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
-import { itemName, ofName, ofService, serviceName } from "./Reference.ts";
+import { itemName, ofInvoice, ofName, ofService, serviceName } from "./Reference.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
 import { serviceOf } from "./Services.ts";
+import * as Settings from "./Settings.ts";
 import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
 import { wordingFor } from "./Wording.ts";
@@ -1005,6 +1007,7 @@ const load = Effect.fnUntraced(function* (id: TicketId, side: "for staff" | "for
         aliases: { columns: { id: true, number: true }, orderBy: { id: "asc" } },
         watchers: { columns: { id: true, name: true }, orderBy: { name: "asc", id: "asc" } },
         service: ofService,
+        invoices: { ...ofInvoice, orderBy: { id: "asc" } },
         replies: {
           where: side === "for staff" ? {} : shared,
           orderBy: { id: settings.latestMessageFirst ? "desc" : "asc" },
@@ -1160,6 +1163,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ...own(ticket),
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
+    invoices: ticket.invoices,
     formerNumbers: formerNumbers(ticket),
     copies: ticket.copies,
     replies: Array.map(ticket.replies, replyOf(ticket)),
@@ -1810,6 +1814,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     requester: yield* requesterOf(ticket),
     userId: (Predicate.isNull(ticket.contact) ? ticket.customer?.ownerId : ticket.contact.userId) ?? null,
     service: serviceIn(ticket),
+    invoices: ticket.invoices,
     assignee,
     ...Struct.pick(ticket, ["closedBy", "copies", "createdAt", "departmentId", "pinned", "source", "tags", "watchers"]),
     opinion: Predicate.isNull(ticket.opinion) ? null : opinionIn(ticket),
@@ -1903,6 +1908,15 @@ export const editDepartment = Effect.fn("Support.editDepartment")(function* (id:
   yield* departmentSaved(input);
 });
 
+/** The rules of the operator with another department wherever they name this one. */
+const instead =
+  (id: DepartmentId, successor: DepartmentId) =>
+  ({ handWork, objections, ...rules }: KeptSettings): KeptSettings => ({
+    ...rules,
+    handWork: handWork === id ? successor : handWork,
+    objections: objections?.departmentId === id ? { ...objections, departmentId: successor } : objections,
+  });
+
 /**
  * Removes a department. Another one takes its place wherever it is named: at
  * its tickets, in the rules, in what is planned, and in the conditions of
@@ -1914,18 +1928,21 @@ export const removeDepartment = Effect.fn("Support.removeDepartment")(function* 
 ) {
   const writer = yield* Writer;
   const { translate } = yield* officeWording;
+  const { settings } = yield* Office;
+  if (successor === undefined && Array.contains(departmentsIn(settings), id)) return yield* refuse("in_use");
   if (successor !== undefined && successor !== id) {
-    const instead = { departmentId: successor };
+    const there = { departmentId: successor };
     const { ticketRules } = tables;
-    yield* writer.update(tickets).set(instead).where(eq(tickets.departmentId, id));
-    yield* writer.update(ticketPlans).set(instead).where(eq(ticketPlans.departmentId, id));
-    yield* writer.update(ticketRules).set(instead).where(eq(ticketRules.departmentId, id));
+    yield* writer.update(tickets).set(there).where(eq(tickets.departmentId, id));
+    yield* writer.update(ticketPlans).set(there).where(eq(ticketPlans.departmentId, id));
+    yield* writer.update(ticketRules).set(there).where(eq(ticketRules.departmentId, id));
     yield* Named.replace(id, successor);
+    yield* Settings.change(instead(id, successor));
   }
   const { name } = yield* asked(
     first(writer.delete(departments).where(eq(departments.id, id)).returning({ name: departments.name })),
   );
-  yield* audit({ _tag: "RecordDeleted", record: "department", name: translate(name) });
+  return yield* audit({ _tag: "RecordDeleted", record: "department", name: translate(name) });
 });
 
 /** The canned replies, and how often each was used of late. */

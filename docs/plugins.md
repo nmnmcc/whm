@@ -180,8 +180,7 @@ import { texts } from "./texts.ts";
 export const counter = Gateway.make({
   settings: Schema.Struct({ instructions: Setting.Translated }),
   means: "transfer",
-  open: ({ instructions }) =>
-    Effect.succeed({ checkout: () => Effect.succeed({ _tag: "Instructions", text: instructions }) }),
+  open: ({ instructions }) => Effect.succeed({ instructions: { payee: null, text: instructions } }),
 });
 
 export default Plugin.make({ name: "counter", texts, provides: { gateways: { counter } } });
@@ -403,19 +402,20 @@ and `Registrar.isRenewed` whether it has its years.
 
 `Gateway.make` takes the settings, how customers pay through it (`means`: `transfer`, `online`, `card` or `debit`,
 which an invoice names, and an e-invoice as a transfer to the operator or as a payment through a service), what staff
-switch on at the provider for its notifications, and `open`, which gives the provider for settings. Of the provider,
-only `checkout` is required. What it can do besides, it says by having it:
+switch on at the provider for its notifications, and `open`, which gives the provider for settings. It has either `checkout` or,
+if customers pay by themselves and staff enter what arrives, `instructions`. What it can do besides, it says by having it:
 
-| Function or value                            | What it does                                                                                                                                                                                                          |
-| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `checkout`                                   | begins a payment: sends the customer to a page (`Redirect`), posts a form there (`Posted`), shows a form on the page (`Embedded`), shows how to pay (`Instructions`), or shows a code that a telephone scans (`Scan`) |
-| `notified`                                   | reads a notification, checks that it came from the provider, and answers what it tells                                                                                                                                |
-| `returned`                                   | finds out, when the customer comes back, what became of the payment                                                                                                                                                   |
-| `refund`                                     | pays back a part or the whole of a payment                                                                                                                                                                            |
-| `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                               |
-| `trial`                                      | tries the settings before they are saved                                                                                                                                                                              |
-| `keep`, `kept`, `charge`, `change`, `forget` | keeps payment methods, and charges them later                                                                                                                                                                         |
-| `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                   |
+| Function or value                            | What it does                                                                                                                                                                                                                                  |
+| -------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout`                                   | begins a payment: sends the customer to a page (`Redirect`), posts a form there (`Posted`), shows a form on the page (`Embedded`), shows a code that a telephone scans (`Scan`), or says that it cannot be paid in this browser (`Elsewhere`) |
+| `instructions`                               | how to pay without the provider taking part: the account that a transfer goes to (`payee`), if it is one, and a text in several languages                                                                                                     |
+| `notified`                                   | reads a notification, checks that it came from the provider, and answers what it tells                                                                                                                                                        |
+| `returned`                                   | finds out, when the customer comes back, what became of the payment                                                                                                                                                                           |
+| `refund`                                     | pays back a part or the whole of a payment                                                                                                                                                                                                    |
+| `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                                                       |
+| `trial`                                      | tries the settings before they are saved                                                                                                                                                                                                      |
+| `keep`, `kept`, `charge`, `change`, `forget` | keeps payment methods, and charges them later                                                                                                                                                                                                 |
+| `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                                           |
 
 What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refunded`, `RefundFailed`, `Disputed`, and
 those of kept payment methods. wsctl books them, each once, however often the provider tells them. Of a payment by
@@ -510,7 +510,7 @@ which its tests use, and with which the demo plays Alipay through Antom and WeCh
 
 ```ts
 import { assert, layer } from "@effect/vitest";
-import { computer, database, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { database, open, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
 import { Effect } from "effect";
 
 import plugin, { counter } from "../src/index.ts";
@@ -524,7 +524,7 @@ layer(database(new URL("../drizzle", import.meta.url)))("Counter", (it) => {
     Effect.gen(function* () {
       const instructions = { en: "Main street 1, from 9 to 5" };
       const { opened } = yield* open(counter, { instructions });
-      assert.deepStrictEqual(yield* opened.checkout(payable, computer), { _tag: "Instructions", text: instructions });
+      assert.deepStrictEqual(opened.instructions, { payee: null, text: instructions });
     }),
   );
 });

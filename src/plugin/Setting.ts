@@ -33,7 +33,7 @@ import {
   severalLines,
 } from "#domain/Modules";
 import { Line as LineOfText, Notes, OptionalLine as OptionalLineOfText, SecureAddress } from "#domain/Text";
-import { TranslatedBody } from "#domain/Translated";
+import { TranslatedBody, TranslatedNotes } from "#domain/Translated";
 
 /** Marks the schemas of this module, which are the only ones that a form can draw. */
 const shape = { "wsctl/setting": true } as const;
@@ -113,6 +113,13 @@ export const optional = <S extends typeof Number>(number: S) => Schema.NullOr(nu
  * @since 0.1.0
  */
 export const Translated = TranslatedBody.annotate(shape);
+
+/**
+ * The same, which may be missing in every language.
+ *
+ * @since 0.1.0
+ */
+export const OptionalTranslated = TranslatedNotes.annotate(shape);
 
 /**
  * One of some values. Their names, where they need any, are among the words

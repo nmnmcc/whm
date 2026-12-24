@@ -189,6 +189,7 @@ export const common: Common = {
     pending: "Aguardando o banco",
     failed: "Forma de pagamento não salva",
   },
+  priceFrom: (price: string, day: string) => `${price} a partir de ${day}`,
   /** Which days something is about. */
   spans: {
     label: "Período",

@@ -17,6 +17,7 @@ import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Transactions from "#server/Transactions";
@@ -44,7 +45,9 @@ const invoiceFor = Effect.fnUntraced(function* (customerId: CustomerId, amount: 
 });
 
 const listFor = (customerId: CustomerId) =>
-  Effect.map(inquiry(ofAccount(customerId)(Billing.list({}))), ({ entries }) => Array.map(entries, Struct.get("id")));
+  Effect.map(inquiry(ofAccount(customerId)(OwnInvoices.list({}))), ({ entries }) =>
+    Array.map(entries, Struct.get("id")),
+  );
 const found = (filter: StaffInvoiceFilter) =>
   Effect.map(inquiry(InvoiceList.list(filter)), ({ entries }) => Array.map(entries, Struct.get("id")));
 
@@ -355,6 +358,21 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
+  test.effect("with as much credit as they have read, or with none if it is no longer there", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      yield* World.setRules({ applyCredit: false });
+      const id = yield* invoiceFor(customerId, 1000);
+      yield* grant(customerId, 400);
+      const use = (amount: number) => World.onAccount(customerId, Billing.useCredit(id, Amount.make(amount)));
+      assert.strictEqual(yield* answerOf(use(500)), "amount_exceeds_credit");
+      World.isWith(yield* viewFor(customerId, id), { credit: 0, balance: World.dollars(1000) });
+      yield* use(300);
+      World.isWith(yield* viewFor(customerId, id), { status: "unpaid", credit: 300, balance: World.dollars(700) });
+      assert.strictEqual(yield* World.creditOf(customerId), 100);
+    }),
+  );
+
   test.effect("twice without losing anything, but a payment counts once", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
@@ -397,22 +415,14 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
-  test.effect("by bank transfer, for which they read the number and the amount", () =>
+  test.effect("by bank transfer, about which nobody but they knows anything", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* invoiceFor(customerId, 1000);
       const begin = Payments.checkout({ customerId, id }, "banktransfer", computer);
       assert.strictEqual(yield* answerOf(begin), "gateway_disabled");
-      const text = { en: "Pay to DE02 1203 0000 0000 2020 51." };
-      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } });
-      const { number } = yield* World.invoiceNow(id);
-      yield* note(id, 100, "cheque-1");
-      assert.deepStrictEqual(yield* begin, {
-        _tag: "Instructions",
-        text,
-        number: number ?? "",
-        amount: World.dollars(900),
-      });
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+      assert.deepStrictEqual(yield* begin, { _tag: "Transfer" });
       const ways = (yield* viewFor(customerId, id)).ways?.gateways ?? [];
       assert.deepStrictEqual(Array.map(ways, Struct.get("gateway")), ["banktransfer", "stripe"]);
     }),

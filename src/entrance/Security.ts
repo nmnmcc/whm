@@ -220,6 +220,7 @@ export const make = <Change, Propose, Enable, Disable, Add, Remove, Renew>(
                 icon: "key",
                 state: passkeys.about(dayOf(createdAt), lastUsedAt === null ? null : dayOf(lastUsedAt)),
                 action: RemoveButton(h, {
+                  key: id,
                   props: {
                     subject: id,
                     label: passkeys.remove,

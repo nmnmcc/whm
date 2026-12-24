@@ -103,6 +103,7 @@ const paid: Gateway.Event = {
   reference: "pi_1",
   amount: money(123_45, "USD", 2),
   fee: money(3_88, "USD", 2),
+  method: "Visa •••• 4242",
   kept: null,
 };
 
@@ -370,17 +371,18 @@ layer(database())("Notifications of Stripe", (it) => {
 
   it.effect("report no card where none was to be kept, or where something else was paid with", () =>
     Effect.gen(function* () {
+      const unnamed = Struct.omit(paid, ["method"]);
       const payments = [
-        intent({ customer: '"cus_1"' }),
-        intent({ ...keeping, payment_method: '{"id":"pm_1","type":"alipay","customer":null}' }),
-        intent({ ...keeping, payment_method: "null" }),
-      ];
-      yield* Effect.forEach(payments, (payment) =>
+        [intent({ customer: '"cus_1"' }), paid],
+        [intent({ ...keeping, payment_method: '{"id":"pm_1","type":"alipay","customer":null}' }), unnamed],
+        [intent({ ...keeping, payment_method: "null" }), unnamed],
+      ] as const;
+      yield* Effect.forEach(payments, ([payment, event]) =>
         Effect.gen(function* () {
           const { events } = yield* notify(ofSession("checkout.session.completed"), {
             "GET /v1/payment_intents/pi_1": ok(payment),
           });
-          assert.deepStrictEqual(events, [paid]);
+          assert.deepStrictEqual(events, [event]);
         }),
       );
     }),

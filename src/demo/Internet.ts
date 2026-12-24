@@ -10,6 +10,7 @@ import * as Host from "effect/net/Host";
 import * as NetAddress from "effect/net/NetAddress";
 
 import { Certificates, missing } from "#server/modules/Certificates";
+import { NameServers } from "#server/modules/NameServers";
 
 /** What the server at an address shows: a certificate valid for some days from the moment it is read, or none. */
 export type Shows = { readonly issuer: string; readonly days: number; readonly problem: string | null } | null;
@@ -97,5 +98,18 @@ export const layer = (websites: Effect.Effect<Websites>) => {
         }));
       }),
   });
-  return Layer.merge(Layer.succeed(Dns.Dns, dns), Layer.succeed(Certificates, certificates));
+  /** Whatever name servers are asked, they know what all others do, as long as they are anywhere themselves. */
+  const nameServers = NameServers.of({
+    among: (names) =>
+      Effect.map(Effect.forEach(names, websiteOf), (found) =>
+        Array.some(found, ({ addresses }) => Array.isReadonlyArrayNonEmpty(addresses))
+          ? Option.some(dns)
+          : Option.none(),
+      ),
+  });
+  return Layer.mergeAll(
+    Layer.succeed(Dns.Dns, dns),
+    Layer.succeed(Certificates, certificates),
+    Layer.succeed(NameServers, nameServers),
+  );
 };

@@ -321,6 +321,7 @@ export const Security = Html.component({
               icon: "link",
               state: line(theirs, identities.used(on(lastUsedAt))),
               action: DisconnectButton(h, {
+                key: slug,
                 props: {
                   subject: slug,
                   label: identities.disconnect,
@@ -371,6 +372,7 @@ export const Security = Html.component({
                   "external noreferrer",
                 ),
                 WithdrawButton(h, {
+                  key: id,
                   props: {
                     subject: id,
                     label: programs.withdraw,

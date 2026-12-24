@@ -4,7 +4,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
+import { DownloadButton } from "#components/Button";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Prose } from "#components/Prose";
@@ -16,7 +16,6 @@ import type { Amount } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { InvoiceId, QuoteId } from "#domain/Ids";
 import { QuoteRead, type QuoteView } from "#domain/Quotes";
-import { addressIn } from "#domain/Site";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -120,10 +119,10 @@ export const Quote = Html.component({
                 state: QuoteState(h, words, own, quote),
                 actions: [
                   ...answers(quote),
-                  LinkButton(h, {
+                  DownloadButton(h, visit.site, {
                     label: texts.billing.invoice.pdf,
-                    href: addressIn(visit.site, addresses.documents.quote({ params: { id } })),
-                  }).attrs({ rel: "external", download: "" }),
+                    path: addresses.documents.quote({ params: { id } }),
+                  }),
                 ],
                 figures: Figures(h, [
                   [own.number, number],

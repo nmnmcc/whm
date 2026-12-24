@@ -12,15 +12,17 @@ import * as Cycle from "#domain/Cycle";
 import { agree, type Agreed, charged, due, type Taxable } from "#domain/Discount";
 import type { Renewable, RenewableFilter } from "#domain/Domains";
 import { Refused } from "#domain/Errors";
-import { type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
+import { daysOf, type LateTerm, stageAfter, usualPeriods } from "#domain/Extensions";
 import { type BillableId, CustomerId, type DomainId, type ServiceId } from "#domain/Ids";
 import { type DueInvoicing, usualDays } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
+import type { LatePhase } from "#domain/OwnDomains";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import type { DueDayMove, RenewalChoice, RenewalFilter, RenewalOffer, UpcomingRenewals } from "#domain/Renewals";
 import { type Renewed as Kind, renewedAs } from "#domain/Settings";
+import * as Tax from "#domain/Tax";
 import { BilledServiceStatus, isBilledService, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 
@@ -36,6 +38,7 @@ import {
   accountMoney,
   accountWording,
   among,
+  asked,
   auditAccount,
   inquiry,
   known,
@@ -64,17 +67,29 @@ export const periodsUntil = (
       : Option.map(next(from), (end) => [{ start: from, end } satisfies Cycle.Period, end] as const),
   );
 
-/**
- * The last day on which a period may begin for which the customer gets an
- * invoice today. It differs between what is paid monthly or yearly.
- */
-export const horizon = Effect.map(
+/** How many days before a period begins its invoice is issued. It differs between what is paid monthly or yearly. */
+const lead = Effect.map(
   Office,
-  ({ settings: { domainsDueBefore, invoiceDaysBefore }, today }) =>
+  ({ settings: { domainsDueBefore, invoiceDaysBefore } }) =>
     (kind: Kind) =>
       // A domain is due some days before it expires, and so invoiced as much earlier.
-      CalendarDate.addDays(today, invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0)),
+      invoiceDaysBefore[kind] + (kind === "domains" ? domainsDueBefore : 0),
 );
+
+/** The last day on which a period may begin for which the customer gets an invoice today. */
+export const horizon = Effect.gen(function* () {
+  const { today } = yield* Office;
+  const days = yield* lead;
+  return (kind: Kind) => CalendarDate.addDays(today, days(kind));
+});
+
+/** The day on which the invoice for a period is issued. What should have been before is issued next. */
+export const invoicedOn = Effect.gen(function* () {
+  const { today } = yield* Office;
+  const days = yield* lead;
+  return (kind: Kind, start: CalendarDate.CalendarDate) =>
+    CalendarDate.max(today, CalendarDate.addDays(start, -days(kind)));
+});
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
 export const lastStart = (limits: ReadonlyArray<CalendarDate.CalendarDate | null>, last: CalendarDate.CalendarDate) =>
@@ -377,6 +392,47 @@ const termFrom = ({ nextDue: start }: Domains.Domain, { amount, years }: Pick<Te
   amount,
   years,
   period: { start, end: CalendarDate.addYears(start, years) },
+});
+
+/**
+ * What a domain of the account goes through after its expiry, and what a renewal costs in each stage. The first begins
+ * with the day of the expiry itself.
+ */
+export const phases = Effect.fn("Renewals.phases")(function* (id: DomainId) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  const domain = yield* asked(
+    read.query.domains.findFirst({ where: { id, customerId: customer.id }, with: withBilled("paid") }),
+  );
+  const { expiresOn, recurringAmount, status, years } = domain;
+  if (!isLiveDomain(status) || Predicate.isNull(expiresOn)) return [];
+  const buyer = yield* Pricing.buyerOf(customer);
+  const extension = yield* Pricing.findExtension(buyer, domain.extension);
+  const amount = due(recurringAmount, buyer.terms, { taxable: settings.taxDomains });
+  const usual = yield* domainLines(
+    { ...domain, status: "active" },
+    extension,
+    buyer,
+    termFrom(domain, { amount, years }),
+  );
+  const costs = (lines: ReadonlyArray<Invoices.Line>) => Tax.compute(buyer.taxes, lines).total;
+  const late = Array.filter(yield* Domains.lateTerms(domain, extension), ({ days }) => days > 0);
+  return yield* Effect.forEach(
+    late,
+    Effect.fnUntraced(function* (term, index) {
+      const before = daysOf(Array.take(late, index));
+      const total = costs(term.fee === 0 ? usual : [...usual, yield* lateLine(domain, term, buyer)]);
+      return {
+        stage: term.stage,
+        from: CalendarDate.addDays(expiresOn, index === 0 ? 0 : before + 1),
+        until: CalendarDate.addDays(expiresOn, before + term.days),
+        renewal: yield* accountMoney(costs(usual)),
+        fee: yield* accountMoney(Amount.subtract(total, costs(usual))),
+        total: yield* accountMoney(total),
+      } satisfies LatePhase;
+    }),
+  );
 });
 
 /** The domains that the customer can renew, now or later, those that expire first before the others. */

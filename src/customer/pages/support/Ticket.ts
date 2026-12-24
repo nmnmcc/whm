@@ -147,6 +147,7 @@ export const Ticket = Html.component({
           department,
           fields: asked,
           formerNumbers,
+          invoices,
           isClosable,
           keptFields,
           number,
@@ -179,6 +180,21 @@ export const Ticket = Html.component({
                               .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
                               .children(words.translate(service.product))
                           : words.translate(service.product),
+                    ],
+                    [
+                      texts.titles.Invoice,
+                      Array.isReadonlyArrayEmpty(invoices)
+                        ? null
+                        : h.div.class("row").children(
+                            Array.map(invoices, (invoice) =>
+                              visit.session !== null && mayAccess(visit.session, "billing")
+                                ? h.a
+                                    .key(invoice.id)
+                                    .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+                                    .children(invoice.number)
+                                : h.span.key(invoice.id).children(invoice.number),
+                            ),
+                          ),
                     ],
                     [question.priority, vocabulary.priority[priority]],
                   ]),

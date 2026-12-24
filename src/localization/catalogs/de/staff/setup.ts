@@ -96,6 +96,7 @@ export const setup: StaffTexts["setup"] = {
     amount: "Betrag",
     afterOrder: { order: "Die Bestellung", invoice: "Die Rechnung", payment: "Den Zahlungsanbieter" },
     when: "Wann",
+    objectionDays: "Rechnung zurückgestellt für",
     lateFeeMinimum: "Mindestbetrag",
     lateFeeMinimumHint: "In der Standardwährung",
     againEvery: "Alle",

@@ -145,6 +145,22 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Storniert",
     refunded: "Erstattet",
   },
+  objectionKind: {
+    amount: "Menge oder Betrag",
+    contents: "Inhalt",
+    party: "Rechnungsangaben",
+    other: "Sonstiges",
+  },
+  pursuitStep: {
+    charge: "Abbuchung",
+    reminder: "Zahlungserinnerung",
+    notice: "Mahnung",
+    late_fee: "Mahngebühr",
+    suspension: "Sperrung",
+    termination: "Löschung",
+    cancellation: "Stornierung",
+    expiry: "Domain läuft ab",
+  },
   documentKind: {
     invoice: "Rechnung",
     proforma: "Proformarechnung",
@@ -159,7 +175,14 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Storno aufgehoben",
   },
   standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
-  hold: { Payment: "Zahlung unterwegs", Promise: "Zahlung zugesagt", Collections: "Im Inkasso" },
+  hold: {
+    Payment: "Zahlung unterwegs",
+    Transfer: "Überweisung angekündigt",
+    Promise: "Zahlung zugesagt",
+    Postponed: "Abbuchung verschoben",
+    Objection: "In Prüfung",
+    Collections: "Im Inkasso",
+  },
   disputeState: { answer: "Zu beantworten", waits: "Wartet", won: "Gewonnen", lost: "Verloren" },
   restart: { never: "Fortlaufend", yearly: "Jedes Jahr ab 1", monthly: "Jeden Monat ab 1" },
   quoteStage: {

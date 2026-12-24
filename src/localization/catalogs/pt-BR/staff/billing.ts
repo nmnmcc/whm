@@ -33,16 +33,6 @@ export const billing: StaffTexts["billing"] = {
     lateBy: "Dias de atraso",
     lateFor: (n: Count) =>
       plural(n, { one: `${n.text} dia ou mais`, many: `${n.text} de dias ou mais`, other: `${n.text} dias ou mais` }),
-    step: {
-      charge: "Cobrança",
-      reminder: "Lembrete",
-      notice: "Aviso de atraso",
-      late_fee: "Multa por atraso",
-      suspension: "Suspensão",
-      termination: "Exclusão",
-      cancellation: "Cancelamento",
-      expiry: "Vencimento do domínio",
-    },
     group: "Agrupar por",
     ungrouped: "Não agrupar",
     contents: "Referente a",
@@ -103,6 +93,11 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "Novo vencimento",
     await: "Aguardar pagamento",
     awaitHint: "Sem lembretes, multas ou suspensões até o pagamento chegar",
+    transferHint: (day: string) =>
+      `Transferência avisada pelo cliente; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
+    postponedHint: (day: string) => `Cobrança adiada pelo cliente; sem lembretes ou suspensões até ${day}, inclusive`,
+    objectionHint: (day: string) =>
+      `Contestada pelo cliente; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
     promiseHint: (day: string) => `Sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
     awaitUntil: "Aguardar até",
     awaitNoMore: "Parar de aguardar",

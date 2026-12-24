@@ -79,7 +79,8 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* comes("Payment methods");
   yield* press("link", "Bank transfer");
   yield* comes("Payment methods");
-  yield* fill("settings.instructions.en", "DE89 3704 0044 0532 0130 00");
+  yield* fill("settings.holder", "Example Hosting");
+  yield* fill("settings.account", "DE89 3704 0044 0532 0130 00");
   yield* press("button", "Save");
   yield* comes("New product");
   yield* fill("name.en", "Starter");

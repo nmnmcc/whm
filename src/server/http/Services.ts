@@ -6,7 +6,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
-import { isRelinked } from "#domain/Services";
+import { isRelinked, type OwnServiceView } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
 import * as Exports from "../Exports.ts";
@@ -27,11 +27,18 @@ import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
 import { send } from "./Reports.ts";
 
+/** A service of the account. Its domain is told of only to those who may see domains. */
+const ownService = <E, R>(found: Effect.Effect<OwnServiceView, E, R>) =>
+  Effect.zipWith(readOwn(found), CurrentCustomer, (service, { session }) => ({
+    ...service,
+    registration: mayAccess(session, "domains") ? service.registration : null,
+  }));
+
 export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(OwnServices.list(query)),
-    get: ({ params }) => readOwn(OwnServices.view(params.id)),
-    site: ({ params }) => readOwn(OwnServices.site(params.domain)),
+    get: ({ params }) => ownService(OwnServices.view(params.id)),
+    site: ({ params }) => ownService(OwnServices.site(params.domain)),
     look: ({ params }) => wished((customerId) => Hosted.lookFor(customerId, params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
     issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
