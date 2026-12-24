@@ -130,10 +130,24 @@ They still find all of it on its own page.
 Select entries to give them to a colleague who may see them, or to set a day until which they have to be done. For that you need the
 permission to do the work yourself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
 which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list,
-and **Undo** in the message below puts them back.
+and **Undo** in the message below puts them back. Their own view has [more of each](#to-dos).
 
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.
+
+### To-dos
+
+The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. Tick a
+to-do in front of its name once it is done. **Status** shows those that are done, where taking the tick away brings one back.
+
+**New to-do** needs no more than a title. It is yours unless you choose somebody else, who gets a mail, or nobody. In **Related to**
+you find what it is about by a name or a number: a customer, a service, a domain, an invoice, an order, a quote, a ticket, a project,
+a payment or a server. **New to-do** in the menu on the page of a customer, a service or a ticket fills that in. Whoever may not see
+such records finds the to-do only if it was given to them, and does not learn what it is about.
+
+The page of a to-do has its steps, which you tick one by one, and what was done with it by whom. What was done is also in the history
+of the record that it is about. wsctl adds what it cannot do about a domain itself, with **System** as its source, and marks it as
+done once the domain says so.
 
 ### When a colleague names you
 
@@ -196,15 +210,10 @@ ask for, and what [another program](api.md) saves, which makes a version as well
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
 
-- **Calendar** shows a month, a week or a day: the events that you write down, the to-dos with a day, and the services, add-ons
+- **Calendar** shows a month, a week or a day: the events that you write down, the [to-dos](#to-dos) with a day, and the services, add-ons
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **To-do list** is what has to be done, until when and by whom. It opens with **All to-dos** in the view of that name in
-  [**To do**](#what-waits). Whoever is given something gets a mail. wsctl adds what it
-  cannot do about a domain, and takes it off the list once the domain says that it is done. A program can add one about any
-  record, such as a customer, a service or a ticket, and divide it into steps. Whoever may not see such records finds it only
-  if it was given to them.
 - **Board** has notes for everyone, or for the roles that you choose. Whoever wrote a note, and whoever may do everything,
   can always change it.
 - **Notebook** belongs to one person. Those who may do everything can read it too, in **Settings → Administrators**.

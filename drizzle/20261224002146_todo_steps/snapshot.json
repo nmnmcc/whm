@@ -1,0 +1,533 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c528f53d-a64b-412f-947e-c95cad0d3fb7",
+  "prevIds": [
+    "9dbeb481-ff25-4cec-8c0f-1463d42e28bd",
+    "26211d7c-0bdf-4576-a655-b41aed0f3f75",
+    "2d3ca332-2867-41b9-bc81-2a27c932122d"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "todo_steps"
+      ],
+      "writes": [
+        "s|tbl|public.todo_steps",
+        "n|tbl|public.todo_steps",
+        "e|tbl|public.todo_steps",
+        "n|rel|public.todo_steps",
+        "n|type|public.todo_steps",
+        "n|rel|public.todo_steps_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "todos",
+        "todos_status_id_index"
+      ],
+      "writes": [
+        "s|idx|public.todos_status_id_index",
+        "n|idx|public.todos_status_id_index",
+        "e|idx|public.todos_status_id_index",
+        "n|rel|public.todos_status_id_index"
+      ],
+      "reads": [
+        "e|tbl|public.todos",
+        "n|sch|public",
+        "e|col|public.todos.status",
+        "e|col|public.todos.id"
+      ],
+      "sharedWrites": []
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "todos",
+        "author_id"
+      ],
+      "writes": [
+        "s|col|public.todos.author_id",
+        "n|col|public.todos.author_id",
+        "e|col|public.todos.author_id"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "todos",
+        "done_at"
+      ],
+      "writes": [
+        "s|col|public.todos.done_at",
+        "n|col|public.todos.done_at",
+        "e|col|public.todos.done_at"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "todos",
+        "status"
+      ],
+      "writes": [
+        "s|col|public.todos.status",
+        "n|col|public.todos.status",
+        "e|col|public.todos.status"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "todos",
+        "steps"
+      ],
+      "writes": [
+        "s|col|public.todos.steps",
+        "n|col|public.todos.steps",
+        "e|col|public.todos.steps"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "todos",
+        "todos_one_open"
+      ],
+      "writes": [
+        "s|idx|public.todos_one_open",
+        "n|idx|public.todos_one_open",
+        "e|idx|public.todos_one_open",
+        "n|rel|public.todos_one_open"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|col|public.todos.work"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "a103de430df7daaa"
+    },
+    {
+      "statementType": "recreate_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "todos",
+        "todos_open"
+      ],
+      "writes": [
+        "s|idx|public.todos_open",
+        "n|idx|public.todos_open",
+        "e|idx|public.todos_open",
+        "n|rel|public.todos_open"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|col|public.todos.due_on"
+      ],
+      "sharedWrites": [],
+      "sqlHash": "b992736c19cf7189"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "todo_steps",
+        "todo_steps_todo_id_position_index"
+      ],
+      "writes": [
+        "s|idx|public.todo_steps_todo_id_position_index",
+        "n|idx|public.todo_steps_todo_id_position_index",
+        "e|idx|public.todo_steps_todo_id_position_index",
+        "n|rel|public.todo_steps_todo_id_position_index"
+      ],
+      "reads": [
+        "n|tbl|public.todo_steps",
+        "n|sch|public",
+        "n|col|public.todo_steps.todo_id",
+        "n|col|public.todo_steps.position"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "todos",
+        "todos_done"
+      ],
+      "writes": [
+        "s|idx|public.todos_done",
+        "n|idx|public.todos_done",
+        "e|idx|public.todos_done",
+        "n|rel|public.todos_done"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|col|public.todos.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "todo_steps"
+      ],
+      "writes": [
+        "s|fk|public.todo_steps.todo_steps_todo_id_todos_id_fkey",
+        "n|fk|public.todo_steps.todo_steps_todo_id_todos_id_fkey",
+        "e|fk|public.todo_steps.todo_steps_todo_id_todos_id_fkey",
+        "n|con|public.todo_steps.todo_steps_todo_id_todos_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.todo_steps",
+        "n|sch|public",
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|col|public.todo_steps.todo_id",
+        "n|col|public.todos.id",
+        "e|uniqueness|public.todos.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "todos"
+      ],
+      "writes": [
+        "s|fk|public.todos.todos_author_id_admins_id_fkey",
+        "n|fk|public.todos.todos_author_id_admins_id_fkey",
+        "e|fk|public.todos.todos_author_id_admins_id_fkey",
+        "n|con|public.todos.todos_author_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.todos",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.todos.author_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "todo_status"
+      ],
+      "writes": [
+        "s|enum|public.todo_status",
+        "n|enum|public.todo_status",
+        "e|enum|public.todo_status",
+        "n|type|public.todo_status"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "todo_steps",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "todo_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "title",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "position",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "done_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todos",
+        "name": "author_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todos",
+        "name": "done_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "todo_steps_todo_id_position_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "todo_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "position",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todos",
+        "name": "todos_done",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"done_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "todo_steps_todo_id_todos_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "todo_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "todos",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todos",
+        "name": "todos_author_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "author_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "todo_steps",
+        "name": "todo_steps_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"todo_status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"todos\",\"status\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"todos\",\"steps\"]"
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"todos_status_id_index\"]"
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"todos_one_open\"]",
+      "set": {
+        "where": "\"done_at\" is null"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "indexes\u0000[\"public\",\"todos_open\"]",
+      "set": {
+        "where": "\"done_at\" is null"
+      }
+    }
+  ]
+}

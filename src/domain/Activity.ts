@@ -10,10 +10,21 @@ import { DataPart } from "./CustomerData.ts";
 import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
-import { CustomerId, DomainId, InvoiceId, OrderId, ProjectId, QuoteId, ServerId, ServiceId, TicketId } from "./Ids.ts";
+import {
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  OrderId,
+  ProjectId,
+  QuoteId,
+  ServerId,
+  ServiceId,
+  TicketId,
+  TodoId,
+} from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
-import { Matter } from "./Matter.ts";
+import { Matter, Related } from "./Matter.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { DeliveryState } from "./Peppol.ts";
@@ -135,7 +146,6 @@ export const RecordKind = Schema.Literals([
   "ticketView",
   "ticketStatus",
   "tld",
-  "todo",
   "user",
 ]);
 export type RecordKind = typeof RecordKind.Type;
@@ -168,6 +178,8 @@ export const ProjectChange = Schema.Struct({
 export type ProjectChange = typeof ProjectChange.Type;
 
 /** Something that waits for the staff, by what they know it by. */
+/** The record that it is about is named, so that the history of that has it too. */
+const Todo = { todoId: TodoId, todo: Text, about: Schema.NullOr(Related) };
 const work = { kind: QueueKind, about: Schema.NullOr(Matter), subject: Text };
 
 export const Activity = Schema.TaggedUnion({
@@ -462,6 +474,15 @@ export const Activity = Schema.TaggedUnion({
   WorkAssigned: { ...work, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
   /** It was decided until when something that waits has to be done, or left to itself again. */
   WorkScheduled: { ...work, dueOn: Schema.NullOr(CalendarDate) },
+  TodoAdded: Todo,
+  TodoEdited: Todo,
+  /** A to-do was given to an administrator, or taken from one. */
+  TodoHanded: { ...Todo, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
+  TodoDone: Todo,
+  TodoReopened: Todo,
+  TodoStepDone: { ...Todo, step: Text },
+  TodoStepReopened: { ...Todo, step: Text },
+  TodoRemoved: Todo,
   RecordSaved: { record: RecordKind, name: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */
   ServerSilent: { ...Server, checks: Schema.NonEmptyArray(ServerCheck) },

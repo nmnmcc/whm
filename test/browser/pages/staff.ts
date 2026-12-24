@@ -63,7 +63,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
  * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees what
  * payment providers hold also has them asked anew, which changes nothing there.
  */
-const own = ["Balances", "Board", "Calendar", "NewKey", "Notebook", "Profile", "Security", "Todos"];
+const own = ["Balances", "Board", "Calendar", "NewKey", "Notebook", "Profile", "Security", "Todo", "Todos"];
 
 /** A colleague who may see everything, and change nothing. */
 export const auditor = Effect.fn("auditor")(function* () {

@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_filters_taken: "过滤条件已在列表中",
   domains_name_taken: "域名已在系统中",
   hooks_name_taken: "名称已被其他通知使用",
+  todos_one_open: "相同的待办事项尚未完成",
   cancel_requests_one_open: "已提交取消申请",
   affiliates_one_per_customer: "账户已在推广计划中",
   invoice_items_funds: "充值金额为零或计税",

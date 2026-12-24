@@ -153,7 +153,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "お問い合わせ一覧",
   ticketStatus: "お問い合わせのステータス",
   tld: "ドメイン拡張子",
-  todo: "タスク",
   user: "ユーザー",
 };
 
@@ -436,6 +435,18 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `${recipient} 宛のメール「${subject}」が不達：${reason}`,
   VisitorBlocked: ({ network }) => `${network} からのスタッフのログインを一時的に停止：失敗が多すぎるため`,
   ActingBegun: () => "顧客の代理操作を開始",
+  TodoAdded: ({ todo }) => `タスク「${todo}」を追加`,
+  TodoEdited: ({ todo }) => `タスク「${todo}」を編集`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null)
+      return from === null ? `タスク「${todo}」の担当を解除` : `タスク「${todo}」を ${from} の担当から解除`;
+    return from === null ? `タスク「${todo}」を ${to} に割り当て` : `タスク「${todo}」を ${from} から ${to} に引き継ぎ`;
+  },
+  TodoDone: ({ todo }) => `タスク「${todo}」を完了に変更`,
+  TodoReopened: ({ todo }) => `タスク「${todo}」を未完了に変更`,
+  TodoStepDone: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を完了に変更`,
+  TodoStepReopened: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を未完了に変更`,
+  TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
   ServerSilent: ({ checks, name }) => `サーバー「${name}」が応答なし：${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `サーバー「${name}」が応答を再開：${asked(format, checks)}`,

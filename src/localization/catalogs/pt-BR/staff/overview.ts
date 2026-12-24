@@ -21,7 +21,6 @@ export const overview: StaffTexts["overview"] = {
       }),
     byCustomer: "Faturas vencidas por cliente",
     byOrder: "Verificar os pedidos um a um",
-    allTodos: "Todas as tarefas",
     assign: "Atribuir",
     plan: "Alterar prazo",
     planHint: "Sem data: prazo próprio de cada item",

@@ -77,6 +77,11 @@ export const TicketMenu = Html.component({
               icon: "edit",
               href: StaffRoute.Ticket.href({ params: { id }, search: { form: "description" } }),
             },
+            {
+              label: texts.titles.NewTodo,
+              icon: "check",
+              href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
+            },
             visit.may("customers") && {
               label: own.move,
               icon: "up",

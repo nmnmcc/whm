@@ -4,20 +4,12 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId } from "../Ids.ts";
+import { ActivityId, AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId, TodoStepId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
-import {
-  Colleague,
-  NewTodo,
-  TodoFilter,
-  TodoInput,
-  TodoProgress,
-  TodosProgress,
-  TodoSteps,
-  TodoView,
-} from "../Todos.ts";
+import { Colleague } from "../Support.ts";
+import { StepDone, TodoFilter, TodoInput, TodosDone, TodoView } from "../Todos.ts";
 import {
   AssigneeFilter,
   Assigning,
@@ -43,28 +35,34 @@ export class PlanningApi extends HttpApiGroup.make("planning")
     HttpApiEndpoint.get("todos", "/todos", { query: TodoFilter, success: Page(TodoView), error }),
     /** One to-do. */
     HttpApiEndpoint.get("todo", "/todos/:id", { params: todo, success: TodoView, error }),
-    /** Adds a to-do, which can be about a record. */
-    HttpApiEndpoint.post("addTodo", "/todos", { payload: NewTodo, success: TodoId, error }).annotate(
+    /** What was done with a to-do, the latest first. */
+    HttpApiEndpoint.get("todoLog", "/todos/:id/log", {
+      params: todo,
+      query: { before: Schema.optionalKey(ActivityId) },
+      success: Page(ActivityEntry),
+      error,
+    }),
+    /** Adds a to-do, which can be about a record and consist of steps. */
+    HttpApiEndpoint.post("addTodo", "/todos", { payload: TodoInput, success: TodoId, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
-    /** Changes a to-do. */
+    /**
+     * Changes a to-do. A step that has its ID stays done if it was, one without is new, and one that is missing goes. Whoever
+     * gets the to-do by this has a mail about it.
+     */
     HttpApiEndpoint.put("editTodo", "/todos/:id", { params: todo, payload: TodoInput, error }).annotate(
       NeedsOfStaff,
       "any",
     ),
-    /** Says how far a to-do is, such as that it is done, and leaves the rest of it as it is. */
-    HttpApiEndpoint.put("moveTodo", "/todos/:id/status", { params: todo, payload: TodoProgress, error }).annotate(
-      NeedsOfStaff,
-      "any",
-    ),
-    /** Says how far several to-dos are, such as that all of them are done. What is not there any more is left out. */
-    HttpApiEndpoint.put("moveTodos", "/queue/todos", { payload: TodosProgress, error }).annotate(NeedsOfStaff, "any"),
-    /** Sets the steps of a to-do and which of them are done. One that was done already keeps the time of that. */
-    HttpApiEndpoint.put("setTodoSteps", "/todos/:id/steps", { params: todo, payload: TodoSteps, error }).annotate(
-      NeedsOfStaff,
-      "any",
-    ),
+    /** Says that some to-dos are done, or are not after all. */
+    HttpApiEndpoint.put("settleTodos", "/queue/todos", { payload: TodosDone, error }).annotate(NeedsOfStaff, "any"),
+    /** Says that a step of a to-do is done, or is not after all. */
+    HttpApiEndpoint.put("settleStep", "/todos/:id/steps/:stepId", {
+      params: { ...todo, stepId: TodoStepId },
+      payload: StepDone,
+      error,
+    }).annotate(NeedsOfStaff, "any"),
     /** Deletes a to-do. */
     HttpApiEndpoint.delete("removeTodo", "/todos/:id", { params: todo, error }).annotate(NeedsOfStaff, "any"),
     /**
