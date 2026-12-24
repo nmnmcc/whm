@@ -111,6 +111,8 @@ export const Message = Schema.TaggedUnion({
   AccountInvitation: { contactId: ContactId, link: Link },
   /** Goes to the address with which someone signed in before. */
   EmailChanged: { email: Schema.String },
+  /** The same after they have changed it themselves. With the link it is taken back. */
+  EmailReplaced: { email: Schema.String, until: Schema.DateTimeUtc, link: Link },
   /** Goes to the one whose sign-in was changed. */
   SignInChanged: { change: SignInChange },
   /** Somebody signed in with a browser that they have not used before. */
@@ -359,6 +361,7 @@ export const kinds: Record<Purpose, MailKind> = {
   Invitation: "general",
   AccountInvitation: "general",
   EmailChanged: "general",
+  EmailReplaced: "general",
   SignInChanged: "general",
   NewSignIn: "general",
   AddressChanged: "general",

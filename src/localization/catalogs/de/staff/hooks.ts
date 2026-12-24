@@ -178,6 +178,8 @@ export const hooks: StaffTexts["hooks"] = {
     GroupChanged: "Kundengruppe geändert",
     FieldPasswordShown: "Passwort eines Zusatzfeldes angezeigt",
     EmailChanged: "E-Mail-Adresse geändert",
+    EmailChangeRequested: "Änderung der E-Mail-Adresse beantragt",
+    EmailRestored: "E-Mail-Adresse zurückgeholt",
     EmailVerified: "E-Mail-Adresse bestätigt",
     TaxIdConfirmed: "USt-IdNr. von einer Steuerbehörde bestätigt",
     TaxIdUnknown: "USt-IdNr. einer Steuerbehörde unbekannt",

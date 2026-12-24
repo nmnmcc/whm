@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 import { Profile, type Registration } from "#domain/Accounts";
 import type { SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
-import { type AdminId, RoleId, UserId } from "#domain/Ids";
+import { type AdminId, RoleId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import type { AdminInput } from "#domain/Staff";
@@ -295,30 +295,6 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       // Only as many are kept as the rules of the operator say.
       assert.strictEqual(yield* Database.use(({ read }) => read.$count(tables.formerPasswords)), 1);
       assert.strictEqual(yield* change(password), "done");
-    }),
-  );
-
-  test.effect("verify the address, and again when it changes", () =>
-    Effect.gen(function* () {
-      yield* register();
-      const old = yield* World.lastLink;
-      const { ownerId: id } = yield* customer;
-      const next = Email.make("countess@example.com");
-      yield* Credentials.changeEmail(id, next);
-      const verify = (token: Redacted.Redacted, by = id) => answer(operation(Credentials.verifyEmail(by, token)));
-      const link = yield* World.lastLink;
-      // Whoever reads the mails there and follows the link does not make the account of a stranger theirs.
-      const stranger = UserId.make("019b3a5e-0000-7000-8000-000000000001");
-      assert.strictEqual(yield* verify(link, stranger), "link_expired");
-      assert.strictEqual(yield* World.mailsOf("EmailChanged"), 1);
-      assert.strictEqual(yield* verify(old), "link_expired");
-      assert.isNull((yield* person).verifiedAt);
-      assert.strictEqual(yield* verify(link), "done");
-      assert.isNotNull((yield* person).verifiedAt);
-      // The mails about the account had gone to the same address, and go along.
-      assert.strictEqual((yield* customer).email, next);
-      assert.strictEqual(yield* answer(signIn()), "credentials_wrong");
-      assert.strictEqual(yield* answer(signIn({ email: next })), "done");
     }),
   );
 

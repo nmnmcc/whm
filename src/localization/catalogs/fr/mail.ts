@@ -83,6 +83,13 @@ export const mail: Messages["mail"] = {
         "Si vous n’êtes pas à l’origine de ce changement, veuillez nous contacter immédiatement : quelqu’un d’autre peut peut-être se connecter en votre nom.",
       ),
     },
+    EmailReplaced: {
+      subject: "Votre adresse de connexion a été modifiée",
+      body: letter(
+        "Vous vous connectez désormais chez {{company}} avec {{email}}, et non plus avec cette adresse.",
+        "Si vous n’êtes pas à l’origine de ce changement, annulez-le ici jusqu’au {{until}}. Tous les appareils seront alors déconnectés, et vous choisirez un nouveau mot de passe :\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "Votre connexion chez {{company}} a été modifiée",
       body: letter(
@@ -856,6 +863,7 @@ export const mail: Messages["mail"] = {
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",
     keep_second_step: "Conserver la deuxième étape",
+    take_back: "Reprendre l’adresse",
     see_password: "Afficher le mot de passe",
     confirm_address: "Confirmer l’adresse",
     open: "Ouvrir",

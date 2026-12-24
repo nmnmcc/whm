@@ -80,6 +80,13 @@ export const mail: Messages["mail"] = {
         "If you did not make this change, please contact us at once, because someone else may be able to sign in in your name.",
       ),
     },
+    EmailReplaced: {
+      subject: "Your address for signing in was changed",
+      body: letter(
+        "You now sign in at {{company}} with {{email}}, and no longer with this address.",
+        "If you did not make this change, take it back here until {{until}}. Everybody is signed out then, and you choose a new password:\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "Your sign-in at {{company}} was changed",
       body: letter(
@@ -850,6 +857,7 @@ export const mail: Messages["mail"] = {
     check_details: "Check details",
     choose_password: "Choose a password",
     keep_second_step: "Keep second step",
+    take_back: "Take back address",
     see_password: "Show password",
     confirm_address: "Confirm address",
     open: "Open",

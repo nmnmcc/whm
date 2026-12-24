@@ -4,7 +4,7 @@
  * both. A passkey that has made sure by itself who holds it also does without
  * the password, as it is two things at once.
  */
-import { and, count, eq, isNotNull } from "drizzle-orm";
+import { and, count, eq, gte, isNotNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Schema, String } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -117,6 +117,23 @@ export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: P
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
   yield* auditPerson(person, { _tag: "SecondStepsRemoved" });
   yield* tell(person, "second_steps_removed");
+});
+
+/**
+ * Does without the second steps that someone has set up since a moment, as it may have been somebody else. Unlike when
+ * they remove one themselves, none may be left where the operator demands one: they are asked for it next.
+ */
+export const removeSince = Effect.fn("SecondSteps.removeSince")(function* (person: Person, since: DateTime.Utc) {
+  const writer = yield* Writer;
+  const login = yield* Logins.byPerson(person);
+  const { totpSince } = login;
+  if (Predicate.isNotNull(totpSince) && DateTime.isGreaterThanOrEqualTo(totpSince, since)) {
+    yield* Logins.change(login, Logins.withoutTotp);
+  }
+  yield* writer.delete(passkeys).where(and(Logins.isOf(passkeys, person), gte(passkeys.createdAt, since)));
+  if (Logins.isTwoStep(yield* Logins.byPerson(person))) return;
+  yield* stay(person);
+  yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
 });
 
 /** Longer than a code is valid. */

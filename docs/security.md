@@ -86,6 +86,20 @@ the account is theirs: the password from before counts no more, everybody else i
 sign in with goes, and so do the applications that had been let in. Only a second step stays, which no code and no link takes
 away. If that is not theirs, delete the person in **Customers → People**.
 
+Somebody who wants to sign in **with another address** enters it in **Sign-in and security**. A link goes there, and until whoever
+is signed in has followed it, the address from before counts. Whoever reads the mails at the new address cannot do anything
+with the link alone, as somebody may have mistyped it. The address of the account stays, as it is the one for invoices.
+
+Then the **old address** gets a mail with a link that takes the change back, for seven days. Somebody else may have made
+it, with a session or a password that they had got hold of. So everybody is signed out then, the password and the PIN for the
+phone count no more, and passkeys, the authenticator, connected services and applications go if they were added since the
+change. What was there before stays, and so a second step is asked for as ever. If the address was changed several times in
+that week, the link that went to the first one takes all of it back. There is no such link
+
+- for an address that nobody had shown to be theirs, as a stranger may read the mails there,
+- after staff have changed the address of somebody in **Customers → People**, as they do if somebody else reads the mails at the old
+  one. That also voids the links from before.
+
 Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
 
@@ -271,7 +285,8 @@ address has to be in the list when you save it. If your networks change and nobo
 [command line](operating.md#locked-out) helps.
 
 **Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
-invitation.
+invitation or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
+when and with what it was used, until the next night.
 
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.

@@ -671,13 +671,20 @@ export const tokens = snakeCase.table(
     customerId: uuid()
       .$type<CustomerId>()
       .references(() => customers.id, { onDelete: "cascade" }),
+    /** With what they sign in once they have followed the link. */
+    email: text().$type<Email>(),
     expiresAt: instant().notNull(),
+    /** A link that signs someone in is kept until it is over, to say when it was used, and with what. */
+    usedAt: instant(),
+    usedWith: jsonb().$type<Device>(),
   },
   (t) => [
     index().on(t.expiresAt),
     index().on(t.contactId),
     index().on(t.customerId),
     check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
+    check("tokens_used", sql`(${t.usedAt} is null) = (${t.usedWith} is null)`),
+    check("tokens_email", sql`(${t.email} is not null) = (${t.purpose}::text in ('verify', 'restore'))`),
   ],
 );
 

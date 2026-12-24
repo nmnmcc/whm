@@ -11,6 +11,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SecondStepsEnding: "Fin de la deuxième étape de connexion",
     Invitation: "Invitation à un compte",
     EmailChanged: "Adresse de connexion modifiée",
+    EmailReplaced: "Adresse de connexion modifiée par la personne elle-même",
     SignInChanged: "Connexion modifiée",
     NewSignIn: "Connexion avec un nouveau navigateur",
     AccountInvitation: "Invitation au compte de quelqu’un d’autre",

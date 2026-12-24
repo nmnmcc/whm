@@ -30,7 +30,8 @@ test still arrives.
 | Invitation to an account                                                  | Staff made an account, or added a colleague                                                                                  |
 | Invitation to somebody else’s account                                     | A contact may sign in                                                                                                        |
 | Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
-| Address for signing in changed                                            | As the name says. It goes to the old address                                                                                 |
+| Address for signing in changed                                            | Staff have changed it, or somebody took a change back. It goes to the address that counts no more                            |
+| Address for signing in changed by its owner                               | As the name says. It goes to the old address, with a link that [takes it back](security.md#whose-an-address-is)              |
 | Sign-in changed                                                           | A password or a second step was changed, a recovery code used, or a browser let in without the second step                   |
 | Second step of sign-in ends                                               | Staff [take it away](security.md#a-second-step-that-is-lost) in a day                                                        |
 | Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |

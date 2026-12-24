@@ -326,7 +326,7 @@ const ofStaff = Effect.fnUntraced(function* (
 });
 
 /** Those among whom nobody gets a mail that is meant for somebody else. */
-const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Owner", "Payer", "Person"];
+const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Owner", "Payer", "Person", "PersonAt"];
 
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
@@ -344,7 +344,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Chosen: ({ customerId, to }) => ofChosen(customerId, to, message),
     Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
-    Former: ({ address, person }) =>
+    PersonAt: ({ address, person }) =>
       Effect.map(
         ofPerson(person),
         Array.map((reader) => ({ ...reader, address })),

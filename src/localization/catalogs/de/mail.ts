@@ -85,6 +85,13 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht veranlasst haben, wenden Sie sich bitte umgehend an uns. Möglicherweise kann sich jemand anderes in Ihrem Namen anmelden.",
       ),
     },
+    EmailReplaced: {
+      subject: "Ihre Adresse für die Anmeldung wurde geändert",
+      body: letter(
+        "bei {{company}} melden Sie sich ab jetzt mit {{email}} an und nicht mehr mit dieser Adresse.",
+        "Falls Sie das nicht veranlasst haben, können Sie es hier bis {{until}} zurücknehmen. Dann werden alle Geräte abgemeldet, und Sie legen ein neues Passwort fest:\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "Ihre Anmeldung bei {{company}} wurde geändert",
       body: letter(
@@ -854,6 +861,7 @@ export const mail: Messages["mail"] = {
     check_details: "Angaben prüfen",
     choose_password: "Passwort festlegen",
     keep_second_step: "Zweiten Schritt behalten",
+    take_back: "Adresse zurückholen",
     see_password: "Passwort anzeigen",
     confirm_address: "Adresse bestätigen",
     open: "Öffnen",

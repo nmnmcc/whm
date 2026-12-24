@@ -167,7 +167,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
   yield* Predicate.isNull(login.verifiedAt)
-    ? Credentials.sendVerification(person)
+    ? Credentials.sendVerification(person, values.email)
     : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
   return { person, customerId: id };
 });

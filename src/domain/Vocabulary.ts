@@ -497,5 +497,14 @@ export type ActorKind = typeof ActorKind.Type;
 export const SignInStage = Schema.Literals(["code", "second_step", "new_password"]);
 export type SignInStage = typeof SignInStage.Type;
 
-export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey", "keep"]);
+export const TokenPurpose = Schema.Literals([
+  "reset",
+  "verify",
+  "invite",
+  "enter",
+  "totp",
+  "passkey",
+  "keep",
+  "restore",
+]);
 export type TokenPurpose = typeof TokenPurpose.Type;

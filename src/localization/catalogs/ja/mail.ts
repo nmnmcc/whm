@@ -83,6 +83,13 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合は、第三者がお客様の名前でログインできるおそれがあります。至急ご連絡ください。",
       ),
     },
+    EmailReplaced: {
+      subject: "ログイン用のメールアドレスが変更されました",
+      body: letter(
+        "{{company}} へのログインに使うメールアドレスが、このアドレスから {{email}} に変更されました。",
+        "お心当たりがない場合は、{{until}} までにこちらで変更を取り消してください。すべてのデバイスがログアウトされ、新しいパスワードを設定していただきます。\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "{{company}} のログイン方法が変更されました",
       body: letter(
@@ -862,6 +869,7 @@ export const mail: Messages["mail"] = {
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",
     keep_second_step: "2 段階認証を維持",
+    take_back: "変更を取り消す",
     see_password: "パスワードを表示",
     confirm_address: "メールアドレスを確認",
     open: "開く",

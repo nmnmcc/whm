@@ -11,6 +11,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SecondStepsEnding: "兩步驟驗證即將取消",
     Invitation: "帳戶邀請",
     EmailChanged: "登入地址已變更",
+    EmailReplaced: "本人變更了登入地址",
     SignInChanged: "登入方式已變更",
     NewSignIn: "使用新瀏覽器登入",
     AccountInvitation: "受邀加入他人的帳戶",

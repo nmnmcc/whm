@@ -401,6 +401,8 @@ export const activity: Messages["activity"] = (format) => ({
   ConsentGiven: ({ words }) => (words === null ? "Agreed to news and offers" : `Agreed to news and offers: “${words}”`),
   ConsentWithdrawn: () => "Withdrew consent to news and offers",
   EmailChanged: ({ email }) => `Changed the e-mail address to ${email}`,
+  EmailChangeRequested: ({ email }) => `Asked to change the e-mail address to ${email}`,
+  EmailRestored: ({ email }) => `Took back the e-mail address ${email}`,
   EmailVerified: () => "Confirmed the e-mail address",
   TaxIdConfirmed: ({ taxId }) => `Number ${taxId} confirmed by the tax authority`,
   TaxIdUnknown: ({ taxId }) => `Number ${taxId} unknown to the tax authority`,

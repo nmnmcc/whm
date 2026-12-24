@@ -484,6 +484,10 @@ export const Activity = Schema.TaggedUnion({
   ConsentGiven: { words: Schema.NullOr(Text) },
   ConsentWithdrawn: {},
   EmailChanged: { email: Text },
+  /** Somebody wants to sign in with another address, and has not shown yet that it is theirs. */
+  EmailChangeRequested: { email: Text },
+  /** Whoever reads the mails at the address before has taken the change back. */
+  EmailRestored: { email: Text },
   EmailVerified: {},
   /** What an authority said about the number of the customer. */
   TaxIdConfirmed: { taxId: Text },

@@ -1,0 +1,206 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6768c81d-e8d4-4103-b39d-cb79abf89f66",
+  "prevIds": [
+    "9fd8706e-bd40-4aee-8f8e-2ee9c1d3587b",
+    "6f014762-0e35-4c1a-b60d-45a0316e7266"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "token_purpose"
+      ],
+      "writes": [
+        "s|enum|public.token_purpose"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tokens",
+        "email"
+      ],
+      "writes": [
+        "s|col|public.tokens.email",
+        "n|col|public.tokens.email",
+        "e|col|public.tokens.email"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tokens",
+        "used_at"
+      ],
+      "writes": [
+        "s|col|public.tokens.used_at",
+        "n|col|public.tokens.used_at",
+        "e|col|public.tokens.used_at"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "tokens",
+        "used_with"
+      ],
+      "writes": [
+        "s|col|public.tokens.used_with",
+        "n|col|public.tokens.used_with",
+        "e|col|public.tokens.used_with"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|ck|public.tokens.tokens_used",
+        "n|ck|public.tokens.tokens_used",
+        "e|ck|public.tokens.tokens_used",
+        "n|con|public.tokens.tokens_used"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.used_at",
+        "n|col|public.tokens.used_with"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "tokens"
+      ],
+      "writes": [
+        "s|ck|public.tokens.tokens_email",
+        "n|ck|public.tokens.tokens_email",
+        "e|ck|public.tokens.tokens_email",
+        "n|con|public.tokens.tokens_email"
+      ],
+      "reads": [
+        "n|tbl|public.tokens",
+        "n|sch|public",
+        "n|col|public.tokens.email",
+        "n|col|public.tokens.purpose"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "used_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "used_with",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "tokens_used",
+        "value": "(\"used_at\" is null) = (\"used_with\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "tokens",
+        "name": "tokens_email",
+        "value": "(\"email\" is not null) = (\"purpose\"::text in ('verify', 'restore'))",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"token_purpose\"]",
+      "set": {
+        "values": [
+          "reset",
+          "verify",
+          "invite",
+          "enter",
+          "totp",
+          "passkey",
+          "keep",
+          "restore"
+        ]
+      }
+    }
+  ]
+}

@@ -80,6 +80,13 @@ export const mail: Messages["mail"] = {
         "Se você não fez esta alteração, entre em contato conosco imediatamente, pois outra pessoa pode conseguir entrar em seu nome.",
       ),
     },
+    EmailReplaced: {
+      subject: "Seu endereço de acesso foi alterado",
+      body: letter(
+        "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
+        "Se você não fez esta alteração, desfaça-a aqui até {{until}}. Todos os dispositivos serão desconectados, e você escolherá uma nova senha:\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "Seu acesso à {{company}} foi alterado",
       body: letter(
@@ -842,6 +849,7 @@ export const mail: Messages["mail"] = {
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
     keep_second_step: "Manter a segunda etapa",
+    take_back: "Recuperar endereço",
     see_password: "Mostrar a senha",
     confirm_address: "Confirmar endereço",
     open: "Abrir",

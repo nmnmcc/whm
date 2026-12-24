@@ -139,7 +139,7 @@ export const answer = Effect.fn("Users.answer")(function* ({ password, token, ..
       const isReached = contact.email === profile.email;
       const person = yield* add({ ...profile, passwordHash, verifiedAt: isReached ? now : null });
       yield* join(person.id, token).pipe(asThemselves(person, ip));
-      if (!isReached) yield* Credentials.sendVerification(person);
+      if (!isReached) yield* Credentials.sendVerification(person, profile.email);
       return yield* Sessions.begin(person);
     }),
   );

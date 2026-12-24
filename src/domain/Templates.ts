@@ -199,6 +199,7 @@ const ofMessages = {
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
+  EmailReplaced: ["email", "until", "link"],
   SignInChanged: ["change"],
   NewSignIn: ["at", "device", "origin", "link"],
   AddressChanged: ["email"],
@@ -315,6 +316,7 @@ const isMessage = Schema.is(TemplateName);
 /** The messages that tell people if somebody else gets in as them. */
 const warnings: ReadonlyArray<TemplateName> = [
   "EmailChanged",
+  "EmailReplaced",
   "NewSignIn",
   "OwnerChanged",
   "PasswordLocked",
@@ -358,6 +360,7 @@ const actions = {
   ResetPassword: "choose_password",
   Invitation: "choose_password",
   SecondStepsEnding: "keep_second_step",
+  EmailReplaced: "take_back",
   NewSignIn: "see_sign_ins",
   AccountInvitation: "accept_invitation",
   OrderConfirmation: "see_invoice",

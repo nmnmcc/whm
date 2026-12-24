@@ -173,6 +173,8 @@ export const hooks: StaffTexts["hooks"] = {
     GroupChanged: "已更改客户组",
     FieldPasswordShown: "已查看自定义字段的密码",
     EmailChanged: "已更改电子邮箱",
+    EmailChangeRequested: "已申请更改电子邮箱",
+    EmailRestored: "已撤回电子邮箱更改",
     EmailVerified: "已验证电子邮箱",
     TaxIdConfirmed: "税务机关已确认增值税号",
     TaxIdUnknown: "税务机关查无此增值税号",

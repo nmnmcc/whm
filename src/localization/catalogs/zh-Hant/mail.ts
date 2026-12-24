@@ -80,6 +80,13 @@ export const mail: Messages["mail"] = {
         "如果這不是您本人的操作，可能有他人能以您的名義登入，請立即與我們聯絡。",
       ),
     },
+    EmailReplaced: {
+      subject: "您的登入地址已變更",
+      body: letter(
+        "您現在使用 {{email}} 登入 {{company}}，不再使用此地址。",
+        "如果這不是您本人的操作，請在 {{until}} 之前在此撤回。撤回後，所有裝置都會登出，您需要設定新密碼：\n{{link}}",
+      ),
+    },
     SignInChanged: {
       subject: "您在 {{company}} 的登入方式已變更",
       body: letter(
@@ -794,6 +801,7 @@ export const mail: Messages["mail"] = {
     check_details: "核對資料",
     choose_password: "設定密碼",
     keep_second_step: "保留兩步驟驗證",
+    take_back: "撤回變更",
     see_password: "查看密碼",
     confirm_address: "確認電子郵件",
     open: "開啟",

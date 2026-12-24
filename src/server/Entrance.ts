@@ -321,6 +321,18 @@ export const enterLetIn = Effect.fn("Entrance.enterLetIn")(function* (realm: Rea
   return yield* entered.pipe(asThemselves(person, ip));
 });
 
+/**
+ * Takes the change of an address back for whoever has the link that was sent to the one before. Answers the token with
+ * which the browser goes on to a new password, as the one before is gone.
+ */
+export const restoreEmail = Effect.fn("Entrance.restoreEmail")(function* (token: Redacted.Redacted) {
+  const ip = yield* welcome("customer");
+  const { login } = yield* inquiry(Credentials.linkOf(token, "restore"));
+  return yield* operation(
+    Effect.flatMap(Credentials.restoreEmail(token), (person) => SignIns.goOn(person, "new_password")),
+  ).pipe(asThemselves(login.person, ip));
+});
+
 /** With what somebody may choose a password, and what they see of whose it is. */
 const choiceOf = Effect.fnUntraced(function* ({ email, person }: Login, expiresAt: DateTime.Utc) {
   const { read } = yield* Database;

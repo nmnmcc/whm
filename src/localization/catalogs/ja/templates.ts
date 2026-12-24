@@ -11,6 +11,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     SecondStepsEnding: "2 段階認証の解除予定",
     Invitation: "アカウントへの招待",
     EmailChanged: "ログイン用メールアドレスの変更",
+    EmailReplaced: "本人によるログイン用メールアドレスの変更",
     SignInChanged: "ログイン方法の変更",
     NewSignIn: "新しいブラウザーでのログイン",
     AccountInvitation: "ほかの人のアカウントへの招待",

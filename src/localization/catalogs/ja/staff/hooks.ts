@@ -173,6 +173,8 @@ export const hooks: StaffTexts["hooks"] = {
     GroupChanged: "顧客グループの変更",
     FieldPasswordShown: "カスタム項目のパスワードの表示",
     EmailChanged: "メールアドレスの変更",
+    EmailChangeRequested: "メールアドレスの変更の申請",
+    EmailRestored: "メールアドレスの変更の取り消し",
     EmailVerified: "メールアドレスの確認",
     TaxIdConfirmed: "税務当局による VAT 番号の確認",
     TaxIdUnknown: "税務当局に登録のない VAT 番号",

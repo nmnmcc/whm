@@ -11,6 +11,7 @@ import { CustomerId, UserId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { NewPassword } from "./Password.ts";
 import { reachable } from "./Phone.ts";
+import { Device } from "./Sessions.ts";
 import { Email, Line, OptionalLine } from "./Text.ts";
 
 /** What people say about themselves, apart from any account. */
@@ -104,6 +105,15 @@ export const EntryLink = Schema.Struct({
   url: Schema.Redacted(Schema.String),
   expiresAt: Schema.DateTimeUtc,
 });
+
+/** Why a link that signs someone in does not do so any more. */
+export const EntryLinkEnd = Schema.Struct({
+  /** When it was used, or else when its time was over. */
+  at: Schema.DateTimeUtc,
+  /** With what it was used, if it was. */
+  usedWith: Schema.NullOr(Device),
+});
+export type EntryLinkEnd = typeof EntryLinkEnd.Type;
 
 /** What someone says on the phone to show who they are. */
 export const PhonePin = Schema.Struct({ pin: Schema.Redacted(Schema.String) });

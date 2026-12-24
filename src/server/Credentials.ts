@@ -2,9 +2,10 @@
  * With what people come in, and what they change about that: their password,
  * their address, and the links that are sent to them.
  */
-import { and, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
-import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
+import { and, eq, gt, gte, inArray, isNull, lte, ne, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
+import type { AddressProof } from "#domain/Credentials";
 import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
 import type { SecondStepsRemoval } from "#domain/LettingIn";
@@ -78,7 +79,7 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
   );
 });
 
-type Purpose = "invite" | "keep" | "reset" | "verify";
+type Purpose = "invite" | "keep" | "reset" | "restore" | "verify";
 
 /** A link that is valid once, for as long as its token is kept. */
 const linkWith = Effect.fnUntraced(function* (
@@ -98,10 +99,11 @@ const makeLink = Effect.fnUntraced(function* (
   person: Person,
   purpose: "keep" | "reset" | "verify",
   validFor: Duration.Duration,
+  email: Email | null = null,
 ) {
   const writer = yield* Writer;
   yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), eq(tokens.purpose, purpose)));
-  return yield* linkWith(Logins.subjectOf(person), purpose, validFor);
+  return yield* linkWith({ ...Logins.subjectOf(person), email }, purpose, validFor);
 });
 
 const invitations: Limits.Limit = { limit: 20, window: "1 hour" };
@@ -153,8 +155,11 @@ const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "us
   return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
 });
 
-/** Whose link it is that was sent by mail, and until when it is good. */
-export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted.Redacted, purpose: "keep" | "reset") {
+/** A link that somebody has got by mail for themselves. */
+type Sent = "keep" | "reset" | "restore" | "verify";
+
+/** Whose link it is that was sent by mail, until when it is good, and for which address. */
+export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted.Redacted, purpose: Sent) {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
@@ -165,11 +170,11 @@ export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted
       .where(isValid(digest, purpose, now)),
   );
   if (link === undefined) return yield* refuse("link_expired");
-  return { login: yield* holderOf(link), expiresAt: link.expiresAt };
+  return { login: yield* holderOf(link), expiresAt: link.expiresAt, email: link.email };
 });
 
-/** Uses up the token of a link. Answers whose it is. */
-const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "keep" | "reset" | "verify") {
+/** Uses up the token of a link. Answers whose it is, until when it was good, and for which address. */
+const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: Sent) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
@@ -177,7 +182,9 @@ const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "ke
     .delete(tokens)
     .where(isValid(digest, purpose, now))
     .returning();
-  return yield* holderOf(yield* first(taken));
+  const link = yield* first(taken);
+  const login = yield* holderOf(link);
+  return link === undefined ? yield* refuse("link_expired") : { login, expiresAt: link.expiresAt, email: link.email };
 });
 
 /** Uses up a link with which someone chooses a password. */
@@ -210,10 +217,10 @@ export const claim = Effect.fnUntraced(function* (login: Login) {
   yield* markVerified(person.id);
 });
 
-/** Asks someone to show that the address is theirs. */
-export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (person: Person) {
-  const link = yield* makeLink(person, "verify", Duration.hours(24));
-  yield* mail({ _tag: "Person", person }, { _tag: "VerifyEmail", link });
+/** Asks someone to show that an address is theirs: that with which they sign in, or another with which they want to. */
+export const sendVerification = Effect.fn("Credentials.sendVerification")(function* (person: Person, address: Email) {
+  const link = yield* makeLink(person, "verify", Duration.hours(24), address);
+  yield* mail({ _tag: "PersonAt", person, address }, { _tag: "VerifyEmail", link });
 });
 
 /** Whether someone has shown that the address is theirs with which they sign in. */
@@ -224,46 +231,63 @@ const requests: Limits.Limit = { limit: 5, window: "1 hour" };
 
 /** Sends someone another link to verify the address. */
 export const requestVerification = Effect.fn("Credentials.requestVerification")(function* (person: Person) {
-  const { verifiedAt } = yield* Logins.byPerson(person);
+  const { email, verifiedAt } = yield* Logins.byPerson(person);
   if (Predicate.isNotNull(verifiedAt)) return;
   yield* Limits.allow(["verify", person.id], requests);
-  yield* sendVerification(person);
+  yield* sendVerification(person, email);
 });
 
-/**
- * Notes that the address of someone is theirs, who is signed in and has the
- * link that was sent there. The link alone shows only that it is somebody's:
- * whoever reads the mails there may have never signed up here.
- */
-export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (id: UserId, token: Redacted.Redacted) {
-  const { person } = yield* take(token, "verify");
-  if (person.id !== id) return yield* refuse("link_expired");
-  yield* markVerified(id);
-  return yield* auditPerson(person, { _tag: "EmailVerified" });
+/** Asks for another address to sign in with. The one of now stays until the link was followed that goes there. */
+export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: UserId, email: Email) {
+  const person: Person = { _tag: "User", id };
+  const { email: current } = yield* inquiry(Logins.byPerson(person));
+  if (email === current) return yield* operation(requestVerification(person));
+  // Nor does somebody get mails without end whose address this is.
+  yield* Limits.allow(["verify", id], requests);
+  yield* Limits.allow(["verify", email], requests);
+  yield* MailDomains.admit(email);
+  return yield* operation(
+    Effect.andThen(sendVerification(person, email), auditPerson(person, { _tag: "EmailChangeRequested", email })),
+  );
 });
 
-/**
- * Follows a change of someone's address: links sent to the old one are void,
- * and whoever reads it learns of the change.
- */
-export const moved = Effect.fn("Credentials.moved")(function* (person: Person, from: Email, to: Email) {
-  yield* voidLinks(person);
-  yield* mail({ _tag: "Former", person, address: from }, { _tag: "EmailChanged", email: to });
-  yield* auditPerson(person, { _tag: "EmailChanged", email: to });
-});
+/** For how long a change of an address can be taken back by whoever reads the mails at the one before. */
+const regret = Duration.days(7);
 
-/**
- * The accounts and contacts of someone who has moved, as far as they had the
- * same address. Mails about them would go on to the old one otherwise.
- */
-const moveAlong = Effect.fnUntraced(function* (userId: UserId, from: Email, to: Email) {
+/** What a link does that was sent to an address, for whoever is signed in and has asked for it. */
+export const verificationLink = Effect.fn("Credentials.verificationLink")(
+  function* (id: UserId, token: Redacted.Redacted) {
+    const { read } = yield* Database;
+    const { now } = yield* Office;
+    const { email: to, login } = yield* linkOf(token, "verify");
+    if (login.person.id !== id || Predicate.isNull(to)) return null;
+    const accounts = yield* read
+      .selectDistinct({ email: customers.email })
+      .from(customers)
+      .where(and(eq(customers.ownerId, id), ne(customers.status, "closed")))
+      .orderBy(customers.email);
+    const { email: from, verifiedAt } = login;
+    const proof: AddressProof = {
+      from,
+      to,
+      accounts: Array.getSomes(Array.map(accounts, ({ email }) => Option.fromNullOr(email))),
+      returnableUntil: from === to || Predicate.isNull(verifiedAt) ? null : DateTime.addDuration(now, regret),
+    };
+    return proof;
+  },
+  Effect.catchTag("Refused", () => Effect.succeed(null)),
+);
+
+/** The links with which someone can take changes of their address back. */
+const isReturn = (person: Person) => and(Logins.isOf(tokens, person), eq(tokens.purpose, "restore"));
+
+/** Tells whoever reads the mails at an address that someone does not sign in with it any more. */
+const tellOfMove = (person: Person, from: Email, to: Email) =>
+  mail({ _tag: "PersonAt", person, address: from }, { _tag: "EmailChanged", email: to });
+
+/** Lets someone be reached as a contact at the address with which they sign in, as before. Only the owner could change that. */
+const moveContacts = Effect.fnUntraced(function* (userId: UserId, from: Email, to: Email) {
   const writer = yield* Writer;
-  const accounts = yield* writer
-    .update(customers)
-    .set({ email: to })
-    .where(and(eq(customers.ownerId, userId), eq(customers.email, from)))
-    .returning({ id: customers.id });
-  yield* Effect.forEach(accounts, ({ id }) => audit({ _tag: "EmailChanged", email: to }, id));
   // Where somebody else has the new address already, the contact keeps the old one.
   const isFree = sql`not exists (select from ${contacts} other where other.customer_id = ${contacts.customerId} and other.email = ${to})`;
   yield* writer
@@ -272,24 +296,116 @@ const moveAlong = Effect.fnUntraced(function* (userId: UserId, from: Email, to: 
     .where(and(eq(contacts.userId, userId), eq(contacts.email, from), isFree));
 });
 
-/** Gives someone another address to sign in with. Nobody has shown yet that it is theirs. */
+/** Has someone sign in with another address, which they have shown to be theirs. */
+const replaceEmail = Effect.fnUntraced(function* (id: UserId, { email: from, person, verifiedAt }: Login, to: Email) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  yield* writer.update(users).set({ email: to, verifiedAt: now }).where(eq(users.id, id));
+  yield* moveContacts(id, from, to);
+  yield* voidLinks(person);
+  // They may be back at an address from which they came.
+  yield* writer.delete(tokens).where(and(isReturn(person), eq(tokens.email, to)));
+  yield* GuestTickets.claim(id);
+  yield* auditPerson(person, { _tag: "EmailChanged", email: to });
+  // Whoever reads the mails at an address that was never shown to be theirs may be a stranger, who gets no way in.
+  if (Predicate.isNull(verifiedAt)) return yield* tellOfMove(person, from, to);
+  const link = yield* linkWith({ userId: id, email: from }, "restore", regret);
+  const until = DateTime.addDuration(now, regret);
+  return yield* mail({ _tag: "PersonAt", person, address: from }, { _tag: "EmailReplaced", email: to, until, link });
+});
+
+/**
+ * Follows the link that was sent to an address. It shows that this address is
+ * that of somebody, and the session that it is theirs: whoever reads the mails
+ * there may have never signed up here, or have the address that somebody else
+ * mistyped. If it is another than before, they sign in with that one from now on.
+ */
+export const verifyEmail = Effect.fn("Credentials.verifyEmail")(function* (id: UserId, token: Redacted.Redacted) {
+  const { email: to, login } = yield* take(token, "verify");
+  const { email: from, person } = login;
+  if (person.id !== id || Predicate.isNull(to)) return yield* refuse("link_expired");
+  return yield* from === to
+    ? Effect.andThen(markVerified(id), auditPerson(person, { _tag: "EmailVerified" }))
+    : Effect.asVoid(replaceEmail(id, login, to));
+});
+
+/** What a link takes back that was sent to the address before, if it still can. */
+export const returnLink = Effect.fn("Credentials.returnLink")((token: Redacted.Redacted) =>
+  linkOf(token, "restore").pipe(
+    Effect.map(({ email, expiresAt: until, login }) =>
+      Predicate.isNull(email) ? null : { email, current: login.email, until },
+    ),
+    Effect.catchTag("Refused", () => Effect.succeed(null)),
+  ),
+);
+
+/**
+ * Takes the change of an address back. Whoever made it may have been somebody
+ * else, who then has had a week to settle in. So nobody stays signed in,
+ * nobody knows the password or the PIN for the phone any more, and what lets
+ * people in is gone if it was added since. What was there before stays: the
+ * address alone gets nobody past a second step that it would not have before.
+ */
+export const restoreEmail = Effect.fn("Credentials.restoreEmail")(function* (token: Redacted.Redacted) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { email: to, expiresAt, login } = yield* take(token, "restore");
+  const { email: from, person } = login;
+  if (person._tag === "Admin" || Predicate.isNull(to)) return yield* refuse("link_expired");
+  const { id } = person;
+  const since = DateTime.subtractDuration(expiresAt, regret);
+  yield* SecondSteps.removeSince(person, since);
+  yield* writer.delete(identities).where(and(eq(identities.userId, id), gte(identities.createdAt, since)));
+  yield* writer.delete(consents).where(and(eq(consents.userId, id), gte(consents.createdAt, since)));
+  yield* writer
+    .update(users)
+    .set({ email: to, verifiedAt: now, passwordHash: null, phonePin: null })
+    .where(eq(users.id, id));
+  yield* moveContacts(id, from, to);
+  // The addresses that came after this one may be those of whoever made the change.
+  yield* writer.delete(tokens).where(and(isReturn(person), gte(tokens.expiresAt, expiresAt)));
+  yield* shutOut(person);
+  yield* tellOfMove(person, from, to);
+  yield* auditPerson(person, { _tag: "EmailRestored", email: to });
+  return person;
+});
+
+/**
+ * Follows a change of someone's address by staff: links sent to the old one are
+ * void, and whoever reads it learns of the change.
+ */
+export const moved = Effect.fn("Credentials.moved")(function* (person: Person, from: Email, to: Email) {
+  const writer = yield* Writer;
+  yield* voidLinks(person);
+  yield* writer.delete(tokens).where(isReturn(person));
+  yield* tellOfMove(person, from, to);
+  yield* auditPerson(person, { _tag: "EmailChanged", email: to });
+});
+
+/** The accounts of someone, as far as they had the same address: what is wrong in one place is so in all of them. */
+const moveAccounts = Effect.fnUntraced(function* (userId: UserId, from: Email, to: Email) {
+  const writer = yield* Writer;
+  const accounts = yield* writer
+    .update(customers)
+    .set({ email: to })
+    .where(and(eq(customers.ownerId, userId), eq(customers.email, from)))
+    .returning({ id: customers.id });
+  yield* Effect.forEach(accounts, ({ id }) => audit({ _tag: "EmailChanged", email: to }, id));
+});
+
+/** Gives someone another address to sign in with, as staff do. Nobody has shown yet that it is theirs. */
 export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId, to: Email) {
   const writer = yield* Writer;
   const person: Person = { _tag: "User", id };
   const { email: from, passwordHash } = yield* Logins.byPerson(person);
   if (from === to) return;
   yield* writer.update(users).set({ email: to, verifiedAt: null }).where(eq(users.id, id));
-  yield* moveAlong(id, from, to);
+  yield* moveAccounts(id, from, to);
+  yield* moveContacts(id, from, to);
   yield* moved(person, from, to);
   // Whoever has chosen no password yet needs a link that still works.
   if (Predicate.isNull(passwordHash)) yield* invite(person);
-  else yield* sendVerification(person);
-});
-
-/** Changes one's own address. */
-export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: UserId, email: Email) {
-  yield* MailDomains.admit(email);
-  yield* operation(moveUser(id, email));
+  else yield* sendVerification(person, to);
 });
 
 /** For how long somebody can keep their second steps after staff were asked to take them away. */
@@ -348,8 +464,8 @@ export const keepLink = Effect.fn("Credentials.keepLink")((token: Redacted.Redac
 
 /** Keeps them. */
 export const keepByLink = Effect.fn("Credentials.keepByLink")(function* (token: Redacted.Redacted) {
-  const { person } = yield* take(token, "keep");
-  yield* SecondSteps.keep(person);
+  const { login } = yield* take(token, "keep");
+  yield* SecondSteps.keep(login.person);
 });
 
 /**
