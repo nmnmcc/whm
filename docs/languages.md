@@ -44,6 +44,8 @@ text in your default language, or else in one that is there.
 
 So write every text at least in your default language.
 
+Of a product, wsctl also tells which translation is [outdated or incomplete](billing.md#texts-of-a-product-in-each-language).
+
 Mail templates are different: each language that you leave alone keeps the text that comes with wsctl.
 
 ## Names and addresses

@@ -114,6 +114,7 @@ const places: Readonly<Record<Task, Place | null>> = {
   file: null,
   look: null,
   daily: null,
+  publish: null,
 };
 
 /** The page of what the work was about. */

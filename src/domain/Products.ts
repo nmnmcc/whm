@@ -162,13 +162,19 @@ export const ProductDraft = Schema.Struct({
       /** Without a name it was somebody who is no administrator any more. */
       admin: Schema.NullOr(Schema.String),
       changedAt: Schema.DateTimeUtc,
+      /** When it is published by itself. With `null` somebody has to do it. */
+      publishAt: Schema.NullOr(Schema.DateTimeUtc),
     }),
   ),
 });
 export type ProductDraft = typeof ProductDraft.Type;
 
-/** What of the draft holds from now on. */
-export const ProductPublication = Schema.Struct({ parts: Schema.UniqueArray(ProductPart) });
+/** What of the draft holds from a moment on. */
+export const ProductPublication = Schema.Struct({
+  parts: Schema.UniqueArray(ProductPart),
+  /** When customers see it. With `null`, and with a moment that is over, they see it at once. */
+  at: Schema.NullOr(Schema.DateTimeUtc),
+});
 export type ProductPublication = typeof ProductPublication.Type;
 
 /** A product as it was from one day to the next. */

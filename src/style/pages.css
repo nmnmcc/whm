@@ -764,6 +764,9 @@
 .form-beside .form {
   max-inline-size: none;
 }
+.form-beside > .over {
+  grid-column: 1 / -1;
+}
 .sum,
 .sum-bar {
   display: grid;

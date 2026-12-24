@@ -97,6 +97,84 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are written in one language after the other beside the store's view, and published at a time", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const preview = page.locator("section", { has: page.getByRole("heading", { name: "Preview", exact: true }) });
+      const inPreview = (text: string) => asked(() => preview.getByText(text, { exact: true }).first().waitFor());
+      /** The name of a language is followed by whether it has a text. */
+      const open = (language: string) =>
+        asked(() =>
+          page
+            .locator("main")
+            .getByRole("link", { name: new RegExp(`^${language}`, "u") })
+            .click(),
+        );
+
+      yield* go(page, "/admin/products?search=starter");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Content");
+      yield* asked(() => preview.locator("[inert][lang=en]").waitFor());
+      yield* open("Deutsch");
+      yield* seen(page, "Original: Starter");
+      yield* fill(page, "name.de", "Einstieg");
+      yield* inPreview("Einstieg");
+      yield* inPreview("Speicher");
+      // What was typed in a language stays while one looks at another.
+      yield* open("Français");
+      yield* asked(() => page.locator("[name='name.fr']").waitFor());
+      yield* open("Deutsch");
+      assert.strictEqual(yield* asked(() => page.locator("[name='name.de']").inputValue()), "Einstieg");
+      yield* press(page, "Save");
+      yield* seen(page, "Unpublished");
+
+      yield* follow(page, "Publish 1 change");
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByLabel("Publish at").fill("2099-01-01T09:00"));
+      yield* press(page, "Schedule 1 change");
+      yield* asked(() =>
+        page
+          .getByText(/Planned: .*2099/u)
+          .first()
+          .waitFor(),
+      );
+      yield* press(page, "Cancel schedule");
+      yield* asked(() =>
+        page
+          .getByText(/Planned: .*2099/u)
+          .first()
+          .waitFor({ state: "detached" }),
+      );
+      yield* press(page, "Undo");
+      yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what customers pay with their taxes and discounts, before the price is published", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products?search=starter");
+      yield* follow(page, "Starter");
+      yield* follow(page, "Prices");
+      const row = (name: string) => page.getByRole("row", { name });
+      yield* asked(() => row("Company, France").getByText("Reverse charge").waitFor());
+      yield* fill(page, "payment.prices.EUR.monthly.price", "100");
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
+      yield* asked(() => row("Company, France").getByText("€100.00").waitFor());
+      yield* asked(() => row("Group Agencies").getByText("€99.00").waitFor());
+      yield* follow(page, "JPY");
+      yield* asked(() => row("Company, France").getByText("JP¥").waitFor());
+      yield* press(page, "Undo");
+      yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are made of the packages of a panel, each with a name and prices of its own", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

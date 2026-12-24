@@ -7,6 +7,8 @@ import { Array, Option, pipe, Schema } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import type { Language } from "#domain/Language";
+
 import { IconButton } from "./Button.ts";
 import { Icon, type IconName } from "./Icon.ts";
 import type { Wording } from "./Words.ts";
@@ -102,6 +104,8 @@ interface Typed<M> extends About {
   /** What the browser may fill in, by the names of the HTML standard, or that it may not. */
   readonly autocomplete?: string | undefined;
   readonly placeholder?: string | undefined;
+  /** In which language it is written, if that is not the one of the page. What it is called is in that of the page. */
+  readonly lang?: Language | undefined;
   /** What the number counts, or in which currency the amount is. It stands behind it. */
   readonly unit?: string | undefined;
   readonly icon?: IconName | undefined;
@@ -117,6 +121,7 @@ export const Input = <M>(
     autocomplete = "off",
     icon,
     inputMode,
+    lang,
     name,
     onUpdate,
     placeholder,
@@ -136,6 +141,7 @@ export const Input = <M>(
         autocomplete,
         inputmode: inputMode,
         placeholder,
+        lang,
         spellcheck: type === "text" || type === "search" ? undefined : "false",
       })
       .value(value)
@@ -152,6 +158,7 @@ export const TextArea = <M>(
   words: Texts,
   {
     autocomplete = "off",
+    lang,
     name,
     onUpdate,
     placeholder,
@@ -165,7 +172,7 @@ export const TextArea = <M>(
     words,
     about,
     h.textarea
-      .attrs({ ...saying(about), name, autocomplete, placeholder, rows: `${rows}` })
+      .attrs({ ...saying(about), name, autocomplete, placeholder, lang, rows: `${rows}` })
       .value(value)
       .on("input", (typing) => onUpdate(typing.value)),
   );

@@ -2,18 +2,19 @@
 import { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
+import { Field } from "#components/Control";
 import * as Fields from "#components/Fields";
+import * as Form from "#components/Form";
 import { Part } from "#components/Record";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ProductId } from "#domain/Ids";
+import { endonyms, type Language } from "#domain/Language";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductView } from "#domain/Products";
-import { noSearchTexts } from "#domain/SearchTexts";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { StaffRoute } from "../../routes.ts";
-import { searchFields } from "../../SearchFields.ts";
 import { Held, heldBy, traitName } from "./Compared.ts";
 import type { Marks, Values } from "./Drafts.ts";
 import type { Shelves } from "./Parts.ts";
@@ -47,36 +48,76 @@ const Specifications = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, grou
   );
 };
 
+/** The texts of a product, of which each language has its own. */
+export const textCells = <M>(fields: Fields.Fields<M, Values>) => {
+  const search = fields.cell("searchTexts");
+  return [
+    fields.cell("name"),
+    fields.cell("description"),
+    Form.at(search, "title"),
+    Form.at(search, "description"),
+  ] as const;
+};
+
+/** How many letters search engines show of a title and of what stands below it. Those of some languages are twice as wide. */
+const shownOf = (language: Language) => {
+  const isWide = language === "ja" || language === "zh-Hans" || language === "zh-Hant";
+  return isWide ? { title: 30, description: 80 } : { title: 60, description: 160 };
+};
+
 export const ContentInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Values>,
   product: ProductView,
-  { group, groups }: Pick<Shelves, "groups"> & { readonly group: ProductGroupView | null },
+  {
+    group,
+    groups,
+    language,
+    original,
+  }: Pick<Shelves, "groups"> & {
+    readonly group: ProductGroupView | null;
+    readonly language: Language;
+    /** The language from which the others are translated. */
+    readonly original: Language;
+  },
   marks: Marks<M>,
 ) => {
   const { catalog: common } = texts;
+  const { searchTexts, translations } = common;
   const fields = Fields.of(h, words, form);
   const own = common.products;
+  const { number } = words.format;
   const { whole } = form;
   const { place } = whole.value;
+  const [name, description, title, summary] = textCells(fields);
+  const shown = shownOf(language);
 
-  const { path, set, value } = fields.cell("searchTexts");
-  const wholeTexts: Parameters<typeof searchFields<M, Values>>[2] = {
-    path,
-    value,
-    set: (next = noSearchTexts) => set(next),
+  /** What a text is to be translated from, unless it is the original. */
+  const originalOf = ({ value }: typeof name) => (language === original ? "" : (value[original] ?? ""));
+  const hintOf = (cell: typeof name) => {
+    const text = originalOf(cell);
+    return text === "" ? {} : { hint: translations.originalText(text) };
   };
+  const longer = originalOf(description);
 
   return [
     fields.group(
       "texts",
       { label: own.texts },
-      fields.translated(fields.cell("name"), { label: common.name }),
-      fields.translated(fields.cell("description"), { label: common.description, rows: 4 }),
+      fields.inLanguage(name, language, { label: common.name, ...hintOf(name) }),
+      fields.inLanguage(description, language, { label: common.description, rows: 4 }),
+      longer !== "" &&
+        Field(
+          h,
+          words,
+          { id: form.id("original"), label: translations.originalIn(endonyms[original]), isRequired: true },
+          h.textarea.attrs({ id: form.id("original"), rows: "4", disabled: "", lang: original }).value(longer),
+        ),
       marks(["name", "description"]),
     ),
+    group !== null && Specifications(h, words, texts, group, product.id),
     place !== null &&
       fields.group(
         "page",
@@ -89,7 +130,7 @@ export const ContentInputs = <M>(
           },
           {
             label: own.group,
-            options: Array.map(groups, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+            options: Array.map(groups, ({ id, name: called }) => ({ value: id, label: words.translate(called) })),
           },
         ),
         fields.text(
@@ -98,8 +139,20 @@ export const ContentInputs = <M>(
         ),
         marks(["place"]),
       ),
-    group !== null && Specifications(h, words, texts, group, product.id),
-    place !== null && searchFields(fields, common, wholeTexts),
-    marks(["searchTexts"]),
+    place !== null &&
+      fields.group(
+        "searchTexts",
+        { label: searchTexts.about },
+        fields.inLanguage(title, language, {
+          label: searchTexts.title,
+          hint: searchTexts.shown(number(shown.title)),
+        }),
+        fields.inLanguage(summary, language, {
+          label: searchTexts.description,
+          rows: 2,
+          hint: searchTexts.shown(number(shown.description)),
+        }),
+        marks(["searchTexts"]),
+      ),
   ] as const;
 };

@@ -513,6 +513,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "读取服务用量",
     compare: "核对服务器账户",
     endTrial: "删除试开通的账户",
+    publish: "发布产品的更改",
     daily: "每日任务",
     move: "移动文件",
     backup: "创建备份",
