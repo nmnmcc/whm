@@ -279,6 +279,63 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("begin a project from a ticket with the tasks of a list, and bill its price once it is done", () =>
+    Effect.gen(function* () {
+      const staff = yield* Office;
+      const page = yield* opened(staff);
+      const problems = listenTo(page);
+      yield* asked(() =>
+        staff.request.post(at("/api/staff/task-lists"), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data: {
+            name: "Move of a website",
+            tasks: [
+              { title: "Copy the files", days: 0 },
+              { title: "Switch the domain", days: 2 },
+            ],
+          },
+        }),
+      );
+      const { id } = yield* firstOf(staff, "tickets?search=Rechnungen+an+meine");
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+      const related = page
+        .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
+        .last();
+      yield* asked(() => related.getByRole("button", { name: "New", exact: true }).click());
+      yield* asked(() => entryIn(page, "New project").click());
+
+      // It is for whoever asked, whom nobody can change there.
+      const about = page.locator("main");
+      yield* asked(() => about.locator("output", { hasText: "Lena Schmidt" }).waitFor());
+      assert.strictEqual(yield* asked(() => about.getByRole("combobox", { name: "Customer" }).count()), 0);
+      yield* asked(() =>
+        about.getByRole("combobox", { name: "Task list" }).selectOption({ label: "Move of a website, 2 tasks" }),
+      );
+      yield* asked(() => about.getByLabel("Start", { exact: true }).fill("2027-02-05"));
+      yield* asked(() => about.getByRole("textbox", { name: "Task" }).last().fill("Switch both domains"));
+      const days = about.locator('.task-row input[type="date"]');
+      const written = Effect.forEach([0, 1], (row) => asked(() => days.nth(row).inputValue()));
+      // The fifth is a Friday, and the company is closed on Sundays.
+      assert.deepStrictEqual(yield* written, ["2027-02-05", "2027-02-08"]);
+      yield* asked(() => about.locator("label", { hasText: "Fixed price" }).click());
+      yield* asked(() => about.getByRole("textbox", { name: "Price" }).fill("49"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => about.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.waitForURL(/\/projects\/[\da-f-]{36}$/u));
+      yield* asked(() => about.getByRole("link", { name: "Switch both domains" }).waitFor());
+
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.locator("main .head").getByRole("link", { name: "Edit" }).click());
+      const front = page.locator("dialog[open]");
+      yield* asked(() => front.getByRole("combobox", { name: "Status" }).selectOption({ label: "Done" }));
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByText(/^Billed the project .* for €49\.00$/u).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("hand a ticket over with a note, say who has to do with it, and know the keys of its menu", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

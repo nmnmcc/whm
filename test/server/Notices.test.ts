@@ -17,6 +17,7 @@ import { reference } from "#server/Services";
 import * as Staff from "#server/Staff";
 
 import * as Desk from "../support/desk.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
@@ -61,22 +62,9 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
       yield* Desk.answer(ada, ticket.id, { message: "@Grace, is this the **mail server**?", internal: true });
       yield* noted(ada, customer.id, "@Grace knows her well.");
       const member = { id: ada, permissions: ["all"] } as const;
-      const project = yield* operation(
-        Projects.create(
-          {
-            title: "Relaunch",
-            customerId: null,
-            assigneeId: null,
-            status: "open",
-            dueOn: null,
-            serviceId: null,
-            draft: null,
-            ticketId: null,
-            taskListId: null,
-          },
-          member,
-        ),
-      ).pipe(Desk.asAdmin(ada));
+      const project = yield* operation(Projects.create({ ...blank, title: "Relaunch" }, member)).pipe(
+        Desk.asAdmin(ada),
+      );
       yield* operation(Projects.post(project, { message: "Ready, @Grace?", toCustomer: false }, member)).pipe(
         Desk.asAdmin(ada),
       );

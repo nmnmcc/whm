@@ -1,4 +1,7 @@
+import { pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
+
+const plural = pluralOf("fr");
 
 /** The texts of the pages about projects. */
 export const projects: StaffTexts["projects"] = {
@@ -16,10 +19,14 @@ export const projects: StaffTexts["projects"] = {
     empty: "Aucun projet correspondant",
   },
   newProject: {
-    fromTicket: "Lié à la demande et à son client",
+    about: "Projet",
+    tasks: "Tâches",
+    ticket: "Demande",
     taskList: "Liste de tâches",
-    noTaskList: "Aucune",
-    create: "Créer le projet",
+    listed: (name, tasks) =>
+      `${name}, ${plural(tasks, { one: `${tasks.text} tâche`, many: `${tasks.text} de tâches`, other: `${tasks.text} tâches` })}`,
+    hours: "heures",
+    usual: (price) => `D’habitude ${price}`,
   },
   project: {
     title: "Titre",
@@ -30,7 +37,6 @@ export const projects: StaffTexts["projects"] = {
     status: "Statut",
     state: "Statut",
     progress: "Avancement",
-    rate: "Taux horaire",
     limit: "Plafond convenu",
     billedSoFar: "Déjà facturé",
     watchers: "Suivi par",
@@ -42,6 +48,7 @@ export const projects: StaffTexts["projects"] = {
     log: "Historique",
     forms: {
       edit: "Modifier le projet",
+      costs: "Modifier la facturation",
       bill: "Facturer le temps",
       keep: "Enregistrer les tâches comme liste",
       link: "Lier une demande ou une facture",
@@ -129,7 +136,7 @@ export const projects: StaffTexts["projects"] = {
     name: "Nom",
     tasks: "Tâches",
     addTask: "Ajouter une tâche",
-    days: "Échéance en jours",
+    days: "Échéance en jours ouvrés",
     empty: "Aucune liste de tâches",
     removeQuestion: (name: string): string => `Supprimer la liste de tâches « ${name} »`,
     removeConsequence: "Les projets gardent leurs tâches",

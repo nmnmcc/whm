@@ -139,11 +139,6 @@ export const billing: StaffTexts["billing"] = {
   billables: {
     edit: "編輯待計費項目",
     invoicing: "出帳時間",
-    invoicings: {
-      now: "立即出帳，單獨開立帳單",
-      next: "隨下一張帳單",
-      held: "暫不出帳",
-    },
     worth: "價格",
     fixed: "固定金額",
     byHours: "小時數 × 單價",

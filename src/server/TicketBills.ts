@@ -70,11 +70,8 @@ const begin = Effect.fnUntraced(function* (
         const made = yield* Renewals.charge([{ description, worth, taxable }], invoicing);
         yield* writer.insert(ticketBillables).values(Array.map(made, (billableId) => ({ billableId, ticketId: id })));
       }),
-    Hours: ({ rate }) =>
-      Projects.agree(
-        { id, customerId, serviceId },
-        { title: description, assigneeId: adminId, dueOn, rate, limit: costOf(terms) },
-      ),
+    Hours: ({ hours, rate }) =>
+      Projects.agree({ id, customerId, serviceId }, { title: description, assigneeId: adminId, dueOn, hours, rate }),
   });
 });
 

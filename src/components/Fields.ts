@@ -1112,6 +1112,7 @@ export const of = <M, Whole extends object>(
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */
     decimal: written(decimals, noNumber),
+    optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
     /** How much of what is measured, such as gigabytes. */

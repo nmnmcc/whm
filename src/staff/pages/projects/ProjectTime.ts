@@ -92,7 +92,11 @@ export const ProjectTime = Html.component({
         Option.getOrNull(Array.findFirst(tasks, (task) => task.id === entry.taskId));
       const editing = h.props.time;
       const entry = Option.getOrUndefined(Array.findFirst(time, (each) => each.id === editing && isEnded(each)));
-      const unbilled = Array.filter(time, (each) => isEnded(each) && each.billableId === null);
+      // Where a price is agreed on for all of it, or nothing, no time is billed.
+      const unbilled =
+        project.costs.terms._tag === "Hours"
+          ? Array.filter(time, (each) => isEnded(each) && each.billableId === null)
+          : [];
 
       const inputs = (form: Fields.Parts<typeof TimeInput.Encoded>) => {
         const fields = Fields.of(h, words, form);

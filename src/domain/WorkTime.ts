@@ -3,9 +3,9 @@
  * counts. An answer within four hours, asked for on a Friday evening, is due on
  * Monday.
  */
-import { Array, DateTime, Duration, Option, Schema } from "effect";
+import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
 
-import { addDays, CalendarDate, ofInstant, weekday } from "./CalendarDate.ts";
+import { addDays, CalendarDate, daysUntil, ofInstant, weekday } from "./CalendarDate.ts";
 import { ClockTime } from "./ClockTime.ts";
 import { expects, fitting } from "./Problem.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -82,6 +82,42 @@ export const shiftOn = ({ restDays, week }: Pick<WorkTime, "restDays" | "week">,
       onSome: (rest) => rest.shift,
     },
   );
+
+type Days = Pick<WorkTime, "restDays" | "week">;
+
+/** Whether a day counts as one on which somebody works. Where nobody ever does, every day counts. */
+const isWorked = (time: Days, day: CalendarDate): boolean =>
+  shiftOn(time, day) !== null || Array.every(Struct.keys(time.week), (name) => time.week[name] === null);
+
+/**
+ * The day that is so many working days after another one. Without any it is that day itself, or the next one on which
+ * somebody works.
+ *
+ * **Example** (Two working days from a Friday)
+ *
+ * ```ts
+ * import { deepStrictEqual } from "node:assert/strict";
+ *
+ * import { CalendarDate } from "#domain/CalendarDate";
+ * import { always, workday } from "#domain/WorkTime";
+ *
+ * const time = { week: { ...always, saturday: null, sunday: null }, restDays: [] };
+ *
+ * deepStrictEqual(workday(time, CalendarDate.make("2026-03-06"), 2), "2026-03-10");
+ * deepStrictEqual(workday(time, CalendarDate.make("2026-03-07"), 0), "2026-03-09");
+ * ```
+ */
+export const workday = (time: Days, from: CalendarDate, days: number): CalendarDate => {
+  const next = addDays(from, 1);
+  if (!isWorked(time, from)) return workday(time, next, days);
+  return days === 0 ? from : workday(time, next, days - 1);
+};
+
+/** How many working days lie between two days, as `workday` counts them. There is none between a day and an earlier one. */
+export const workdaysUntil = (time: Days, from: CalendarDate, until: CalendarDate): number => {
+  const days = Array.makeBy(Math.max(daysUntil(from, until) + 1, 1), (after) => addDays(from, after));
+  return Math.max(Array.filter(days, (day) => isWorked(time, day)).length - 1, 0);
+};
 
 /** The hours of a day in milliseconds since 1970. */
 const spanOn = (

@@ -42,6 +42,7 @@ import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
+import { blank } from "../support/projects.ts";
 import * as World from "../support/world.ts";
 
 const email = Email.make("zenobia@quillworks.example");
@@ -223,20 +224,7 @@ const lived = Effect.gen(function* () {
     Desk.asAdmin(admin),
   );
   yield* operation(
-    Projects.create(
-      {
-        title: "Website of Zenobia",
-        customerId: id,
-        assigneeId: null,
-        status: "open",
-        dueOn: null,
-        serviceId: null,
-        draft: null,
-        ticketId: null,
-        taskListId: null,
-      },
-      { id: admin, permissions: ["all"] },
-    ),
+    Projects.create({ ...blank, title: "Website of Zenobia", customerId: id }, { id: admin, permissions: ["all"] }),
   ).pipe(Desk.asAdmin(admin));
   yield* Modules.log(
     { customerId: id, matters: [] },

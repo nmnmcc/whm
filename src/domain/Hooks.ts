@@ -205,6 +205,7 @@ export const needsOfEvent = {
 
   ProjectCreated: "projects",
   ProjectAgreed: "projects",
+  ProjectPriceBilled: "projects",
   ProjectEdited: "projects",
   ProjectDeleted: "projects",
   TaskAdded: "projects",

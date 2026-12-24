@@ -1633,6 +1633,33 @@ div.empty {
     margin-block-start: 0;
   }
 }
+/* The tasks that a project begins with, one in each line. With little room the day and the buttons are below the name. */
+.task-rows {
+  display: grid;
+  gap: var(--gap-s);
+}
+.task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem auto;
+  gap: var(--gap-s);
+  align-items: start;
+
+  & > .entry-changes {
+    margin-block-start: 0.25rem;
+  }
+}
+@media (width < 600px) {
+  .task-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+    & > .entry-changes {
+      margin-block-start: 0;
+    }
+  }
+}
 /* The same text in the other languages. */
 .translated {
   display: grid;

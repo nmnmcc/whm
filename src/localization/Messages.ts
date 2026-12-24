@@ -37,6 +37,7 @@ import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
+import type { ProjectTerms } from "#domain/Projects";
 import type { PursuitStep } from "#domain/Pursuit";
 import type { QuoteWish } from "#domain/Quotes";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
@@ -88,6 +89,7 @@ import type {
   ProviderKind,
   SignInChange,
   Setup,
+  PriceInvoicing,
   ProjectField,
   QueueKind,
   ProjectMeaning,
@@ -350,6 +352,8 @@ export interface Vocabulary {
   /** How a customer answers a task of theirs, and when they would like it to happen. */
   readonly taskAnswer: Names<"confirmed" | "returned" | "wishedFor">;
   readonly projectField: Names<ProjectField>;
+  readonly projectTerms: Names<ProjectTerms["_tag"]>;
+  readonly invoicing: Names<PriceInvoicing>;
   readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;
   /** Who may close a ticket. */

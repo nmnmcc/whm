@@ -94,8 +94,8 @@ export const Projects = Html.component({
                           },
                           { name: shown.assignee, cell: (_, { assignee }) => assignee },
                           {
-                            name: own.begin,
-                            cell: (within, { createdAt }) => Day(within, words, format.dayOf(createdAt)),
+                            name: shown.start,
+                            cell: (within, { startsOn }) => Day(within, words, startsOn),
                           },
                           {
                             name: shown.dueOn,

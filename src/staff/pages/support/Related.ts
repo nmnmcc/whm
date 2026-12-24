@@ -92,9 +92,7 @@ export const Related = Html.component({
         visit.sees("NewProject") && {
           icon: "board" as const,
           label: titles.NewProject,
-          href: StaffRoute.NewProject.href({
-            search: customerId === null ? { ticket: ticketId } : { ticket: ticketId, customer: customerId },
-          }),
+          href: StaffRoute.NewProject.href({ search: { ticket: ticketId } }),
         },
       ];
       const offered = Array.filter(ways, (way) => way !== false);

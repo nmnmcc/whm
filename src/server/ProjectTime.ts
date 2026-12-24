@@ -11,7 +11,7 @@ import * as Amount from "#domain/Amount";
 import { costOf, type Worth } from "#domain/Billables";
 import { NotFound } from "#domain/Errors";
 import type { ProjectId, TimeEntryId } from "#domain/Ids";
-import { hoursOf, minutesBetween, type TimeBilling, type TimeInput, type TimerInput } from "#domain/Projects";
+import { hoursOf, limitOf, minutesBetween, type TimeBilling, type TimeInput, type TimerInput } from "#domain/Projects";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -147,6 +147,7 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
       const writer = yield* Writer;
       const project = yield* locked(id, member);
       if (project.customerId !== customerId) return yield* refuse("project_other_customer");
+      if (project.terms._tag !== "Hours") return yield* refuse("project_not_hourly");
       const found = yield* writer.query.timeEntries.findMany({
         where: { projectId: id, id: { in: [...entries] } },
         with: { task: { columns: { title: true } } },
@@ -166,7 +167,8 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
         };
       });
       const amount = Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)));
-      if (project.limit !== null && Amount.sum((yield* billedOf([id]))(id).billed, amount) > project.limit) {
+      const limit = limitOf(project);
+      if (limit !== null && Amount.sum((yield* billedOf([id]))(id).billed, amount) > limit) {
         return yield* refuse("agreed_limit");
       }
       const billables = yield* Renewals.charge(items, invoicing);
