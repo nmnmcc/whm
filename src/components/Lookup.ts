@@ -18,6 +18,8 @@ export const Offer = Schema.Struct({
   label: Schema.String,
   /** What tells those of the same name apart. */
   detail: Schema.optionalKey(Schema.String),
+  /** It is found, so that nobody goes on looking for it, but cannot be taken. */
+  disabled: Schema.optionalKey(Schema.Boolean),
 });
 export type Offer = typeof Offer.Type;
 

@@ -3,13 +3,15 @@ import { Schema } from "effect";
 
 import { CalendarDate } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
-import { InvoiceName, ServiceName } from "./Reference.ts";
+import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 
 export const Consequence = Schema.TaggedUnion({
   /** So many mails go out. */
   Mails: { count: Schema.Int },
   /** Nobody has to pay an invoice any more, or only so much less of it. */
   Relief: { invoice: InvoiceName, by: Money, isWhole: Schema.Boolean },
+  /** A customer gets an invoice of so much. */
+  Bill: { customer: CustomerName, of: Money },
   /** A service is suspended on another day than before if nobody pays. Without a day it goes on. */
   Suspension: { service: ServiceName, from: Schema.NullOr(CalendarDate), to: Schema.NullOr(CalendarDate) },
 });

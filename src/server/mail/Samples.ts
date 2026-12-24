@@ -66,6 +66,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     failures: format.number(2),
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
+    holdings: format.list([product, domain]),
     included: format.quantity(Quantity.make(100_000)),
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],

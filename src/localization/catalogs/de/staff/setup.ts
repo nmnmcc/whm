@@ -776,6 +776,7 @@ export const setup: StaffTexts["setup"] = {
       failures: "Fehlschläge",
       fields: "Zusatzfelder",
       greeting: "Anrede",
+      holdings: "Dienste und Domains",
       included: "Enthaltene Menge",
       invoice: "Rechnungsnummer",
       invoices: "Offene Rechnungen",

@@ -843,6 +843,10 @@ dialog::backdrop {
     background: none;
     color: var(--off);
     cursor: default;
+
+    & .field-hint {
+      color: inherit;
+    }
   }
 }
 .menu-bad {

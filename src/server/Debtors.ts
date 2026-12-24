@@ -244,7 +244,7 @@ export const send = Effect.fn("Debtors.send")(function* (ids: ReadonlyArray<Invo
 export const foresee = Effect.fn("Debtors.foresee")(function* (ids: ReadonlyArray<InvoiceId>, reminder: Reminder) {
   const found = yield* Effect.forEach(
     yield* ownersOf(ids),
-    ({ id, invoices: own }) => Consequences.foreseen(id, remind(own, reminder)),
+    ({ id, invoices: own }) => Consequences.foreseen([id], withAccount(id)(remind(own, reminder))),
     { concurrency: 4 },
   );
   return Consequences.together(found);

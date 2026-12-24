@@ -4,7 +4,6 @@ import { TestClock } from "effect/testing";
 
 import { Email } from "#domain/Text";
 import { Database } from "#server/database/Database";
-import * as Holdings from "#server/Holdings";
 import { inquiry, operation } from "#server/Operation";
 import * as PasswordLinks from "#server/PasswordLinks";
 import * as Provisioning from "#server/Provisioning";
@@ -82,7 +81,7 @@ layer(World.layer, { buildPerTest: true })("A link to the password of a service"
     Effect.gen(function* () {
       const { link, machine } = yield* told;
       const { id } = yield* World.addCustomer("Bob");
-      yield* operation(Holdings.giveService(machine.id, id));
+      yield* World.handOver(id, { services: [machine.id] });
       yield* isOver(link);
     }),
   );

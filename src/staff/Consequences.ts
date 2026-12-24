@@ -36,6 +36,7 @@ export const Consequences = <M>(
         end: format.money({ ...by, amount: Amount.negate(by.amount) }),
       };
     },
+    Bill: ({ customer, of }): Effect => ({ icon: "invoice", name: own.bill(customer.name), end: format.money(of) }),
     Mails: ({ count }): Effect => ({ icon: "mail", name: own.mails, end: format.number(count) }),
     Suspension: ({ from, service, to }): Effect => ({
       icon: "suspend",

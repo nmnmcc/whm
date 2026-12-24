@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
   serviceEnds: "サービスの終了",
+  handedOver: "別のお客様への移管",
   paused: "停止期間中は請求しないため",
   notRenewed: "ドメインの更新なし",
   extraEnds: "ドメインの追加オプションを終了",

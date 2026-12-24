@@ -4,17 +4,60 @@ import { Schema } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Recurring } from "./Cycle.ts";
-import { CustomerId, DomainId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, ServiceId, TicketId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { GatewayName } from "./Modules.ts";
+import { Currency } from "./Money.ts";
 import type { Permission } from "./Permission.ts";
+import { CustomerName, DomainName, ServiceName } from "./Reference.ts";
 import { PanelWork } from "./Services.ts";
 import { few, Refusals } from "./Several.ts";
+import { TicketNumber } from "./Support.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
-/** Says who takes over a service or a domain. */
-export const Handover = Schema.Struct({ customerId: CustomerId });
+const oneOfThem = Schema.makeFilter(
+  ({ domains, services }: { readonly domains: ReadonlyArray<unknown>; readonly services: ReadonlyArray<unknown> }) =>
+    domains.length + services.length > 0 || { path: ["services"], issue: "a service or a domain" },
+  { expected: "a service or a domain", problem: { _tag: "Missing" } },
+);
+
+/** Says who takes over which services and domains. All of them belong to the same customer now. */
+export const Handover = Schema.Struct({
+  /** Whose they are then. */
+  customerId: CustomerId,
+  /** Their add-ons go along. */
+  services: few(ServiceId),
+  domains: few(DomainId),
+  /** Tickets of the same customer. Whoever takes them over reads all that was written in them. */
+  tickets: few(TicketId),
+  /** Whether the services get new passwords, where their panels can give them. */
+  isRekeyed: Schema.Boolean,
+  /** Whether both customers are told by mail. */
+  isMailed: Schema.Boolean,
+}).check(oneOfThem);
 export type Handover = typeof Handover.Type;
+
+/** What a customer has under one name, which goes to somebody else together or in parts. */
+export const Belongings = Schema.Struct({
+  customer: CustomerName,
+  /** Only customers with the same one can take it over. */
+  currency: Currency,
+  services: Schema.Array(
+    Schema.Struct({
+      service: ServiceName,
+      /** They go where it goes. */
+      addons: Schema.Array(ServiceName),
+      /** The first day that is not paid for. Nothing if it is paid for once. */
+      nextDue: Schema.NullOr(CalendarDate),
+      /** Whether a panel can give it another password. */
+      hasPassword: Schema.Boolean,
+    }),
+  ),
+  domains: Schema.Array(Schema.Struct({ ...DomainName.fields, nextDue: CalendarDate })),
+  /** Those about the services. */
+  tickets: Schema.Array(Schema.Struct({ id: TicketId, number: TicketNumber, subject: Schema.String })),
+});
+export type Belongings = typeof Belongings.Type;
 
 /**
  * What staff do with several services and domains. A change of the records does
@@ -65,13 +108,7 @@ export const HoldingsOrder = Schema.Struct({
   services: few(ServiceId),
   domains: few(DomainId),
   work: HoldingsWork,
-}).check(
-  Schema.makeFilter(
-    ({ domains, services }) =>
-      domains.length + services.length > 0 || { path: ["services"], issue: "a service or a domain" },
-    { expected: "a service or a domain", problem: { _tag: "Missing" } },
-  ),
-);
+}).check(oneOfThem);
 export type HoldingsOrder = typeof HoldingsOrder.Type;
 
 export const HoldingsRefusals = Refusals(Schema.Union([ServiceId, DomainId]));

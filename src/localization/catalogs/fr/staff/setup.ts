@@ -812,6 +812,7 @@ export const setup: StaffTexts["setup"] = {
       failures: "Échecs",
       fields: "Champs personnalisés",
       greeting: "Formule d’appel",
+      holdings: "Services et domaines",
       included: "Quantité incluse",
       invoice: "Numéro de facture",
       invoices: "Factures à payer",

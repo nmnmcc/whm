@@ -6,7 +6,6 @@ import { CalendarDate } from "../CalendarDate.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { Handover } from "../Holdings.ts";
 import { InvoiceId, ServiceId } from "../Ids.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
@@ -87,10 +86,6 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: ShownPassword,
       error,
     })
-      .annotate(NeedsOfStaff, "services.passwords")
-      .middleware(Confirmed),
-    /** Gives it to another customer, with its add-ons and the time that is paid for. They get into its panel then. */
-    HttpApiEndpoint.put("handOver", "/services/:id/customer", { params, payload: Handover, error })
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
     /** Deletes the record of one that has ended, if no invoice was paid for it or is to be. */

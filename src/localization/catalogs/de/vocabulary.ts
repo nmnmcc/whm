@@ -444,6 +444,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "Dienst sperren, dessen Verbrauch die Grenze erreicht hat",
     unsuspendLimit: "Sperre wegen einer Verbrauchsgrenze aufheben",
     unsuspendOnDay: "Sperre am vorgesehenen Tag aufheben",
+    rekey: "Übertragenem Dienst ein neues Passwort geben",
     links: "Links im Panel eines Dienstes einrichten",
     register: "Domain registrieren",
     transfer: "Domain transferieren",

@@ -40,8 +40,16 @@ export const sales: StaffTexts["sales"] = {
   handover: {
     link: "Transférer à un autre client",
     customer: "Nouveau client",
-    service: "Options et durée payée suivent ; les renouvellements impayés sont facturés au nouveau client",
-    domain: "La durée payée suit ; les renouvellements impayés sont facturés au nouveau client ; le titulaire reste",
+    what: "Ce qui est transféré",
+    item: "Élément",
+    until: "Payé jusqu’au",
+    domain: (domain: string) => `Domaine ${domain}`,
+    ticket: (number: string, subject: string) => `Ticket ${number}, ${subject}`,
+    currency: "Devise",
+    unpaid: "Impayé",
+    registered: "Client depuis",
+    rekey: "Nouveau mot de passe du panneau",
+    notify: "Prévenir les deux clients par e-mail",
     submit: "Transférer",
   },
   sell: {

@@ -306,6 +306,18 @@ export const mail: Messages["mail"] = {
       subject: `服務已終止：${service}`,
       body: letter(`您的服務 ${service} 已終止，不會再產生費用。`, "如需再次使用或有任何疑問，請聯絡我們。"),
     },
+    HoldingsGiven: {
+      subject: "已轉移給其他客戶：{{holdings}}",
+      body: letter(
+        "我們已將以下內容從您的帳戶轉移給其他客戶：{{holdings}}。",
+        "今後不再向您收費。您的帳單仍保留在您的帳戶中。",
+        "如果您不知道此事，請聯絡我們。",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "已轉移到您的帳戶：{{holdings}}",
+      body: letter("我們已將以下內容轉移到您的帳戶：{{holdings}}。", "今後由您付費。您可以在此查看詳情：\n{{link}}"),
+    },
     DomainRegistered: {
       subject: "網域 {{domain}} 已註冊",
       body: letter(

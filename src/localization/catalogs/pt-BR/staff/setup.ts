@@ -808,6 +808,7 @@ export const setup: StaffTexts["setup"] = {
       failures: "Falhas",
       fields: "Campos personalizados",
       greeting: "Saudação",
+      holdings: "Serviços e domínios",
       included: "Quantidade incluída",
       invoice: "Número da fatura",
       invoices: "Faturas em aberto",

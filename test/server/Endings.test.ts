@@ -9,7 +9,7 @@ import { foreseen } from "#server/Consequences";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
-import { inquiry, ofAccount, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Outlook from "#server/Outlook";
 import * as OwnServices from "#server/OwnServices";
 import * as Services from "#server/Services";
@@ -257,7 +257,8 @@ layer(World.layer, { buildPerTest: true })("What comes of an end", (test) => {
       const [invoice] = yield* World.unpaid(customerId);
       assert.isDefined(invoice);
       const { id, number } = invoice;
-      const foresee = (day: string) => foreseen(customerId, Endings.decide(service.id, ending(day)));
+      const foresee = (day: string) =>
+        foreseen([customerId], withAccount(customerId)(Endings.decide(service.id, ending(day))));
       const relief = { _tag: "Relief", invoice: { id, number, status: "unpaid" } } as const;
       const [whole, mails, suspension] = yield* foresee("2025-02-15");
       assert.deepStrictEqual(whole, { ...relief, by: World.dollars(1000), isWhole: true });
@@ -276,8 +277,26 @@ layer(World.layer, { buildPerTest: true })("What comes of an end", (test) => {
       const service = yield* World.running(id, plan);
       yield* World.running(id, plan);
       yield* World.liveThrough("2025-02-01");
-      const [relief] = yield* foreseen(id, Endings.decide(service.id, ending("2025-02-15")));
+      const [relief] = yield* foreseen([id], withAccount(id)(Endings.decide(service.id, ending("2025-02-15"))));
       World.isWith(relief ?? {}, { _tag: "Relief", by: World.dollars(1000), isWhole: false });
+    }),
+  );
+
+  test.effect("is one credit note for a service with its add-on", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const productId = yield* World.addAddon(plan, 200, 0);
+      const service = yield* World.running(id, plan, {
+        products: [{ ...World.cartProduct(plan), addons: [{ productId, quantity: 1 }] }],
+      });
+      yield* World.liveThrough("2025-02-01");
+      const { read } = yield* Database;
+      const notes = Effect.map(read.query.corrections.findMany(), Array.length);
+      assert.strictEqual(yield* notes, 0);
+      assert.strictEqual(yield* end(service, "2025-02-15"), "done");
+      assert.strictEqual(yield* notes, 1);
+      assert.deepStrictEqual(yield* World.unpaid(id), []);
     }),
   );
 });

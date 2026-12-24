@@ -771,6 +771,7 @@ export const setup: StaffTexts["setup"] = {
       failures: "失敗件数",
       fields: "カスタム項目",
       greeting: "宛名",
+      holdings: "サービスとドメイン",
       included: "無料分",
       invoice: "請求書番号",
       invoices: "未払いの請求書",

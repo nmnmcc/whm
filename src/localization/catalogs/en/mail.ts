@@ -312,6 +312,21 @@ export const mail: Messages["mail"] = {
         "If you need it again or have a question, write to us.",
       ),
     },
+    HoldingsGiven: {
+      subject: "Moved to another customer: {{holdings}}",
+      body: letter(
+        "We have moved the following from your account to that of another customer: {{holdings}}.",
+        "You pay nothing more for it. Your invoices stay in your account.",
+        "If you did not expect this, write to us.",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "Moved to your account: {{holdings}}",
+      body: letter(
+        "We have moved the following to your account: {{holdings}}.",
+        "From now on it is billed to you. You find everything about it here:\n{{link}}",
+      ),
+    },
     DomainRegistered: {
       subject: "{{domain}} is registered",
       body: letter(

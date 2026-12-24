@@ -494,7 +494,7 @@ export const stopsOf = Effect.fn("Ahead.stopsOf")(function* (customers: Readonly
   };
 });
 
-/** The day on which the daily work suspends each service of a customer if nothing is paid until then. */
-export const suspensionsOf = Effect.fn("Ahead.suspensionsOf")(function* (customerId: CustomerId) {
-  return earliest((yield* stopsOf([customerId])).suspensions);
+/** The day on which the daily work suspends each service of some customers if nothing is paid until then. */
+export const suspensionsOf = Effect.fn("Ahead.suspensionsOf")(function* (customers: ReadonlyArray<CustomerId>) {
+  return earliest((yield* stopsOf(customers)).suspensions);
 });

@@ -433,6 +433,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "Suspendre un service dont la consommation a atteint sa limite",
     unsuspendLimit: "Rétablir un service suspendu pour une limite de consommation",
     unsuspendOnDay: "Rétablir un service suspendu au jour prévu",
+    rekey: "Donner un nouveau mot de passe à un service transféré",
     links: "Placer les liens dans le panneau d’un service",
     register: "Enregistrer un domaine",
     transfer: "Transférer un domaine",

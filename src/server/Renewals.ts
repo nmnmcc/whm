@@ -827,20 +827,19 @@ const renew = Effect.fnUntraced(function* <E, R>(
   );
 });
 
+/** What of it is renewed without a word. */
+const goingOn = Effect.map(kept, ({ domains, services }): Kept => ({
+  services,
+  // Who wants a domain back from redemption has to say so, as that costs much more.
+  domains: Array.filter(domains, ({ autoRenew, status }) => autoRenew && (status === "active" || status === "grace")),
+}));
+
 /** Invoices everything of the customer that is to be renewed soon, and what else is planned for today. */
 const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
   const { customer } = yield* Account;
   if (customer.status === "closed") return [];
-  const { domains, ...rest } = yield* kept;
   return yield* renew(
-    {
-      ...rest,
-      // Who wants a domain back from redemption has to say so, as that costs much more.
-      domains: Array.filter(
-        domains,
-        ({ autoRenew, status }) => autoRenew && (status === "active" || status === "grace"),
-      ),
-    },
+    yield* goingOn,
     periodsToday,
     [...(yield* Metering.dueToday), ...(yield* Billables.dueToday)],
     announced,
@@ -849,6 +848,23 @@ const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
 
 /** Invoices what is due today, and mails the invoices. */
 export const invoice = invoiceToday(true).pipe(Effect.withSpan("Renewals.invoice"));
+
+/** Invoices what is to be renewed soon of the services and domains that the customer has just taken over. */
+export const invoiceTaken = Effect.fn("Renewals.invoiceTaken")(function* (
+  taken: Pick<RenewalChoice, "domains" | "services">,
+  announced: boolean,
+) {
+  const { domains, services } = yield* goingOn;
+  yield* renew(
+    {
+      services: Array.filter(services, (service) => Array.contains(taken.services, mainOf(service))),
+      domains: Array.filter(domains, ({ id }) => Array.contains(taken.domains, id)),
+    },
+    periodsToday,
+    [],
+    announced,
+  );
+});
 
 /** Staff who ask for an invoice are told if there is none. */
 const atLeastOne = (invoices: ReadonlyArray<Ledger.Invoice>) =>

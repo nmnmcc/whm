@@ -156,6 +156,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "Réservé aux factures impayées",
   invoice_unknown: "Facture payée introuvable",
   handover_addon: "Option uniquement avec son service",
+  handover_one_user: "Un seul utilisateur du panneau pour tous les services du client",
   handover_other_currency: "Clients de devises différentes",
   handover_to_owner: "Appartient déjà à ce client",
   first_invoice_unpaid: "Première facture de la commande impayée",

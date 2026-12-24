@@ -11,15 +11,14 @@ import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
 import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
-import { Handover } from "#domain/Holdings";
 import { DomainId } from "#domain/Ids";
 import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
-import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { DomainFields } from "./DomainFields.ts";
+import { GivingHoldings } from "./GivingHoldings.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 
 class EditDomain extends UiHttpApi.CommandService<EditDomain>()("staff/EditDomain", {
@@ -33,11 +32,6 @@ class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("staff/S
   endpoint: "setNameservers",
 }) {}
 
-class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverDomain", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "handOver",
-}) {}
 class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/AnswerRegistry", {
   ...commands,
   group: "staffDomains",
@@ -55,13 +49,6 @@ const EditForm = Form.about("DomainForm", Schema.Struct({ id: DomainId, nextDue:
     params: { id },
     payload: nextDue === known ? values : { ...values, nextDue },
   }),
-});
-
-const HandoverForm = Form.about("DomainHandoverForm", DomainId, {
-  input: Handover,
-  command: HandOver,
-  needs: "services.passwords",
-  args: (payload, id) => ({ params: { id }, payload }),
 });
 
 const NameserversForm = Form.about("NameserversForm", DomainId, {
@@ -132,20 +119,6 @@ export const DomainForms = Html.component({
           },
         });
 
-      const handingOver = () =>
-        HandoverForm(h, {
-          props: { subject: id, initial: { customerId: "" } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              h.p(sales.handover.domain),
-              CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
-              fields.finish(sales.handover.submit, back),
-            );
-          },
-        });
-
       const leading = () =>
         NameserversForm(h, {
           props: { subject: id, initial: { nameservers: domain.nameservers } },
@@ -183,7 +156,11 @@ export const DomainForms = Html.component({
 
       const forms = {
         edit: { title: own.edit, form: () => editing() },
-        handover: { title: sales.handover.link, form: () => handingOver() },
+        handover: {
+          title: sales.handover.link,
+          form: () =>
+            GivingHoldings(h, { props: { begin: { _tag: "Domain", id }, back }, onEmit: { Finished: onEmit.Sent } }),
+        },
         nameservers: { title: own.nameservers, form: () => leading() },
         registry: { title: own.registry.edit, form: () => answering() },
       };
@@ -193,6 +170,4 @@ export const DomainForms = Html.component({
       });
     },
   })
-  .pipe(
-    Component.provide([EditDomain.layer, HandOver.layer, SetNameservers.layer, AnswerRegistry.layer, customerQueries]),
-  );
+  .pipe(Component.provide([EditDomain.layer, SetNameservers.layer, AnswerRegistry.layer]));

@@ -14,8 +14,8 @@ import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
 import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
-import { accountMoney, Herald, operation, withAccount } from "./Operation.ts";
-import { ofInvoice, ofService, serviceName } from "./Reference.ts";
+import { Herald, lockAccounts, operation } from "./Operation.ts";
+import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 
 /** Ends the transaction, so that nothing of it stays. */
 class Undone extends Data.TaggedError("Undone") {}
@@ -45,40 +45,52 @@ const suspensions = Effect.fnUntraced(function* (before: Ahead.Days, after: Ahea
   }));
 });
 
-/** What a customer has to pay, as far as it is on invoices. */
-const owedBy = Effect.fnUntraced(function* (customerId: CustomerId) {
+/** What some customers have to pay, as far as it is on invoices. */
+const owedBy = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
-  return yield* read.query.invoices.findMany({
+  const found = yield* read.query.invoices.findMany({
     ...ofInvoice,
     columns: { ...ofInvoice.columns, credit: true, paid: true, payable: true },
-    where: { customerId, status: "unpaid" },
+    where: { customerId: { in: [...customers] }, status: "unpaid" },
+    with: { customer: ofCustomer },
     orderBy: { id: "asc" },
   });
+  return Array.map(found, ({ credit, customer: { money: currency, ...customer }, paid, payable, ...invoice }) => ({
+    invoice,
+    customer,
+    currency,
+    payable,
+    balance: balanceOf({ credit, paid, payable }),
+  }));
 });
+type Owed = Effect.Success<ReturnType<typeof owedBy>>;
 
 /** The invoices that were withdrawn or reduced since. */
-const reliefs = Effect.fnUntraced(function* (before: Effect.Success<ReturnType<typeof owedBy>>) {
+const reliefs = Effect.fnUntraced(function* (before: Owed) {
   const { read } = yield* Database;
   const now = yield* read.query.invoices.findMany({
-    where: { id: { in: Array.map(before, Struct.get("id")) } },
+    where: { id: { in: Array.map(before, ({ invoice }) => invoice.id) } },
     columns: { id: true, status: true, payable: true },
   });
-  return yield* Effect.forEach(
-    Array.flatMap(before, ({ credit, paid, payable, ...invoice }) => {
-      const after = Array.findFirst(now, ({ id }) => id === invoice.id);
-      if (Option.isNone(after)) return [];
-      const isWhole = after.value.status === "cancelled";
-      const by = isWhole ? balanceOf({ credit, paid, payable }) : Amount.subtract(payable, after.value.payable);
-      return by > 0 ? [{ invoice, by, isWhole }] : [];
-    }),
-    ({ by, ...relief }) =>
-      Effect.map(accountMoney(by), (money): Consequence => ({ _tag: "Relief", by: money, ...relief })),
-  );
+  return Array.flatMap(before, ({ balance, currency, invoice, payable }): Consequences => {
+    const after = Array.findFirst(now, ({ id }) => id === invoice.id);
+    if (Option.isNone(after)) return [];
+    const isWhole = after.value.status === "cancelled";
+    const by = isWhole ? balance : Amount.subtract(payable, after.value.payable);
+    return by > 0 ? [{ _tag: "Relief", invoice, by: { amount: by, currency }, isWhole }] : [];
+  });
 });
 
-/** What would come of something that is done to the account of a customer. */
+/** The invoices that were not there before. */
+const bills = (before: Owed, after: Owed): Consequences =>
+  Array.map(
+    Array.differenceWith<Owed[number]>((one, other) => one.invoice.id === other.invoice.id)(after, before),
+    ({ balance, currency, customer }) => ({ _tag: "Bill", customer, of: { amount: balance, currency } }),
+  );
+
+/** What would come of something that is done to the accounts of some customers. */
 export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
-  customerId: CustomerId,
+  customers: ReadonlyArray<CustomerId>,
   work: Effect.Effect<A, E, R>,
 ) {
   const found = yield* Deferred.make<Consequences>();
@@ -88,21 +100,20 @@ export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
     offer: (job) => Ref.update(ordered, Array.append(job)),
   });
   yield* operation(
-    withAccount(customerId)(
-      Effect.gen(function* () {
-        // What a lost race has ordered is not ordered again.
-        yield* Ref.set(ordered, []);
-        const before = yield* Ahead.suspensionsOf(customerId);
-        const owed = yield* owedBy(customerId);
-        yield* work;
-        const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customerId));
-        const relieved = yield* reliefs(owed);
-        yield* Database.use(({ hold }) => hold);
-        const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-        yield* Deferred.succeed(found, [...relieved, ...mailsOf(count), ...moved]);
-        return yield* new Undone();
-      }),
-    ),
+    Effect.gen(function* () {
+      // What a lost race has ordered is not ordered again.
+      yield* Ref.set(ordered, []);
+      yield* lockAccounts(customers);
+      const before = yield* Ahead.suspensionsOf(customers);
+      const owed = yield* owedBy(customers);
+      yield* work;
+      const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
+      const money = [...(yield* reliefs(owed)), ...bills(owed, yield* owedBy(customers))];
+      yield* Database.use(({ hold }) => hold);
+      const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
+      yield* Deferred.succeed(found, [...money, ...mailsOf(count), ...moved]);
+      return yield* new Undone();
+    }),
   ).pipe(
     Effect.provideService(Jobs.Jobs, jobs),
     // Nobody hears of what does not happen.
@@ -123,5 +134,6 @@ export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const all = Array.flatten(found);
   const suspended = Array.filter(all, Consequence.guards.Suspension);
   const count = Number.sumAll(Array.map(Array.filter(all, Consequence.guards.Mails), Struct.get("count")));
-  return [...Array.filter(all, Consequence.guards.Relief), ...mailsOf(count), ...Array.sort(suspended, byDay)];
+  const money = Array.filter(all, Consequence.isAnyOf(["Relief", "Bill"]));
+  return [...money, ...mailsOf(count), ...Array.sort(suspended, byDay)];
 };

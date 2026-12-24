@@ -155,6 +155,7 @@ export const rule: Messages["rule"] = {
   invoice_not_unpaid: "未払いの請求書でのみ可能な操作です",
   invoice_unknown: "支払い対象の請求書なし",
   handover_addon: "追加オプションはサービスと一緒にのみ移管できます",
+  handover_one_user: "パネルでは顧客の全サービスが 1 人のユーザーに属しています",
   handover_other_currency: "顧客の通貨が異なります",
   handover_to_owner: "すでにこの顧客のものです",
   first_invoice_unpaid: "注文の最初の請求書が未払いです",
