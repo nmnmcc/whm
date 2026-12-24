@@ -469,6 +469,95 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("keep a list under a name as it is narrowed down, for oneself or for everyone who may see it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const views = page.locator("main .views").first();
+      const conditions = inFront.getByLabel("Condition", { exact: true });
+      const values = inFront.getByLabel("Value", { exact: true });
+      const matches = inFront.getByRole("status");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers?owing=any"), { waitUntil: "networkidle" }));
+      const owing = yield* asked(() => page.locator(".records tbody tr").count());
+
+      yield* asked(() => views.getByRole("link", { name: "Save current view" }).click());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("In debt"));
+      yield* asked(() => matches.getByText(`${owing}`, { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => conditions.locator("option:checked").innerText()), "To be paid");
+      yield* asked(() => inFront.getByRole("button", { name: "New condition" }).click());
+      // As long as it says nothing, nobody can count what it leaves.
+      yield* asked(() => matches.getByText("–").waitFor());
+      yield* asked(() => conditions.last().selectOption({ label: "Status" }));
+      yield* asked(() => values.last().selectOption({ label: "Not closed" }));
+      yield* asked(() => matches.getByText(`${owing}`, { exact: true }).waitFor());
+      yield* asked(() => inFront.getByLabel("All staff").check());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+
+      // It leads to what was saved, and is the view that is open now.
+      const open = views.locator("[aria-current]");
+      yield* asked(() => open.getByText("In debt").waitFor());
+      const { searchParams } = new URL(page.url());
+      assert.sameMembers([...searchParams.keys()], ["owing", "status"]);
+      assert.strictEqual(yield* asked(() => open.locator(".views-count").innerText()), `${owing}`);
+      assert.strictEqual(yield* asked(() => open.count()), 1);
+
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", "grace@example.com");
+      const theirs = yield* opened(context);
+      yield* asked(() => theirs.setViewportSize(wide));
+      yield* asked(() => theirs.goto(at("/admin/tickets?tag=dns"), { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("link", { name: "Save current view" }).click());
+      // Only whoever may change settings makes views for others.
+      yield* asked(() => theirs.locator("dialog[open]").getByLabel("Name", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => theirs.locator("dialog[open]").getByLabel("All staff").count()), 0);
+
+      yield* asked(() => views.getByRole("link", { name: "Edit view" }).click());
+      // What is saved stands in the order in which the list knows it.
+      assert.deepStrictEqual(yield* asked(() => conditions.locator("option:checked").allInnerTexts()), [
+        "Status",
+        "To be paid",
+      ]);
+      yield* asked(() => inFront.getByRole("button", { name: "Remove" }).last().click());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("All but closed"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => open.getByText("All but closed").waitFor());
+      yield* asked(() => page.waitForURL((address) => address.search === "?status=open"));
+
+      yield* asked(() => views.getByRole("link", { name: "Edit view" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Delete", exact: true }).click());
+      yield* asked(() =>
+        page
+          .getByRole("alertdialog", { name: /All but closed/u })
+          .getByRole("button", { name: "Delete" })
+          .click(),
+      );
+      yield* asked(() => views.getByText("All but closed").waitFor({ state: "detached" }));
+
+      // The form has no field for a customer, and what it cannot show stays in the view.
+      const lena = page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first();
+      const customerId = String.replace(
+        /^.*\//u,
+        "",
+      )(yield* asked(() => lena.evaluate((link: HTMLAnchorElement) => link.href)));
+      yield* asked(() => page.goto(at(`/admin/invoices?customerId=${customerId}`), { waitUntil: "networkidle" }));
+      yield* asked(() => views.getByRole("link", { name: "Save current view" }).click());
+      yield* asked(() => inFront.getByText("Also limited to one record, such as a customer").waitFor());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("Of Lena"));
+      yield* asked(() => inFront.getByRole("button", { name: "New condition" }).click());
+      yield* asked(() => conditions.selectOption({ label: "Status" }));
+      yield* asked(() => values.selectOption({ label: "Unpaid" }));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => open.getByText("Of Lena").waitFor());
+      assert.strictEqual(new URL(page.url()).searchParams.get("customerId"), customerId);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let a role leave out a kind of what waits, which has its own page all the same", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

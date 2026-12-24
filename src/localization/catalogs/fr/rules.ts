@@ -276,7 +276,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Modification non disponible pour ce service",
   upgrade_paid_ahead: "Montant déjà payé supérieur au prix de la formule ; changement seulement en fin de période",
   usage_price_missing: "Prix d’un palier manquant dans la devise par défaut",
-  list_for_others: "Listes pour d’autres réservées aux personnes autorisées à modifier les réglages",
+  view_for_others: "Vues pour d’autres réservées aux personnes autorisées à modifier les réglages",
   not_for_assignee: "Non visible pour ce collègue",
   work_not_fitting: "Impossible pour cet élément",
   upgrade_changes_nothing: "Service déjà configuré ainsi",

@@ -74,6 +74,7 @@ import {
   QuoteId,
   RepricedItemId,
   RoleId,
+  SavedViewId,
   ServerId,
   StoreId,
   ServiceId,
@@ -119,8 +120,8 @@ import { TodoFilter } from "#domain/Todos";
 import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, PayType, ProductStatus, QueueKind, Setup } from "#domain/Vocabulary";
-import { DoneFilter, QueueFilter } from "#domain/Workbench";
+import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
+import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
 
@@ -134,6 +135,9 @@ const asked = Schema.optionalKey(New);
 
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
+
+/** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
+const saving = editing(SavedViewId);
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -162,18 +166,6 @@ export type OrderForm = typeof OrderForm.Type;
 export const QueueForm = Schema.Literals(["assign", "plan"]);
 export type QueueForm = typeof QueueForm.Type;
 
-/** What the queue lists by itself. To-dos have a page of their own, with all that there is to say of each. */
-const ListedKind = QueueKind.pick([
-  "Ticket",
-  "Order",
-  "Service",
-  "Cancellation",
-  "Invoice",
-  "Domain",
-  "Dispute",
-  "Failure",
-]);
-
 /** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
 const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
 
@@ -186,6 +178,7 @@ export const StaffRoute = Route.union({
       form: Schema.optionalKey(QueueForm),
       /** The entry that stands beside the list. */
       open: Schema.optionalKey(RecordId),
+      saving,
     },
   }),
   Done: Route.make("/admin/done", { search: DoneFilter.fields }),
@@ -206,6 +199,7 @@ export const StaffRoute = Route.union({
       ...CustomerFilter.fields,
       /** Those who are there now, in place of the list. */
       view: Schema.optionalKey(Schema.Literal("online")),
+      saving,
     },
   }),
   NewCustomer: Route.make("/admin/customers/new"),
@@ -300,6 +294,7 @@ export const StaffRoute = Route.union({
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrderForm),
       edit: asked,
+      saving,
     },
   }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
@@ -308,7 +303,7 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
-  Services: Route.make("/admin/services", { search: { ...StaffServiceFilter.fields, edit: asked } }),
+  Services: Route.make("/admin/services", { search: { ...StaffServiceFilter.fields, edit: asked, saving } }),
   /** One that the customer has already, below another one if that is named. */
   NewService: Route.make("/admin/customers/:id/new-service", {
     params: { id: CustomerId },
@@ -358,6 +353,7 @@ export const StaffRoute = Route.union({
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
       form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "cancel"])),
+      saving,
     },
   }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
@@ -424,7 +420,14 @@ export const StaffRoute = Route.union({
     },
   }),
 
-  Tickets: Route.make("/admin/tickets", { search: TicketFilter.fields }),
+  Tickets: Route.make("/admin/tickets", {
+    search: {
+      ...TicketFilter.fields,
+      /** Without one, those are shown that are not done, unless something is looked for. `any` shows them all. */
+      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), TicketFilter.fields.status.schema])),
+      saving,
+    },
+  }),
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },

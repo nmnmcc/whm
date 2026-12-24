@@ -70,6 +70,9 @@ export const customers = {
     product: "Has product",
     join: "Add to group",
     noGroup: "No group",
+    open: "Not closed",
+    due: "Due",
+    dueIn: (n: Count) => plural(n, { one: `within ${n.text} day`, other: `within ${n.text} days` }),
   },
   add: {
     save: "Create and invite",

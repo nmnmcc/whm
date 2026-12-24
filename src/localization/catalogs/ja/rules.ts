@@ -272,7 +272,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "この変更はこのサービスでは利用できません",
   upgrade_paid_ahead: "支払い済みの金額がこのプランの料金を上回っています。変更は期間の終了時に可能です",
   usage_price_missing: "既定の通貨での価格がない段階があります",
-  list_for_others: "ほかの担当者向けの一覧には設定の変更権限が必要",
+  view_for_others: "ほかの担当者向けのビューには設定の変更権限が必要",
   not_for_assignee: "この担当者には閲覧権限なし",
   work_not_fitting: "この項目では行えません",
   upgrade_changes_nothing: "サービスはすでにこの構成です",

@@ -76,6 +76,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNoteMention: "スタッフ宛：顧客メモでの指名",
     StaffFailure: "スタッフ宛：処理の失敗",
     StaffTodo: "スタッフ宛て：タスク",
+    StaffView: "スタッフ宛て：保存したビューの新着",
     StaffSummary: "スタッフ宛て：日次処理の結果",
     StaffEvent: "指定したアドレス宛：イベントの通知",
     StaffDispute: "スタッフ宛：異議が申し立てられた支払い",
@@ -96,6 +97,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     changes: "変更内容（変更前と変更後、1 行に 1 件）",
     closing: "取引明細書の期末差引残高（マイナスはお客様の残高）",
     company: "貴社の名称",
+    count: "件数",
     customer: "顧客またはゲストの名前",
     cycle: "サービスのお支払い周期",
     day: "対象の日付",
@@ -173,5 +175,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     unpaid: "すべての請求書のお支払い残額",
     username: "サービスのユーザー名",
     validUntil: "見積書を承諾できる最終日",
+    view: "保存したビューの名前",
   },
 };

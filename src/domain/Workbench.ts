@@ -103,6 +103,19 @@ export const reach: Readonly<Record<DueBy, number>> = { late: -1, today: 0, week
 export const WhoseWork = Schema.Union([Schema.Literals(["mine", "nobody"]), AdminId]);
 export type WhoseWork = typeof WhoseWork.Type;
 
+/** What the queue lists by itself. To-dos have a page of their own, with all that there is to say of each. */
+export const ListedKind = QueueKind.pick([
+  "Ticket",
+  "Order",
+  "Service",
+  "Cancellation",
+  "Invoice",
+  "Domain",
+  "Dispute",
+  "Failure",
+]);
+export type ListedKind = typeof ListedKind.Type;
+
 /** What is due first comes first, and of what is due at the same time what waits longest. */
 export const QueueOrder = ordering({ traits: { due: "number" }, usual: { by: "due", isDescending: false } });
 

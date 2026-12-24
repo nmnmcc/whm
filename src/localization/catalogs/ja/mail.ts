@@ -555,6 +555,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffView: {
+      subject: "{{view}}：新着 {{count}} 件",
+      body: paragraphs("ビュー「{{view}}」の新着：{{count}} 件", given("details", "{{details}}"), "{{link}}"),
+    },
     StaffSummary: {
       subject: "{{day}}の日次処理{{#failures}}（失敗：{{failures}}）{{/failures}}",
       body: paragraphs(
@@ -678,6 +682,7 @@ export const mail: Messages["mail"] = {
     see_statement: "取引明細を表示",
     see_ticket: "お問い合わせを開く",
     see_todo: "タスクを開く",
+    see_view: "ビューを開く",
     sign_in: "ログイン",
     see_sign_ins: "ログイン状況を確認する",
   },

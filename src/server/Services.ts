@@ -609,19 +609,34 @@ export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFr
   nextDue: nextPayment(service),
 });
 
-const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
+type ServiceSelection = Omit<StaffServiceFilter, "before">;
+
+/** What a filter asks of services. */
+const meant = ({ customerId, orderId, productId, search, serverId, status }: ServiceSelection) =>
+  ({
+    customerId: given(customerId),
+    orderId: given(orderId),
+    productId: given(productId),
+    serverId: given(serverId),
+    status: given(status),
+    RAW: (service: Parameters<typeof searchable.service>[0]) => given(matching(search, searchable.service(service))),
+  }) as const;
+
+/** The IDs of the services that match, those of the latest first. */
+export const idsOf = Effect.fn("Services.idsOf")(function* (filter: ServiceSelection, most: number) {
   const { read } = yield* Database;
-  const { before, customerId, orderId, productId, search, serverId, status } = filter;
   return yield* read.query.services.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      orderId: given(orderId),
-      productId: given(productId),
-      serverId: given(serverId),
-      status: given(status),
-      RAW: (service) => given(matching(search, searchable.service(service))),
-    },
+    where: meant(filter),
+    columns: { id: true },
+    orderBy: { id: "desc" },
+    limit: most,
+  });
+});
+
+const select = Effect.fnUntraced(function* ({ before, ...filter }: StaffServiceFilter) {
+  const { read } = yield* Database;
+  return yield* read.query.services.findMany({
+    where: { ...meant(filter), id: after(before) },
     columns: { ...ofEntry.columns, username: true, gateway: true, spareUntil: true },
     with: { ...ofEntry.with, customer: ofPayer },
     orderBy: { id: "desc" },

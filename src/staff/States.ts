@@ -21,7 +21,7 @@ export const stateViews = <State extends string>(
     /** The list with nothing but what is in a state, or with everything. */
     readonly href: (state?: NoInfer<State>) => string;
   },
-): Array.NonEmptyReadonlyArray<ViewLink<never>> => [
+): Array.NonEmptyReadonlyArray<ViewLink<never> & { readonly href: string }> => [
   { label: common.all, isCurrent: now === undefined, href: href() },
   ...Array.map(Struct.keys(names), (state) => {
     const count = counts[state];

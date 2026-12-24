@@ -25,6 +25,9 @@ export type ArticleId = typeof ArticleId.Type;
 export const AttachmentId = id().pipe(Schema.brand("AttachmentId"));
 export type AttachmentId = typeof AttachmentId.Type;
 
+export const SavedViewId = id().pipe(Schema.brand("SavedViewId"));
+export type SavedViewId = typeof SavedViewId.Type;
+
 export const SessionId = id().pipe(Schema.brand("SessionId"));
 export type SessionId = typeof SessionId.Type;
 export const BlockId = id().pipe(Schema.brand("BlockId"));
@@ -288,9 +291,6 @@ export type ExtensionCategoryId = typeof ExtensionCategoryId.Type;
 
 export const TicketRuleId = id().pipe(Schema.brand("TicketRuleId"));
 export type TicketRuleId = typeof TicketRuleId.Type;
-
-export const TicketViewId = id().pipe(Schema.brand("TicketViewId"));
-export type TicketViewId = typeof TicketViewId.Type;
 
 export const TldPriceId = id().pipe(Schema.brand("TldPriceId"));
 export type TldPriceId = typeof TldPriceId.Type;

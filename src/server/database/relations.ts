@@ -65,6 +65,8 @@ export const relations = defineRelations(schema, (r) => ({
   boardNoteRoles: {
     note: r.one.boardNotes({ from: r.boardNoteRoles.noteId, to: r.boardNotes.id, optional: false }),
   },
+  savedViews: { watches: r.many.viewWatches() },
+  viewWatches: { view: r.one.savedViews({ from: r.viewWatches.viewId, to: r.savedViews.id, optional: false }) },
   mentions: {
     reply: r.one.ticketReplies({ from: r.mentions.replyId, to: r.ticketReplies.id }),
     message: r.one.projectMessages({ from: r.mentions.messageId, to: r.projectMessages.id }),

@@ -6,21 +6,22 @@ import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
-import { Filter, FilterChoice, FilterOrder, FilterText } from "#components/Filter";
+import { Filter, FilterChoice, FilterOrder, FilterText, isSaid } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Several } from "#components/Several";
 import { Status, Day, Pager } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { CustomerOrder } from "#domain/Accounts";
 import { addressIn } from "#domain/Site";
+import { CustomerStatus } from "#domain/Vocabulary";
 
 import { addresses, queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -42,6 +43,9 @@ class ListChoices extends UiHttpApi.QueryService<ListChoices>()("staff/ListCusto
   endpoint: "choices",
 }) {}
 
+/** Within how many days people ask what has to be paid. */
+const soon = [7, 14, 30, 60, 90];
+
 export const Customers = Html.component({
   name: "Customers",
   props: Schema.Struct({ route: StaffRoute.subset(["Customers"]) }),
@@ -52,7 +56,7 @@ export const Customers = Html.component({
     customers: {
       query: ListCustomers,
       args: ({ props: { route } }) =>
-        route.search.view === undefined ? { query: Struct.omit(route.search, ["view"]) } : undefined,
+        route.search.view === undefined ? { query: Struct.omit(route.search, ["saving", "view"]) } : undefined,
     },
     counts: { query: GetCounts, args: () => ({}) },
     online: { query: ListOnline, args: () => ({}) },
@@ -68,9 +72,72 @@ export const Customers = Html.component({
       const { common, vocabulary } = words.messages;
       const { customer: about, fields, list, totals } = texts.customers;
       const { search } = h.props.route;
-      const { before, view: shownNow, ...filter } = search;
+      const { before, saving, view: shownNow, ...filter } = search;
       const sorting = CustomerOrder.sorting(search);
       const isFiltered = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["order"])));
+      const groupsNow = Option.getOrElse(AsyncResult.value(h.queries.groups), Array.empty);
+      const { countries, products } = Option.getOrElse(AsyncResult.value(h.queries.choices), () => ({
+        countries: [],
+        products: [],
+      }));
+      const parts = [
+        FilterText({ label: list.search, name: "search", value: filter.search }),
+        FilterChoice({
+          label: list.status,
+          name: "status",
+          value: filter.status,
+          options: [
+            { value: "open", label: list.open },
+            ...Array.map(CustomerStatus.literals, (value) => ({ value, label: vocabulary.customerStatus[value] })),
+          ],
+        }),
+        FilterChoice({
+          label: fields.unpaid,
+          name: "owing",
+          value: filter.owing,
+          options: [
+            { value: "any", label: list.owing },
+            { value: "overdue", label: totals.standing.overdue },
+          ],
+        }),
+        FilterChoice({
+          label: fields.group,
+          name: "groupId",
+          value: filter.groupId,
+          options: Array.map(groupsNow, ({ id, name }) => ({ value: id, label: name })),
+        }),
+        FilterChoice({
+          label: list.product,
+          name: "productId",
+          value: filter.productId,
+          options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
+        }),
+        FilterChoice({
+          label: common.country,
+          name: "country",
+          value: filter.country,
+          options: Array.sortWith(
+            Array.map(countries, (value) => ({ value, label: words.format.country(value) })),
+            Struct.get("label"),
+            words.format.order,
+          ),
+        }),
+      ];
+      // Few ask for these, so that they are only there once somebody has.
+      const rare = [
+        FilterChoice({
+          label: list.due,
+          name: "dueWithin",
+          value: filter.dueWithin === undefined ? undefined : `${filter.dueWithin}`,
+          options: Array.map(soon, (days) => ({ value: `${days}`, label: list.dueIn(words.format.count(days)) })),
+        }),
+        FilterChoice({
+          label: texts.sales.domain.autoRenew,
+          name: "renewal",
+          value: filter.renewal,
+          options: [{ value: "off", label: texts.sales.domain.isOff }],
+        }),
+      ];
       return Page(h, {
         props: { title: texts.titles.Customers },
         view: (page) =>
@@ -79,73 +146,53 @@ export const Customers = Html.component({
               label: texts.titles.NewCustomer,
               href: StaffRoute.NewCustomer.href(),
             }),
-            Views(h, list.status, [
-              ...Array.map(
-                stateViews(words, {
-                  names: vocabulary.customerStatus,
-                  counts: Option.match(AsyncResult.value(h.queries.counts), {
-                    onNone: () => ({}),
-                    onSome: ({ activeCustomers }) => ({ active: activeCustomers }),
-                  }),
-                  now: filter.status,
-                  href: (status) =>
-                    StaffRoute.Customers.href({
-                      search: { ...Struct.omit(filter, ["status"]), ...(status === undefined ? {} : { status }) },
+            SavedViews(h, {
+              props: {
+                label: list.status,
+                tabs: [
+                  ...Array.map(
+                    stateViews(words, {
+                      names: vocabulary.customerStatus,
+                      counts: Option.match(AsyncResult.value(h.queries.counts), {
+                        onNone: () => ({}),
+                        onSome: ({ activeCustomers }) => ({ active: activeCustomers }),
+                      }),
+                      now: filter.status,
+                      href: (status) =>
+                        StaffRoute.Customers.href({
+                          search: { ...Struct.omit(filter, ["status"]), ...(status === undefined ? {} : { status }) },
+                        }),
                     }),
-                }),
-                (view) => ({ ...view, isCurrent: view.isCurrent && shownNow === undefined }),
-              ),
-              {
-                label: texts.overview.online.customers,
-                count: Option.getOrUndefined(
-                  Option.map(AsyncResult.value(h.queries.online), ({ count }) => words.format.number(count)),
-                ),
-                isCurrent: shownNow === "online",
-                href: StaffRoute.Customers.href({ search: { view: "online" } }),
+                    (view) => ({ ...view, isCurrent: view.isCurrent && shownNow === undefined }),
+                  ),
+                  {
+                    label: texts.overview.online.customers,
+                    count: Option.getOrUndefined(
+                      Option.map(AsyncResult.value(h.queries.online), ({ count }) => words.format.number(count)),
+                    ),
+                    isCurrent: shownNow === "online",
+                    href: StaffRoute.Customers.href({ search: { view: "online" } }),
+                  },
+                ],
+                list: "Customers",
+                asked: shownNow === undefined ? { _tag: "Customers", filter } : null,
+                parts: [...parts, ...rare],
+                saving,
               },
-            ]),
+            }),
             shownNow === "online" && Online(h, {}),
             shownNow === undefined &&
               Loaded(h, words, h.queries.groups, (groups) =>
                 h.div.class("stack").children(
-                  Loaded(h, words, h.queries.choices, ({ countries, products }) =>
+                  Loaded(h, words, h.queries.choices, () =>
                     Filter(
                       h,
-                      FilterText({ label: list.search, name: "search", value: filter.search }),
-                      FilterChoice({
-                        label: fields.unpaid,
-                        name: "owing",
-                        value: filter.owing,
-                        options: [
-                          { value: "any", label: list.owing },
-                          { value: "overdue", label: totals.standing.overdue },
-                        ],
-                      }),
-                      Array.isReadonlyArrayNonEmpty(groups) &&
-                        FilterChoice({
-                          label: fields.group,
-                          name: "groupId",
-                          value: filter.groupId,
-                          options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
-                        }),
-                      Array.isReadonlyArrayNonEmpty(products) &&
-                        FilterChoice({
-                          label: list.product,
-                          name: "productId",
-                          value: filter.productId,
-                          options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-                        }),
-                      countries.length > 1 &&
-                        FilterChoice({
-                          label: common.country,
-                          name: "country",
-                          value: filter.country,
-                          options: Array.sortWith(
-                            Array.map(countries, (value) => ({ value, label: words.format.country(value) })),
-                            Struct.get("label"),
-                            words.format.order,
-                          ),
-                        }),
+                      // Where there is nothing to choose from, there is no choice.
+                      ...Array.filter(
+                        parts,
+                        (part) => part._tag !== "Choice" || part.options.length > (part.name === "country" ? 1 : 0),
+                      ),
+                      ...Array.filter(rare, isSaid),
                       FilterOrder(sorting, {
                         name: fields.name,
                         lastSignIn: fields.lastLogin,

@@ -25,9 +25,12 @@ import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
+import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetCounts } from "../../Waiting.ts";
 import { LabelTag, ListLabels } from "./Labels.ts";
 import { AcceptOrders, CancelOrders, RejectOrders, RemoveOrders } from "./ManyOrders.ts";
 import { OrderWork, refetchInterval } from "./OrderWork.ts";
@@ -41,7 +44,7 @@ class ListOrders extends UiHttpApi.QueryService<ListOrders>()("staff/ListOrders"
 
 /** Of those that wait, whoever has waited longest comes first, unless someone asks for another order. */
 const filterOf = (search: Extract<StaffRoute, { readonly _tag: "Orders" }>["search"]): StaffOrderFilter => {
-  const filter = Struct.omit(search, ["edit", "form", "open"]);
+  const filter = Struct.omit(search, ["edit", "form", "open", "saving"]);
   return filter.status === "pending" && filter.order === undefined
     ? { ...filter, order: { by: "placed", isDescending: false } }
     : filter;
@@ -63,6 +66,7 @@ export const Orders = Html.component({
   queries: {
     orders: { query: ListOrders, args: ({ props: { route } }) => ({ query: filterOf(route.search) }) },
     labels: { query: ListLabels, args: () => ({}) },
+    counts: { query: GetCounts, args: () => ({}) },
   },
 })
   .make({
@@ -94,29 +98,36 @@ export const Orders = Html.component({
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["before", "order", "status"])));
 
       const sorting = OrderSequence.sorting(filter);
-      const filters = Loaded(h, words, h.queries.labels, (labels) =>
+      const labels = Option.getOrElse(AsyncResult.value(h.queries.labels), Array.empty);
+      const parts = [
+        FilterText({ label: own.orders.search, name: "search", value: search.search }),
+        FilterChoice({
+          label: own.state,
+          name: "status",
+          value: search.status,
+          options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
+        }),
+        FilterChoice({
+          label: own.orders.payment,
+          name: "payment",
+          value: search.payment,
+          options: Array.map(PaymentState.literals, (value) => ({ value, label: own.orders.payments[value] })),
+        }),
+        ...(Array.isReadonlyArrayNonEmpty(labels)
+          ? [
+              FilterChoice({
+                label: own.order.label,
+                name: "labelId",
+                value: search.labelId,
+                options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
+              }),
+            ]
+          : []),
+      ];
+      const filters = Loaded(h, words, h.queries.labels, () =>
         Filter(
           h,
-          FilterText({ label: own.orders.search, name: "search", value: search.search }),
-          FilterChoice({
-            label: own.state,
-            name: "status",
-            value: search.status,
-            options: Array.map(OrderStatus.literals, (value) => ({ value, label: vocabulary.orderStatus[value] })),
-          }),
-          FilterChoice({
-            label: own.orders.payment,
-            name: "payment",
-            value: search.payment,
-            options: Array.map(PaymentState.literals, (value) => ({ value, label: own.orders.payments[value] })),
-          }),
-          Array.isReadonlyArrayNonEmpty(labels) &&
-            FilterChoice({
-              label: own.order.label,
-              name: "labelId",
-              value: search.labelId,
-              options: Array.map(labels, ({ id, name }) => ({ value: id, label: name })),
-            }),
+          ...parts,
           FilterOrder(sorting, { customer: titles.Customer, placed: own.orderedOn, total: document.total }),
         ),
       );
@@ -177,10 +188,28 @@ export const Orders = Html.component({
               isSide: isQueue,
               href:
                 search.customerId === undefined
-                  ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form"]), edit: "new" } })
+                  ? StaffRoute.Orders.href({ search: { ...Struct.omit(search, ["form", "saving"]), edit: "new" } })
                   : StaffRoute.NewOrder.href({ params: { id: search.customerId } }),
             }),
             ForWhom(h, { props: { of: "NewOrder", isOpen: search.edit === "new" } }),
+            SavedViews(h, {
+              props: {
+                label: own.state,
+                tabs: stateViews(words, {
+                  names: { pending: vocabulary.orderStatus.pending },
+                  counts: Option.match(AsyncResult.value(h.queries.counts), {
+                    onNone: () => ({}),
+                    onSome: ({ pendingOrders }) => ({ pending: pendingOrders }),
+                  }),
+                  now: search.status,
+                  href: (status) => StaffRoute.Orders.href({ search: status === undefined ? {} : { status } }),
+                }),
+                list: "Orders",
+                asked: { _tag: "Orders", filter: Struct.omit(filter, ["before"]) },
+                parts,
+                saving: search.saving,
+              },
+            }),
             Loaded(h, words, h.queries.orders, ({ entries, next }) => {
               const several = {
                 rows: entries,
@@ -318,4 +347,4 @@ export const Orders = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, PatchAddress.layer]));
+  .pipe(Component.provide([ListOrders.layer, ListLabels.layer, GetCounts.layer, PatchAddress.layer]));

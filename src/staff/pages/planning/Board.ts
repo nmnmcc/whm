@@ -19,6 +19,7 @@ import { Hue } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { GroupTag } from "../../Links.ts";
+import { ListRoleNames } from "../../Roles.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 
@@ -28,11 +29,6 @@ class ListNotes extends UiHttpApi.QueryService<ListNotes>()("staff/ListNotes", {
   ...queries,
   group,
   endpoint: "board",
-}) {}
-class ListBoardRoles extends UiHttpApi.QueryService<ListBoardRoles>()("staff/ListBoardRoles", {
-  ...queries,
-  group,
-  endpoint: "boardRoles",
 }) {}
 class AddNote extends UiHttpApi.CommandService<AddNote>()("staff/AddNote", {
   ...commands,
@@ -73,7 +69,7 @@ export const Board = Html.component({
   reads: { words: Words, texts: Texts },
   queries: {
     notes: { query: ListNotes, args: () => ({ query: {} }) },
-    roles: { query: ListBoardRoles, args: () => ({}) },
+    roles: { query: ListRoleNames, args: () => ({}) },
   },
 })
   .make({
@@ -180,4 +176,4 @@ export const Board = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListNotes.layer, ListBoardRoles.layer, AddNote.layer, EditNote.layer, RemoveNote.layer]));
+  .pipe(Component.provide([ListNotes.layer, ListRoleNames.layer, AddNote.layer, EditNote.layer, RemoveNote.layer]));

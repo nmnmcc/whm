@@ -70,6 +70,9 @@ export const customers: StaffTexts["customers"] = {
     product: "利用中の商品",
     join: "グループに追加",
     noGroup: "グループなし",
+    open: "閉鎖以外",
+    due: "期日",
+    dueIn: (n: Count) => `${n.text} 日以内`,
   },
   add: {
     save: "作成して招待する",

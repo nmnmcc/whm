@@ -1,6 +1,7 @@
 /** The invoices of all customers, in the order that staff ask for, and what they come to. */
 import {
   and,
+  desc,
   eq,
   exists,
   gte,
@@ -149,6 +150,20 @@ export const written = Effect.fnUntraced(function* (found: ReadonlyArray<Line>) 
     ...entryOf({ ...invoice, customer: { id: customerId, name, group, money } }),
     ...Option.getOrElse(HashMap.get(ahead, invoice.id), () => ({ way: null, next: null })),
   }));
+});
+
+/** The IDs of the invoices that match, those of the latest first. */
+export const idsOf = Effect.fn("InvoiceList.idsOf")(function* (filter: InvoiceSumsFilter, most: number) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  return yield* read
+    .select({ id: invoices.id })
+    .from(invoices)
+    .innerJoin(customers, eq(customers.id, invoices.customerId))
+    .innerJoin(currencies, eq(currencies.code, customers.currency))
+    .where(and(yield* meant(filter), being(filter.status, today)))
+    .orderBy(desc(invoices.id))
+    .limit(most);
 });
 
 /** The invoices that match, in the order that staff ask for. */

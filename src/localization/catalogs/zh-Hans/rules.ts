@@ -272,7 +272,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "服务不提供此变更",
   upgrade_paid_ahead: "已付金额高于此套餐价格；只能在周期结束时变更",
   usage_price_missing: "有阶梯缺少默认货币的价格",
-  list_for_others: "为他人创建列表需要更改设置的权限",
+  view_for_others: "为他人创建视图需要更改设置的权限",
   not_for_assignee: "该同事无权查看",
   work_not_fitting: "不适用于此项",
   upgrade_changes_nothing: "服务已是此配置",

@@ -25,6 +25,7 @@ import { search } from "./search.ts";
 import { setup } from "./setup.ts";
 import { support } from "./support.ts";
 import { titles } from "./titles.ts";
+import { views } from "./views.ts";
 
 export { shared } from "../shared.ts";
 
@@ -56,4 +57,5 @@ export const texts: StaffTexts = {
   health,
   campaigns,
   search,
+  views,
 };

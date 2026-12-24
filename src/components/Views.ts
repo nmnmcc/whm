@@ -13,6 +13,10 @@ export type ViewLink<M> = {
   /** What there is to know of it before it is opened. */
   readonly mark?: { readonly icon: IconName; readonly label: string } | undefined;
   readonly isCurrent: boolean;
+  /** Stands before a way to something that is no view itself. */
+  readonly icon?: IconName | undefined;
+  /** Tells it from another one that is called the same. */
+  readonly key?: string | undefined;
 } & ({ readonly href: string } | { readonly onPress: M });
 
 const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArray<ViewLink<M>>) =>
@@ -21,8 +25,9 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
     .attr("aria-label", label)
     .children(
       ...Array.map(views, (view) => {
-        const { count, label: name, mark } = view;
+        const { count, icon, key = view.label, label: name, mark } = view;
         const inside = [
+          icon !== undefined && Icon(h, icon),
           name,
           count !== undefined && h.span.class("views-count").children(count),
           mark !== undefined &&
@@ -33,11 +38,12 @@ const drawn = <M>(h: Html.H<M>, look: string, label: string, views: ReadonlyArra
         ] as const;
         return "href" in view
           ? h.a
-              .key(view.label)
+              .key(key)
+              .class(icon !== undefined && "views-more")
               .attrs({ href: view.href, lang: view.lang, "aria-current": view.isCurrent ? "page" : undefined })
               .children(...inside)
           : h.button
-              .key(view.label)
+              .key(key)
               .attrs({ type: "button", lang: view.lang, "aria-pressed": `${view.isCurrent}` })
               .on("click", () => view.onPress)
               .children(...inside);

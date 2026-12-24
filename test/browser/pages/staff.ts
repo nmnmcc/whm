@@ -60,24 +60,30 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
 });
 
 /**
- * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees a record
- * may watch it, and whoever sees what payment providers hold also has them asked anew, which changes nothing there.
+ * These are about whoever looks, and the planning of their own work, which every colleague does. Whoever sees a list may
+ * keep views of it, whoever sees a record may watch it, and whoever sees what payment providers hold also has them asked
+ * anew, which changes nothing there.
  */
 const own = [
   "Balances",
   "Board",
   "Calendar",
   "Customer",
+  "Customers",
   "Domain",
   "Invoice",
+  "Invoices",
   "NewKey",
   "Notebook",
   "Order",
   "Orders",
   "Profile",
+  "Queue",
   "Quote",
   "Security",
   "Service",
+  "Services",
+  "Tickets",
   "Todo",
   "Todos",
 ];

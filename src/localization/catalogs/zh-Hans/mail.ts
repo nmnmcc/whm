@@ -509,6 +509,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffView: {
+      subject: "{{view}}：新增 {{count}} 项",
+      body: paragraphs("视图“{{view}}”中新增 {{count}} 项", given("details", "{{details}}"), "{{link}}"),
+    },
     StaffSummary: {
       subject: "{{day}} 每日任务{{#failures}}：{{failures}} 项失败{{/failures}}",
       body: paragraphs(
@@ -629,6 +633,7 @@ export const mail: Messages["mail"] = {
     see_statement: "查看对账单",
     see_ticket: "打开工单",
     see_todo: "打开待办事项",
+    see_view: "打开视图",
     sign_in: "登录",
     see_sign_ins: "查看登录情况",
   },

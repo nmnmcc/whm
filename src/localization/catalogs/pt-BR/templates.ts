@@ -76,6 +76,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNoteMention: "Para a equipe: citação em uma nota sobre um cliente",
     StaffFailure: "Para a equipe: tarefa com falha",
     StaffTodo: "Para a equipe: tarefa",
+    StaffView: "Para a equipe: novidade em uma visualização salva",
     StaffSummary: "Para a equipe: resumo das tarefas diárias",
     StaffEvent: "Para endereços escolhidos: evento",
     StaffDispute: "Para a equipe: pagamento contestado",
@@ -96,6 +97,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     changes: "O que foi alterado e como era antes, um por linha",
     closing: "O saldo no fim do extrato, negativo se for crédito",
     company: "O nome da sua empresa",
+    count: "Quantos são",
     customer: "O nome do cliente ou visitante",
     cycle: "Com que frequência o serviço é cobrado",
     day: "O dia a que a mensagem se refere",
@@ -175,5 +177,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     unpaid: "O que ainda falta pagar de todas as faturas",
     username: "O nome de usuário do serviço",
     validUntil: "O último dia em que o orçamento pode ser aceito",
+    view: "O nome da visualização salva",
   },
 };

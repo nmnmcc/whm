@@ -145,7 +145,6 @@ import { Vault } from "./security/Vault.ts";
 import { serviceOf } from "./Services.ts";
 import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
-import * as TicketViews from "./TicketViews.ts";
 import { wordingFor } from "./Wording.ts";
 
 const {
@@ -1648,38 +1647,54 @@ const placesFor = Effect.fnUntraced(function* (adminId: AdminId, isQueue: boolea
   ];
 });
 
+type TicketSelection = Omit<TicketFilter, "before">;
+
+/** What a filter asks of the tickets that somebody sees. */
+const meant = Effect.fnUntraced(function* (
+  who: Colleague,
+  { conditions, search, status, tag, ...filter }: TicketSelection,
+) {
+  const isListed =
+    conditions === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(conditions));
+  return [
+    seenBy(who),
+    filter,
+    status === undefined ? {} : having(status),
+    search === undefined || search === "" ? {} : searched(search),
+    tag === undefined ? {} : { RAW: ({ tags }: Pick<typeof tickets, "tags">) => sql`${tags} ? ${tag}` },
+    isListed === undefined ? {} : { RAW: isListed },
+  ];
+});
+
+/** The IDs of the tickets that match, those of the latest first. */
+export const idsOf = Effect.fn("Support.idsOf")(function* (filter: TicketSelection, most: number) {
+  const { read } = yield* Database;
+  return yield* read.query.tickets.findMany({
+    where: { AND: yield* meant(yield* colleague, filter) },
+    columns: { id: true },
+    orderBy: { id: "desc" },
+    limit: most,
+  });
+});
+
 /** The tickets that an administrator works on. Those that are not done yet stand in the order of the work. */
-export const staffList = Effect.fn("Support.staffList")(function* ({
-  before,
-  search,
-  status,
-  tag,
-  view: viewId,
-  conditions,
-  ...filter
-}: TicketFilter) {
+export const staffList = Effect.fn("Support.staffList")(function* ({ before, ...filter }: TicketFilter) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
+  const { conditions, status } = filter;
   const who = yield* colleague;
-  const asks = viewId === undefined ? conditions : (yield* TicketViews.known(viewId)).conditions;
-  const isListed = asks === undefined ? undefined : yield* ofOpenTickets(TicketConditions.asReadBy(who.adminId)(asks));
   const places = yield* placesFor(
     who.adminId,
-    status === "waiting" || (asks !== undefined && TicketConditions.isQueue(asks)),
+    status === "waiting" || (conditions !== undefined && TicketConditions.isQueue(conditions)),
   );
-  const isWork = status === "waiting" || status === "pending" || asks !== undefined;
+  const isWork = status === "waiting" || status === "pending" || conditions !== undefined;
   const person = { columns: { id: true, name: true, email: true } } as const;
   const found = yield* read.query.tickets.findMany({
     ...latest,
     ...(isWork ? { orderBy: places } : {}),
     where: {
       AND: [
-        seenBy(who),
-        filter,
-        status === undefined ? {} : having(status),
-        search === undefined || search === "" ? {} : searched(search),
-        tag === undefined ? {} : { RAW: ({ tags }) => sql`${tags} ? ${tag}` },
-        isListed === undefined ? {} : { RAW: isListed },
+        ...(yield* meant(who, filter)),
         before !== undefined && isWork ? behind(places, before) : following(before),
       ],
     },

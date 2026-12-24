@@ -273,7 +273,7 @@ export const rule: Messages["rule"] = {
   upgrade_not_offered: "Änderung für diesen Dienst nicht verfügbar",
   upgrade_paid_ahead: "Bereits mehr gezahlt, als der Tarif kostet; Wechsel erst zum Ende des Zeitraums",
   usage_price_missing: "Preis einer Stufe in der Standardwährung fehlt",
-  list_for_others: "Listen für andere nur mit dem Recht, Einstellungen zu ändern",
+  view_for_others: "Ansichten für andere nur mit dem Recht, Einstellungen zu ändern",
   not_for_assignee: "Für diese Person nicht sichtbar",
   work_not_fitting: "Für diesen Eintrag nicht möglich",
   upgrade_changes_nothing: "Dienst bereits so eingerichtet",
