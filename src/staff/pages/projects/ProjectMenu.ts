@@ -7,7 +7,7 @@ import * as More from "#components/More";
 import { ProjectId } from "#domain/Ids";
 import { ProjectView } from "#domain/Projects";
 
-import { commands, removals } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -20,7 +20,7 @@ class WatchProject extends UiHttpApi.CommandService<WatchProject>()("staff/Watch
   endpoint: "watch",
 }) {}
 class RemoveProject extends UiHttpApi.CommandService<RemoveProject>()("staff/RemoveProject", {
-  ...removals,
+  ...commands,
   group: "projects",
   endpoint: "remove",
 }) {}

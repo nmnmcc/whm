@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 
 import type { SiteView } from "#domain/Site";
 
+import { GoingOn, Renewal } from "./GoingOn.ts";
 import * as Toasts from "./Toasts.ts";
 import { Question, Unsaved } from "./Unsaved.ts";
 import type { Wording } from "./Words.ts";
@@ -42,10 +43,13 @@ export const Telling = <M, R>(
   Unsaved(h, {
     props: { isInFront: false },
     view: () =>
-      Toasts.Telling(
-        h,
-        words.messages.common,
-        onAction,
-        () => [page(), Question(h, { props: { of: "page" } })] as const,
-      ),
+      GoingOn(h, {
+        view: () =>
+          Toasts.Telling(
+            h,
+            words.messages.common,
+            onAction,
+            () => [page(), Question(h, { props: { of: "page" } }), Renewal(h, {})] as const,
+          ),
+      }),
   });

@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command } from "effect/ui";
 
-import { Everything } from "#components/Everything";
+import { changing } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import { PayMethodId } from "#domain/Ids";
 import { Placed, RenewalOrder } from "#domain/Orders";
@@ -18,7 +18,7 @@ export class RenewNow extends Command.Service<RenewNow>()("customer/RenewNow", {
   args: { order: Schema.toType(RenewalOrder), method: Schema.NullOr(PayMethodId) },
   success: Schema.toType(Renewed),
   error: Failure,
-  invalidates: () => [Everything],
+  ...changing,
 }) {
   static readonly layer = this.toLayer(
     Effect.map(

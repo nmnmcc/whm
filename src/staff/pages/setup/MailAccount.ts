@@ -13,7 +13,7 @@ import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { MailAccountId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -37,7 +37,7 @@ class TestMailAccount extends UiHttpApi.CommandService<TestMailAccount>()("staff
   endpoint: "testMailAccount",
 }) {}
 class RemoveMailAccount extends UiHttpApi.CommandService<RemoveMailAccount>()("staff/RemoveMailAccount", {
-  ...removals,
+  ...commands,
   group: "setup",
   endpoint: "removeMailAccount",
 }) {}

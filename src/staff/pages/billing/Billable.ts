@@ -17,7 +17,7 @@ import { Words } from "#components/Words";
 import { BillableEdit } from "#domain/Billables";
 import { BillableId, CustomerId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
@@ -42,7 +42,7 @@ class InvoiceBillable extends UiHttpApi.CommandService<InvoiceBillable>()("staff
   endpoint: "invoiceAhead",
 }) {}
 class RemoveBillable extends UiHttpApi.CommandService<RemoveBillable>()("staff/RemoveBillable", {
-  ...removals,
+  ...commands,
   group: "staffBilling",
   endpoint: "removeBillable",
 }) {}
