@@ -158,6 +158,7 @@ export const hooks: StaffTexts["hooks"] = {
     TicketFieldsChanged: "Campos personalizados de um chamado alterados",
     TicketFieldPasswordShown: "Senha de um campo personalizado de um chamado consultada",
     TicketClosed: "Chamado encerrado",
+    TicketReopened: "Chamado reaberto",
     TicketMailAdmitted: "E-mail de outra pessoa aceito em um chamado",
     TicketMailDismissed: "E-mail de outra pessoa descartado de um chamado",
     AccountCreated: "Conta criada",

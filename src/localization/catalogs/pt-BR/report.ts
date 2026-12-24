@@ -90,7 +90,7 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Suporte por departamento",
-      about: "Chamados abertos no período, com tempo de resposta e avaliação",
+      about: "Chamados abertos no período, com tempo de resposta e respostas úteis",
     },
     tags: { title: "Chamados por etiqueta", about: "Chamados abertos no período, pelas etiquetas atuais" },
     scores: {
@@ -241,6 +241,7 @@ export const report: Messages["report"] = {
     billedHours: "Horas cobradas",
     firstReplyHours: "Tempo mediano até a primeira resposta (horas)",
     rating: "Avaliação média",
+    useful: "Respostas úteis",
     company: "Empresa",
     phone: "Telefone",
     language: "Idioma",

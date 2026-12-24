@@ -86,6 +86,8 @@ export const support: StaffTexts["support"] = {
     watchers: "关注者",
     asDepartment: "按部门设置",
     opinion: "提交人的评价",
+    useful: "提交人认为有用",
+    useless: "提交人认为没用",
     take: "分配给我",
     close: "关闭工单",
     contact: "联系人",

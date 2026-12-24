@@ -325,6 +325,8 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "Fehlgeschlagen",
   },
   closers: { requester: "Anfragende Person und Team", staff: "Nur das Team" },
+  ticketTurn: { yours: "Antwort nötig", open: "In Bearbeitung", closed: "Geschlossen" },
+  rating: { 1: "Sehr schlecht", 2: "Schlecht", 3: "Mittel", 4: "Gut", 5: "Sehr gut" },
   ticketField: {
     requester: "Anfragende Person",
     subject: "Betreff",

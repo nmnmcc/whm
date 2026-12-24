@@ -83,7 +83,7 @@ export const report: Messages["report"] = {
     },
     support: {
       title: "Support by department",
-      about: "Tickets opened in the period, with reply time and rating",
+      about: "Tickets opened in the period, with reply time and useful answers",
     },
     tags: {
       title: "Tickets by tag",
@@ -234,6 +234,7 @@ export const report: Messages["report"] = {
     billedHours: "Hours billed",
     firstReplyHours: "Median time to first reply (hours)",
     rating: "Average rating",
+    useful: "Useful answers",
     company: "Company",
     phone: "Phone",
     language: "Language",

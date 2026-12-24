@@ -403,6 +403,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[state],
   TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
+  TicketReopened: ({ ticket }) => `お問い合わせ ${ticket} を再開`,
   AccountCreated: () => "アカウントを作成",
   AccountClosed: () => "アカウントを閉鎖",
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",

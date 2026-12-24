@@ -217,7 +217,7 @@ export const Talk = Html.component({
       const filing: TicketFiling = { ...filingOf(ticket), ...changed };
 
       const voiceOf = ({ author, held, internal, name }: StaffReplyView): Voice => ({
-        side: internal || held ? "note" : author === "staff" ? "own" : "other",
+        side: internal || held ? "note" : author === "staff" ? "staff" : "requester",
         name: name ?? roles[author],
         role: internal ? own.note : held ? own.held.role : name === null ? null : roles[author],
       });
@@ -236,8 +236,7 @@ export const Talk = Html.component({
         h.div
           .class("stack")
           .children(
-            reply.rating !== null &&
-              h.p.class("small").children(common.conversation.stars(words.format.number(reply.rating))),
+            reply.isUseful !== null && h.p.class("small").children(reply.isUseful ? own.useful : own.useless),
             reply.editedAt !== null &&
               h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, reply.editedAt)),
             reply.held &&
@@ -355,7 +354,7 @@ export const Talk = Html.component({
               h,
               Array.map(ticket.opinion.scores, ({ name, score }) => [
                 name,
-                score === null ? null : common.conversation.stars(words.format.number(score)),
+                score === null ? null : vocabulary.rating[score],
               ]),
             ),
             Unlinked(h, ticket.opinion.comment),

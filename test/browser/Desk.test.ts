@@ -151,7 +151,7 @@ layer(services, {
       const ticket = yield* opened(customer);
       const others = listenTo(ticket);
       yield* asked(() => ticket.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
-      yield* asked(() => ticket.locator("main form").getByRole("radio").first().click());
+      yield* asked(() => ticket.locator("main form select").first().selectOption({ index: 1 }));
       yield* send(ticket, { subject: "A question", message: "Where do I begin?" }, /\/tickets\/[A-Z\d]+$/u);
       assert.deepStrictEqual(others, []);
     }).pipe(Effect.scoped),

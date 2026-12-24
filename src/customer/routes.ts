@@ -262,10 +262,10 @@ export const CustomerRoute = Route.union({
   NewTicket: Route.make("/tickets/new", {
     search: { service: Schema.optionalKey(ServiceId), subject: Schema.optionalKey(Line) },
   }),
-  /** Guests have the key of their ticket in the link. */
+  /** Guests have the key of their ticket in the link. With `edit` there is the form in front of it that changes a part. */
   Ticket: Route.make("/tickets/:number", {
     params: { number: TicketNumber },
-    search: { key: text, edit: Schema.optionalKey(Schema.Literal("copies")) },
+    search: { key: text, edit: Schema.optionalKey(Schema.Literals(["fields", "copies"])) },
   }),
   Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),

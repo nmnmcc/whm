@@ -80,7 +80,7 @@ export const ProjectTalk = Html.component({
               ...Array.map(messages, (message) =>
                 h.li
                   .key(message.id)
-                  .class("message", message.toCustomer && "message-own")
+                  .class("message", message.toCustomer && "message-staff")
                   .children(
                     h.div
                       .class("row-apart")

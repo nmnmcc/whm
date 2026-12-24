@@ -32,12 +32,13 @@ import {
   Duration,
   Effect,
   Function,
+  Match,
   Number,
   Option,
   Order,
   pipe,
   Predicate,
-  Record,
+  type Record,
   type Redacted,
   String,
   Struct,
@@ -83,9 +84,12 @@ import {
   type OpenedTicket,
   type OpinionInput,
   type OpinionView,
-  type OwnTicketCounts,
+  meaningsOfTurn,
+  type OwnTicketEntry,
   type OwnTicketFilter,
   type OwnTicketSearch,
+  type OwnTicketSummary,
+  Rating,
   type ReplyInput,
   type Requester as RequesterView,
   type StaffFieldsInput,
@@ -99,10 +103,13 @@ import {
   type TicketForCustomerInput,
   type TicketForGuestInput,
   type TicketInput,
+  type TicketMark,
   TicketNumber,
+  type TicketStep,
   type TicketTurn,
   type TicketTurns,
   type TicketView,
+  turnOf,
   usesDays,
 } from "#domain/Support";
 import type { Email, Tag } from "#domain/Text";
@@ -110,6 +117,7 @@ import * as TicketConditions from "#domain/TicketConditions";
 import type { TicketStatus } from "#domain/TicketStatus";
 import type { Translated } from "#domain/Translated";
 import type { Closers, Notation, Priority, TicketMeaning } from "#domain/Vocabulary";
+import { after } from "#domain/WorkTime";
 
 import { Actor, columns, contactId as contactOf } from "./Actor.ts";
 import { sending, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
@@ -148,6 +156,7 @@ import * as Settings from "./Settings.ts";
 import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
 import { wordingFor } from "./Wording.ts";
+import { newestYear, yearOf } from "./Years.ts";
 
 const {
   attachments,
@@ -278,11 +287,26 @@ const saidIn = (id: TicketId) =>
       .orderBy(ticketReplies.id),
   );
 
-/** Changes a ticket. Until when it is to be answered depends on how urgent it is. */
+/** Whether nobody has to say any more in a ticket. */
+const isOver = (id: TicketId) =>
+  Writer.use((writer) =>
+    Effect.map(
+      known(writer.query.tickets.findFirst({ where: { id }, columns: { id: true }, with: { state } })),
+      (ticket) => ticket.state.meaning === "done",
+    ),
+  );
+
+/**
+ * Changes a ticket. Until when it is to be answered depends on how urgent it is. Whoever closes it or opens it again,
+ * and in which way, the log says so.
+ */
 export const update = Effect.fnUntraced(function* (id: TicketId, values: Partial<typeof tickets.$inferInsert>) {
   const writer = yield* Writer;
-  yield* writer.update(tickets).set(values).where(eq(tickets.id, id));
+  const wasOver = yield* isOver(id);
+  const ticket = yield* known(first(writer.update(tickets).set(values).where(eq(tickets.id, id)).returning()));
   if (values.priority !== undefined) yield* ReplyTimes.observe(id, yield* saidIn(id));
+  if (wasOver === (yield* isOver(id))) return;
+  yield* audit({ _tag: wasOver ? "TicketReopened" : "TicketClosed", ...referenceOf(ticket) }, ticket.customerId);
 });
 
 /** When the last of some messages was written, and since when whoever asked has waited. The newest one comes first. */
@@ -565,25 +589,16 @@ const watchersOf = Effect.fnUntraced(function* (ticketId: TicketId) {
   );
 });
 
-/** Writes into the log what has happened to a ticket, and tells those who watch it, unless it was their own doing. */
-export const record = Effect.fnUntraced(function* (
-  { id }: Pick<Ticket, "id">,
-  activity: Activity,
-  {
-    customerId = null,
-    replyId = null,
-    told = [],
-  }: {
-    /** In whose account it stands as well. */
-    readonly customerId?: CustomerId | null;
-    /** The message that was written. */
-    readonly replyId?: TicketReplyId | null;
-    /** Who hears of it in another way. */
-    readonly told?: ReadonlyArray<AdminId>;
-  } = {},
-) {
+interface News {
+  /** The message that was written. */
+  readonly replyId?: TicketReplyId | null;
+  /** Who hears of it in another way. */
+  readonly told?: ReadonlyArray<AdminId>;
+}
+
+/** Tells those who watch a ticket the last of what the log says of it, unless it was their own doing. */
+export const tellWatchers = Effect.fnUntraced(function* (id: TicketId, { replyId = null, told = [] }: News = {}) {
   const actor = yield* Actor;
-  yield* audit(activity, customerId);
   const activityId = yield* known(Effect.map(latestEvent(id), (event) => event ?? undefined));
   const others = Array.difference(yield* watchersOf(id), actor._tag === "Admin" ? [...told, actor.id] : told);
   yield* Effect.forEach(
@@ -591,6 +606,22 @@ export const record = Effect.fnUntraced(function* (
     (adminId) => mailAdmin(adminId, { _tag: "StaffTicketNews", activityId, ticketId: id, replyId }),
     { discard: true },
   );
+});
+
+/** Writes into the log what has happened to a ticket, and tells those who watch it. */
+export const record = Effect.fnUntraced(function* (
+  { id }: Pick<Ticket, "id">,
+  activity: Activity,
+  {
+    customerId = null,
+    ...news
+  }: News & {
+    /** In whose account it stands as well. */
+    readonly customerId?: CustomerId | null;
+  } = {},
+) {
+  yield* audit(activity, customerId);
+  yield* tellWatchers(id, news);
 });
 
 /** Tells those who handle a ticket what has come in, and those who watch it. */
@@ -794,26 +825,33 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
   if (current.meaning === "done") return undefined;
   if (closersOf(ticket, department) === "staff") return yield* refuse("ticket_closed_by_staff");
   yield* update(ticket.id, { status: "closed" });
-  return yield* record(ticket, { _tag: "TicketClosed", ...referenceOf(ticket) }, ticket);
+  return yield* tellWatchers(ticket.id);
+});
+
+/** Opens one's own ticket again without a message. */
+export const reopen = Effect.fn("Support.reopen")(function* (number: TicketNumber) {
+  const { find } = yield* Requester;
+  const { id } = yield* find(number);
+  if (!(yield* isOver(id))) return;
+  yield* update(id, { status: "open" });
+  yield* rulesBeginAnew(id);
+  yield* tellWatchers(id);
 });
 
 /** Closes a ticket that nobody has written in since it was answered. */
 export const closeAnswered = Effect.fn("Support.closeAnswered")(function* (id: TicketId) {
   const writer = yield* Writer;
-  const { customerId, ...ticket } = yield* asked(
-    first(
-      writer
-        .update(tickets)
-        .set({ status: "closed" })
-        .where(and(eq(tickets.id, id), eq(tickets.status, "answered")))
-        .returning({ id: tickets.id, number: tickets.number, customerId: tickets.customerId }),
-    ),
-  );
-  yield* audit({ _tag: "TicketClosed", ...referenceOf(ticket) }, customerId);
+  const isAnswered = and(eq(tickets.id, id), eq(tickets.status, "answered"));
+  yield* asked(first(writer.select({ id: tickets.id }).from(tickets).where(isAnswered).for("update")));
+  yield* update(id, { status: "closed" });
 });
 
-/** Says how good an answer in one's own ticket was. */
-export const rate = Effect.fn("Support.rate")(function* (number: TicketNumber, replyId: TicketReplyId, rating: number) {
+/** Says whether an answer in one's own ticket was useful. */
+export const rate = Effect.fn("Support.rate")(function* (
+  number: TicketNumber,
+  replyId: TicketReplyId,
+  isUseful: boolean | null,
+) {
   const writer = yield* Writer;
   const { find } = yield* Requester;
   const { id } = yield* find(number);
@@ -823,7 +861,9 @@ export const rate = Effect.fn("Support.rate")(function* (number: TicketNumber, r
     eq(ticketReplies.author, "staff"),
     isShared,
   );
-  yield* asked(first(writer.update(ticketReplies).set({ rating }).where(isAnswer).returning({ id: ticketReplies.id })));
+  yield* asked(
+    first(writer.update(ticketReplies).set({ isUseful }).where(isAnswer).returning({ id: ticketReplies.id })),
+  );
 });
 
 /** Writes into the log which custom fields of a ticket are different now, by their names. */
@@ -916,16 +956,9 @@ const behind = <Columns>(places: Places<Columns | typeof tickets>, before: Ticke
     sql`${row(places(ticket))} > (select ${sql.join([...places(tickets)], sql`, `)} from ${tickets} where ${eq(tickets.id, before)})`,
 });
 
-/** What the turn of a ticket is seen by. One that staff have put off is with them. */
-const meanings: Readonly<Record<TicketTurn, ReadonlyArray<TicketMeaning>>> = {
-  yours: ["resting"],
-  open: ["waiting", "held"],
-  closed: ["done"],
-};
-
 /** Those that wait for the customer stand first, and then the one in which somebody has written last. */
 const ownPlaces = ({ id, lastReplyAt, status }: Pick<typeof tickets, "id" | "lastReplyAt" | "status">) => [
-  sql`${status} not in (select ${ticketStatuses.id} from ${ticketStatuses} where ${inArray(ticketStatuses.meaning, [...meanings.yours])})`,
+  sql`${status} not in (select ${ticketStatuses.id} from ${ticketStatuses} where ${inArray(ticketStatuses.meaning, [...meaningsOfTurn("yours")])})`,
   sql`- extract(epoch from ${lastReplyAt})`,
   sql`${id}`,
 ];
@@ -948,46 +981,89 @@ const says = (
 };
 
 const meaningsOf = (turn: TicketTurns): ReadonlyArray<TicketMeaning> =>
-  turn === "pending" ? [...meanings.yours, ...meanings.open] : meanings[turn];
+  turn === "pending" ? [...meaningsOfTurn("yours"), ...meaningsOfTurn("open")] : meaningsOfTurn(turn);
+
+type Sought = Pick<
+  typeof tickets,
+  "customerId" | "departmentId" | "id" | "lastReplyAt" | "number" | "serviceId" | "subject"
+>;
+
+/** Which tickets of the account are looked for. */
+const soughtBy = Effect.fnUntraced(function* ({ department, search, service, year }: OwnTicketSearch) {
+  const { customer } = yield* Account;
+  const yearIn = yield* yearOf;
+  return (ticket: Sought) =>
+    and(
+      eq(ticket.customerId, customer.id),
+      department === undefined ? undefined : eq(ticket.departmentId, department),
+      service === undefined ? undefined : eq(ticket.serviceId, service),
+      year === undefined ? undefined : eq(yearIn(ticket.lastReplyAt), year),
+      says(search, ticket),
+    );
+});
 
 /** The tickets of the account, those that wait for the customer first. */
-export const list = Effect.fn("Support.list")(function* ({ before, search, turn }: OwnTicketFilter = {}) {
+export const list = Effect.fn("Support.list")(function* ({ before, turn, ...sought }: OwnTicketFilter = {}) {
   const { read } = yield* Database;
-  const { customer } = yield* Account;
+  const isSought = yield* soughtBy(sought);
   const found = yield* read.query.tickets.findMany({
     orderBy: ownPlaces,
     limit: size + 1,
     where: {
       AND: [
-        { customerId: customer.id },
+        { RAW: (ticket) => given(isSought(ticket)) },
         turn === undefined ? {} : { state: { meaning: { in: [...meaningsOf(turn)] } } },
-        { RAW: (ticket) => given(says(search, ticket)) },
         before === undefined ? {} : behind(ownPlaces, before),
       ],
     },
-    with: listed,
+    with: { ...listed, service: ofService, opinion: { with: { scores: { columns: { score: true } } } } },
   });
-  return pageOf(Array.map(found, yield* ownEntryOf));
+  const entry = yield* ownEntryOf;
+  return pageOf(
+    Array.map(found, (ticket): OwnTicketEntry => ({
+      ...entry(ticket),
+      service: serviceIn(ticket),
+      rating: ratingOf(ticket.opinion?.scores ?? []),
+    })),
+  );
 });
 
-/** How many tickets of the account there are of each kind in which something is said. */
-export const ownCounts = Effect.fn("Support.ownCounts")(function* ({ search }: OwnTicketSearch) {
+/** How many tickets of the account there are of each kind that is looked for, and by what one can look for them. */
+export const summary = Effect.fn("Support.summary")(function* (sought: OwnTicketSearch) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const found = yield* read
+  const isSought = yield* soughtBy(sought);
+  const counted = yield* read
     .select({ meaning: ticketStatuses.meaning, tickets: count() })
     .from(tickets)
     .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
-    .where(and(eq(tickets.customerId, customer.id), says(search, tickets)))
+    .where(isSought(tickets))
     .groupBy(ticketStatuses.meaning);
-  return Record.map(meanings, (each) =>
+  const countOf = (turn: TicketTurn) =>
     pipe(
-      found,
-      Array.filter(({ meaning }) => Array.contains(each, meaning)),
+      counted,
+      Array.filter(({ meaning }) => turnOf({ meaning }) === turn),
       Array.map(Struct.get("tickets")),
       Number.sumAll,
+    );
+  const has = { tickets: { customerId: customer.id } } as const;
+  const years = yield* read
+    .selectDistinct({ year: (yield* yearOf)(tickets.lastReplyAt) })
+    .from(tickets)
+    .where(eq(tickets.customerId, customer.id));
+  return {
+    counts: { yours: countOf("yours"), open: countOf("open"), closed: countOf("closed") },
+    departments: yield* read.query.departments.findMany({
+      where: has,
+      columns: { id: true, name: true },
+      orderBy: { position: "asc", id: "asc" },
+    }),
+    services: Array.map(
+      yield* read.query.services.findMany({ where: has, ...ofService, orderBy: { id: "asc" } }),
+      serviceName,
     ),
-  ) satisfies OwnTicketCounts;
+    years: Array.sort(Array.map(years, Struct.get("year")), newestYear),
+  } satisfies OwnTicketSummary;
 });
 
 /** A ticket with its messages, with those that only staff see if they are asked for. */
@@ -1026,7 +1102,13 @@ type Loaded = Effect.Success<ReturnType<typeof load>>;
 
 const formerNumbers = ({ aliases }: Loaded) => Array.map(aliases, Struct.get("number"));
 
-const serviceIn = ({ service }: Loaded) => (Predicate.isNull(service) ? null : serviceName(service));
+const serviceIn = ({ service }: Pick<Loaded, "service">) => (Predicate.isNull(service) ? null : serviceName(service));
+
+/** How good the help was on average, as far as anything was said of it. */
+const ratingOf = (scores: ReadonlyArray<{ readonly score: Rating }>): Rating | null => {
+  const average = Math.round(Number.sumAll(Array.map(scores, Struct.get("score"))) / scores.length);
+  return Option.getOrNull(Array.findFirst(Rating.literals, (rating) => rating === average));
+};
 
 /** A message with the name of its author. */
 const replyOf =
@@ -1039,9 +1121,9 @@ const replyOf =
     createdAt,
     editedAt,
     id,
+    isUseful,
     message,
     notation,
-    rating,
     sender,
   }: Loaded["replies"][number]) => {
     const names = {
@@ -1055,7 +1137,7 @@ const replyOf =
       name: names[author] ?? null,
       message,
       notation,
-      rating,
+      isUseful,
       createdAt,
       editedAt,
       attachments: files,
@@ -1091,27 +1173,31 @@ const wantedOpinion = (ticket: Loaded): OpinionView | null => {
     : null;
 };
 
-/** Says how good the help was in one's own ticket. What was said before is replaced. */
-export const judge = Effect.fn("Support.judge")(function* (number: TicketNumber, { comment, scores }: OpinionInput) {
+/** Says how good the help was in one's own ticket. */
+export const judge = Effect.fn("Support.judge")(function* (
+  number: TicketNumber,
+  { comment, scores = [] }: OpinionInput,
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { find } = yield* Requester;
   const ticket = yield* find(number);
   const wanted = wantedOpinion(yield* load(ticket.id, "for the requester"));
-  const scored = Array.flatMap(scores, ({ adminId, score }) =>
-    Predicate.isNull(score) ? [] : [{ ticketId: ticket.id, adminId, score }],
-  );
   const helpers = Array.map(wanted?.scores ?? [], Struct.get("adminId"));
-  if (Predicate.isNull(wanted) || !Array.every(scored, ({ adminId }) => Array.contains(helpers, adminId))) {
+  if (Predicate.isNull(wanted) || !Array.every(scores, ({ adminId }) => Array.contains(helpers, adminId))) {
     return yield* new NotFound();
   }
-  const opinion = { comment: String.trim(comment), createdAt: now };
+  const opinion = { comment: String.trim(comment ?? wanted.comment), createdAt: now };
   yield* writer
     .insert(ticketOpinions)
     .values({ ticketId: ticket.id, ...opinion })
     .onConflictDoUpdate({ target: ticketOpinions.ticketId, set: opinion });
-  yield* writer.delete(ticketScores).where(eq(ticketScores.ticketId, ticket.id));
-  if (Array.isReadonlyArrayNonEmpty(scored)) yield* writer.insert(ticketScores).values(scored);
+  yield* Effect.forEach(scores, ({ adminId, score }) =>
+    writer
+      .insert(ticketScores)
+      .values({ ticketId: ticket.id, adminId, score })
+      .onConflictDoUpdate({ target: [ticketScores.ticketId, ticketScores.adminId], set: { score } }),
+  );
   return yield* record(ticket, { _tag: "TicketJudged", ...referenceOf(ticket) }, ticket);
 });
 
@@ -1153,20 +1239,86 @@ export const askOpinion = Effect.fnUntraced(function* (ticket: Ticket) {
   yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketOpinion", ticketId: ticket.id });
 });
 
+/** What whoever asked reads of an entry of the log, which names a department by its ID. */
+const stepsIn = (places: ReadonlyArray<{ readonly id: DepartmentId; readonly name: Translated }>) => ({
+  TicketOpened: (): ReadonlyArray<TicketStep> => [{ _tag: "Opened" }],
+  TicketClosed: (): ReadonlyArray<TicketStep> => [{ _tag: "Closed" }],
+  TicketReopened: (): ReadonlyArray<TicketStep> => [{ _tag: "Reopened" }],
+  TicketsMerged: ({ merged }: { readonly merged: ReadonlyArray<string> }): ReadonlyArray<TicketStep> => [
+    { _tag: "Merged", numbers: merged },
+  ],
+  TicketSplit: ({ into }: { readonly into: string }): ReadonlyArray<TicketStep> => [{ _tag: "Split", number: into }],
+  TicketEdited: ({
+    changes,
+    departmentId,
+  }: Pick<Extract<Activity, { readonly _tag: "TicketEdited" }>, "changes" | "departmentId">) => [
+    ...Array.flatMap(changes, ({ field, to }): ReadonlyArray<TicketStep> =>
+      field === "assignee" && to !== null ? [{ _tag: "Assigned", name: to }] : [],
+    ),
+    ...Array.flatMap(places, ({ id, name }): ReadonlyArray<TicketStep> =>
+      id === departmentId ? [{ _tag: "Moved", department: name }] : [],
+    ),
+  ],
+});
+
+/** What the log says of a ticket, as far as it is for whoever asked. */
+const marksOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const steps = stepsIn(yield* read.query.departments.findMany({ columns: { id: true, name: true } }));
+  const found = yield* read.query.activities.findMany({
+    where: {
+      RAW: ({ activity, names }) =>
+        sql`${naming(names, [id])} and ${activity} ->> '_tag' = any(${sql.param(Struct.keys(steps))}::text[])`,
+    },
+    columns: { actor: true, activity: true, createdAt: true },
+    with: whoActed,
+    orderBy: { id: "desc" },
+    limit: mostEvents,
+  });
+  const stepsOf = Match.type<Activity>().pipe(
+    Match.withReturnType<ReadonlyArray<TicketStep>>(),
+    Match.tags(steps),
+    Match.orElse(() => []),
+  );
+  return Array.flatMap(found, ({ activity, actor, createdAt, ...who }) =>
+    Array.map(stepsOf(activity), (step): TicketMark => ({ by: { kind: actor, name: nameOf(who) }, step, createdAt })),
+  );
+});
+
 /** One's own ticket with its messages. */
 export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
+  const { read } = yield* Database;
   const { find } = yield* Requester;
   const { id } = yield* find(number);
   const ticket = yield* load(id, "for the requester");
-  const own = yield* ownEntryOf;
+  const entry = (yield* ownEntryOf)(ticket);
+  const late =
+    entry.dueAt === null ? 0 : Math.floor(Duration.toMinutes(DateTime.distance(entry.dueAt, yield* DateTime.now)));
+  const contacts =
+    ticket.customer === null
+      ? []
+      : yield* read.query.contacts.findMany({
+          where: { customerId: ticket.customer.id, email: { in: [...ticket.copies] } },
+          columns: { email: true, name: true },
+        });
   return {
-    ...own(ticket),
+    ...entry,
+    overdue: late > 0 ? late : null,
     ...(yield* TicketFields.shown(ticket, "customer")),
     service: serviceIn(ticket),
+    guestEmail: ticket.guestEmail,
     invoices: ticket.invoices,
     formerNumbers: formerNumbers(ticket),
-    copies: ticket.copies,
+    copies: Array.map(ticket.copies, (email) => ({
+      email,
+      name: pipe(
+        Array.findFirst(contacts, (contact) => contact.email === email),
+        Option.map(Struct.get("name")),
+        Option.getOrNull,
+      ),
+    })),
     replies: Array.map(ticket.replies, replyOf(ticket)),
+    marks: yield* marksOf(id),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
     opinion: wantedOpinion(ticket),
   } satisfies TicketView;
@@ -1460,7 +1612,7 @@ const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, 
   yield* update(id, { assigneeId: adminId });
   const changes = [{ field: "assignee", from: null, to: name }] as const;
   // Those who watch the ticket hear of the answer already.
-  yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes });
+  yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes, departmentId: null });
   return replyId;
 });
 
@@ -1855,14 +2007,17 @@ export const departmentChoices = Effect.fn("Support.departmentChoices")(function
     columns: { id: true, name: true, description: true, targets: true },
   });
   const usual = yield* ReplyTimes.rules;
-  const targetAt = (targets: ReplyTargets, priority: Priority) =>
-    targetOf(targets, usual.targets, { isFirst: true, priority });
+  const { now } = yield* Office;
+  const dueAt = (targets: ReplyTargets, priority: Priority) => {
+    const minutes = targetOf(targets, usual.targets, { isFirst: true, priority });
+    return minutes === null ? null : Option.getOrNull(after(usual, now, Duration.minutes(minutes)));
+  };
   return yield* Effect.forEach(found, ({ targets, ...department }) =>
     Effect.map(CustomFields.askedFields({ _tag: "Department", departmentId: department.id }, "customer"), (fields) => ({
       ...department,
       fields,
-      targets: usual.showsTargets
-        ? { high: targetAt(targets, "high"), medium: targetAt(targets, "medium"), low: targetAt(targets, "low") }
+      answersBy: usual.showsTargets
+        ? { high: dueAt(targets, "high"), medium: dueAt(targets, "medium"), low: dueAt(targets, "low") }
         : null,
     })),
   );

@@ -298,6 +298,8 @@ export const vocabulary: Messages["vocabulary"] = {
     failed: "失敗",
   },
   closers: { requester: "提出者和員工", staff: "僅員工" },
+  ticketTurn: { yours: "待回覆", open: "處理中", closed: "已關閉" },
+  rating: { 1: "很差", 2: "差", 3: "一般", 4: "好", 5: "很好" },
   ticketField: {
     requester: "提出者",
     subject: "主旨",
