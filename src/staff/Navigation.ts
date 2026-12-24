@@ -183,7 +183,11 @@ const setup: ReadonlyArray<SetupGroup> = [
   },
   {
     group: "keeping",
-    places: [place("Files", StaffRoute.Files, "cloud"), rules("retention", "delete")],
+    places: [
+      place("Files", StaffRoute.Files, "cloud"),
+      rules("retention", "delete"),
+      place("Imports", StaffRoute.Imports, "download"),
+    ],
   },
 ];
 

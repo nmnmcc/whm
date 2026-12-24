@@ -21,6 +21,7 @@ export const ImportsLive = HttpApiBuilder.group(Api, "imports", (handlers) =>
         );
         return yield* Imports.perform(Record.fromEntries(yield* Effect.all(files)), plan, mode);
       }),
+    names: () => inquiry(Imports.names),
     origins: ({ query }) => inquiry(Imports.origins(query)),
   }),
 );

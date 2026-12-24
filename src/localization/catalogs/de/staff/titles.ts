@@ -133,6 +133,8 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "Währungen",
   Files: "Dateiablage",
   Backups: "Sicherungen",
+  Imports: "Datenübernahmen",
+  NewImport: "Neue Datenübernahme",
   TaxRules: "Steuerregeln",
   Blocks: "Gesperrte Netze",
   MailDomains: "Gesperrte E-Mail-Domains",

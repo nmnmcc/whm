@@ -743,6 +743,62 @@ layer(world, { buildPerTest: true })("An import", (it) => {
     }),
   );
 
+  it.effect("says each name and word once that means nothing here, and what could be meant", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const service = { customer: "7", status: "running", cycle: "monthly", registeredOn: "2024-01-01" };
+      const tried = yield* run(
+        {
+          customers: [{ ...customer, country: "Freedonia", gateway: "Cheque" }],
+          services: [
+            { ...service, id: "1", product: "Basic 5 GB" },
+            { ...service, id: "2", product: " Basic 5 GB ", status: "active" },
+            { ...service, id: "3", product: "Plan 1", cycle: "", username: "u" },
+          ],
+          domains: [{ ...everything.domains?.[0], name: "navy.nowhere", registrar: "Elsewhere", recurringAmount: "-" }],
+        },
+        trial,
+      );
+      // An extension that is not sold here, an amount and what is missing cannot be named in the plan.
+      assert.sameDeepMembers(Array.fromIterable(tried.unassigned), [
+        { file: "customers", column: "country", value: "Freedonia" },
+        { file: "services", column: "status", value: "running" },
+      ]);
+      const next = yield* run(
+        {
+          customers: [{ ...customer, gateway: "Cheque" }],
+          services: [
+            { ...service, id: "1", status: "active", product: "Basic 5 GB" },
+            { ...service, id: "2", status: "active", product: " Basic 5 GB " },
+          ],
+        },
+        trial,
+      );
+      assert.sameDeepMembers(Array.fromIterable(next.unassigned), [
+        { file: "customers", column: "gateway", value: "Cheque" },
+        { file: "services", column: "product", value: "Basic 5 GB" },
+      ]);
+
+      const names = yield* inquiry(Imports.names);
+      assert.include(names.product, "Plan 1");
+      assert.include(names.gateway, "banktransfer");
+      assert.include(names.currency, "USD");
+    }),
+  );
+
+  it.effect("takes a word for itself that every object has", () =>
+    Effect.gen(function* () {
+      yield* setUp;
+      const [service = {}] = everything.services ?? [];
+      const done = yield* run({
+        customers: [{ ...customer, company: "constructor" }],
+        services: [{ ...service, username: "toString" }],
+      });
+      assert.deepEqual(problems(done), []);
+      World.isWith(yield* Database.use(({ read }) => read.query.services.findFirst()), { username: "toString" });
+    }),
+  );
+
   it.effect("reads yen from a system that writes decimals for every currency", () =>
     Effect.gen(function* () {
       yield* setUp;

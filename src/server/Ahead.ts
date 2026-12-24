@@ -179,10 +179,21 @@ const planned = (step: Planned["step"], days: ReadonlyArray<CalendarDate.Calenda
 
 /**
  * Everything that is done about an invoice if nobody ever pays it, by whatever rules, since it was issued. What was done
- * already is among it, as it would have been by these rules.
+ * already is among it, as it would have been by these rules, and what falls into a wait for the money is done after it.
  */
-export const plan = (invoice: Found, isCharged: boolean, settings: Settings): ReadonlyArray<Planned> => {
+export const plan = (
+  invoice: Found,
+  isCharged: boolean,
+  settings: Settings,
+  today: CalendarDate.CalendarDate,
+): ReadonlyArray<Planned> => {
   const { customer, dueOn, issuedOn, items, owed } = invoice;
+  const from = resumedOn(invoice, today);
+  const pursued = (step: Planned["step"], days: ReadonlyArray<CalendarDate.CalendarDate>) =>
+    planned(
+      step,
+      Array.map(days, (on) => (on < today ? on : CalendarDate.max(on, from))),
+    );
   // The mail with the invoice stands for the notices of the days before.
   const notices = Array.filter(noticeDays(dueOn, settings), (day) => day > issuedOn);
   const { suspendAfter, terminateAfter } = settings;
@@ -203,25 +214,25 @@ export const plan = (invoice: Found, isCharged: boolean, settings: Settings): Re
       ...(isLeft(invoice)
         ? []
         : [
-            ...planned(
+            ...pursued(
               "reminder",
               Array.filter(notices, (day) => day <= dueOn),
             ),
-            ...planned(
+            ...pursued(
               "charge",
               isCharged && owed ? Array.map(chargeDays(dueOn, settings), (day) => CalendarDate.max(day, issuedOn)) : [],
             ),
-            ...planned("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
-            ...planned(
+            ...pursued("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
+            ...pursued(
               "late_fee",
               settings.lateFee !== null && owed && !customer.lateFeeExempt
                 ? [lateBy(dueOn, settings.lateFee.after)]
                 : [],
             ),
-            ...planned("cancellation", cancellations(invoice, settings)),
+            ...pursued("cancellation", cancellations(invoice, settings)),
           ]),
-      ...planned("suspension", Array.map(ends, Struct.get("suspension"))),
-      ...planned("termination", Array.flatMap(ends, Struct.get("termination"))),
+      ...pursued("suspension", Array.map(ends, Struct.get("suspension"))),
+      ...pursued("termination", Array.flatMap(ends, Struct.get("termination"))),
       ...planned(
         "expiry",
         Array.flatMap(items, ({ domain }) =>

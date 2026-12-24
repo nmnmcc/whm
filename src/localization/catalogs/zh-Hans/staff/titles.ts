@@ -133,6 +133,8 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "货币",
   Files: "文件存储",
   Backups: "备份",
+  Imports: "导入",
+  NewImport: "新建导入",
   TaxRules: "税务规则",
   Blocks: "屏蔽的网络",
   MailDomains: "屏蔽的邮箱域名",

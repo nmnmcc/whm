@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Record, String } from "effect";
+import { Array, Effect, Option, Record, Result, String } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -11,6 +11,7 @@ import * as Billing from "#server/Billing";
 import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Simulation from "#server/Simulation";
 
@@ -146,10 +147,40 @@ layer(World.layer, { buildPerTest: true })("What comes next for an unpaid invoic
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* invoiceFor(customerId);
       const hold = (input: HoldInput) => operation(Billing.withOwnerOf(id)(Holds.put(id, input)));
+      yield* World.setDay("2025-02-11");
       yield* hold({ _tag: "Payment", until: CalendarDate.make("2025-02-12") });
-      assert.deepStrictEqual(yield* isKept(id, 20), ["2025-02-13 notice", "2025-02-17 notice"]);
+      const { now: plan } = yield* inquiry(Simulation.simulateInvoice(id));
+      const lived = yield* isKept(id, 20);
+      assert.deepStrictEqual(lived, ["2025-02-13 notice", "2025-02-17 notice"]);
+      // Whoever simulates it hears the same.
+      assert.deepStrictEqual(
+        Array.filterMap(plan, ({ on, step }) =>
+          step === "notice" ? Result.succeed(`${on} ${step}`) : Result.failVoid,
+        ),
+        lived,
+      );
       yield* hold({ _tag: "Collections" });
       assert.isNull((yield* entryOf(id)).next);
+    }),
+  );
+
+  test.effect("waits until the day on which a customer wants to pay has passed", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* invoiceFor(customerId);
+      yield* World.setDay(first);
+      const until = CalendarDate.make("2025-02-14");
+      yield* operation(
+        Billing.withOwnerOf(id)(Effect.flatMap(Ledger.invoiceOf(id), (invoice) => Holds.promise(invoice, until))),
+      );
+      const { now: plan } = yield* inquiry(Simulation.simulateInvoice(id));
+      const lived = yield* isKept(id, 20);
+      assert.deepStrictEqual(lived, ["2025-02-15 notice", "2025-02-17 notice"]);
+      const [, ...planned] = plan;
+      assert.deepStrictEqual(Array.dedupe(Array.map(planned, ({ on }) => on)), [
+        CalendarDate.make("2025-02-15"),
+        CalendarDate.make("2025-02-17"),
+      ]);
     }),
   );
 
