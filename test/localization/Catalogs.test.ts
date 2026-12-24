@@ -137,6 +137,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   task: Task.literals,
   tasks: [null, ["remind"], ["invoice", "charge"]],
   term: Term.literals,
+  startsOn: ["2026-03-31"],
   text: ["Store"],
   ticket: ["TCK-8"],
   to: ["Aoi Tanaka"],

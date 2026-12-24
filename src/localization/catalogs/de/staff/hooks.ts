@@ -145,6 +145,8 @@ export const hooks: StaffTexts["hooks"] = {
     UsageLimitSet: "Verbrauchsgrenze festgelegt oder aufgehoben",
     UsageReported: "Verbrauch eines Dienstes gemeldet",
     UpgradeApplied: "Tarif eines Dienstes geändert",
+    ChangePlanned: "Tarifwechsel zur Verlängerung vorgesehen",
+    ChangeWithdrawn: "Tarifwechsel zurückgenommen",
     DomainActed: "Domain beim Registrar geändert",
     ZoneChanged: "DNS-Einträge einer Domain geändert",
     DomainEdited: "Domain vom Team bearbeitet",

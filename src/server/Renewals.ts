@@ -20,7 +20,15 @@ import type { Money } from "#domain/Money";
 import type { LatePhase } from "#domain/OwnDomains";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
-import type { DueDayMove, RenewalChoice, RenewalFilter, RenewalOffer, UpcomingRenewals } from "#domain/Renewals";
+import type {
+  DueDayMove,
+  DueDayQuote,
+  Movable,
+  RenewalChoice,
+  RenewalFilter,
+  RenewalOffer,
+  UpcomingRenewals,
+} from "#domain/Renewals";
 import { type Renewed as Kind, renewedAs } from "#domain/Settings";
 import * as Tax from "#domain/Tax";
 import { BilledServiceStatus, isBilledService, isLiveDomain, LiveDomainStatus } from "#domain/Vocabulary";
@@ -47,6 +55,7 @@ import {
   operation,
   withAccount,
 } from "./Operation.ts";
+import * as PlannedChanges from "./PlannedChanges.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
@@ -109,7 +118,7 @@ export interface Repeated {
 }
 
 /** A service is billed until it has run its periods, or until its last day. */
-export const repeated = Effect.fnUntraced(function* (service: Services.Service) {
+export const repeated = Effect.fnUntraced(function* (service: Upgrades.Renewed) {
   const { anchorDay, completesOn, cycle, id, nextInvoice } = service;
   if (!Cycle.isRecurring(cycle)) return Option.none<Repeated>();
   return Option.some<Repeated>({
@@ -160,7 +169,7 @@ interface Renewing {
  * regular price is agreed from then on.
  */
 const agreedPrice = Effect.fnUntraced(function* (
-  service: Services.Service,
+  service: Upgrades.Renewed,
   { buyer, planned, product, renewal, start }: Renewing,
 ) {
   const price = agreedFor(service.recurringAmount, planned, start);
@@ -176,12 +185,12 @@ const agreedPrice = Effect.fnUntraced(function* (
   return lowered ? agreed : { price: agree(regular), isNew: true };
 });
 
-const productOf = ({ productId }: Services.Service, { currency }: Pricing.Buyer) =>
+const productOf = ({ productId }: Pick<Services.Service, "productId">, { currency }: Pricing.Buyer) =>
   Predicate.isNull(productId) ? Effect.undefined : known(Pricing.findProduct(productId, currency));
 
 /** A line that bills a service for a period, with the price that is agreed from then on. */
 interface Renewal {
-  readonly service: Services.Service;
+  readonly service: Upgrades.Renewed;
   readonly price: Agreed;
   readonly isNew: boolean;
   readonly line: Invoices.Line & { readonly period: Cycle.Period };
@@ -189,7 +198,7 @@ interface Renewal {
 
 /** Prices periods of a service that follow each other, up to the day on which it ends, if there is one. */
 export const pricedPeriods = Effect.fnUntraced(function* (
-  service: Services.Service,
+  service: Upgrades.Renewed,
   buyer: Pricing.Buyer,
   periods: ReadonlyArray<Cycle.Period>,
   endsOn: CalendarDate.CalendarDate | null,
@@ -198,7 +207,8 @@ export const pricedPeriods = Effect.fnUntraced(function* (
   const { custom } = service;
   const product = yield* productOf(service, buyer);
   const first = yield* Upgrades.nextRenewal(service.id);
-  const planned = (yield* plannedFor({ serviceId: service.id })) ?? null;
+  // What was planned for its price is about the plan that it has now.
+  const planned = Predicate.isNull(service.changesOn) ? ((yield* plannedFor({ serviceId: service.id })) ?? null) : null;
   const item = { custom, product: product ?? null };
   const name = named(wording, wording.translate(itemName(item)), service);
   const { taxable } = itemTaxable(item);
@@ -228,11 +238,11 @@ export const pricedPeriods = Effect.fnUntraced(function* (
   );
 });
 
-/** Keeps the prices that are agreed from now on. No promotion lowers them any more. */
+/** Keeps the prices that are agreed from now on. */
 const keepPrices = (renewals: ReadonlyArray<Renewal>) =>
   Effect.forEach(
     Array.filter(renewals, ({ isNew }) => isNew),
-    ({ price, service }) => Services.update(service.id, { promotionId: null, recurringAmount: price }),
+    ({ price, service }) => Upgrades.agreeOn(service, price),
     { discard: true },
   );
 
@@ -556,7 +566,7 @@ const withdrawAhead = Effect.fnUntraced(function* ({ id, nextInvoice }: Services
 });
 
 /** The periods of a service that begin up to a day and are not billed yet. */
-const openPeriods = Effect.fnUntraced(function* (service: Services.Service, last: CalendarDate.CalendarDate) {
+const openPeriods = Effect.fnUntraced(function* (service: Upgrades.Renewed, last: CalendarDate.CalendarDate) {
   const of = yield* repeated(service);
   if (Option.isNone(of)) return [];
   const { limits, next, start } = of.value;
@@ -568,7 +578,7 @@ const openPeriods = Effect.fnUntraced(function* (service: Services.Service, last
  * is invoiced, with its price. The date up to which it is paid for moves when
  * the money is there.
  */
-export const ahead = Effect.fnUntraced(function* (service: Services.Service, buyer: Pricing.Buyer) {
+export const ahead = Effect.fnUntraced(function* (service: Upgrades.Renewed, buyer: Pricing.Buyer) {
   const { settings, today } = yield* Office;
   const { cycle, nextInvoice, status } = service;
   yield* Services.requireChangeable(service);
@@ -581,6 +591,12 @@ export const ahead = Effect.fnUntraced(function* (service: Services.Service, buy
     return yield* Ledger.refuse("renewal_not_offered");
   }
   return yield* pricedPeriods(service, buyer, [period], yield* Services.lastDayOf(service));
+});
+
+/** A service of the account as its renewals bill it. */
+const renewedOf = Effect.fnUntraced(function* (id: ServiceId) {
+  const [service] = yield* Upgrades.asRenewed([yield* Services.serviceOf(id)]);
+  return yield* known(Effect.succeed(service));
 });
 
 /** The services that the customer can renew now. */
@@ -599,7 +615,7 @@ export const offers = Effect.fn("Renewals.offers")(function* ({ services: ids }:
     with: ofService.with,
     orderBy: { id: "asc" },
   });
-  const found = yield* Effect.forEach(services, (service) =>
+  const found = yield* Effect.forEach(yield* Upgrades.asRenewed(services), (service) =>
     ahead(service, buyer).pipe(
       Effect.map(
         Array.map(({ line: { amount, period } }): RenewalOffer => ({
@@ -624,7 +640,7 @@ export const cart = Effect.fn("Renewals.cart")(function* (
   const services = yield* Effect.forEach(wanted.renewedServices, (id, index) =>
     (Predicate.isNull(customerId)
       ? Ledger.refuse("renewal_not_offered")
-      : ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), (service) => ahead(service, buyer)))
+      : ofAccount(customerId)(Effect.flatMap(renewedOf(id), (service) => ahead(service, buyer)))
     ).pipe(
       // A cart can be older than whoever is signed in now, and says which part of it is not theirs.
       Effect.catchTag("NotFound", () => Ledger.refuse("renewal_not_offered")),
@@ -661,15 +677,17 @@ const kept = Effect.gen(function* () {
   const isEnding = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
   const isPaused = { billingPausedOn: { isNotNull: true } } as const;
   return {
-    services: yield* read.query.services.findMany({
-      where: {
-        customerId: customer.id,
-        status: { in: [...BilledServiceStatus.literals] },
-        NOT: { OR: [isEnding, isPaused, { parent: { OR: [isEnding, isPaused] } }] },
-      },
-      with: { product: { columns: { ...ofProduct.columns, taxable: true } }, ...withPlanned },
-      orderBy: { id: "asc" },
-    }),
+    services: yield* Upgrades.asRenewed(
+      yield* read.query.services.findMany({
+        where: {
+          customerId: customer.id,
+          status: { in: [...BilledServiceStatus.literals] },
+          NOT: { OR: [isEnding, isPaused, { parent: { OR: [isEnding, isPaused] } }] },
+        },
+        with: { product: { columns: { ...ofProduct.columns, taxable: true } }, ...withPlanned },
+        orderBy: { id: "asc" },
+      }),
+    ),
     domains: yield* read.query.domains.findMany({
       where: { customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
       with: { ...withBilled("any"), ...withPlanned },
@@ -680,7 +698,7 @@ const kept = Effect.gen(function* () {
 type Kept = Effect.Success<typeof kept>;
 
 const serviceLines = Effect.fnUntraced(function* (
-  service: Services.Service,
+  service: Upgrades.Renewed,
   buyer: Pricing.Buyer,
   periods: Array.NonEmptyReadonlyArray<Cycle.Period>,
 ) {
@@ -935,49 +953,146 @@ export const charge = Effect.fn("Renewals.charge")(function* (
   return billables;
 });
 
-/**
- * Invoices the days from the one that a service is paid up to until another.
- * It is due on that day from then on, as soon as the invoice is paid.
- */
-export const moveDueDay = Effect.fn("Renewals.moveDueDay")(function* (id: ServiceId, { day }: DueDayMove) {
-  const { customer } = yield* Account;
-  const wording = yield* accountWording;
+/** The days from the one up to which a service is paid until another, as a line of an invoice. */
+const daysUntil = Effect.fnUntraced(function* (id: ServiceId, day: CalendarDate.CalendarDate, buyer: Pricing.Buyer) {
+  const { wording } = buyer;
   const service = yield* Services.serviceOf(id);
   yield* Services.requireChangeable(service);
-  const buyer = yield* Pricing.buyerOf(customer);
-  const item = { custom: service.custom, product: (yield* productOf(service, buyer)) ?? null };
+  const { nextDue } = service;
+  const renewed = yield* renewedOf(id);
+  // The days follow those that are paid for, perhaps already with the plan that it is to get.
+  const { anchorDay, custom, cycle, domain, productId, quantity, recurringAmount } =
+    Predicate.isNotNull(renewed.changesOn) && Predicate.isNotNull(nextDue) && renewed.changesOn < nextDue
+      ? renewed
+      : service;
+  const item = { custom, product: (yield* productOf({ productId }, buyer)) ?? null };
   const { taxable } = itemTaxable(item);
-  const days = Option.flatMap(Option.fromNullishOr(service.nextDue), (nextDue) =>
-    Proration.until(
-      due(service.recurringAmount, buyer.terms, { taxable }),
-      service.cycle,
-      nextDue,
-      service.anchorDay,
-      day,
-    ),
+  const days = Option.flatMap(Option.fromNullishOr(nextDue), (paidUntil) =>
+    Proration.until(due(recurringAmount, buyer.terms, { taxable }), cycle, paidUntil, anchorDay, day),
   );
   if (Option.isNone(days)) return yield* Ledger.refuse("due_day_out_of_reach");
-  const { amount, period } = days.value;
-  yield* Upgrades.withdraw(id);
-  yield* Services.update(id, { nextInvoice: day });
-  const raised = yield* Invoices.raise({
-    lines: [
-      {
-        kind: "service",
-        moves: true,
-        serviceId: id,
-        description: during(wording, named(wording, wording.translate(itemName(item)), service), period),
-        amount,
-        taxable,
-        period,
-      },
-    ],
-    due: period.start,
+  const { amount, period, shares } = days.value;
+  return {
+    service,
+    period,
+    shares,
+    line: {
+      kind: "service",
+      moves: true,
+      serviceId: id,
+      description: during(wording, named(wording, wording.translate(itemName(item)), { domain, quantity }), period),
+      amount,
+      taxable,
+      period,
+    } satisfies Invoices.Line,
+  };
+});
+
+const daysOfAll = Effect.fnUntraced(function* (id: ServiceId, { day, others }: Pick<DueDayMove, "day" | "others">) {
+  const { customer } = yield* Account;
+  const buyer = yield* Pricing.buyerOf(customer);
+  const services = Array.dedupe([id, ...others]);
+  return { buyer, moved: yield* Effect.forEach(services, (service) => daysUntil(service, day, buyer)) };
+});
+
+/** What it costs to have a service due on another day, and others with it. */
+export const quoteDueDays = Effect.fn("Renewals.quoteDueDays")(function* (
+  id: ServiceId,
+  move: Pick<DueDayMove, "day" | "others">,
+) {
+  const { currency } = yield* Account;
+  const { buyer, moved } = yield* daysOfAll(id, move);
+  const { taxes, wording } = buyer;
+  const lines = Array.map(moved, Struct.get("line"));
+  const { subtotal, total } = Tax.compute(taxes, lines);
+  const money = (amount: Amount.Amount): Money => ({ amount, currency: Struct.pick(currency, ["code", "decimals"]) });
+  return {
+    services: Array.flatMap(moved, ({ period, service, shares }) =>
+      Array.map(shares, ({ amount, price, ...days }) => ({
+        id: service.id,
+        nextDue: period.start,
+        share: { ...days, amount: money(amount), price: money(price) },
+      })),
+    ),
+    subtotal: money(subtotal),
+    taxes: Tax.charges(taxes, lines, wording.translate),
+    taxInclusive: taxes.inclusive,
+    due: money(total),
+  } satisfies DueDayQuote;
+});
+
+/**
+ * Has a service due on another day, and others with it. If the days until then are to be paid it holds from when they are,
+ * and all of them are on one invoice. Otherwise it holds at once.
+ */
+export const moveDueDays = Effect.fn("Renewals.moveDueDays")(function* (id: ServiceId, move: DueDayMove) {
+  const { day, isBilled } = move;
+  const { moved } = yield* daysOfAll(id, move);
+  yield* Effect.forEach(
+    moved,
+    Effect.fnUntraced(function* ({ service }) {
+      yield* Upgrades.withdraw(service.id);
+      if (!isBilled) return yield* Services.revise(service, Services.dueOn(day));
+      yield* Services.update(service.id, { nextInvoice: day });
+      if (Predicate.isNotNull(service.nextInvoice)) yield* PlannedChanges.bring(service.id, service.nextInvoice, day);
+      return yield* auditAccount({ _tag: "DueDayMoved", ...(yield* Services.reference(service)), due: day });
+    }),
+    { discard: true },
+  );
+  const lines = Array.map(moved, Struct.get("line"));
+  if (!isBilled || !Array.isReadonlyArrayNonEmpty(lines)) return null;
+  return yield* Invoices.raise({
+    lines,
+    due: Array.min(
+      Array.map(lines, ({ period }) => period.start),
+      Order.String,
+    ),
     owed: true,
     announce: true,
   });
-  yield* auditAccount({ _tag: "DueDayMoved", ...(yield* Services.reference(service)), due: day });
-  return raised.id;
+});
+
+/** The services of the account whose due day can be moved together with that of one, which comes first. */
+export const movable = Effect.fn("Renewals.movable")(function* (id: ServiceId) {
+  const { read } = yield* Database;
+  const first = yield* Services.serviceOf(id);
+  yield* Services.requireChangeable(first);
+  if (Predicate.isNull(first.nextDue)) return yield* Ledger.refuse("due_day_out_of_reach");
+  const { currency, customer } = yield* Account;
+  const { terms } = yield* Pricing.buyerOf(customer);
+  const services = yield* read.query.services.findMany({
+    where: { customerId: customer.id, status: "active", nextDue: { isNotNull: true } },
+    with: { product: { columns: { ...ofProduct.columns, taxable: true } } },
+    orderBy: { nextDue: "asc", id: "asc" },
+  });
+  const found = yield* Effect.forEach(services, (service) =>
+    Services.requireChangeable(service).pipe(
+      Effect.as([service]),
+      Effect.catchTag("Refused", () => Effect.succeed([])),
+    ),
+  );
+  const [[own], others] = Array.partition(Array.flatten(found), (service) =>
+    service.id === id ? Result.succeed(service) : Result.fail(service),
+  );
+  return Array.flatMap(own === undefined ? others : [own, ...others], (service): ReadonlyArray<Movable> => {
+    const { anchorDay, cycle, nextDue, recurringAmount } = service;
+    if (!Cycle.isRecurring(cycle) || Predicate.isNull(nextDue)) return [];
+    return Option.match(Cycle.next(cycle, nextDue, anchorDay), {
+      onNone: () => [],
+      onSome: (latest) => [
+        {
+          ...serviceName(service),
+          cycle,
+          recurring: {
+            amount: due(recurringAmount, terms, itemTaxable(service)),
+            currency: Struct.pick(currency, ["code", "decimals"]),
+          },
+          nextDue,
+          latest,
+        },
+      ],
+    });
+  });
 });
 
 /** What the customer keeps, when it is renewed next, and what that costs. */

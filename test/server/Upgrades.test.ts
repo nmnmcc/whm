@@ -1,18 +1,23 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref } from "effect";
+import { Array, Effect, Ref, Schema, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import type { Choices } from "#domain/Choice";
 import type { CustomerId, ProductId, ServiceId } from "#domain/Ids";
 import { PromotionCode } from "#domain/Promotions";
 import * as Rate from "#domain/Rate";
-import type { ServiceChange } from "#domain/Upgrades";
+import { Slug } from "#domain/Text";
+import { type ServiceChange, StaffPlans } from "#domain/Upgrades";
+import type { ChangeStart } from "#domain/Vocabulary";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Endings from "#server/Endings";
-import { first, known, operation } from "#server/Operation";
+import { first, inquiry, known, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
+import * as ProductGroups from "#server/ProductGroups";
 import * as Renewals from "#server/Renewals";
+import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
@@ -42,6 +47,12 @@ const upgrade = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceC
 
 const quote = (customerId: CustomerId, id: ServiceId, values: Partial<ServiceChange>) =>
   Effect.flatMap(changeOf(id, values), (change) => World.onAccount(customerId, Upgrades.quote(id, change)));
+
+/** The same by staff, who decide when it holds. */
+const decide = (customerId: CustomerId, id: ServiceId, starts: ChangeStart, values: Partial<ServiceChange>) =>
+  Effect.flatMap(changeOf(id, values), (change) =>
+    World.onAccount(customerId, Upgrades.decide(id, { ...change, starts })),
+  );
 
 const refusal = <A, E extends object, R>(effect: Effect.Effect<A, E, R>, rule: string) =>
   Effect.map(Effect.flip(effect), (error) => World.isWith(error, { _tag: "Refused", rule }));
@@ -192,9 +203,19 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
       const service = yield* World.running(id, plan);
       yield* World.setDay("2025-01-30");
-      const offers = yield* World.onAccount(id, Upgrades.offers(service.id));
-      assert.lengthOf(offers, 1);
-      World.isWith(offers[0], { cycle: "annually", due: World.dollars(10_000 - 516) });
+      const { plans: offers } = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
+      assert.deepStrictEqual(
+        Array.map(offers, ({ cycle, due }) => [cycle, due]),
+        [
+          ["monthly", null],
+          ["annually", World.dollars(10_000 - 516)],
+        ],
+      );
+      const { shares } = yield* quote(id, service.id, { cycle: "annually" });
+      assert.deepStrictEqual(shares, {
+        charge: [{ price: World.dollars(10_000), days: 365, of: 365, amount: World.dollars(10_000) }],
+        credit: [{ price: World.dollars(1000), days: 16, of: 31, amount: World.dollars(516) }],
+      });
       const order = yield* upgrade(id, service.id, { cycle: "annually" });
       assert(order !== undefined);
       yield* World.pay(order, "year");
@@ -210,6 +231,148 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.onAccount(id, Renewals.invoice);
       const [renewal] = yield* World.unpaid(id);
       World.isWith(renewal?.items[0], { amount: 10_000, periodStart: "2026-01-30" });
+    }),
+  );
+
+  test.effect("come with the renewal, which bills the new plan, and are made on its day", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      assert.isUndefined(yield* decide(id, service.id, "renewal", { productId: big }));
+      const view = Effect.map(inquiry(Services.staffView(service.id)), ({ renewsAs }) => renewsAs ?? undefined);
+      const planned = {
+        product: { id: big, name: { en: "Plan 2" } },
+        cycle: "monthly",
+        recurring: World.dollars(4000),
+        from: "2025-02-15",
+        isBilled: false,
+      };
+      World.isWith(yield* view, planned);
+      World.isWith(yield* World.serviceNow(service.id), { productId: small, recurringAmount: 1000 });
+
+      yield* World.liveThrough("2025-02-10");
+      const [renewal] = yield* World.unpaid(id);
+      assert(renewal !== undefined);
+      World.isWith(renewal, { total: 4000, dueOn: "2025-02-15" });
+      World.isWith(yield* view, { ...planned, isBilled: true });
+      World.isWith(yield* World.serviceNow(service.id), { productId: small });
+      yield* refusal(World.onAccount(id, Upgrades.giveUp(service.id)), "change_billed");
+      yield* World.pay(renewal, "renewal");
+      World.isWith(yield* World.serviceNow(service.id), { productId: small, nextDue: "2025-03-15" });
+
+      yield* World.liveThrough("2025-02-15");
+      World.isWith(yield* World.serviceNow(service.id), {
+        productId: big,
+        recurringAmount: 4000,
+        nextDue: "2025-03-15",
+        nextInvoice: "2025-03-15",
+      });
+      assert.isUndefined(yield* view);
+      assert.strictEqual(yield* World.mailsOf("ServiceChanged"), 1);
+      yield* World.liveThrough("2025-03-10");
+      World.isWith((yield* World.unpaid(id))[0], { total: 4000, dueOn: "2025-03-15" });
+    }),
+  );
+
+  test.effect("with the renewal follow its day, are taken back, and make way for another one", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const starts = Effect.map(
+        World.onAccount(id, Upgrades.asRenewed([yield* World.serviceNow(service.id)])),
+        Array.map(({ changesOn, productId }) => [changesOn, productId]),
+      );
+      yield* decide(id, service.id, "renewal", { productId: big });
+      assert.deepStrictEqual(yield* starts, [[CalendarDate.make("2025-02-15"), big]]);
+      const day = CalendarDate.make("2025-03-01");
+      yield* World.onAccount(id, Renewals.moveDueDays(service.id, { day, others: [], isBilled: false }));
+      assert.deepStrictEqual(yield* starts, [[day, big]]);
+
+      yield* World.onAccount(id, Upgrades.giveUp(service.id));
+      assert.deepStrictEqual(yield* starts, [[null, small]]);
+      World.isWith(yield* Effect.flip(World.onAccount(id, Upgrades.giveUp(service.id))), { _tag: "NotFound" });
+
+      yield* decide(id, service.id, "renewal", { productId: big });
+      const order = yield* upgrade(id, service.id, { productId: big });
+      assert(order !== undefined);
+      assert.deepStrictEqual(yield* starts, [[null, small]], "only one of them waits");
+      yield* World.onAccount(id, Upgrades.giveUp(service.id));
+      World.isWith(yield* World.invoiceNow(order.id), { status: "cancelled" });
+    }),
+  );
+
+  test.effect("hold at once without charge if staff want it, also in another cycle", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      yield* World.setDay("2025-01-30");
+      assert.isUndefined(yield* decide(id, service.id, "now", { productId: big }));
+      World.isWith(yield* World.serviceNow(service.id), {
+        productId: big,
+        recurringAmount: 4000,
+        nextDue: "2025-02-15",
+        nextInvoice: "2025-02-15",
+      });
+      assert.lengthOf(yield* World.unpaid(id), 0);
+    }),
+  );
+
+  test.effect("are compared for staff by what the store says of the plans", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      const group = {
+        name: { en: "Websites" },
+        slug: Slug.make("websites"),
+        headline: {},
+        hidden: false,
+        traits: Array.map(["Storage", "Certificate"], (name) => ({ id: null, name: { en: name } })),
+        recommendation: null,
+      };
+      const groupId = yield* operation(ProductGroups.add(group));
+      const traits = Array.flatMap(yield* inquiry(ProductGroups.list), (one) => (one.id === groupId ? one.traits : []));
+      const [storage, certificate] = Array.map(traits, Struct.get("id"));
+      assert(storage !== undefined && certificate !== undefined);
+      yield* operation(
+        Writer.use((writer) =>
+          Effect.gen(function* () {
+            yield* writer.update(tables.products).set({ groupId });
+            yield* writer.insert(tables.productTraits).values([
+              { productId: small, groupId, traitId: storage, value: { en: "10 GB" } },
+              { productId: big, groupId, traitId: storage, value: { en: "100 GB" } },
+              // What a plan has without more to say of it has no text.
+              { productId: big, groupId, traitId: certificate, value: {} },
+            ]);
+          }),
+        ),
+      );
+      const found = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
+      assert.isTrue(Schema.is(StaffPlans)(found), "what the API may answer");
+      assert.deepStrictEqual(
+        Array.map(found.traits, ({ name }) => name.en),
+        ["Storage", "Certificate"],
+      );
+      assert.deepStrictEqual(
+        Array.map(found.plans, ({ traits: had }) => had),
+        [{ [storage]: { en: "10 GB" } }, { [storage]: { en: "100 GB" }, [certificate]: {} }],
+      );
+    }),
+  );
+
+  test.effect("planned for the renewal end with the service", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const service = yield* World.running(id, small);
+      yield* decide(id, service.id, "renewal", { productId: big });
+      yield* World.onAccount(id, Services.update(service.id, { status: "terminated" }));
+      yield* World.liveThrough("2025-02-20");
+      World.isWith(yield* World.serviceNow(service.id), { productId: small });
+      assert.lengthOf(yield* World.unpaid(id), 0);
     }),
   );
 
@@ -274,8 +437,8 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       });
       World.isWith(service, { firstAmount: 1080, recurringAmount: 1200 });
       const offered = Effect.map(
-        World.onAccount(id, Upgrades.options(service.id)),
-        Array.flatMap(({ values }) => values),
+        World.onAccount(id, Upgrades.plans(service.id)),
+        Array.flatMap(({ options }) => Array.flatMap(options, ({ values }) => values)),
       );
       assert.deepStrictEqual(yield* offered, [{ id: addresses, name: { en: "Address" }, price: World.dollars(180) }]);
       yield* operation(Writer.use((writer) => writer.update(tables.options).set({ hidden: true })));

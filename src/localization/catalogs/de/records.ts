@@ -298,6 +298,9 @@ export const activity: Messages["activity"] = (format) => ({
   DueDayMoved: ({ service, due }) =>
     `Dienst ${service} bis zur neuen Fälligkeit am ${format.day(due)} in Rechnung gestellt`,
   UpgradeApplied: ({ service }) => `Tarif des Dienstes ${service} geändert`,
+  ChangePlanned: ({ service, startsOn }) =>
+    `Anderen Tarif für den Dienst ${service} ab dem ${format.day(startsOn)} vorgesehen`,
+  ChangeWithdrawn: ({ service }) => `Änderung des Dienstes ${service} zurückgenommen`,
   ServiceTakenOver: ({ service }) => `Dienst ${service} von seinem Server übernommen`,
   ServiceLost: ({ service }) => `Dienst ${service} beendet: kein Konto auf seinem Server`,
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,

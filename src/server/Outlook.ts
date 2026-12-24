@@ -23,6 +23,7 @@ import * as Pricing from "./Pricing.ts";
 import { ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
+import * as Upgrades from "./Upgrades.ts";
 
 /** What waits for its payment for something that is renewed. */
 interface Owed {
@@ -138,7 +139,7 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
   const { today } = yield* Office;
   const request = { where: { done: false }, columns: { cause: true, endsOn: true } } as const;
   const isLeaving = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
-  return yield* read.query.services.findMany({
+  const found = yield* read.query.services.findMany({
     where: {
       customerId: customer.id,
       status: { in: [...BilledServiceStatus.literals] },
@@ -153,6 +154,7 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
     },
     orderBy: { id: "asc" },
   });
+  return yield* Upgrades.asRenewed(found);
 });
 type Service = Effect.Success<ReturnType<typeof findServices>>[number];
 

@@ -319,6 +319,8 @@ export const common: Common = {
     kept: "Brouillon conservé dans ce navigateur",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Passage à ${plan}`,
     cycle: "Facturation",
     dueNow: "À payer maintenant",
     plans: "Formules et durées",

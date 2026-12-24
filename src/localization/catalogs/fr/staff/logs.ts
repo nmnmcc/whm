@@ -101,6 +101,7 @@ export const logs: StaffTexts["logs"] = {
       exchange_rates: "Reprendre les taux de change de la Banque centrale européenne",
       reprice: "Mettre à jour les prix des domaines premium",
       price_change: "Annoncer les nouveaux prix et les mettre en boutique",
+      change_plan: "Changer les formules au renouvellement",
       meter: "Calculer la consommation du mois passé",
       invoice: "Émettre les factures",
       lapse: "Mettre fin aux attentes de paiements promis",

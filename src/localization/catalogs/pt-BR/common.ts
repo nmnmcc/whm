@@ -319,6 +319,8 @@ export const common: Common = {
     kept: "Rascunho mantido neste navegador",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Muda para ${plan}`,
     cycle: "Cobrança",
     dueNow: "A pagar agora",
     plans: "Planos e períodos",

@@ -58,6 +58,7 @@ export const StoredRule = Schema.Literals([
   "hooks_name_taken",
   "todos_one_open",
   "cancel_requests_one_open",
+  "change_billed",
   "affiliates_one_per_customer",
   "affiliates_code_taken",
   "invoice_items_credited",

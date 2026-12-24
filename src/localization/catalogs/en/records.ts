@@ -223,6 +223,8 @@ export const activity: Messages["activity"] = (format) => ({
   UsageReported: ({ service }) => `Reported what service ${service} uses`,
   DueDayMoved: ({ service, due }) => `Invoiced service ${service} up to its new due date, ${format.day(due)}`,
   UpgradeApplied: ({ service }) => `Changed the plan of service ${service}`,
+  ChangePlanned: ({ service, startsOn }) => `Planned another plan for service ${service} from ${format.day(startsOn)}`,
+  ChangeWithdrawn: ({ service }) => `Withdrew the change of service ${service}`,
   ServiceTakenOver: ({ service }) => `Took over service ${service} from its server`,
   ServiceLost: ({ service }) => `Ended service ${service}: no account on its server`,
   ServiceCorrected: ({ service }) => `Aligned service ${service} with its server`,

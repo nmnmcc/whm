@@ -7,8 +7,10 @@ import { BillableId, DomainId, ServiceId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { KeptMethod } from "./Payments.ts";
 import { DomainName, InvoiceName, ServiceName } from "./Reference.ts";
-import { some } from "./Several.ts";
+import { few, some } from "./Several.ts";
+import { Charged } from "./Tax.ts";
 import { HostName } from "./Text.ts";
+import { CycleShare } from "./Upgrades.ts";
 
 const next = {
   /** The first day that was not invoiced yet. */
@@ -27,9 +29,44 @@ export const UpcomingRenewals = Schema.Struct({
 });
 export type UpcomingRenewals = typeof UpcomingRenewals.Type;
 
-/** Another day until which a service is to be paid for. The days until then are invoiced. */
-export const DueDayMove = Schema.Struct({ day: CalendarDate });
+/** Another day on which a service is due next. */
+export const DueDayMove = Schema.Struct({
+  /** Other services of its customer that are due on that day too from then on. */
+  others: few(ServiceId),
+  day: CalendarDate,
+  /** Whether the days until then are invoiced. Otherwise nobody pays for them. */
+  isBilled: Schema.Boolean,
+});
 export type DueDayMove = typeof DueDayMove.Type;
+
+/** What the days until another due day cost. */
+export const DueDayQuote = Schema.Struct({
+  services: Schema.Array(
+    Schema.Struct({
+      id: ServiceId,
+      /** The day up to which it is paid for now. */
+      nextDue: CalendarDate,
+      share: CycleShare,
+    }),
+  ),
+  /** Less the taxes, if the prices contain them. */
+  subtotal: Money,
+  taxes: Schema.Array(Charged),
+  taxInclusive: Schema.Boolean,
+  due: Money,
+});
+export type DueDayQuote = typeof DueDayQuote.Type;
+
+/** A service whose due day can be moved. */
+export const Movable = Schema.Struct({
+  ...ServiceName.fields,
+  cycle: Recurring,
+  recurring: Money,
+  nextDue: CalendarDate,
+  /** The last day to which it can be moved, one cycle later. */
+  latest: CalendarDate,
+});
+export type Movable = typeof Movable.Type;
 
 const chosen = <Id extends Schema.Top>(id: Id) => Schema.Array(id).check(Schema.isUnique());
 

@@ -287,6 +287,8 @@ export const activity: Messages["activity"] = (format) => ({
   UsageReported: ({ service }) => `サービス ${service} の使用量を報告`,
   DueDayMoved: ({ service, due }) => `サービス ${service} を新しい支払期限 ${format.day(due)} まで請求`,
   UpgradeApplied: ({ service }) => `サービス ${service} のプランを変更`,
+  ChangePlanned: ({ service, startsOn }) => `サービス ${service} の ${format.day(startsOn)} からのプラン変更を予定`,
+  ChangeWithdrawn: ({ service }) => `サービス ${service} の変更を取下げ`,
   ServiceTakenOver: ({ service }) => `サービス ${service} をサーバーから取り込み`,
   ServiceLost: ({ service }) => `サーバーにアカウントがなくなったサービス ${service} を終了`,
   ServiceCorrected: ({ service }) => `サービス ${service} をサーバーの情報に合わせて修正`,

@@ -307,6 +307,8 @@ export const common: Common = {
     kept: "草稿保存在此瀏覽器",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `變更為 ${plan}`,
     cycle: "付款週期",
     dueNow: "現在應付",
     plans: "方案與週期",
