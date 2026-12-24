@@ -157,14 +157,21 @@ export const support = {
   /** Paid work that the customer of a ticket can accept. */
   fee: {
     title: "Paid work",
-    propose: "Propose paid work",
-    proposed: "Proposed to the customer",
     details: "Scope",
     dueOn: "Done by",
     withdraw: "Withdraw",
     withdrawQuestion: (description: string): string => `Withdraw “${description}”`,
     withdrawConsequence: "The customer can no longer accept it",
     byHours: "By the hour, as a project",
+    tax: "Tax",
+    taxIncluded: (rates: string): string => `${rates}, included`,
+    taxAdded: (rates: string): string => `${rates}, on top`,
+    taxFree: "0% for this customer",
+    untaxed: "None",
+    asks: "Bill after the customer has accepted",
+    until: (day: string): string => `Can be accepted until ${day}`,
+    proposal: (amount: string): string => `Proposal of ${amount}`,
+    upTo: (amount: string): string => `Up to ${amount}`,
   },
   split: {
     replies: "Messages to move",

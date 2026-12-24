@@ -197,21 +197,21 @@ the link **Whole mail** shows what came. The files of a mail that is declined ar
 
 ## Billing from a ticket
 
-**New billable item**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
-the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
-the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
-which can be changed in **Billing → Billable items** until it is invoiced. **Related**, beside the ticket, leads to it, and the
-**Log** of the ticket shows who billed what.
+**New billable item**, in the menu of a ticket of a customer and under **Related** beside it, is there for whoever may change
+billing. You say what the work was, what one of it costs and how many it were, or take all that from a product. The form says
+which taxes the customer pays and what it comes to with them, and when it would be invoiced: with the next invoice of the
+customer, at once on an invoice of its own, or when staff decide. It becomes a
+[billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for), which can be changed in
+**Billing → Billable items** until it is invoiced. **Related** leads to it, and the **Log** of the ticket shows who billed what.
 
-**Propose paid work**, in the same menu, asks the customer first. You say what the work is, what belongs to it, until when it is
-done, and what it costs: an amount, or hours at a rate. The customer gets a mail, and the ticket waits for their reply. In
-the ticket they read the price with taxes, and on which invoice it will be as far as that is known, and accept or decline it.
-In an account with several people, that takes the permission for quotes.
+While projects are switched on, the work can also be billed **By the hour, as a project**: hours at a rate become a
+[project](projects.md#hours-that-were-accepted), on which no more is billed than they come to.
 
-- An amount that is accepted becomes a billable item, invoiced as you chose.
-- Hours that are accepted become a [project](projects.md#hours-that-were-accepted), so they can be proposed only while projects are
-  switched on.
-- Nothing is billed for what is declined, or not accepted within 14 days. Until there is an answer, you can withdraw it.
+**Bill after the customer has accepted** is chosen at first, so that nobody pays for what they did not want. You can add what
+belongs to the work and until when it is done. The customer gets a mail, and the ticket waits for their reply. In the ticket
+they read the price with taxes, and on which invoice it will be as far as that is known, and accept or decline it. In an
+account with several people, that takes the permission for quotes. Nothing is billed for what is declined, or not accepted
+within 14 days. Until there is an answer, you can withdraw it under **Related**.
 
 You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
 customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log

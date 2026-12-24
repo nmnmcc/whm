@@ -110,9 +110,14 @@ layer(services, {
       yield* asked(() => related.getByRole("button", { name: "New", exact: true }).click());
       yield* asked(() => entryIn(page, "New billable item").click());
       yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
-      yield* asked(() => front.getByRole("textbox", { name: "Amount" }).fill("12"));
+      yield* asked(() => front.getByRole("textbox", { name: "Unit price" }).fill("12"));
+      yield* asked(() => front.getByRole("textbox", { name: "Quantity" }).fill("2"));
+      // The customer would be asked first, and pays a tax on top.
+      yield* asked(() => front.getByText("Proposal of €28.56").waitFor());
+      yield* asked(() => front.locator("label", { hasText: "Bill after the customer has accepted" }).click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => front.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => related.getByRole("link", { name: "Copy of a page" }).waitFor());
+      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
 
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
       yield* asked(() => entryIn(page, "Merge tickets").click());
@@ -123,7 +128,7 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
-      yield* asked(() => related.getByRole("link", { name: "Copy of a page" }).waitFor());
+      yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
       yield* asked(() => page.getByText("Former numbers").waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),

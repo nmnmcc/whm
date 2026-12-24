@@ -4,9 +4,10 @@ import { Array, DateTime, Effect, String, Struct } from "effect";
 import * as Amount from "#domain/Amount";
 import type { Invoicing } from "#domain/Billables";
 import { CalendarDate } from "#domain/CalendarDate";
-import type { FeeInput } from "#domain/Fees";
+import type { TicketBill } from "#domain/Fees";
 import type { AdminId, CustomerId, ProjectId, TicketFeeId, TicketId } from "#domain/Ids";
 import type { TicketNumber } from "#domain/Support";
+import * as Tax from "#domain/Tax";
 import { ContactPermission } from "#domain/Vocabulary";
 import * as Billables from "#server/Billables";
 import { Database } from "#server/database/Database";
@@ -20,33 +21,32 @@ import * as TicketBills from "#server/TicketBills";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const bill = (admin: AdminId, ticket: TicketId, invoicing: Invoicing, description = "Moving the site") =>
-  operation(TicketBills.bill(ticket, { description, amount: Amount.Price.make(4000), taxable: true, invoicing })).pipe(
+const charge = (admin: AdminId, ticket: TicketId, values: Pick<TicketBill, "terms"> & Partial<TicketBill>) =>
+  operation(TicketBills.bill(ticket, { description: "New design", taxable: true, offer: null, ...values })).pipe(
     Desk.asAdmin(admin),
   );
 
-const byAmount = (amount: number, invoicing: Invoicing = "next"): FeeInput["terms"] => ({
+const byAmount = (amount: number, invoicing: Invoicing = "next", quantity = 1): TicketBill["terms"] => ({
   _tag: "Fixed",
-  amount: Amount.Price.make(amount),
+  unitPrice: Amount.Price.make(amount),
+  quantity,
   invoicing,
 });
-const byHours = (hours: number, rate: number): FeeInput["terms"] => ({
+const byHours = (hours: number, rate: number): TicketBill["terms"] => ({
   _tag: "Hours",
   hours,
   rate: Amount.Price.make(rate),
 });
 
-const propose = (admin: AdminId, ticket: TicketId, terms: FeeInput["terms"], values: Partial<FeeInput> = {}) =>
-  operation(
-    TicketBills.propose(ticket, {
-      description: "New design",
-      details: "The first page and the shop.",
-      terms,
-      taxable: true,
-      dueOn: null,
-      ...values,
-    }),
-  ).pipe(Desk.asAdmin(admin));
+const bill = (admin: AdminId, ticket: TicketId, invoicing: Invoicing, description = "Moving the site") =>
+  charge(admin, ticket, { description, terms: byAmount(4000, invoicing) });
+
+const propose = (
+  admin: AdminId,
+  ticket: TicketId,
+  terms: TicketBill["terms"],
+  values: Partial<TicketBill["offer"]> = {},
+) => charge(admin, ticket, { terms, offer: { details: "The first page and the shop.", dueOn: null, ...values } });
 
 /** What was billed in a ticket, the latest first. */
 const billedIn = (ticketId: TicketId) =>
@@ -125,7 +125,7 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
   test.effect("names the invoice on which it will be, if that is known", () =>
     Effect.gen(function* () {
       const { ada, id, ticket } = yield* office;
-      const invoiceOf = (terms: FeeInput["terms"]) =>
+      const invoiceOf = (terms: TicketBill["terms"]) =>
         Effect.gen(function* () {
           yield* propose(ada, ticket.id, terms);
           const { id: fee } = yield* lastOf(id, ticket.number);
@@ -277,6 +277,51 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       const { events } = yield* Desk.staffView(ada, ticket.id);
       const billed = Array.filter(events, ({ activity }) => activity._tag === "TicketBilled");
       assert.lengthOf(billed, 3);
+    }),
+  );
+
+  test.effect("says how many it are where there is more than one", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      yield* charge(ada, ticket.id, { description: "Restored page", terms: byAmount(1500, "now", 3) });
+      const unpaid = yield* World.unpaid(id);
+      assert.deepStrictEqual(
+        Array.map(unpaid, ({ items }) => Array.map(items, Struct.pick(["amount", "description"]))),
+        [[{ amount: 4500, description: "3 × Restored page" }]],
+      );
+      yield* propose(ada, ticket.id, byAmount(1500, "next", 2));
+      const { description, total } = yield* lastOf(id, ticket.number);
+      assert.deepStrictEqual([description, total.amount], ["2 × New design", 3000]);
+    }),
+  );
+
+  test.effect("makes a project of hours that nobody has to accept any more", () =>
+    Effect.gen(function* () {
+      const { ada, id, ticket } = yield* office;
+      assert.deepStrictEqual(yield* Desk.telling(charge(ada, ticket.id, { terms: byHours(3, 5000) })), []);
+      const { read } = yield* Database;
+      const project = yield* known(read.query.projects.findFirst({ where: { customerId: id } }));
+      World.isWith(project, { title: "New design", rate: 5000, limit: 15_000 });
+      assert.deepStrictEqual(yield* billedIn(ticket.id), []);
+      assert.deepStrictEqual(yield* said(ada, ticket.id), []);
+    }),
+  );
+
+  test.effect("tells staff which taxes the customer pays, and when they are invoiced next", () =>
+    Effect.gen(function* () {
+      const { ada, desk, id, ticket } = yield* office;
+      const payer = (of: TicketId) => inquiry(TicketBills.payer(of)).pipe(Desk.asAdmin(ada));
+      const { taxes, ...before } = yield* payer(ticket.id);
+      World.isWith(before, { language: "en", nextInvoiceOn: null });
+      assert.isTrue(Tax.isFree(taxes));
+      yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      const { nextInvoiceOn } = yield* payer(ticket.id);
+      assert.strictEqual(nextInvoiceOn, "2026-03-19");
+      const guest = yield* Desk.openAsGuest(desk);
+      assert.strictEqual(yield* Desk.answerOf(payer(guest.id)), "ticket_without_customer");
+      const elsewhere = yield* Desk.addAdmin("Grace", [yield* Desk.addDepartment("Sales")]);
+      const asked = inquiry(TicketBills.payer(ticket.id)).pipe(Desk.asAdmin(elsewhere));
+      assert.strictEqual(yield* Desk.answerOf(asked), "NotFound");
     }),
   );
 

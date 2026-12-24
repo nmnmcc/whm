@@ -46,7 +46,6 @@ import { Merging } from "./Merging.ts";
 import { MessageMenu } from "./MessageMenu.ts";
 import { Moving } from "./Moving.ts";
 import { Planning, Plans } from "./Plans.ts";
-import { Proposing } from "./Proposing.ts";
 import { Related } from "./Related.ts";
 import { Rewriting } from "./Rewriting.ts";
 import { TicketCustomer } from "./TicketCustomer.ts";
@@ -300,20 +299,11 @@ export const Talk = Html.component({
             }),
           };
         }
-        if (form === "propose" && requester._tag === "Customer") {
-          return {
-            title: texts.support.fee.propose,
-            form: Proposing(h, {
-              props: { ticketId: id, customerId: requester.id },
-              onEmit: { Proposed: finished },
-            }),
-          };
-        }
         return form === "bill" && requester._tag === "Customer"
           ? {
               title: texts.titles.NewBillable,
               form: Billing(h, {
-                props: { ticketId: id, customerId: requester.id },
+                props: { ticketId: id, email: requester.email },
                 onEmit: { Billed: finished },
               }),
             }

@@ -307,12 +307,11 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
       const ann = yield* addAdmin("Ann");
       const ticket = yield* open(id, yield* addDepartment("Desk"));
       yield* operation(
-        TicketBills.propose(ticket.id, {
+        TicketBills.bill(ticket.id, {
           description: "Moving the site",
-          details: "",
-          terms: { _tag: "Fixed", amount: Amount.Price.make(4000), invoicing: "next" },
+          terms: { _tag: "Fixed", unitPrice: Amount.Price.make(4000), quantity: 1, invoicing: "next" },
           taxable: true,
-          dueOn: null,
+          offer: { details: "", dueOn: null },
         }),
       ).pipe(asAdmin(ann));
       const withTicket = yield* Holdings.foresee({ ...handover, tickets: [ticket.id] }).pipe(asAdmin(ann));

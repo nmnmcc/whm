@@ -166,7 +166,7 @@ export const ProfilePart = Schema.Literals([
 export type ProfilePart = typeof ProfilePart.Type;
 
 /** The forms that can be in front of a ticket. */
-export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill", "propose", "merge"]);
+export const TicketForm = Schema.Literals(["description", "fields", "requester", "plan", "bill", "merge"]);
 
 /** The forms that can be in front of an order. */
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);

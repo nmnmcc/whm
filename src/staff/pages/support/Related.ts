@@ -89,12 +89,6 @@ export const Related = Html.component({
             label: titles.NewBillable,
             href: StaffRoute.Ticket.href({ ...about, search: { form: "bill" } }),
           },
-        customerId !== null &&
-          visit.may("billing.change") && {
-            icon: "handshake" as const,
-            label: ownFee.propose,
-            href: StaffRoute.Ticket.href({ ...about, search: { form: "propose" } }),
-          },
         visit.sees("NewProject") && {
           icon: "board" as const,
           label: titles.NewProject,

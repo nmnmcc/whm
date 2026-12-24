@@ -1,7 +1,7 @@
 /**
  * The field with which staff take the words and the price of something that they write on an invoice from a product.
  */
-import { Array, Option, pipe, Schema } from "effect";
+import { Array, Function, Option, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -33,13 +33,20 @@ const ProductOffers = Html.component({
   parts: (p) => ({ offers: p.queries.offers }),
 });
 
-/** `take` says what the form holds once a product was chosen. The field itself is empty again. */
+/** What a form has of a product as long as nobody has changed it, and what it holds once the product is left out again. */
+interface Kept<Whole> {
+  readonly isTaken: (offer: ProductOffer) => boolean;
+  readonly without: Whole;
+}
+
+/** `take` says what the form holds once a product was chosen. The field itself is empty again, unless the form is about one. */
 export const ProductField = <M, Whole extends object>(
   h: Html.H<M>,
   { texts: { billing }, words }: { readonly texts: StaffTexts; readonly words: Wording },
   form: Fields.Parts<Whole>,
   currency: Currency,
   take: (offer: ProductOffer) => Whole,
+  { isTaken, without }: Kept<Whole> = { isTaken: Function.constFalse, without: form.whole.value },
 ) => {
   const { format, messages, translate } = words;
   return ProductOffers(h, {
@@ -47,17 +54,18 @@ export const ProductField = <M, Whole extends object>(
     view: ({ offers }) =>
       Loaded(h, words, offers, (found) => {
         const choices = Array.map(found, (offer) => ({ key: `${offer.id}.${offer.cycle}`, offer }));
+        const taken = Array.findFirst(choices, ({ offer }) => isTaken(offer));
         return h.div(
           Array.isReadonlyArrayNonEmpty(choices) &&
-            Fields.of(h, words, form).select<string>(
+            Fields.of(h, words, form).optionalSelect<string>(
               {
                 path: "fromProduct",
-                value: "",
+                value: Option.match(taken, { onNone: () => null, onSome: ({ key }) => key }),
                 set: (key) =>
                   pipe(
                     choices,
                     Array.findFirst((choice) => choice.key === key),
-                    Option.match({ onNone: () => form.whole.value, onSome: ({ offer }) => take(offer) }),
+                    Option.match({ onNone: () => without, onSome: ({ offer }) => take(offer) }),
                   ),
               },
               {

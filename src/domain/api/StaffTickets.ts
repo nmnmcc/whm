@@ -3,11 +3,10 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
-import { TicketBill } from "../Billables.ts";
 import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { FeeInput } from "../Fees.ts";
+import { TicketBill, TicketPayer } from "../Fees.ts";
 import {
   AttachmentId,
   CannedReplyId,
@@ -230,17 +229,16 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       params: reply,
       error,
     }).annotate(NeedsOfStaff, "support.delete"),
-    /** Bills the customer of the ticket for something, which becomes a billable item. */
-    HttpApiEndpoint.post("bill", "/tickets/:id/bills", {
-      params,
-      payload: TicketBill,
-      error,
-    }).annotate(NeedsOfStaff, "billing.change"),
+    /** Who pays for work in the ticket: their taxes, and the day of their next invoice. */
+    HttpApiEndpoint.get("payer", "/tickets/:id/payer", { params, success: TicketPayer, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
     /**
-     * Proposes paid work to the customer of the ticket, who gets a mail about it. They can accept it for 14 days, and nothing
-     * is billed before.
+     * Bills the customer of the ticket for work: an amount becomes a billable item, hours become a project. With an offer they get
+     * a mail first. They can accept it for 14 days, and nothing is billed before.
      */
-    HttpApiEndpoint.post("propose", "/tickets/:id/fees", { params, payload: FeeInput, error }).annotate(
+    HttpApiEndpoint.post("bill", "/tickets/:id/bills", { params, payload: TicketBill, error }).annotate(
       NeedsOfStaff,
       "billing.change",
     ),

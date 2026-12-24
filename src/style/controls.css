@@ -230,6 +230,14 @@ textarea {
     margin-inline-end: -0.75rem;
   }
 }
+/* What the page has worked out by itself. */
+.box:has(> output) {
+  cursor: auto;
+
+  & > output {
+    flex: 1;
+  }
+}
 .box-unit {
   flex: none;
   max-inline-size: 50%;
