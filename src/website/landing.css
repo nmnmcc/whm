@@ -517,6 +517,10 @@ footer > .sign {
     aspect-ratio: 3 / 2;
     object-position: 75%;
   }
+  /* The old system stands at the right edge of its picture. */
+  section.move > .still {
+    object-position: 100%;
+  }
   /* What is above the city is empty for the words. */
   section.licence > .still {
     aspect-ratio: 5 / 2;
