@@ -38,7 +38,7 @@ import {
   PayMethodView,
   WayToPay,
 } from "../Payments.ts";
-import { OpenedTicket } from "../Support.ts";
+import { MadeTicket } from "../Support.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
 import { UploadLimit, withFiles } from "./Files.ts";
 
@@ -142,7 +142,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
     HttpApiEndpoint.post("object", "/invoices/:id/objections", {
       params: invoice,
       payload: withFiles(Objection),
-      success: OpenedTicket,
+      success: MadeTicket,
       error,
     })
       .middleware(UploadLimit)

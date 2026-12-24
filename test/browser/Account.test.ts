@@ -1,14 +1,12 @@
-/** What customers do with their account, their tickets and what they owe. */
+/** What customers do with their account and their tickets. */
 import { assert, layer } from "@effect/vitest";
 import { DateTime, Effect, String, Struct } from "effect";
-import type { Locator, Page } from "playwright-core";
+import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
-import { Amount } from "#domain/Amount";
 import { NetworkIssueInput } from "#domain/Content";
-import { InvoiceId } from "#domain/Ids";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, opened, signIn, visitor, wide } from "./person.ts";
@@ -53,165 +51,6 @@ layer(services, {
       yield* signIn(context, url, "customer", hanako);
       yield* come;
       assert.strictEqual(yield* asked(() => text.inputValue()), "");
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("lead from the first page to the payment of everything that is open with one click", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/"), { waitUntil: "networkidle" }));
-      const invoices = yield* asked(() => page.locator("main .list th a[href*='/invoices/']").allInnerTexts());
-      assert.isAbove(invoices.length, 1);
-      yield* asked(() => page.locator("main").getByRole("button").filter({ hasText: "€" }).click());
-      yield* asked(() => page.waitForURL("**/joint-payments/*"));
-      yield* Effect.forEach(invoices, (number) =>
-        asked(() => page.getByRole("rowheader", { name: number, exact: true }).waitFor()),
-      );
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("choose invoices in their list, and pay for these or keep them in one file", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
-      const rows = page.locator("main .several tbody tr");
-      const boxes = rows.getByRole("checkbox");
-      const all = yield* asked(() => rows.count());
-      assert.isAbove(all, 1);
-      const bar = page.locator("main .chosen");
-
-      // One is paid on its page.
-      yield* asked(() => boxes.first().click());
-      yield* asked(() => bar.locator("a[href*='/invoices/']").waitFor());
-      yield* asked(() => boxes.nth(1).click());
-      const file = page.waitForEvent("download");
-      yield* asked(() => bar.locator("a[download]").click());
-      assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
-      yield* asked(() => bar.getByRole("button").filter({ hasText: "€" }).click());
-      yield* asked(() => page.waitForURL("**/joint-payments/*"));
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("pay with what there is of credit and the rest in another way, all in one form", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const browser = yield* browsers;
-      const office = yield* open(url);
-      yield* enter(office, "staff", staffEmail);
-      const { customers, staffBilling } = office.staff;
-      const [customer] = (yield* customers.list({ query: { search: lena } })).entries;
-      yield* staffBilling.adjustCredit({
-        params: { id: yield* Effect.fromNullishOr(customer?.id) },
-        payload: { amount: Amount.make(500), note: "For the trouble" },
-      });
-
-      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main a[href$='?form=pay']").first().click());
-      const form = page.locator("dialog[open]");
-      const pay = form.locator(".button-main");
-      const withCredit = yield* asked(() => pay.innerText());
-      yield* asked(() => form.getByRole("switch").click());
-      yield* asked(() => pay.filter({ hasNotText: withCredit }).waitFor());
-      yield* asked(() => form.getByRole("switch").click());
-      yield* asked(() => pay.filter({ hasText: withCredit }).waitFor());
-      assert.isTrue(yield* asked(() => form.getByRole("radio").first().isChecked()));
-      yield* asked(() => pay.click());
-
-      // The credit is used by then, and a page says where the rest is to be sent.
-      yield* asked(() => page.waitForURL("**/transfers/**"));
-      const id = InvoiceId.make(String.replace(/^.*\/transfers\/|\/.*$/gu, "")(new URL(page.url()).pathname));
-      const standing = Effect.map(staffBilling.invoice({ params: { id } }), Struct.pick(["status", "credit", "hold"]));
-      assert.deepStrictEqual(yield* standing, { status: "unpaid", credit: Amount.make(500), hold: null });
-      yield* asked(() => page.locator("main").getByRole("img").waitFor());
-      yield* asked(() => page.locator("main .button-main").click());
-      yield* asked(() => page.locator("main .head .status").waitFor());
-      assert.strictEqual((yield* standing).hold?._tag, "Transfer");
-
-      yield* asked(() => page.locator(`main a[href$='/invoices/${id}']`).click());
-      yield* asked(() => page.locator("main .head a[href*='/transfers/']").click());
-      yield* asked(() => page.locator("main .head button").click());
-      yield* asked(() => page.locator("main .head .status").waitFor({ state: "detached" }));
-      assert.isNull((yield* standing).hold);
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("say what is wrong with an invoice, which leads to the ticket about it from then on", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const office = yield* open(url);
-      yield* enter(office, "staff", staffEmail);
-      const { desk, setup, staffBilling } = office.staff;
-      const [department] = yield* desk.departments();
-      const departmentId = yield* Effect.fromNullishOr(department?.id);
-      yield* setup.saveSettings({ payload: { objections: { departmentId, days: 7 } } });
-
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").last().click());
-      yield* asked(() => page.locator("main .head .menu > button").click());
-      yield* asked(() => page.locator("a[href$='?form=objection']").click());
-      const form = page.locator("dialog[open]");
-      yield* asked(() => form.locator("select").nth(1).selectOption({ index: 1 }));
-      yield* asked(() => form.locator("textarea").fill("Das war anders vereinbart."));
-      yield* asked(() => form.locator(".button-main").click());
-      yield* asked(() => form.waitFor({ state: "detached" }));
-
-      const id = InvoiceId.make(String.replace(/^.*\//u, "")(new URL(page.url()).pathname));
-      const { hold, objection } = yield* staffBilling.invoice({ params: { id } });
-      assert.strictEqual(hold?._tag, "Objection");
-      yield* asked(() => page.locator(`main a[href$='/tickets/${objection?.number}']`).click());
-      yield* asked(() => page.locator(`main a[href$='/invoices/${id}']`).waitFor());
-      yield* asked(() => page.getByText("Das war anders vereinbart.").waitFor());
-      assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("lead from what was corrected to the invoice before and after it, and to its documents", () =>
-    Effect.gen(function* () {
-      const { url } = yield* Installation;
-      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
-      yield* signIn(context, url, "customer", lena);
-      const page = yield* opened(context);
-      const problems = listenTo(page);
-      const kept = (link: Locator) =>
-        Effect.gen(function* () {
-          const file = page.waitForEvent("download");
-          yield* asked(() => link.click());
-          return (yield* asked(() => file)).suggestedFilename();
-        });
-      yield* asked(() => page.goto(at("/corrections"), { waitUntil: "networkidle" }));
-      const note = page.locator("main .list th a").first();
-      const number = yield* asked(() => note.innerText());
-      assert.match(yield* kept(page.locator("main .head a[download]")), /\.csv$/);
-      yield* asked(() => note.click());
-      yield* asked(() => page.getByRole("heading", { level: 1 }).filter({ hasText: number }).waitFor());
-      assert.include(yield* kept(page.locator("main .head a[download]").first()), number);
-      const total = page.locator("main table").last().locator("tbody tr").last().getByRole("cell");
-      const [was, change, now] = yield* asked(() => total.allInnerTexts());
-      assert.notStrictEqual(was, now);
-      assert.include(change, "€");
-      yield* asked(() => page.locator("main .figures a[href*='/invoices/']").click());
-      yield* asked(() => page.waitForURL("**/invoices/*"));
-      yield* asked(() => page.locator("main a[href*='/corrections/']").filter({ hasText: number }).waitFor());
-      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

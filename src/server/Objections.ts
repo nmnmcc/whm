@@ -3,7 +3,7 @@
  * it, in which the invoice is left alone. There is one ticket for each invoice, so that nobody puts off a payment again
  * and again.
  */
-import { Array, Effect, Option, pipe, Predicate } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
@@ -111,5 +111,5 @@ export const raise = Effect.fn("Objections.raise")(function* (
   yield* writer.insert(objections).values({ invoiceId: id, ticketId: opened.id });
   const until = yield* quietUntil(invoice, days);
   if (Predicate.isNotNull(until)) yield* Holds.question(invoice, until);
-  return opened;
+  return Struct.pick(opened, ["id", "number"]);
 });
