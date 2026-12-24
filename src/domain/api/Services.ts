@@ -43,7 +43,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Looks at once where its domain leads, and which certificate its website shows. */
     HttpApiEndpoint.post("look", "/services/:id/looks", { params, error: limited }).annotate(
       NeedsOfCustomer,
-      "services",
+      "services.change",
     ),
     /** What is wrong with the servers of services, or soon will be. */
     HttpApiEndpoint.get("issues", "/service-issues", {
@@ -87,7 +87,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** Asks the panel at once how much is used. */
     HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited }).annotate(
       NeedsOfCustomer,
-      "services",
+      "services.change",
     ),
     /** What it uses in this month, and has used, of what is paid for by how much of it is used, and what that costs. */
     HttpApiEndpoint.get("metering", "/services/:id/metering", { params, success: ServiceUse, error }),

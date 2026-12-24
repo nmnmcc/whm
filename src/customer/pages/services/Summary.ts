@@ -311,7 +311,8 @@ export const Summary = Html.component({
               actions: [
                 first,
                 isAstray
-                  ? LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })
+                  ? may("services.change") &&
+                    LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })
                   : isWebsite &&
                     status === "active" &&
                     domain !== null &&

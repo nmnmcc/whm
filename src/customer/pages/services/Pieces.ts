@@ -189,6 +189,7 @@ export const Pieces = Html.component({
           link(texts.products.renew, CustomerRoute.Renewals.href({ search: { renew: [registration.id] } }), piece),
         Hosting: () => Array.contains(parts, "plan") && link(own.changePlan, hrefOf(service, "plan"), piece),
         Certificate: () =>
+          may("services.change") &&
           LookButton(h, { props: { subject: id, label: own.check, look: "text", success: own.checked } }),
         Mail: () => link(own.show, hrefOf(service, "mail"), piece),
         Backups: () => OpenPanel(h, { props: { id, to: "backups", label: own.open, look: "text" } }),

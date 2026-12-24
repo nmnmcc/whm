@@ -62,6 +62,7 @@ export const UsagePage = Html.component({
       const { format } = words;
       const { parts, title, usage: own } = texts.services;
       const { service } = h.props;
+      const rights = rightsOf(visit, service);
       const names = { disk: own.space, traffic: own.traffic };
       const last = Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null;
 
@@ -85,6 +86,7 @@ export const UsagePage = Html.component({
               about: last !== null && own.readAt(format.instant(last.readAt)),
               actions: [
                 service.abilities.usage &&
+                  rights.may("services.change") &&
                   RefreshButton(h, { props: { subject: service.id, label: own.refresh, success: own.refreshed } }),
                 last !== null &&
                   LinkButton(h, {
@@ -94,7 +96,7 @@ export const UsagePage = Html.component({
                   }).attrs({ rel: "external", download: "" }),
               ],
             }),
-            service.isWebsite && Tabs(h, words, texts, rightsOf(visit, service), service, "usage"),
+            service.isWebsite && Tabs(h, words, texts, rights, service, "usage"),
             Loaded(h, words, h.queries.usage, ({ last: now, months }) => {
               if (now === null) return h.p.class("faint").children(own.unknown);
               const there = Array.filter(Metric.literals, (each) => Array.isReadonlyArrayNonEmpty(known(months, each)));
