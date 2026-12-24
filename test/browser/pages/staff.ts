@@ -1,6 +1,7 @@
 /** The pages for staff, in parts of which each has an installation of its own, so that they can be looked at beside each other. */
 import { assert } from "@effect/vitest";
-import { Array, Effect, pipe, Record, Redacted, String } from "effect";
+import { Array, Effect, pipe, Record, Redacted, Schema, String } from "effect";
+import type { BrowserContext } from "playwright-core";
 
 import { given, open, password, signIn as enter } from "#demo/Browser";
 import { staffEmail } from "#demo/Sample";
@@ -10,7 +11,7 @@ import { AdminInput, RoleInput } from "#domain/Staff";
 import { needs, StaffRoute } from "#staff/routes";
 
 import { Installation } from "../installation.ts";
-import { browsers, signIn, visitor } from "../person.ts";
+import { asked, browsers, signIn, visitor } from "../person.ts";
 import { at, firstOf, walk } from "../walk.ts";
 
 /** What somebody needs to see a page says what the page is about. */
@@ -33,6 +34,17 @@ const pagesOf = (part: keyof typeof parts): ReadonlyArray<string> =>
 /** Only the server tells where it is set up, and `Updating.test.ts` goes there. */
 const unlinked = ["Installation", "NotFound"];
 
+const Products = Schema.Array(
+  Schema.Struct({ id: Schema.String, place: Schema.NullOr(Schema.Struct({ slug: Schema.String })) }),
+);
+
+/** The product whose setup was tried when the installation was made. Only from there a link leads to a trial. */
+const triedProduct = Effect.fnUntraced(function* (staff: BrowserContext) {
+  const found = yield* asked(() => staff.request.get(at("/api/staff/products")));
+  const products = yield* Schema.decodeUnknownEffect(Products)(yield* asked(() => found.json()));
+  return yield* Effect.fromOption(Array.findFirst(products, ({ place }) => place?.slug === "starter"));
+});
+
 /** What an administrator finds wrong with the pages of a part, and that a link leads to each of them. */
 export const everything = Effect.fn("everything")(function* (part: keyof typeof parts) {
   const { url } = yield* Installation;
@@ -49,10 +61,16 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
   yield* signIn(context, url, "staff", staffEmail);
   // What can be done with a service depends on whether it runs.
   const { id } = yield* firstOf(context, "services?status=active");
+  const product = yield* triedProduct(context);
   const staff = yield* walk(
     context,
     StaffRoute,
-    [at(`/admin/services/${id}`), at("/admin"), at("/admin/search?q=lena")],
+    [
+      at(`/admin/services/${id}`),
+      at(`/admin/products/${product.id}/delivery`),
+      at("/admin"),
+      at("/admin/search?q=lena"),
+    ],
     isWanted,
   );
   assert.deepStrictEqual([...strangers.problems, ...staff.problems], []);
