@@ -3,7 +3,7 @@
  * when it begins, and looked at again when their turn comes: whoever has
  * closed the account or wants no news any more does not get it.
  */
-import { and, count, desc, eq, exists, gte, inArray, isNotNull, lte, or, sql } from "drizzle-orm";
+import { and, count, desc, eq, exists, gte, inArray, isNotNull, lte, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Struct } from "effect";
 
 import {
@@ -13,6 +13,7 @@ import {
   type CampaignStatus,
   type CampaignStep,
   type CampaignView,
+  type MailState,
   type Reach,
   type Receipt,
   type ReceiptState,
@@ -80,20 +81,26 @@ export const list = Effect.fn("Campaigns.list")(function* (before?: CampaignId) 
   );
 });
 
-/** What became of the mail to a customer. One that did not get to everybody in the account has failed. */
-const stateOf = Effect.gen(function* () {
+/** What became of a mail that was ordered. One that did not get to everybody in the account has failed. */
+export const outcomeOf = Effect.fnUntraced(function* (mailId: SQLWrapper) {
   const { read } = yield* Database;
   const having = (outcome: typeof emailLogs.error | typeof emailLogs.sentAt) =>
     exists(
       read
         .select({ one: sql`1` })
         .from(emailLogs)
-        .where(and(eq(emailLogs.mailId, recipients.mailId), isNotNull(outcome))),
+        .where(and(eq(emailLogs.mailId, mailId), isNotNull(outcome))),
     );
-  return sql<ReceiptState>`case when ${recipients.skipped} then 'skipped' when ${recipients.orderedAt} is null then 'waiting'
-    when ${having(emailLogs.error)} then 'failed' when ${having(emailLogs.returned)} then 'returned'
-    when ${having(emailLogs.sentAt)} then 'sent' else 'ordered' end`;
+  return sql<Exclude<MailState, "waiting">>`case when ${having(emailLogs.error)} then 'failed'
+    when ${having(emailLogs.returned)} then 'returned' when ${having(emailLogs.sentAt)} then 'sent' else 'ordered' end`;
 });
+
+/** What became of the mail to a customer. */
+const stateOf = Effect.map(
+  outcomeOf(recipients.mailId),
+  (outcome) =>
+    sql<ReceiptState>`case when ${recipients.skipped} then 'skipped' when ${recipients.orderedAt} is null then 'waiting' else ${outcome} end`,
+);
 
 const nobody: CampaignProgress = { waiting: 0, ordered: 0, sent: 0, returned: 0, failed: 0, skipped: 0 };
 

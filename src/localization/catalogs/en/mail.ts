@@ -237,6 +237,16 @@ export const mail: Messages["mail"] = {
         "You can manage it here:\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "New prices from {{day}}",
+      body: letter(
+        "From {{day}} on, what you have with us costs something else:",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "The new price is charged with the first renewal on that day or later. What is paid already stays as it is.",
+        "You can see your services and domains here:\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `{{share}} of the included amount used: ${service}`,
       body: letter(
@@ -658,6 +668,7 @@ export const mail: Messages["mail"] = {
     see_project: "View project",
     see_quote: "View quote",
     see_service: "View service",
+    see_services: "View services",
     see_mail: "View mail",
     see_campaign: "Open campaign",
     see_servers: "View servers",
@@ -689,6 +700,8 @@ export const mail: Messages["mail"] = {
   findings: { taken: "Taken over:", open: "Waiting for your decision:", more: "The page has more of them." },
   fault: "Error in wsctl; details in the log of the program",
   undelivered: (failed, of) => `${failed} of ${of} mails not delivered`,
+  repriced: ({ cycle, next, now }) =>
+    cycle === null ? `${next} instead of ${now}` : `${next} instead of ${now} (${cycle})`,
   renewal: {
     automatic: (price) => `It will be renewed as soon as the renewal is paid. The renewal costs ${price}.`,
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",

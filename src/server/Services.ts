@@ -61,6 +61,7 @@ import {
   officeWording,
   withAccount,
 } from "./Operation.ts";
+import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { panelOf } from "./plugins/Registry.ts";
 import {
   itemName,
@@ -696,6 +697,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
         order: ofOrder,
         server: { columns: { hostname: true, ip: true, nameservers: true } },
         promotion: { columns: { code: true } },
+        ...withPlanned,
         parent: ofService,
         addons: { ...ofEntry, orderBy: { id: "asc" } },
         cancelRequests: { where: { done: false }, columns: { kind: true } },
@@ -723,6 +725,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
+    planned: plannedView(rest.planned, (agreed) => paying.due(agreed, itemTaxable(rest))),
     cancellation: cancelRequests[0]?.kind ?? null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,
   };

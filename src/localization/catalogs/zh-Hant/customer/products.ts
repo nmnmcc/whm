@@ -21,4 +21,5 @@ export const products: CustomerTexts["products"] = {
   turnedOff: "各項在已付期限結束時終止",
   domainSettings: "網域設定",
   perYears: (price: string, years: string) => `${price} / ${years} 年`,
+  newPrice: (price: string) => `新價格 ${price}`,
 };

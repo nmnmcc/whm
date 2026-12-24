@@ -7,7 +7,7 @@ import { AffiliateFilter } from "#domain/Affiliates";
 import { BillableFilter } from "#domain/Billables";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
-import { ReceiptState } from "#domain/Campaigns";
+import { MailState, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
@@ -67,10 +67,12 @@ import {
   OwnTicketStatusId,
   PayoutId,
   PictureId,
+  PriceChangeId,
   ProductGroupId,
   ProductId,
   PromotionId,
   QuoteId,
+  RepricedItemId,
   RoleId,
   ServerId,
   StoreId,
@@ -98,6 +100,7 @@ import { AccessPointName, AuthorityName, GatewayName, ModuleName, RegistrarName 
 import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
+import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
 import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
@@ -319,7 +322,19 @@ export const StaffRoute = Route.union({
   }),
   CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
-  PriceChange: Route.make("/admin/price-change"),
+  PriceChanges: Route.make("/admin/price-changes", {
+    search: { state: Schema.optionalKey(PriceChangeState), before: Schema.optionalKey(PriceChangeId) },
+  }),
+  NewPriceChange: Route.make("/admin/price-changes/new"),
+  PriceChange: Route.make("/admin/price-changes/:id", {
+    params: { id: PriceChangeId },
+    search: {
+      state: Schema.optionalKey(RepricedState),
+      mail: Schema.optionalKey(MailState),
+      before: Schema.optionalKey(RepricedItemId),
+    },
+  }),
+  ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId } }),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
   Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
@@ -737,7 +752,10 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Service: "services",
   CancelRequests: "services",
   ServiceChange: "services",
+  PriceChanges: "services",
+  NewPriceChange: "services.change",
   PriceChange: "services",
+  ProductPrice: "services.change",
   Upgrades: "services",
   Domains: "services",
   NewDomain: "services.change",

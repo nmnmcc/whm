@@ -364,6 +364,8 @@ export interface MailWords {
   readonly item: (description: string, amount: string) => string;
   /** What something was and what it is now. */
   readonly changed: (what: string, before: string, after: string) => string;
+  /** What a price becomes, for the cycle that it is paid for. A domain has none, as its years are said already. */
+  readonly repriced: (price: { readonly now: string; readonly next: string; readonly cycle: string | null }) => string;
   /** What becomes of a domain that expires if nobody does anything. */
   readonly renewal: {
     readonly automatic: (price: string) => string;

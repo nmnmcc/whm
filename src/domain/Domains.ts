@@ -10,6 +10,7 @@ import { CustomerId, DomainFindingId, DomainId, DomainNoticeId, OrderId } from "
 import { ExpiryMessage } from "./Message.ts";
 import { GatewayName, RegistrarName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, DomainName, OrderName } from "./Reference.ts";
 import { ContactsInput, Registrant } from "./Registrant.ts";
@@ -244,6 +245,8 @@ export const DomainView = Schema.Struct({
   /** What its registry asks beside the registrant, with what it was told. */
   registryFields: Schema.Array(FilledRegistryField),
   extras: Schema.Array(DomainExtraView),
+  /** What its renewal costs later, if a change of its price is planned. */
+  planned: Schema.NullOr(PlannedPrice),
   /** Whether the registry wants more for this name than for others. It is renewed year by year. */
   isPremium: Schema.Boolean,
   /** What the reader can have done at its registrar as it is now. */

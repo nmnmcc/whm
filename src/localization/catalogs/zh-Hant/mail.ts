@@ -230,6 +230,16 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服務：\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "{{day}} 起的新價格",
+      body: letter(
+        "自 {{day}} 起，以下價格將有調整：",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "新價格自該日或之後的首次續費起適用。已付費用不受影響。",
+        "您可以在此查看服務和網域：\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `已使用包含用量的 {{share}}：${service}`,
       body: letter(
@@ -612,6 +622,7 @@ export const mail: Messages["mail"] = {
     see_project: "查看專案",
     see_quote: "查看報價單",
     see_service: "查看服務",
+    see_services: "查看服務",
     see_mail: "查看郵件",
     see_campaign: "開啟郵件活動",
     see_servers: "查看伺服器",
@@ -640,6 +651,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "已採用：", open: "等待您決定：", more: "頁面上還有更多。" },
   fault: "wsctl 發生錯誤；詳情見程式記錄",
   undelivered: (failed, of) => `${of} 封郵件中有 ${failed} 封未送達`,
+  repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（原為 ${now}）` : `${next}（原為 ${now}，${cycle}）`),
   renewal: {
     automatic: (price) => `付款後網域即會續約，費用為 ${price}。`,
     paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",

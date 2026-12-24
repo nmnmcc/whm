@@ -12,6 +12,7 @@ import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { addYears, type CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { Money } from "#domain/Money";
 import { OwnDomainView } from "#domain/OwnDomains";
 import { nameOf } from "#domain/Registrant";
 import { isLiveDomain } from "#domain/Vocabulary";
@@ -43,7 +44,8 @@ export const Summary = Html.component({
     const { format, messages, today } = words;
     const { overview: own } = texts.domains;
     const { domain } = h.props;
-    const { expiresOn, id, late, name, order, outlook, recurring, registeredOn, registrant, status, years } = domain;
+    const { expiresOn, id, late, name, order, outlook, planned, recurring, registeredOn, registrant, status, years } =
+      domain;
     const rights = rightsOf(visit, domain);
     const { may } = rights;
     const parts = partsOf(rights, domain);
@@ -94,10 +96,10 @@ export const Summary = Html.component({
       },
     });
 
-    const price =
+    const priceOf = (price: Money) =>
       years === 1
-        ? texts.store.price.annually(format.money(recurring))
-        : texts.products.perYears(format.money(recurring), format.number(years));
+        ? texts.store.price.annually(format.money(price))
+        : texts.products.perYears(format.money(price), format.number(years));
     const method =
       outlook === null || outlook.method === null || !may("billing")
         ? null
@@ -117,7 +119,16 @@ export const Summary = Html.component({
                   ? h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(order.number)
                   : order.number,
             ],
-            [texts.services.list.price, price],
+            [
+              texts.services.list.price,
+              h.div(
+                priceOf(recurring),
+                planned !== null &&
+                  h.div
+                    .class("small faint")
+                    .children(messages.common.priceFrom(priceOf(planned.price), format.day(planned.from))),
+              ),
+            ],
           ])
         : Figures(h, [
             [own.expires, h.span.class("late").children(Day(h, words, expired))],

@@ -108,6 +108,7 @@ export const settings: Messages["settings"] = {
     afterOrder: { label: "下单后显示" },
     mailFirstInvoice: { label: "通过邮件发送首张账单" },
     firstInvoiceDays: { label: "订单付款期限" },
+    priceNoticeDays: { label: "调价提前通知" },
     cancellation: { label: "客户取消服务" },
     panelLinks: { label: "cPanel 中的链接" },
 

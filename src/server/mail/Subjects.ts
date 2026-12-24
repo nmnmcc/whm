@@ -8,6 +8,7 @@ import { Array, Effect, Option, pipe, Predicate, Redacted } from "effect";
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
 import type {
@@ -69,6 +70,8 @@ import * as Metering from "../Metering.ts";
 import * as Modules from "../Modules.ts";
 import { asked, Office, ofAccount } from "../Operation.ts";
 import * as Payables from "../Payables.ts";
+import { agreedFor, withPlanned } from "../PlannedPrices.ts";
+import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
 import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
@@ -339,14 +342,15 @@ const aboutExpiry = (...statuses: ReadonlyArray<DomainStatus>) =>
     const { customer: payer, ...domain } = yield* asked(
       read.query.domains.findFirst({
         where: { id, status: { in: [...statuses] }, expiresOn: { isNotNull: true } },
-        with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } } },
+        with: { customer: { ...ofPayer, columns: { ...ofPayer.columns, groupId: true } }, ...withPlanned },
       }),
     );
     const prices = { currency: payer.money.code, groupId: payer.groupId };
     const late = yield* Domains.lateTerms(domain, yield* Pricing.findExtension(prices, domain.extension));
     const { href } = yield* Site.domainPage(domain.name);
     const { due } = payerFrom(payer, yield* Taxes.now);
-    const renewal = due(domain.recurringAmount, { taxable: settings.taxDomains });
+    const agreed = agreedFor(domain.recurringAmount, domain.planned, domain.nextDue);
+    const renewal = due(agreed, { taxable: settings.taxDomains });
     return {
       facts: (wording: Wording, { customerId }: Reader) => {
         const { format, messages } = wording;
@@ -674,6 +678,40 @@ const abouts = {
         price: price.amount > 0 ? wording.format.money(price) : "",
         cycle: wording.messages.vocabulary.cycle[cycle],
       }),
+    };
+  }),
+  PricesChanged: Effect.fnUntraced(function* ({ changeId, customerId }) {
+    const { settings } = yield* Office;
+    const { day, items, reason } = yield* PriceChanges.toldOf(changeId, customerId);
+    const { due } = payerFrom(items[0].customer, yield* Taxes.now);
+    const { href } = yield* Site.servicesPage;
+    return {
+      facts: (wording) => {
+        const { format, messages } = wording;
+        const { invoice, mail, vocabulary } = messages;
+        const lines = Array.flatMap(items, ({ domain, months, next, now, service }) => {
+          const line = (description: string, what: Taxable, cycle: string | null) => ({
+            description,
+            amount: mail.repriced({ now: format.money(due(now, what)), next: format.money(due(next, what)), cycle }),
+          });
+          if (service !== null) {
+            const name = wording.translate(itemName(service));
+            const place = service.domain;
+            const description = place === null ? name : invoice.named(name, format.host(place));
+            return [line(description, itemTaxable(service), vocabulary.cycle[service.cycle])];
+          }
+          if (domain === null) return [];
+          const renewal = invoice.renewal(format.host(domain.name), format.count(months / 12));
+          return [line(renewal, { taxable: settings.taxDomains }, null)];
+        });
+        return {
+          day: format.day(day),
+          items: itemsOf(lines, messages),
+          lines,
+          reason: wording.translate(reason),
+          link: href,
+        };
+      },
     };
   }),
   UsageWarning: Effect.fnUntraced(function* ({ meterId, percent }) {

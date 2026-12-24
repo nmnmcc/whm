@@ -18,6 +18,7 @@ import { given } from "./database/Search.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
+import { agreedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
@@ -237,7 +238,7 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   const { settings } = office;
   const all = yield* read.query.domains.findMany({
     where: { id: given(only), customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
-    with: Renewals.withBilled("any"),
+    with: { ...Renewals.withBilled("any"), ...withPlanned },
     orderBy: { id: "asc" },
   });
   const extensionOf = yield* Renewals.extensionsOf(all, buyer);
@@ -245,11 +246,14 @@ const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: 
   return yield* Effect.forEach(
     all,
     Effect.fnUntraced(function* (domain) {
-      const { autoRenew, gateway, id, name, nextDue: day, recurringAmount, status, years } = domain;
+      const { autoRenew, gateway, id, name, nextDue: day, planned, recurringAmount, status, years } = domain;
       const extension = yield* extensionOf(domain);
-      const amount = due(recurringAmount, buyer.terms, { taxable: settings.taxDomains });
       const linesFor = (period: Cycle.Period) =>
-        Renewals.domainLines(domain, extension, buyer, { amount, period, years });
+        Renewals.domainLines(domain, extension, buyer, {
+          amount: due(agreedFor(recurringAmount, planned, period.start), buyer.terms, { taxable: settings.taxDomains }),
+          period,
+          years,
+        });
       // Who wants a domain back from redemption has to say so, as that costs much more.
       const isChangeable = status !== "redemption";
       const isAutomatic = autoRenew && isChangeable;

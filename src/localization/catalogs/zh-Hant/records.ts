@@ -280,7 +280,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `依伺服器資訊更正服務 ${service}`,
   ServiceEntered: ({ service }) => `手動登錄服務 ${service}`,
   ServiceHandedOver: ({ service, from, to }) => `將服務 ${service} 從 ${from} 轉移至 ${to}`,
-  PricesChanged: ({ of, count }) => `修改 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}的價格`,
+  PricesChanged: ({ of, count, day }) =>
+    `安排 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    `撤回 ${format.number(count)} 個${of === "Services" ? "服務" : "網域"}自 ${format.day(day)} 起的新價格`,
   DomainEdited: ({ domain }) => `修改網域 ${format.host(domain)}`,
   DomainEntered: ({ domain }) => `手動登錄網域 ${format.host(domain)}`,
   DomainHandedOver: ({ domain, from, to }) => `將網域 ${format.host(domain)} 從 ${from} 轉移至 ${to}`,

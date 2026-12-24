@@ -323,6 +323,7 @@ export const vocabulary: Messages["vocabulary"] = {
     tax_rates: "采用公布的税率",
     exchange_rates: "采用欧洲中央银行的汇率",
     reprice: "更新溢价域名的价格",
+    price_change: "通知新价格并在商店生效",
     meter: "汇总上月用量",
     invoice: "开具账单",
     lapse: "结束对承诺付款的等待",

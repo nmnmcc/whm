@@ -77,7 +77,8 @@ export const Summary = Html.component({
       const { service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look, nextDue } =
         service;
-      const { options, order, outlook, owed, parent, registration, server, status, suspendedOn, suspension } = service;
+      const { options, order, outlook, owed, parent, planned, registration, server, status } = service;
+      const { suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
       const { isAstray, may } = rights;
       const parts = partsOf(rights, service);
@@ -88,6 +89,9 @@ export const Summary = Html.component({
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation?.kind === "end_of_period" ? nextDue : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+      /** What it costs from another day on, if that is planned. */
+      const later =
+        planned === null ? null : { ...planned, price: texts.store.price[service.cycle](format.money(planned.price)) };
       const isPayable = owed !== null && owed.hold !== "Payment" && may("billing");
 
       const state = isEnding
@@ -213,7 +217,16 @@ export const Summary = Html.component({
                       ? null
                       : Charged(h, words, outlook.method, outlook.day),
                   ],
-                  [list.price, Prices(h, words, texts, service)],
+                  [
+                    list.price,
+                    h.div(
+                      Prices(h, words, texts, service),
+                      later !== null &&
+                        h.div
+                          .class("small faint")
+                          .children(messages.common.priceFrom(later.price, format.day(later.from))),
+                    ),
+                  ],
                 ]);
 
       const goesOn = isLive && cancellation === null;
@@ -230,6 +243,7 @@ export const Summary = Html.component({
               ] satisfies Event,
             ]
           : []),
+        ...(goesOn && later !== null ? [[texts.products.newPrice(later.price), later.from] satisfies Event] : []),
         [own.ends, isEnding ? lastDay : endsOn],
         [times.paidInFull, goesOn ? completesOn : null],
         [times.certificate, certificate === null ? null : format.dayOf(certificate.validUntil)],

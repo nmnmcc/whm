@@ -113,6 +113,7 @@ export const signInPage = link(() => CustomerRoute.SignIn.href());
 export const securityPage = (realm: Realm) =>
   link(() => (realm === "staff" ? StaffRoute : CustomerRoute).Security.href());
 
+export const servicesPage = link(() => CustomerRoute.Services.href());
 export const servicePage = (id: ServiceId) => link(() => CustomerRoute.Service.href({ params: { id } }));
 export const domainPage = (name: HostName) => link(() => CustomerRoute.Domain.href({ params: { name } }));
 export const quotePage = (id: QuoteId) => link(() => CustomerRoute.Quote.href({ params: { id } }));

@@ -17,6 +17,7 @@ import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
+import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
@@ -300,6 +301,8 @@ export const ChosenOption = Schema.Struct({
 /** A service as its customer sees it. */
 export const ServiceView = Schema.Struct({
   ...ServiceEntry.fields,
+  /** What it costs later, if a change of its price is planned. */
+  planned: Schema.NullOr(PlannedPrice),
   /** Nothing if it is none of the products. */
   productId: Schema.NullOr(ProductId),
   order: Schema.NullOr(OrderName),

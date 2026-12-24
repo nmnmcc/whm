@@ -40,6 +40,7 @@ import { refuse } from "./Ledger.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, accountWording, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import { linesOf, verifyRegistrant } from "./Places.ts";
+import { plannedView, withPlanned } from "./PlannedPrices.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import type * as Pricing from "./Pricing.ts";
 import { ofOrder, ofPayer, payerFrom } from "./Reference.ts";
@@ -506,6 +507,7 @@ const details = Effect.fnUntraced(function* (
       columns: { authCode: false, customerId: false, orderId: false },
       with: {
         ...withExtras,
+        ...withPlanned,
         customer: ofPayer,
         order: ofOrder,
         notices: {
@@ -562,6 +564,7 @@ const details = Effect.fnUntraced(function* (
     isPremium: Predicate.isNotNull(domain.premium),
     postal: linesOf(domain.registrant.address),
     recurring: due(domain.recurringAmount, what),
+    planned: plannedView(domain.planned, (agreed) => due(agreed, what)),
     actions: Array.filter(
       actions,
       (action) => isOffered(action) && isInState(action, domain) && isPaidFor(action, domain),
