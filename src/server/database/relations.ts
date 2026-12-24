@@ -236,6 +236,11 @@ export const relations = defineRelations(schema, (r) => ({
     orders: r.many.orders(),
     replacedBy: r.one.invoices({ from: r.invoices.replacedById, to: r.invoices.id }),
     replaces: r.many.invoices({ from: r.invoices.id, to: r.invoices.replacedById }),
+    /** Where its customer says that it is wrong. */
+    objection: r.one.tickets({
+      from: r.invoices.id.through(r.objections.invoiceId),
+      to: r.tickets.id.through(r.objections.ticketId),
+    }),
   },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
@@ -429,6 +434,11 @@ export const relations = defineRelations(schema, (r) => ({
     customer: r.one.customers({ from: r.tickets.customerId, to: r.customers.id }),
     contact: r.one.contacts({ from: r.tickets.contactId, to: r.contacts.id }),
     service: r.one.services({ from: r.tickets.serviceId, to: r.services.id }),
+    /** Those that the customer says are wrong. */
+    invoices: r.many.invoices({
+      from: r.tickets.id.through(r.objections.ticketId),
+      to: r.invoices.id.through(r.objections.invoiceId),
+    }),
     assignee: r.one.admins({ from: r.tickets.assigneeId, to: r.admins.id }),
     opinion: r.one.ticketOpinions({ from: r.tickets.id, to: r.ticketOpinions.ticketId }),
     watchers: r.many.admins({

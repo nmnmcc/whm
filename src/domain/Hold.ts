@@ -18,12 +18,14 @@ export const Hold = Schema.TaggedUnion({
   Promise: { until: CalendarDate },
   /** The customer has moved the charge to the day after this one. They can pay before. */
   Postponed: { until: CalendarDate },
+  /** The customer says that it is wrong, and staff look into that. They can pay all the same. */
+  Objection: { until: CalendarDate },
   /** Somebody else collects the debt. */
   Collections: {},
 });
 export type Hold = typeof Hold.Type;
 
-export const HoldKind = Schema.Literals(["Payment", "Transfer", "Promise", "Postponed", "Collections"]);
+export const HoldKind = Schema.Literals(["Payment", "Transfer", "Promise", "Postponed", "Objection", "Collections"]);
 export type HoldKind = typeof HoldKind.Type;
 
 /** A payment that staff know of, such as a transfer that the customer has announced. */

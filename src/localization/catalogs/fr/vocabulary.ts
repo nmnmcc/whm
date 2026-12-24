@@ -145,6 +145,12 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Annulée",
     refunded: "Remboursée",
   },
+  objectionKind: {
+    amount: "Quantité ou montant",
+    contents: "Contenu",
+    party: "Coordonnées de facturation",
+    other: "Autre",
+  },
   pursuitStep: {
     charge: "Prélèvement",
     reminder: "Rappel",
@@ -174,6 +180,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Transfer: "Virement annoncé",
     Promise: "Paiement promis",
     Postponed: "Prélèvement reporté",
+    Objection: "En cours d’examen",
     Collections: "En recouvrement",
   },
   disputeState: { answer: "À répondre", waits: "En attente", won: "Gagné", lost: "Perdu" },

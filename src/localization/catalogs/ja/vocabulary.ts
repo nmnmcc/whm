@@ -140,6 +140,12 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "取消",
     refunded: "返金済み",
   },
+  objectionKind: {
+    amount: "数量または金額",
+    contents: "内容",
+    party: "請求先情報",
+    other: "その他",
+  },
   pursuitStep: {
     charge: "自動決済",
     reminder: "リマインダー",
@@ -158,6 +164,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Transfer: "振込連絡済み",
     Promise: "支払い予定日あり",
     Postponed: "引き落とし延期中",
+    Objection: "確認中",
     Collections: "回収委託中",
   },
   disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },

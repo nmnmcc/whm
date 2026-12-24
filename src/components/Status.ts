@@ -76,6 +76,7 @@ export const HoldBadge = badge<HoldKind>((names) => names.hold, {
   Transfer: "quiet",
   Promise: "quiet",
   Postponed: "quiet",
+  Objection: "quiet",
   Collections: "bad",
 });
 

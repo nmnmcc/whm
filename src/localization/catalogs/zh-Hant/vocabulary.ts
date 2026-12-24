@@ -140,6 +140,12 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "已取消",
     refunded: "已退款",
   },
+  objectionKind: {
+    amount: "數量或金額",
+    contents: "內容",
+    party: "開立資訊",
+    other: "其他",
+  },
   pursuitStep: {
     charge: "扣款",
     reminder: "提醒",
@@ -158,6 +164,7 @@ export const vocabulary: Messages["vocabulary"] = {
     Transfer: "已登記轉帳",
     Promise: "已約定付款日",
     Postponed: "已延後扣款",
+    Objection: "查核中",
     Collections: "已委託催收",
   },
   disputeState: { answer: "待答覆", waits: "等待中", won: "已勝訴", lost: "已敗訴" },

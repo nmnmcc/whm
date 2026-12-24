@@ -101,6 +101,7 @@ export const settings: Messages["settings"] = {
     restAfter: { label: "Marcar clientes como inativos", help: "Dias após o último acesso" },
     creditDowngrades: { label: "Crédito na troca por um plano menor" },
     customerActions: { label: "Ações dos clientes nas máquinas" },
+    objections: { label: "Pedidos de correção pelos clientes" },
     handWork: { label: "Departamento para trabalho manual" },
     accountNames: { label: "Nomes de conta" },
     panelPasswordLength: { label: "Tamanho das novas senhas", help: "12–64" },

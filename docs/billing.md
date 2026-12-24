@@ -1105,6 +1105,25 @@ orders and quotes belong to the new one from then on.
 Only the day until which an invoice can be paid is yours to change without a document: **Extend due date** sets a later
 one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
 
+### When a customer objects
+
+With **Requests for corrections by customers** in **Settings → Invoices**, customers have **Request a correction** in the menu
+of an invoice. You choose the department that looks into it, and for how many days the invoice is left alone meanwhile. The
+customer says whether the amount, the contents or the billing details are wrong, which line it is about, and what it should
+come to, and can add files.
+
+- That opens a [ticket](support.md) which begins with these details. The invoice leads to the ticket, and the ticket to the
+  invoice.
+- Until the days are over, an unpaid invoice is **Under review**: the customer gets no reminders, is not charged and pays no
+  late fee, and what it is for is not suspended. They can pay it all the same. If money for it is on its way, or it is left
+  alone for longer already, that stays as it is.
+- Each invoice can be objected to once, so that nobody puts off a payment again and again. Everything else is said in the
+  ticket.
+- Nothing is corrected by itself. Staff do it as above, or answer why the invoice is right, and take it [off
+  hold](#payments-that-take-some-days) if it need not wait any longer.
+
+Without the setting, customers write a ticket as about anything else.
+
 ### Copies, parts and one for several
 
 - **Duplicate** writes a draft with the same lines. It sells nothing twice: a line for a service is only a text and an amount

@@ -52,8 +52,17 @@ import {
 } from "./Support.ts";
 import * as TicketFields from "./TicketFields.ts";
 
-const { emailLogs, incomingMails, ticketAliases, ticketDrafts, ticketPlans, ticketReplies, tickets, ticketWatchers } =
-  tables;
+const {
+  emailLogs,
+  incomingMails,
+  objections,
+  ticketAliases,
+  ticketDrafts,
+  ticketPlans,
+  ticketReplies,
+  tickets,
+  ticketWatchers,
+} = tables;
 
 type Described = Readonly<Record<TicketField, string | null>>;
 
@@ -195,6 +204,7 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
         yield* nameWriters(ticket);
         // Whoever had the ticket has no way into it any more.
         yield* writer.update(ticketAliases).set({ accessKey: null }).where(eq(ticketAliases.ticketId, id));
+        yield* writer.delete(objections).where(eq(objections.ticketId, id));
       }
       yield* changing(
         ticket,
@@ -303,6 +313,8 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
         Struct.get("id"),
       );
       yield* writer.update(ticketAliases).set({ accessKey: null }).where(inArray(ticketAliases.ticketId, strangers));
+      yield* writer.delete(objections).where(inArray(objections.ticketId, strangers));
+      yield* writer.update(objections).set({ ticketId: id }).where(inArray(objections.ticketId, formerIds));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
       yield* TicketFields.takeOver(id, formerIds);

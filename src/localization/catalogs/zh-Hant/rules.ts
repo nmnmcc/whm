@@ -206,6 +206,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "帳單已有付款正在處理中",
   transfer_not_awaited: "不再等待此帳單的轉帳",
   charge_not_movable: "扣款無法再改到這一天",
+  objections_off: "更正須透過工單申請",
+  invoice_objected: "此帳單已有更正工單",
   iban_wrong: "IBAN 檢查碼有誤",
   payment_unknown: "付款不在帳簿中",
   commission_worthless: "佣金對應的付款已無餘額",

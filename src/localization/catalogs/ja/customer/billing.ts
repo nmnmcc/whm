@@ -57,6 +57,14 @@ export const billing: CustomerTexts["billing"] = {
       day: "新しい日",
       span: (from: string, until: string) => `${from}～${until}`,
     },
+    objection: {
+      title: "訂正を依頼",
+      item: "項目",
+      whole: "請求書全体",
+      billed: (amount: string) => `請求金額：${amount}`,
+      paused: "督促・引き落としの停止",
+      until: (day: string) => `${day}まで`,
+    },
     transfer: {
       holder: "口座名義",
       iban: "IBAN",

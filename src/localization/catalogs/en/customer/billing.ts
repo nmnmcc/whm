@@ -60,6 +60,14 @@ export const billing = {
       day: "New day",
       span: (from: string, until: string) => `${from} to ${until}`,
     },
+    objection: {
+      title: "Request a correction",
+      item: "Item",
+      whole: "Whole invoice",
+      billed: (amount: string) => `Billed amount: ${amount}`,
+      paused: "Reminders and charges paused",
+      until: (day: string) => `until ${day}`,
+    },
     transfer: {
       holder: "Account holder",
       iban: "IBAN",

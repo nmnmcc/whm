@@ -15,6 +15,7 @@ import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
+import * as Objections from "../Objections.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as OwnCorrections from "../OwnCorrections.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
@@ -26,9 +27,11 @@ import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
 import * as Transactions from "../Transactions.ts";
+import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
+import { keeping } from "./Files.ts";
 import { holdNote, visitor } from "./Gateways.ts";
 import { send } from "./Reports.ts";
 
@@ -62,6 +65,16 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
     transfer: ({ params }) => summarized(readOwn(BankTransfers.view(params.id, params.gateway))),
     announceTransfer: ({ params }) => summarized(changeOwn(BankTransfers.announce(params.id, params.gateway))),
     moveCharge: ({ params, payload }) => changeOwn(OwnInvoices.moveCharge(params.id, payload.on)),
+    object: ({ params, payload }) =>
+      Effect.gen(function* () {
+        // What comes of it is a ticket.
+        yield* admitted((yield* CurrentCustomer).session, "support");
+        return yield* keeping(
+          payload,
+          (input, files) => changeOwn(Objections.raise(params.id, input, files)),
+          "attachments",
+        );
+      }),
     withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),

@@ -141,6 +141,7 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         orders: { ...ofOrder, orderBy: { id: "asc" } },
         replacedBy: ofInvoice,
         replaces: { ...ofInvoice, orderBy: { id: "asc" } },
+        objection: { columns: { id: true, number: true } },
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
@@ -302,6 +303,7 @@ export const staffView = Effect.fn("Billing.staffView")(function* (id: InvoiceId
     hold: invoice.hold,
     gateway: invoice.gateway,
     orders: invoice.orders,
+    objection: invoice.objection,
     lines: Array.map(invoice.items, (item) => ({
       ...Struct.pick(item, ["id", "kind", "description", "fields", "amount", "taxable", "standing", "credited"]),
       ...Struct.pick(item, ["serviceId", "domainId", "correctionId"]),

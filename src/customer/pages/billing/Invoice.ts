@@ -17,6 +17,7 @@ import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isReceived } from "#domain/Electronic";
 import { InvoiceId } from "#domain/Ids";
@@ -33,6 +34,7 @@ import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
 import { Charged, methodName } from "./Charged.ts";
 import { ChargeDay } from "./ChargeDay.ts";
+import { ObjectionForm } from "./Objection.ts";
 import { isLate, StandingOf } from "./Owed.ts";
 import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
@@ -123,13 +125,16 @@ export const Invoice = Html.component({
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
         const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, payments, status } = invoice;
-        const { movable, together, ways } = invoice;
+        const { movable, objecting, together, ways } = invoice;
         const { amount: total, currency } = invoice.total;
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
         const late = isLate(words, invoice);
         // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
         const isPayable = canBePaid(invoice) && payment !== "pending";
+        // An objection is a ticket, and not everyone who sees the invoices may write one.
+        const mayWrite = visit.session !== null && mayAccess(visit.session, "support");
+        const objectable = mayWrite && objecting?._tag === "Possible" ? objecting : null;
         const isMovable = movable !== null && charge !== null && isPayable;
         const title = invoice.isProforma
           ? document.numbered(vocabulary.documentKind.proforma, number ?? "")
@@ -229,6 +234,11 @@ export const Invoice = Html.component({
                           icon: "schedule",
                           href: CustomerRoute.Invoice.href({ params: { id }, search: { form: "later" } }),
                         },
+                        objectable !== null && {
+                          label: own.objection.title,
+                          icon: "ticket",
+                          href: CustomerRoute.Invoice.href({ params: { id }, search: { form: "objection" } }),
+                        },
                       ],
                     },
                   }),
@@ -272,6 +282,28 @@ export const Invoice = Html.component({
                         }),
                     },
                   }),
+                  Front(h, {
+                    key: "objection",
+                    props: {
+                      title: objectable !== null && form === "objection" ? own.objection.title : null,
+                      name: "form",
+                    },
+                    slots: {
+                      form:
+                        objectable !== null &&
+                        ObjectionForm(h, {
+                          props: {
+                            id,
+                            lines,
+                            total: invoice.total,
+                            department: objectable.department,
+                            until: objectable.until,
+                            back: CustomerRoute.Invoice.href({ params: { id } }),
+                          },
+                          onEmit: { Sent: () => Message.Finished() },
+                        }),
+                    },
+                  }),
                 ],
                 figures: Figures(h, [
                   [document.invoicedOn, Day(h, words, invoice.issuedOn)],
@@ -312,6 +344,14 @@ export const Invoice = Html.component({
                                   .children(order.number),
                               ),
                             ),
+                      ],
+                      [
+                        texts.titles.Ticket,
+                        mayWrite && objecting?._tag === "Raised"
+                          ? h.a
+                              .attr("href", CustomerRoute.Ticket.href({ params: { number: objecting.ticket } }))
+                              .children(objecting.ticket)
+                          : null,
                       ],
                       [document.billTo, PartyLines(h, words, invoice.buyer, invoice.fields)],
                       [own.issuer, PartyLines(h, words, invoice.seller)],

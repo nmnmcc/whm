@@ -60,6 +60,14 @@ export const billing: CustomerTexts["billing"] = {
       day: "Neuer Tag",
       span: (from: string, until: string) => `${from} bis ${until}`,
     },
+    objection: {
+      title: "Korrektur anfordern",
+      item: "Posten",
+      whole: "Ganze Rechnung",
+      billed: (amount: string) => `Berechneter Betrag: ${amount}`,
+      paused: "Mahnungen und Abbuchungen ausgesetzt",
+      until: (day: string) => `bis ${day}`,
+    },
     transfer: {
       holder: "Kontoinhaber",
       iban: "IBAN",

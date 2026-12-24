@@ -211,6 +211,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Paiement de cette facture déjà en cours",
   transfer_not_awaited: "Virement plus attendu pour cette facture",
   charge_not_movable: "Ce jour n’est plus possible pour le prélèvement",
+  objections_off: "Ici, une correction se demande par une demande d’assistance",
+  invoice_objected: "Une demande de correction existe déjà pour cette facture",
   iban_wrong: "IBAN avec une clé de contrôle erronée",
   payment_unknown: "Paiement absent des comptes",
   commission_worthless: "Plus rien du paiement lié à la commission",

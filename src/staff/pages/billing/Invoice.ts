@@ -201,8 +201,9 @@ export const Invoice = Html.component({
         );
 
       /** What else it belongs to. */
-      const related = ({ hold, orders, replacedBy, replaces }: StaffInvoiceView) =>
+      const related = ({ hold, objection, orders, replacedBy, replaces }: StaffInvoiceView) =>
         (hold?._tag === "Payment" ||
+          objection !== null ||
           replacedBy !== null ||
           Array.isReadonlyArrayNonEmpty(orders) ||
           Array.isReadonlyArrayNonEmpty(replaces)) &&
@@ -217,6 +218,16 @@ export const Invoice = Html.component({
                 : h.div
                     .class("row")
                     .children(Array.map(orders, (order) => h.span.key(order.id).children(OrderLink(h, visit, order)))),
+            ],
+            [
+              titles.Ticket,
+              objection === null
+                ? null
+                : visit.may("support")
+                  ? h.a
+                      .attr("href", StaffRoute.Ticket.href({ params: { id: objection.id } }))
+                      .children(objection.number)
+                  : objection.number,
             ],
             [own.awaitedReference, hold?._tag === "Payment" ? hold.reference : null],
             [document.replacedBy, replacedBy === null ? null : InvoiceLink(h, words, visit, replacedBy)],
@@ -354,6 +365,7 @@ export const Invoice = Html.component({
                           Payment: () => own.awaitHint,
                           Transfer: ({ until }) => own.transferHint(format.day(until)),
                           Postponed: ({ until }) => own.postponedHint(format.day(until)),
+                          Objection: ({ until }) => own.objectionHint(format.day(until)),
                           Promise: ({ until }) => own.promiseHint(format.day(until)),
                           Collections: () => own.collectHint,
                         }),

@@ -258,6 +258,14 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   return at(`/services/${id}`);
 });
 
+/** The page that says where the money for an unpaid invoice goes. The form to pay leads there, and no link. */
+export const transferOf = Effect.fn("transferOf")(function* (customer: BrowserContext) {
+  const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
+  const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
+  const { id } = yield* Effect.fromOption(Array.head(entries));
+  return at(`/transfers/${id}/banktransfer`);
+});
+
 const Entry = Schema.Struct({ url: Schema.String });
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */

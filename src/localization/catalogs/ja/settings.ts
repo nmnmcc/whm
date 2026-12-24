@@ -101,6 +101,7 @@ export const settings: Messages["settings"] = {
     restAfter: { label: "顧客を未利用とする", help: "最後のログインからの日数" },
     creditDowngrades: { label: "下位プランへの変更時に残高へ戻す" },
     customerActions: { label: "顧客によるマシンの操作" },
+    objections: { label: "顧客による訂正の依頼" },
     handWork: { label: "手作業を担当する部署" },
     accountNames: { label: "アカウント名" },
     panelPasswordLength: { label: "新しいパスワードの長さ", help: "12–64" },

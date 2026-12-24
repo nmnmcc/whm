@@ -26,6 +26,7 @@ import {
   Scheduled,
 } from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
+import { Objection } from "../Objections.ts";
 import { Page } from "../Page.ts";
 import {
   Checkout,
@@ -37,7 +38,9 @@ import {
   PayMethodView,
   WayToPay,
 } from "../Payments.ts";
+import { OpenedTicket } from "../Support.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
@@ -131,6 +134,19 @@ export class BillingApi extends HttpApiGroup.make("billing")
       payload: Schema.Struct({ on: CalendarDate }),
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Says what is wrong with an invoice. That opens a ticket with the department that `objecting` of the invoice names,
+     * and until the day that stands there the customer gets no reminders and is not charged. Each invoice can be objected
+     * to once: what comes after that is said in the ticket.
+     */
+    HttpApiEndpoint.post("object", "/invoices/:id/objections", {
+      params: invoice,
+      payload: withFiles(Objection),
+      success: OpenedTicket,
+      error,
+    })
+      .middleware(UploadLimit)
+      .annotate(NeedsOfCustomer, "billing"),
     /** Takes the announcement back, so that the invoices can be paid in another way. */
     HttpApiEndpoint.delete("withdrawTransfer", "/payables/:id/transfers/:gateway", {
       params: transfer,

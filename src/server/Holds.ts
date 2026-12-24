@@ -62,6 +62,14 @@ export const postpone = Effect.fn("Holds.postpone")(function* (invoice: Ledger.I
   yield* hold(invoice, { _tag: "Postponed", until: CalendarDate.addDays(on, -1) });
 });
 
+/** Leaves an invoice alone for some days, in which staff look into what its customer says is wrong with it. */
+export const question = Effect.fn("Holds.question")(function* (
+  invoice: Ledger.Invoice,
+  until: CalendarDate.CalendarDate,
+) {
+  yield* hold(invoice, { _tag: "Objection", until });
+});
+
 /** Goes on with an invoice as with any other that is unpaid. */
 export const release = Effect.fn("Holds.release")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
@@ -112,11 +120,13 @@ export const lapse = Effect.fn("Holds.lapse")(function* (id: InvoiceId) {
   const until = waitsUntil(invoice.hold);
   if (Predicate.isNull(until) || until >= today) return;
   yield* set(invoice, null);
-  // A charge that was moved has its day only now.
-  const isMissing = invoice.hold?._tag !== "Postponed";
+  // Nobody has said that money comes before a charge that was moved, or while staff look into an objection.
+  const isMissing = invoice.hold?._tag !== "Postponed" && invoice.hold?._tag !== "Objection";
   yield* auditAccount({ _tag: isMissing ? "PaymentMissing" : "InvoiceReleased", ...Ledger.reference(invoice) });
 });
 
-/** Refuses what would end an invoice that is on hold without anybody noticing. */
+/** Refuses what would end an invoice without anybody noticing for which money comes, or which somebody else collects. */
 export const refuseHeld = ({ hold: held }: Pick<Ledger.Invoice, "hold">) =>
-  Predicate.isNull(held) ? Effect.void : Ledger.refuse("invoice_on_hold");
+  held === null || held._tag === "Postponed" || held._tag === "Objection"
+    ? Effect.void
+    : Ledger.refuse("invoice_on_hold");

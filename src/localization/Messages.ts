@@ -27,6 +27,7 @@ import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
+import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
@@ -289,6 +290,7 @@ export interface Vocabulary {
   readonly metric: Names<Metric>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly objectionKind: Names<ObjectionKind>;
   readonly pursuitStep: Names<PursuitStep>;
   readonly documentKind: Names<DocumentKind>;
   readonly transactionKind: Names<TransactionKind>;
@@ -492,6 +494,16 @@ export interface Messages {
   };
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
+  /** The ticket in which a customer says what is wrong with an invoice. */
+  readonly objection: {
+    readonly subject: (invoice: string) => string;
+    /** One of the lines before what they have written. */
+    readonly fact: (name: string, value: string) => string;
+    /** What is wrong: the amount, the contents, and so on. */
+    readonly kind: string;
+    /** What the customer says it should come to. */
+    readonly expected: string;
+  };
   /** The ticket that tells staff what to do by hand for a service without a panel. */
   readonly handWork: {
     /** In the language of the customer, who sees the ticket. */
@@ -520,7 +532,16 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages extends Pick<
   Messages,
-  "activity" | "credit" | "denial" | "document" | "invoice" | "rule" | "statement" | "suspension" | "vocabulary"
+  | "activity"
+  | "credit"
+  | "denial"
+  | "document"
+  | "invoice"
+  | "objection"
+  | "rule"
+  | "statement"
+  | "suspension"
+  | "vocabulary"
 > {
   readonly common: Common;
   readonly entrance: Entrance;

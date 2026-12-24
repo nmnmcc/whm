@@ -7,7 +7,19 @@ import { lena } from "#demo/Sample";
 
 import { Installation } from "../installation.ts";
 import { asked, browsers, opened, signIn, visitor } from "../person.ts";
-import { affiliateOf, at, consentOf, entryOf, fillCart, look, serverOf, services, walk, walking } from "../walk.ts";
+import {
+  affiliateOf,
+  at,
+  consentOf,
+  entryOf,
+  fillCart,
+  look,
+  serverOf,
+  services,
+  transferOf,
+  walk,
+  walking,
+} from "../walk.ts";
 
 const isOfService = (tag: string) => tag === "Service" || tag === "ServicePart";
 
@@ -45,6 +57,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/"),
           at("/verify/token"),
           consent,
+          yield* transferOf(context),
           // Nothing leads there while no way to pay keeps payment methods.
           at("/account/payment-methods"),
         ]);

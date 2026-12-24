@@ -57,6 +57,14 @@ export const billing: CustomerTexts["billing"] = {
       day: "新日期",
       span: (from: string, until: string) => `${from} 至 ${until}`,
     },
+    objection: {
+      title: "申請更正",
+      item: "項目",
+      whole: "整張帳單",
+      billed: (amount: string) => `帳單金額：${amount}`,
+      paused: "提醒和扣款暫停",
+      until: (day: string) => `至 ${day}`,
+    },
     transfer: {
       holder: "收款人",
       iban: "IBAN",

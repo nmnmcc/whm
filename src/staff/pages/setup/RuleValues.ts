@@ -6,6 +6,7 @@ import type { Wording } from "#components/Words";
 import type { Amount } from "#domain/Amount";
 import { Charge } from "#domain/Charge";
 import { Recurring } from "#domain/Cycle";
+import type { DepartmentId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import type { Currency } from "#domain/Money";
 import { nameOfNetwork } from "#domain/Networks";
@@ -58,6 +59,12 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     about: translate(label),
     text: url.href,
   });
+
+  const departmentName = (id: DepartmentId): string =>
+    Option.match(
+      Array.findFirst(departments, (department) => department.id === id),
+      { onNone: () => id, onSome: ({ name }) => translate(name) },
+    );
 
   return {
     companyName: text,
@@ -150,12 +157,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     restAfter: days,
     creditDowngrades: onOff,
     customerActions: allNamed(vocabulary.machineAction),
-    handWork: perhaps((department) =>
-      Option.match(
-        Array.findFirst(departments, ({ id }) => id === department),
-        { onNone: () => department, onSome: ({ name }) => translate(name) },
-      ),
-    ),
+    objections: (taken) =>
+      taken === null
+        ? []
+        : [{ text: departmentName(taken.departmentId) }, { about: own.objectionDays, text: format.days(taken.days) }],
+    handWork: perhaps(departmentName),
     accountNames: named(own.accountNames),
     panelPasswordLength: count,
     panelPasswordSigns: onOff,

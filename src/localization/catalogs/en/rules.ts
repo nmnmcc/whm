@@ -206,6 +206,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Payment for this invoice already under way",
   transfer_not_awaited: "Transfer for this invoice no longer waited for",
   charge_not_movable: "This day is no longer possible for the charge",
+  objections_off: "Corrections are requested with a ticket here",
+  invoice_objected: "There is already a ticket about a correction of this invoice",
   iban_wrong: "IBAN with wrong check digits",
   payment_unknown: "Payment not in the books",
   commission_worthless: "Nothing left of the payment for the commission",

@@ -206,6 +206,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "この請求書のお支払いはすでに処理中です",
   transfer_not_awaited: "この請求書の振込を待つ期間は終わっています",
   charge_not_movable: "この日には引き落としを変更できません",
+  objections_off: "訂正はお問い合わせで受け付けています",
+  invoice_objected: "この請求書の訂正については、すでにお問い合わせがあります",
   iban_wrong: "IBAN のチェックディジットが正しくありません",
   payment_unknown: "帳簿にない支払い",
   commission_worthless: "報酬の対象となる支払いの残額なし",

@@ -85,6 +85,8 @@ export const billing: StaffTexts["billing"] = {
       `Überweisung vom Kunden angekündigt; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     postponedHint: (day: string) =>
       `Abbuchung vom Kunden verschoben; bis einschließlich ${day} keine Mahnungen oder Sperrungen`,
+    objectionHint: (day: string) =>
+      `Vom Kunden beanstandet; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     promiseHint: (day: string) => `Bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     awaitUntil: "Abwarten bis",
     awaitNoMore: "Nicht länger abwarten",

@@ -206,6 +206,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Pagamento desta fatura já em andamento",
   transfer_not_awaited: "Transferência desta fatura não é mais aguardada",
   charge_not_movable: "Este dia não é mais possível para a cobrança",
+  objections_off: "Aqui, correções são pedidas por chamado",
+  invoice_objected: "Já existe um chamado sobre a correção desta fatura",
   iban_wrong: "IBAN com dígitos verificadores errados",
   payment_unknown: "Pagamento fora dos registros",
   commission_worthless: "Nada restante do pagamento desta comissão",

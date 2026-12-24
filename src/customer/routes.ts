@@ -201,7 +201,10 @@ export const CustomerRoute = Route.union({
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
     params: { id: InvoiceId },
-    search: { payment: Schema.optional(Unpaid), form: Schema.optionalKey(Schema.Literals(["pay", "later"])) },
+    search: {
+      payment: Schema.optional(Unpaid),
+      form: Schema.optionalKey(Schema.Literals(["pay", "later", "objection"])),
+    },
   }),
   JointPayment: Route.make("/joint-payments/:id", {
     params: { id: JointPaymentId },

@@ -101,6 +101,7 @@ export const settings: Messages["settings"] = {
     restAfter: { label: "将客户标记为未使用", help: "距上次登录的天数" },
     creditDowngrades: { label: "降级时退回余额" },
     customerActions: { label: "客户的机器操作" },
+    objections: { label: "客户申请更正账单" },
     handWork: { label: "负责手动操作的部门" },
     accountNames: { label: "账户名" },
     panelPasswordLength: { label: "新密码长度", help: "12–64" },

@@ -101,6 +101,8 @@ export const billing: StaffTexts["billing"] = {
       `Virement annoncé par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     postponedHint: (day: string) =>
       `Prélèvement reporté par le client ; ni rappel ni suspension jusqu’au ${day} inclus`,
+    objectionHint: (day: string) =>
+      `Contestée par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     promiseHint: (day: string) => `Ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     awaitUntil: "Attendre jusqu’au",
     awaitNoMore: "Ne plus attendre",

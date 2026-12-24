@@ -150,6 +150,40 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say what is wrong with an invoice, which leads to the ticket about it from then on", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { desk, setup, staffBilling } = office.staff;
+      const [department] = yield* desk.departments();
+      const departmentId = yield* Effect.fromNullishOr(department?.id);
+      yield* setup.saveSettings({ payload: { objections: { departmentId, days: 7 } } });
+
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").last().click());
+      yield* asked(() => page.locator("main .head .menu > button").click());
+      yield* asked(() => page.locator("a[href$='?form=objection']").click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.locator("select").nth(1).selectOption({ index: 1 }));
+      yield* asked(() => form.locator("textarea").fill("Das war anders vereinbart."));
+      yield* asked(() => form.locator(".button-main").click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+
+      const id = InvoiceId.make(String.replace(/^.*\//u, "")(new URL(page.url()).pathname));
+      const { hold, objection } = yield* staffBilling.invoice({ params: { id } });
+      assert.strictEqual(hold?._tag, "Objection");
+      yield* asked(() => page.locator(`main a[href$='/tickets/${objection?.number}']`).click());
+      yield* asked(() => page.locator(`main a[href$='/invoices/${id}']`).waitFor());
+      yield* asked(() => page.getByText("Das war anders vereinbart.").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("lead from what was corrected to the invoice before and after it, and to its documents", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

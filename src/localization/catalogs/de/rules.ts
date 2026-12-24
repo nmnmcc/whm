@@ -207,6 +207,8 @@ export const rule: Messages["rule"] = {
   payment_under_way: "Zahlung für diese Rechnung bereits unterwegs",
   transfer_not_awaited: "Auf eine Überweisung für diese Rechnung wird nicht mehr gewartet",
   charge_not_movable: "Dieser Tag ist für die Abbuchung nicht mehr möglich",
+  objections_off: "Korrekturen werden hier mit einer Anfrage gewünscht",
+  invoice_objected: "Zur Korrektur dieser Rechnung gibt es bereits eine Anfrage",
   iban_wrong: "IBAN mit falscher Prüfziffer",
   payment_unknown: "Zahlung nicht in den Büchern",
   commission_worthless: "Von der Zahlung zur Provision nichts übrig",

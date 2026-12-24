@@ -4,7 +4,7 @@ import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
 import { metering } from "./metering.ts";
-import { activity, credit, invoice, suspension } from "./records.ts";
+import { activity, credit, invoice, objection, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -24,6 +24,7 @@ export const shared: SharedMessages = {
     reinstallConsequence: "All data on its disks is deleted; the address stays",
   },
   metering,
+  objection,
   registry,
   rule,
   statement,

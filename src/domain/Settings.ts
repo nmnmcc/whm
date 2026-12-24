@@ -164,6 +164,10 @@ const fits = [
   fitting<Exemption>("untaxedReason", "some_language", explainsExemption),
 ] as const;
 
+/** The departments that the rules name. */
+export const departmentsIn = ({ handWork, objections }: Pick<Settings, "handWork" | "objections">) =>
+  Array.filter([handWork, objections?.departmentId ?? null], Predicate.isNotNull);
+
 /**
  * Which rules do not fit others. A form does not send such rules, but some of those that wait in the draft may not fit
  * without the rest.
@@ -344,6 +348,11 @@ const usual = {
    * day on which a late fee, a suspension or an end would come. With null they cannot move it.
    */
   postponeDays: setting(Schema.NullOr(Days), 7),
+  /**
+   * The department that looks into it when a customer says that an invoice is wrong, and for how many days the invoice is
+   * left alone meanwhile. With null they write a ticket as about anything else.
+   */
+  objections: setting(Schema.NullOr(Schema.Struct({ departmentId: DepartmentId, days: Days })), null),
   chargeDaysBefore: setting(Days, 0),
   /** Counted from the first try. Processors count declined tries, so they are not made every day. */
   chargeAgain: setting(
@@ -679,6 +688,7 @@ export const sectionOf: Readonly<
   jointPayments: "invoices",
   transferDays: "invoices",
   postponeDays: "invoices",
+  objections: "invoices",
   chargeDaysBefore: "flow",
   chargeAgain: "flow",
   gatewayChoice: "invoices",

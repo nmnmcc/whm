@@ -35,6 +35,7 @@ import * as InvoiceList from "./InvoiceList.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
+import * as Objections from "./Objections.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnFiles from "./OwnFiles.ts";
@@ -188,6 +189,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     orders,
     awaited: awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
+    objecting: yield* Objections.view(invoice),
     failures: yield* failuresOf(id),
     steps: yield* Ahead.stepsOf(id),
   } satisfies OwnInvoiceView;

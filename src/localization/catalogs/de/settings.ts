@@ -101,6 +101,7 @@ export const settings: Messages["settings"] = {
     restAfter: { label: "Kundenkonten als inaktiv kennzeichnen", help: "Tage nach der letzten Anmeldung" },
     creditDowngrades: { label: "Guthaben bei kleinerem Tarif" },
     customerActions: { label: "Aktionen an Maschinen für Kundenkonten" },
+    objections: { label: "Korrekturwünsche von Kunden" },
     handWork: { label: "Abteilung für Handarbeit" },
     accountNames: { label: "Kontonamen" },
     panelPasswordLength: { label: "Länge neuer Passwörter", help: "12–64" },
