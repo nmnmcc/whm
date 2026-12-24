@@ -52,7 +52,9 @@ export const OwnTable = <M>(
       {
         name: own.renewal,
         cell: ({ cancellation, nextDue }) =>
-          nextDue !== null && (cancellation === null ? Day(h, words, nextDue) : own.endsOn(format.day(nextDue))),
+          cancellation === null
+            ? nextDue !== null && Day(h, words, nextDue)
+            : own.endsOn(format.day(cancellation.endsOn)),
       },
       { name: services.list.status, cell: ({ status }) => ServiceBadge(h, words, status) },
       {

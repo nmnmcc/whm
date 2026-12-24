@@ -52,6 +52,7 @@ import {
   Office,
   present,
 } from "./Operation.ts";
+import * as Services from "./Services.ts";
 import * as Support from "./Support.ts";
 
 const { contacts, customers, users } = tables;
@@ -256,7 +257,11 @@ const end = Effect.fnUntraced(function* () {
   );
   yield* writer
     .update(services)
-    .set({ status: "cancelled", terminatedOn: sql`coalesce(${services.terminatedOn}, ${today})` })
+    .set({
+      ...Services.notSuspended,
+      status: "cancelled",
+      terminatedOn: sql`coalesce(${services.terminatedOn}, ${today})`,
+    })
     .where(and(eq(services.customerId, customerId), inArray(services.status, [...OpenServiceStatus.literals])));
   yield* Metering.letGo;
   yield* writer

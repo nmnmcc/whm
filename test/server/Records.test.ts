@@ -9,6 +9,7 @@ import { ServiceView, type StaffServiceFilter, StaffServiceView } from "#domain/
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
+import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnServices from "#server/OwnServices";
@@ -152,15 +153,15 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       const { id, service } = yield* furnished("Ada", "ada.com");
       yield* World.onAccount(
         id,
-        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "Moving", stopDomain: false }),
+        Endings.request(service.id, { kind: "end_of_period", reason: "Moving", stopDomain: false }),
       );
-      const { entries } = yield* inquiry(Services.cancelRequests({}));
+      const { entries } = yield* inquiry(Endings.list({}));
       assert.strictEqual(entries.length, 1);
-      World.isWith(entries[0], { kind: "end_of_period", reason: "Moving", customer: { id, name: "Ada", group: null } });
-      World.isWith(yield* reading(id, Services.view(service.id)), { cancellation: "end_of_period" });
+      World.isWith(entries[0], { endsOn: "2025-02-15", reason: "Moving", customer: { id, name: "Ada", group: null } });
+      World.isWith(yield* reading(id, Services.view(service.id)), { cancellation: "2025-02-15" });
 
-      yield* World.onAccount(id, Services.dismissCancellation(service.id));
-      assert.deepStrictEqual((yield* inquiry(Services.cancelRequests({}))).entries, []);
+      yield* World.onAccount(id, Endings.dismiss(service.id));
+      assert.deepStrictEqual((yield* inquiry(Endings.list({}))).entries, []);
     }),
   );
 

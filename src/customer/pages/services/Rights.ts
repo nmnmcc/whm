@@ -13,10 +13,14 @@ export const rightsOf = (
   const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
   const isOpen = isRunningService(status) && cancellation === null;
   const opens = may("services.access");
+  const isStaff = session?.as._tag === "Staff";
+  /** Staff who act for the customer can end a service also where customers cannot. */
+  const ends = isLiveService(status) && may("services.change") && (site.cancellation || isStaff);
   return {
     may,
-    /** Staff who act for the customer can end a service also where customers cannot. */
-    ends: isLiveService(status) && may("services.change") && (site.cancellation || session?.as._tag === "Staff"),
+    ends,
+    /** What staff have decided, its customer cannot take back. */
+    keeps: ends && cancellation !== null && (cancellation.isOwn || isStaff),
     renews: isOpen && status === "active" && may("orders") && site.renewAhead,
     changesPlan: isOpen && status === "active" && productId !== null && may("services.change"),
     /** Whether something can be ordered for it as it is now. */

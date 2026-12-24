@@ -236,9 +236,18 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服務：\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `新密碼：${service}`,
+      body: letter(`您的服務 ${service} 已設定新密碼。`, "以下連結可顯示一次新密碼，有效期至 {{until}}：\n{{link}}"),
+    },
     ServiceSuspended: {
       subject: `服務已暫停：${service}`,
-      body: letter(`您的服務 ${service} 已暫停。`, "原因：{{reason}}", "您可以在此查看詳情：\n{{link}}"),
+      body: letter(
+        `您的服務 ${service} 已暫停。`,
+        "原因：{{reason}}",
+        given("resumesOn", "服務將於 {{resumesOn}} 恢復。"),
+        "您可以在此查看詳情：\n{{link}}",
+      ),
     },
     ServiceUnsuspended: {
       subject: `服務已恢復：${service}`,
@@ -283,6 +292,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `我們已收到您對 ${service} 的取消申請。{{#endsOn}}服務可使用至 {{endsOn}}，之後將連同所有資料一併刪除。{{/endsOn}}{{^endsOn}}服務及其所有資料正在刪除。{{/endsOn}}`,
         "如果這不是您的本意，請立即聯絡我們：\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `服務即將終止：${service}`,
+      body: letter(
+        `您的服務 ${service} 可使用至 {{endsOn}}，之後將連同所有資料一併刪除。`,
+        given("reason", "原因：{{reason}}"),
+        "請在此之前儲存您需要的內容。如有疑問，請聯絡我們：\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -538,7 +555,7 @@ export const mail: Messages["mail"] = {
       subject: "取消申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
       body: paragraphs(
         "{{customer}} 申請終止以下服務：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
-        "終止時間：{{end}}",
+        "終止時間：{{endsOn}}",
         given("reason", "原因：{{reason}}"),
         "{{link}}",
       ),
@@ -666,6 +683,7 @@ export const mail: Messages["mail"] = {
     answer: "回覆",
     check_details: "核對資料",
     choose_password: "設定密碼",
+    see_password: "查看密碼",
     confirm_address: "確認電子郵件",
     open: "開啟",
     pay: "立即付款",

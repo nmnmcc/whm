@@ -75,7 +75,7 @@ export const Invitation = Html.component({
       return Page(h, {
         props: { title: titles.Invitation, isPrivate: true },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             Loaded(h, words, h.queries.invitation, (invitation) => {
               if (invitation === null) {

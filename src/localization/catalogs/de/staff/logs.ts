@@ -114,6 +114,7 @@ export const logs: StaffTexts["logs"] = {
       give_up: "Lange unbezahlte Rechnungen stornieren",
       end: "Gekündigte Dienste beenden",
       last_day: "Dienste an ihrem letzten Tag beenden",
+      resume: "Gesperrte Dienste am vorgesehenen Tag entsperren",
       suspend: "Überfällige Dienste sperren",
       terminate: "Überfällige Dienste löschen",
       withdraw: "Unbezahlte Bestellungen stornieren",

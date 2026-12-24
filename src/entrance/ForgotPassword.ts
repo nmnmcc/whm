@@ -45,7 +45,7 @@ export const ForgotPassword = Html.component({
       return Page(h, {
         props: { title: texts.title },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             !h.props.isOpen && h.p(words.messages.rule.reset_closed),
             h.props.isOpen &&

@@ -244,9 +244,21 @@ export const mail: Messages["mail"] = {
         "サービスの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `新しいパスワード：${service}`,
+      body: letter(
+        `${service} のパスワードを変更しました。`,
+        "新しいパスワードは、次のリンクで {{until}} まで 1 回だけ表示できます。\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `サービスを停止しました：${service}`,
-      body: letter(`${service} を停止しました。`, "理由：{{reason}}", "詳細はこちらでご確認いただけます。\n{{link}}"),
+      body: letter(
+        `${service} を停止しました。`,
+        "理由：{{reason}}",
+        given("resumesOn", "{{resumesOn}} に再開します。"),
+        "詳細はこちらでご確認いただけます。\n{{link}}",
+      ),
     },
     ServiceUnsuspended: {
       subject: `サービスを再開しました：${service}`,
@@ -291,6 +303,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `${service} の解約を受け付けました。{{#endsOn}}サービスは{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。{{/endsOn}}{{^endsOn}}サービスはすべてのデータとともに直ちに削除されます。{{/endsOn}}`,
         "お心当たりのない場合は、すぐにお問い合わせください。\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `サービスの終了予定：${service}`,
+      body: letter(
+        `${service} は{{endsOn}}までご利用いただけます。その後、すべてのデータとともに削除されます。`,
+        given("reason", "理由：{{reason}}"),
+        "必要なデータは、それまでに保存してください。ご不明な点は、こちらからお問い合わせください。\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -593,7 +613,7 @@ export const mail: Messages["mail"] = {
       subject: "解約の申請：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
       body: paragraphs(
         "{{customer}} 様から次のサービスの解約申請がありました：{{product}}{{#domain}}（{{domain}}）{{/domain}}",
-        "終了時期：{{end}}",
+        "終了時期：{{endsOn}}",
         given("reason", "理由：{{reason}}"),
         "{{link}}",
       ),
@@ -724,6 +744,7 @@ export const mail: Messages["mail"] = {
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",
+    see_password: "パスワードを表示",
     confirm_address: "メールアドレスを確認",
     open: "開く",
     pay: "支払う",

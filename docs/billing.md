@@ -275,7 +275,7 @@ customers](mail.md#write-to-customers).
 | **Set-up failed**   | Those that the panel could not set up. They are not among the pending ones                                          |
 | **To be suspended** | Those that run while something for them is overdue, unless you have exempted the service, its customer or the group |
 | **Suspended**       | Those that are suspended, for whatever reason                                                                       |
-| **To end**          | Those with a last day, those whose cancellation is requested, and suspended ones that are deleted if nobody pays    |
+| **To end**          | Those with a last day, those that customers or staff have end, and suspended ones that are deleted if nobody pays   |
 
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
 customer, domain, address and user name, and **Export** makes a file of what the list has just then.
@@ -295,6 +295,12 @@ suspension and the renewal.
 - **Related** leads to its order, its domain, its tickets, and all invoices that it is on.
 
 What you do with the service is in the menu at its head.
+
+**Change password** there gives its account at the panel another password: a new one that wsctl makes, or one that you enter.
+Panels that choose passwords themselves choose this one too. The customer gets a mail with a link that shows the password
+once, within 24 hours, so no mail has the password itself. The link goes to the address of the customer alone, and stops working
+when the password is changed again or the service is given to another customer. With **Not sent** nobody is told. The
+password is kept with the service, and the log says who has looked at it.
 
 ### Products of a customer
 
@@ -889,8 +895,8 @@ What has no time of its own counts from the day by which its invoice is due: a s
 back](#what-comes-back-with-a-payment). The service is suspended for any of them.
 
 All of this is looked at once more at the moment when the panel is asked, in case the payment came in between. As soon as
-everything due for the service is paid, it runs again, if **Resume after payment** is on. A suspension by staff is only
-lifted by staff. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
+everything due for the service is paid, it runs again, if **Resume after payment** is on. A suspension [by staff](#suspension-by-staff)
+is not lifted by a payment. An overdue notice says how many days the invoice is late, which notice it is, and on which day the first
 service on it is suspended, if one will be. **Suspended services** under **Reports** lists what is suspended now, since when and why.
 
 **Terminate unpaid services** deletes the account at the panel with all its data, so many days after the **Next due
@@ -898,6 +904,25 @@ date**, or after that day of the invoice. It only touches services that wsctl su
 the suspension.
 
 Domains are not suspended. [What becomes of one that is not renewed](#domains-that-expire) depends on its extension.
+
+### Suspension by staff
+
+**Suspend** in the menu of a service, or for [several at once](#several-services-at-once), suspends whatever was paid, with all
+add-ons of the service:
+
+- **Reason shown to the customer** is in the mail and on the page of the service. **Internal note on the suspension** is only
+  on the page for staff.
+- **Resume on** is the day on which the daily work lets the service run again. The customer reads it too. Without a day, the
+  service runs again only when staff choose **Resume**.
+- **Billing during the suspension** goes on **As usual** at first, invoices and overdue notices included. **Paused** has the
+  time of the service and its add-ons stand still: what is unpaid for their next periods is taken off the invoices, and nothing
+  is invoiced for them. Once the service runs again, the next due date has moved on by as many days as it was suspended, and
+  so have the day of its next invoice and the day on which it is paid in full. A [last day](#a-last-day) stays where it is. As long
+  as the first invoice is unpaid, billing cannot be paused.
+- Without **Notify the customer by mail** no mail says that the service was suspended.
+
+**Change suspension** opens the same form for a service that is suspended already. The time that has stood still until then is made
+good when you choose **As usual** there.
 
 ## Prices of domains
 
@@ -1186,6 +1211,7 @@ notes**. wsctl issues them by itself where something changes an invoice:
 | Staff cancel an invoice                                            | A credit note over all that is left of it |
 | Money for a paid invoice goes back                                 | A credit note over the amount             |
 | A service is ended, a domain is not renewed or expires             | A credit note over its unpaid lines       |
+| A service ends, and staff give back what is paid for longer        | A credit note over that part, as credit   |
 | An order is cancelled or marked as fraud, or a plan is not changed | A credit note over what was unpaid for it |
 | An account is closed                                               | A credit note over each unpaid invoice    |
 | A late fee                                                         | A debit note                              |
@@ -1517,15 +1543,28 @@ service below a service.
 ## The end of a service
 
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
-paid, with **Cancel service** in the menu of its page. Staff can do that too, whatever that setting says. Nothing more
-is invoiced for the service and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back
-for the rest of the time. Before anything happens, the form says on which day the data are deleted, and whether an unpaid
-invoice is withdrawn or only becomes less.
+paid, with **Cancel service** in the menu of its page. Nothing more is invoiced for the service and its add-ons, and a
+credit note takes back what is unpaid for them. Nothing is paid back for the rest of the time. Before anything happens,
+the form says on which day the data are deleted, and whether an unpaid invoice is withdrawn or only becomes less.
 
-The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews
-itself, the form offers to stop that as well. Until the end comes, staff and customers can press **Withdraw cancellation**
-on the page of the service. For customers, switching **Auto-renewal** on again on [their page of
-renewals](#all-renewals-of-a-customer) does the same.
+Staff end one with **End service** in the menu of its page, whatever that setting says. They choose
+
+- **the day**: the last one that is paid for, today, or any other. If it is later than that, the service is invoiced until
+  then, and no longer. To end a service today, staff need the right to work at the panels too, as its data are deleted at
+  once.
+- **the reason**, which only staff see, and what the customer reads about it.
+- **what becomes of the time that is paid for after that day**, if there is any. With **Unused time back as credit**, a credit
+  note gives it back by days, with its taxes, when the service ends. After a change to a cheaper plan it is what that time
+  costs now, as [the change](#changing-a-plan) has settled the rest.
+- **the mail**. Without it, the customer hears neither that the service will end nor that it has.
+
+Below, the form says which invoice is withdrawn or reduced, how much is deleted, and what becomes credit.
+
+The mail says when the service ends. If the domain of the service is with you too and renews itself, the form offers to
+stop that as well. Until the end comes, staff can move it with **Change the end**, or take it back with **Keep service**
+on the page of the service. Customers have **Withdraw cancellation** there, and switching **Auto-renewal** on again on
+[their page of renewals](#all-renewals-of-a-customer) does the same. Both take back only what the customer wanted. An end
+that staff have decided for another reason, they cannot take back.
 
 When the time comes, the account is deleted at the panel with everything in it.
 
@@ -1689,8 +1728,8 @@ system](moving-in.md#invoices-of-the-past) is in none of them.
 Some reports look ahead or compare:
 
 - **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
-  add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that its
-  customer asked to end is not in it, nor is what was due before this month, as that is among the unpaid invoices.
+  add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that is to
+  end is in it up to that day. What was due before this month is not, as that is among the unpaid invoices.
 - **Comparison with the year before** puts the net income, the new customers and the orders of each month beside those of
   the same month a year earlier.
 - **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and

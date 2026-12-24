@@ -181,7 +181,7 @@ export const SignIn = Html.component({
       return Page(h, {
         props: { title: known === null ? texts.title : texts.secondTitle },
         view: (page) =>
-          h.section.class("narrow stack").children(page.title(h.h1), known === null ? firstStep() : secondStep(known)),
+          h.section.class("stack").children(page.title(h.h1), known === null ? firstStep() : secondStep(known)),
       });
     },
   })

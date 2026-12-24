@@ -39,7 +39,7 @@ export const SignIn = Html.component({
         onEmit: { Entered: () => Message.Entered() },
       }),
       Array.isReadonlyArrayNonEmpty(h.reads.visit.site.signInWith) &&
-        h.div.class("narrow").children(Elsewhere(h, { props: { next: onward(next) } })),
+        h.div.class("stack").children(Elsewhere(h, { props: { next: onward(next) } })),
     );
   },
 });

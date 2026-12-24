@@ -188,6 +188,7 @@ export const report: Messages["report"] = {
     requestedOn: "申請日",
     domain: "ドメイン",
     ending: "解約時期",
+    cause: "区分",
     reason: "理由",
     destination: "返金先",
     registrar: "レジストラ",

@@ -177,6 +177,8 @@ describe("The contract", () => {
       "store.suggestDomains",
       "store.whois",
       "store.quote",
+      "passwordLinks.view",
+      "passwordLinks.follow",
       "elsewhere.setOut",
       "elsewhere.arrive",
       "elsewhere.prove",
@@ -236,11 +238,12 @@ describe("The contract", () => {
 
   it("asks again who somebody is before it answers with a secret", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
-    // These are for whoever has just made something, and open nothing else.
+    // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "tickets.open",
       "guestTickets.open",
       "services.newPassword",
+      "passwordLinks.follow",
     ]);
   });
 
@@ -673,10 +676,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const words = { subject: "Hello", body: "https://elsewhere.example/{{link}}" };
       const edit = ["PUT", `/api/staff/services/${service.id}`] as const;
       const cancel = ["POST", `/api/staff/services/${service.id}/cancellation`] as const;
+      const end = { cause: "other", reason: "", isRefunded: false, stopDomain: false, isMailed: true };
       const withdraw = ["POST", `/api/staff/orders/${order.id}/withdrawal`] as const;
       const usual = [
         [...edit, { ...record, notes: "Called today." }],
-        [...cancel, { kind: "end_of_period", reason: "", stopDomain: false }],
+        [...cancel, { ...end, endsOn: "2025-02-15" }],
         [...withdraw, { as: "cancelled", endsRunning: false }],
         ["PATCH", `/api/staff/customers/${customer}`, { company: "Lovelace" }],
         ["PATCH", `/api/staff/customers/${customer}/terms`, { taxExempt: true }],
@@ -686,7 +690,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       const weighty = [
         [...edit, { ...record, username: "somebody" }],
         [...edit, { ...record, password: "known to me" }],
-        [...cancel, { kind: "immediate", reason: "", stopDomain: false }],
+        [...cancel, { ...end, endsOn: World.begin }],
         [...withdraw, { as: "cancelled", endsRunning: true }],
         ["PUT", "/api/staff/mail-templates/ResetPassword/drafts/en", words],
         ["DELETE", "/api/staff/mail-templates/ResetPassword/drafts/en", undefined],

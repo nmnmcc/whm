@@ -77,8 +77,7 @@ export const Summary = Html.component({
       const { machine, metering, vocabulary } = messages;
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { service } = h.props;
-      const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look, nextDue } =
-        service;
+      const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
       const { options, order, outlook, owed, parent, planned, registration, server, status } = service;
       const { suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
@@ -89,7 +88,7 @@ export const Summary = Html.component({
       const isLive = isLiveService(status);
       const isEnding = isLive && cancellation !== null;
       /** The day of its end, unless that is under way already. */
-      const lastDay = cancellation?.kind === "end_of_period" ? nextDue : null;
+      const lastDay = cancellation !== null && cancellation.endsOn > words.today ? cancellation.endsOn : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
       /** What it costs from another day on, if that is planned. */
       const later =
@@ -110,7 +109,7 @@ export const Summary = Html.component({
               href: payLink(owed.id),
               look: "main",
             })
-          : isEnding && cancellation.kind === "end_of_period" && rights.ends
+          : isEnding && lastDay !== null && rights.keeps
             ? KeepButton(h, { props: { subject: id, label: own.withdraw, look: "main", success: own.withdrawn } })
             : status === "suspended" && suspension?._tag === "Limit" && may("services.change")
               ? LinkButton(h, {
@@ -185,6 +184,7 @@ export const Summary = Html.component({
               [own.suspended, dayOf(suspendedOn)],
               [own.reason, reason !== false ? h.span.class("late").children(reason) : null],
               [own.toPay, owed === null ? null : format.money(owed.balance)],
+              [own.resumes, dayOf(service.resumesOn)],
               [own.deletion, dayOf(deletedOn)],
             ])
           : isEnding
@@ -237,6 +237,7 @@ export const Summary = Html.component({
         [times.start, service.registeredOn],
         ...Array.map(changes, (change): Event => [times.changed(planOf(words, { ...change, domain })), change.on]),
         [own.suspended, suspendedOn],
+        [own.resumes, service.resumesOn],
         ...(goesOn && outlook !== null
           ? [
               [

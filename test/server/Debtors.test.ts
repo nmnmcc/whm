@@ -242,7 +242,7 @@ layer(Post.layer, { buildPerTest: true })("What a reminder brings with it", (tes
       const before = yield* traces;
       const found = yield* Debtors.foresee(ids, until("2025-02-20"));
       assert.deepStrictEqual(
-        Array.map(found, (each) => (each._tag === "Mails" ? each : { ...each, service: each.service.id })),
+        Array.map(found, (each) => (each._tag === "Suspension" ? { ...each, service: each.service.id } : each)),
         [
           { _tag: "Mails", count: 2 },
           {

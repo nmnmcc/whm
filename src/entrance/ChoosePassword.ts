@@ -47,7 +47,7 @@ export const ChoosePassword = Html.component({
       return Page(h, {
         props: { title: texts.title, isPrivate: true },
         view: (page) =>
-          h.section.class("narrow stack").children(
+          h.section.class("stack").children(
             page.title(h.h1),
             realm === null
               ? PasswordForm(h, {

@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import type { Need } from "#domain/Permission";
 
 import * as Action from "./Action.ts";
+import { Look } from "./Button.ts";
 import { Copyable } from "./Copyable.ts";
 import { Doubt } from "./Doubt.ts";
 import type * as Form from "./Form.ts";
@@ -37,6 +38,8 @@ export const make = <Id, IdCode, Args, Sent, R>(
       id,
       label: Schema.String,
       hint: Schema.optionalKey(Schema.String),
+      /** How much its button stands out. Usually it is one of several things on a page. */
+      look: Schema.optionalKey(Look),
       /** What is said if the answer is nothing. */
       nothing: Schema.optionalKey(Schema.String),
       /** What is asked before, where asking makes a new secret and the old one is lost. */
@@ -53,7 +56,12 @@ export const make = <Id, IdCode, Args, Sent, R>(
         answer === undefined
           ? h.div.class("stack").children(
               Button(h, {
-                props: { subject: h.props.id, label: h.props.label, look: "text", ...Struct.pick(h.props, ["doubt"]) },
+                props: {
+                  subject: h.props.id,
+                  label: h.props.label,
+                  look: "text",
+                  ...Struct.pick(h.props, ["doubt", "look"]),
+                },
                 onEmit: { Done: ({ result }) => Message.Answered({ secret: secretOf(result) }) },
               }),
               h.props.hint !== undefined &&

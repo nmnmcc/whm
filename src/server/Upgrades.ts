@@ -7,7 +7,7 @@
  * So nothing changes while a renewal is unpaid, and raising a renewal
  * withdraws a change that nobody has paid for.
  */
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -65,30 +65,8 @@ export const nextRenewal = Effect.fn("Upgrades.nextRenewal")(function* (id: Serv
 });
 
 /** The unused part of what was really paid for a service, which a promotion may have made less than its price. */
-const paidAhead = Effect.fnUntraced(function* (id: ServiceId, today: CalendarDate.CalendarDate) {
-  const { read } = yield* Database;
-  const { invoiceItems: items, invoices, upgrades } = tables;
-  const isOf = [
-    and(eq(items.serviceId, id), inArray(items.kind, ["service", "promo"])),
-    inArray(items.upgradeId, read.select({ id: upgrades.id }).from(upgrades).where(eq(upgrades.serviceId, id))),
-  ];
-  const lines = yield* Effect.forEach(isOf, (condition) =>
-    read
-      .select({
-        amount: sql<Amount.Amount>`${items.amount} - ${items.credited}`.mapWith(items.amount),
-        start: items.periodStart,
-        end: items.periodEnd,
-      })
-      .from(items)
-      .innerJoin(invoices, eq(invoices.id, items.invoiceId))
-      .where(and(eq(invoices.status, "paid"), eq(items.standing, "billed"), gt(items.periodEnd, today), condition)),
-  );
-  return Amount.sumAll(
-    Array.map(Array.flatten(lines), ({ amount, start, end }) =>
-      start === null || end === null ? Amount.zero : Proration.since(amount, { start, end }, today),
-    ),
-  );
-});
+const paidAhead = (id: ServiceId, today: CalendarDate.CalendarDate) =>
+  Effect.map(Services.unusedLines(id, today), (lines) => Amount.sumAll(Array.map(lines, Struct.get("amount"))));
 
 interface Situation {
   readonly service: Services.Service;

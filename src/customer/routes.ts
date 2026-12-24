@@ -140,6 +140,8 @@ export const CustomerRoute = Route.union({
   }),
   ForgotPassword: Route.make("/password"),
   ChoosePassword: Route.make("/password/:token", { params: { token: Schema.String } }),
+  /** Where a mail leads that has a link to the new password of a service. */
+  ServicePassword: Route.make("/service-password/:token", { params: { token: Schema.String } }),
   VerifyEmail: Route.make("/verify/:token", { params: { token: Schema.String } }),
   /** Where the invitation into the account of somebody else leads. */
   Invitation: Route.make("/invitation/:token", { params: { token: Schema.String } }),
@@ -293,6 +295,7 @@ const open: ReadonlyArray<Name> = [
   "SignInWith",
   "ForgotPassword",
   "ChoosePassword",
+  "ServicePassword",
   "Invitation",
   "Enter",
   "Unsubscribe",
@@ -319,6 +322,7 @@ export const secret = [
   "ChoosePassword",
   "Enter",
   "Invitation",
+  "ServicePassword",
   "SharedPayment",
   "SharedTransfer",
   "SignInWith",

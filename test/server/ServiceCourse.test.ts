@@ -136,7 +136,7 @@ layer(Post.layer, { buildPerTest: true })("The course of a service", (test) => {
     Effect.gen(function* () {
       const { customerId, id } = yield* running;
       const ada = yield* Desk.addAdmin("Ada");
-      yield* Provisioning.work({ id, customerId }, { _tag: "Suspend", note: "Port scans" }).pipe(Desk.asAdmin(ada));
+      yield* Provisioning.work({ id, customerId }, World.suspending("Port scans")).pipe(Desk.asAdmin(ada));
       yield* World.work;
       assert.deepStrictEqual((yield* courseOf(id)).suspendedBy, { kind: "admin", name: "Ada" });
     }),

@@ -164,6 +164,7 @@ export const report: Messages["report"] = {
     requestedOn: "申请日期",
     domain: "域名",
     ending: "生效时间",
+    cause: "类别",
     reason: "原因",
     destination: "去向",
     registrar: "注册商",

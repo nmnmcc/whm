@@ -31,6 +31,10 @@ export const entrance = {
     join: "Accept",
     known: "Sign in and accept",
   },
+  servicePassword: {
+    once: (time: string) => `Can be shown once, until ${time}`,
+    show: "Show password",
+  },
   unsubscribe: {
     intro: "Invoices and messages about services still arrive",
     confirm: "Unsubscribe",

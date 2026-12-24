@@ -33,6 +33,10 @@ export const entrance: CustomerTexts["entrance"] = {
     join: "Annehmen",
     known: "Anmelden und annehmen",
   },
+  servicePassword: {
+    once: (time: string) => `Einmal sichtbar, bis ${time}`,
+    show: "Passwort anzeigen",
+  },
   unsubscribe: {
     intro: "Rechnungen und Nachrichten zu Diensten kommen weiterhin",
     confirm: "Abbestellen",

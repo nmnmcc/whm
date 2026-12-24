@@ -140,13 +140,8 @@ export const creditAll = Effect.fn("Corrections.creditAll")((invoice: Invoice, r
   ),
 );
 
-/** Takes back some lines of an invoice, whole or in part. */
-export const credit = Effect.fn("Corrections.credit")(function* (
-  invoice: Invoice,
-  taken: ReadonlyArray<Taken>,
-  reason: string,
-  fate: Fate,
-) {
+/** What a credit note over some lines of an invoice comes to, whole or in part. */
+export const worthOf = (invoice: Invoice, taken: ReadonlyArray<Taken>): Tax.Totals => {
   const left = leftOf(invoice);
   const takenOf = (item: Item) =>
     Amount.sumAll(
@@ -155,7 +150,7 @@ export const credit = Effect.fn("Corrections.credit")(function* (
         Struct.get("amount"),
       ),
     );
-  const totals = Corrections.creditOf(
+  return Corrections.creditOf(
     policyOf(invoice),
     left,
     Array.map(taken, ({ amount, item }) => ({ amount, taxable: item.taxable })),
@@ -164,6 +159,17 @@ export const credit = Effect.fn("Corrections.credit")(function* (
       taxable: item.taxable,
     })),
   );
+};
+
+/** Takes back some lines of an invoice, whole or in part. */
+export const credit = Effect.fn("Corrections.credit")(function* (
+  invoice: Invoice,
+  taken: ReadonlyArray<Taken>,
+  reason: string,
+  fate: Fate,
+) {
+  const left = leftOf(invoice);
+  const totals = worthOf(invoice, taken);
   const isAll = pipe(
     billedOf(invoice),
     // What was free has nothing that could be taken back.

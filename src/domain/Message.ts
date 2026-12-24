@@ -140,6 +140,7 @@ export const Message = Schema.TaggedUnion({
   CreditNoteIssued: { correctionId: CorrectionId },
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
+  ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
@@ -151,6 +152,8 @@ export const Message = Schema.TaggedUnion({
   /** The use of a month costs as much as the customer has set as its limit. */
   UsageLimitReached: { serviceId: ServiceId },
   CancellationReceived: { requestId: CancelRequestId },
+  /** Staff have decided on the end, and nobody has asked for it. */
+  ServiceEnding: { requestId: CancelRequestId },
   ServiceEnded: { serviceId: ServiceId },
   DomainRegistered: { domainId: DomainId },
   DomainTransferBegun: { domainId: DomainId },
@@ -340,6 +343,7 @@ export const kinds: Record<Purpose, MailKind> = {
   CreditNoteIssued: "invoice",
   DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
+  ServicePassword: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",
@@ -347,6 +351,7 @@ export const kinds: Record<Purpose, MailKind> = {
   UsageWarning: "product",
   UsageLimitReached: "product",
   CancellationReceived: "product",
+  ServiceEnding: "product",
   ServiceEnded: "product",
   DomainRegistered: "domain",
   DomainTransferBegun: "domain",

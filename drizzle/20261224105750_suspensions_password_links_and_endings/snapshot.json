@@ -1,0 +1,742 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dee83465-d2ba-4e6f-ae0e-81cf9d1436df",
+  "prevIds": [
+    "e2d9ed41-d863-4449-a2b3-1cd5d5c7dc88"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "end_cause"
+      ],
+      "writes": [
+        "s|enum|public.end_cause",
+        "n|enum|public.end_cause",
+        "e|enum|public.end_cause",
+        "n|type|public.end_cause"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "password_links"
+      ],
+      "writes": [
+        "s|tbl|public.password_links",
+        "n|tbl|public.password_links",
+        "e|tbl|public.password_links",
+        "n|rel|public.password_links",
+        "n|type|public.password_links",
+        "n|rel|public.password_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "ends_on"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.ends_on",
+        "n|col|public.cancel_requests.ends_on",
+        "e|col|public.cancel_requests.ends_on"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "cause"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.cause",
+        "n|col|public.cancel_requests.cause",
+        "e|col|public.cancel_requests.cause"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public",
+        "n|enum|public.end_cause"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "is_refunded"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.is_refunded",
+        "n|col|public.cancel_requests.is_refunded",
+        "e|col|public.cancel_requests.is_refunded"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "is_mailed"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.is_mailed",
+        "n|col|public.cancel_requests.is_mailed",
+        "e|col|public.cancel_requests.is_mailed"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "suspension_remark"
+      ],
+      "writes": [
+        "s|col|public.services.suspension_remark",
+        "n|col|public.services.suspension_remark",
+        "e|col|public.services.suspension_remark"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "resumes_on"
+      ],
+      "writes": [
+        "s|col|public.services.resumes_on",
+        "n|col|public.services.resumes_on",
+        "e|col|public.services.resumes_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "billing_paused_on"
+      ],
+      "writes": [
+        "s|col|public.services.billing_paused_on",
+        "n|col|public.services.billing_paused_on",
+        "e|col|public.services.billing_paused_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "kind"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.kind",
+        "n|col|public.cancel_requests.kind",
+        "e|col|public.cancel_requests.kind"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "password_links",
+        "password_links_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.password_links_digest_index",
+        "n|idx|public.password_links_digest_index",
+        "e|idx|public.password_links_digest_index",
+        "n|rel|public.password_links_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.password_links",
+        "n|sch|public",
+        "n|col|public.password_links.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "password_links",
+        "password_links_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.password_links_customer_id_index",
+        "n|idx|public.password_links_customer_id_index",
+        "e|idx|public.password_links_customer_id_index",
+        "n|rel|public.password_links_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.password_links",
+        "n|sch|public",
+        "n|col|public.password_links.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "password_links",
+        "password_links_expires_at_index"
+      ],
+      "writes": [
+        "s|idx|public.password_links_expires_at_index",
+        "n|idx|public.password_links_expires_at_index",
+        "e|idx|public.password_links_expires_at_index",
+        "n|rel|public.password_links_expires_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.password_links",
+        "n|sch|public",
+        "n|col|public.password_links.expires_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "password_links"
+      ],
+      "writes": [
+        "s|fk|public.password_links.password_links_service_id_services_id_fkey",
+        "n|fk|public.password_links.password_links_service_id_services_id_fkey",
+        "e|fk|public.password_links.password_links_service_id_services_id_fkey",
+        "n|con|public.password_links.password_links_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.password_links",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.password_links.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "password_links"
+      ],
+      "writes": [
+        "s|fk|public.password_links.password_links_customer_id_customers_id_fkey",
+        "n|fk|public.password_links.password_links_customer_id_customers_id_fkey",
+        "e|fk|public.password_links.password_links_customer_id_customers_id_fkey",
+        "n|con|public.password_links.password_links_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.password_links",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.password_links.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "services"
+      ],
+      "writes": [
+        "s|ck|public.services.services_suspension",
+        "n|ck|public.services.services_suspension",
+        "e|ck|public.services.services_suspension",
+        "n|con|public.services.services_suspension"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.services.status",
+        "n|col|public.services.suspension",
+        "n|col|public.services.suspended_on",
+        "n|col|public.services.resumes_on",
+        "n|col|public.services.billing_paused_on",
+        "n|col|public.services.suspension_remark"
+      ]
+    },
+    {
+      "statementType": "drop_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "cancel_kind"
+      ],
+      "writes": [
+        "s|enum|public.cancel_kind",
+        "n|enum|public.cancel_kind",
+        "e|enum|public.cancel_kind",
+        "n|type|public.cancel_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "password_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "end_cause",
+        "values": [
+          "wish",
+          "unpaid",
+          "abuse",
+          "mistake",
+          "discontinued",
+          "other"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "ends_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "cause",
+        "type": "end_cause",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'wish'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "is_refunded",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "is_mailed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "expires_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "suspension_remark",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "resumes_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "billing_paused_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_expires_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "expires_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "password_links",
+        "name": "password_links_pkey",
+        "columns": [
+          "service_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "services_suspension",
+        "value": "\"status\" = 'suspended' or (num_nonnulls(\"suspension\", \"suspended_on\", \"resumes_on\", \"billing_paused_on\") = 0\n        and \"suspension_remark\" = '')",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "enums\u0000[\"public\",\"cancel_kind\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"cancel_requests\",\"kind\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "test",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

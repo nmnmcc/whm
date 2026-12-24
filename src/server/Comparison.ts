@@ -556,9 +556,7 @@ const correctionOf = (difference: Difference): Option.Option<Corrected> =>
       Option.map(Option.fromNullishOr(product), ({ id }): Corrected => ({ productId: id, choices: [] })),
     Status: ({ there }) =>
       Option.some<Corrected>(
-        there === "suspended"
-          ? { status: there, suspension: { _tag: "Staff", note: "" } }
-          : { status: there, suspension: null },
+        there === "suspended" ? { status: there, suspension: { _tag: "Staff", note: "" } } : { status: there },
       ),
     Since: ({ there }) => Option.some<Corrected>({ registeredOn: there }),
   });

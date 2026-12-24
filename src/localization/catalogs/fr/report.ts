@@ -214,6 +214,7 @@ export const report: Messages["report"] = {
     requestedOn: "Demandée le",
     domain: "Domaine",
     ending: "Prise d’effet",
+    cause: "Cause",
     reason: "Motif",
     destination: "Destination",
     registrar: "Bureau d’enregistrement",

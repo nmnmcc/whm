@@ -15,7 +15,7 @@ import { Suspension } from "./Suspension.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
-  CancelKind,
+  EndCause,
   CustomerStatus,
   DocumentKind,
   DomainStatus,
@@ -60,7 +60,7 @@ export const Cell = Schema.TaggedUnion({
   Gateway: { value: Schema.String },
   Registrar: { value: Schema.String },
   Age: { value: Age },
-  Cancellation: { value: CancelKind },
+  EndCause: { value: EndCause },
   Source: { value: Source },
   Answer: { value: Schema.Boolean },
   CustomerStatus: { value: CustomerStatus },
@@ -210,7 +210,8 @@ export const reports = {
     customer: "Text",
     product: "Text",
     domain: "Domain",
-    ending: "Cancellation",
+    ending: "Day",
+    cause: "EndCause",
     reason: "Text",
   }),
   domains: about(false, {

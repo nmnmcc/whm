@@ -44,11 +44,13 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Credit note, Debit note                                                   | [Something corrects an invoice](billing.md#correcting-an-invoice)                                                            |
 | Payment refunded, Payment turned into credit                              | Money went back, and staff chose to tell the customer                                                                        |
 | Service ready, Service suspended, Service active again, Service ended     | The panel has done it                                                                                                        |
+| New password                                                              | Staff have changed the password of a service. It has a [link that shows it once](billing.md#one-service)                     |
 | Included amount used up                                                   | A service has used 80 percent, or all, of what [a month includes](billing.md#paying-by-use)                                  |
 | Limit of use reached                                                      | What a service has used [costs as much](billing.md#paying-by-use) as the customer has set, if it does not stop for that      |
 | New prices                                                                | [A price change](billing.md#new-prices-for-what-runs) was planned with a mail, on the day that was set for it                |
 | Service changed                                                           | A change of plan, term or options was made                                                                                   |
-| Cancellation received                                                     | Somebody has cancelled a service                                                                                             |
+| Cancellation received                                                     | Somebody has cancelled a service, or staff have done it because the customer wants that                                      |
+| Service about to end                                                      | Staff have [a service end](billing.md#the-end-of-a-service) for another reason, on a day that is still to come               |
 | Domain registered, Domain transferred, Domain renewed                     | The registrar has done it                                                                                                    |
 | Request received, Reply to a ticket                                       | A ticket was opened, staff answered                                                                                          |
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |

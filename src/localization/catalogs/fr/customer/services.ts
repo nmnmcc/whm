@@ -32,6 +32,7 @@ export const services: CustomerTexts["services"] = {
     suspended: "Suspendu",
     toPay: "À payer",
     overdue: (number: string) => `Facture ${number} en retard`,
+    resumes: "Réactivation",
     deletion: "Suppression avec toutes les données",
     asked: "Résilié",
     ends: "Fin",

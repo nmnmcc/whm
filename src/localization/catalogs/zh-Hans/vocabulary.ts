@@ -210,9 +210,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "已取消",
     fraud: "欺诈",
   },
-  cancelKind: {
-    immediate: "立即",
-    end_of_period: "到期时",
+  endCause: {
+    wish: "客户要求",
+    unpaid: "未付款",
+    abuse: "滥用",
+    mistake: "误下单",
+    discontinued: "不再提供",
+    other: "其他",
   },
   queueKind: {
     Ticket: "工单",
@@ -377,6 +381,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "取消长期未付款的账单",
     end: "终止已取消的服务",
     last_day: "终止已到最后一天的服务",
+    resume: "恢复已到恢复日期的服务",
     suspend: "暂停逾期服务",
     terminate: "删除逾期服务",
     withdraw: "取消未付款订单",
@@ -413,6 +418,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "随服务删除附加服务",
     suspendLimit: "暂停用量费用已达上限的服务",
     unsuspendLimit: "恢复因用量上限而暂停的服务",
+    unsuspendOnDay: "在设定的日期恢复服务",
     links: "在服务的控制面板中设置链接",
     register: "注册域名",
     transfer: "转入域名",

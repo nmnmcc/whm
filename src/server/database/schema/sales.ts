@@ -96,7 +96,7 @@ import {
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
-  CancelKind,
+  EndCause,
   type CorrectionKind,
   DomainExtra,
   DomainKind,
@@ -120,7 +120,7 @@ import { contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
 
-export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
+export const endCause = pgEnum("end_cause", EndCause.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
@@ -413,6 +413,12 @@ export const services = snakeCase.table(
     /** Why it is suspended, if it is, and since when. */
     suspension: json(Suspension),
     suspendedOn: day(),
+    /** What staff note about that for themselves. */
+    suspensionRemark: text().notNull().default(""),
+    /** The day on which it runs again by itself. */
+    resumesOn: day(),
+    /** Since when its time stands still, if it is not billed while it is suspended. */
+    billingPausedOn: day(),
     /** What its use may cost in a month, if its customer has said so. */
     usageLimit: json(UsageLimit),
     /** The day on which its use came to that the last time. */
@@ -459,6 +465,12 @@ export const services = snakeCase.table(
     index("services_ends_on").on(t.endsOn),
     check("services_item", sql`num_nonnulls(${t.productId}, ${t.custom}) = 1`),
     check("services_quantity", sql`${t.quantity} >= 1`),
+    // What belongs to a suspension is gone with it.
+    check(
+      "services_suspension",
+      sql`${t.status} = 'suspended' or (num_nonnulls(${t.suspension}, ${t.suspendedOn}, ${t.resumesOn}, ${t.billingPausedOn}) = 0
+        and ${t.suspensionRemark} = '')`,
+    ),
     check("services_completes_on", sql`${t.completesOn} is null or ${t.nextDue} is not null`),
     ...billed("services", t),
   ],
@@ -609,8 +621,15 @@ export const cancelRequests = snakeCase.table(
       .$type<ServiceId>()
       .notNull()
       .references(() => services.id, { onDelete: "cascade" }),
-    kind: cancelKind().notNull(),
+    /** The first day on which the service is not there any more. */
+    endsOn: day().notNull(),
+    cause: endCause().notNull().default("wish"),
+    /** In the words of the customer, or for the customer. */
     reason: text().notNull().default(""),
+    /** Whether what is paid for longer becomes credit then. */
+    isRefunded: boolean().notNull().default(false),
+    /** Whether the customer hears of the end. */
+    isMailed: boolean().notNull().default(true),
     done: boolean().notNull().default(false),
     createdAt: instant()
       .notNull()
@@ -1259,6 +1278,25 @@ export const paymentLinks = snakeCase.table(
     createdAt: instant().notNull(),
   },
   (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
+);
+
+/** A link that shows its customer the password of a service once. A new one takes the place of the one before. */
+export const passwordLinks = snakeCase.table(
+  "password_links",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    /** Who got it. If the service is given to somebody else, it shows nothing any more. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.customerId), index().on(t.expiresAt)],
 );
 
 /**

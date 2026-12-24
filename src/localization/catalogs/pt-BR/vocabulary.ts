@@ -226,9 +226,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelado",
     fraud: "Fraude",
   },
-  cancelKind: {
-    immediate: "Imediatamente",
-    end_of_period: "Ao fim do período",
+  endCause: {
+    wish: "Pedido do cliente",
+    unpaid: "Falta de pagamento",
+    abuse: "Abuso",
+    mistake: "Pedido por engano",
+    discontinued: "Não é mais oferecido",
+    other: "Outro",
   },
   queueKind: {
     Ticket: "Chamado",
@@ -393,6 +397,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Faturas não pagas há muito tempo canceladas",
     end: "Serviços cancelados encerrados",
     last_day: "Serviços encerrados no último dia",
+    resume: "Serviços suspensos reativados no dia previsto",
     suspend: "Serviços em atraso suspensos",
     terminate: "Serviços em atraso excluídos",
     withdraw: "Pedidos não pagos cancelados",
@@ -429,6 +434,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "Excluir um adicional junto com o serviço",
     suspendLimit: "Suspender um serviço cujo uso chegou ao limite",
     unsuspendLimit: "Reativar um serviço suspenso por limite de uso",
+    unsuspendOnDay: "Reativar um serviço suspenso no dia previsto",
     links: "Colocar os links no painel de um serviço",
     register: "Registrar um domínio",
     transfer: "Transferir um domínio",

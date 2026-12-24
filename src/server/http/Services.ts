@@ -8,14 +8,17 @@ import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { isRelinked, type OwnServiceView } from "#domain/Services";
 
+import { foreseen } from "../Consequences.ts";
 import * as Downloads from "../Downloads.ts";
+import * as Endings from "../Endings.ts";
 import * as Exports from "../Exports.ts";
 import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
-import { inquiry, ofAccount, operation } from "../Operation.ts";
+import { inquiry, ofAccount, Office, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
+import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
@@ -26,6 +29,7 @@ import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
+import { asStranger } from "./Entrance.ts";
 import { send } from "./Reports.ts";
 
 /** A service of the account. Its domain is told of only to those who may see domains. */
@@ -52,10 +56,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
         // For a contact who may not change domains there are none.
         payload.stopDomain && !mayAccess(session, "domains.change")
           ? Effect.fail(new NotFound())
-          : changeOwn(Services.requestCancellation(params.id, payload)),
+          : changeOwn(Endings.request(params.id, payload)),
       ),
 
-    withdrawCancellation: ({ params }) => changeOwn(Services.dismissCancellation(params.id)),
+    withdrawCancellation: ({ params }) => changeOwn(Endings.dismiss(params.id)),
 
     usage: ({ params }) => readOwn(Usage.history(params.id)),
     usageFile: ({ params }) =>
@@ -69,10 +73,12 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>
-      wished((customerId) => Provisioning.setPassword({ customerId, id }, payload.password)),
+      wished((customerId) =>
+        Effect.asVoid(Provisioning.setPassword({ customerId, id }, { ...payload, isMailed: false })),
+      ),
     newPassword: ({ params: { id } }) =>
       Effect.map(
-        wished((customerId) => Provisioning.newPassword({ customerId, id })),
+        wished((customerId) => Provisioning.setPassword({ customerId, id }, { password: null, isMailed: false })),
         (password) => ({ password }),
       ),
     act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
@@ -82,6 +88,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     change: ({ params, payload }) =>
       Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
+  }),
+);
+
+export const PasswordLinksLive = HttpApiBuilder.group(Api, "passwordLinks", (handlers) =>
+  handlers.handleAll({
+    view: ({ query }) => inquiry(PasswordLinks.view(query.token)),
+    follow: ({ payload }) => Effect.map(asStranger(PasswordLinks.follow(payload.token)), (password) => ({ password })),
   }),
 );
 
@@ -145,9 +158,9 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     signIn: ({ params, query }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.login(subject, query.to ?? null))),
     setPassword: ({ params, payload }) =>
-      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.setPassword(subject, payload.password))),
-    newPassword: ({ params }) =>
-      explained(Effect.asVoid(Effect.flatMap(subjectOf(params.id), Provisioning.newPassword))),
+      explained(
+        Effect.flatMap(subjectOf(params.id), (subject) => Effect.asVoid(Provisioning.setPassword(subject, payload))),
+      ),
     showPassword: ({ params }) =>
       Effect.map(operation(Services.withOwnerOf(params.id)(Services.password(params.id))), (password) => ({
         password,
@@ -155,14 +168,16 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
 
     moveDueDay: ({ params, payload }) =>
       operation(Services.withOwnerOf(params.id)(Renewals.moveDueDay(params.id, payload))),
-    cancelRequests: ({ query }) => inquiry(Services.cancelRequests(query)),
+    cancelRequests: ({ query }) => inquiry(Endings.list(query)),
     cancel: ({ params, payload }) =>
       Effect.andThen(
-        payload.kind === "immediate" ? permitted("services.commands") : Effect.void,
-        operation(Services.withOwnerOf(params.id)(Services.requestCancellation(params.id, payload))),
+        inquiry(Office.use(({ today }) => (payload.endsOn <= today ? permitted("services.commands") : Effect.void))),
+        operation(Services.withOwnerOf(params.id)(Endings.decide(params.id, payload))),
       ),
-    dismissCancellation: ({ params }) =>
-      operation(Services.withOwnerOf(params.id)(Services.dismissCancellation(params.id))),
+    quoteEnding: ({ params: { id }, query }) => readOwner(id, Endings.quotes(id, query.on ?? null)),
+    foreseeEnding: ({ params: { id }, payload }) =>
+      Effect.flatMap(subjectOf(id), ({ customerId }) => foreseen(customerId, Endings.decide(id, payload))),
+    dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
 
     changes: ({ params: { id } }) => readOwner(id, Upgrades.offers(id)),
     options: ({ params: { id } }) => readOwner(id, Upgrades.options(id)),
