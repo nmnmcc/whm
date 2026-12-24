@@ -227,6 +227,7 @@ const tokenPages = {
   invite: "Invitation",
   keep: "KeepSecondStep",
   reset: "ChoosePassword",
+  restore: "RestoreEmail",
   verify: "VerifyEmail",
 } as const;
 

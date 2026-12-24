@@ -439,6 +439,8 @@ export const activity: Messages["activity"] = (format) => ({
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
   EmailChanged: ({ email }) => `メールアドレスを ${email} に変更`,
+  EmailChangeRequested: ({ email }) => `メールアドレスを ${email} に変更することを申請`,
+  EmailRestored: ({ email }) => `メールアドレスを ${email} に戻す`,
   EmailVerified: () => "メールアドレスを確認",
   TaxIdConfirmed: ({ taxId }) => `税務当局が番号 ${taxId} を有効と確認`,
   TaxIdUnknown: ({ taxId }) => `番号 ${taxId} は税務当局に登録なし`,

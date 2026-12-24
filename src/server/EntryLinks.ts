@@ -7,7 +7,7 @@
  * all, and a customer can refuse it. It leads into one account, and who comes
  * in by it does nothing there that asks for more than being signed in.
  */
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted } from "effect";
 
 import { CustomerRoute } from "#customer/routes";
@@ -15,9 +15,11 @@ import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import type { EntryRequest } from "#domain/Users";
 
-import { Writer } from "./database/Database.ts";
+import { Arrival } from "./Arrivals.ts";
+import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import * as Logins from "./Logins.ts";
 import { Account, auditAccount, first, Office, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
@@ -62,15 +64,22 @@ export const into = Effect.fn("EntryLinks.into")(function* (page: CustomerRoute,
   return { url: yield* entryPage(token, page), expiresAt };
 });
 
+const isLink = (digest: Uint8Array) => and(eq(tokens.digest, digest), eq(tokens.purpose, "enter"));
+
 /** Signs in whoever has the link. Answers the token of the session. */
 export const follow = Effect.fn("EntryLinks.follow")(function* (token: Redacted.Redacted) {
   const writer = yield* Writer;
   const { now } = yield* Office;
+  const { device } = yield* Arrival;
   const digest = yield* Tokens.digestOf(token);
+  const link = yield* first(writer.select({ userId: tokens.userId }).from(tokens).where(isLink(digest)));
+  if (Predicate.isNullish(link?.userId)) return yield* refuse("link_expired");
+  yield* Logins.hold({ _tag: "User", id: link.userId });
   const taken = yield* first(
     writer
-      .delete(tokens)
-      .where(and(eq(tokens.digest, digest), eq(tokens.purpose, "enter"), gt(tokens.expiresAt, now)))
+      .update(tokens)
+      .set({ usedAt: now, usedWith: device })
+      .where(and(isLink(digest), gt(tokens.expiresAt, now), isNull(tokens.usedAt)))
       .returning(),
   );
   if (taken === undefined || Predicate.isNull(taken.userId) || Predicate.isNull(taken.customerId)) {
@@ -85,6 +94,18 @@ export const follow = Effect.fn("EntryLinks.follow")(function* (token: Redacted.
       return yield* Sessions.beginByLink(userId, customerId);
     }),
   );
+});
+
+/** Why a link does not work any more, for whoever has it: with what somebody came in, or since when it is over. */
+export const endOf = Effect.fn("EntryLinks.endOf")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const digest = yield* Tokens.digestOf(token);
+  const link = yield* first(read.select().from(tokens).where(isLink(digest)));
+  if (link === undefined) return null;
+  const { expiresAt, usedAt, usedWith } = link;
+  if (Predicate.isNotNull(usedAt)) return { at: usedAt, usedWith };
+  return DateTime.isLessThanOrEqualTo(expiresAt, now) ? { at: expiresAt, usedWith: null } : null;
 });
 
 /** Says whether there may be such links for the account. Those that were made before work no more if not. */

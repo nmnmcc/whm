@@ -78,7 +78,7 @@ import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import { isProven, isTwoStep, proof } from "./Logins.ts";
+import { isProven, isTwoStep, proof, requireProvenActor } from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { Account, accountMoney, asked, audit, auditAccount, first, known, Office, operation } from "./Operation.ts";
@@ -167,7 +167,7 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
   yield* Predicate.isNull(login.verifiedAt)
-    ? Credentials.sendVerification(person)
+    ? Credentials.sendVerification(person, values.email)
     : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
   return { person, customerId: id };
 });
@@ -275,6 +275,7 @@ export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (isWanted: 
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */
 export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {
+  yield* requireProvenActor;
   const { customer } = yield* Account;
   const { email: from, id: customerId } = customer;
   if (email === from) return;
@@ -396,6 +397,7 @@ const managed = Effect.fnUntraced(function* (id: ContactId) {
 });
 
 export const addContact = Effect.fn("Accounts.addContact")(function* (input: ContactInput) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* requireOwn(input);
@@ -414,6 +416,7 @@ export const addContact = Effect.fn("Accounts.addContact")(function* (input: Con
 });
 
 export const editContact = Effect.fn("Accounts.editContact")(function* (id: ContactId, input: ContactInput) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const before = yield* managed(id);
   const { customer } = yield* Account;
@@ -448,6 +451,7 @@ export const choosePayer = Effect.fn("Accounts.choosePayer")(function* (id: Cont
 
 /** Invites a contact again who has not come yet. The link before works no more. */
 export const inviteAgain = Effect.fn("Accounts.inviteAgain")(function* (id: ContactId) {
+  yield* requireProvenActor;
   const contact = yield* managed(id);
   if (Predicate.isNull(contact.permissions) || Predicate.isNotNull(contact.userId))
     return yield* refuse("invitation_not_open");
@@ -469,6 +473,7 @@ export const removeContact = Effect.fn("Accounts.removeContact")(function* (id: 
  * everything that a contact can. What either has asked stays theirs.
  */
 export const handOver = Effect.fn("Accounts.handOver")(function* (id: ContactId) {
+  yield* requireProvenActor;
   const writer = yield* Writer;
   const { read } = yield* Database;
   const { customer } = yield* Account;

@@ -26,7 +26,7 @@ import type { Membership } from "#domain/Users";
 import { ContactPermission } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
-import { Arrival } from "./Arrivals.ts";
+import { Arrival, hasSeen } from "./Arrivals.ts";
 import * as Blocks from "./Blocks.ts";
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
@@ -36,6 +36,7 @@ import { refuse } from "./Ledger.ts";
 import * as Logins from "./Logins.ts";
 import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
+import * as SignIns from "./SignIns.ts";
 
 const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, roles, sessions, users } = tables;
 
@@ -125,11 +126,14 @@ const come = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId
  * browser that they have not used before. The first time is no news.
  */
 const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: DateTime.Utc | null | undefined) {
-  const { before, device } = yield* Arrival;
-  if (Predicate.isNullish(lastLoginAt) || Array.contains(before, person.id)) return;
+  const arriving = yield* Arrival;
+  if (Predicate.isNullish(lastLoginAt) || hasSeen(arriving, person)) return;
   const { now: at } = yield* Office;
   const { ip } = columns(yield* Actor);
-  yield* mail({ _tag: "Person", person }, { _tag: "NewSignIn", realm: Logins.realmOf(person), at, device, ip });
+  yield* mail(
+    { _tag: "Person", person },
+    { _tag: "NewSignIn", realm: Logins.realmOf(person), at, device: arriving.device, ip },
+  );
 });
 
 const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, shown: Shown) {
@@ -276,9 +280,10 @@ export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
-/** Signs someone out everywhere, except where they are now. Answers in how many places. */
+/** Signs someone out everywhere, except where they are now, also where they are only half in. Answers in how many places. */
 export const endAll = Effect.fn("Sessions.endAll")(function* (person: Person, here?: Redacted.Redacted) {
   const writer = yield* Writer;
+  yield* SignIns.endAll(person);
   const kept = here === undefined ? undefined : ne(sessions.digest, yield* Tokens.digestOf(here));
   const ended = yield* writer
     .delete(sessions)

@@ -430,6 +430,8 @@ export const activity: Messages["activity"] = (format) => ({
   ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
   ConsentWithdrawn: () => "撤回接收新闻与优惠的同意",
   EmailChanged: ({ email }) => `将电子邮箱改为 ${email}`,
+  EmailChangeRequested: ({ email }) => `申请将电子邮箱改为 ${email}`,
+  EmailRestored: ({ email }) => `撤回更换，电子邮箱恢复为 ${email}`,
   EmailVerified: () => "验证电子邮箱",
   TaxIdConfirmed: ({ taxId }) => `税务机关确认税号 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `税务机关查无税号 ${taxId}`,

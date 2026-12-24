@@ -378,7 +378,8 @@ curl --request POST "$WSCTL/api/staff/customers/$CUSTOMER/entry-links" \
 
 The answer has the `url` to which the portal redirects the browser. It signs in the owner of the account, or whoever of its
 contacts `userId` names, and leads to the page in `to`, which can be any page for customers, such as `/cart` or
-`/services/…`. It works once, for five minutes.
+`/services/…`. It works once, for five minutes. After that it leads to a page that says when and with what it was used, and
+back to the portal.
 
 Whoever has the link is in, without a password or a second step. So make it only when it is used, and never send it in a mail.
 Only for [what weighs much](security.md#before-what-weighs-much), and to change how they sign in, do they have to show first who

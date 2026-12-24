@@ -33,9 +33,9 @@ export const account: CustomerTexts["account"] = {
     isConfirmed: "Confirmée",
     isUnconfirmed: "Non confirmée",
     next: "Nouvelle adresse e-mail",
-    hint: "Pour la connexion ; confirmation par lien",
+    hint: "Pour la connexion ; valable après confirmation par lien",
     save: "Enregistrer",
-    done: "Modifiée ; lien de confirmation envoyé",
+    done: "Lien de confirmation envoyé ; l’ancienne adresse reste valable d’ici là",
   },
   address: {
     title: "Adresse pour les e-mails",

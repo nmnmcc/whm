@@ -86,8 +86,8 @@ export const Recipient = Schema.TaggedUnion({
   Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
   Person: { person: Person },
-  /** The address that someone had before. */
-  Former: { person: Person, address: Email },
+  /** Someone at an address with which they do not sign in any more, or not yet. */
+  PersonAt: { person: Person, address: Email },
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },

@@ -157,7 +157,7 @@ layer(Post.layer, { buildPerTest: true })("Postman", (test) => {
       yield* deliver("ResetPassword", { blindCopies: [email("desk@example.org")] });
       const link = "https://my.example/reset/secret-token";
       yield* Post.deliver(
-        { _tag: "Person", person: yield* World.ownerOf(id) },
+        { _tag: "PersonAt", person: yield* World.ownerOf(id), address },
         {
           _tag: "ResetPassword",
           link: Redacted.make(link),

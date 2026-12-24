@@ -186,7 +186,7 @@ const Frame = Html.component({
       );
     }
 
-    if (session === null && Navigation.isDoor(route)) {
+    if (Navigation.isDoor(route, session)) {
       return Telling(h, words, () =>
         h.div
           .class("entrance")

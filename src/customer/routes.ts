@@ -144,6 +144,7 @@ export const CustomerRoute = Route.union({
   }),
   /** Where somebody keeps the second step that staff were asked to take away. */
   KeepSecondStep: Route.make("/login/keep/:token", { params: { token: Schema.String } }),
+  RestoreEmail: Route.make("/login/restore/:token", { params: { token: Schema.String } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
   Register: Route.make("/register", {
     search: {
@@ -334,6 +335,7 @@ const open: ReadonlyArray<Name> = [
   "SignInCode",
   "Recover",
   "KeepSecondStep",
+  "RestoreEmail",
   "ChoosePassword",
   "ServicePassword",
   "Invitation",
@@ -374,6 +376,7 @@ export const secret = [
   "Enter",
   "Invitation",
   "KeepSecondStep",
+  "RestoreEmail",
   "ServicePassword",
   "SharedPayment",
   "SharedTransfer",

@@ -100,6 +100,7 @@ const logs = [
   tables.incomingMails,
   tables.moduleLogs,
   tables.dailyEntries,
+  tables.signIns,
   tables.todos,
   tables.watches,
 ];
