@@ -157,6 +157,7 @@ export const logs: StaffTexts["logs"] = {
       rest: "Marcar clientes inativos",
       tax_ids: "Verificar novamente os números fiscais",
       usage: "Consultar os servidores sobre o uso de seus serviços",
+      compare: "Comparar as contas com os serviços",
       test: "Testar as conexões",
       announce_work: "Anunciar trabalhos planejados",
       follow_up: "Enviar mensagens de acompanhamento",

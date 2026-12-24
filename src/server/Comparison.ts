@@ -1,46 +1,55 @@
 /**
  * The accounts of a server beside the services that are set up there. What
  * only the server has becomes a service, what only wsctl has ends, and where
- * the two differ, the server is right, as far as staff choose.
+ * the two differ, staff choose which of them is right: then the service takes
+ * over what its account says, or the panel is told what the service says.
  *
  * Whatever staff choose, the server is asked again, so that nothing is done
  * that the server does not say now.
  */
-import { Array, Effect, HashMap, Match, Option, pipe, Predicate, Record, String, Struct } from "effect";
+import { Array, Effect, HashMap, Match, Number, Option, pipe, Predicate, Record, Result, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import {
   type Compared,
   type Comparison,
-  type Correction,
   type Difference,
-  type DifferentService,
-  type Ending,
+  type DifferenceKind,
   type FirstDue,
   KnownAccount,
   type LostService,
   type PanelAccount,
+  PanelKind,
+  type PlannedTakeover,
   type PlanTakeover,
+  type Settled,
+  type Settlement,
+  type Settling,
   type StrayAccount,
   type Takeover,
   type TakeoverResult,
 } from "#domain/Comparison";
+import type { Consequence, Consequences } from "#domain/Consequences";
 import * as Cycle from "#domain/Cycle";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import type { ProductGroupId, ProductId, ServerId, ServiceId } from "#domain/Ids";
+import type { CustomerId, ProductGroupId, ProductId, ServerId, ServiceId } from "#domain/Ids";
 import { type PanelName, planNamed } from "#domain/Modules";
+import { renewedAs } from "#domain/Settings";
 import { Email } from "#domain/Text";
 import { isLiveService, OpenServiceStatus } from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
+import { foretold } from "./Consequences.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import { alignPlan, askAccounts, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
 import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
+import * as Modules from "./Modules.ts";
 import type { Listed } from "./modules/Panel.ts";
 import { Account, asked, auditAccount, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import { packageOf } from "./Packages.ts";
@@ -50,6 +59,8 @@ import * as ProductGroups from "./ProductGroups.ts";
 import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofName, ofProduct } from "./Reference.ts";
+import * as Renewals from "./Renewals.ts";
+import * as ServerServices from "./ServerServices.ts";
 import * as Services from "./Services.ts";
 import * as Trials from "./Trials.ts";
 
@@ -230,6 +241,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
     Array.filter(({ reseller }) => reseller === null),
     Array.sortWith(nameOf, String.Order),
   );
+  const resold = pairing.accounts.length - ours.length;
   const customers = yield* customersOf(ours);
   const stray = Array.map(ours, (account): StrayAccount => {
     const address = addressOf(account);
@@ -243,7 +255,7 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
       ),
     };
   });
-  const lost = Array.flatMap(pairing.services, (service): ReadonlyArray<LostService> =>
+  const lost = Array.flatMap(pairing.services, (service): ReadonlyArray<Omit<LostService, "monthly">> =>
     isLiveService(service.status)
       ? [
           {
@@ -255,13 +267,19 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
         ]
       : [],
   );
-  const compared = Array.map(pairing.pairs, ([account, service]) => ({
+  const incomes = yield* ServerServices.incomesOf(Array.map(lost, ({ service }) => service.id));
+  const pairs = Array.sortWith(pairing.pairs, ([account]) => nameOf(account), String.Order);
+  const compared = Array.map(pairs, ([account, service]) => ({
     service: { id: service.id, product: itemName(service), domain: service.domain },
     customer: service.customer,
     username: service.username,
     differences: differencesOf(account, service, records),
   }));
-  const different = Array.filter(compared, ({ differences }) => Array.isReadonlyArrayNonEmpty(differences));
+  const [different, agreeing] = Array.partition(compared, (one) =>
+    Array.isReadonlyArrayNonEmpty(one.differences)
+      ? Result.succeed(one)
+      : Result.fail(Struct.omit(one, ["differences"])),
+  );
   const plans = pipe(
     Array.groupBy(ours, Struct.get("plan")),
     Record.toEntries,
@@ -280,12 +298,14 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
   return {
     _tag: "Compared",
     server: Struct.pick(records.server, ["name", "module", "hostname"]),
+    at: (yield* Office).now,
+    accounts: accounts.length - resold,
     stray,
     plans,
-    lost,
-    different: different satisfies ReadonlyArray<DifferentService>,
-    equal: compared.length - different.length,
-    resold: pairing.accounts.length - ours.length,
+    lost: Array.map(lost, (one) => ({ ...one, monthly: Option.getOrNull(HashMap.get(incomes, one.service.id)) })),
+    different,
+    agreeing,
+    resold,
     products: Array.map(products, ({ id, name, payType, prices }) => ({
       id,
       name,
@@ -362,7 +382,10 @@ export const accountOf = Effect.fn("Comparison.accountOf")(function* (id: Servic
   );
 });
 
-/** Asks the server, and compares what it says with the records as they are then, while nobody else does. */
+/**
+ * Asks the server, and compares what it says with the records as they are then, while nobody else does. What still
+ * differs afterwards is counted anew.
+ */
 const anew = <A, E, R>(
   id: ServerId,
   act: (records: Records, accounts: ReadonlyArray<Listed>) => Effect.Effect<A, E, R>,
@@ -370,7 +393,9 @@ const anew = <A, E, R>(
   Effect.gen(function* () {
     const accounts = yield* accountsOf(id);
     const records = yield* inquiry(recordsOf(id));
-    return yield* act(records, accounts);
+    const done = yield* act(records, accounts);
+    yield* operation(askAccounts(id));
+    return done;
   }).pipe(exclusively(`server:${id}`));
 
 /** The first day that is not paid for, of something billed in a cycle that began on a day. */
@@ -419,8 +444,12 @@ const productFor = Effect.fnUntraced(function* (
   });
 });
 
-/** The customer of an account: the one whose address it has, or a new one. */
-const customerFor = Effect.fnUntraced(function* (account: PanelAccount, invites: boolean) {
+/** The customer of an account: the one that staff chose, or whose address it has, or a new one. */
+const ownerFor = Effect.fnUntraced(function* (
+  account: PanelAccount,
+  { customerId, invites }: Pick<Takeover, "customerId" | "invites">,
+) {
+  if (customerId !== null) return { customerId, isNew: false };
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const email = addressOf(account);
@@ -432,9 +461,9 @@ const customerFor = Effect.fnUntraced(function* (account: PanelAccount, invites:
     orderBy: { id: "asc" },
   });
   const customer = Array.findFirst(found, ({ owner }) => isReached(email, owner));
-  if (Option.isSome(customer)) return customer.value.id;
+  if (Option.isSome(customer)) return { customerId: customer.value.id, isNew: false };
   const { code } = yield* Currencies.standard;
-  return yield* Accounts.create(
+  const added = yield* Accounts.create(
     {
       name: account.name || account.company || account.domain || account.username,
       company: account.company,
@@ -449,6 +478,7 @@ const customerFor = Effect.fnUntraced(function* (account: PanelAccount, invites:
     },
     invites,
   );
+  return { customerId: added, isNew: true };
 });
 
 /** The service of an account, for its customer. */
@@ -508,82 +538,119 @@ const leftBy = (account: string, { detail, rule }: Refused): Left => ({
   ...(detail === undefined ? {} : { detail }),
 });
 
-/** Makes services of chosen accounts that only the server has. Each of them on its own: what one lacks leaves the others. */
-export const takeOver = Effect.fn("Comparison.takeOver")(function* (id: ServerId, takeover: Takeover) {
-  const { due, groupId, invites, plans } = takeover;
-  return yield* anew(id, (records, accounts) =>
-    Effect.gen(function* () {
-      const { server } = records;
-      const stray = Array.filter(pair(accounts, records.services).accounts, ({ reseller }) => reseller === null);
-      // An account is taken over with the plan under which staff saw it, unless it has changed since.
-      const chosen = Array.flatMap(plans, (plan) =>
-        Array.map(plan.accounts, (accountId) => ({
-          accountId,
-          plan,
-          account: Array.findFirst(stray, (account) => account.id === accountId && account.plan === plan.plan),
-        })),
-      );
-      const unmade = Array.filter(
-        plans,
-        ({ plan, productId }) =>
-          productId === null && Array.some(chosen, (one) => one.plan.plan === plan && Option.isSome(one.account)),
-      );
-      const made = Array.isReadonlyArrayEmpty(unmade)
-        ? []
-        : yield* operation(
-            Effect.gen(function* () {
-              const group = yield* groupFor(groupId, server.name);
-              return yield* Effect.forEach(unmade, (plan) =>
-                Effect.map(productFor(server.module, plan, group), (productId) => [plan.plan, productId] as const),
-              );
-            }),
-          );
-      const productOf = ({ plan, productId }: PlanTakeover) =>
-        productId ??
-        Option.getOrNull(
-          Option.map(
-            Array.findFirst(made, ([name]) => name === plan),
-            ([, product]) => product,
-          ),
-        );
-      const left = yield* Effect.forEach(chosen, ({ account, accountId, plan }) => {
-        const productId = productOf(plan);
-        return Option.isNone(account) || productId === null
-          ? Effect.succeedSome(leftBy(accountId, new Refused({ rule: "reference_missing" })))
-          : operation(
-              Effect.flatMap(customerFor(account.value, invites), (customerId) =>
-                withAccount(customerId)(enter(server.id, account.value, productId, { cycle: plan.cycle, due })),
-              ),
-            ).pipe(
-              Effect.as(Option.none<Left>()),
-              Effect.catchTag("Refused", (refused) => Effect.succeedSome(leftBy(nameOf(account.value), refused))),
-            );
-      }).pipe(Effect.map(Array.getSomes));
-      return { taken: chosen.length - left.length, left } satisfies TakeoverResult;
-    }),
+/** An account that is a service now. */
+interface Taken {
+  readonly serviceId: ServiceId;
+  readonly customerId: CustomerId;
+  readonly isNew: boolean;
+}
+
+/**
+ * Makes services of chosen accounts that only the server has. Each of them on its own: what one lacks leaves the
+ * others.
+ */
+const enterAll = Effect.fnUntraced(function* (
+  { server, services }: Records,
+  accounts: ReadonlyArray<Listed>,
+  { customerId, due, groupId, invites, plans }: Takeover,
+) {
+  const stray = Array.filter(pair(accounts, services).accounts, ({ reseller }) => reseller === null);
+  // An account is taken over with the plan under which staff saw it, unless it has changed since.
+  const chosen = Array.flatMap(plans, (plan) =>
+    Array.map(plan.accounts, (accountId) => ({
+      accountId,
+      plan,
+      account: Array.findFirst(stray, (account) => account.id === accountId && account.plan === plan.plan),
+    })),
   );
+  const unmade = Array.filter(
+    plans,
+    ({ plan, productId }) =>
+      productId === null && Array.some(chosen, (one) => one.plan.plan === plan && Option.isSome(one.account)),
+  );
+  const made = Array.isReadonlyArrayEmpty(unmade)
+    ? []
+    : yield* operation(
+        Effect.gen(function* () {
+          const group = yield* groupFor(groupId, server.name);
+          return yield* Effect.forEach(unmade, (plan) =>
+            Effect.map(productFor(server.module, plan, group), (productId) => [plan.plan, productId] as const),
+          );
+        }),
+      );
+  const productOf = ({ plan, productId }: PlanTakeover) =>
+    productId ??
+    Option.getOrNull(
+      Option.map(
+        Array.findFirst(made, ([name]) => name === plan),
+        ([, product]) => product,
+      ),
+    );
+  const entered = yield* Effect.forEach(chosen, ({ account, accountId, plan }) => {
+    const productId = productOf(plan);
+    return Option.isNone(account) || productId === null
+      ? Effect.succeed(Result.fail(leftBy(accountId, new Refused({ rule: "reference_missing" }))))
+      : operation(
+          Effect.gen(function* () {
+            const owner = yield* ownerFor(account.value, { customerId, invites });
+            const service = enter(server.id, account.value, productId, { cycle: plan.cycle, due });
+            return { ...owner, serviceId: yield* withAccount(owner.customerId)(service) } satisfies Taken;
+          }),
+        ).pipe(
+          Effect.map(Result.succeed),
+          Effect.catchTag("Refused", (refused) => Effect.succeed(Result.fail(leftBy(nameOf(account.value), refused)))),
+        );
+  });
+  return { taken: Array.getSuccesses(entered), left: Array.getFailures(entered) };
 });
 
-/** Ends the records of chosen services whose accounts the server does not have. Nothing is asked of the server. */
-export const end = Effect.fn("Comparison.end")(function* (id: ServerId, { services }: Ending) {
-  return yield* anew(id, (records, accounts) =>
-    Effect.forEach(
-      Array.filter(
-        pair(accounts, records.services).services,
-        (service) => isLiveService(service.status) && Array.contains(services, service.id),
-      ),
-      (service) =>
-        operation(
-          withAccount(service.customerId)(
-            Effect.gen(function* () {
-              const found = yield* Services.serviceFrom(service.id);
-              yield* Services.ended(found);
-              yield* auditAccount({ _tag: "ServiceLost", ...(yield* Services.reference(found)) });
-            }),
-          ),
-        ),
-      { discard: true },
+export const takeOver = Effect.fn("Comparison.takeOver")(function* (id: ServerId, takeover: Takeover) {
+  const { left, taken } = yield* anew(id, (records, accounts) => enterAll(records, accounts, takeover));
+  return { taken: taken.length, left } satisfies TakeoverResult;
+});
+
+/** Who becomes a customer with the accounts, and when each service is billed for the first time. */
+const consequencesOf = Effect.fnUntraced(function* (taken: ReadonlyArray<Taken>) {
+  const found = yield* Effect.forEach(taken, ({ customerId, isNew, serviceId }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const { customer } = yield* Account;
+        const { services } = yield* Renewals.upcoming;
+        const invoicedOn = yield* Renewals.invoicedOn;
+        const added: Consequences = isNew ? [{ _tag: "Customer", ...Struct.pick(customer, ["name", "email"]) }] : [];
+        const billed = pipe(
+          services,
+          Array.filter(({ id, price }) => id === serviceId && price.amount > 0),
+          Array.map(({ begins, cycle, price, ...service }): Consequence => ({
+            _tag: "Renewal",
+            service: Struct.pick(service, ["id", "product", "domain"]),
+            day: invoicedOn(renewedAs(cycle), begins),
+            of: price,
+          })),
+        );
+        return [...added, ...billed];
+      }),
     ),
+  );
+  return Array.flatten(found);
+});
+
+/** What a takeover brings with it. If none of the accounts can be taken over, it is refused as the first of them is. */
+export const foresee = Effect.fn("Comparison.foresee")(function* (
+  id: ServerId,
+  { accounts, ...takeover }: PlannedTakeover,
+) {
+  const records = yield* inquiry(recordsOf(id));
+  const listed = Array.map(accounts, (account): Listed => ({ ...account, data: {} }));
+  return yield* foretold(
+    [],
+    Effect.gen(function* () {
+      const { left, taken } = yield* enterAll(records, listed, takeover);
+      const [refused] = left;
+      if (Array.isReadonlyArrayEmpty(taken) && refused !== undefined)
+        return yield* new Refused(Struct.omit(refused, ["account"]));
+      return yield* consequencesOf(taken);
+    }),
   );
 });
 
@@ -605,41 +672,109 @@ const correctionOf = (difference: Difference): Option.Option<Corrected> =>
     Since: ({ there }) => Option.some<Corrected>({ registeredOn: there }),
   });
 
-/** Makes chosen services say what the server says of their accounts. */
-export const correct = Effect.fn("Comparison.correct")(function* (id: ServerId, { corrections }: Correction) {
-  return yield* anew(id, (records, accounts) =>
-    Effect.forEach(
-      pair(accounts, records.services).pairs,
-      ([account, service]) =>
-        Option.match(
-          Array.findFirst(corrections, ({ serviceId }) => serviceId === service.id),
-          {
-            onNone: () => Effect.void,
-            onSome: ({ kinds }) => {
-              const values = pipe(
-                differencesOf(account, service, records),
-                Array.filter(({ _tag }) => Array.contains(kinds, _tag)),
-                Array.map(correctionOf),
-                Array.getSomes,
-              );
-              return Array.isReadonlyArrayEmpty(values)
-                ? Effect.void
-                : operation(
-                    withAccount(service.customerId)(
-                      Effect.gen(function* () {
-                        yield* Services.update(
-                          service.id,
-                          Array.reduce(values, {}, (all, one) => ({ ...all, ...one })),
-                        );
-                        const found = yield* Services.serviceFrom(service.id);
-                        yield* auditAccount({ _tag: "ServiceCorrected", ...(yield* Services.reference(found)) });
-                      }),
-                    ),
-                  );
-            },
-          },
-        ),
-      { discard: true },
-    ),
+/** What the server says is written down at the service. Answers for how many differences. */
+const correct = Effect.fnUntraced(function* (service: Kept, differences: ReadonlyArray<Difference>) {
+  const values = Array.getSomes(Array.map(differences, correctionOf));
+  if (Array.isReadonlyArrayEmpty(values)) return 0;
+  yield* Services.update(
+    service.id,
+    Array.reduce(values, {}, (all, one) => ({ ...all, ...one })),
+  );
+  yield* auditAccount({
+    _tag: "ServiceCorrected",
+    ...(yield* Services.reference(yield* Services.serviceFrom(service.id))),
+  });
+  return values.length;
+});
+
+/** The work that has the panel give an account what its service says. */
+const alignments = {
+  Plan: alignPlan,
+  Status: (serviceId: ServiceId) => provision(serviceId, "alignStatus"),
+} satisfies Record<PanelKind, unknown>;
+
+/** Settles what staff chose of a service and its account, of which they may have seen more than there is now. */
+const settlePair = Effect.fnUntraced(function* (
+  [account, service]: readonly [Listed, Kept],
+  records: Records,
+  chosen: ReadonlyArray<Settlement>,
+) {
+  const differences = differencesOf(account, service, records);
+  const isOn = (side: "Here" | "There") => (kind: DifferenceKind) =>
+    Array.some(chosen, (one) => one._tag === side && one.kind === kind);
+  const [here, there] = [isOn("Here"), isOn("There")];
+  const corrected = yield* correct(
+    service,
+    Array.filter(differences, ({ _tag }) => here(_tag)),
+  );
+  const told = Array.filter(
+    PanelKind.literals,
+    (kind) => there(kind) && Array.some(differences, ({ _tag }) => _tag === kind),
+  );
+  yield* Effect.forEach(told, (kind) => alignments[kind](service.id), { discard: true });
+  return { here: corrected, there: told.length } satisfies Settled;
+});
+
+/** Ends the record of a service whose account the server does not have. Nothing is asked of the server. */
+const endLost = Effect.fnUntraced(function* (service: Kept) {
+  const found = yield* Services.serviceFrom(service.id);
+  yield* Services.ended(found);
+  yield* auditAccount({ _tag: "ServiceLost", ...(yield* Services.reference(found)) });
+  return { here: 1, there: 0 } satisfies Settled;
+});
+
+/** Settles chosen differences, those of each service at once. */
+export const settle = Effect.fn("Comparison.settle")(function* (id: ServerId, { settlements }: Settling) {
+  const chosenOf = ({ id: serviceId }: Kept) => Array.filter(settlements, (one) => one.serviceId === serviceId);
+  const settled = yield* anew(id, (records, accounts) =>
+    Effect.gen(function* () {
+      const { pairs, services } = pair(accounts, records.services);
+      const lost = Array.filter(
+        services,
+        (service) => isLiveService(service.status) && Array.some(chosenOf(service), ({ _tag }) => _tag === "End"),
+      );
+      const ended = yield* Effect.forEach(lost, (service) =>
+        operation(withAccount(service.customerId)(endLost(service))),
+      );
+      const changed = Array.filter(pairs, ([, service]) => Array.isReadonlyArrayNonEmpty(chosenOf(service)));
+      const agreed = yield* Effect.forEach(changed, (both) =>
+        operation(withAccount(both[1].customerId)(settlePair(both, records, chosenOf(both[1])))),
+      );
+      return [...ended, ...agreed];
+    }),
+  );
+  const sum = (side: "here" | "there") => Number.sumAll(Array.map(settled, Struct.get(side)));
+  return { here: sum("here"), there: sum("there") } satisfies Settled;
+});
+
+/** How many differences there are: whatever one side says otherwise, and what only one of them has. */
+export const countOf = ({ different, lost, stray }: Compared): number =>
+  stray.length + lost.length + Number.sumAll(Array.map(different, ({ differences }) => differences.length));
+
+/** Looks at the accounts of a server and keeps what was found, so that the list of servers can say it. */
+export const check = Effect.fn("Comparison.check")(function* (id: ServerId) {
+  const accounts = yield* accountsOf(id);
+  yield* operation(
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const compared = yield* compare(yield* recordsOf(id), accounts);
+      const found = { at: compared.at, accounts: compared.accounts, differences: countOf(compared) };
+      yield* writer
+        .insert(tables.accountChecks)
+        .values({ serverId: id, ...found })
+        .onConflictDoUpdate({ target: tables.accountChecks.serverId, set: found });
+    }),
   );
 });
+
+/** The servers whose panels tell which accounts they have. */
+export const comparable = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const panels = Array.filter(yield* Modules.panelList, ({ enabled, lists }) => enabled && lists);
+  const found = yield* read.query.servers.findMany({
+    where: { module: { in: Array.map(panels, Struct.get("name")) } },
+    columns: { id: true },
+    orderBy: { id: "asc" },
+  });
+  return Array.map(found, Struct.get("id"));
+}).pipe(Effect.withSpan("Comparison.comparable"));

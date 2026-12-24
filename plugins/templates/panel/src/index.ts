@@ -8,8 +8,6 @@ import { HttpClientRequest } from "effect/http";
 
 import { name, texts } from "./texts.ts";
 
-const usualPort = 8443;
-
 const Site = Schema.Struct({
   username: Schema.String,
   domain: Schema.NullOr(Domain.HostName),
@@ -23,8 +21,8 @@ const Site = Schema.Struct({
 /** What wsctl keeps of an account and gives back with every later call. `data` has room for the IDs of the panel. */
 const madeOf = ({ username }: Panel.Account): Panel.Created => ({ username, data: {} });
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   /** An account as Acme answers with it, or nothing if there is none. */
   const find = Effect.fnUntraced(function* (request: HttpClientRequest.HttpClientRequest) {
@@ -56,6 +54,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
 export const panel = Panel.make({
   settings: Schema.Struct({ plan: Setting.Line }),
   access: ["key"],
+  port: 8443,
   usernameLength: 16,
   plan: "plan",
   options: ["plan", "disk"],

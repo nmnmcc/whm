@@ -796,6 +796,7 @@ export const of = <M, Whole extends object>(
           isChecked: cell.value,
           isOff,
           isRequired,
+          hasProblem: problem !== undefined,
           noteId: problem === undefined && !(isRow && hint !== undefined) ? undefined : noteOf(id),
           onToggle: (isChecked) => tell(cell.set(isChecked)),
         }),

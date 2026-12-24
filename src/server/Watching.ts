@@ -1,6 +1,6 @@
 /** Looks every minute how the servers are, so that whoever opens the page about the network asks none of them. */
 import { and, eq, lte, sql } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Predicate } from "effect";
+import { Array, DateTime, Duration, Effect, Equal, Predicate } from "effect";
 
 import type { Vitals } from "#domain/Servers";
 import { slotAt, slotsShown } from "#domain/Systems";
@@ -29,6 +29,7 @@ const isSame = (before: Vitals | null, now: Vitals | null): boolean =>
   Predicate.isNull(before) || Predicate.isNull(now)
     ? before === now
     : before.load === now.load &&
+      Equal.equals(before.storage, now.storage) &&
       Duration.isLessThan(Duration.abs(DateTime.distance(before.startedAt, now.startedAt)), Duration.minutes(1));
 
 const noteVitals = Effect.fnUntraced(function* ({ id: serverId, statusUrl }: Watched, vitals: Vitals | null) {

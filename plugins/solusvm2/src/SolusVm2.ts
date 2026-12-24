@@ -29,8 +29,6 @@ const Settings = Schema.Struct({
   osId: Whole,
 });
 
-const usualPort = 443;
-
 /** What tells machines apart, which is all that a list or a new machine needs to have. */
 const Named = Schema.Struct({
   id: Schema.Int,
@@ -85,8 +83,8 @@ const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
 /** A request of a gentle stop or restart, which the system of the machine is asked to do. */
 const gently = bodyJsonUnsafe({ force: false });
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   /** Sends a request, and gives back an answer of success or of something that is not there. */
   const send = Effect.fn("SolusVm2.send")(function* (request: HttpClientRequest.HttpClientRequest) {
@@ -152,6 +150,7 @@ const on = ({ id }: Machine, action: string) => post(`/servers/${id}/${action}`)
 export const solusvm2 = Panel.make({
   settings: Settings,
   access: ["key"],
+  port: 443,
   // Customers have no user there.
   usernameLength: 32,
   options: ["planId", "locationId", "osId"],

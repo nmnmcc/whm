@@ -148,6 +148,7 @@ export const logs = {
       rest: "Mark inactive customers",
       tax_ids: "Check tax numbers again",
       usage: "Ask servers for the usage of their services",
+      compare: "Compare accounts with services",
       test: "Test connections",
       announce_work: "Announce planned work",
       follow_up: "Send follow-ups",

@@ -1,0 +1,236 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "46e40eac-afce-475b-8f59-2aefe41f4f8d",
+  "prevIds": [
+    "c5d1f5cd-8ca7-49d0-aebc-a0fe8ffcd762",
+    "e96530f0-99d9-4d7d-af17-877360dfff9e",
+    "eda29d1c-a591-462d-9bcd-adcd481112aa"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "account_checks"
+      ],
+      "writes": [
+        "s|tbl|public.account_checks",
+        "n|tbl|public.account_checks",
+        "e|tbl|public.account_checks",
+        "n|rel|public.account_checks",
+        "n|type|public.account_checks",
+        "n|rel|public.account_checks_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "account_checks"
+      ],
+      "writes": [
+        "s|fk|public.account_checks.account_checks_server_id_servers_id_fkey",
+        "n|fk|public.account_checks.account_checks_server_id_servers_id_fkey",
+        "e|fk|public.account_checks.account_checks_server_id_servers_id_fkey",
+        "n|con|public.account_checks.account_checks_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.account_checks",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.account_checks.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "account_checks",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "accounts",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "differences",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "account_checks_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "account_checks_pkey",
+        "columns": [
+          "server_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "account_checks",
+        "name": "account_checks_counts",
+        "value": "\"accounts\" >= 0 AND \"differences\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "compare",
+          "test",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}

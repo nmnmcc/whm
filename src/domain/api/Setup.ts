@@ -14,7 +14,18 @@ import { NextNumber, NumberChange } from "../Numbering.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
-import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
+import {
+  Fingerprint,
+  ServerAccess,
+  ServerConnection,
+  ServerEdit,
+  ServerGroup,
+  ServerInput,
+  ServerServices,
+  ServerTrial,
+  ServerView,
+  StorageUse,
+} from "../Servers.ts";
 import { SettingsChange, SettingsForm } from "../Settings.ts";
 import {
   GuardedPublication,
@@ -29,6 +40,7 @@ import {
   VersionNumber,
 } from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
+import { ServerState } from "../Systems.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
 import { DocumentKind } from "../Vocabulary.ts";
@@ -113,8 +125,30 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.post("addServer", "/servers", { payload: ServerInput, success: ServerId, error })
       .annotate(NeedsOfStaff, "settings.change")
       .middleware(Confirmed),
+    /**
+     * Finds out, before a server is added, how far wsctl comes with it: whether its name leads somewhere, who answers there
+     * with which certificate, and whether the panel lets wsctl in. Nothing is kept. A certificate that is neither valid nor
+     * trusted ends it, so that nobody else learns the secret.
+     */
+    HttpApiEndpoint.post("tryServer", "/server-trials", { payload: ServerAccess, success: ServerTrial, error })
+      .annotate(NeedsOfStaff, "settings.change")
+      .middleware(Confirmed),
     /** A server, without its secret. */
     HttpApiEndpoint.get("server", "/servers/:id", { params: server, success: ServerView, error }),
+    /** How a server did in the last 24 hours, what waits for somebody there, and what was wrong or is planned. */
+    HttpApiEndpoint.get("serverState", "/servers/:id/state", { params: server, success: ServerState, error }),
+    /** The services on a server by what they are of, and what they bring in within a month. */
+    HttpApiEndpoint.get("serverServices", "/servers/:id/services", {
+      params: server,
+      success: ServerServices,
+      error,
+    }).annotate(NeedsOfStaff, "reports.servers"),
+    /** The services that take the most of what they may store on a server, the fullest first. */
+    HttpApiEndpoint.get("serverStorage", "/servers/:id/storage", {
+      params: server,
+      success: Schema.Array(StorageUse),
+      error,
+    }).annotate(NeedsOfStaff, "reports.usage"),
     /**
      * Changes a server. A secret that is left out stays, but has to be given again if the host name or the port
      * changes.

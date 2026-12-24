@@ -1,5 +1,5 @@
 /** What wsctl could not do and staff have to look at: they are told by mail, and have it done again or do without. */
-import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, exists, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import type { FailureId, ServerId, ServiceId } from "#domain/Ids";
@@ -112,6 +112,16 @@ export const about = Effect.fn("Failures.about")(function* (ids: ReadonlyArray<s
     orderBy: { id: "desc" },
   });
   return found;
+});
+
+/** How much was given up that names a server or a service there. */
+export const countAt = Effect.fn("Failures.countAt")(function* (id: ServerId) {
+  const { read } = yield* Database;
+  const here = read
+    .select({ id: services.id })
+    .from(services)
+    .where(and(eq(services.serverId, id), sql`${failures.names} ? ${services.id}::text`));
+  return yield* read.$count(failures, or(naming(failures.names, [id]), exists(here)));
 });
 
 const ofServer = { columns: { id: true, name: true, hostname: true } } as const;

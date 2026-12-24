@@ -52,7 +52,7 @@ const agreed = Effect.fnUntraced(function* (id?: ProductId) {
 });
 
 /** An amount in the default currency. */
-const inOwn = Effect.map(Currencies.standard, ({ code, decimals }) => (worthOf: number) => ({
+export const inOwn = Effect.map(Currencies.standard, ({ code, decimals }) => (worthOf: number) => ({
   amount: Amount.Amount.make(Math.round(worthOf * 10 ** decimals)),
   currency: { code, decimals },
 }));

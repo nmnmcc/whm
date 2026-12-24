@@ -23,8 +23,6 @@ const Settings = Schema.Struct({ plan: Setting.Line, ip: Setting.OptionalLine, r
   unaddressedReseller,
 );
 
-const usualPort = 8443;
-
 const locales: Readonly<Record<Domain.Language, string>> = {
   en: "en-US",
   "zh-Hans": "zh-CN",
@@ -108,8 +106,8 @@ const understood = (outcomes: ReadonlyArray<Xml.Element>): Effect.Effect<typeof 
 
 const explain = ({ errcode, errtext }: typeof Failed.Type) => Failure.refused(`${errtext} (error ${errcode})`);
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
   const secret = Redacted.value(server.secret);
   const credentials = String.isEmpty(server.username)
     ? { KEY: secret }
@@ -286,7 +284,7 @@ const isOneOf =
     Array.contains(names, name);
 
 /** The resellers of a server. Its administrator manages them, and anyone else may be refused the list. */
-const resellersOf = Effect.fn("Plesk.resellers")(function* ({ all }: Connection, server: Panel.Server) {
+const resellersOf = Effect.fn("Plesk.resellers")(function* ({ all }: Connection, server: Panel.Reached) {
   const resellers = yield* Effect.catchIf(
     all("reseller", Elements.element("dataset", Elements.element("gen-info"))),
     Failure.isRefusal,
@@ -318,7 +316,7 @@ const resellersOf = Effect.fn("Plesk.resellers")(function* ({ all }: Connection,
   );
 });
 
-const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const accountsOf = Effect.fn("Plesk.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const connection = connect(http, server);
   const { all } = connection;
   const generally = Elements.element("gen_info");
@@ -508,7 +506,7 @@ const ownerOfKey = Effect.fn("Plesk.ownerOfKey")(function* ({ read }: Connection
  */
 const signInOf = Effect.fn("Plesk.signIn")(function* (
   http: Http.Http["Service"],
-  server: Panel.Server,
+  server: Panel.Reached,
   address: string,
 ) {
   const connection = connect(http, server);
@@ -522,7 +520,7 @@ const signInOf = Effect.fn("Plesk.signIn")(function* (
     ),
   );
   if (id === undefined) return yield* Failure.unreachable("Plesk does not say which session it made.");
-  const url = new URL("/enterprise/rsession_init.php", Panel.endpoint(http, server, usualPort).base);
+  const url = new URL("/enterprise/rsession_init.php", Panel.endpoint(http, server).base);
   url.searchParams.set("PLESKSESSID", id);
   return url;
 });
@@ -530,6 +528,7 @@ const signInOf = Effect.fn("Plesk.signIn")(function* (
 export const plesk = Panel.make({
   settings: Settings,
   access: ["user", "key"],
+  port: 8443,
   // The name is also that of a user of the system.
   usernameLength: 16,
   plan: "plan",

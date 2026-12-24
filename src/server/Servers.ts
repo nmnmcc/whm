@@ -1,5 +1,6 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
 import { and, eq, inArray, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
@@ -13,7 +14,7 @@ import type {
   ServerView,
   Vitals,
 } from "#domain/Servers";
-import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
+import { OpenServiceStatus, type ServerCheck, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import { productTrials, serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
@@ -33,7 +34,15 @@ export const health = {
 
 type Answer = Pick<typeof serverChecks.$inferSelect, "check" | "isAnswering" | "since">;
 
-/** What is asked but not known yet is not among the answers. */
+/** What is asked but not known yet is not among them. */
+const answersOf = (answers: ReadonlyArray<Answer>): ServerHealth["answers"] =>
+  Array.filterMap(answers, ({ check, isAnswering, since }) =>
+    Predicate.isNull(isAnswering) || Predicate.isNull(since)
+      ? Result.failVoid
+      : Result.succeed({ check, isAnswering, since }),
+  );
+
+/** The same for customers and visitors, whom the storage of a server does not concern. */
 export const healthOf = ({
   answers,
   vitals,
@@ -41,32 +50,28 @@ export const healthOf = ({
   readonly answers: ReadonlyArray<Answer>;
   readonly vitals: Vitals | null;
 }): ServerHealth => ({
-  answers: Array.filterMap(answers, ({ check, isAnswering, since }) =>
-    Predicate.isNull(isAnswering) || Predicate.isNull(since)
-      ? Result.failVoid
-      : Result.succeed({ check, isAnswering, since }),
-  ),
-  vitals,
+  answers: answersOf(answers),
+  vitals: vitals === null ? null : Struct.pick(vitals, ["load", "startedAt"]),
 });
 
 const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   const { read } = yield* Database;
+  const countOf = (id: AnyPgColumn, statuses: ReadonlyArray<ServiceStatus>) =>
+    read.$count(services, and(eq(services.serverId, id), inArray(services.status, [...statuses])));
   const found = yield* read.query.servers.findMany({
     where,
     columns: { createdAt: false, secret: false },
     extras: {
-      accounts: ({ id }) =>
-        read.$count(
-          services,
-          and(eq(services.serverId, id), inArray(services.status, [...OpenServiceStatus.literals])),
-        ),
+      accounts: ({ id }) => countOf(id, OpenServiceStatus.literals),
+      suspended: ({ id }) => countOf(id, ["suspended"]),
+      pending: ({ id }) => countOf(id, ["pending"]),
     },
-    with: health,
+    with: { ...health, comparison: { columns: { serverId: false } } },
     orderBy: { groupName: "asc", name: "asc", id: "asc" },
   });
   return Array.map(found, (server): ServerView => ({
     ...server,
-    ...healthOf(server),
+    answers: answersOf(server.answers),
     checks: Array.map(server.answers, Struct.get("check")),
   }));
 });
@@ -90,23 +95,26 @@ const saveChecks = Effect.fnUntraced(function* (serverId: ServerId, checks: Read
 });
 
 /** Only a panel that takes a key by itself can do without a user name. */
-const admits = ({ access }: PanelModule["nature"], username: string) =>
+export const admits = ({ access }: PanelModule["nature"], username: string) =>
   username !== "" || access.key !== null ? Effect.void : refuse("servers_username");
 
-export const add = Effect.fn("Servers.add")(function* ({ checks, secret, ...input }: ServerInput) {
+export const add = Effect.fn("Servers.add")(function* ({ checks, fingerprint, secret, ...input }: ServerInput) {
   yield* admits((yield* panelInUse(input.module)).nature, input.username);
   const writer = yield* Writer;
   const sealed = yield* Vault.use((vault) => vault.seal("server", secret));
+  const trusted = input.verified ? null : (fingerprint ?? null);
   const { id } = yield* known(
     first(
       writer
         .insert(servers)
-        .values({ ...input, secret: sealed })
+        // A certificate that has to be valid needs no trust.
+        .values({ ...input, secret: sealed, fingerprint: trusted })
         .returning({ id: servers.id }),
     ),
   );
   yield* saveChecks(id, checks);
   yield* audit({ _tag: "RecordSaved", record: "server", name: input.name });
+  if (trusted !== null) yield* audit({ _tag: "CertificateTrusted", name: input.name, fingerprint: trusted });
   return id;
 });
 

@@ -1,9 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Redacted, Ref, Schema } from "effect";
+import { Array, Effect, Option, Redacted, Ref, Schema, Struct } from "effect";
 
 import { Price } from "#domain/Amount";
 import { GatewayView, ModuleView } from "#domain/Modules";
-import { Fingerprint, type ServerInput, ServerView } from "#domain/Servers";
+import { Fingerprint, type ServerInput, type ServerTrial, ServerView } from "#domain/Servers";
 import { type Settings as Rules } from "#domain/Settings";
 import { CurrencyCode, HostName } from "#domain/Text";
 import { Database } from "#server/database/Database";
@@ -73,9 +73,12 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         ...shown,
         id,
         accounts: 0,
+        suspended: 0,
+        pending: 0,
         fingerprint: null,
         answers: [],
         vitals: null,
+        comparison: null,
       });
 
       const { module: _module, ...edit } = shown;
@@ -139,6 +142,39 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       assert.deepStrictEqual(yield* Provisioning.connection(id), {
         trouble: { reason: "Unreachable", detail: "Not trusted.", certificate },
       });
+    }),
+  );
+
+  test.effect("are tried before they are added, and learn no secret as long as nobody trusts them", () =>
+    Effect.gen(function* () {
+      const { knocked, questions, trouble } = yield* World.Outside;
+      const access = Struct.pick(server, ["hostname", "module", "port", "secret", "username", "verified"]);
+      const tried = Provisioning.tryOut(access);
+      const { validCertificate } = World;
+      const found = { address: "192.0.2.2", port: 2087, took: 12, certificate: validCertificate, nameservers: [] };
+      const nameservers = [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")];
+      assert.deepStrictEqual(yield* tried, { ...found, nameservers, trouble: null });
+      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong token." }));
+      assert.deepStrictEqual(yield* tried, { ...found, trouble: { step: "enter", detail: "Wrong token." } });
+      yield* Ref.set(trouble, undefined);
+
+      const problem = "DEPTH_ZERO_SELF_SIGNED_CERT";
+      const certificate = { ...validCertificate, issuer: "two.example.net", problem };
+      yield* Ref.update(knocked, (before) => ({ ...before, certificate }));
+      const untrusted: ServerTrial = { ...found, certificate, trouble: { step: "certificate", detail: problem } };
+      const asked = yield* Ref.get(questions);
+      assert.deepStrictEqual(yield* tried, untrusted);
+      assert.deepStrictEqual(yield* Provisioning.tryOut({ ...access, verified: false }), untrusted);
+      assert.deepStrictEqual(yield* Ref.get(questions), asked);
+      const { fingerprint } = certificate;
+      World.isWith(yield* Provisioning.tryOut({ ...access, port: 443, verified: false, fingerprint }), {
+        port: 443,
+        trouble: null,
+      });
+
+      const id = yield* operation(Servers.add({ ...server, verified: false, fingerprint }));
+      assert.strictEqual((yield* inquiry(Servers.view(id))).fingerprint, fingerprint);
+      assert.deepStrictEqual(yield* lastActivity, { _tag: "CertificateTrusted", name: "Two", fingerprint });
     }),
   );
 

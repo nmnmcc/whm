@@ -194,6 +194,28 @@ export const issueRecords = Effect.fn("Network.issueRecords")(function* (before?
   return pageOf(found);
 });
 
+/** So many are told of on the page of a server. */
+const latest = 10;
+
+/** What is and was wrong with a server, and what is planned there, as far as it was told of. */
+export const issuesOf = Effect.fn("Network.issuesOf")(function* (serverId: ServerId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.networkIssues.findMany({
+    where: { serverId, status: { isNotNull: true } },
+    limit: latest,
+    orderBy: latestFirst,
+  });
+  return Array.filterMap(found, ({ status, ...issue }) =>
+    Predicate.isNull(status)
+      ? Result.failVoid
+      : Result.succeed({
+          ...Struct.pick(issue, ["id", "title", "kind", "startsAt", "endsAt"]),
+          phase: phaseOf({ ...issue, status }, now),
+        }),
+  );
+});
+
 const byStaff = { admin: { columns: { name: true } } } as const;
 const withAll = {
   updates: { orderBy: { id: "desc" }, with: byStaff },

@@ -86,12 +86,16 @@ Begin with the test mode of the provider.
 
 ## 6. A server
 
-If a panel shall set up accounts, add it in **Operations → Servers**: its **Panel**, **Host name**, user name and token.
-After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
-**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either fills
-its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its **Cost
-per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what its
-running services bring in a month, at your exchange rates.
+If a panel shall set up accounts, press **New server** in **Operations → Servers** and enter its **Panel**, **Host
+name**, user name and token. **Test connection** says how far wsctl comes, before anything is saved: whether the name has
+an address, the port answers, the certificate is trusted and the panel lets wsctl in. If the server signed its
+certificate itself, compare the fingerprint with the one on the server, and trust it. Once wsctl gets in, the form asks
+for the rest, with the IP address already in it, and with the name servers if the panel is cPanel & WHM.
+
+Servers with the same **Group** share the work: a product names the group, and below the list of servers each group
+either fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With
+its **Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against
+what its running services bring in a month, at your exchange rates.
 
 Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
 **Settings → Orders and services**, wsctl asks them in a ticket each time.
@@ -183,22 +187,25 @@ If they are in another billing system, bring them [from there](moving-in.md), wi
 passwords. If there is none, or it lets nothing out, the way begins at the panels.
 
 Their accounts on a panel that [lists them](integrations.md#panels) bring them in. Add the server in **Operations →
-Servers**, open it and choose **Compare accounts**. wsctl asks the server for all its accounts, and shows three lists:
+Servers**, open it and choose **Account check**. wsctl asks the server for all its accounts, and shows a row for each
+difference between them and its services. It does so every night too, and the list of servers has how many it found.
 
-- **Only on the server** has the accounts that no service has. Choose those to take over and, for each plan of the panel,
-  the product that they get: one that is set up with this plan, or a new one with its name, which the store does not show.
-  Each account becomes a service of the customer with the same e-mail address, if they have shown that [it is
-  theirs](security.md#whose-an-address-is), or of a new customer. An account without an
-  e-mail address stands for postmaster at its domain. Its services are paid until the day in their cycle on which the
-  account was made, or until a day that you choose for all. New customers get a link to choose a password only if you ask
-  for it.
-- **Only here** has the services whose accounts the server does not have. Ending them asks nothing of the server.
-- **Different** has the services whose accounts say something else: another domain, user name, IP address or plan,
-  another state, or an older day. What you choose, the service takes over from the server.
+- An account that is **Only on the server** has the button **Take over**. It becomes a service of the customer with the
+  same e-mail address, if they have shown that [it is theirs](security.md#whose-an-address-is), or else of a new
+  customer, or of one whom you choose. An account without an e-mail address stands for postmaster at its domain. Choose
+  its product: one that is set up with its plan, or a new one with the name of the plan, which the store does not show.
+  The service is paid until the day in its cycle on which the account was made, or until a day that you choose. Other
+  accounts with the same plan can be taken over at once in the same way. Before you do it, the form says who becomes a
+  customer, when each service is invoiced for the first time, and whether mails go out.
+- A service that is **Only in wsctl** has no account on the server. Ending it asks nothing of the server.
+- Where both are there and say something else, choose which of them is right. **Update server** has the panel give the
+  account the plan or the state that the service has. **Update wsctl** has the service say what the server says: its domain,
+  user name, IP address, plan or state, or an older day on which it began.
 
-The accounts of resellers stay out, as their customers are the resellers'. Nothing changes on the server, and nothing is
-invoiced at once. From then on such a service is like any other: wsctl invoices it before its next due date, and can
-suspend, change and delete its account.
+Tick what you want to settle, and all of it is done at once. The accounts of resellers stay out, as their customers are
+the resellers'. Taking an account over changes nothing on the server, and nothing is invoiced before the day that the form
+says. From then on such a service is like any other: wsctl invoices it before its next due date, and can suspend, change
+and delete its account.
 
 Domains, and whatever else is not on such a server, can be entered by hand, or by a program [through the
 API](api.md):

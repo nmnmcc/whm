@@ -16,8 +16,6 @@ import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
 
-const usualPort = 10000;
-
 /** Whether a program ran and succeeded. Virtualmin runs none for an `error`, such as one it does not know. */
 const Outcome = Schema.Struct({
   status: Schema.Literals(["success", "failure", "error"]),
@@ -95,8 +93,8 @@ const descriptionOf = (name: string): string => String.trim(String.replace(/[\s:
 /** A reason on one line, as Virtualmin takes each line of a value for an argument of its own. */
 const lineOf = String.replace(/\p{Cc}+/gu, " ");
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   /** Runs a program. A parameter without a value is a flag. */
   const run = Effect.fn("Virtualmin.run")(function* (program: string, parameters: Readonly<Record<string, string>>) {
@@ -202,6 +200,7 @@ const isOf =
 export const virtualmin = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 10_000,
   // Its databases and their users are named after it.
   usernameLength: 16,
   plan: "plan",

@@ -7,7 +7,7 @@ import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
-import type { DomainId, InvoiceId, ServiceId } from "#domain/Ids";
+import type { DomainId, InvoiceId, ServerId, ServiceId } from "#domain/Ids";
 import { Job, type ServiceJob } from "#domain/Job";
 import { isHandWork } from "#domain/Todos";
 import type { Trouble } from "#domain/Trouble";
@@ -18,6 +18,7 @@ import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
 import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
+import * as Comparison from "./Comparison.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
@@ -79,6 +80,7 @@ const onService = {
   suspendLimit: (subject) => Provisioning.suspend(subject, { _tag: "Limit" }),
   unsuspendLimit: (subject) => Provisioning.unsuspend(subject, "limit"),
   unsuspendOnDay: (subject) => Provisioning.unsuspend(subject, "onDay"),
+  alignStatus: Provisioning.alignStatus,
   rekey: (subject) => Provisioning.setPassword(subject, { password: null, isMailed: false }),
   links: Provisioning.links,
 } satisfies Record<ServiceJob, (subject: Provisioning.Subject) => unknown>;
@@ -106,6 +108,7 @@ const perform = Job.match({
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   File: Collecting.file,
   Usage: ({ serverId }) => Usage.readServer(serverId),
+  Compare: ({ serverId }) => Comparison.check(serverId),
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
@@ -154,6 +157,13 @@ const judge = (job: Job, cause: Cause.Cause<unknown>): Verdict => {
   return { _tag: "Again", trouble };
 };
 
+const serverNameOf = ({ serverId }: { readonly serverId: ServerId }) =>
+  Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
+    asked,
+    inquiry,
+    Effect.map(({ name }) => name),
+  );
+
 /** What a job is about, in a word that staff know it by. */
 const subjectOf = Job.match({
   Provision: ({ serviceId }) =>
@@ -175,12 +185,8 @@ const subjectOf = Job.match({
   Deliver: ({ deliveryId }) => inquiry(Peppol.numberOf(deliveryId)),
   Mailbox: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
   File: ({ accountId }) => Effect.map(inquiry(view(accountId)), ({ address }) => address),
-  Usage: ({ serverId }) =>
-    Database.use(({ read }) => read.query.servers.findFirst({ where: { id: serverId } })).pipe(
-      asked,
-      inquiry,
-      Effect.map(({ name }) => name),
-    ),
+  Usage: serverNameOf,
+  Compare: serverNameOf,
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),

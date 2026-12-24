@@ -14,8 +14,6 @@ import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
 
-const usualPort = 8083;
-
 const notFound = 3;
 
 /**
@@ -104,8 +102,8 @@ const ended = ({ code, text }: Outcome): Effect.Effect<string, Failure.ModuleErr
   return Array.contains(later, code) ? Failure.unreachable(reason) : Failure.refused(reason);
 };
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   /** Runs a command, and tells how it ended and what it wrote. */
   const send = Effect.fn("HestiaCP.send")(function* (command: string, ...values: ReadonlyArray<string>) {
@@ -146,7 +144,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
   return { read, run, send, user };
 };
 
-const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
+const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Service"], server: Panel.Reached) {
   const { read } = connect(http, server);
   const users = yield* read(Schema.Record(Schema.String, User), "v-list-users", "json");
   // Administrators and the servers of a DNS cluster are users as well.
@@ -178,6 +176,7 @@ const accountsOf = Effect.fn("HestiaCP.accounts")(function* (http: Http.Http["Se
 export const hestiacp = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 8083,
   // Its databases and their users are named after it, with more behind.
   usernameLength: 16,
   plan: "package",

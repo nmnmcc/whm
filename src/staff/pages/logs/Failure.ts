@@ -78,6 +78,8 @@ const places: Readonly<Record<Task, Place | null>> = {
   rekey: panel,
   links: panel,
   usage: panel,
+  compare: panel,
+  alignStatus: panel,
   endTrial: panel,
   register: connected("registrar"),
   transfer: connected("registrar"),

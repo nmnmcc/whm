@@ -170,16 +170,17 @@ Automation** is on. Enter at the server, under **Operations → Servers**:
   not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
   again, **Operations → Status → Health** shows it for as long as it lasts, and [notifications](notifications.md) can
   tell others.
-- **Status address**: an address on the server that answers with its load and with the seconds since it was started.
+- **Status address**: an address on the server that answers with its load, with the seconds since it was started and, if
+  you like, with how much of its storage is taken, in megabytes. Only the staff see the storage.
 
 ```json
-{ "load": 0.42, "uptime": 1234567.8 }
+{ "load": 0.42, "uptime": 1234567.8, "storage": { "used": 1400000, "size": 4000000 } }
 ```
 
 On Linux, a line in `/etc/cron.d/wsctl-status` is enough to write such a file where your web server finds it:
 
 ```bash
-* * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; echo "{\"load\": $l, \"uptime\": $u}") > /var/www/html/status.json
+* * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; set -- $(df -BM --output=used,size /home | tail -1 | tr -d M); echo "{\"load\": $l, \"uptime\": $u, \"storage\": {\"used\": $1, \"size\": $2}}") > /var/www/html/status.json
 ```
 
 Visitors get what wsctl has found out, and never ask your servers themselves. If a server no longer answers at its

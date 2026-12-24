@@ -54,6 +54,7 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   File: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
+  Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
@@ -225,6 +226,10 @@ export const provision = (serviceId: ServiceId, work: Exclude<ServiceJob, "chang
 export const changePlan = (serviceId: ServiceId, upgradeId: UpgradeId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, work: "change" }, { id: `change:${upgradeId}` }));
 
+/** Has the panel of a service give its account the plan that the service has here. */
+export const alignPlan = (serviceId: ServiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, work: "change" }, { id: `alignPlan:${serviceId}` }));
+
 export const registrar = (domainId: DomainId, work: DomainJob) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, work }, { id: `${work}:${domainId}` }));
 
@@ -267,6 +272,10 @@ export const askAuthorityAll = (authority: AuthorityName) =>
 /** Has the panel of a server asked what its services use, unless that is about to happen already. */
 export const askUsage = (serverId: ServerId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId }, { id: `usage:${serverId}` }));
+
+/** Has the accounts of a server compared, unless that is about to happen already. */
+export const askAccounts = (serverId: ServerId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Compare", serverId }, { id: `compare:${serverId}` }));
 
 /** Has the account of a trial of a product deleted. */
 export const endTrial = (trialId: TrialId) =>

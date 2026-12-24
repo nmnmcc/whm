@@ -2117,6 +2117,7 @@ summary {
 
   & > * {
     flex: 1 1 4px;
+    inline-size: auto;
     min-inline-size: 0;
   }
 }

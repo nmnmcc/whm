@@ -20,7 +20,7 @@ import type { addonPrefix, Limit, MachineAction, Shortcut } from "#domain/Module
 import { discreet, settingsIn, surrounded } from "#server/modules/Discretion";
 import { Visited } from "#server/modules/Http";
 import type { ModuleError } from "#server/modules/ModuleError";
-import type { Account, Panel, PanelDriver, Server } from "#server/modules/Panel";
+import type { Account, Panel, PanelDriver, Reached, Server } from "#server/modules/Panel";
 
 import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
@@ -37,6 +37,7 @@ export type {
   Owner,
   Panel,
   PanelDriver,
+  Reached,
   Server,
 } from "#server/modules/Panel";
 export { endpoint } from "#server/modules/panels/Endpoint";
@@ -69,8 +70,8 @@ export type Opened<Action extends MachineAction> = Omit<Panel, "act" | "newPassw
  *
  * @since 0.1.0
  */
-export interface Driver<S extends Settings, Action extends MachineAction> extends Omit<PanelDriver, "open"> {
-  readonly open: (server: Server, settings: S["Type"]) => Opened<Action>;
+export interface Driver<S extends Settings, Action extends MachineAction> extends Omit<PanelDriver<Reached>, "open"> {
+  readonly open: (server: Reached, settings: S["Type"]) => Opened<Action>;
 }
 
 /** Lets a call about a server go to it, wherever it is. */
@@ -99,6 +100,8 @@ export const make = <
   readonly settings: S;
   /** With what the panel lets wsctl in: the name and secret of a `user`, a `key` that belongs to nobody, or either. */
   readonly access: Access;
+  /** The port on which the panel answers unless staff name another. */
+  readonly port: number;
   /** The longest name of an account. */
   readonly usernameLength: number;
   /** Beginnings of names that the panel keeps to itself. */
@@ -121,24 +124,30 @@ export const make = <
   /** The parts of the panel that `login` can sign a customer in to directly. */
   readonly shortcuts?: ReadonlyArray<Shortcut>;
   readonly driver: Effect.Effect<Driver<S, NoInfer<Action>>, never, Services>;
-}): PanelKind<S, Access[number]> => ({
-  ...nature,
-  actions,
-  oneUser,
-  plan: plan ?? null,
-  reservedPrefixes,
-  settings,
-  shortcuts,
-  driver: Effect.map(driver, ({ accounts, open, packages, signIn, test }) =>
-    discreet<PanelDriver>({
-      test: (server) => visiting(server)(test(server)),
-      ...(accounts !== undefined && { accounts: (server) => visiting(server)(accounts(server)) }),
-      ...(packages !== undefined && { packages: (server) => visiting(server)(packages(server)) }),
-      ...(signIn !== undefined && { signIn: (server, address) => visiting(server)(signIn(server, address)) }),
-      open: (server, stored) =>
-        Effect.map(settingsIn(settings, stored), (told) =>
-          discreet<Panel>(surrounded(open(server, told), visiting(server)), [server, told]),
-        ),
-    }),
-  ),
-});
+}): PanelKind<S, Access[number]> => {
+  const reached = (server: Server): Reached => ({ ...server, port: server.port ?? nature.port });
+  return {
+    ...nature,
+    actions,
+    oneUser,
+    plan: plan ?? null,
+    reservedPrefixes,
+    settings,
+    shortcuts,
+    driver: Effect.map(driver, ({ accounts, nameservers, open, packages, signIn, test }) =>
+      discreet<PanelDriver>({
+        test: (server) => visiting(server)(test(reached(server))),
+        ...(accounts !== undefined && { accounts: (server) => visiting(server)(accounts(reached(server))) }),
+        ...(nameservers !== undefined && { nameservers: (server) => visiting(server)(nameservers(reached(server))) }),
+        ...(packages !== undefined && { packages: (server) => visiting(server)(packages(reached(server))) }),
+        ...(signIn !== undefined && {
+          signIn: (server, address) => visiting(server)(signIn(reached(server), address)),
+        }),
+        open: (server, stored) =>
+          Effect.map(settingsIn(settings, stored), (told) =>
+            discreet<Panel>(surrounded(open(reached(server), told), visiting(server)), [server, told]),
+          ),
+      }),
+    ),
+  };
+};

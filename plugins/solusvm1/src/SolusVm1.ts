@@ -42,8 +42,6 @@ const Settings = Schema.Struct({
   ),
 );
 
-const usualPort = 5656;
-
 /** An ID, which SolusVM writes as a text. */
 const Id = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())]);
 
@@ -96,8 +94,8 @@ const keptOf = ({ data }: Panel.Account) =>
 
 type Parameters = Readonly<Record<string, UrlParams.Coercible>>;
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   const ask = Effect.fn("SolusVm1.ask")(function* <A>(
     action: string,
@@ -210,6 +208,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
 export const solusvm1 = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 5656,
   // SolusVM does not document how long the name of a client may be.
   usernameLength: 16,
   options: ["planName", "osTemplate"],

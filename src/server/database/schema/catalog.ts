@@ -51,7 +51,7 @@ import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { Filling, type Fingerprint } from "#domain/Servers";
+import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -236,8 +236,24 @@ export const serverVitals = snakeCase.table(
       .references(() => servers.id, { onDelete: "cascade" }),
     load: doublePrecision().notNull(),
     startedAt: instant().notNull(),
+    storage: json(Storage),
   },
   (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
+);
+
+/** How many differences the last comparison found between the accounts of a server and the services here. */
+export const accountChecks = snakeCase.table(
+  "account_checks",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .primaryKey()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    at: instant().notNull(),
+    accounts: integer().notNull(),
+    differences: integer().notNull(),
+  },
+  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
 );
 
 /** What is on sale. An add-on is a product that has no place in the store and is sold with others. */

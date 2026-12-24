@@ -35,6 +35,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { PayableId } from "#domain/Ids";
 import { Money } from "#domain/Money";
 import { Rate } from "#domain/Rate";
+import { Fingerprint } from "#domain/Servers";
 import { addressIn } from "#domain/Site";
 import { CountryCode, CurrencyCode, Email, HostName } from "#domain/Text";
 import type { Received } from "#plugin/Testing";
@@ -340,12 +341,26 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }
 /** The servers of the demo always work, and have a little more to do at some hours than at others. */
 const probe = Probe.of({
   isAnswering: () => Effect.succeed(true),
+  knock: () =>
+    Effect.map(DateTime.now, (now) => ({
+      address: "192.0.2.20",
+      took: 38,
+      certificate: {
+        issuer: "Let’s Encrypt",
+        validFrom: DateTime.subtract(now, { days: 30 }),
+        validUntil: DateTime.add(now, { days: 60 }),
+        fingerprint: Fingerprint.make(Array.join(Array.replicate("4F", 32), ":")),
+        problem: null,
+      },
+      trouble: null,
+    })),
   vitals: ({ hostname }) =>
     Effect.map(DateTime.now, (now) => {
       const hour = Math.floor(DateTime.toEpochMillis(now) / 3_600_000);
       return {
         load: (Math.abs(Hash.string(`${hostname}${hour}`)) % 250) / 100,
         startedAt: DateTime.startOf(DateTime.subtract(now, { days: 1 }), "month"),
+        storage: { used: 1_000_000 + (Math.abs(Hash.string(hostname)) % 2_500_000), size: 4_000_000 },
       };
     }),
 });

@@ -43,6 +43,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   rest: "customers",
   tax_ids: "customers",
   usage: "services",
+  compare: "services",
   test: "system",
   announce_work: "customers",
   follow_up: "customers",
@@ -121,6 +122,7 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   rest: ({ restAfter }) => after("sign_in", restAfter),
   tax_ids: () => daily,
   usage: ({ watchServers }) => (watchServers ? daily : null),
+  compare: () => daily,
   test: () => daily,
   announce_work: () =>
     around(

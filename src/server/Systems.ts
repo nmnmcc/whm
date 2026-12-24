@@ -1,7 +1,7 @@
 /** The systems that wsctl depends on: what takes connections at the servers, their panels, and every other connection. */
 import { and, desc, eq, gte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option } from "effect";
+import { Array, DateTime, Effect, Number, Option, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
 import { type Slot, slotAt, slotMillis, slotsShown, type SystemView } from "#domain/Systems";
@@ -62,30 +62,48 @@ const soundings = Effect.fnUntraced(function* (first: number) {
     .orderBy(serverSoundings.slot);
 });
 
-/** All that are in use, the servers first. */
-export const list = Effect.gen(function* () {
+interface Stretch {
+  readonly when: number;
+  readonly worked: number;
+  readonly failed: number;
+}
+
+/** How the day went that begins with a half hour. */
+const dayOf = (first: number, went: ReadonlyArray<Stretch>): Pick<SystemView, "asked" | "missed" | "slots"> => {
+  const missed = Number.sumAll(Array.map(went, Struct.get("failed")));
+  return {
+    slots: Array.makeBy(slotsShown, (index): Slot => {
+      const then = Array.filter(went, ({ when }) => when === first + index);
+      if (Array.some(then, ({ failed }) => failed > 0)) return "silent";
+      return Array.some(then, ({ worked }) => worked > 0) ? "answered" : "unasked";
+    }),
+    asked: missed + Number.sumAll(Array.map(went, Struct.get("worked"))),
+    missed,
+  };
+};
+
+/** The half hour with which the day begins that is shown, and its moment. */
+const begin = Effect.map(Office, ({ now }) => {
+  const first = slotAt(now) + 1 - slotsShown;
+  return { first, from: DateTime.makeUnsafe(first * slotMillis) };
+});
+
+const atServers = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   // The hours that are shown go on by themselves, and what is written of the servers every minute is not among what
   // `Changes` knows of.
   yield* beyond;
   const { read } = yield* Database;
-  const { now, settings } = yield* Office;
-  const first = slotAt(now) + 1 - slotsShown;
-  const from = DateTime.makeUnsafe(first * slotMillis);
-  const slotsOf = (went: ReadonlyArray<{ readonly when: number; readonly worked: number; readonly failed: number }>) =>
-    Array.makeBy(slotsShown, (index): Slot => {
-      const then = Array.filter(went, ({ when }) => when === first + index);
-      if (Array.some(then, ({ failed }) => failed > 0)) return "silent";
-      return Array.some(then, ({ worked }) => worked > 0) ? "answered" : "unasked";
-    });
-
+  const { settings } = yield* Office;
+  const { first, from } = yield* begin;
   const panelOf = yield* panels(from);
   const sounded = yield* soundings(first);
-  const all = yield* read.query.servers.findMany({
+  const found = yield* read.query.servers.findMany({
+    where,
     columns: { id: true, name: true, module: true },
     with: { answers: { orderBy: { check: "asc" } } },
     orderBy: { name: "asc" },
   });
-  const atServers = Array.flatMap(all, ({ answers, id, module, name }): ReadonlyArray<SystemView> => {
+  return Array.flatMap(found, ({ answers, id, module, name }): ReadonlyArray<SystemView> => {
     const { calls, last } = panelOf(id);
     const { answered, state, trouble } = Option.match(last, {
       onNone: () => ({ answered: null, state: null, trouble: null }),
@@ -97,7 +115,7 @@ export const list = Effect.gen(function* () {
     });
     const checks = settings.watchServers ? answers : [];
     return [
-      { what: { _tag: "Panel", id, name, module }, state, trouble, answered, slots: slotsOf(calls) },
+      { what: { _tag: "Panel", id, name, module }, state, trouble, answered, ...dayOf(first, calls) },
       ...Array.map(checks, ({ check, isAnswering }): SystemView => {
         const own = Array.filter(sounded, (one) => one.serverId === id && one.check === check);
         return {
@@ -105,17 +123,25 @@ export const list = Effect.gen(function* () {
           state: isAnswering === null ? null : isAnswering ? "good" : "failing",
           trouble: null,
           answered: Option.getOrNull(Option.map(Array.last(own), ({ at, took }) => ({ at, took }))),
-          slots: slotsOf(
+          ...dayOf(
+            first,
             Array.map(own, ({ answered: worked, missed: failed, slot: when }) => ({ when, worked, failed })),
           ),
         };
       }),
     ];
   });
+});
 
+/** The panel of a server, and what else takes connections there. */
+export const ofServer = Effect.fn("Systems.ofServer")((id: ServerId) => atServers({ id }));
+
+/** All that are in use, the servers first. */
+export const list = Effect.gen(function* () {
+  const { first, from } = yield* begin;
   const wentFor = yield* Connections.happened(from, slotOf);
   const connections = Array.flatMap(yield* Connections.standing, ({ answered, state, trouble, what }) =>
-    state === "off" ? [] : [{ what, state, trouble, answered, slots: slotsOf(wentFor(what)) } satisfies SystemView],
+    state === "off" ? [] : [{ what, state, trouble, answered, ...dayOf(first, wentFor(what)) } satisfies SystemView],
   );
-  return [...atServers, ...connections];
+  return [...(yield* atServers({})), ...connections];
 }).pipe(Effect.withSpan("Systems.list"));

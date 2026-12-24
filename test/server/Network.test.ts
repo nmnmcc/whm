@@ -82,7 +82,7 @@ const tell = (id: NetworkIssueId, values: Partial<IssueUpdateInput>) =>
 const change = (id: ServerId, values: Partial<ServerEdit>) =>
   Effect.gen(function* () {
     const view = yield* inquiry(Servers.view(id));
-    const edit = Struct.omit(view, ["id", "accounts", "module", "answers", "vitals"]);
+    const edit = Struct.omit(view, ["id", "accounts", "suspended", "pending", "module", "answers", "vitals"]);
     yield* operation(Servers.edit(id, { ...edit, ...values }));
   });
 
@@ -96,6 +96,7 @@ const outside = Effect.sync(() => {
     look: Watching.run.pipe(
       Effect.provideService(Probe, {
         isAnswering: (_host, port) => Effect.sync(() => !MutableHashMap.has(silent, port)),
+        knock: () => Effect.never,
         vitals: () =>
           Effect.suspend(() => {
             const told = MutableRef.get(vitals);
@@ -580,7 +581,7 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       const { id } = yield* onlyServer;
       const { look, vitals } = yield* outside;
       yield* change(id, { checks: ["web"], statusUrl: new URL("https://one.example.net/status.json") });
-      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.makeUnsafe("2024-12-01T00:00:00Z") });
+      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.makeUnsafe("2024-12-01T00:00:00Z"), storage: null });
       yield* World.setRules({ watchServers: false });
       yield* look;
       assert.deepStrictEqual(yield* answersOf(id), []);
@@ -598,20 +599,25 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       yield* change(id, { statusUrl: new URL("https://one.example.net/status.json") });
       const stored = Effect.map(inquiry(Servers.view(id)), (view) => view.vitals);
       const startedAt = DateTime.makeUnsafe("2024-12-01T00:00:00Z");
-      MutableRef.set(vitals, { load: 0.5, startedAt });
+      const storage = { used: 1000, size: 4000 };
+      MutableRef.set(vitals, { load: 0.5, startedAt, storage });
       yield* look;
-      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt });
+      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt, storage });
       // The begin follows from a rounded uptime and does not move for that.
-      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.add(startedAt, { seconds: 3 }) });
+      MutableRef.set(vitals, { load: 0.5, startedAt: DateTime.add(startedAt, { seconds: 3 }), storage });
       yield* look;
-      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt });
-      MutableRef.set(vitals, { load: 2, startedAt });
+      assert.deepStrictEqual(yield* stored, { load: 0.5, startedAt, storage });
+      MutableRef.set(vitals, { load: 2, startedAt, storage });
       yield* look;
-      assert.deepStrictEqual(yield* stored, { load: 2, startedAt });
+      assert.deepStrictEqual(yield* stored, { load: 2, startedAt, storage });
+      yield* change(id, { publicName: "Web 1" });
+      const [seen] = yield* inquiry(Network.serverList(reader()));
+      assert.deepStrictEqual(seen?.vitals, { load: 2, startedAt });
+      yield* change(id, { publicName: "" });
       MutableRef.set(vitals, null);
       yield* look;
       assert.isNull(yield* stored);
-      MutableRef.set(vitals, { load: 2, startedAt });
+      MutableRef.set(vitals, { load: 2, startedAt, storage });
       yield* change(id, { statusUrl: null });
       yield* look;
       assert.isNull(yield* stored);

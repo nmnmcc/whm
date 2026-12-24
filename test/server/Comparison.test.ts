@@ -1,18 +1,19 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref, Schema } from "effect";
+import { Array, Effect, HashMap, Option, Ref, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Compared, PlanTakeover } from "#domain/Comparison";
-import { Takeover } from "#domain/Comparison";
+import { Settling, Takeover } from "#domain/Comparison";
 import { agree } from "#domain/Discount";
 import { Refused } from "#domain/Errors";
-import type { CustomerId, ProductId, ServerId } from "#domain/Ids";
+import { type CustomerId, type ProductId, type ServerId, ServiceId } from "#domain/Ids";
 import { CurrencyCode, Email, HostName } from "#domain/Text";
 import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
-import { first, known, operation } from "#server/Operation";
+import { first, inquiry, known, operation } from "#server/Operation";
+import * as Servers from "#server/Servers";
 
 import * as World from "../support/world.ts";
 
@@ -77,6 +78,7 @@ const plan = (values: Partial<PlanTakeover> & Pick<PlanTakeover, "plan" | "accou
 });
 
 const takeover = (plans: ReadonlyArray<PlanTakeover>, values: Partial<Takeover> = {}): Takeover => ({
+  customerId: null,
   plans,
   groupId: null,
   due: { _tag: "Anniversary" },
@@ -100,7 +102,7 @@ const trail = Database.use(({ read }) => read.query.activities.findMany({ orderB
 const ruleOf = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.map(Effect.flip(effect), (error) => (Schema.is(Refused)(error) ? error.rule : "other"));
 
-const summary = ({ different, equal, lost, plans, resold, stray }: Compared) => ({
+const summary = ({ agreeing, different, lost, plans, resold, stray }: Compared) => ({
   stray: Array.map(stray, ({ account, address, customer }) => [account.username, address, customer?.name ?? null]),
   plans: Array.map(plans, ({ accounts, name, productId }) => [name, accounts, productId !== null]),
   lost: Array.map(lost, ({ username }) => username),
@@ -108,7 +110,7 @@ const summary = ({ different, equal, lost, plans, resold, stray }: Compared) => 
     username,
     Array.map(differences, ({ _tag }) => _tag),
   ]),
-  equal,
+  agreeing: Array.map(agreeing, ({ username }) => username),
   resold,
 });
 
@@ -146,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
         ],
         lost: ["gone"],
         different: [["moved", ["Domain", "Plan", "Status", "Since"]]],
-        equal: 2,
+        agreeing: ["same", "waits"],
         resold: 1,
       });
     }),
@@ -218,8 +220,11 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       World.isWith(shop?.product ?? undefined, { name: { en: "silver" }, status: "unlisted" });
       assert.deepStrictEqual(summary(yield* compare(id)).stray, [["skipped", "postmaster@skipped.example", null]]);
       assert.includeMembers(yield* trail, ["AccountCreated", "RecordSaved", "ServiceTakenOver"]);
-      // Nobody was invited.
-      assert.deepStrictEqual(yield* Ref.get((yield* World.Outside).waiting), []);
+      // Nobody was invited. All that is left to do is to count what still differs.
+      assert.deepStrictEqual(
+        Array.map(yield* Ref.get((yield* World.Outside).waiting), ({ job }) => job._tag),
+        ["Compare"],
+      );
     }),
   );
 
@@ -287,14 +292,152 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       const gone = yield* addService(customer.id, starter, id, { username: "gone" });
       yield* putAccount("moved", { domain: "new.example", isSuspended: true });
 
-      yield* Comparison.correct(id, { corrections: [{ serviceId: moved, kinds: ["Domain", "Plan"] }] });
-      yield* Comparison.end(id, { services: [gone] });
+      const settled = yield* Comparison.settle(id, {
+        settlements: [
+          { _tag: "Here", serviceId: moved, kind: "Domain" },
+          { _tag: "Here", serviceId: moved, kind: "Plan" },
+          // The server does not say another address, so there is nothing to settle.
+          { _tag: "Here", serviceId: moved, kind: "Address" },
+          { _tag: "End", serviceId: gone },
+        ],
+      });
+      assert.deepStrictEqual(settled, { here: 3, there: 0 });
 
       const [ended, corrected] = yield* servicesOf(id);
       World.isWith(ended, { id: gone, status: "terminated", terminatedOn: World.begin });
       World.isWith(corrected, { id: moved, domain: "new.example", productId: gold, status: "active" });
       assert.deepStrictEqual(summary(yield* compare(id)).different, [["moved", ["Status"]]]);
       assert.includeMembers(yield* trail, ["ServiceCorrected", "ServiceLost"]);
+
+      // The list of servers has what is left of the differences.
+      yield* World.work;
+      World.isWith((yield* inquiry(Servers.view(id))).comparison ?? undefined, { accounts: 1, differences: 1 });
+    }),
+  );
+
+  test.effect("are told what their services say, where staff want that", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const customer = yield* World.addCustomer();
+      const starter = yield* World.addProduct({ prices: { monthly: 500 } });
+      const runs = yield* addService(customer.id, starter, id, { username: "runs" });
+      const stands = yield* addService(customer.id, starter, id, {
+        username: "stands",
+        status: "suspended",
+        suspension: { _tag: "Staff", note: "" },
+        suspendedOn: World.begin,
+      });
+      yield* putAccount("runs", { isSuspended: true });
+      yield* putAccount("stands", { package: "starter" });
+
+      const settled = yield* Comparison.settle(id, {
+        settlements: [
+          { _tag: "There", serviceId: runs, kind: "Plan" },
+          { _tag: "There", serviceId: runs, kind: "Status" },
+          { _tag: "There", serviceId: stands, kind: "Status" },
+        ],
+      });
+      assert.deepStrictEqual(settled, { here: 0, there: 3 });
+      yield* World.work;
+
+      const accounts = yield* Ref.get((yield* World.Outside).accounts);
+      World.isWith(HashMap.get(accounts, "runs").pipe(Option.getOrUndefined), {
+        package: "starter",
+        isSuspended: false,
+      });
+      World.isWith(HashMap.get(accounts, "stands").pipe(Option.getOrUndefined), { isSuspended: true });
+      const [one, other] = yield* servicesOf(id);
+      World.isWith(one, { productId: starter, status: "active" });
+      World.isWith(other, { status: "suspended" });
+      const kinds = Array.flatMap((yield* compare(id)).different, ({ differences }) =>
+        Array.map(differences, ({ _tag }) => _tag),
+      );
+      assert.notIncludeMembers(kinds, ["Plan"]);
+      assert.notIncludeMembers(kinds, ["Status"]);
+    }),
+  );
+
+  test("are settled on one side, and at least one of them", () => {
+    const isValid = Schema.is(Settling);
+    const serviceId = ServiceId.make("0193b2c4-5d6e-7f80-91a2-b3c4d5e6f708");
+    assert.isTrue(isValid({ settlements: [{ _tag: "Here", serviceId, kind: "Plan" }] }));
+    assert.isFalse(isValid({ settlements: [] }));
+    assert.isFalse(
+      isValid({
+        settlements: [
+          { _tag: "Here", serviceId, kind: "Plan" },
+          { _tag: "There", serviceId, kind: "Plan" },
+        ],
+      }),
+    );
+  });
+
+  test.effect("become services of the customer whom staff choose, whatever their address is", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const grace = yield* World.addCustomer("Grace Hopper");
+      const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
+      yield* putAccount("anonymous", { domain: null });
+      yield* putAccount("other", { email: Email.make("other@example.org") });
+      const plans = [plan({ plan: "gold", accounts: ["anonymous", "other"], productId: gold })];
+      assert.deepStrictEqual(yield* Comparison.takeOver(id, takeover(plans, { customerId: grace.id })), {
+        taken: 2,
+        left: [],
+      });
+      assert.deepStrictEqual(
+        Array.map(yield* servicesOf(id), ({ customerId }) => customerId),
+        [grace.id, grace.id],
+      );
+    }),
+  );
+
+  test.effect("say what their takeover brings with it, which changes nothing", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
+      yield* putAccount("shop", { email: Email.make("shop@example.org"), since: CalendarDate.make("2024-05-30") });
+      yield* putAccount("nobody", { domain: null });
+      const accounts = Array.map((yield* compare(id)).stray, ({ account }) => account);
+      const foresee = (chosen: ReadonlyArray<string>) =>
+        Comparison.foresee(id, {
+          ...takeover([plan({ plan: "gold", accounts: chosen, productId: gold })], { invites: true }),
+          accounts,
+        });
+
+      const [added, renewal, mails, ...rest] = yield* foresee(["shop"]);
+      World.isWith(added, { _tag: "Customer", email: "shop@example.org" });
+      // It is paid until the 30th, and invoiced two weeks before.
+      World.isWith(renewal, { _tag: "Renewal", day: "2025-01-16" });
+      assert.strictEqual(renewal?._tag === "Renewal" ? renewal.of.amount : null, 900);
+      assert.deepStrictEqual(mails, { _tag: "Mails", count: 1 });
+      assert.deepStrictEqual(rest, []);
+      assert.strictEqual(yield* ruleOf(foresee(["nobody"])), "address_unknown");
+
+      assert.deepStrictEqual(yield* servicesOf(id), []);
+      assert.isUndefined(
+        yield* Database.use(({ read }) =>
+          read.query.customers.findFirst({ where: { email: Email.make("shop@example.org") } }),
+        ),
+      );
+      // No mail is on its way either.
+      assert.deepStrictEqual(yield* Ref.get((yield* World.Outside).waiting), []);
+    }),
+  );
+
+  test.effect("are compared every night, and the list of servers has how many differ", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const starter = yield* World.addProduct({ prices: { monthly: 500 } });
+      const customer = yield* World.addCustomer();
+      yield* addService(customer.id, starter, id, { username: "gone" });
+      yield* addService(customer.id, starter, id, { username: "moved", domain: HostName.make("moved.example") });
+      yield* putAccount("moved", { isSuspended: true });
+      yield* putAccount("stray");
+      const kept = Effect.map(inquiry(Servers.view(id)), ({ comparison }) => comparison);
+      assert.isNull(yield* kept);
+      yield* World.liveThrough("2025-01-16");
+      // The plan and the state of one, the account of another, and the service of a third.
+      World.isWith((yield* kept) ?? undefined, { accounts: 2, differences: 4 });
     }),
   );
 

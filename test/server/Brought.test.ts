@@ -66,6 +66,7 @@ const acme = (told: Ref.Ref<ReadonlyArray<string>>) => {
         "acme-panel": Panel.make({
           settings: Schema.Struct({ plan: Setting.Line }),
           access: ["key"],
+          port: 8443,
           usernameLength: 16,
           plan: "plan",
           options: ["plan"],

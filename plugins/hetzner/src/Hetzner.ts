@@ -26,8 +26,6 @@ import { hash } from "./ShadowPasswords.ts";
 
 const Settings = Schema.Struct({ serverType: Setting.Line, image: Setting.Line, location: Setting.Line });
 
-const usualPort = 443;
-
 /** The label that has the ID of the service of a machine. */
 const mark = "wsctl-service";
 
@@ -106,8 +104,8 @@ const { bodyJsonUnsafe, delete: del, get, post } = HttpClientRequest;
 
 const on = ({ id }: Machine, action: string) => post(`/servers/${id}/actions/${action}`);
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   /** Sends a request, and gives back an answer of success or of something that is not there. */
   const send = Effect.fn("Hetzner.send")(function* (request: HttpClientRequest.HttpClientRequest) {
@@ -206,6 +204,7 @@ type Services = Digest.Digest | Http.Http | SecureRandom.SecureRandom;
 export const hetzner = Panel.make({
   settings: Settings,
   access: ["key"],
+  port: 443,
   // Customers have no user there.
   usernameLength: 32,
   options: ["serverType", "image", "location"],
