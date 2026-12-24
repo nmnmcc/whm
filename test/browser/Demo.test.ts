@@ -53,9 +53,12 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       // Chosen while the world opens, which is there as soon as it can be.
       yield* asCustomer(page);
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
-      yield* asked(() => shop.getByRole("button", { name: "Pay by card" }).click());
+      yield* asked(() => shop.getByRole("link", { name: /^Pay €/u }).click());
+      yield* asked(() => shop.getByRole("radio", { name: "Pay by card" }).check());
       yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
-      yield* asked(() => shop.locator("main .head .status", { hasText: "Paid" }).waitFor());
+      yield* asked(() => shop.getByRole("heading", { name: "Payment provider of the demo" }).waitFor());
+      yield* asked(() => shop.getByRole("button", { name: /^Pay €/u }).click());
+      yield* asked(() => shop.locator("main .head .status", { hasText: /^Paid$/u }).waitFor());
       assert.match(yield* kept(shop.getByRole("link", { name: "PDF" })), /^%PDF-/u);
 
       yield* asked(() => places.filter({ hasText: "Mails" }).click());
@@ -98,12 +101,14 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.goto(`${url}/`));
       yield* asked(() => page.getByRole("button", { name: /^Customer/u }).click());
       yield* asked(() => shop.getByRole("link", { name: /^INV-/u }).first().click());
-      yield* asked(() => shop.getByRole("button", { name: "Pay with Alipay" }).click());
+      yield* asked(() => shop.getByRole("link", { name: /^Pay €/u }).click());
+      yield* asked(() => shop.getByRole("radio", { name: "Pay with Alipay" }).check());
+      yield* asked(() => shop.getByRole("button", { name: /^Pay /u }).click());
       yield* asked(() => shop.getByText("Scan the code with Alipay.").waitFor());
       yield* asked(() => page.getByRole("button", { name: "Phone" }).click());
       // The sample paid with Alipay before, and Antom names each payment once.
       yield* asked(() => page.getByRole("dialog", { name: "Phone" }).getByRole("button", { name: /^Pay /u }).click());
-      yield* asked(() => shop.locator("main .head .status", { hasText: "Paid" }).waitFor());
+      yield* asked(() => shop.locator("main .head .status", { hasText: /^Paid$/u }).waitFor());
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );

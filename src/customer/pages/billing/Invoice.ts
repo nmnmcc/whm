@@ -12,6 +12,7 @@ import { Page } from "#components/Page";
 import { FieldLines, PartyLines } from "#components/PartyLines";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
+import { HoldBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
@@ -98,7 +99,7 @@ export const Invoice = Html.component({
         if (invoice.status !== "unpaid") return null;
         if (payment === "pending") return h.p.class("notice notice-warn").children(own.pending);
         if (payment === "failed") return h.p.class("notice notice-bad").children(own.failed);
-        return canBePaid(invoice) ? null : h.p.class("notice").children(own.noWay);
+        return invoice.hold !== null || canBePaid(invoice) ? null : h.p.class("notice").children(own.noWay);
       };
 
       const invoiceLinks = (invoices: OwnInvoiceView["replaces"]) =>
@@ -115,8 +116,8 @@ export const Invoice = Html.component({
         method === "" ? moduleName(gateway, naming) : method;
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.invoice, (invoice) => {
-        const { charge, corrections, dueOn, failures, id, lines, number, orders, payments, status, together, ways } =
-          invoice;
+        const { awaited, charge, corrections, dueOn, failures, id, lines, number, orders, payments, status } = invoice;
+        const { together, ways } = invoice;
         const { amount: total, currency } = invoice.total;
         const isUnpaid = status === "unpaid";
         const isCancelled = status === "cancelled";
@@ -129,6 +130,12 @@ export const Invoice = Html.component({
         const failedOn = Array.dedupe(
           Array.map(failures, ({ at }) => CalendarDate.ofInstant(DateTime.setZone(at, visit.site.timeZone))),
         );
+        /** Where it stands today, as long as anything is still to come. */
+        const standing = () => {
+          if (invoice.hold !== null) return vocabulary.hold[invoice.hold];
+          if (late) return owed.late(format.count(CalendarDate.daysUntil(dueOn, today)));
+          return isUnpaid ? vocabulary.invoiceStatus.unpaid : null;
+        };
         const events: ReadonlyArray<Event> = [
           [document.invoicedOn, invoice.issuedOn],
           [document.dueOn, dueOn],
@@ -137,9 +144,22 @@ export const Invoice = Html.component({
           ...(isCancelled
             ? Array.map(corrections, ({ issuedOn }): Event => [vocabulary.invoiceStatus.cancelled, issuedOn])
             : []),
+          ...(awaited === null ? [] : [[own.transfer.until, awaited.until] as const]),
           ...Array.map(invoice.steps, ({ on, step }): Event => [vocabulary.pursuitStep[step], on]),
         ];
         const moves = [
+          ...(awaited === null
+            ? []
+            : [
+                {
+                  key: "awaited",
+                  day: null,
+                  way: awaited.gateway === null ? "" : moduleName(awaited.gateway, naming),
+                  state: HoldBadge(h, words, invoice.hold === "Transfer" ? "Transfer" : "Payment"),
+                  reference: awaited.reference ?? "",
+                  amount: invoice.balance.amount,
+                },
+              ]),
           ...(charge === null
             ? []
             : [
@@ -181,6 +201,13 @@ export const Invoice = Html.component({
                     LinkButton(h, {
                       label: own.payTogether,
                       href: CustomerRoute.JointPayment.href({ params: { id: together } }),
+                    }),
+                  invoice.hold === "Transfer" &&
+                    awaited !== null &&
+                    awaited.gateway !== null &&
+                    LinkButton(h, {
+                      label: own.transfer.details,
+                      href: CustomerRoute.BankTransfer.href({ params: { id, gateway: awaited.gateway } }),
                     }),
                   DownloadButton(h, visit.site, {
                     label: own.pdf,
@@ -228,16 +255,7 @@ export const Invoice = Html.component({
                     ? [document.balance, format.money(invoice.balance)]
                     : [document.total, format.money(invoice.total)],
                 ]),
-                timeline: Timeline(
-                  h,
-                  words,
-                  late
-                    ? owed.late(format.count(CalendarDate.daysUntil(dueOn, today)))
-                    : isUnpaid
-                      ? vocabulary.invoiceStatus.unpaid
-                      : null,
-                  events,
-                ),
+                timeline: Timeline(h, words, standing(), events),
                 aside: [
                   Part(
                     h,
@@ -370,7 +388,7 @@ export const Invoice = Html.component({
                     key: (one) => one.key,
                     empty: { add: null },
                     columns: [
-                      { name: document.day, cell: ({ day }) => Day(h, words, day) },
+                      { name: document.day, cell: ({ day }) => day !== null && Day(h, words, day) },
                       { name: document.method, cell: ({ way }) => way },
                       { name: list.status, cell: ({ state }) => state },
                       { name: document.reference, cell: ({ reference }) => reference },

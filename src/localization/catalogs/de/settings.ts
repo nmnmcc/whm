@@ -83,6 +83,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "Guthaben nur mit aktiver Bestellung" },
     groupLines: { label: "Gleiche Posten zusammenfassen" },
     jointPayments: { label: "Gemeinsame Zahlung mehrerer Rechnungen" },
+    transferDays: { label: "Auf angekündigte Überweisungen warten" },
     chargeDaysBefore: { label: "Hinterlegte Zahlungsmittel belasten" },
     chargeAgain: { label: "Nach einer Ablehnung erneut abbuchen" },
     gatewayChoice: { label: "Wahl des Zahlungsanbieters je Rechnung" },

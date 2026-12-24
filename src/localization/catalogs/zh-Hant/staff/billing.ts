@@ -79,6 +79,7 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "新的到期日",
     await: "等待付款",
     awaitHint: "入帳前不催款、不收逾期費用、不暫停服務",
+    transferHint: (day: string) => `客戶已登記轉帳；${day}（含）之前不提醒、不扣款、不暫停`,
     promiseHint: (day: string) => `${day}（含）之前不提醒、不扣款、不暫停`,
     awaitUntil: "等待至",
     awaitNoMore: "停止等待",

@@ -204,6 +204,8 @@ export const rule: Messages["rule"] = {
   payment_in_future: "Payment date in the future",
   payment_without_reference: "Reference of the bank or payment provider missing",
   payment_under_way: "Payment for this invoice already under way",
+  transfer_not_awaited: "Transfer for this invoice no longer waited for",
+  iban_wrong: "IBAN with wrong check digits",
   payment_unknown: "Payment not in the books",
   commission_worthless: "Nothing left of the payment for the commission",
   payout_below_minimum: "Balance below the minimum payout",

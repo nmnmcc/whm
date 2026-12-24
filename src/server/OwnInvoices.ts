@@ -5,6 +5,7 @@ import { Array, DateTime, Effect, Option, Order, pipe, Struct } from "effect";
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
+import { type Hold, isPaying } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import {
   type Owed,
@@ -127,6 +128,12 @@ export const list = Effect.fn("OwnInvoices.list")(function* (filter: OwnInvoiceF
   return pageOf(yield* find(filter, size + 1));
 });
 
+/** The payment that is waited for. Nobody but the customer knows of a transfer, so it has no name yet. */
+const awaitedOf = (hold: Hold | null): OwnInvoiceView["awaited"] => {
+  if (hold?._tag === "Transfer") return { gateway: hold.gateway, reference: null, until: hold.until };
+  return hold?._tag === "Payment" ? Struct.pick(hold, ["gateway", "reference", "until"]) : null;
+};
+
 /** What was tried to pay an invoice in vain, the latest first. */
 const failuresOf = Effect.fnUntraced(function* (id: InvoiceId) {
   const { read } = yield* Database;
@@ -177,6 +184,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     ...(yield* Billing.view(id)),
     ...(yield* entryOf(invoice)),
     orders,
+    awaited: awaitedOf(invoice.hold),
     failures: yield* failuresOf(id),
     steps: yield* Ahead.stepsOf(id),
   } satisfies OwnInvoiceView;
@@ -195,7 +203,7 @@ export const owed = Effect.gen(function* () {
     balance: yield* accountMoney(
       Amount.sumAll(
         Array.map(
-          Array.filter(invoices, ({ hold }) => hold !== "Payment"),
+          Array.filter(invoices, ({ hold }) => !isPaying(hold)),
           ({ balance }) => balance.amount,
         ),
       ),

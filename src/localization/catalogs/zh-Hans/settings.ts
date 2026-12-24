@@ -83,6 +83,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "仅限有生效订单的客户充值" },
     groupLines: { label: "合并相同的明细" },
     jointPayments: { label: "合并支付账单" },
+    transferDays: { label: "等待客户登记的转账" },
     chargeDaysBefore: { label: "从已保存的付款方式扣款" },
     chargeAgain: { label: "被拒后再次扣款" },
     gatewayChoice: { label: "按账单选择支付平台" },

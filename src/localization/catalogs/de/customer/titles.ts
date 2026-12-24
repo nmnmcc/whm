@@ -49,6 +49,7 @@ export const titles: CustomerTexts["titles"] = {
   Credit: "Guthaben",
   Statement: "Kontoauszug",
   JointPayment: "Mehrere Rechnungen bezahlen",
+  BankTransfer: "Überweisung",
   PayMethods: "Zahlungsmittel",
   Quotes: "Angebote",
   Quote: "Angebot",

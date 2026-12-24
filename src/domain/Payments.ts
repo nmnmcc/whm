@@ -6,7 +6,7 @@ import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { CorrectionId, CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
-import { Money } from "./Money.ts";
+import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
@@ -81,6 +81,19 @@ export type Element = typeof Element.Type;
 export const WayToPay = Schema.Struct({ gateway: GatewayName, name: TranslatedNotes, pay: Words });
 export type WayToPay = typeof WayToPay.Type;
 
+/** A way to pay something, with the currency that it takes instead of the one of the customer, if it takes another. */
+export const OfferedWay = Schema.Struct({
+  ...WayToPay.fields,
+  converts: Schema.NullOr(
+    Schema.Struct({
+      currency: Currency,
+      /** What one unit of the currency of the customer is worth in it. */
+      rate: Schema.Finite,
+    }),
+  ),
+});
+export type OfferedWay = typeof OfferedWay.Type;
+
 /** What the operator decides about a way to pay, apart from the processor. */
 export const WaySettings = Schema.Struct({
   name: TranslatedNotes,
@@ -103,7 +116,7 @@ export type Taken = typeof Taken.Type;
 /** How an unpaid invoice can be paid. */
 export const WaysToPay = Schema.Struct({
   /** The ways in use, in their order, beginning with the one that the customer has chosen. */
-  gateways: Schema.Array(WayToPay),
+  gateways: Schema.Array(OfferedWay),
   /** The payment methods that can be charged, beginning with the usual one. */
   payMethods: Schema.Array(PayMethodView),
   /** How much the credit of the customer can pay. */
@@ -117,8 +130,10 @@ export const Checkout = Schema.TaggedUnion({
   Redirect: { url: Schema.URLFromString },
   /** The customer pays in a form of the processor on the page. */
   Embedded: { element: Element },
-  /** The customer sends the amount by themselves, and names the invoice by its number. */
-  Instructions: { text: TranslatedNotes, number: Schema.String, amount: Money },
+  /** The customer sends the money by themselves. Where to, and how much, is what `GET /payables/:id/transfers/:gateway` says. */
+  Transfer: {},
+  /** The customer cannot pay in this way from their browser. The text says from which they can. */
+  Elsewhere: { text: TranslatedNotes },
   /**
    * The customer scans a code with an app of the telephone, which pays. The
    * page asks meanwhile whether it is paid.

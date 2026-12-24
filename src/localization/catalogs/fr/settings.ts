@@ -86,6 +86,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "Crédit réservé aux comptes avec une commande active" },
     groupLines: { label: "Regrouper les lignes identiques" },
     jointPayments: { label: "Paiement groupé de plusieurs factures" },
+    transferDays: { label: "Attendre les virements annoncés" },
     chargeDaysBefore: { label: "Débiter les moyens enregistrés" },
     cancelInvoicesAfter: { label: "Annuler les factures impayées" },
     chargeAgain: { label: "Débiter de nouveau après un refus" },

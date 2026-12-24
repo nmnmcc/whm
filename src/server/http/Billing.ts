@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { PayableId } from "#domain/Ids";
 
 import * as Balances from "../Balances.ts";
+import * as BankTransfers from "../BankTransfers.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import { changing } from "../database/Changes.ts";
@@ -58,6 +59,9 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
         if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
         return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
       }),
+    transfer: ({ params }) => summarized(readOwn(BankTransfers.view(params.id, params.gateway))),
+    announceTransfer: ({ params }) => summarized(changeOwn(BankTransfers.announce(params.id, params.gateway))),
+    withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>

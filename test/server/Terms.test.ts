@@ -203,7 +203,7 @@ layer(World.layer, { buildPerTest: true })("A service of which staff know better
       yield* Payments.saveGateway({
         name: "banktransfer",
         enabled: true,
-        settings: { instructions: { en: "Send it." } },
+        settings: World.bankAccount,
       });
       const { id } = yield* World.addCustomer();
       const plan = yield* monthly({});

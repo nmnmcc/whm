@@ -11,6 +11,7 @@ import { Figures, Head, Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { InvoiceBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
+import { isPaying } from "#domain/Hold";
 import { OwnServiceView } from "#domain/Services";
 
 import { History } from "../../History.ts";
@@ -67,7 +68,7 @@ export const Setup = Html.component({
                   : ServiceBadge(h, words, service.status),
               actions: [
                 owed !== null &&
-                  owed.hold !== "Payment" &&
+                  !isPaying(owed.hold) &&
                   may("billing") &&
                   LinkButton(h, {
                     label: texts.billing.invoice.payAmount(format.money(owed.balance)),

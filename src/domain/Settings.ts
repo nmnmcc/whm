@@ -337,6 +337,8 @@ const usual = {
   groupLines: setting(Schema.Boolean, true),
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
   jointPayments: setting(Schema.Boolean, true),
+  /** For how many days wsctl waits for a transfer that a customer has announced, once for each invoice. */
+  transferDays: setting(Schema.NullOr(Days), 7),
   chargeDaysBefore: setting(Days, 0),
   /** Counted from the first try. Processors count declined tries, so they are not made every day. */
   chargeAgain: setting(
@@ -670,6 +672,7 @@ export const sectionOf: Readonly<
   creditNeedsOrder: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",
+  transferDays: "invoices",
   chargeDaysBefore: "flow",
   chargeAgain: "flow",
   gatewayChoice: "invoices",

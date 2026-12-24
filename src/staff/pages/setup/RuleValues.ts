@@ -120,6 +120,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     creditNeedsOrder: onOff,
     groupLines: onOff,
     jointPayments: onOff,
+    transferDays: days,
     chargeDaysBefore: days,
     chargeAgain: (again) =>
       again === null

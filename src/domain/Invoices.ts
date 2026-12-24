@@ -108,7 +108,7 @@ export const InvoiceView = Schema.Struct({
   credit: Amount,
   payments: Schema.Array(PaymentView),
   notes: Schema.String,
-  /** Nothing unless it is unpaid. */
+  /** Nothing unless it is unpaid, and no payment for it is under way. */
   ways: Schema.NullOr(WaysToPay),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
@@ -123,6 +123,16 @@ export const OwnInvoiceView = Schema.Struct({
   ...OwnInvoiceEntry.fields,
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
+  /** The payment that is under way, if one is. */
+  awaited: Schema.NullOr(
+    Schema.Struct({
+      /** How it is made and what its processor calls it, as far as anybody told. */
+      gateway: Schema.NullOr(Schema.String),
+      reference: Schema.NullOr(Schema.String),
+      /** The last day on which it is waited for. Then everything goes on. */
+      until: CalendarDate,
+    }),
+  ),
   /** The attempts to pay it that failed, the latest first. */
   failures: Schema.Array(FailedPayment),
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */

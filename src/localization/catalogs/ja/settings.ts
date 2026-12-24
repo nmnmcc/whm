@@ -83,6 +83,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "有効な注文がある場合のみ残高を追加" },
     groupLines: { label: "同じ明細をまとめる" },
     jointPayments: { label: "請求書のまとめ払い" },
+    transferDays: { label: "連絡のあった振込を待つ" },
     chargeDaysBefore: { label: "登録済みのお支払い方法で決済する時期" },
     cancelInvoicesAfter: { label: "未払いの請求書を取り消す" },
     chargeAgain: { label: "拒否された後に再度決済する" },

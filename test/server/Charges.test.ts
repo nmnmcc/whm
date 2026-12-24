@@ -26,7 +26,7 @@ const declined = new ModuleError({ reason: "Refused", detail: "Do not honour." }
 
 /** Switches bank transfers on or off. In the world, they are off. */
 const transfer = (enabled: boolean) =>
-  Payments.saveGateway({ name: "banktransfer", enabled, settings: { instructions: { en: "To our bank." } } });
+  Payments.saveGateway({ name: "banktransfer", enabled, settings: World.bankAccount });
 
 const payThrough = (id: ServiceId, gateway: GatewayName | null) =>
   operation(Writer.use((writer) => writer.update(tables.services).set({ gateway }).where(eq(tables.services.id, id))));

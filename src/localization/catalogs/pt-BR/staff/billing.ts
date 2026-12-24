@@ -93,6 +93,8 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "Novo vencimento",
     await: "Aguardar pagamento",
     awaitHint: "Sem lembretes, multas ou suspensões até o pagamento chegar",
+    transferHint: (day: string) =>
+      `Transferência avisada pelo cliente; sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
     promiseHint: (day: string) => `Sem lembretes, cobranças ou suspensões até ${day}, inclusive`,
     awaitUntil: "Aguardar até",
     awaitNoMore: "Parar de aguardar",

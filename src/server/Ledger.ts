@@ -435,10 +435,11 @@ const allocate = (
 ) =>
   Writer.use((writer) => writer.insert(tables.allocations).values({ transactionId, invoiceId, amount, correctionId }));
 
-/** Whether it is the payment that the invoice waits for. Staff who wait for one do not know its name. */
+/** Whether it is the payment that the invoice waits for. Staff and customers who wait for one do not know its name. */
 const isAwaited = ({ hold }: Invoice, payment: Pick<Payment, "gateway" | "reference">) =>
-  hold?._tag === "Payment" &&
-  (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference));
+  hold?._tag === "Transfer" ||
+  (hold?._tag === "Payment" &&
+    (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference)));
 
 /** Pays an invoice with a part of a payment, and settles it. */
 const give = Effect.fn("Ledger.give")(function* (payment: Transaction, invoice: Invoice, amount: Amount.Amount) {

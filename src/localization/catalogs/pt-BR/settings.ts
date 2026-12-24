@@ -83,6 +83,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "Crédito só com um pedido ativo" },
     groupLines: { label: "Agrupar linhas iguais" },
     jointPayments: { label: "Pagamento conjunto de várias faturas" },
+    transferDays: { label: "Aguardar transferências avisadas" },
     chargeDaysBefore: { label: "Cobrar formas de pagamento salvas" },
     chargeAgain: { label: "Cobrar de novo após uma recusa" },
     gatewayChoice: { label: "Escolha do provedor de pagamento por fatura" },

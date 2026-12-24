@@ -415,22 +415,14 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     }),
   );
 
-  test.effect("by bank transfer, for which they read the number and the amount", () =>
+  test.effect("by bank transfer, about which nobody but they knows anything", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       const id = yield* invoiceFor(customerId, 1000);
       const begin = Payments.checkout({ customerId, id }, "banktransfer", computer);
       assert.strictEqual(yield* answerOf(begin), "gateway_disabled");
-      const text = { en: "Pay to DE02 1203 0000 0000 2020 51." };
-      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: { instructions: text } });
-      const { number } = yield* World.invoiceNow(id);
-      yield* note(id, 100, "cheque-1");
-      assert.deepStrictEqual(yield* begin, {
-        _tag: "Instructions",
-        text,
-        number: number ?? "",
-        amount: World.dollars(900),
-      });
+      yield* Payments.saveGateway({ name: "banktransfer", enabled: true, settings: World.bankAccount });
+      assert.deepStrictEqual(yield* begin, { _tag: "Transfer" });
       const ways = (yield* viewFor(customerId, id)).ways?.gateways ?? [];
       assert.deepStrictEqual(Array.map(ways, Struct.get("gateway")), ["banktransfer", "stripe"]);
     }),

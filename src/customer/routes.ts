@@ -20,6 +20,7 @@ import {
   JointPaymentId,
   NetworkIssueId,
   OrderId,
+  PayableId,
   PayoutId,
   ProjectId,
   QuoteId,
@@ -27,6 +28,7 @@ import {
 } from "#domain/Ids";
 import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
+import { GatewayName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
@@ -205,6 +207,8 @@ export const CustomerRoute = Route.union({
     params: { id: JointPaymentId },
     search: { payment: Schema.optional(Unpaid) },
   }),
+  /** Where to send the money, for whoever pays by themselves. */
+  BankTransfer: Route.make("/transfers/:id/:gateway", { params: { id: PayableId, gateway: GatewayName } }),
   Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
   Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
   Credit: Route.make("/credit", { search: CreditFilter.fields }),

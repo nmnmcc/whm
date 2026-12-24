@@ -11,6 +11,7 @@ import { Day } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { isPaying } from "#domain/Hold";
 import type { JointPaymentView } from "#domain/Invoices";
 
 import { queries } from "../../Client.ts";
@@ -75,7 +76,7 @@ export const JointPayment = Html.component({
                 .class("notice", payment === "failed" ? "notice-bad" : "notice-warn")
                 .children(payment === "failed" ? invoice.failed : invoice.pending);
         }
-        if (Array.some(invoices, ({ hold }) => hold === "Payment")) {
+        if (Array.some(invoices, ({ hold }) => isPaying(hold))) {
           return h.p.class("notice").children(invoice.awaited);
         }
         return Array.every(invoices, ({ status }) => status === "paid")

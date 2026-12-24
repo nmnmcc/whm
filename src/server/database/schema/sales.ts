@@ -231,6 +231,11 @@ export const invoices = snakeCase.table(
       .generatedAlwaysAs(sql`number is not null and number is distinct from proforma`),
     status: invoiceStatus().notNull(),
     hold: json(Hold),
+    /**
+     * The last day on which a transfer is waited for that the customer has announced. It is named once, so that nobody
+     * puts off what comes by announcing another.
+     */
+    transferUntil: day(),
     issuedOn: day().notNull(),
     /** Until when it can be paid. Staff can give more time than the invoice says. */
     dueOn: day().notNull(),

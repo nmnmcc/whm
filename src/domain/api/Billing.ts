@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Positive } from "../Amount.ts";
+import { BankTransfer } from "../BankTransfers.ts";
 import {
   OwnCorrectionEntry,
   OwnCorrectionFilter,
@@ -41,6 +42,7 @@ const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const payable = { id: PayableId };
+const transfer = { ...payable, gateway: GatewayName };
 /** How much the credit of the account pays first, so that this way pays only the rest. */
 const credit = Schema.optionalKey(Positive);
 const payMethod = { id: PayMethodId };
@@ -103,6 +105,25 @@ export class BillingApi extends HttpApiGroup.make("billing")
       params: payable,
       payload: Schema.Struct({ gateway: GatewayName, credit }),
       success: Checkout,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Where the customer sends the money who pays by transfer, how much, and what to write on it. */
+    HttpApiEndpoint.get("transfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
+      success: BankTransfer,
+      error,
+    }),
+    /**
+     * Announces that the money is on its way. For some days the invoices are left alone, and nobody can pay them another
+     * time. The operator sets how many days, and they are given once for each invoice.
+     */
+    HttpApiEndpoint.post("announceTransfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Takes the announcement back, so that the invoices can be paid in another way. */
+    HttpApiEndpoint.delete("withdrawTransfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /**

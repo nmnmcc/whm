@@ -175,7 +175,7 @@ export const make = Effect.fnUntraced(function* (region: Region) {
 
   const checkout = (payable: Gateway.Payable, visitor: Gateway.Visitor) =>
     Effect.gen(function* () {
-      if (inWeChat(visitor)) return { _tag: "Instructions", text: say((words) => words.inWeChat) } as const;
+      if (inWeChat(visitor)) return { _tag: "Elsewhere", text: say((words) => words.inWeChat) } as const;
       if (payable.amount.currency.code !== region.currency) {
         return yield* Failure.refused(`WeChat Pay takes ${region.currency} here, not ${payable.amount.currency.code}.`);
       }

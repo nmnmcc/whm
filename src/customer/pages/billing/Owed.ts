@@ -8,6 +8,7 @@ import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
+import { isPaying } from "#domain/Hold";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { purchasesName } from "#localization/Purchases";
@@ -29,7 +30,7 @@ export const isLate = (
 ): boolean => status === "unpaid" && CalendarDate.isBefore(dueOn, today);
 
 /** Nobody pays again while a payment is under way. */
-export const isPayable = ({ hold, status }: OwnInvoiceEntry): boolean => status === "unpaid" && hold !== "Payment";
+export const isPayable = ({ hold, status }: OwnInvoiceEntry): boolean => status === "unpaid" && !isPaying(hold);
 
 /** How an invoice stands: what is unpaid is late from the day after it was due. */
 export const StandingOf = <M>(

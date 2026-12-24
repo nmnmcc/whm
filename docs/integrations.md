@@ -750,13 +750,13 @@ entry that staff get is for them to have it done.
 They are in **Settings → Payment providers**. Switching one off ends new payments only. What was paid before still
 arrives, and can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
-| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no                   |
-| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it     |
-| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no                   |
-| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
+| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
+| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
+| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
+| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
@@ -1039,9 +1039,13 @@ that the money went back.
 
 ### Bank transfer
 
-Write the instructions in every language that your customers read: bank, account holder, account number. The customer
-sees them with the amount and the number of the invoice, which they give with the transfer. When the money is there,
-staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
+Enter the account holder and the account number, which is an IBAN or whatever banks in your country ask for. The bank, the BIC
+and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
+in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
+itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+
+With **Announce transfer** the customer says that the money is on its way, and the invoice [waits for
+it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
 
 ### What the providers hold
 

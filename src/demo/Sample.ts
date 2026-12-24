@@ -251,11 +251,11 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       name: "banktransfer",
       enabled: true,
       settings: {
-        instructions: {
-          en: "Please send the amount to IBAN DE02 1203 0000 0000 2020 51 and name the invoice.",
-          de: "Bitte überweisen Sie den Betrag an die IBAN DE02 1203 0000 0000 2020 51 und geben Sie die Rechnung an.",
-          ja: "請求書番号を添えて、IBAN DE02 1203 0000 0000 2020 51 へお振り込みください。",
-        },
+        holder: "Aoi Hosting",
+        account: "DE02 1203 0000 0000 2020 51",
+        bank: "",
+        bic: "",
+        instructions: {},
       },
     }),
   });

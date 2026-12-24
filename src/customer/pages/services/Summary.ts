@@ -15,6 +15,7 @@ import { LeadingBadge, ServiceBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { isPaying } from "#domain/Hold";
 import { MachineAction } from "#domain/Modules";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -93,7 +94,7 @@ export const Summary = Html.component({
       /** What it costs from another day on, if that is planned. */
       const later =
         planned === null ? null : { ...planned, price: texts.store.price[service.cycle](format.money(planned.price)) };
-      const isPayable = owed !== null && owed.hold !== "Payment" && may("billing");
+      const isPayable = owed !== null && !isPaying(owed.hold) && may("billing");
 
       const state = isEnding
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))

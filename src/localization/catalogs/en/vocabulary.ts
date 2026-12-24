@@ -169,7 +169,12 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Reversal undone",
   },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
-  hold: { Payment: "Payment under way", Promise: "Payment promised", Collections: "In collection" },
+  hold: {
+    Payment: "Payment under way",
+    Transfer: "Transfer announced",
+    Promise: "Payment promised",
+    Collections: "In collection",
+  },
   disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Continuous", yearly: "From 1 each year", monthly: "From 1 each month" },
   quoteStage: {

@@ -352,6 +352,7 @@ export const Invoice = Html.component({
                       h.p.class("notice").children(
                         Hold.match(hold, {
                           Payment: () => own.awaitHint,
+                          Transfer: ({ until }) => own.transferHint(format.day(until)),
                           Promise: ({ until }) => own.promiseHint(format.day(until)),
                           Collections: () => own.collectHint,
                         }),

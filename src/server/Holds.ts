@@ -9,6 +9,7 @@ import { Effect, Predicate } from "effect";
 import * as CalendarDate from "#domain/CalendarDate";
 import { type Hold, type HoldInput, usualWait, waitsUntil } from "#domain/Hold";
 import type { InvoiceId } from "#domain/Ids";
+import type { GatewayName } from "#domain/Modules";
 
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -45,6 +46,17 @@ export const promise = Effect.fn("Holds.promise")(function* (
   return yield* hold(invoice, { _tag: "Promise", until });
 });
 
+/** Leaves an invoice alone until the day on which the money must be there that its customer says they have sent. */
+export const expect = Effect.fn("Holds.expect")(function* (
+  invoice: Ledger.Invoice,
+  { gateway, until }: { readonly gateway: GatewayName; readonly until: CalendarDate.CalendarDate },
+) {
+  const writer = yield* Writer;
+  const transferUntil = invoice.transferUntil ?? until;
+  yield* writer.update(tables.invoices).set({ transferUntil }).where(eq(tables.invoices.id, invoice.id));
+  yield* hold(invoice, { _tag: "Transfer", gateway, until });
+});
+
 /** Goes on with an invoice as with any other that is unpaid. */
 export const release = Effect.fn("Holds.release")(function* (id: InvoiceId) {
   const invoice = yield* Ledger.invoiceOf(id);
@@ -62,13 +74,13 @@ export interface Named {
 /**
  * Waits for a payment of which a processor told that it takes some days.
  * What it told before counts once, and a payment that has begun takes the
- * place of one that was promised. Answers whether it is news.
+ * place of one that the customer has only spoken of. Answers whether it is news.
  */
 export const wait = Effect.fn("Holds.wait")(function* (id: InvoiceId, { gateway, reference }: Named) {
   const { today } = yield* Office;
   const invoice = yield* Ledger.invoiceOf(id);
   const isOver = invoice.status !== "unpaid" || (yield* Ledger.isKnown(gateway, reference));
-  if (isOver || (Predicate.isNotNull(invoice.hold) && invoice.hold._tag !== "Promise")) return false;
+  if (isOver || invoice.hold?._tag === "Payment" || invoice.hold?._tag === "Collections") return false;
   yield* hold(invoice, { _tag: "Payment", gateway, reference, until: CalendarDate.addDays(today, usualWait) });
   return true;
 });

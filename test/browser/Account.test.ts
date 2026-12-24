@@ -131,14 +131,21 @@ layer(services, {
       assert.isTrue(yield* asked(() => form.getByRole("radio").first().isChecked()));
       yield* asked(() => pay.click());
 
-      // What is to be sent stands where the button was, and the credit is used by then.
-      yield* asked(() => form.locator(".facts").waitFor());
-      yield* asked(() => form.getByRole("switch").waitFor({ state: "detached" }));
-      const id = InvoiceId.make(String.replace(/^.*\//u, "")(new URL(page.url()).pathname));
-      const paid = yield* staffBilling.invoice({ params: { id } });
-      assert.deepStrictEqual([paid.status, paid.credit], ["unpaid", 500]);
-      yield* asked(() => page.goBack());
-      yield* asked(() => form.waitFor({ state: "detached" }));
+      // The credit is used by then, and a page says where the rest is to be sent.
+      yield* asked(() => page.waitForURL("**/transfers/**"));
+      const id = InvoiceId.make(String.replace(/^.*\/transfers\/|\/.*$/gu, "")(new URL(page.url()).pathname));
+      const standing = Effect.map(staffBilling.invoice({ params: { id } }), Struct.pick(["status", "credit", "hold"]));
+      assert.deepStrictEqual(yield* standing, { status: "unpaid", credit: Amount.make(500), hold: null });
+      yield* asked(() => page.locator("main").getByRole("img").waitFor());
+      yield* asked(() => page.locator("main .button-main").click());
+      yield* asked(() => page.locator("main .head .status").waitFor());
+      assert.strictEqual((yield* standing).hold?._tag, "Transfer");
+
+      yield* asked(() => page.locator(`main a[href$='/invoices/${id}']`).click());
+      yield* asked(() => page.locator("main .head a[href*='/transfers/']").click());
+      yield* asked(() => page.locator("main .head button").click());
+      yield* asked(() => page.locator("main .head .status").waitFor({ state: "detached" }));
+      assert.isNull((yield* standing).hold);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

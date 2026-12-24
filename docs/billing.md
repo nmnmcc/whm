@@ -658,7 +658,7 @@ Each provider in **Settings → Payment providers** has, below its own settings,
 ### Payments in another currency
 
 A way with a **Payment currency** asks the provider for what is owed in that currency, at the [exchange
-rate](#several-currencies) of the moment. That rate holds for a day for the same amount, so that what the customer saw
+rate](#several-currencies) of the moment. The customer sees the rate and the amount before they pay. That rate holds for a day for the same amount, so that what the customer saw
 is what is taken, even if the rates change in between. The books stay in the currency of the invoice:
 
 - A payment settles what it was asked for. If the provider takes less or more, it settles as much at the same rate.
@@ -666,7 +666,7 @@ is what is taken, even if the rates change in between. The books stay in the cur
   what it settled. A refund from wsctl asks the provider to pay back in that currency, in the same share.
 - What the provider took, and the rate, stand beside the payment on the page of the transaction, on the statement of the
   customer and in the description of the journal.
-- For a bank transfer, the instructions name the amount in that currency. Staff enter what it settled, as for any payment
+- A bank transfer names the amount in that currency. Staff enter what it settled, as for any payment
   that they enter.
 
 The provider pays out in the currency that it took, on another day and maybe at another rate. wsctl does not book that
@@ -676,7 +676,10 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
-invoice, choose **Await payment** and the day until which they wait for it. In the meantime
+invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
+can announce the transfer: the invoice then shows **Transfer announced**, and wsctl waits as many days as **Wait for announced
+transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
+the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
 - what the invoice is for is neither suspended nor deleted, and

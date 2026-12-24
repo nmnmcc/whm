@@ -4,12 +4,11 @@
  */
 import { Array, Effect, Option, pipe, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Subscription, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { Radios, Switch } from "#components/Control";
-import { Copyable } from "#components/Copyable";
 import { Effects } from "#components/Effects";
 import { ProviderForm } from "#components/Element";
 import type { IconName } from "#components/Icon";
@@ -24,11 +23,12 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { PayableId, PayMethodId } from "#domain/Ids";
 import { OwnInvoiceEntry } from "#domain/Invoices";
 import { GatewayName } from "#domain/Modules";
-import { Money } from "#domain/Money";
-import { Checkout, hasEnded, WaysToPay } from "#domain/Payments";
+import { convert, Money } from "#domain/Money";
+import { Checkout, hasEnded, type OfferedWay, WaysToPay } from "#domain/Payments";
 import { ownWayName } from "#localization/Cells";
 
 import { commands, queries } from "../../Client.ts";
+import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Entry } from "../store/Quoted.ts";
@@ -53,6 +53,8 @@ class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("customer/
   endpoint: "payFromCredit",
 }) {}
 
+const { BankTransfer } = Router.navigable(CustomerRoute);
+
 /** How much the credit pays before this way does, if it pays anything. */
 const credit = Schema.optionalKey(Amount.Positive);
 
@@ -69,7 +71,7 @@ const CreditButton = Action.make("CreditButton", PayableId, {
   args: (id) => ({ params: { id } }),
 });
 
-const { Embedded, Instructions, Scan } = Checkout.cases;
+const { Elsewhere, Embedded, Scan } = Checkout.cases;
 
 /** One way to pay among the others, each with the ID of what is kept or the name of its provider. */
 interface Way {
@@ -78,6 +80,7 @@ interface Way {
   readonly about: string;
   readonly icon: IconName;
   readonly by: { readonly payMethodId: PayMethodId } | { readonly gateway: GatewayName };
+  readonly converts: OfferedWay["converts"];
   /** Whether it can be chosen for someone who chose nothing. */
   readonly isFit: boolean;
 }
@@ -85,13 +88,17 @@ interface Way {
 /** What is kept comes first, as it takes the least work. */
 const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): ReadonlyArray<Way> => {
   const { payMethods: common } = words.messages.common;
+  const conversionOf = (name: GatewayName) =>
+    Array.findFirst(gateways, ({ gateway }) => gateway === name).pipe(
+      Option.match({ onNone: () => null, onSome: ({ converts }) => converts }),
+    );
   return [
     ...pipe(
       payMethods,
       // Those of a provider that is no longer used are not charged.
       Array.filter(({ isUsable }) => isUsable),
       Array.map((method) => {
-        const { expires, id } = method;
+        const { expires, gateway, id } = method;
         const isOver = hasEnded(method, words.today);
         return {
           value: id,
@@ -103,6 +110,7 @@ const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): ReadonlyAr
               : words.format.month(CalendarDate.CalendarDate.make(`${expires}-01`)),
           icon: "payment" as const,
           by: { payMethodId: id },
+          converts: conversionOf(gateway),
           isFit: !isOver,
         };
       }),
@@ -113,6 +121,7 @@ const waysIn = (words: Wording, { gateways, payMethods }: WaysToPay): ReadonlyAr
       about: "",
       icon: "external" as const,
       by: { gateway: way.gateway },
+      converts: way.converts,
       isFit: true,
     })),
   ];
@@ -148,8 +157,8 @@ export const Payment = Html.component({
     /** Nothing was chosen as long as it is null, and then the first one that is fit stands there. */
     way: Schema.NullOr(Schema.String),
     usesCredit: Schema.Boolean,
-    /** What the customer finishes on the page: the form of the provider, a transfer of their own, or a code to scan. */
-    shown: Schema.NullOr(Schema.Union([Embedded, Instructions, Scan])),
+    /** What the customer finishes on the page, the form of the provider or a code to scan, or why they cannot. */
+    shown: Schema.NullOr(Schema.Union([Embedded, Scan, Elsewhere])),
     gateway: Schema.NullOr(GatewayName),
   }),
   message: Message,
@@ -173,8 +182,9 @@ export const Payment = Html.component({
         Checkout.match(checkout, {
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
           Embedded: (shown) => ({ ...$.model, shown, gateway }),
-          Instructions: (shown) => ({ ...$.model, shown, gateway }),
+          Transfer: () => $.run(BankTransfer.push({ params: { id: $.props.id, gateway } }).pipe(Command.asNoop)),
           Scan: (shown) => ({ ...$.model, shown, gateway }),
+          Elsewhere: (shown) => ({ ...$.model, shown, gateway }),
         }),
       Charged: ($, { isBooked }) => $.emit(isBooked ? Events.Paid() : Events.Begun()),
     },
@@ -204,7 +214,15 @@ export const Payment = Html.component({
       );
       // Where there is no way to pay the rest, the credit pays what it can.
       const now = way === null ? fromCredit : rest;
-      const label = own.payAmount(money(now));
+      const converts = way?.converts ?? null;
+      const taken: Money =
+        converts === null
+          ? { ...balance, amount: now }
+          : {
+              amount: convert(now, { ...balance.currency, rate: 1 }, { ...converts.currency, rate: converts.rate }),
+              currency: converts.currency,
+            };
+      const label = own.payAmount(format.money(taken));
 
       const PayNow = () => {
         if (now <= 0) return null;
@@ -228,34 +246,19 @@ export const Payment = Html.component({
               onEmit: { Done: ({ result }) => Message.Charged(result) },
             });
       };
-      const scan = ({ amount, code, expiresAt, text }: typeof Scan.Type) => {
+      const saying = (text: typeof Scan.Type.text) => {
         const found = words.find(text);
-        return h.div
+        return found === undefined ? null : h.div.attr("lang", foreign(words, found)).children(Prose(h, found.text));
+      };
+      const scan = ({ amount, code, expiresAt, text }: typeof Scan.Type) =>
+        h.div
           .class("stack")
           .children(
-            found !== undefined && h.div.attr("lang", foreign(words, found)).children(Prose(h, found.text)),
+            saying(text),
             h.div(QrCode(h, { label: own.scan.label, text: code })),
             Facts(h, [[document.amount, format.money(amount)]]),
             expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
           );
-      };
-      const transfer = ({ amount, number, text }: typeof Instructions.Type) => {
-        const found = words.find(text);
-        return h.div.class("stack").children(
-          h.h3(own.transfer.title),
-          found !== undefined && h.div.attr("lang", foreign(words, found)).children(Prose(h, found.text)),
-          Facts(h, [
-            [
-              document.amount,
-              Copyable(h, {
-                key: "amount",
-                props: { text: format.money(amount), copied: format.amount(amount) },
-              }),
-            ],
-            [own.transfer.number, Copyable(h, { key: "number", props: { text: number } })],
-          ]),
-        );
-      };
 
       return h.div.class("stack").children(
         ways.credit > 0 &&
@@ -276,6 +279,21 @@ export const Payment = Html.component({
                   Entry(h, "credit", document.credit, money(Amount.negate(fromCredit))),
                 ),
             h.p.class("sum-total").children(h.span(own.toPay), h.strong.class("figure").children(money(rest))),
+            converts !== null &&
+              h.ul
+                .class("brief")
+                .children(
+                  Entry(
+                    h,
+                    "rate",
+                    own.rate,
+                    own.rateOf(
+                      money(Amount.Amount.make(10 ** balance.currency.decimals)),
+                      `${format.exchangeRate(converts.rate)} ${converts.currency.code}`,
+                    ),
+                  ),
+                  Entry(h, "taken", way?.label ?? "", format.money(taken)),
+                ),
           ),
         rest > 0 &&
           (Array.isReadonlyArrayNonEmpty(offered)
@@ -289,8 +307,8 @@ export const Payment = Html.component({
                 onPick: (value) => Message.ChoseWay({ way: value }),
               })
             : h.p(own.noWay)),
-        shown?._tag === "Instructions" && transfer(shown),
         shown?._tag === "Scan" && scan(shown),
+        shown?._tag === "Elsewhere" && h.div.class("notice notice-warn").children(saying(shown.text)),
         shown?._tag === "Embedded" &&
           ProviderForm(h, { key: shown.element.clientSecret, props: { element: shown.element, label } }),
         shown === null &&
@@ -298,7 +316,13 @@ export const Payment = Html.component({
           Effects(h, words, [
             ...(way === null
               ? [{ icon: "payment" as const, name: document.credit, end: money(Amount.negate(now)) }]
-              : [{ icon: way.icon, name: way.label, end: money(Amount.negate(now)) }]),
+              : [
+                  {
+                    icon: way.icon,
+                    name: way.label,
+                    end: format.money({ ...taken, amount: Amount.negate(taken.amount) }),
+                  },
+                ]),
             // Only of what is paid at once it is sure that nothing else is charged.
             ...(charge !== null && (way === null || "payMethodId" in way.by)
               ? [{ icon: "schedule" as const, name: own.chargeOn(format.day(charge.day)), end: own.chargeOff }]

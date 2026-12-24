@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { bodiesOf, computer, database, json, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
+import { bodiesOf, complete, computer, database, json, open, payable, problemsOf } from "@nmnmcc/wsctl/plugin/testing";
 import { Effect } from "effect";
 import { Headers } from "effect/http";
 
@@ -25,7 +25,7 @@ layer(database())("Acme", (it) => {
   it.effect("sends the customer to the page on which they pay", () =>
     Effect.gen(function* () {
       const { calls, opened, received } = yield* open(gateway, { apiKey: "secret" }, () => json(payment));
-      assert.deepStrictEqual(yield* opened.checkout(payable, computer), {
+      assert.deepStrictEqual(yield* complete(opened).checkout(payable, computer), {
         _tag: "Redirect",
         url: new URL("https://pay.acme.example/pay_1"),
       });

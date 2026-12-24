@@ -86,6 +86,7 @@ export const settings: Messages["settings"] = {
     creditNeedsOrder: { label: "Credit only with an active order" },
     groupLines: { label: "Group lines that are alike" },
     jointPayments: { label: "Joint payment of several invoices" },
+    transferDays: { label: "Wait for announced transfers" },
     chargeDaysBefore: { label: "Charge saved payment methods" },
     chargeAgain: { label: "Charge again after a decline" },
     gatewayChoice: { label: "Choice of payment provider per invoice" },

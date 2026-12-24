@@ -169,7 +169,12 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Storno aufgehoben",
   },
   standing: { billed: "Berechnet", withdrawn: "Zurückgenommen", waived: "Erlassen" },
-  hold: { Payment: "Zahlung unterwegs", Promise: "Zahlung zugesagt", Collections: "Im Inkasso" },
+  hold: {
+    Payment: "Zahlung unterwegs",
+    Transfer: "Überweisung angekündigt",
+    Promise: "Zahlung zugesagt",
+    Collections: "Im Inkasso",
+  },
   disputeState: { answer: "Zu beantworten", waits: "Wartet", won: "Gewonnen", lost: "Verloren" },
   restart: { never: "Fortlaufend", yearly: "Jedes Jahr ab 1", monthly: "Jeden Monat ab 1" },
   quoteStage: {

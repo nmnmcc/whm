@@ -175,7 +175,8 @@ export const Settings = Html.component({
             | "deleteMailsAfter"
             | "deleteTicketsAfter"
             | "eraseAccountsAfter"
-            | "remindQuotes",
+            | "remindQuotes"
+            | "transferDays",
           start: number,
           unit: Unit,
           from?: From,
@@ -266,6 +267,7 @@ export const Settings = Html.component({
                   unit: (days) => unitOf("days", days),
                 }),
               fields.checkbox(cell("jointPayments"), said("jointPayments")),
+              possibly("transferDays", 7, "days"),
               fields.checkbox(cell("gatewayChoice"), said("gatewayChoice")),
             ),
             group(
