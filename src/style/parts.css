@@ -1658,7 +1658,7 @@ div.empty {
 }
 .task-heads {
   color: var(--faint);
-  font-size: var(--size-14);
+  font: 400 var(--size-14) var(--face);
 }
 @container tasks (width < 28rem) {
   .task-row {
