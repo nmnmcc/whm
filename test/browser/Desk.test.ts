@@ -228,7 +228,7 @@ layer(services, {
       assert.strictEqual(yield* asked(() => field.inputValue()), linked);
 
       const sent = yield* asked(() => {
-        const request = page.waitForRequest((each) => each.url().endsWith(`/tickets/${id}/sending`));
+        const request = page.waitForRequest((each) => String.endsWith(`/tickets/${id}/sending`)(each.url()));
         return write
           .getByRole("button", { name: "Send", exact: true })
           .click()

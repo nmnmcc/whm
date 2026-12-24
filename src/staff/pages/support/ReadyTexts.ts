@@ -147,9 +147,9 @@ export const ReadyTexts = Html.component({
         return Message.Inserted({ text: next.text, end: next.end, cannedId });
       };
       const entries = Array.flatMap(kinds, (kind) => groups[kind]);
-      const at = Math.max(
-        0,
-        entries.findIndex(({ id }) => id === shown),
+      const at = Option.getOrElse(
+        Array.findFirstIndex(entries, ({ id }) => id === shown),
+        () => 0,
       );
       const current = entries[at];
       const beside = (direction: 1 | -1) =>
