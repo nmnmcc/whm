@@ -1,44 +1,27 @@
-/** Another plan, another term or other options for the service of a customer, with what that costs before it is done. */
-import { Array, Option, Schema, Struct } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+/** What staff change about a running service, with what that costs before it is done: its plan and options, or its due day. */
+import { Schema } from "effect";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { ChangeTable, Offered } from "#components/Changes";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Figures, Head } from "#components/Record";
+import { Day } from "#components/Show";
+import { ServiceBadge } from "#components/Status";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { ServiceId } from "#domain/Ids";
 import { InvoiceName } from "#domain/Reference";
-import { ServiceChange as Change } from "#domain/Upgrades";
 import { counted } from "#localization/Counted";
 
-import { queries } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ChangingPlan } from "./ChangingPlan.ts";
 import { GetService } from "./GetService.ts";
-import { ChangeService, OptionsForm } from "./OptionsForm.ts";
+import { MovingDueDay } from "./MovingDueDay.ts";
 
-class ListChanges extends UiHttpApi.QueryService<ListChanges>()("staff/ListChanges", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "changes",
-}) {}
-class ListOptions extends UiHttpApi.QueryService<ListOptions>()("staff/ListServiceOptions", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "options",
-}) {}
-
-const ChangeButton = Action.make("ChangeButton", Schema.Struct({ id: ServiceId, ...Change.fields }), {
-  command: ChangeService,
-  args: ({ id, ...payload }) => ({ params: { id }, payload }),
-});
-
-const Message = UiSchema.TaggedEnum({ Ordered: { invoice: Schema.NullOr(InvoiceName) } });
+const Message = UiSchema.TaggedEnum({ Changed: { invoice: Schema.NullOr(InvoiceName) } });
 
 const { Invoice: payment, Service: origin } = Router.navigable(StaffRoute);
 
@@ -48,17 +31,13 @@ export const ServiceChange = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: {
-    service: { query: GetService, args: ({ props }) => ({ params: props.route.params }) },
-    changes: { query: ListChanges, args: ({ props }) => ({ params: props.route.params }) },
-    options: { query: ListOptions, args: ({ props }) => ({ params: props.route.params }) },
-  },
+  queries: { service: { query: GetService, args: ({ props }) => ({ params: props.route.params }) } },
 })
   .make({
     init: () => null,
     update: {
       /** Goes on to the invoice that the customer has got, or back to the service as it is now. */
-      Ordered: ($, { invoice }) =>
+      Changed: ($, { invoice }) =>
         $.run(
           (invoice !== null && $.reads.visit.may("billing")
             ? payment.push({ params: { id: invoice.id } })
@@ -69,72 +48,46 @@ export const ServiceChange = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { change: own } = texts.sales;
-      const { change: common } = messages.common;
+      const { sales, titles } = texts;
+      const { change: own } = sales;
+      const { params, search } = h.props.route;
+      const isDay = search.kind === "day";
+      const { cycle: cycles } = messages.vocabulary;
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { choices, customer, cycle, id, product, productId, quantities, quantity, recurring } = service;
+        const { customer, cycle, nextDue, product, quantity, recurring, status } = service;
+        const onEmit = {
+          Done: ({ invoice }: { readonly invoice: typeof InvoiceName.Type | null }) => Message.Changed({ invoice }),
+        };
         return Page(h, {
-          props: { title: texts.titles.ServiceChange },
+          props: { title: titles.ServiceChange },
           view: (page) =>
             h.article.class("stack stack-l").children(
-              h.div
-                .class("stack")
-                .children(
-                  page.title(h.h1),
-                  h.div
-                    .class("row")
-                    .children(ServiceLink(h, words, visit, service), CustomerLink(h, words, visit, customer)),
-                  h.p(
-                    own.now(
-                      counted(words, words.translate(product), quantity),
-                      messages.vocabulary.cycle[cycle],
-                      format.money(recurring),
-                    ),
-                  ),
-                ),
-              h.section.class("stack").children(
-                h.h2(common.plans),
-                Offered(h, words, h.queries.changes, (changes) =>
-                  ChangeTable(h, words, own, changes, (change, doubt) =>
-                    ChangeButton(h, {
-                      key: `${change.product.id} ${change.cycle}`,
-                      props: {
-                        subject: {
-                          id,
-                          productId: change.product.id,
-                          ...Struct.pick(change, ["cycle", "quantity", "choices"]),
-                        },
-                        label: common.choose,
-                        doubt,
-                      },
-                      onEmit: { Done: ({ result }) => Message.Ordered({ invoice: result }) },
-                    }),
-                  ),
-                ),
-              ),
-              // As long as nothing can be changed, the reason is said above.
-              productId !== null &&
-                Option.isSome(AsyncResult.value(h.queries.changes)) &&
-                Offered(h, words, h.queries.options, (options) =>
-                  Array.isReadonlyArrayEmpty(options) && quantities !== "scaling"
-                    ? h.div
-                    : h.section.class("stack").children(
-                        h.h2(common.options),
-                        OptionsForm(h, {
-                          props: {
-                            subject: { id, productId, cycle },
-                            quantity,
-                            isScaling: quantities === "scaling",
-                            choices,
-                            options,
-                          },
-                          onEmit: { Ordered: ({ invoice }) => Message.Ordered({ invoice }) },
-                        }),
-                      ),
-                ),
+              Head(h, {
+                title: page.title(h.h1),
+                state: ServiceBadge(h, words, status),
+                about: ServiceLink(h, words, visit, service),
+              }),
+              Views(h, titles.ServiceChange, [
+                { label: own.plan, href: StaffRoute.ServiceChange.href({ params }), isCurrent: !isDay },
+                {
+                  label: own.day,
+                  href: StaffRoute.ServiceChange.href({ params, search: { kind: "day" } }),
+                  isCurrent: isDay,
+                },
+              ]),
+              Figures(h, [
+                [titles.Customer, CustomerLink(h, words, visit, customer)],
+                [messages.common.change.plan, counted(words, words.translate(product), quantity)],
+                [messages.common.change.cycle, cycles[cycle]],
+                [sales.service.paidUntil, nextDue === null ? null : Day(h, words, nextDue)],
+                [sales.price, format.money(recurring)],
+              ]),
+              isDay
+                ? MovingDueDay(h, { props: { id: service.id }, onEmit })
+                : ChangingPlan(h, { props: { service }, onEmit }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([GetService.layer, ListChanges.layer, ListOptions.layer, ChangeService.layer]));
+  .pipe(Component.provide([GetService.layer]));

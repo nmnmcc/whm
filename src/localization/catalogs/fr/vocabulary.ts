@@ -387,6 +387,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mail: "E-mail",
   },
   scheduledTask: {
+    change_plan: "Changer de formule",
     invoice: "Émettre la facture",
     lapse: "Terminer l’attente d’un paiement",
     charge: "Prélever automatiquement",
@@ -414,6 +415,7 @@ export const vocabulary: Messages["vocabulary"] = {
     exchange_rates: "Taux de change repris de la Banque centrale européenne",
     reprice: "Prix des domaines premium mis à jour",
     price_change: "Nouveaux prix annoncés et mis en boutique",
+    change_plan: "Formules changées au renouvellement",
     meter: "Consommation du mois passé calculée",
     invoice: "Factures émises",
     lapse: "Attentes de paiements promis terminées",

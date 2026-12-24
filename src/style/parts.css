@@ -90,10 +90,6 @@
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
-/* Where they are parts of a form, each of them keeps its own surface. */
-.parts {
-  gap: var(--sections);
-}
 /* And for what needs little, such as short fields. */
 .columns-s {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));

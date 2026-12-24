@@ -80,10 +80,15 @@ describe("Proration", () => {
     assert.deepStrictEqual(Proration.first(price, "monthly", on("2025-01-22"), 1, 0), {
       amount: Amount.Amount.make(1000),
       period: { start: on("2025-01-22"), end: on("2025-02-01") },
+      shares: [{ price, days: 10, of: 31, amount: Amount.Amount.make(1000) }],
     });
     assert.deepStrictEqual(Proration.first(price, "monthly", on("2025-01-22"), 1, 14), {
       amount: Amount.Amount.make(4100),
       period: { start: on("2025-01-22"), end: on("2025-03-01") },
+      shares: [
+        { price, days: 10, of: 31, amount: Amount.Amount.make(1000) },
+        { price, days: 28, of: 28, amount: price },
+      ],
     });
   });
 

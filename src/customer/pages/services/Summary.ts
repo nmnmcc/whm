@@ -20,6 +20,7 @@ import { MachineAction } from "#domain/Modules";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import { isLiveService } from "#domain/Vocabulary";
+import { counted } from "#localization/Counted";
 
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -78,7 +79,7 @@ export const Summary = Html.component({
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look } = service;
-      const { options, order, outlook, owed, parent, planned, registration, server, status } = service;
+      const { options, order, outlook, owed, parent, planned, registration, renewsAs, server, status } = service;
       const { suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
       const { isAstray, may } = rights;
@@ -243,6 +244,16 @@ export const Summary = Html.component({
               [
                 (outlook.method === null ? times.due : times.charge)(format.money(outlook.price)),
                 outlook.day,
+              ] satisfies Event,
+            ]
+          : []),
+        ...(goesOn && renewsAs !== null
+          ? [
+              [
+                messages.common.change.coming(
+                  counted(words, words.translate(renewsAs.product.name), renewsAs.quantity),
+                ),
+                renewsAs.from,
               ] satisfies Event,
             ]
           : []),

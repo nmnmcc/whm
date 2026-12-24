@@ -1,5 +1,5 @@
 /** The services of customers, for staff: their records, and what is done at their panels. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { CalendarDate } from "../CalendarDate.ts";
@@ -7,13 +7,13 @@ import { KnownAccount } from "../Comparison.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { InvoiceId, ServiceId } from "../Ids.ts";
+import { ServiceId } from "../Ids.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
-import { DueDayMove } from "../Renewals.ts";
+import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
   Leniency,
@@ -39,7 +39,7 @@ import {
   Usage,
   UsageDay,
 } from "../Services.ts";
-import { ChangeQuote, ServiceChange, ServiceOption, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import { ChangeQuote, StaffPlans, StaffServiceChange, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -186,11 +186,28 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: Page(CancelRequestEntry),
       error,
     }),
-    /** Invoices the days until another due day, which the service moves to when they are paid. */
-    HttpApiEndpoint.post("moveDueDay", "/services/:id/due-day", {
+    /** The services of the same customer whose due day can be moved, this one first. */
+    HttpApiEndpoint.get("movable", "/services/:id/movable", {
+      params,
+      success: Schema.Array(Movable),
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /** What the days until another due day cost. Nothing is changed. */
+    HttpApiEndpoint.post("quoteDueDays", "/services/:id/due-day/quotes", {
+      params,
+      payload: Schema.Struct(Struct.pick(DueDayMove.fields, ["others", "day"])),
+      success: DueDayQuote,
+      error,
+    }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Has the service due on another day, which is at most one cycle later, and others of its customer with it. Answers
+     * with the invoice for the days until then, after whose payment it holds, or with nothing if nobody pays for them and
+     * it holds at once.
+     */
+    HttpApiEndpoint.post("moveDueDays", "/services/:id/due-day", {
       params,
       payload: DueDayMove,
-      success: InvoiceId,
+      success: Schema.NullOr(InvoiceName),
       error,
     }).annotate(NeedsOfStaff, "services.change"),
     /**
@@ -222,24 +239,33 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       "services.change",
     ),
 
-    /** What the service can be changed to as it is, with what each change costs. */
-    HttpApiEndpoint.get("changes", "/services/:id/changes", { params, success: Schema.Array(ChangeQuote), error }),
-    /** The options that its plan has in its cycle. */
-    HttpApiEndpoint.get("options", "/services/:id/options", { params, success: Schema.Array(ServiceOption), error }),
+    /** What the service can be changed to, with the options of each plan in each cycle, its own plan first. */
+    HttpApiEndpoint.get("plans", "/services/:id/plans", { params, success: StaffPlans, error }),
     /** What a change costs. Nothing is changed. */
     HttpApiEndpoint.post("quoteChange", "/services/:id/quotes", {
       params,
-      payload: ServiceChange,
+      payload: StaffServiceChange,
       success: ChangeQuote,
       error,
     }).annotate(NeedsOfStaff, "services.change"),
-    /** Answers with the invoice after whose payment it is made, or with nothing if it is made already. */
+    /**
+     * Gives the service another plan, cycle, quantity or other options. Answers with the invoice after whose payment it is
+     * made, or with nothing if it is made already or comes with the renewal. It takes the place of one that waits.
+     */
     HttpApiEndpoint.post("change", "/services/:id/changes", {
       params,
-      payload: ServiceChange,
+      payload: StaffServiceChange,
       success: Schema.NullOr(InvoiceName),
       error: limited,
     }).annotate(NeedsOfStaff, "services.change"),
+    /**
+     * Has the service stay as it is, whether the change waits for its payment or for the renewal. One whose renewal is
+     * billed already can not be taken back.
+     */
+    HttpApiEndpoint.delete("withdrawChange", "/services/:id/changes", { params, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** The changes of services that were ordered, the newest first. */
     HttpApiEndpoint.get("upgrades", "/upgrades", {
       query: StaffUpgradeFilter,

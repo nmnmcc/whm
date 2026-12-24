@@ -642,7 +642,7 @@
   }
 }
 
-/* Customers: what belongs to them on their first page. */
+/* The parts of a page or a form side by side, such as what belongs to customers on their first page. */
 .parts {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(max(24rem, 40%), 1fr));

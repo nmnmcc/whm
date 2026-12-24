@@ -37,7 +37,7 @@ export const Upgrades = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { messages, translate } = words;
+      const { format, messages, translate } = words;
       const { sales, titles } = texts;
       const own = sales.upgrades;
       const { search } = h.props.route;
@@ -59,8 +59,14 @@ export const Upgrades = Html.component({
                     { name: own.to, cell: ({ product }) => translate(product.name) },
                     {
                       name: sales.state,
-                      cell: ({ appliedOn }) =>
-                        appliedOn !== null ? Status(h, "good", own.applied) : Status(h, "warn", own.waiting),
+                      cell: ({ appliedOn, startsOn, withdrawnOn }) =>
+                        appliedOn !== null
+                          ? Status(h, "good", own.applied)
+                          : withdrawnOn !== null
+                            ? Status(h, "quiet", own.withdrawn)
+                            : startsOn !== null
+                              ? Status(h, "info", sales.change.renewal(format.day(startsOn)))
+                              : Status(h, "warn", own.waiting),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: sales.orderedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },

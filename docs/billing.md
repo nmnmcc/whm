@@ -413,10 +413,17 @@ an invoice, or the invoice is cancelled, it is back at **Not yet**, unless its p
 
 ### Another due date
 
-A customer may want to pay on the first of the month. **Move due date** on the page of a service invoices the days from
-the next due date to the new one, at their share of the price, and the service moves there as soon as that is paid. The
-new date is at most one billing period later. Until then nothing changes, and nothing has changed if you cancel the
-invoice. To move a service without a charge, or to an earlier day, edit it and write down another due date.
+A customer may want to pay on the first of the month. **Move due date** on the page of a service takes the new day, which
+is at most one billing period later, or a day of the month, of which the next one is meant. Below stand all services of
+the customer that can be moved. Tick those that are to be due on the same day, so that they come on one invoice from then
+on. One that cannot be due on that day stays as it is.
+
+- **Issue invoice** bills the days from the next due date to the new one, at their share of the price. The page shows how
+  that is worked out. All of them are on one invoice, and the services move as soon as it is paid. Until then nothing
+  changes, and nothing has changed if you cancel the invoice.
+- **No charge** moves them at once, and nobody pays for these days.
+
+To move a service to an earlier day, [edit](#one-service) it and write down another due date.
 
 Nothing is invoiced for a service whose end was asked for, and nothing for an account that is closed.
 
@@ -1418,10 +1425,23 @@ nothing is paid back. A change of cycle that would leave something over is refus
 
 The quantity of a service can be changed too, if its product has several in one service. It is priced like any other change.
 
-Staff can make the same changes for a customer, with **Change plan or options** at the service. The page shows what each
-would cost before it is made, and the customer gets the invoice. To change a service without any of this, such as to a
-product that is not in the list or for a price of its own, edit it. The customer gets a mail when a change was made, but not
-when staff edit the service.
+Staff can make the same changes for a customer, with **Change plan or options** at the service. The plans stand below each
+other with what the store compares them by, and the page shows how the difference is worked out: so many days of the price
+now, less so many days of the price so far. **Takes effect** says when the service gets it:
+
+- **Once paid**: the customer gets the invoice, and the change is made when that is paid, as if they had asked for it
+  themselves.
+- **With the renewal**: nothing is due now. The next renewal is billed with the new plan, and the service gets it on the
+  first day of that period. This also works for a change that would leave something over that is paid already. If
+  the due date moves until then, the change moves with it.
+- **At once, without charge**: the service has it now, and the customer pays the new price from the next renewal on.
+
+A change that comes with the renewal stands at the head of the service, and customers see it on theirs. **Keep current
+plan** takes it back until the renewal is billed. After that, cancel the invoice first. Of the changes of a service only
+one waits: another one takes its place, and it is dropped when the service ends.
+
+To change a service without any of this, such as to a product that is not in the list or for a price of its own, edit it.
+The customer gets a mail when a change was made, but not when staff edit the service.
 
 ## Quantities
 
