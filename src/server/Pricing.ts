@@ -43,7 +43,7 @@ import {
   isInternational,
   type Slug,
 } from "#domain/Text";
-import { DomainExtra, isBilledService, OpenServiceStatus } from "#domain/Vocabulary";
+import { DomainExtra, isBilledService, isSold, OpenServiceStatus, SoldProductStatus } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 
 import { Database, type Failure, Writer } from "./database/Database.ts";
@@ -113,9 +113,9 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (where: 
           quantities: true,
           stock: true,
           taxable: true,
-          hidden: true,
+          status: true,
         },
-        where: { retired: false },
+        where: { status: { in: [...SoldProductStatus.literals] } },
         with: { prices: { where: { currency } } },
         orderBy: { position: "asc", id: "asc" },
       },
@@ -814,8 +814,9 @@ export const addonsFor = Effect.fn("Pricing.addonsFor")(function* (
   });
   return Array.filter(
     product.addons,
-    ({ hidden, id, quantities }) =>
-      (seesHidden || !hidden) && (quantities !== "one" || !Array.some(had, ({ productId }) => productId === id)),
+    ({ id, quantities, status }) =>
+      (seesHidden || status === "listed") &&
+      (quantities !== "one" || !Array.some(had, ({ productId }) => productId === id)),
   );
 });
 
@@ -835,7 +836,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
   const { today } = yield* Office;
   const offered = Effect.fnUntraced(function* (id: ProductId) {
     const product = Array.findFirst(found, (one) => one.id === id);
-    if (Option.isNone(product) || product.value.retired) return yield* refuse("product_not_available");
+    if (Option.isNone(product) || !isSold(product.value.status)) return yield* refuse("product_not_available");
     // The stock has the last word when the order is placed.
     const { stock } = product.value;
     return Predicate.isNotNull(stock) && stock < wanted(id) ? yield* refuse("products_in_stock") : product.value;
@@ -874,7 +875,12 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
   const addons = yield* Effect.forEach(
     item.addons,
     Effect.fnUntraced(function* (chosen) {
-      if (!Array.some(product.addons, ({ hidden, id }) => id === chosen.productId && (buyer.seesHidden || !hidden))) {
+      if (
+        !Array.some(
+          product.addons,
+          ({ id, status }) => id === chosen.productId && (buyer.seesHidden || status === "listed"),
+        )
+      ) {
         return yield* refuse("addon_not_offered");
       }
       const addon = yield* offered(chosen.productId);

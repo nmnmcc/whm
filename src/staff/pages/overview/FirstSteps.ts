@@ -206,7 +206,7 @@ export const FirstSteps = Html.component({
                             payment: () => PaymentStep(h, { props: { way: way ?? null }, onEmit: { Did: did } }),
                             product: () =>
                               NewProduct(h, {
-                                props: { back: StaffRoute.FirstSteps.href() },
+                                props: { isAddon: false, status: "listed", back: StaffRoute.FirstSteps.href() },
                                 onEmit: { Started: did },
                               }),
                           }[open](),

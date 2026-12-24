@@ -88,7 +88,7 @@ const servicesOf = (serverId: ServerId) =>
   Database.use(({ read }) =>
     read.query.services.findMany({
       where: { serverId },
-      with: { customer: { columns: { email: true, name: true } }, product: { columns: { name: true, hidden: true } } },
+      with: { customer: { columns: { email: true, name: true } }, product: { columns: { name: true, status: true } } },
       orderBy: { username: "asc" },
     }),
   );
@@ -186,7 +186,7 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
       });
       World.isWith(shop, { username: "nomail", status: "suspended", cycle: "monthly", recurringAmount: 400 });
       World.isWith(shop?.customer, { email: "postmaster@shop.example", name: "shop.example" });
-      World.isWith(shop?.product ?? undefined, { name: { en: "silver" }, hidden: true });
+      World.isWith(shop?.product ?? undefined, { name: { en: "silver" }, status: "unlisted" });
       assert.deepStrictEqual(summary(yield* compare(id)).stray, [["skipped", "postmaster@skipped.example", null]]);
       assert.includeMembers(yield* trail, ["AccountCreated", "RecordSaved", "ServiceTakenOver"]);
       // Nobody was invited.

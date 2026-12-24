@@ -42,6 +42,7 @@ import {
 import type { Taxed } from "#domain/TaxRules";
 import { type Extension, extensionOf, type HostName, isInternational, type Slug } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
+import { isSold } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -226,7 +227,7 @@ const sections = Effect.fnUntraced(function* (
           termDays: true,
           taxable: true,
         },
-        where: { hidden: false, retired: false },
+        where: { status: "listed" },
         orderBy: { position: "asc", id: "asc" },
         with: {
           prices: { where: { currency: buyer.currency } },
@@ -309,7 +310,7 @@ const optionOf = (
 
 /** An add-on with the cycles of the product that it can be had in, if there are any. */
 const addonOf = (
-  { hidden, id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
+  { status, id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
   offers: Offers,
   buyer: Pricing.Buyer,
 ) => {
@@ -324,17 +325,19 @@ const addonOf = (
     ),
     Array.getSomes,
   );
-  return !hidden && stock !== 0 && Array.isReadonlyArrayNonEmpty(priced)
+  return status === "listed" && stock !== 0 && Array.isReadonlyArrayNonEmpty(priced)
     ? Option.some({ id, name: textOf(name), description: textOf(description), quantities, offers: priced })
     : Option.none();
 };
 
-/** A product by its address, also a hidden one, with everything that can be chosen for it. */
+/** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
   const textOf = textsFor(buyer);
   const found = yield* asked(first(Pricing.findProducts({ slug }, buyer.currency)));
-  const entry = yield* asked(Effect.succeed(found.retired ? undefined : Option.getOrUndefined(entryOf(found, buyer))));
+  const entry = yield* asked(
+    Effect.succeed(isSold(found.status) ? Option.getOrUndefined(entryOf(found, buyer)) : undefined),
+  );
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
   const { read } = yield* Database;
   const had = yield* read

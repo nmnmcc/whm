@@ -1125,6 +1125,34 @@ Whoever chose **E-invoices through Peppol** in their profile gets a mail when a 
 fails. A [notification](notifications.md) tells a program or a channel of each step, as the event **Delivery of an
 e-invoice through Peppol changed**.
 
+## Changes of a product
+
+A new product is a **draft**. Only staff see it, and what you save holds at once. **Put on sale** publishes it.
+
+From then on, what you change in the product waits. Each part of its page says what is **Unpublished**, who changed it and
+when, and **Undo** forgets it. **Publish** shows each of these changes with what holds now and what will, and you choose
+which of them go to the store. The others go on waiting. Everything that was published is a **version**: the page of the
+product lists them with who published them, and with the price if that was another.
+
+| State            | What it means                                                                          |
+| ---------------- | -------------------------------------------------------------------------------------- |
+| **Draft**        | was never published; nobody can order it                                               |
+| **On sale**      | is in the store                                                                        |
+| **Hidden**       | is not in the store, but whoever knows its address can order it, and so can your staff |
+| **Discontinued** | cannot be ordered by anybody; the services that exist go on and are renewed            |
+
+- **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are
+  **In stock**, and what it [costs by use](#paying-by-use).
+- **A new price is for new orders.** Who has the product keeps the price that was agreed, until you [change
+  it](#new-prices-for-what-runs).
+- A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting.
+
+The page of the product also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
+payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
+
+Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
+`POST /products/{id}/publications` [publishes](api.md) what waits.
+
 ## Changing a plan
 
 On the page **Plan** of a service, customers can switch to the products listed under **Possible changes**, to another cycle,
@@ -1174,27 +1202,34 @@ which can be 0. Two things are measured, in gigabytes of 1024 megabytes:
 | **Disk space** | the average of all days for which the panel gave an answer | the price is for a whole month. A service that has run on 10 of 31 days pays 10/31 of it                 |
 | **Traffic**    | all that went through                                      | each gigabyte costs the same whenever it went through. The first month includes as much as any other one |
 
-There is no page for this yet: prices and limits are set [through the API](api.md). This makes a terabyte of traffic a
-part of the product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
+You set the prices under **Prices** of the product, in **Billing by usage**. This makes a terabyte of traffic a part of the
+product, and has each gigabyte beyond it cost 0.05 €, or 0.03 € beyond five terabytes:
+
+1. Tick **Traffic**, and enter 1000 in **Included per month**.
+2. Enter 0.05 as the price above 0.
+3. With **Add step**, have 0.03 hold above 5000.
+
+A program does the same [through the API](api.md):
 
 ```bash
-curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "Authorization: Bearer $KEY" --json '[
-  {
-    "metric": "traffic",
+curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "Authorization: Bearer $KEY" --json '{
+  "disk": null,
+  "traffic": {
     "included": 1000000,
     "scheme": "graduated",
     "steps": [
-      { "from": 0, "prices": [{ "currency": "EUR", "price": 50000 }] },
-      { "from": 5000000, "prices": [{ "currency": "EUR", "price": 30000 }] }
+      { "from": 0, "prices": { "EUR": 50000 } },
+      { "from": 5000000, "prices": { "EUR": 30000 } }
     ]
   }
-]'
+}'
 ```
 
-- **Quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the currency, so
-  that a gigabyte can cost a part of a cent.
-- A **step** begins beyond its number of all that is used in the month, with what is included. With `graduated`, the units
-  of each step cost what that step says. With `reached`, all of them cost what the last step says that was reached.
+- In the API, **quantities** are in thousandths of a gigabyte, and **prices** in ten-thousandths of the smallest unit of the
+  currency. A gigabyte can cost a part of a cent.
+- A **step** begins beyond its number of all that is used in the month, with what is included. With **Each step at its own
+  price** (`graduated`), the units of each step cost what that step says. With **Everything at the price of the step
+  reached** (`reached`), all of them cost what the last step says that was reached.
 - Every step needs a price in your default currency. What has none in another currency follows the exchange rate.
 - Who has [several in one service](#quantities) has what is included as many times. The steps stay where they are.
 - What a plan costs by use is shown with the product and with a change of plan, at the price of that customer.
@@ -1227,8 +1262,17 @@ Traffic: Web hosting – example.com (1–31 Mar 2026)
 - A service whose use is unpaid cannot [go to another customer](#another-customer-takes-over). When you [close an
   account](#closing-an-account), what is not invoiced yet is let go.
 
-**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. They
-can set a **limit** in money for each service, and staff can do so for them:
+**The page of the service** tells staff what was used in this month, what that costs until now, and what the last twelve
+months came to, each with its invoice.
+
+- **Ask the panel now** does what the daily work does every four hours.
+- **Enter a reading** is for what a panel does not tell. Of disk space it is what is there now, and of traffic what a counter
+  shows: the first number says only where it begins, and each later one what went through since then.
+- If the panel gives no answer, the page says since when, and why.
+
+**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. With
+**Set limit**, staff say what the use of a service may cost in a month. Customers can do that for themselves through the API,
+and so can a program of yours:
 
 ```bash
 curl --request PUT "$WSCTL/api/staff/services/$SERVICE/usage-limit" --header "Authorization: Bearer $KEY" --json '{

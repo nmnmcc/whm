@@ -23,11 +23,12 @@ import { RuleName, type SettingsVersion, VersionNumber } from "#domain/SettingsV
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { ValueLines } from "../../Values.ts";
 import { Visit } from "../../Visit.ts";
 import { ListDepartments } from "../support/Desk.ts";
 import { GetSettings, GetSetupState } from "./Parts.ts";
 import { isLook, needOf, publish, publishButton, published } from "./Publishing.ts";
-import { comparisonIn, RuleValue } from "./RuleValues.ts";
+import { comparisonIn } from "./RuleValues.ts";
 import { filled, SaveSafeguards, SaveSettings } from "./SectionForm.ts";
 
 class ListVersions extends UiHttpApi.QueryService<ListVersions>()("staff/ListSettingsVersions", {
@@ -170,11 +171,11 @@ const Version = Html.component({
                   { name: own.rule, cell: (rule) => settings.setting[rule].label },
                   {
                     name: own.version(format.number(current)),
-                    cell: (rule) => RuleValue(h, compare(rule, now, values)[0]),
+                    cell: (rule) => ValueLines(h, compare(rule, now, values)[0]),
                   },
                   {
                     name: own.version(format.number(number)),
-                    cell: (rule) => RuleValue(h, compare(rule, now, values)[1]),
+                    cell: (rule) => ValueLines(h, compare(rule, now, values)[1]),
                   },
                 ],
               }),
@@ -190,11 +191,11 @@ const Version = Html.component({
                   { name: own.rule, cell: (rule) => settings.setting[rule].label },
                   {
                     name: texts.permissions.before,
-                    cell: (rule) => RuleValue(h, compare(rule, previous, values)[0]),
+                    cell: (rule) => ValueLines(h, compare(rule, previous, values)[0]),
                   },
                   {
                     name: texts.permissions.after,
-                    cell: (rule) => RuleValue(h, compare(rule, previous, values)[1]),
+                    cell: (rule) => ValueLines(h, compare(rule, previous, values)[1]),
                   },
                 ],
               }),

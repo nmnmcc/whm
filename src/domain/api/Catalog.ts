@@ -20,7 +20,21 @@ import { RegistrarName } from "../Modules.ts";
 import { OptionGroupEntry, OptionGroupInput, OptionGroupView } from "../Options.ts";
 import { Page } from "../Page.ts";
 import { ProductGroupInput, ProductGroupView } from "../ProductGroups.ts";
-import { ProductEntry, ProductInput, ProductStart, ProductView } from "../Products.ts";
+import {
+  ProductChange,
+  ProductDraft,
+  ProductEdit,
+  ProductEntry,
+  ProductIncomes,
+  ProductInput,
+  ProductPart,
+  ProductPublication,
+  ProductSales,
+  ProductStart,
+  ProductVersion,
+  ProductView,
+  Stock,
+} from "../Products.ts";
 import {
   PromotionBatch,
   PromotionCode,
@@ -30,6 +44,7 @@ import {
   PromotionView,
 } from "../Promotions.ts";
 import { Extension } from "../Text.ts";
+import { PublishedProductStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -85,7 +100,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       "catalog.change",
     ),
     /**
-     * Puts a product on sale by what nobody can do without: its name, its group, what it is and what it costs. All else is
+     * Begins with a product by what nobody can do without: its name, where it is sold, what it is and what it costs. All else is
      * as with most products. If the group is new, it is added with it.
      */
     HttpApiEndpoint.post("startProduct", "/product-starts", {
@@ -100,11 +115,70 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
     ),
     /** A product with its prices, and with everything that says how it is set up. */
     HttpApiEndpoint.get("product", "/products/:id", { params: product, success: ProductView, error }),
-    /** Changes a product. Who has it already keeps the price that was agreed. */
-    HttpApiEndpoint.put("editProduct", "/products/:id", { params: product, payload: ProductInput, error }).annotate(
+    /**
+     * Changes a product at once. Who has it already keeps the price that was agreed. What waits in its draft goes on
+     * waiting, unless it is now as it was to be.
+     */
+    HttpApiEndpoint.put("editProduct", "/products/:id", { params: product, payload: ProductEdit, error }).annotate(
       NeedsOfStaff,
       "catalog.change",
     ),
+    /** Says whether a product is for sale. A draft is published by that. */
+    HttpApiEndpoint.put("setProductStatus", "/products/:id/status", {
+      params: product,
+      payload: Schema.Struct({ status: PublishedProductStatus }),
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Says how many of a product are left, or with `null` that there is no limit. Each order takes one away. */
+    HttpApiEndpoint.put("setProductStock", "/products/:id/stock", {
+      params: product,
+      payload: Schema.Struct({ stock: Schema.NullOr(Stock) }),
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What staff want to change of a product and have not published. */
+    HttpApiEndpoint.get("productDraft", "/products/:id/draft", { params: product, success: ProductDraft, error }),
+    /**
+     * Has some parts of a product wait in its draft, where nobody but staff sees them. What is as it was leaves the draft.
+     * A product that was never published is changed at once.
+     */
+    HttpApiEndpoint.put("saveProductDraft", "/products/:id/draft", {
+      params: product,
+      payload: ProductChange,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Forgets all that waits. */
+    HttpApiEndpoint.delete("discardProductDraft", "/products/:id/draft", { params: product, error }).annotate(
+      NeedsOfStaff,
+      "catalog.change",
+    ),
+    /** Forgets one part of what waits. */
+    HttpApiEndpoint.delete("undoProductDraft", "/products/:id/draft/:part", {
+      params: { ...product, part: ProductPart },
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** Publishes some of what waits, so that customers see it. The rest goes on waiting. */
+    HttpApiEndpoint.post("publishProduct", "/products/:id/publications", {
+      params: product,
+      payload: ProductPublication,
+      error,
+    }).annotate(NeedsOfStaff, "catalog.change"),
+    /** What each product brings in within a month, and all of them together. */
+    HttpApiEndpoint.get("productIncomes", "/product-incomes", { success: ProductIncomes, error }).annotate(
+      NeedsOfStaff,
+      "reports",
+    ),
+    /** How a product sells: at which prices it is had, what it brings in within a month, and how many are new. */
+    HttpApiEndpoint.get("productSales", "/products/:id/sales", {
+      params: product,
+      success: ProductSales,
+      error,
+    }).annotate(NeedsOfStaff, "reports"),
+    /** What was published of a product, the newest first. */
+    HttpApiEndpoint.get("productVersions", "/products/:id/versions", {
+      params: product,
+      success: Schema.Array(ProductVersion),
+      error,
+    }),
     /** What a product costs by how much of something is used, such as traffic, on top of its price. */
     HttpApiEndpoint.get("usagePrices", "/products/:id/usage-prices", { params: product, success: UsagePrices, error }),
     /**
@@ -128,7 +202,7 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       payload: ProductCommissionChoice,
       error,
     }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Answers with the copy, which is hidden until someone shows it. */
+    /** Answers with the copy, which is a draft. */
     HttpApiEndpoint.post("duplicateProduct", "/products/:id/copies", {
       params: product,
       success: ProductId,

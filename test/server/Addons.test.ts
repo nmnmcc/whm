@@ -218,8 +218,8 @@ layer(World.layer, { buildPerTest: true })("An add-on", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const other = yield* World.addProduct({ prices: { monthly: 1000 } });
       const backup = yield* onSale(plan, feature);
-      const secret = yield* onSale(plan, { hidden: true });
-      const gone = yield* onSale(plan, { retired: true });
+      const secret = yield* onSale(plan, { status: "unlisted" });
+      const gone = yield* onSale(plan, { status: "retired" });
       const service = yield* World.running(ada.id, plan);
       const wrong = yield* World.running(ada.id, other);
 

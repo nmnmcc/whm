@@ -19,7 +19,7 @@ import {
   type SettingsVersionView,
 } from "#domain/SettingsVersions";
 
-import { Actor, adminId, columns } from "./Actor.ts";
+import { actingAdmin, Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -159,9 +159,6 @@ const verified = (rules: KeptSettings) =>
     onNone: () => Effect.void,
     onSome: ({ rule }) => refuse(unfitting[rule]),
   });
-
-/** The administrator who acts, if one does. */
-const actingAdmin = Effect.map(Actor, (actor) => Option.getOrNull(adminId(actor)));
 
 /** The number of the version that holds. The first one is made with the installation. */
 const latest = Effect.gen(function* () {
