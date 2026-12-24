@@ -1,12 +1,13 @@
 /** What is set up besides the rules of the operator, counted for the first page of the settings. */
 import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
-import { Array, Effect, Number, Record, Struct } from "effect";
+import { Array, Effect, Record, Struct } from "effect";
 
 import { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
 import type { SetupState } from "#domain/SetupState";
 
 import * as Captcha from "./Captcha.ts";
+import * as Connections from "./Connections.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -19,16 +20,6 @@ import { self } from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 
 const { hooks, mailAccounts, mailTemplates } = tables;
-
-/** What does not work any more: a mailbox that cannot be read, a hook whose receiver does not answer. */
-const broken = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const counts = yield* Effect.all([
-    read.$count(mailAccounts, isNotNull(mailAccounts.trouble)),
-    read.$count(hooks, and(eq(hooks.enabled, true), isNotNull(hooks.failingSince))),
-  ]);
-  return Number.sumAll(counts);
-});
 
 /** Those of the staff and their keys, for whoever may see them. */
 const staff = Effect.gen(function* () {
@@ -85,7 +76,7 @@ export const view = Effect.gen(function* () {
     version: yield* Settings.newest,
     sendsMails: settings.sendMails,
     signInServices: Array.map(services, Struct.get("name")),
-    broken: yield* broken,
+    broken: yield* Connections.broken,
     ownWords: Array.flatMap(Language.literals, (language) => Record.keys(settings.ownWords[language] ?? {})).length,
     numbers: Array.map(yield* Numbers.list(), Struct.get("written")),
     currencies: Array.map(yield* Currencies.list, Struct.get("code")),

@@ -405,6 +405,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `Allowed the application ${name}`,
   ApplicationWithdrawn: ({ name }) => `Revoked the access of ${name}`,
   ApplicationSecretRenewed: ({ name }) => `Renewed the secret of ${name}`,
+  SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
@@ -434,6 +435,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `Changed the order: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Made ${plural(format.count(count), { one: `${format.number(count)} promotion code`, other: `${format.number(count)} promotion codes` })} that begin with ${prefix}`,
+  ProductTried: ({ name, server }) => `Tested the setup of ${name} on ${server}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Adopted the prices of ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, other: `${format.number(extensions)} extensions` })} from ${registrar}`,
   ExtensionsChanged: ({ extensions }) =>

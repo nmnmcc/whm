@@ -6,6 +6,7 @@ import { billing } from "./billing.ts";
 import { campaigns } from "./campaigns.ts";
 import { catalog } from "./catalog.ts";
 import { comparison } from "./comparison.ts";
+import { connections } from "./connections.ts";
 import { content } from "./content.ts";
 import { customers } from "./customers.ts";
 import { entrance } from "./entrance.ts";
@@ -38,6 +39,7 @@ export const texts = {
   billing,
   catalog,
   comparison,
+  connections,
   content,
   customers,
   entrance,

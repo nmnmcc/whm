@@ -9,6 +9,7 @@ import type { PanelAccount } from "#domain/Comparison";
 import type { ServiceId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
+import type { PanelPackage } from "#domain/Packages";
 import type { Fingerprint } from "#domain/Servers";
 import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 import type { CountryCode, Email, HostName } from "#domain/Text";
@@ -152,6 +153,8 @@ export interface PanelDriver {
   readonly test: (server: Server) => Effect.Effect<void, ModuleError>;
   /** All accounts of the server, those of resellers too, where the panel lists them. */
   readonly accounts?: (server: Server) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
+  /** What the setting that is the plan of an account can name, with what an account may have then. */
+  readonly packages?: (server: Server) => Effect.Effect<ReadonlyArray<PanelPackage>, ModuleError>;
   /**
    * A link that signs staff in to the panel itself as the user of wsctl, once.
    * A panel may bind it to the address of whoever asked for it.

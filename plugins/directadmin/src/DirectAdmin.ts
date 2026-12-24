@@ -32,8 +32,8 @@ const Verdict = Schema.Struct({
 
 const Done = Schema.Struct({ error: Schema.Literal("0") });
 
-/** The accounts of the user that is signed in. There is no list if there are none. */
-const Users = Schema.Struct({ list: Schema.optionalKey(Schema.Array(Schema.String)) });
+/** Names, such as those of the accounts of the user that is signed in. There is no list if there are none. */
+const Names = Schema.Struct({ list: Schema.optionalKey(Schema.Array(Schema.String)) });
 
 const Usertype = Schema.Literals(["user", "reseller", "admin"]);
 
@@ -64,6 +64,18 @@ const Used = Schema.Struct({ quota: Size, bandwidth: Size });
 const Limits = Schema.Struct({ quota: Limit, bandwidth: Limit });
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : Math.round(limit));
+
+/** The same of one that DirectAdmin may not tell. */
+const toldOf = (limit: typeof Limit.Type | undefined) => (limit === undefined ? undefined : limitOf(limit));
+
+/** What a package for users allows. */
+const Package = Schema.Struct({
+  quota: Schema.optional(Limit),
+  bandwidth: Schema.optional(Limit),
+  vdomains: Schema.optional(Limit),
+  nemails: Schema.optional(Limit),
+  mysql: Schema.optional(Limit),
+});
 
 /** What a reseller and its users use together, in bytes, and how much the reseller may. */
 const Allocation = Schema.Struct({
@@ -229,7 +241,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
   const read = <S extends Schema.Constraint>(command: string, urlParams: UrlParams.Input, schema: S) =>
     Effect.flatMap(send(HttpClientRequest.get(`${base}/${command}`, { urlParams })), fields(schema));
 
-  const users = (command: string) => Effect.map(read(command, {}, Users), ({ list = [] }) => list);
+  const namesFrom = (command: string) => Effect.map(read(command, {}, Names), ({ list = [] }) => list);
 
   /** What the newer interface answers at a path. It answers an account that it does not know with 404. */
   const ask = <S extends Schema.Constraint>(path: string, schema: S) =>
@@ -262,7 +274,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
     return yield* answered.status >= 500 ? Failure.unreachable(detail) : Failure.refused(detail);
   });
 
-  return { ask, loginUrl, run, read, users };
+  return { ask, loginUrl, namesFrom, read, run };
 };
 
 /** The day in a moment such as `Thu Oct 12 15:18:50 2023`. */
@@ -272,12 +284,14 @@ const madeOn = (text: string) =>
   );
 
 const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http.Http["Service"], server: Panel.Server) {
-  const { read, users } = connect(http, server);
+  const { namesFrom, read } = connect(http, server);
   // A reseller may not ask for all accounts, and has only their own.
-  const names = yield* Effect.catchIf(users("CMD_API_SHOW_ALL_USERS"), Failure.isRefusal, () =>
-    users("CMD_API_SHOW_USERS"),
+  const names = yield* Effect.catchIf(namesFrom("CMD_API_SHOW_ALL_USERS"), Failure.isRefusal, () =>
+    namesFrom("CMD_API_SHOW_USERS"),
   );
-  const resellers = yield* Effect.catchIf(users("CMD_API_SHOW_RESELLERS"), Failure.isRefusal, () => Effect.succeed([]));
+  const resellers = yield* Effect.catchIf(namesFrom("CMD_API_SHOW_RESELLERS"), Failure.isRefusal, () =>
+    Effect.succeed([]),
+  );
   const accounts = yield* Effect.forEach(
     // Resellers are accounts too, whether or not the list of all users names them.
     Array.union(names, resellers),
@@ -306,6 +320,30 @@ const accountsOf = Effect.fn("DirectAdmin.accounts")(function* (http: Http.Http[
         data: {},
       };
     }),
+  );
+});
+
+/** DirectAdmin first names its packages, and then tells of each what it allows. */
+const packagesOf = Effect.fn("DirectAdmin.packages")(function* (http: Http.Http["Service"], server: Panel.Server) {
+  const { namesFrom, read } = connect(http, server);
+  const command = "CMD_API_PACKAGES_USER";
+  return yield* Effect.forEach(
+    yield* namesFrom(command),
+    (name) =>
+      Effect.map(
+        read(command, { package: name }, Package),
+        ({ bandwidth, mysql, nemails, quota, vdomains }): Panel.Package => ({
+          name,
+          limits: {
+            disk: toldOf(quota),
+            traffic: toldOf(bandwidth),
+            websites: toldOf(vdomains),
+            mailboxes: toldOf(nemails),
+            databases: toldOf(mysql),
+          },
+        }),
+      ),
+    { concurrency: 5 },
   );
 });
 
@@ -340,11 +378,12 @@ export const directadmin = Panel.make({
   ],
   driver: Effect.map(Http.Http, (http) => ({
     // Both administrators and resellers may ask for their accounts.
-    test: (server) => Effect.asVoid(connect(http, server).users("CMD_API_SHOW_USERS")),
+    test: (server) => Effect.asVoid(connect(http, server).namesFrom("CMD_API_SHOW_USERS")),
     accounts: (server) => accountsOf(http, server),
+    packages: (server) => packagesOf(http, server),
     signIn: (server) => connect(http, server).loginUrl(),
     open: (server, settings) => {
-      const { ask, read, run, users } = connect(http, server);
+      const { ask, namesFrom, read, run } = connect(http, server);
       const { reseller } = settings;
       const kind = reseller ? "reseller" : "user";
       const command = commands[kind];
@@ -392,7 +431,7 @@ export const directadmin = Panel.make({
         );
       return {
         earlier: Effect.fn("DirectAdmin.earlier")(function* (account) {
-          const isThere = Array.contains(yield* users(command.list), account.username) && (yield* isOf(account));
+          const isThere = Array.contains(yield* namesFrom(command.list), account.username) && (yield* isOf(account));
           return isThere ? Option.some({ username: account.username, data: {} }) : Option.none();
         }),
         create: Effect.fn("DirectAdmin.create")(function* (account) {
@@ -422,7 +461,7 @@ export const directadmin = Panel.make({
         terminate: ({ username }) =>
           Panel.once(
             run("CMD_API_SELECT_USERS", { confirmed: "Confirm", delete: "yes", select0: username }),
-            Effect.map(users(command.list), (names) => !Array.contains(names, username)),
+            Effect.map(namesFrom(command.list), (names) => !Array.contains(names, username)),
           ),
         // The package brings its own limits, and the options then set theirs.
         change: Effect.fn("DirectAdmin.change")(function* (account) {

@@ -20,15 +20,15 @@ describe("Modules", () => {
     });
     const occasion = null;
     assert.deepStrictEqual(fieldsOf(plugin), [
-      { name: "keepMethods", input: { _tag: "Flag" }, occasion },
-      { name: "publishableKey", input: { _tag: "Text", lines: false }, occasion },
-      { name: "certificate", input: { _tag: "Text", lines: true }, occasion },
-      { name: "secretKey", input: { _tag: "Secret", lines: false }, occasion },
-      { name: "privateKey", input: { _tag: "Secret", lines: true }, occasion },
-      { name: "instructions", input: { _tag: "Translated" }, occasion },
-      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] }, occasion },
-      { name: "retries", input: { _tag: "Number" }, occasion },
-      { name: "limit", input: { _tag: "Number" }, occasion },
+      { name: "keepMethods", input: { _tag: "Flag" }, isRequired: false, occasion },
+      { name: "publishableKey", input: { _tag: "Text", lines: false }, isRequired: false, occasion },
+      { name: "certificate", input: { _tag: "Text", lines: true }, isRequired: true, occasion },
+      { name: "secretKey", input: { _tag: "Secret", lines: false }, isRequired: true, occasion },
+      { name: "privateKey", input: { _tag: "Secret", lines: true }, isRequired: true, occasion },
+      { name: "instructions", input: { _tag: "Translated" }, isRequired: true, occasion },
+      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] }, isRequired: false, occasion },
+      { name: "retries", input: { _tag: "Number" }, isRequired: true, occasion },
+      { name: "limit", input: { _tag: "Number" }, isRequired: false, occasion },
     ]);
   });
 
@@ -42,9 +42,9 @@ describe("Modules", () => {
       clone: Setting.when(ofMachines, Setting.optional(Setting.Number.check(Schema.isGreaterThan(0)))),
     });
     assert.deepStrictEqual(fieldsOf(settings).slice(1), [
-      { name: "disk", input: { _tag: "Number" }, occasion: ofContainers },
-      { name: "bridge", input: { _tag: "Text", lines: false }, occasion: ofContainers },
-      { name: "clone", input: { _tag: "Number" }, occasion: ofMachines },
+      { name: "disk", input: { _tag: "Number" }, isRequired: true, occasion: ofContainers },
+      { name: "bridge", input: { _tag: "Text", lines: false }, isRequired: true, occasion: ofContainers },
+      { name: "clone", input: { _tag: "Number" }, isRequired: false, occasion: ofMachines },
     ]);
     const blank = { disk: null, bridge: "", clone: null };
     /** What is wrong with settings, by where it is. */
@@ -67,7 +67,7 @@ describe("Modules", () => {
   });
 
   it("begin a product of a panel with the plan that has a name, and nothing else", () => {
-    const field = { label: {}, hint: null, choices: {}, occasion: null };
+    const field = { label: {}, hint: null, choices: {}, isRequired: false, occasion: null };
     const fields = [
       { ...field, name: "package", input: { _tag: "Text", lines: false } },
       { ...field, name: "reseller", input: { _tag: "Flag" } },

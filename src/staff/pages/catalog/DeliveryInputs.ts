@@ -24,56 +24,68 @@ const withoutPanel = {
   Feature: { _tag: "Feature", feature: { key: "", value: "" } },
 } as const satisfies Partial<Record<Values["delivery"]["_tag"], Values["delivery"]>>;
 
-export const DeliveryInputs = <M>(
+/** What can be said about the account of its own that a service gets, if it gets one. */
+export const AccountInputs = <M>(
   h: Html.H<M>,
   words: Wording,
   { catalog: { products: own } }: StaffTexts,
   form: Fields.Parts<Values>,
-  { panels, serverGroups, welcomeTemplates }: CatalogChoices,
+  { panels, serverGroups }: CatalogChoices,
+) => {
+  const fields = Fields.of(h, words, form);
+  const { whole } = form;
+  const { delivery } = whole.value;
+  if (delivery._tag !== "Account") return [];
+  const { plan, serverGroup } = delivery;
+  const set = (next: Partial<typeof delivery>): Values => ({ ...whole.value, delivery: { ...delivery, ...next } });
+  const groups = pipe(
+    serverGroups,
+    Array.filter(({ module }) => module === plan.name),
+    Array.map(({ name }) => name),
+    // One that has no server any more stays what it is until someone chooses another.
+    (names) => (serverGroup === "" || Array.contains(names, serverGroup) ? names : [serverGroup, ...names]),
+  );
+  return [
+    Array.isReadonlyArrayNonEmpty(groups) &&
+      fields.optionalSelect(
+        {
+          path: "delivery.serverGroup",
+          value: serverGroup === "" ? null : serverGroup,
+          set: (group) => set({ serverGroup: group ?? "" }),
+        },
+        {
+          label: own.serverGroup,
+          none: own.anyServer,
+          options: Array.map(groups, (group) => ({ value: group, label: group })),
+        },
+      ),
+    ModuleFields(
+      h,
+      fields,
+      {
+        path: "delivery.plan.settings",
+        value: plan.settings,
+        set: (settings) => set({ plan: { ...plan, settings } }),
+      },
+      { inputs: Array.flatMap(panels, (panel) => (panel.name === plan.name ? brought(words, panel.fields) : [])) },
+    ),
+  ];
+};
+
+export const DeliveryInputs = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  texts: StaffTexts,
+  form: Fields.Parts<Values>,
+  choices: CatalogChoices,
   marks: Marks<M>,
 ) => {
+  const own = texts.catalog.products;
+  const { panels, welcomeTemplates } = choices;
   const fields = Fields.of(h, words, form);
   const { vocabulary } = words.messages;
   const { whole } = form;
   const { delivery, kind, place } = whole.value;
-
-  /** What can be said about the account of its own that a service gets. */
-  const account = (chosen: Extract<Values["delivery"], { readonly _tag: "Account" }>) => {
-    const { plan, serverGroup } = chosen;
-    const set = (next: Partial<typeof chosen>): Values => ({ ...whole.value, delivery: { ...chosen, ...next } });
-    const groups = pipe(
-      serverGroups,
-      Array.filter(({ module }) => module === plan.name),
-      Array.map(({ name }) => name),
-      // One that has no server any more stays what it is until someone chooses another.
-      (names) => (serverGroup === "" || Array.contains(names, serverGroup) ? names : [serverGroup, ...names]),
-    );
-    return [
-      Array.isReadonlyArrayNonEmpty(groups) &&
-        fields.optionalSelect(
-          {
-            path: "delivery.serverGroup",
-            value: serverGroup === "" ? null : serverGroup,
-            set: (group) => set({ serverGroup: group ?? "" }),
-          },
-          {
-            label: own.serverGroup,
-            none: own.anyServer,
-            options: Array.map(groups, (group) => ({ value: group, label: group })),
-          },
-        ),
-      ModuleFields(
-        h,
-        fields,
-        {
-          path: "delivery.plan.settings",
-          value: plan.settings,
-          set: (settings) => set({ plan: { ...plan, settings } }),
-        },
-        { inputs: Array.flatMap(panels, (panel) => (panel.name === plan.name ? brought(words, panel.fields) : [])) },
-      ),
-    ];
-  };
 
   /** What an add-on changes at the account of its service. */
   const feature = (chosen: Extract<Values["delivery"], { readonly _tag: "Feature" }>) => {
@@ -143,7 +155,7 @@ export const DeliveryInputs = <M>(
         },
         { label: own.panel, options: ways },
       ),
-      ...(delivery._tag === "Account" ? account(delivery) : []),
+      ...AccountInputs(h, words, texts, form, choices),
       ...(delivery._tag === "Feature" ? feature(delivery) : []),
       mail("welcomeTemplateId", own.welcome),
       marks(["setup", "delivery", "welcomeTemplateId"]),

@@ -442,6 +442,7 @@ export const activity: Messages["activity"] = (format) => ({
   ApplicationAllowed: ({ name }) => `アプリケーション ${name} を許可`,
   ApplicationWithdrawn: ({ name }) => `${name} への許可を取り消し`,
   ApplicationSecretRenewed: ({ name }) => `${name} のシークレットを再発行`,
+  SecretReplaced: ({ name, secret }) => `${name} の「${secret}」を変更`,
   SigningKeyReplaced: () => "アプリケーション向けの署名鍵を交換",
   PhonePinCompared: ({ isRight }) => (isRight ? "電話用 PIN が一致" : "電話用 PIN が不一致"),
   EntryLinksAllowed: ({ on }) => (on ? "ログインリンクを許可" : "ログインリンクの許可を取り消し"),
@@ -470,6 +471,7 @@ export const activity: Messages["activity"] = (format) => ({
   TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
+  ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,

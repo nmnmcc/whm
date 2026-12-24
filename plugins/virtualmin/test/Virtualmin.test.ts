@@ -107,6 +107,12 @@ const listed = ["list-domains", { toplevel: "", multiline: "" }] as const;
 
 const info = succeeded("info", "host:\n   hostname: panel.example.net\n   virtualmin version: 7.30.8.gpl\n");
 
+/** A plan as `list-plans` writes it, under its ID. */
+const plan = (id: string, values: Readonly<Record<string, string>>) => ({
+  name: id,
+  values: Record.map(values, (value) => [value]),
+});
+
 layer(database())("Virtualmin", (it) => {
   it.effect("runs programs as the master administrator, and asks for JSON", () =>
     Effect.gen(function* () {
@@ -457,6 +463,45 @@ layer(database())("Virtualmin", (it) => {
         reseller: "partner",
       });
       assert.deepStrictEqual(yield* programs, [listed]);
+    }),
+  );
+
+  it.effect("tells its plans by what they are called", () =>
+    Effect.gen(function* () {
+      const { driver, programs } = yield* playing({
+        "list-plans": json({
+          command: "list-plans",
+          status: "success",
+          data: [
+            plan("0", {
+              name: "Default Plan",
+              server_block_quota: "1048576",
+              server_quota: "1 GiB",
+              maximum_bw: "10737418240",
+              maximum_doms: "0",
+              maximum_mailbox: "5",
+              maximum_dbs: "0",
+            }),
+            plan("17531", {
+              name: "Gold",
+              server_block_quota: "Unlimited",
+              maximum_bw: "Unlimited",
+              maximum_doms: "Unlimited",
+              maximum_mailbox: "Unlimited",
+            }),
+          ],
+        }),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(yield* programs, [["list-plans", { multiline: "" }]]);
+      assert.deepStrictEqual(packages, [
+        // It may have no domain besides the one that it is made for.
+        { name: "Default Plan", limits: { disk: 1024, traffic: 10240, websites: 1, mailboxes: 5, databases: 0 } },
+        {
+          name: "Gold",
+          limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: undefined },
+        },
+      ]);
     }),
   );
 });

@@ -36,14 +36,15 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 24. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
 25. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-26. sends the [follow-ups](mail.md#follow-ups) that are due,
-27. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-28. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+26. [tests the connections](integrations.md#whether-a-connection-works) that are on,
+27. sends the [follow-ups](mail.md#follow-ups) that are due,
+28. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+29. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-29. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-30. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-31. takes up moves of files that stopped,
-32. makes a [backup](#backups-by-wsctl), if you have set where they go.
+30. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+31. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+32. takes up moves of files that stopped,
+33. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl
@@ -778,15 +779,15 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 
 ## When something is wrong
 
-| What you see                                          | Where to look                                                                                                                 |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                                    |
-| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                                      |
-| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                          |
-| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                               |
-| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                            |
-| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**              |
-| Messages to the support address make no tickets       | **Settings → Mail accounts** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?                  |
-| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)              |
-| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                    |
+| What you see                                          | Where to look                                                                                                        |
+| ----------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| wsctl does not start                                  | [`doctor`](installation.md#check-it) says what is missing. So do the last lines of the log                           |
+| `/healthz` answers 503                                | Is PostgreSQL running? The log says how it refuses wsctl                                                             |
+| The log says that wsctl has made a mistake            | The trace beside it says where. Please report it at [GitHub](https://github.com/nmnmcc/wsctl/issues)                 |
+| Links in mails lead nowhere, or every page is missing | Is `WSCTL_URL` the address in the browser, with its path? Does the web server pass on the path?                      |
+| Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                   |
+| No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**     |
+| Messages to the support address make no tickets       | **Settings → Mail** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
+| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?         |
+| A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
+| A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?           |

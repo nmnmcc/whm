@@ -491,21 +491,26 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     unset: "Non configuré",
     inUse: "Utilisé",
-    way: {
-      title: "Affichage",
-      name: "Nom pour les clients",
-      nameHint: "Vide : nom par défaut",
-      atOrder: "Proposer à la commande",
-      convertsTo: "Devise des paiements",
-      takes: (currencies: string) => `${currencies} uniquement`,
-      ownCurrency: "Devise de la facture",
+    use: {
+      gateway: "Proposer aux clients",
+      registrar: "Utiliser pour les domaines",
+      authority: "Utiliser pour les numéros de TVA",
+      accessPoint: "Remettre les factures électroniques",
     },
-    noWay: "Aucun prestataire de paiement utilisé",
-    offer: "Proposer aux clients",
-    use: "Utiliser pour les domaines",
     notifications: "Notifications",
     address: (name: string) => `Adresse pour ${name} :`,
     events: "Événements :",
+  },
+  ways: {
+    connection: "Connexion",
+    currency: "Devise",
+    name: "Nom pour les clients",
+    nameHint: (name: string) => `Vide : ${name}`,
+    atOrder: "Proposer à la commande",
+    convertsTo: "Devise des paiements",
+    takes: (currencies: string) => `${currencies} uniquement`,
+    ownCurrency: "Devise de la facture",
+    none: "Aucun prestataire de paiement utilisé",
   },
   currencies: {
     add: "Nouvelle devise",
@@ -638,12 +643,6 @@ export const setup: StaffTexts["setup"] = {
     forget: "Supprimer",
     forgetQuestion: (name: string) => `Supprimer les données de ${name}`,
     forgetConsequence: "Paramètres et données supprimés ; les paiements restent dans la comptabilité",
-  },
-  authorities: {
-    use: "Utiliser pour les numéros de TVA",
-  },
-  accessPoints: {
-    use: "Remettre les factures électroniques",
   },
   registration: {
     open: "Tout le monde",

@@ -497,4 +497,26 @@ layer(database())("cPanel", (it) => {
       ]);
     }),
   );
+
+  it.effect("tells its packages with what they allow, however WHM writes that", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(cpanel, {
+        listpkgs: accepted(
+          '{"pkg":[' +
+            '{"name":"reseller_basic","QUOTA":"10240","BWLIMIT":102400,"MAXADDON":"0","MAXPOP":5,"MAXSQL":"1"},' +
+            '{"name":"reseller_gold","QUOTA":0,"BWLIMIT":"unlimited","MAXADDON":"unlimited","MAXPOP":null}]}',
+        ),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(yield* calls, [["listpkgs", {}]]);
+      assert.deepStrictEqual(packages, [
+        // The main domain of an account is none of those that are added.
+        { name: "reseller_basic", limits: { disk: 10240, traffic: 102400, websites: 1, mailboxes: 5, databases: 1 } },
+        {
+          name: "reseller_gold",
+          limits: { disk: null, traffic: null, websites: null, mailboxes: null, databases: undefined },
+        },
+      ]);
+    }),
+  );
 });

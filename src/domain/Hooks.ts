@@ -288,6 +288,7 @@ export const needsOfEvent = {
   DailyWorkOrdered: "logs",
   DailyWorkDone: "logs",
 
+  ProductTried: "catalog",
   PricesAdopted: "catalog",
   PromotionCodesMade: "catalog",
   ExtensionsChanged: "catalog",
@@ -296,6 +297,7 @@ export const needsOfEvent = {
   TaxRateChanged: "settings",
   ExchangeRatesTaken: "settings",
   ApplicationSecretRenewed: "settings",
+  SecretReplaced: "settings",
   SigningKeyReplaced: "settings",
   EntryLinksAllowed: "settings",
   MailsSwitched: "settings",

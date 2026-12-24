@@ -45,7 +45,7 @@ export const NewMailAccount = Html.component({
                   MailAccountInputs(h, words, texts, form, {
                     departments,
                     site: visit.site,
-                    back: StaffRoute.MailAccounts.href(),
+                    back: StaffRoute.NewConnection.href(),
                   }),
               }),
             ),

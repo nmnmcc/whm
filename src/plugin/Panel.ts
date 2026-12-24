@@ -25,6 +25,7 @@ import type { Account, Panel, PanelDriver, Server } from "#server/modules/Panel"
 import type { PanelKind, Services, Settings, Way } from "./Kinds.ts";
 
 export { addonPrefix, type Limit, limits, type MachineAction, type Shortcut } from "#domain/Modules";
+export type { PanelPackage as Package } from "#domain/Packages";
 export type { Mailbox, NewMailbox, Usage } from "#domain/Services";
 export type {
   Account,
@@ -62,7 +63,8 @@ export type Opened<Action extends MachineAction> = Omit<Panel, "act" | "newPassw
 
 /**
  * How a panel is reached. One that can list the accounts of a server has
- * `accounts`, with which staff compare it with the services, and one that can
+ * `accounts`, with which staff compare it with the services. One whose operator
+ * sets up packages has `packages`, of which staff make products. One that can
  * sign staff in has `signIn`.
  *
  * @since 0.1.0
@@ -120,10 +122,11 @@ export const make = <
   reservedPrefixes,
   settings,
   shortcuts,
-  driver: Effect.map(driver, ({ accounts, open, signIn, test }) =>
+  driver: Effect.map(driver, ({ accounts, open, packages, signIn, test }) =>
     discreet<PanelDriver>({
       test: (server) => visiting(server)(test(server)),
       ...(accounts !== undefined && { accounts: (server) => visiting(server)(accounts(server)) }),
+      ...(packages !== undefined && { packages: (server) => visiting(server)(packages(server)) }),
       ...(signIn !== undefined && { signIn: (server, address) => visiting(server)(signIn(server, address)) }),
       open: (server, stored) =>
         Effect.map(settingsIn(settings, stored), (told) =>

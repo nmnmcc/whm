@@ -11,7 +11,7 @@
  * website for its domain.
  */
 import { type Domain, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, Effect, Option, Redacted, Schema, String } from "effect";
+import { Array, Effect, Option, Predicate, Redacted, Schema, String } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ plan: Setting.Line });
@@ -38,7 +38,12 @@ type Org = typeof Org.Type;
 
 const Login = Schema.Struct({ id: Schema.String, email: Schema.String });
 
-const Plan = Schema.Struct({ id: Schema.Int, name: Schema.String });
+/** A resource without a total has no limit. Sizes are in bytes. */
+const Plan = Schema.Struct({
+  id: Schema.Int,
+  name: Schema.String,
+  resources: Schema.optional(Schema.Array(Schema.Struct({ name: Schema.String, total: Schema.optional(Schema.Int) }))),
+});
 
 const Subscription = Schema.Struct({
   id: Schema.Int,
@@ -286,6 +291,30 @@ const accountsOf = Effect.fn("Enhance.accounts")(function* (http: Http.Http["Ser
   return Array.flatten(subscribed);
 });
 
+const packageOf = ({ name, resources = [] }: typeof Plan.Type): Panel.Package => {
+  const totalOf = (resource: string) =>
+    Option.getOrUndefined(
+      Option.map(
+        Array.findFirst(resources, (one) => one.name === resource),
+        ({ total = null }) => total,
+      ),
+    );
+  const sizeOf = (resource: string) => {
+    const total = totalOf(resource);
+    return Predicate.isNumber(total) ? Math.round(total / 1024 / 1024) : total;
+  };
+  return {
+    name,
+    limits: {
+      disk: sizeOf("diskspace"),
+      traffic: sizeOf("transfer"),
+      websites: totalOf("websites"),
+      mailboxes: totalOf("mailboxes"),
+      databases: totalOf("mysqlDbs"),
+    },
+  };
+};
+
 export const enhance = Panel.make({
   settings: Settings,
   access: ["user"],
@@ -295,6 +324,8 @@ export const enhance = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).org(server.username)),
     accounts: (server) => accountsOf(http, server),
+    packages: (server) =>
+      Effect.map(connect(http, server).all(at`/orgs/${server.username}/plans`, Plan), Array.map(packageOf)),
     open: (server, settings) => {
       const connection = connect(http, server);
       const { all, ask, main, order, org, send } = connection;
