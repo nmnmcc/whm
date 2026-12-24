@@ -107,6 +107,8 @@ export const titles: StaffTexts["titles"] = {
   Pictures: "画像",
   Categories: "ヘルプのカテゴリー",
   NetworkIssues: "障害・メンテナンス",
+  NewNetworkIssue: "障害・メンテナンスの追加",
+  NetworkIssue: "障害・メンテナンス",
   Products: "商品",
   ImportPackages: "パッケージの取り込み",
   Product: "商品",

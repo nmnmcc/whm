@@ -69,7 +69,6 @@ export const content: StaffTexts["content"] = {
     consequence: "內文中只保留名稱；無法復原",
   },
   networkIssues: {
-    add: "新增事件",
     edit: "編輯事件",
     kind: "類型",
     server: "伺服器",
@@ -91,5 +90,13 @@ export const content: StaffTexts["content"] = {
     day: "日期",
     isDone: "完成",
     isPublished: "已發布",
+    empty: "沒有網路事件",
+    mailed: "已通知",
+    expected: "預計結束",
+    asDraft: "草稿，僅員工可見",
+    publish: "發布",
+    close: "關閉事件",
+    mails: "電子郵件",
+    stages: { current: "進行中", planned: "已排定", over: "已結束", draft: "草稿" },
   },
 };

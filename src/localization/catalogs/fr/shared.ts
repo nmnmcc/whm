@@ -24,6 +24,11 @@ export const shared: SharedMessages = {
     reinstallConsequence: "Efface toutes les données des disques ; l’adresse est conservée",
   },
   metering,
+  network: {
+    availability: "Disponibilité sur 90 jours",
+    fine: "Aucune panne",
+    on: (state, days) => `${state} : ${days}`,
+  },
   objection,
   registry,
   rule,

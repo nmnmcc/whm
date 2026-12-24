@@ -69,8 +69,7 @@ export const content: StaffTexts["content"] = {
     consequence: "Seul son nom reste dans les textes ; action définitive",
   },
   networkIssues: {
-    add: "Nouvelle entrée",
-    edit: "Modifier l’entrée",
+    edit: "Modifier l’incident",
     kind: "Type",
     server: "Serveur",
     noServer: "Aucun",
@@ -91,5 +90,13 @@ export const content: StaffTexts["content"] = {
     day: "Date",
     isDone: "Terminé",
     isPublished: "Publié",
+    empty: "Aucun incident réseau",
+    mailed: "Informés",
+    expected: "Fin prévue",
+    asDraft: "Brouillon, visible par l’équipe seulement",
+    publish: "Publier",
+    close: "Clore l’incident",
+    mails: "E-mails",
+    stages: { current: "En cours", planned: "Planifiés", over: "Terminés", draft: "Brouillons" },
   },
 };

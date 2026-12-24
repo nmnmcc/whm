@@ -69,7 +69,6 @@ export const content: StaffTexts["content"] = {
     consequence: "正文中只保留名称；无法撤销",
   },
   networkIssues: {
-    add: "新建事件",
     edit: "编辑事件",
     kind: "类型",
     server: "服务器",
@@ -91,5 +90,13 @@ export const content: StaffTexts["content"] = {
     day: "日期",
     isDone: "完成",
     isPublished: "已发布",
+    empty: "没有网络事件",
+    mailed: "已通知",
+    expected: "预计结束",
+    asDraft: "草稿，仅员工可见",
+    publish: "发布",
+    close: "关闭事件",
+    mails: "邮件",
+    stages: { current: "进行中", planned: "已计划", over: "已结束", draft: "草稿" },
   },
 };

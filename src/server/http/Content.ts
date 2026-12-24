@@ -11,6 +11,7 @@ import { withFiles } from "../Attachments.ts";
 import * as Content from "../Content.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Feeds from "../Feeds.ts";
+import * as Following from "../Following.ts";
 import * as Front from "../Front.ts";
 import * as Network from "../Network.ts";
 import { inquiry, office, operation } from "../Operation.ts";
@@ -100,7 +101,10 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
         withFiles(uploads, (files) => operation(Effect.forEach(files, Pictures.add)), "pictures"),
       ),
     removePicture: ({ params }) => operation(Pictures.remove(params.id)),
-    networkIssues: ({ query }) => inquiry(Network.issueRecords(query.before)),
+    networkIssues: ({ query }) => inquiry(Network.issueRecords(query)),
+    networkIssueCounts: () => inquiry(Network.issueCounts),
+    networkIssueAudience: ({ query }) => inquiry(Following.audience(query)),
+    disturbedServers: () => inquiry(Network.disturbedServers),
     addNetworkIssue: ({ payload }) => operation(Network.addIssue(payload)),
     networkIssue: ({ params }) => inquiry(Network.issueRecord(params.id)),
     tellOfNetworkIssue: ({ params, payload }) => operation(Network.tell(params.id, payload)),

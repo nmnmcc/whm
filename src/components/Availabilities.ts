@@ -2,23 +2,23 @@
 import { Array, type DateTime } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { Part } from "#components/Record";
-import { Day } from "#components/Show";
-import type { Wording } from "#components/Words";
 import { type Availability, availabilityOf, type DayState } from "#domain/Availability";
-import type { NetworkServer } from "#domain/NetworkIssues";
-import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import type { DisturbedServer } from "#domain/IssueRecords";
+
+import { Part } from "./Record.ts";
+import { Day } from "./Show.ts";
+import type { Wording } from "./Words.ts";
 
 const states = ["fine", "outage", "maintenance"] as const satisfies ReadonlyArray<DayState>;
 
 export const Availabilities = <M>(
   h: Html.H<M>,
   words: Wording,
-  { status: own }: CustomerTexts["content"],
-  servers: ReadonlyArray<NetworkServer>,
+  servers: ReadonlyArray<DisturbedServer>,
   now: DateTime.Utc,
 ) => {
   const { format, messages } = words;
+  const { network: own } = messages;
   const names: Readonly<Record<DayState, string>> = { ...messages.vocabulary.issueKind, fine: own.fine };
   const Bars = ({ days }: Availability) => {
     /** What the bars show, for whoever does not see them. */
