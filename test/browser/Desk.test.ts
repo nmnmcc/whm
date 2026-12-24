@@ -15,6 +15,7 @@ import {
   narrow,
   obstacles,
   opened,
+  settled,
   signIn,
   visitor,
   wide,
@@ -664,6 +665,49 @@ layer(services, {
         );
         assert.deepStrictEqual(problems, []);
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("lay accounts beside each other that may be of one customer, and list no more what is ignored", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      // Two people in one office have one number.
+      for (const search of ["lena@example.com", "joao@example.com"]) {
+        const { id } = yield* firstOf(office, `customers?search=${search}`);
+        const changed = yield* asked(() =>
+          office.request.patch(at(`/api/staff/customers/${id}`), {
+            headers: { "sec-fetch-site": "same-origin" },
+            data: { phone: "+49 221 4710118" },
+          }),
+        );
+        assert.isTrue(changed.ok());
+      }
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const tab = page.getByRole("link", { name: /^Duplicates/u });
+      const phone = page.getByRole("row", { name: /^Phone/u });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => tab.getByText("1", { exact: true }).waitFor());
+      yield* asked(() => tab.click());
+      yield* asked(() => phone.getByText("Same", { exact: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.getByRole("link", { name: "Merge", exact: true }).click());
+      const other = page.locator("dialog[open]").getByRole("combobox", { name: "Other account" });
+      yield* asked(() => other.waitFor());
+      yield* settled(page);
+      assert.include(["Lena Schmidt", "João Souza"], yield* asked(() => other.inputValue()));
+      yield* asked(() => page.goBack());
+
+      yield* asked(() => page.getByRole("button", { name: "Ignore" }).click());
+      yield* asked(() => phone.waitFor({ state: "detached" }));
+      yield* asked(() => tab.getByText("0", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Restore" }).click());
+      yield* asked(() => phone.waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
   );
 
   it.effect("let staff act for a customer, and end it", () =>

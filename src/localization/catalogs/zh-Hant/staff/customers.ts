@@ -76,6 +76,28 @@ export const customers: StaffTexts["customers"] = {
     dueIn: (n: Count) => `${n.text} 天內`,
     joinedIn: (n: Count) => `最近 ${n.text} 天`,
   },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "重複",
+    field: "欄位",
+    older: "較早的帳戶",
+    newer: "較新的帳戶",
+    found: "相符欄位",
+    foundBy: (fields: string) => `相符欄位：${fields}`,
+    traits: { email: "電子郵件地址", phone: "電話", address: "地址" },
+    domains: (n: Count) => `${n.text} 個網域`,
+    compared: "對照",
+    same: "相同",
+    differs: "不同",
+    merge: "合併",
+    ignore: "忽略",
+    ignored: "已忽略",
+    open: "未處理",
+    restore: "還原",
+    by: "人員",
+    at: "日期",
+    none: "沒有重複客戶",
+  },
   /** Putting customers into another group, with what that changes for them. */
   regrouping: {
     group: (name: string, discount: string) => `${name}，${discount}`,

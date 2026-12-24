@@ -27,6 +27,7 @@ import {
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
+import { DuplicateFilter, DuplicatePage } from "../Duplicates.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
@@ -63,6 +64,22 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: CustomerCounts,
       error,
     }),
+    /** Accounts that may belong to the same customer, two by two, the latest of the newer ones first. */
+    HttpApiEndpoint.get("duplicates", "/duplicate-customers", {
+      query: DuplicateFilter,
+      success: DuplicatePage,
+      error,
+    }),
+    /** Says that two accounts do not belong to the same customer, so that they are not listed as duplicates any more. */
+    HttpApiEndpoint.put("ignoreDuplicate", "/customers/:id/ignored-duplicates/:otherId", {
+      params: { ...params, otherId: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Lists two accounts as duplicates again. */
+    HttpApiEndpoint.delete("restoreDuplicate", "/customers/:id/ignored-duplicates/:otherId", {
+      params: { ...params, otherId: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** The countries and the products by which the list of customers can be narrowed down. */
     HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
     /** Some customers, or all that match, for a spreadsheet, in the language of whoever asks. */

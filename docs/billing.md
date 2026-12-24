@@ -1398,7 +1398,13 @@ To forget a customer for good, [erase](security.md#erasing-a-customer) the accou
 
 ## Two accounts of one customer
 
-Some people sign up twice. **Merge with another account** on the page of a customer makes one account of two. You choose
+Some people sign up twice. **Duplicates** in **Customers → Customers** lists accounts two by two that have the same e-mail
+address, phone number or postal address, and says what else is the same. Spaces, capitals and accents make no difference.
+What more than ten accounts have in common, such as the number of an agency, says nothing and is left out. If two of them
+are not the same customer, press **Ignore**. They stand below the others from then on, with who has decided it, and
+**Restore** lists them again.
+
+**Merge** there, or **Merge with another account** on the page of a customer, makes one account of two. You choose
 the other one and which of them remains, and see how much moves. Everything does: services, domains, orders, invoices,
 payments, credit, quotes, tickets, mails, notes, files, projects, contacts, payment methods and [custom
 fields](fields.md). Invoices keep the name and address that they were issued with. The owner of the account that goes

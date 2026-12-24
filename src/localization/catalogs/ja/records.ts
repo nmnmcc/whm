@@ -391,6 +391,8 @@ export const activity: Messages["activity"] = (format) => ({
   AccountClosed: () => "アカウントを閉鎖",
   CustomerErased: () => "顧客情報を消去（会計記録は保持）",
   CustomersMerged: ({ from }) => `アカウント ${from} をこのアカウントに統合`,
+  DuplicateIgnored: () => "別のアカウントとは異なる顧客として記録",
+  DuplicateRestored: () => "別のアカウントとの重複の可能性を再表示",
   AccountMarked: ({ status }) => ({ active: "顧客を有効に変更", inactive: "顧客を未利用に変更" })[status],
   AccountEntered: () => "このアカウントに切り替え",
   AccountJoined: () => "アカウントへの招待を承諾",

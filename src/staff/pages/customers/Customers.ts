@@ -14,9 +14,16 @@ import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day, Pager } from "#components/Show";
 import { CustomerBadge } from "#components/Status";
-import { type Wording, Words } from "#components/Words";
-import { type CustomerCounts, type CustomerCountsFilter, CustomerOrder, newFor } from "#domain/Accounts";
+import { Words } from "#components/Words";
+import {
+  type CustomerCounts,
+  type CustomerCountsFilter,
+  CustomerFilter,
+  CustomerOrder,
+  newFor,
+} from "#domain/Accounts";
 import { daysUntil } from "#domain/CalendarDate";
+import { DuplicateTrait } from "#domain/Duplicates";
 import { addressIn } from "#domain/Site";
 import { Email } from "#domain/Text";
 import { CustomerStatus } from "#domain/Vocabulary";
@@ -27,7 +34,9 @@ import { StaffRoute } from "../../routes.ts";
 import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Duplicates } from "./Duplicates.ts";
 import { ListGroups } from "./Groups.ts";
+import { productsIn } from "./Holdings.ts";
 import { CustomersActions } from "./ManyCustomers.ts";
 import { ListOnline, Online } from "./Online.ts";
 
@@ -55,7 +64,10 @@ type Search = Extract<StaffRoute, { readonly _tag: "Customers" }>["search"];
 
 /** What stays from one part of the list to the next. */
 const describedIn = (search: Search): CustomerCountsFilter =>
-  Struct.omit(search, ["before", "form", "joinedWithin", "order", "owing", "saving", "status", "view"]);
+  Struct.pick(search, ["country", "dueWithin", "groupId", "productId", "renewal", "search"]);
+
+/** What the address says of the list alone, and not of what stands in front of it or in its place. */
+const listedIn = (search: Search) => Struct.pick(search, Struct.keys(CustomerFilter.fields));
 
 /** What makes a part of the list. */
 type Part = Pick<Search, "joinedWithin" | "owing" | "status">;
@@ -67,20 +79,6 @@ const isAddress = Schema.is(Email);
 
 const inDays = (days: number | undefined) => (days === undefined ? undefined : `${days}`);
 
-/** So many products are named, and the others are on the page of the customer. */
-const mostNamed = 3;
-
-const productsText = (
-  { format, translate }: Wording,
-  products: (typeof ListCustomers.success.Type)["entries"][number]["products"],
-) =>
-  format.list([
-    ...Array.map(Array.take(products, mostNamed), ({ count, name }) =>
-      count === 1 ? translate(name) : `${translate(name)} × ${format.number(count)}`,
-    ),
-    ...(products.length > mostNamed ? ["…"] : []),
-  ]);
-
 export const Customers = Html.component({
   name: "Customers",
   props: Schema.Struct({ route: StaffRoute.subset(["Customers"]) }),
@@ -90,8 +88,7 @@ export const Customers = Html.component({
   queries: {
     customers: {
       query: ListCustomers,
-      args: ({ props: { route } }) =>
-        route.search.view === undefined ? { query: Struct.omit(route.search, ["form", "saving", "view"]) } : undefined,
+      args: ({ props: { route } }) => (route.search.view === undefined ? { query: listedIn(route.search) } : undefined),
     },
     counts: { query: CountCustomers, args: ({ props: { route } }) => ({ query: describedIn(route.search) }) },
     online: { query: ListOnline, args: () => ({}) },
@@ -105,10 +102,10 @@ export const Customers = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const { fields, list, totals } = texts.customers;
+      const { duplicates: own, fields, list, totals } = texts.customers;
       const { search } = h.props.route;
       const { before, saving, view: shownNow } = search;
-      const filter = Struct.omit(search, ["before", "form", "saving", "view"]);
+      const filter = Struct.omit(listedIn(search), ["before"]);
       const sorting = CustomerOrder.sorting(search);
       const isFiltered = Array.isReadonlyArrayNonEmpty(Struct.keys(Struct.omit(filter, ["order"])));
       const groupsNow = Option.getOrElse(AsyncResult.value(h.queries.groups), Array.empty);
@@ -116,8 +113,19 @@ export const Customers = Html.component({
         countries: [],
         products: [],
       }));
+      const looking = FilterText({ label: list.search, name: "search", value: filter.search });
+      const where = FilterChoice({
+        label: common.country,
+        name: "country",
+        value: filter.country,
+        options: Array.sortWith(
+          Array.map(countries, (value) => ({ value, label: words.format.country(value) })),
+          Struct.get("label"),
+          words.format.order,
+        ),
+      });
       const parts = [
-        FilterText({ label: list.search, name: "search", value: filter.search }),
+        looking,
         FilterChoice({
           label: list.status,
           name: "status",
@@ -139,16 +147,7 @@ export const Customers = Html.component({
           value: filter.productId,
           options: Array.map(products, ({ id, name }) => ({ value: id, label: words.translate(name) })),
         }),
-        FilterChoice({
-          label: common.country,
-          name: "country",
-          value: filter.country,
-          options: Array.sortWith(
-            Array.map(countries, (value) => ({ value, label: words.format.country(value) })),
-            Struct.get("label"),
-            words.format.order,
-          ),
-        }),
+        where,
       ];
       const within = Array.map(spans, (days) => ({
         value: `${days}`,
@@ -183,7 +182,7 @@ export const Customers = Html.component({
       const counts = AsyncResult.value(h.queries.counts);
       const described = describedIn(search);
       const now: Part = Struct.pick(filter, ["joinedWithin", "owing", "status"]);
-      const tab = (name: keyof CustomerCounts, label: string, part: Part) => ({
+      const tab = (name: keyof Omit<CustomerCounts, "duplicates">, label: string, part: Part) => ({
         label,
         count: Option.getOrUndefined(Option.map(counts, (all) => words.format.number(all[name]))),
         isCurrent: shownNow === undefined && Equal.equals(now, part),
@@ -193,6 +192,14 @@ export const Customers = Html.component({
         tab("all", common.all, {}),
         tab("overdue", totals.standing.overdue, { owing: "overdue" }),
         tab("recent", list.fresh, { joinedWithin: newFor }),
+        {
+          label: own.title,
+          count: Option.getOrUndefined(Option.map(counts, ({ duplicates }) => words.format.number(duplicates))),
+          isCurrent: shownNow === "double",
+          href: StaffRoute.Customers.href({
+            search: { ...Struct.pick(search, ["country", "search"]), view: "double" },
+          }),
+        },
         tab("inactive", vocabulary.customerStatus.inactive, { status: "inactive" }),
         tab("closed", vocabulary.customerStatus.closed, { status: "closed" }),
         {
@@ -243,6 +250,28 @@ export const Customers = Html.component({
               },
             }),
             shownNow === "online" && Online(h, {}),
+            shownNow === "double" &&
+              h.div.class("stack").children(
+                Filter(
+                  h,
+                  looking,
+                  FilterChoice({
+                    label: own.found,
+                    name: "trait",
+                    value: search.trait,
+                    options: Array.map(DuplicateTrait.literals, (value) => ({ value, label: own.traits[value] })),
+                  }),
+                  where,
+                  FilterChoice({
+                    label: list.status,
+                    name: "state",
+                    value: search.state,
+                    none: own.open,
+                    options: [{ value: "ignored", label: own.ignored }],
+                  }),
+                ),
+                Duplicates(h, { props: { route: h.props.route } }),
+              ),
             shownNow === undefined &&
               Loaded(h, words, h.queries.groups, (groups) =>
                 h.div.class("stack").children(
@@ -301,7 +330,9 @@ export const Customers = Html.component({
                             {
                               name: texts.customers.views.holdings,
                               cell: (_, { products: theirs }) =>
-                                Array.isReadonlyArrayEmpty(theirs) ? null : productsText(words, theirs),
+                                Array.isReadonlyArrayEmpty(theirs)
+                                  ? null
+                                  : words.format.list(productsIn(words, theirs)),
                             },
                             {
                               name: list.due,

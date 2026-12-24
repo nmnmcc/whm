@@ -53,6 +53,8 @@ export const Endings = Html.component({
   props: Schema.Struct({
     customer: CustomerView.mapFields(({ id, name }) => ({ id, name })),
     form: Schema.Literals(["merge", "erase"]),
+    /** With which account it is to be merged, if that was chosen before. */
+    otherId: Schema.NullOr(CustomerId),
   }),
   model: Schema.Null,
   message: Message,
@@ -73,7 +75,11 @@ export const Endings = Html.component({
       const merging = () => {
         const own = texts.customers.merge;
         return MergeForm(h, {
-          props: { subject: customer.id, initial: { otherId: "", remains: "this" }, success: own.done },
+          props: {
+            subject: customer.id,
+            initial: { otherId: h.props.otherId ?? "", remains: "this" },
+            success: own.done,
+          },
           onEmit: { Sent: ({ result }) => Message.Merged({ id: result }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);

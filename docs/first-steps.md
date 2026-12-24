@@ -222,7 +222,8 @@ which they are due, the total and what is still open.
 Amounts in several currencies are compared by what they are worth in your default currency. The order and the filters
 are in the address of the page, so a bookmark keeps them.
 
-Above the customers stand the views **Overdue**, **New**, which are those of the last 30 days, **Inactive** and **Closed**.
+Above the customers stand the views **Overdue**, **New**, which are those of the last 30 days,
+[**Duplicates**](billing.md#two-accounts-of-one-customer), **Inactive** and **Closed**.
 Their numbers follow what you search and filter. A search finds a customer by name, company, e-mail address, phone number or
 tax ID, and by the domains and services that they have. If nobody is found for an e-mail address, **New customer** begins
 with it. **Export** has the customers that the list shows, on all its pages.

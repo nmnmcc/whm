@@ -76,6 +76,28 @@ export const customers = {
     dueIn: (n: Count) => plural(n, { one: `within ${n.text} day`, other: `within ${n.text} days` }),
     joinedIn: (n: Count) => plural(n, { one: `in the last ${n.text} day`, other: `in the last ${n.text} days` }),
   },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "Duplicates",
+    field: "Field",
+    older: "Older",
+    newer: "Newer",
+    found: "Matching fields",
+    foundBy: (fields: string) => `Matching fields: ${fields}`,
+    traits: { email: "E-mail address", phone: "Phone", address: "Address" },
+    domains: (n: Count) => plural(n, { one: `${n.text} domain`, other: `${n.text} domains` }),
+    compared: "Comparison",
+    same: "Same",
+    differs: "Different",
+    merge: "Merge",
+    ignore: "Ignore",
+    ignored: "Ignored",
+    open: "Open",
+    restore: "Restore",
+    by: "Staff member",
+    at: "Date",
+    none: "No duplicates",
+  },
   /** Putting customers into another group, with what that changes for them. */
   regrouping: {
     group: (name: string, discount: string) => `${name}, ${discount}`,

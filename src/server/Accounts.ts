@@ -750,13 +750,13 @@ export const counts = Effect.fn("Accounts.counts")(function* (filter: CustomerCo
       recent: inPart({ joinedWithin: newFor }),
       inactive: inPart({ status: "inactive" }),
       closed: inPart({ status: "closed" }),
-    } satisfies Record<keyof CustomerCounts, unknown>,
+    } satisfies Record<keyof Omit<CustomerCounts, "duplicates">, unknown>,
     { concurrency: 3 },
   );
 });
 
 /** What some customers have of each product, without what they have added to it. */
-const productsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
+export const productsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
   const { products } = tables;
   const found = yield* read

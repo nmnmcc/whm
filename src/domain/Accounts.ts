@@ -324,6 +324,8 @@ export const CustomerCounts = Schema.Struct({
   recent: Schema.Int,
   inactive: Schema.Int,
   closed: Schema.Int,
+  /** Pairs of accounts that may belong to the same customer, and of which one matches. */
+  duplicates: Schema.Int,
 });
 export type CustomerCounts = typeof CustomerCounts.Type;
 

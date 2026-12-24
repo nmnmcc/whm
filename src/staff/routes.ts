@@ -19,6 +19,7 @@ import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { DuplicateFilter } from "#domain/Duplicates";
 import { RequiredStep } from "#domain/Health";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
@@ -197,8 +198,12 @@ export const StaffRoute = Route.union({
   Customers: Route.make("/admin/customers", {
     search: {
       ...CustomerFilter.fields,
-      /** Those who are there now, in place of the list. */
-      view: Schema.optionalKey(Schema.Literal("online")),
+      /** Those who are there now, or those who may be there twice, in place of the list. */
+      view: Schema.optionalKey(Schema.Literals(["online", "double"])),
+      /** Which of the duplicates, and where their part of the list begins. */
+      trait: DuplicateFilter.fields.trait,
+      state: DuplicateFilter.fields.state,
+      past: DuplicateFilter.fields.before,
       /** The form about those that are chosen, which is open in front of the list. */
       form: Schema.optionalKey(Schema.Literal("group")),
       saving,
@@ -208,7 +213,11 @@ export const StaffRoute = Route.union({
   NewCustomer: Route.make("/admin/customers/new", { search: { email: text } }),
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
-    search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])),
+      /** The account with which it is to be merged, if that is known already. */
+      other: Schema.optionalKey(CustomerId),
+    },
   }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },

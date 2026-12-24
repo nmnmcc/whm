@@ -87,6 +87,29 @@ export const customers: StaffTexts["customers"] = {
         other: `há no máximo ${n.text} dias`,
       }),
   },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "Duplicatas",
+    field: "Campo",
+    older: "Mais antiga",
+    newer: "Mais recente",
+    found: "Campos iguais",
+    foundBy: (fields: string) => `Campos iguais: ${fields}`,
+    traits: { email: "E-mail", phone: "Telefone", address: "Endereço" },
+    domains: (n: Count) =>
+      plural(n, { one: `${n.text} domínio`, many: `${n.text} de domínios`, other: `${n.text} domínios` }),
+    compared: "Comparação",
+    same: "Igual",
+    differs: "Diferente",
+    merge: "Unir",
+    ignore: "Ignorar",
+    ignored: "Ignoradas",
+    open: "Pendentes",
+    restore: "Restaurar",
+    by: "Por",
+    at: "Data",
+    none: "Nenhuma duplicata",
+  },
   /** Putting customers into another group, with what that changes for them. */
   regrouping: {
     group: (name: string, discount: string) => `${name}, ${discount}`,

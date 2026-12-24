@@ -76,6 +76,28 @@ export const customers: StaffTexts["customers"] = {
     dueIn: (n: Count) => plural(n, { one: `innerhalb von ${n.text} Tag`, other: `innerhalb von ${n.text} Tagen` }),
     joinedIn: (n: Count) => plural(n, { one: `seit höchstens ${n.text} Tag`, other: `seit höchstens ${n.text} Tagen` }),
   },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "Dubletten",
+    field: "Feld",
+    older: "Älteres",
+    newer: "Neueres",
+    found: "Übereinstimmend",
+    foundBy: (fields: string) => `Übereinstimmend: ${fields}`,
+    traits: { email: "E-Mail-Adresse", phone: "Telefon", address: "Adresse" },
+    domains: (n: Count) => plural(n, { one: `${n.text} Domain`, other: `${n.text} Domains` }),
+    compared: "Vergleich",
+    same: "Gleich",
+    differs: "Verschieden",
+    merge: "Zusammenführen",
+    ignore: "Ignorieren",
+    ignored: "Ignoriert",
+    open: "Offen",
+    restore: "Wiederherstellen",
+    by: "Von",
+    at: "Datum",
+    none: "Keine Dubletten",
+  },
   /** Putting customers into another group, with what that changes for them. */
   regrouping: {
     group: (name: string, discount: string) => `${name}, ${discount}`,

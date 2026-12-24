@@ -7,6 +7,7 @@ import type { CustomerId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
 import * as CustomFields from "../CustomFields.ts";
+import * as Duplicates from "../Duplicates.ts";
 import * as EntryLinks from "../EntryLinks.ts";
 import * as Erasure from "../Erasure.ts";
 import * as Exports from "../Exports.ts";
@@ -42,7 +43,16 @@ export const change =
 export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(Accounts.list(query)),
-    counts: ({ query }) => inquiry(Accounts.counts(query)),
+    counts: ({ query }) =>
+      inquiry(
+        Effect.zipWith(Accounts.counts(query), Duplicates.count(query), (counts, duplicates) => ({
+          ...counts,
+          duplicates,
+        })),
+      ),
+    duplicates: ({ query }) => inquiry(Duplicates.list(query)),
+    ignoreDuplicate: ({ params }) => operation(withAccount(params.id)(Duplicates.ignore(params.otherId))),
+    restoreDuplicate: ({ params }) => operation(withAccount(params.id)(Duplicates.restore(params.otherId))),
     choices: () => inquiry(Accounts.choices),
     file: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofCustomers(query, session)), send)),
