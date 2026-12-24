@@ -508,10 +508,11 @@ export const authorizenet = Gateway.make({
       ),
 
       checkout: Effect.fn("AuthorizeNet.checkout")(function* (payable) {
-        const { cancelUrl, customer, returnUrl } = payable;
+        const { cancelUrl, holder, payer, returnUrl } = payable;
         const amount = yield* decimalOf(payable.amount);
         // With a profile, the page offers to save what the customer pays with, which renewals are charged from then.
-        const profile = keepMethods ? { profile: { customerProfileId: yield* profileFor(customer) } } : {};
+        const profile =
+          keepMethods && holder !== null ? { profile: { customerProfileId: yield* profileFor(holder) } } : {};
         const { token } = yield* done(Token, "getHostedPaymentPageRequest", {
           transactionRequest: {
             transactionType: "authCaptureTransaction",
@@ -519,7 +520,7 @@ export const authorizenet = Gateway.make({
             currencyCode: payable.amount.currency.code,
             ...profile,
             order: orderOf(payable),
-            customer: { email: customer.email },
+            customer: { email: payer.email },
           },
           hostedPaymentSettings: {
             setting: yield* settingsOf({

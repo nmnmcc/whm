@@ -258,15 +258,33 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   return at(`/services/${id}`);
 });
 
-/** The page that says where the money for an unpaid invoice goes. The form to pay leads there, and no link. */
-export const transferOf = Effect.fn("transferOf")(function* (customer: BrowserContext) {
+const firstUnpaid = Effect.fnUntraced(function* (customer: BrowserContext) {
   const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
-  const { id } = yield* Effect.fromOption(Array.head(entries));
+  return yield* Effect.fromOption(Array.head(entries));
+});
+
+/** The page that says where the money for an unpaid invoice goes. The form to pay leads there, and no link. */
+export const transferOf = Effect.fn("transferOf")(function* (customer: BrowserContext) {
+  const { id } = yield* firstUnpaid(customer);
   return at(`/transfers/${id}/banktransfer`);
 });
 
 const Entry = Schema.Struct({ url: Schema.String });
+
+/** A link with which somebody else pays an invoice of the sample customer. Nothing leads there but what they are sent. */
+export const sharedOf = Effect.fn("sharedOf")(function* (browser: Browser, url: string) {
+  const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+  yield* signIn(context, url, "customer", lena);
+  const { id } = yield* firstUnpaid(context);
+  const made = yield* asked(() =>
+    context.request.post(at("/api/payment-links"), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { invoices: [id], recipient: null, note: "Thank you!", days: 14, language: "en", isEnclosed: false },
+    }),
+  );
+  return new URL((yield* Schema.decodeUnknownEffect(Entry)(yield* asked(() => made.json()))).url).pathname;
+});
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */
 export const entryOf = Effect.fn("entryOf")(function* () {

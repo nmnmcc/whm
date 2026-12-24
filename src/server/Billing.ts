@@ -31,6 +31,7 @@ import type {
   StaffInvoiceView,
   Withdrawal,
 } from "#domain/Invoices";
+import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { kindOf, type OfferedWay, type ReceivedPayment, type WaysToPay } from "#domain/Payments";
@@ -145,12 +146,40 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
-        jointPayments: { columns: { id: true }, orderBy: { id: "desc" }, limit: 1 },
+        // One that a link is for is made by somebody else.
+        jointPayments: { columns: { id: true }, where: { link: false }, orderBy: { id: "desc" }, limit: 1 },
       },
     }),
   );
 });
 type Found = Effect.Success<ReturnType<typeof find>>;
+
+/** Which of some ways take what is owed for some invoices, and how much, beginning with the one that was chosen for them. */
+export const offered = Effect.fnUntraced(function* (
+  names: ReadonlyArray<GatewayName>,
+  customer: Pick<Found["customer"], "gateway">,
+  id: PayableId,
+  invoices: ReadonlyArray<Pick<Ledger.Invoice, "gateway">>,
+  owed: Money,
+) {
+  const fixed = yield* Payments.fixedWayOf(invoices);
+  const taking = yield* Payments.takingIn(
+    Array.filter(names, (name) => fixed === null || name === fixed),
+    owed.currency.code,
+  );
+  const ways = yield* Effect.forEach(yield* Payments.seen(taking), (way) =>
+    Effect.map(Payments.conversionOf(id, way.gateway, owed), (converted): OfferedWay => ({
+      ...way,
+      converts: Option.getOrNull(Option.map(converted, ({ rate, taken }) => ({ currency: taken.currency, rate }))),
+    })),
+  );
+  // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
+  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
+  return Array.sort(
+    ways,
+    Order.mapInput(Order.Boolean, ({ gateway }: OfferedWay) => !isChosen(gateway)),
+  );
+});
 
 /** The ways to pay some invoices now, with what each takes of what is owed for all of them. */
 const waysFor = Effect.fnUntraced(function* (
@@ -159,29 +188,14 @@ const waysFor = Effect.fnUntraced(function* (
   invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
   owed: Money,
 ) {
-  const fixed = yield* Payments.fixedWayOf(invoices);
-  const gateways = yield* Payments.takingIn(
-    Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed),
-    owed.currency.code,
-  );
-  const offered = yield* Effect.forEach(yield* Payments.seen(gateways), (way) =>
-    Effect.map(Payments.conversionOf(id, way.gateway, owed), (converted): OfferedWay => ({
-      ...way,
-      converts: Option.getOrNull(Option.map(converted, ({ rate, taken }) => ({ currency: taken.currency, rate }))),
-    })),
-  );
+  const gateways = yield* offered(yield* Payments.available, customer, id, invoices, owed);
   const methods = yield* Payments.methodsOf(customer.id);
   const paying = yield* Payments.payingWays;
-  // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
-  const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
   return {
-    gateways: Array.sort(
-      offered,
-      Order.mapInput(Order.Boolean, ({ gateway }: OfferedWay) => !isChosen(gateway)),
-    ),
+    gateways,
     payMethods: Array.filter(
       methods,
-      ({ gateway }) => Array.contains(gateways, gateway) && Array.contains(paying, gateway),
+      ({ gateway }) => Array.some(gateways, (way) => way.gateway === gateway) && Array.contains(paying, gateway),
     ),
     credit: Amount.min(
       customer.credit,

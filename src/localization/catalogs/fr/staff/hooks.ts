@@ -212,6 +212,8 @@ export const hooks: StaffTexts["hooks"] = {
     TransactionEdited: "Paiement modifié",
     PaymentReminded: "Rappel envoyé par l’équipe",
     InvoicesGathered: "Plusieurs factures réunies pour un paiement",
+    PaymentLinkMade: "Lien de paiement créé",
+    PaymentLinkWithdrawn: "Lien de paiement retiré",
     StatementSent: "Relevé de compte envoyé",
     DueDayMoved: "Échéance d’un service déplacée",
     DomainExtraOrdered: "Option supplémentaire d’un domaine commandée",

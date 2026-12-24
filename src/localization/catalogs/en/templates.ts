@@ -24,6 +24,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PayMethodEnding: "Card ends",
     PaymentReminder: "Reminder that staff send",
     PaymentRequested: "Several invoices to be paid at once",
+    PaymentShared: "Payment for a customer with a link",
+    SharedPaid: "Receipt for whoever paid with a link",
     PaymentRefunded: "Payment refunded",
     PaymentCredited: "Payment turned into credit",
     CreditNoteIssued: "Credit note",

@@ -29,14 +29,19 @@ import type { ModuleError } from "./ModuleError.ts";
 
 export type { Kept };
 
-/** The customer who pays, or who has a payment method kept. */
-export interface Holder {
-  readonly id: CustomerId;
+/** Who pays: the customer, or somebody to whom they have sent a link. */
+export interface Payer {
+  /** That of the customer, for whom it is paid. */
   readonly name: string;
   readonly email: Email;
   /** The page of the processor is shown in it. */
   readonly language: Language;
   readonly country: CountryCode | null;
+}
+
+/** The customer, for whom a payment method can be kept. */
+export interface Holder extends Payer {
+  readonly id: CustomerId;
 }
 
 /** An invoice to be paid, or several at once. */
@@ -46,10 +51,12 @@ export interface Payable {
   readonly number: string;
   /** What is left to pay. */
   readonly amount: Money;
-  /** One line for the statement of the customer, in their language. */
+  /** One line for the statement of whoever pays, in their language. */
   readonly description: string;
-  readonly customer: Holder;
-  /** Where the customer comes back to after paying, and after giving up. */
+  readonly payer: Payer;
+  /** For whom what is paid with can be kept. Nobody if somebody else pays than the customer. */
+  readonly holder: Holder | null;
+  /** Where the payer comes back to after paying, and after giving up. */
   readonly returnUrl: URL;
   readonly cancelUrl: URL;
   /** Where the processor tells of it, for those that are told so with each payment. */
@@ -241,6 +248,8 @@ export interface Abilities {
   readonly refund?: (payment: string, amount: Money, key: string) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /** Makes the processor forget a kept payment method. */
   readonly forget?: (token: Redacted.Redacted) => Effect.Effect<void, ModuleError>;
+  /** Whether it takes money only from what it keeps for the customer, so that nobody can pay for them. */
+  readonly paysFromKept?: boolean;
   /** Begins to keep a payment method without a payment. */
   readonly keep?: (keeping: Keeping) => Effect.Effect<Begun, ModuleError>;
   /**

@@ -80,7 +80,14 @@ import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
 import { CustomItem } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
-import { type CountryCode, type CurrencyCode, type Extension, HostName, type NameLanguage } from "#domain/Text";
+import {
+  type CountryCode,
+  type CurrencyCode,
+  type Email,
+  type Extension,
+  HostName,
+  type NameLanguage,
+} from "#domain/Text";
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
@@ -1211,6 +1218,36 @@ export const jointPaymentInvoices = snakeCase.table(
       .references(() => invoices.id),
   },
   (t) => [primaryKey({ columns: [t.jointPaymentId, t.invoiceId] }), index().on(t.invoiceId)],
+);
+
+/**
+ * A link with which whoever has it makes a joint payment without signing in.
+ * Only the digest of what is in it is kept.
+ */
+export const paymentLinks = snakeCase.table(
+  "payment_links",
+  {
+    jointPaymentId: uuid()
+      .$type<JointPaymentId>()
+      .primaryKey()
+      .references(() => jointPayments.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    /** The last day on which it is good. */
+    until: day().notNull(),
+    /** In which whoever pays is written to. */
+    language: text().$type<Language>().notNull(),
+    /** Who made it, unless staff did. */
+    senderId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "set null" }),
+    note: text().notNull(),
+    /** Who has got a mail with it. */
+    recipient: text().$type<Email>(),
+    /** Where whoever pays with it wants the receipt. It is forgotten once that was sent. */
+    receiptTo: text().$type<Email>(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
 );
 
 /**

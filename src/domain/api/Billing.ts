@@ -28,6 +28,7 @@ import {
 import { GatewayName } from "../Modules.ts";
 import { Objection } from "../Objections.ts";
 import { Page } from "../Page.ts";
+import { PaymentLink, PaymentLinkInput } from "../PaymentLinks.ts";
 import {
   Checkout,
   InvoiceGathering,
@@ -147,6 +148,20 @@ export class BillingApi extends HttpApiGroup.make("billing")
     })
       .middleware(UploadLimit)
       .annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Makes a link with which somebody else pays invoices of the account without signing in. It is good for the days
+     * that are asked for, and as long as anything is left to pay. Whoever has it sees these invoices and nothing else.
+     */
+    HttpApiEndpoint.post("sharePayment", "/payment-links", {
+      payload: PaymentLinkInput,
+      success: PaymentLink,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Takes such a link back, so that nobody can pay or see anything with it any more. */
+    HttpApiEndpoint.delete("withdrawPaymentLink", "/payment-links/:id", {
+      params: { id: JointPaymentId },
+      error,
+    }).annotate(NeedsOfCustomer, "billing"),
     /** Takes the announcement back, so that the invoices can be paid in another way. */
     HttpApiEndpoint.delete("withdrawTransfer", "/payables/:id/transfers/:gateway", {
       params: transfer,

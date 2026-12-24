@@ -588,7 +588,7 @@ export const stripe = Gateway.make({
 
     /** The form of Stripe on the page, for a payment or for a method to keep. */
     const embedded = (
-      holder: Gateway.Holder,
+      payer: Gateway.Payer,
       intent: Gateway.Element["intent"],
       returnUrl: URL,
       { client_secret }: typeof Secret.Type,
@@ -598,7 +598,7 @@ export const stripe = Gateway.make({
         _tag: "Stripe",
         publishableKey,
         clientSecret: client_secret,
-        locale: Gateway.localeOf(locales, holder),
+        locale: Gateway.localeOf(locales, payer),
         intent,
         returnUrl: returnUrl.href,
       },
@@ -614,15 +614,16 @@ export const stripe = Gateway.make({
       trial: Effect.asVoid(get(listOf(Schema.Struct({})), "/checkout/sessions", { limit: 1 })),
       balance: Effect.map(get(Holding, "/balance"), balancesOf),
       checkout: Effect.fn("Stripe.checkout")(function* (payable) {
-        const { amount, cancelUrl, customer, description, payableId, returnUrl } = payable;
+        const { amount, cancelUrl, description, holder, payableId, payer, returnUrl } = payable;
         const units = yield* toStripe(amount);
         const currency = String.toLowerCase(amount.currency.code);
         if (isEmbedded) {
-          const payer = keepMethods
-            ? { customer: yield* customerOf(customer), payment_method_options: keeping }
-            : { receipt_email: customer.email };
+          const paidBy =
+            keepMethods && holder !== null
+              ? { customer: yield* customerOf(holder), payment_method_options: keeping }
+              : { receipt_email: payer.email };
           const intent = yield* post(Secret, "/payment_intents", {
-            ...payer,
+            ...paidBy,
             ...capture,
             amount: units,
             currency,
@@ -630,18 +631,19 @@ export const stripe = Gateway.make({
             metadata: metadataOf(payable),
             automatic_payment_methods: { enabled: true },
           });
-          return embedded(customer, "payment", returnUrl, intent);
+          return embedded(payer, "payment", returnUrl, intent);
         }
         // Only methods that can be charged again are asked to be kept. Asked
         // of every way to pay, Stripe would hide the others.
-        const payer = keepMethods
-          ? { customer: yield* customerOf(customer), payment_method_options: keeping }
-          : { customer_email: customer.email };
+        const paidBy =
+          keepMethods && holder !== null
+            ? { customer: yield* customerOf(holder), payment_method_options: keeping }
+            : { customer_email: payer.email };
         const { url } = yield* post(Schema.Struct({ url: Gateway.Page }), "/checkout/sessions", {
-          ...payer,
+          ...paidBy,
           mode: "payment",
           client_reference_id: payableId,
-          locale: Gateway.localeOf(locales, customer),
+          locale: Gateway.localeOf(locales, payer),
           success_url: returnAddress(returnUrl),
           cancel_url: cancelUrl.href,
           line_items: {

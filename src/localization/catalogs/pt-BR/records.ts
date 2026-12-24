@@ -218,6 +218,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} da transação ${reference} retirados dos registros`,
   TransactionEdited: ({ reference }) => `Transação ${reference} editada`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} reunidas em um único pagamento de ${format.money(amount)}`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `Link de pagamento de ${invoices} criado: ${format.money(amount)}, válido até ${format.day(until)}`
+      : `Link de pagamento de ${invoices} enviado a ${recipient}: ${format.money(amount)}, válido até ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `Link de pagamento de ${invoices} cancelado`
+      : `Link de pagamento de ${invoices} enviado a ${recipient} cancelado`,
   PaymentReminded: ({ amount, invoices }) => `Lembrete enviado de ${invoices}: ${format.money(amount)} a pagar`,
   PaymentMissing: ({ invoice: number }) => `Pagamento esperado da fatura ${number} não recebido a tempo`,
   CreditAdjusted: ({ amount, note }) => `Crédito ajustado em ${format.money(amount)}: ${note}`,

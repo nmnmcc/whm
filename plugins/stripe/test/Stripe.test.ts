@@ -4,6 +4,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   ok,
   payable,
@@ -233,15 +234,15 @@ layer(database())("Stripe", (it) => {
       const { calls, gateway } = yield* play(stripe, settings, { "POST /v1/checkout/sessions": session() });
       const languages: ReadonlyArray<Domain.Language> = ["zh-Hans", "zh-Hant", "ja", "de", "fr", "pt-BR"];
       yield* Effect.forEach(languages, (language) =>
-        gateway.checkout({ ...payable, customer: { ...payable.customer, language } }, computer),
+        gateway.checkout({ ...payable, payer: { ...payable.payer, language } }, computer),
       );
-      const hongKong: Gateway.Payable["customer"] = {
-        ...payable.customer,
+      const hongKong: Gateway.Payer = {
+        ...payable.payer,
         name: "陳大文",
         language: "zh-Hant",
         country: Domain.CountryCode.make("HK"),
       };
-      yield* gateway.checkout({ ...payable, description: "發票 2026-0042", customer: hongKong }, computer);
+      yield* gateway.checkout({ ...payable, description: "發票 2026-0042", payer: hongKong }, computer);
       const sent = Array.map(yield* calls, ([, parameters]) => parameters);
       assert.deepStrictEqual(Array.map(sent, Struct.get("locale")), [
         "zh",
@@ -261,7 +262,7 @@ layer(database())("Stripe", (it) => {
       const { calls, gateway } = yield* play(stripe, savingCards, {
         "GET /v1/customers": listOf(
           '{"id":"cus_other","metadata":{"wsctl":"019b3a5e-0000-7000-8000-000000000008"}}',
-          `{"id":"cus_mine","metadata":{"wsctl":"${payable.customer.id}"}}`,
+          `{"id":"cus_mine","metadata":{"wsctl":"${holder.id}"}}`,
         ),
         "POST /v1/checkout/sessions": session(),
       });
@@ -277,6 +278,29 @@ layer(database())("Stripe", (it) => {
     }),
   );
 
+  it.effect("keeps nothing of somebody who pays for the customer", () =>
+    Effect.gen(function* () {
+      const forOthers = { ...payable, holder: null };
+      const page = yield* play(stripe, savingCards, { "POST /v1/checkout/sessions": session() });
+      yield* page.gateway.checkout(forOthers, computer);
+      const [[, session1] = []] = yield* page.calls;
+      assert.deepInclude(session1, { customer_email: "ada@example.com" });
+      assert.notProperty(session1, "customer");
+      assert.notProperty(session1, "payment_method_options[card][setup_future_usage]");
+
+      const form = yield* play(
+        stripe,
+        { ...savingCards, publishableKey: "pk_live_1" },
+        { "POST /v1/payment_intents": ok('{"client_secret":"pi_1_secret_1"}') },
+      );
+      yield* form.gateway.checkout(forOthers, computer);
+      const [[, intent1] = []] = yield* form.calls;
+      assert.deepInclude(intent1, { receipt_email: "ada@example.com" });
+      assert.notProperty(intent1, "customer");
+      assert.notProperty(intent1, "payment_method_options[card][setup_future_usage]");
+    }),
+  );
+
   it.effect("makes the customer at Stripe if there is none", () =>
     Effect.gen(function* () {
       const { calls, gateway } = yield* play(stripe, savingCards, {
@@ -289,7 +313,7 @@ layer(database())("Stripe", (it) => {
       assert.deepStrictEqual(created, {
         email: "ada@example.com",
         name: "Ada",
-        "metadata[wsctl]": payable.customer.id,
+        "metadata[wsctl]": holder.id,
       });
       assert.deepInclude(parameters, { customer: "cus_new" });
     }),
@@ -923,7 +947,7 @@ layer(database())("The form of Stripe on the page", (it) => {
         stripe,
         { ...onPage, keepMethods: true },
         {
-          "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`),
+          "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${holder.id}"}}`),
           "POST /v1/payment_intents": created,
         },
       );
@@ -987,13 +1011,13 @@ layer(database())("The form of Stripe on the page", (it) => {
 /** A method to keep that the customer has given, or what is changed of it, in JSON. */
 const setupOf = (changes = "") =>
   ok(
-    `{"id":"seti_1","status":"succeeded","customer":"cus_1","metadata":{"wsctl":"${payable.customer.id}"},` +
+    `{"id":"seti_1","status":"succeeded","customer":"cus_1","metadata":{"wsctl":"${holder.id}"},` +
       `"payment_method":${visa},"last_setup_error":null${changes}}`,
   );
 
 layer(database())("Keeping a payment method with Stripe", (it) => {
   const asking: Gateway.Keeping = {
-    customer: payable.customer,
+    customer: holder,
     onPage: true,
     currency: Domain.CurrencyCode.make("EUR"),
     description: "Payment method for Example Hosting",
@@ -1001,10 +1025,10 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
     cancelUrl: new URL("https://my.example.com/account/payment-methods"),
     notifyUrl: payable.notifyUrl,
   };
-  const known = { "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`) };
+  const known = { "GET /v1/customers": listOf(`{"id":"cus_1","metadata":{"wsctl":"${holder.id}"}}`) };
   const kept: Gateway.Event = {
     _tag: "Kept",
-    customerId: payable.customer.id,
+    customerId: holder.id,
     kept: { token: Redacted.make("cus_1|pm_1"), label: "Visa •••• 4242", expires: "2027-04" },
   };
   const onPage = { ...savingCards, publishableKey: "pk_test_123" };
@@ -1031,7 +1055,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
       assert.deepStrictEqual(parameters, {
         customer: "cus_1",
         usage: "off_session",
-        "metadata[wsctl]": payable.customer.id,
+        "metadata[wsctl]": holder.id,
         "automatic_payment_methods[enabled]": "true",
       });
     }),
@@ -1056,11 +1080,11 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
             mode: "setup",
             customer: "cus_1",
             currency: "eur",
-            client_reference_id: payable.customer.id,
+            client_reference_id: holder.id,
             locale: "en",
             success_url: `${asking.returnUrl.href}?session_id={CHECKOUT_SESSION_ID}`,
             cancel_url: asking.cancelUrl.href,
-            "setup_intent_data[metadata][wsctl]": payable.customer.id,
+            "setup_intent_data[metadata][wsctl]": holder.id,
           });
         }),
       );
@@ -1075,8 +1099,8 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
           '{"client_reference_id":null,"payment_intent":null,"setup_intent":"seti_1"}',
         ),
       });
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }, null), [kept]);
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { session_id: "cs_test_2" }, null), [kept]);
+      assert.deepStrictEqual(yield* gateway.kept(holder, { setup_intent: "seti_1" }, null), [kept]);
+      assert.deepStrictEqual(yield* gateway.kept(holder, { session_id: "cs_test_2" }, null), [kept]);
       assert.deepStrictEqual(
         Array.map(yield* calls, ([command, parameters]) => [command, parameters]),
         [
@@ -1097,18 +1121,18 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
           setupOf(',"status":"processing"'),
         ],
       });
-      const other = { ...payable.customer, id: Gateway.CustomerId.make("019b3a5e-0000-7000-8000-000000000008") };
+      const other = { ...holder, id: Gateway.CustomerId.make("019b3a5e-0000-7000-8000-000000000008") };
       assert.deepStrictEqual(yield* failureOf(gateway.kept(other, { setup_intent: "seti_1" }, null)), {
         reason: "Refused",
         detail: "The method is for someone else.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, { setup_intent: "seti_1" }, null)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, { setup_intent: "seti_1" }, null)), {
         reason: "Refused",
         detail: "Your card was declined.",
       });
       // The bank confirms it later, and Stripe tells.
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { setup_intent: "seti_1" }, null), []);
-      assert.strictEqual((yield* failureOf(gateway.kept(payable.customer, {}, null))).reason, "Refused");
+      assert.deepStrictEqual(yield* gateway.kept(holder, { setup_intent: "seti_1" }, null), []);
+      assert.strictEqual((yield* failureOf(gateway.kept(holder, {}, null))).reason, "Refused");
     }),
   );
 
@@ -1121,7 +1145,7 @@ layer(database())("Keeping a payment method with Stripe", (it) => {
       const renewed = `{"id":"pm_1","type":"card","customer":"cus_1","card":{"display_brand":"visa","last4":"4242","exp_month":9,"exp_year":2031}}`;
       const updated = yield* notify(about("payment_method.automatically_updated", renewed), {
         "GET /v1/payment_methods/pm_1": ok(renewed),
-        "GET /v1/customers/cus_1": ok(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`),
+        "GET /v1/customers/cus_1": ok(`{"id":"cus_1","metadata":{"wsctl":"${holder.id}"}}`),
       });
       assert.deepStrictEqual(updated.events, [{ _tag: "Renewed", kept: { ...kept.kept, expires: "2031-09" } }]);
       const strangers = yield* notify(about("payment_method.automatically_updated", renewed), {
@@ -1323,7 +1347,7 @@ layer(database())("Mandates at Stripe", (it) => {
       const answers = (status: string) => ({
         "GET /v1/mandates/mandate_1": ok(mandate(status)),
         "GET /v1/payment_methods/pm_1": ok(sepa),
-        "GET /v1/customers/cus_1": ok(`{"id":"cus_1","metadata":{"wsctl":"${payable.customer.id}"}}`),
+        "GET /v1/customers/cus_1": ok(`{"id":"cus_1","metadata":{"wsctl":"${holder.id}"}}`),
       });
       const ended = yield* notify(about("mandate.updated", mandate("active")), answers("inactive"));
       assert.deepStrictEqual(ended.events, [{ _tag: "Lapsed", token: Redacted.make("cus_1|pm_1") }]);

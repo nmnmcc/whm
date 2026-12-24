@@ -212,6 +212,8 @@ export const hooks: StaffTexts["hooks"] = {
     TransactionEdited: "已修改付款",
     PaymentReminded: "員工已傳送付款提醒",
     InvoicesGathered: "多張帳單合併為一筆付款",
+    PaymentLinkMade: "已建立付款連結",
+    PaymentLinkWithdrawn: "已撤銷付款連結",
     StatementSent: "已寄送對帳單",
     DueDayMoved: "服務的到期日已變更",
     DomainExtraOrdered: "已訂購網域的附加服務",

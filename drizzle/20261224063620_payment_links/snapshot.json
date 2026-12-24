@@ -1,0 +1,371 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7a192bab-fee1-4164-972d-e5a49903438c",
+  "prevIds": [
+    "a6981776-718e-4f46-8e37-10b29540c08e",
+    "294c638d-a840-4a10-9e94-ab742175011c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_links"
+      ],
+      "writes": [
+        "s|tbl|public.payment_links",
+        "n|tbl|public.payment_links",
+        "e|tbl|public.payment_links",
+        "n|rel|public.payment_links",
+        "n|type|public.payment_links",
+        "n|rel|public.payment_links_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_links",
+        "payment_links_digest_index"
+      ],
+      "writes": [
+        "s|idx|public.payment_links_digest_index",
+        "n|idx|public.payment_links_digest_index",
+        "e|idx|public.payment_links_digest_index",
+        "n|rel|public.payment_links_digest_index"
+      ],
+      "reads": [
+        "n|tbl|public.payment_links",
+        "n|sch|public",
+        "n|col|public.payment_links.digest"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payment_links",
+        "payment_links_sender_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payment_links_sender_id_index",
+        "n|idx|public.payment_links_sender_id_index",
+        "e|idx|public.payment_links_sender_id_index",
+        "n|rel|public.payment_links_sender_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payment_links",
+        "n|sch|public",
+        "n|col|public.payment_links.sender_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_links"
+      ],
+      "writes": [
+        "s|fk|public.payment_links.payment_links_joint_payment_id_joint_payments_id_fkey",
+        "n|fk|public.payment_links.payment_links_joint_payment_id_joint_payments_id_fkey",
+        "e|fk|public.payment_links.payment_links_joint_payment_id_joint_payments_id_fkey",
+        "n|con|public.payment_links.payment_links_joint_payment_id_joint_payments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_links",
+        "n|sch|public",
+        "n|tbl|public.joint_payments",
+        "n|sch|public",
+        "n|col|public.payment_links.joint_payment_id",
+        "n|col|public.joint_payments.id",
+        "e|uniqueness|public.joint_payments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payment_links"
+      ],
+      "writes": [
+        "s|fk|public.payment_links.payment_links_sender_id_users_id_fkey",
+        "n|fk|public.payment_links.payment_links_sender_id_users_id_fkey",
+        "e|fk|public.payment_links.payment_links_sender_id_users_id_fkey",
+        "n|con|public.payment_links.payment_links_sender_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payment_links",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.payment_links.sender_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payment_links",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "joint_payment_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "digest",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "until",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "sender_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "recipient",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "receipt_to",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "payment_links_digest_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "digest",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "payment_links_sender_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "sender_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "payment_links_joint_payment_id_joint_payments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "joint_payment_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "joint_payments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "payment_links_sender_id_users_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sender_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "users",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payment_links",
+        "name": "payment_links_pkey",
+        "columns": [
+          "joint_payment_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

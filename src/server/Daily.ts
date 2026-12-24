@@ -953,6 +953,7 @@ const outdated = Effect.gen(function* () {
     leases,
     mistakes,
     moduleLogs,
+    paymentLinks,
     premiumNames,
     sessions,
     ticketDrafts,
@@ -977,6 +978,8 @@ const outdated = Effect.gen(function* () {
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],
     [accessTokens, lt(accessTokens.expiresAt, now)],
     [leases, lt(leases.until, sql`now()`)],
+    // A payment that began on the last day may take some weeks, and its receipt goes where the link says.
+    [paymentLinks, lt(paymentLinks.until, CalendarDate.addDays(today, -60))],
     [tries, lt(tries.backAt, sql`now()`)],
     [mistakes, lt(mistakes.createdAt, old)],
     [keptCalls, lt(keptCalls.begunAt, sql`now() - interval '1 day'`)],

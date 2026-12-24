@@ -2,7 +2,7 @@
 import { Array, Effect, Option, Order, Predicate } from "effect";
 
 import { noticeNeeds } from "#domain/Access";
-import type { AdminId, ContactId, CustomerId, DomainId, QuoteId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
 import { type Addressee, Recipient } from "#domain/Job";
 import { kinds, type Message, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
@@ -232,6 +232,17 @@ const ofProspect = Effect.fnUntraced(function* (id: QuoteId) {
   ] satisfies ReadonlyArray<Reader>;
 });
 
+/** Whoever pays with a link of a customer, as long as there is one. */
+const ofPayer = Effect.fnUntraced(function* (id: JointPaymentId, address: Email) {
+  const { read } = yield* Database;
+  const { language } = yield* asked(
+    read.query.paymentLinks.findFirst({ where: { jointPaymentId: id }, columns: { language: true } }),
+  );
+  return [
+    { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
+  ] satisfies ReadonlyArray<Reader>;
+});
+
 const staffWithTheirWork = Database.use(({ read }) =>
   read.query.admins.findMany({
     where: { disabled: false },
@@ -293,14 +304,17 @@ const ofStaff = Effect.fnUntraced(function* (
   ];
 });
 
+/** Those among whom nobody gets a mail that is meant for somebody else. */
+const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Payer", "Person"];
+
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
   recipient: Recipient,
   message: Message,
   subject: Subject,
 ) {
-  // Whoever has such a link gets into the account, so a copy would be a way in for somebody else.
-  if ("link" in message && recipient._tag !== "Person" && recipient._tag !== "Contact") {
+  // Whoever has such a link gets in or pays with it, so a copy would be a way for somebody else.
+  if ("link" in message && !Array.contains(alone, recipient._tag)) {
     return yield* Effect.die(`${message._tag} is for one person alone.`);
   }
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
@@ -315,6 +329,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
       ),
     Contact: ({ id }) => ofContact(id),
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
+    Payer: ({ linkId, to }) => ofPayer(linkId, to),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
     Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
   });

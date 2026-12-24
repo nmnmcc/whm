@@ -102,6 +102,8 @@ export const needsOfEvent = {
   MoneyStruck: "billing",
   TransactionEdited: "billing",
   InvoicesGathered: "billing",
+  PaymentLinkMade: "billing",
+  PaymentLinkWithdrawn: "billing",
   PaymentReminded: "billing",
   ChargeFailed: "billing",
   PaymentBegun: "billing",

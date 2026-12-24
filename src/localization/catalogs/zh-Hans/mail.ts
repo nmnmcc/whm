@@ -170,6 +170,19 @@ export const mail: Messages["mail"] = {
         "您可以在此付款：\n{{link}}",
       ),
     },
+    PaymentShared: {
+      subject: "{{customer}} 的账单：{{invoice}}",
+      body: letter(
+        "{{customer}} 请您代为支付：{{invoice}}。",
+        given("message", "{{message}}"),
+        "应付金额：{{balance}}\n付款期限：{{dueOn}}",
+        "{{validUntil}} 之前，您无需账户即可在此付款：\n{{link}}",
+      ),
+    },
+    SharedPaid: {
+      subject: "已收到 {{invoice}} 的付款",
+      body: letter("感谢您的付款。{{customer}} 的 {{invoice}}（{{total}}）已付清。"),
+    },
     PaymentRefunded: {
       subject: "账单 {{invoice}} 的退款",
       body: letter(

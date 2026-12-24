@@ -4,7 +4,7 @@ import { Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CorrectionId, CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
+import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -197,10 +197,6 @@ export const StaffInvoiceGathering = Schema.Struct({
   announce: Schema.Boolean,
 });
 export type StaffInvoiceGathering = typeof StaffInvoiceGathering.Type;
-
-/** What staff get who want several invoices to be paid at once: the address for the customer. */
-export const PaymentLink = Schema.Struct({ id: JointPaymentId, url: Schema.String });
-export type PaymentLink = typeof PaymentLink.Type;
 
 /** What a movement of money is, by what it names and where the money went. */
 export const kindOf = ({

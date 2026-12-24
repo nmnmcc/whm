@@ -214,6 +214,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `${invoices} の支払いリンクを作成：${format.money(amount)}、${format.day(until)}まで有効`
+      : `${invoices} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)}まで有効`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `${invoices} の支払いリンクを取り消し`
+      : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
   PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,

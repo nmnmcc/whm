@@ -5,6 +5,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   open,
   payable,
@@ -109,7 +110,7 @@ const referenceOf = (events: ReadonlyArray<Gateway.Event>) => {
 /** Keeps the holder's Alipay account as the holder would, and gives its token. */
 const kept = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Processor>) {
   const begun = yield* gateway.keep({
-    customer: payable.customer,
+    customer: holder,
     onPage: true,
     currency: payable.amount.currency.code,
     description: "Renewals",
@@ -119,7 +120,7 @@ const kept = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gat
   });
   assert.strictEqual(begun._tag, "Redirect");
   const back = yield* fake.authorize(begun._tag === "Redirect" ? begun.url : new URL("https://nowhere.example"));
-  const [event] = yield* gateway.kept(payable.customer, Record.fromEntries([...back.searchParams]), begun.held ?? null);
+  const [event] = yield* gateway.kept(holder, Record.fromEntries([...back.searchParams]), begun.held ?? null);
   return event?._tag === "Kept" ? event.kept : yield* Effect.die("Nothing was kept.");
 });
 
@@ -286,7 +287,7 @@ layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
         const checkout = yield* gateway.checkout(
           {
             ...payable,
-            customer: { ...payable.customer, country: Domain.CountryCode.make("HK"), language: "zh-Hant" },
+            payer: { ...payable.payer, country: Domain.CountryCode.make("HK"), language: "zh-Hant" },
           },
           computer,
         );
@@ -557,8 +558,8 @@ layer(services, { buildPerTest: true })("Alipay through Antom", (it) => {
       Effect.gen(function* () {
         const { gateway } = yield* setup();
         const parameters = { authState: "elsewhere", authCode: "28100113_1" };
-        assert.strictEqual((yield* failureOf(gateway.kept(payable.customer, parameters, null))).reason, "Refused");
-        assert.strictEqual((yield* failureOf(gateway.kept(payable.customer, parameters, "ours"))).reason, "Refused");
+        assert.strictEqual((yield* failureOf(gateway.kept(holder, parameters, null))).reason, "Refused");
+        assert.strictEqual((yield* failureOf(gateway.kept(holder, parameters, "ours"))).reason, "Refused");
       }),
     );
 

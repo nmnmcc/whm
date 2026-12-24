@@ -4,6 +4,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   ok,
   payable,
@@ -28,7 +29,7 @@ const keeping = { ...settings, keepMethods: true };
 
 const invoiceId = payable.payableId;
 const otherInvoiceId = Option.getOrThrow(Gateway.payableIn("019b3a5e-0000-7000-8000-00000000002b"));
-const customerId = payable.customer.id;
+const customerId = holder.id;
 const transId = "60020981676";
 const profileId = "39223758";
 const paymentProfileId = "35936989";
@@ -252,6 +253,17 @@ layer(database())("Authorize.net", (it) => {
       assert.deepStrictEqual(yield* gateway.notified(transactionTold("net.authorize.payment.authcapture.created")), [
         { ...paid, amount: euros },
       ]);
+    }),
+  );
+
+  it.effect("offers no profile to somebody who pays for the customer", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(authorizenet, keeping, {
+        [asked("getHostedPaymentPage")]: answer({ token }),
+      });
+      yield* gateway.checkout({ ...payable, holder: null }, computer);
+      const [[, page] = []] = yield* calls;
+      assert.notInclude(written(page), "customerProfileId");
     }),
   );
 
@@ -585,7 +597,7 @@ layer(database())("Authorize.net", (it) => {
         ],
       });
       const asking: Gateway.Keeping = {
-        customer: payable.customer,
+        customer: holder,
         onPage: true,
         currency: amount.currency.code,
         description: "Payment method for Example Hosting",
@@ -614,7 +626,7 @@ layer(database())("Authorize.net", (it) => {
           },
         },
       });
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, {}, profileId), [
+      assert.deepStrictEqual(yield* gateway.kept(holder, {}, profileId), [
         { _tag: "Kept", customerId, kept: card },
         {
           _tag: "Kept",
@@ -622,11 +634,11 @@ layer(database())("Authorize.net", (it) => {
           kept: { token: Redacted.make(`${profileId}/35936990`), label: "First Bank •••• 6789", expires: null },
         },
       ]);
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, {}, profileId)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, profileId)), {
         reason: "Refused",
         detail: "The profile is someone else's.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, {}, null)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, null)), {
         reason: "Refused",
         detail: "Nothing was begun at Authorize.net on this visit.",
       });

@@ -150,6 +150,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
   InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `Created a payment link for ${invoices}: ${format.money(amount)}, valid until ${format.day(until)}`
+      : `Sent a payment link for ${invoices} to ${recipient}: ${format.money(amount)}, valid until ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `Withdrew a payment link for ${invoices}`
+      : `Withdrew the payment link for ${invoices} to ${recipient}`,
   PaymentReminded: ({ amount, invoices }) => `Reminded of ${invoices}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,

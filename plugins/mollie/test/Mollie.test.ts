@@ -4,6 +4,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   ok,
   payable,
@@ -22,7 +23,7 @@ const settings = { apiKey: "live_dHar4XY7LxsDOtmnkVtjNVWXLSlXsM", keepMethods: f
 const keeping = { ...settings, keepMethods: true };
 
 const invoiceId = payable.payableId;
-const customerId = payable.customer.id;
+const customerId = holder.id;
 const id = "tr_5B8cwPMGnU6qLbRvo7qEZo";
 const checkoutPage = "https://www.mollie.com/checkout/select-method/7UhSN1zuXS";
 
@@ -117,7 +118,7 @@ layer(database())("Mollie", (it) => {
     Effect.gen(function* () {
       const { calls, gateway, received } = yield* play(mollie, settings, { "POST /v2/payments": payment() });
       const checkout = yield* gateway.checkout(
-        { ...payable, customer: { ...payable.customer, language: "de", country: null } },
+        { ...payable, payer: { ...payable.payer, language: "de", country: null } },
         computer,
       );
       assert.deepStrictEqual(checkout, { _tag: "Redirect", url: new URL(checkoutPage) });
@@ -139,7 +140,7 @@ layer(database())("Mollie", (it) => {
       assert.strictEqual(sent?.headers["authorization"], `Bearer ${settings.apiKey}`);
       // Yen have no decimals at Mollie, and Japanese customers read the language of their browser.
       yield* gateway.checkout(
-        { ...payable, amount: money(5000, "JPY", 0), customer: { ...payable.customer, language: "ja" } },
+        { ...payable, amount: money(5000, "JPY", 0), payer: { ...payable.payer, language: "ja" } },
         computer,
       );
       const [, [, yen] = []] = yield* calls;
@@ -154,13 +155,20 @@ layer(database())("Mollie", (it) => {
         "POST /v2/customers": customer,
         "POST /v2/payments": payment({ sequenceType: "first", customerId: "cst_8wmqcHMN4U" }),
       });
-      yield* gateway.checkout(
-        { ...payable, customer: { ...payable.customer, language: "en", country: null } },
-        computer,
-      );
-      const [[, holder] = [], [, first] = []] = yield* calls;
-      assert.deepStrictEqual(holder, { name: "Ada", email: "ada@example.com", metadata: { wsctl: customerId } });
+      yield* gateway.checkout({ ...payable, payer: { ...payable.payer, language: "en", country: null } }, computer);
+      const [[, made] = [], [, first] = []] = yield* calls;
+      assert.deepStrictEqual(made, { name: "Ada", email: "ada@example.com", metadata: { wsctl: customerId } });
       assert.deepInclude(first, { sequenceType: "first", customerId: "cst_8wmqcHMN4U", locale: "en_US" });
+    }),
+  );
+
+  it.effect("begins no series for somebody who pays for the customer", () =>
+    Effect.gen(function* () {
+      const { calls, gateway } = yield* play(mollie, keeping, { "POST /v2/payments": payment() });
+      yield* gateway.checkout({ ...payable, holder: null }, computer);
+      const [[, only] = []] = yield* calls;
+      assert.notProperty(only, "sequenceType");
+      assert.notProperty(only, "customerId");
     }),
   );
 
@@ -361,7 +369,7 @@ layer(database())("Mollie", (it) => {
         "GET /v2/customers/cst_8wmqcHMN4U/mandates/mdt_h3gAaD5zP": mandate(),
       });
       const asking: Gateway.Keeping = {
-        customer: payable.customer,
+        customer: holder,
         onPage: true,
         currency: amount.currency.code,
         description: "Payment method for Example Hosting",
@@ -388,18 +396,18 @@ layer(database())("Mollie", (it) => {
         metadata: { holder: customerId },
       });
       const kept: Gateway.Event = { _tag: "Kept", customerId, kept: card };
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, {}, id), [kept]);
+      assert.deepStrictEqual(yield* gateway.kept(holder, {}, id), [kept]);
       // The card is not checked yet: Mollie tells when it is.
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, {}, id), []);
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, {}, id)), {
+      assert.deepStrictEqual(yield* gateway.kept(holder, {}, id), []);
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, id)), {
         reason: "Refused",
         detail: "The card was not checked.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, {}, id)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, id)), {
         reason: "Refused",
         detail: "The card is someone else's.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(payable.customer, {}, null)), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, null)), {
         reason: "Refused",
         detail: "Nothing was begun at Mollie on this visit.",
       });

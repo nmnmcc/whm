@@ -178,6 +178,19 @@ export const mail: Messages["mail"] = {
         "Hier können Sie bezahlen:\n{{link}}",
       ),
     },
+    PaymentShared: {
+      subject: "Rechnung für {{customer}}: {{invoice}}",
+      body: letter(
+        "{{customer}} bittet Sie, diese Zahlung zu übernehmen: {{invoice}}.",
+        given("message", "{{message}}"),
+        "Zu zahlen: {{balance}}\nFällig am: {{dueOn}}",
+        "Hier können Sie bis {{validUntil}} ohne Konto bezahlen:\n{{link}}",
+      ),
+    },
+    SharedPaid: {
+      subject: "Zahlung für {{invoice}} erhalten",
+      body: letter("vielen Dank für Ihre Zahlung. {{invoice}} von {{customer}} über {{total}} ist bezahlt."),
+    },
     PaymentRefunded: {
       subject: "Erstattung zu Rechnung {{invoice}}",
       body: letter(

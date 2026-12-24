@@ -38,6 +38,7 @@ export type {
   Means,
   Notification,
   Payable,
+  Payer,
   Posted,
   Processor,
   Redirect,

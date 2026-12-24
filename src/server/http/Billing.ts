@@ -20,6 +20,7 @@ import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as OwnCorrections from "../OwnCorrections.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
+import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
 import * as Peppol from "../Peppol.ts";
 import * as Renewals from "../Renewals.ts";
@@ -75,6 +76,8 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
           "attachments",
         );
       }),
+    sharePayment: ({ payload }) => changeOwn(PaymentLinks.share(payload)),
+    withdrawPaymentLink: ({ params }) => changeOwn(PaymentLinks.withdraw(params.id)),
     withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
@@ -124,7 +127,7 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     splitInvoice: ({ params, payload }) =>
       operation(Billing.withOwnerOf(params.id)(Rewriting.split(params.id, payload))),
     mergeInvoices: (request) => change(Rewriting.merge(request.payload))(request),
-    gatherInvoices: (request) => change(Payables.request(request.payload))(request),
+    gatherInvoices: (request) => change(PaymentLinks.request(request.payload))(request),
     billables: ({ query }) => inquiry(Billables.list(query)),
     addBillable: (request) => change(Billables.add(request.payload))(request),
     billable: ({ params }) => inquiry(Billables.view(params.id)),

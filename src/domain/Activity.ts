@@ -152,6 +152,8 @@ export type RecordKind = typeof RecordKind.Type;
 
 const Text = Schema.String;
 const Invoice = { invoiceId: InvoiceId, invoice: Text };
+/** Some invoices at once, each of which has the entry in its history. */
+const Several = { matters: Schema.Array(Related), invoices: Text };
 const Order = { orderId: OrderId, order: Text };
 const Service = { serviceId: ServiceId, service: Text };
 const Domain = { domainId: DomainId, domain: HostName };
@@ -223,6 +225,9 @@ export const Activity = Schema.TaggedUnion({
   TransactionEdited: { reference: Text },
   /** Several invoices can be paid at once. */
   InvoicesGathered: { invoices: Text, amount: Money },
+  /** Somebody else can pay some invoices with a link, which was sent to nobody if there is no recipient. */
+  PaymentLinkMade: { ...Several, amount: Money, recipient: Schema.NullOr(Text), until: CalendarDate },
+  PaymentLinkWithdrawn: { ...Several, recipient: Schema.NullOr(Text) },
   PaymentReminded: { invoices: Text, amount: Money },
   /** Somebody went on to pay at a provider, which tells later what came of it. */
   PaymentBegun: { ...Invoice, gateway: Text, amount: Money },

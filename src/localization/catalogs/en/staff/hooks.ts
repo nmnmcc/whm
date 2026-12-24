@@ -211,6 +211,8 @@ export const hooks = {
     TransactionEdited: "Payment edited",
     PaymentReminded: "Reminder sent by staff",
     InvoicesGathered: "Several invoices gathered for one payment",
+    PaymentLinkMade: "Payment link created",
+    PaymentLinkWithdrawn: "Payment link withdrawn",
     StatementSent: "Statement of account sent",
     DueDayMoved: "Due date of a service moved",
     DomainExtraOrdered: "Extra of a domain ordered",

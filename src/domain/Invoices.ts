@@ -24,6 +24,7 @@ import { Money } from "./Money.ts";
 import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
+import { OpenLink } from "./PaymentLinks.ts";
 import { KeptMethod, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
@@ -146,6 +147,8 @@ export const OwnInvoiceView = Schema.Struct({
   movable: Schema.NullOr(ChargeSpan),
   /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */
   objecting: Schema.NullOr(Objecting),
+  /** The links with which somebody else can pay it still. */
+  links: Schema.Array(OpenLink),
   /** The attempts to pay it that failed, the latest first. */
   failures: Schema.Array(FailedPayment),
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */

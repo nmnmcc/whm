@@ -25,7 +25,7 @@ import { Base64Url } from "effect/encoding";
 import { Address } from "#domain/Address";
 import * as Amount from "#domain/Amount";
 import { isWrongIban } from "#domain/BankTransfers";
-import { type NotFound, Refused } from "#domain/Errors";
+import { NotFound, Refused } from "#domain/Errors";
 import {
   type CorrectionId,
   CustomerId,
@@ -53,7 +53,7 @@ import {
   type Unpaid,
   type WayToPay,
 } from "#domain/Payments";
-import type { CurrencyCode } from "#domain/Text";
+import type { CurrencyCode, Email } from "#domain/Text";
 
 import { Actor } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
@@ -101,13 +101,29 @@ import { verifyArea } from "./Places.ts";
 import { Registry } from "./plugins/Registry.ts";
 import * as PaymentTokens from "./security/PaymentTokens.ts";
 import { Vault } from "./security/Vault.ts";
-import { forwardPage, keptPage, notificationsPage, payMethodsPage, returnPage } from "./Site.ts";
+import {
+  forwardPage,
+  keptPage,
+  notificationsPage,
+  payMethodsPage,
+  returnPage,
+  sharedPaymentPage,
+  sharedReturnPage,
+} from "./Site.ts";
 import * as Ways from "./Ways.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
 export interface Subject {
   readonly customerId: CustomerId;
   readonly id: PayableId;
+  /** With what somebody else pays for the customer. */
+  readonly link?: {
+    readonly token: Redacted.Redacted;
+    readonly language: Language;
+    /** Where the receipt goes. Nothing until they have begun to pay. */
+    readonly email: Email | null;
+  };
 }
 
 /** Keeps a payment method for later. The first one of a customer is charged by default. */
@@ -541,9 +557,9 @@ const bookAll = Effect.fnUntraced(function* (gateway: GatewayName, events: Reado
 const book = (gateway: GatewayName, events: ReadonlyArray<Event>) =>
   Effect.map(bookAll(gateway, events, unasked), Struct.get("isBooked"));
 
-/** How often one customer may have processors do something. Whoever tries stolen cards needs many tries. */
+/** How often one customer, or whoever has a link, may have processors do something. Stolen cards need many tries. */
 const tries = { limit: 30, window: "1 hour" } as const;
-const allow = (customerId: CustomerId) => Limits.allow(["pay", customerId], tries);
+const allow = (who: CustomerId | PayableId) => Limits.allow(["pay", who], tries);
 
 /** The customer of the account, as a processor sees them. */
 const holder = Effect.map(Account, ({ customer }): Holder => ({
@@ -552,9 +568,13 @@ const holder = Effect.map(Account, ({ customer }): Holder => ({
 }));
 
 /** What is paid, as a processor sees it. */
-const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName) {
+const payableOf = Effect.fnUntraced(function* ({ id, link }: Subject, gateway: GatewayName) {
   const { settings } = yield* Office;
-  const { messages } = yield* accountWording;
+  const customer = yield* holder;
+  const { messages } =
+    link === undefined
+      ? yield* accountWording
+      : wordingFor({ language: link.language, region: customer.country, timeZone: null }, settings);
   const invoices = yield* Payables.openOf(id);
   const number = Payables.nameOf(invoices);
   return {
@@ -562,9 +582,19 @@ const payableOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayNa
     number,
     amount: yield* accountMoney(Payables.balanceOf(invoices)),
     description: messages.invoice.payment(number, settings.companyName),
-    customer: yield* holder,
-    returnUrl: yield* returnPage(id, gateway),
-    cancelUrl: yield* Payables.pageOf(id),
+    ...(link === undefined
+      ? {
+          payer: customer,
+          holder: customer,
+          returnUrl: yield* returnPage(id, gateway),
+          cancelUrl: yield* Payables.pageOf(id),
+        }
+      : {
+          payer: { ...customer, language: link.language, email: link.email ?? customer.email },
+          holder: null,
+          returnUrl: yield* sharedReturnPage(link.token, gateway),
+          cancelUrl: yield* sharedPaymentPage(link.token),
+        }),
     notifyUrl: yield* notificationsPage(gateway),
   } satisfies Payable;
 });
@@ -652,7 +682,7 @@ const quoted = Effect.fnUntraced(function* ({ customerId, id }: Subject, gateway
 });
 
 const beginning = (subject: Subject, gateway: GatewayName) =>
-  payableOf(subject.id, gateway).pipe(
+  payableOf(subject, gateway).pipe(
     ofAccount(subject.customerId),
     inquiry,
     Effect.flatMap((payable) => quoted(subject, gateway, payable)),
@@ -685,9 +715,11 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   gateway: GatewayName,
   visitor: Visitor,
 ) {
-  yield* allow(subject.customerId);
+  yield* allow(subject.link === undefined ? subject.customerId : subject.id);
   yield* inquiry(holdTo(subject, gateway));
   const opened = yield* Modules.gateway(gateway);
+  // Somebody else has nothing kept here with which they could pay.
+  if (subject.link !== undefined && opened.paysFromKept === true) return yield* new NotFound();
   const payable = yield* beginning(subject, gateway);
   const { amount } = payable;
   if (opened.currencies !== undefined && !Array.contains(opened.currencies, amount.currency.code)) {
@@ -702,7 +734,7 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
   yield* noteBegun(subject, gateway);
   switch (begun._tag) {
     case "Posted":
-      return (yield* forwarded(begun, payable.customer.language)) satisfies Checkout;
+      return (yield* forwarded(begun, payable.payer.language)) satisfies Checkout;
     case "Scan":
       return { ...begun, amount } satisfies Checkout;
     default:
@@ -807,19 +839,21 @@ const finish = Effect.fnUntraced(function* (
 });
 
 /**
- * Finishes a payment when someone comes back from the processor, whoever it
- * is: it counts only what the processor says. Coming back takes nothing from
- * how often the customer may begin to pay.
+ * Finishes a payment when someone comes back from the processor. Coming back
+ * takes nothing from how often the customer may begin to pay.
  */
-export const returned = Effect.fn("Payments.returned")(function* (
-  id: PayableId,
+export const cameBack = Effect.fn("Payments.cameBack")(function* (
+  subject: Subject,
   gateway: GatewayName,
   parameters: Readonly<Record<string, string>>,
 ) {
-  const customerId = yield* Payables.ownerOf(id);
-  yield* Limits.allow(["back", customerId], tries);
-  return yield* finish({ customerId, id }, gateway, parameters);
+  yield* Limits.allow(["back", subject.customerId], tries);
+  return yield* finish(subject, gateway, parameters);
 });
+
+/** The same for whoever it is that comes back: it counts only what the processor says. */
+export const returned = (id: PayableId, gateway: GatewayName, parameters: Readonly<Record<string, string>>) =>
+  Effect.flatMap(Payables.ownerOf(id), (customerId) => cameBack({ customerId, id }, gateway, parameters));
 
 /**
  * Whether what a customer pays by a code is paid. While they look at codes,
@@ -1303,6 +1337,19 @@ export const payingWays = remembering<ReadonlyArray<GatewayName>>()(
       ),
     ),
   ).pipe(Effect.withSpan("Payments.payingWays")),
+);
+
+/** The ways with which somebody pays for a customer who has sent them a link. */
+export const waysForOthers = remembering<ReadonlyArray<GatewayName>>()(
+  "waysForOthers",
+  Effect.flatMap(available, (names) =>
+    Effect.filter(names, (name) =>
+      Modules.gateway(name).pipe(
+        Effect.map((opened) => opened.paysFromKept !== true),
+        Effect.orElseSucceed(() => false),
+      ),
+    ),
+  ).pipe(Effect.withSpan("Payments.waysForOthers")),
 );
 
 /**

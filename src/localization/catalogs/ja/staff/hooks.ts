@@ -212,6 +212,8 @@ export const hooks: StaffTexts["hooks"] = {
     TransactionEdited: "入金の編集",
     PaymentReminded: "スタッフによる支払いの依頼",
     InvoicesGathered: "複数の請求書の一括支払いへのまとめ",
+    PaymentLinkMade: "支払いリンクの作成",
+    PaymentLinkWithdrawn: "支払いリンクの取り消し",
     StatementSent: "取引明細書の送付",
     DueDayMoved: "サービスのお支払い期限の変更",
     DomainExtraOrdered: "ドメインの追加オプションの注文",

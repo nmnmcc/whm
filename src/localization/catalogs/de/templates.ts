@@ -24,6 +24,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PayMethodEnding: "Karte läuft ab",
     PaymentReminder: "Erinnerung, die Mitarbeitende senden",
     PaymentRequested: "Mehrere Rechnungen gemeinsam bezahlen",
+    PaymentShared: "Mit einem Link für andere bezahlen",
+    SharedPaid: "Zahlungsbestätigung an zahlende Dritte",
     PaymentRefunded: "Zahlung erstattet",
     PaymentCredited: "Zahlung in Guthaben umgewandelt",
     CreditNoteIssued: "Rechnungskorrektur",

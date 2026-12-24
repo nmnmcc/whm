@@ -562,9 +562,25 @@ tick in the list which. They pay the sum with one payment, in any way that you o
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
 
-Staff can ask for it as well. **One payment with others** on the page of an invoice makes a link for the customer, and
-sends it by mail if you want. You can switch this off for customers under **Joint payment of several invoices** in the
-settings. Staff can always do it.
+Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
+that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
+**Joint payment of several invoices** in the settings. Staff can always do it.
+
+### When somebody else pays
+
+**Payment link** on the page of an invoice, or of several that are paid at once, makes a link with which somebody pays them
+without an account, such as the accountant of the customer. The customer chooses for how long it is good, 14 days at first, and
+copies it or has wsctl send it by mail, with a few words of their own and with the invoices as files. Whoever may pay the
+invoices of an account can do this.
+
+Whoever has the link sees who the customer is, the invoices that it is for, their files and what is left to pay, and nothing else
+of the account. They pay in any way that you offer, and get the receipt at the address that they enter. Nothing of what they pay
+with is kept, neither by wsctl nor by the payment provider. A way that charges only what is kept for the customer, such as a
+bank debit through GoCardless, is not offered to them.
+
+Once everything is paid, the link says so and does nothing more. After its last day, or when the customer takes it back, which
+they do beside the invoice, it says only that it is no longer valid. Of the link itself wsctl keeps a digest, so nobody can
+read it from the database. An account makes at most 20 links in a day.
 
 ### Credit
 

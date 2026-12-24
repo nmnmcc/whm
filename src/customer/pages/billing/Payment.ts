@@ -1,8 +1,9 @@
 /**
  * How something is paid, an invoice or several at once: from the credit as far as it goes, and the rest with a payment
- * method that is kept, or at a provider, on its page, in its form, or by a code that a telephone scans.
+ * method that is kept, or at a provider, on its page, in its form, or by a code that a telephone scans. Whoever pays
+ * for a customer with a link does so here too, without the credit and what is kept.
  */
-import { Array, Effect, Option, pipe, Schema, Stream } from "effect";
+import { Array, Effect, Option, pipe, Redacted, Schema, Stream } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, Subscription, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -34,11 +35,19 @@ import { Visit } from "../../Visit.ts";
 import { Entry } from "../store/Quoted.ts";
 import { methodName } from "./Charged.ts";
 import { CheckOut } from "./CheckOut.ts";
+import { OtherPayment, SharedLink } from "./OtherPayment.ts";
 
 /** Whether a code was paid, asked every three seconds while it is shown, until it is. */
 class Scanned extends UiHttpApi.QueryService<Scanned>()("customer/Scanned", {
   ...queries,
   group: "billing",
+  endpoint: "scanned",
+  refetchInterval: (result) => (AsyncResult.isSuccess(result) && result.value.isPaid ? undefined : "3 seconds"),
+}) {}
+/** The same for whoever pays with a link. */
+class ScannedByOther extends UiHttpApi.QueryService<ScannedByOther>()("customer/ScannedByOther", {
+  ...queries,
+  group: "paymentLinks",
   endpoint: "scanned",
   refetchInterval: (result) => (AsyncResult.isSuccess(result) && result.value.isPaid ? undefined : "3 seconds"),
 }) {}
@@ -53,7 +62,7 @@ class PayFromCredit extends UiHttpApi.CommandService<PayFromCredit>()("customer/
   endpoint: "payFromCredit",
 }) {}
 
-const { BankTransfer } = Router.navigable(CustomerRoute);
+const { BankTransfer, SharedTransfer } = Router.navigable(CustomerRoute);
 
 /** How much the credit pays before this way does, if it pays anything. */
 const credit = Schema.optionalKey(Amount.Positive);
@@ -152,6 +161,8 @@ export const Payment = Html.component({
     charge: OwnInvoiceEntry.fields.charge,
     /** The page that this is in front of, if it is. */
     back: Schema.NullOr(Schema.String),
+    /** With what somebody pays who is not the customer. */
+    link: Schema.optionalKey(SharedLink),
   }),
   model: Schema.Struct({
     /** Nothing was chosen as long as it is null, and then the first one that is fit stands there. */
@@ -167,8 +178,15 @@ export const Payment = Html.component({
   queries: {
     scanned: {
       query: Scanned,
-      args: ({ model: { gateway, shown }, props: { id } }) =>
-        shown?._tag === "Scan" && gateway !== null ? { params: { id, gateway } } : undefined,
+      args: ({ model: { gateway, shown }, props: { id, link } }) =>
+        shown?._tag === "Scan" && gateway !== null && link === undefined ? { params: { id, gateway } } : undefined,
+    },
+    scannedByOther: {
+      query: ScannedByOther,
+      args: ({ model: { gateway, shown }, props: { link } }) =>
+        shown?._tag === "Scan" && gateway !== null && link !== undefined
+          ? { params: { token: link.token, gateway } }
+          : undefined,
     },
   },
 })
@@ -182,16 +200,23 @@ export const Payment = Html.component({
         Checkout.match(checkout, {
           Redirect: ({ url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
           Embedded: (shown) => ({ ...$.model, shown, gateway }),
-          Transfer: () => $.run(BankTransfer.push({ params: { id: $.props.id, gateway } }).pipe(Command.asNoop)),
+          Transfer: () => {
+            const { id, link } = $.props;
+            return $.run(
+              (link === undefined
+                ? BankTransfer.push({ params: { id, gateway } })
+                : SharedTransfer.push({ params: { token: Redacted.value(link.token), gateway } })
+              ).pipe(Command.asNoop),
+            );
+          },
           Scan: (shown) => ({ ...$.model, shown, gateway }),
           Elsewhere: (shown) => ({ ...$.model, shown, gateway }),
         }),
       Charged: ($, { isBooked }) => $.emit(isBooked ? Events.Paid() : Events.Begun()),
     },
     // Once the code is paid, the page shows the invoice as it shows one that was paid elsewhere.
-    subscriptions: ({ queries: { scanned } }) => [
-      AsyncResult.isSuccess(scanned) &&
-        scanned.value.isPaid &&
+    subscriptions: ({ queries: { scanned, scannedByOther } }) => [
+      Array.some([scanned, scannedByOther], (asked) => AsyncResult.isSuccess(asked) && asked.value.isPaid) &&
         Subscription.make("paid", [], () => Stream.fromEffect(Effect.succeed(Message.Charged({ isBooked: false })))),
     ],
     view: (h, { shown, usesCredit, way: chosen }) => {
@@ -199,7 +224,7 @@ export const Payment = Html.component({
       const { format } = words;
       const { common, document } = words.messages;
       const { invoice: own } = texts.billing;
-      const { about, back, balance, charge, id, ways } = h.props;
+      const { about, back, balance, charge, id, link, ways } = h.props;
       const money = (amount: Amount.Amount) => format.money({ ...balance, amount });
 
       const offered = waysIn(words, ways);
@@ -260,6 +285,12 @@ export const Payment = Html.component({
             expiresAt !== null && h.p.class("small").children(own.scan.until(format.time(expiresAt))),
           );
 
+      const taking = (one: Way) => ({
+        icon: one.icon,
+        name: one.label,
+        end: format.money({ ...taken, amount: Amount.negate(taken.amount) }),
+      });
+
       return h.div.class("stack").children(
         ways.credit > 0 &&
           Switch(h, {
@@ -311,28 +342,30 @@ export const Payment = Html.component({
         shown?._tag === "Elsewhere" && h.div.class("notice notice-warn").children(saying(shown.text)),
         shown?._tag === "Embedded" &&
           ProviderForm(h, { key: shown.element.clientSecret, props: { element: shown.element, label } }),
-        shown === null &&
+        link !== undefined &&
+          shown === null &&
+          way !== null &&
+          "gateway" in way.by &&
+          OtherPayment(h, {
+            props: { link, gateway: way.by.gateway, label, effect: taking(way) },
+            onEmit: { Begun: ({ checkout, gateway }) => Message.CheckedOut({ checkout, gateway }) },
+          }),
+        link === undefined &&
+          shown === null &&
           now > 0 &&
           Effects(h, words, [
-            ...(way === null
-              ? [{ icon: "payment" as const, name: document.credit, end: money(Amount.negate(now)) }]
-              : [
-                  {
-                    icon: way.icon,
-                    name: way.label,
-                    end: format.money({ ...taken, amount: Amount.negate(taken.amount) }),
-                  },
-                ]),
+            way === null ? { icon: "payment", name: document.credit, end: money(Amount.negate(now)) } : taking(way),
             // Only of what is paid at once it is sure that nothing else is charged.
             ...(charge !== null && (way === null || "payMethodId" in way.by)
               ? [{ icon: "schedule" as const, name: own.chargeOn(format.day(charge.day)), end: own.chargeOff }]
               : []),
             ...(visit.session === null ? [] : [{ icon: "mail" as const, name: own.receipt, end: visit.session.email }]),
           ]),
-        back === null
-          ? shown === null && h.div.class("finish").children(PayNow())
-          : Finish(h, words, back, shown === null ? PayNow() : null, label),
+        link === undefined &&
+          (back === null
+            ? shown === null && h.div.class("finish").children(PayNow())
+            : Finish(h, words, back, shown === null ? PayNow() : null, label)),
       );
     },
   })
-  .pipe(Component.provide([CheckOut.layer, Scanned.layer, Pay.layer, PayFromCredit.layer]));
+  .pipe(Component.provide([CheckOut.layer, Scanned.layer, ScannedByOther.layer, Pay.layer, PayFromCredit.layer]));

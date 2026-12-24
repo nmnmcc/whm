@@ -171,6 +171,10 @@ const outcomeOf = (payment: Payment, reason: string, isReinstated = false): Read
   return [{ _tag: "Failed", ...debit, reason }];
 };
 
+/** Whoever pays gives a mandate for it, which is the customer's own. wsctl offers this way to nobody else. */
+const giverOf = ({ holder }: Gateway.Payable) =>
+  holder === null ? Failure.refused("Only the customer can give a mandate.") : Effect.succeed(holder);
+
 /** The words of GoCardless for what went wrong, and what a repeated request made already, if that is why. */
 const explain = ({ error }: typeof Problem.Type) => ({
   detail: error.message,
@@ -363,11 +367,15 @@ export const gocardless = Gateway.make({
         Effect.withSpan("GoCardless.trial"),
       ),
 
+      paysFromKept: true,
+
       checkout: (payable) =>
-        askForMandate(payable.customer, payable.amount.currency.code, { payable: payable.payableId }, payable),
+        Effect.flatMap(giverOf(payable), (holder) =>
+          askForMandate(holder, payable.amount.currency.code, { payable: payable.payableId }, payable),
+        ),
 
       returned: Effect.fn("GoCardless.returned")(function* (payable, parameters) {
-        const request = yield* requestOf(parameters, payable.customer);
+        const request = yield* requestOf(parameters, yield* giverOf(payable));
         if (request.metadata["payable"] !== payable.payableId)
           return yield* Failure.refused("The mandate is for something else.");
         const kept = yield* given(request);

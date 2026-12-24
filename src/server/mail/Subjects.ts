@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Option, pipe, Predicate, Redacted } from "effect";
+import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -18,6 +18,7 @@ import type {
   DisputeId,
   DomainId,
   InvoiceId,
+  JointPaymentId,
   OrderId,
   PayableId,
   ProjectId,
@@ -209,6 +210,17 @@ const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly 
       link,
     }),
   };
+});
+
+const aboutLink = Effect.fnUntraced(function* (jointPaymentId: JointPaymentId) {
+  const { read } = yield* Database;
+  const { jointPayment, ...link } = yield* asked(
+    read.query.paymentLinks.findFirst({
+      where: { jointPaymentId },
+      with: { jointPayment: { with: { customer: { with: { money: true } } } } },
+    }),
+  );
+  return { ...link, customer: jointPayment.customer };
 });
 
 const aboutReturn = Effect.fnUntraced(function* ({ amount, invoiceId: id }: Returned) {
@@ -648,6 +660,31 @@ const abouts = {
     };
   }),
   PaymentRequested: aboutPayable,
+  PaymentShared: Effect.fnUntraced(function* ({ link, linkId }) {
+    const { facts } = yield* aboutPayable({ payableId: linkId });
+    const { customer, note, until } = yield* aboutLink(linkId);
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        customer: customer.name,
+        message: note,
+        validUntil: wording.format.day(until),
+        link,
+      }),
+    };
+  }),
+  SharedPaid: Effect.fnUntraced(function* ({ linkId }) {
+    const { customer } = yield* aboutLink(linkId);
+    const invoices = yield* Payables.invoicesOf(linkId, customer.id);
+    const total = money(Amount.sumAll(Array.map(invoices, Struct.get("payable"))), customer.money);
+    return {
+      facts: ({ format }) => ({
+        customer: customer.name,
+        invoice: format.list(Array.map(invoices, nameOf)),
+        total: format.money(total),
+      }),
+    };
+  }),
   PaymentRefunded: aboutReturn,
   PaymentCredited: aboutReturn,
   CreditNoteIssued: aboutCorrection,

@@ -211,6 +211,12 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `從帳目中撤銷交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `編輯交易 ${reference}`,
   InvoicesGathered: ({ amount, invoices }) => `將 ${invoices} 合併為一筆 ${format.money(amount)} 的付款`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `建立了 ${invoices} 的付款連結：${format.money(amount)}，有效期限至 ${format.day(until)}`
+      : `已將 ${invoices} 的付款連結寄送至 ${recipient}：${format.money(amount)}，有效期限至 ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null ? `撤銷了 ${invoices} 的付款連結` : `撤銷了寄送至 ${recipient} 的 ${invoices} 付款連結`,
   PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `帳單 ${number} 的付款未按時入帳`,
   CreditAdjusted: ({ amount, note }) => `調整餘額 ${format.money(amount)}：${note}`,
