@@ -4,7 +4,6 @@ import { Route } from "effect/ui";
 
 import { CustomerFilter } from "#domain/Accounts";
 import { AffiliateFilter } from "#domain/Affiliates";
-import { Step } from "#domain/Arrangement";
 import { BillableFilter } from "#domain/Billables";
 import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -112,9 +111,11 @@ import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
+import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind } from "#domain/Vocabulary";
+import { DoneFilter, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
 
@@ -152,13 +153,20 @@ export const TicketForm = Schema.Literals(["description", "fields", "requester",
 export const OrderForm = Schema.Literals(["accept", "cancel", "fraud", "label", "affiliate"]);
 export type OrderForm = typeof OrderForm.Type;
 
+/** The forms that can be in front of the queue, for what is chosen there. */
+export const QueueForm = Schema.Literals(["assign", "plan"]);
+export type QueueForm = typeof QueueForm.Type;
+
 export const StaffRoute = Route.union({
-  Overview: Route.make("/admin", {
+  Queue: Route.make("/admin", {
     search: {
-      /** How long the steps of the picture are. */
-      step: Schema.optionalKey(Step),
+      ...QueueFilter.fields,
+      /** Without a choice it is what the one who looks has, and what nobody has. */
+      assignee: Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId])),
+      form: Schema.optionalKey(QueueForm),
     },
   }),
+  Done: Route.make("/admin/done", { search: DoneFilter.fields }),
 
   Search: Route.make("/admin/search", { search: { q: text } }),
 
@@ -171,7 +179,13 @@ export const StaffRoute = Route.union({
   OwnKeys: Route.make("/admin/profile/keys"),
   NewKey: Route.make("/admin/profile/keys/new"),
 
-  Customers: Route.make("/admin/customers", { search: CustomerFilter.fields }),
+  Customers: Route.make("/admin/customers", {
+    search: {
+      ...CustomerFilter.fields,
+      /** Those who are there now, in place of the list. */
+      view: Schema.optionalKey(Schema.Literal("online")),
+    },
+  }),
   NewCustomer: Route.make("/admin/customers/new"),
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
@@ -574,7 +588,12 @@ export const StaffRoute = Route.union({
   Role: Route.make("/admin/roles/:id", { params: { id: RoleId } }),
   ApiKeys: Route.make("/admin/keys"),
 
-  Reports: Route.make("/admin/reports"),
+  Reports: Route.make("/admin/reports", {
+    search: {
+      /** How long the steps of the picture are. */
+      step: Schema.optionalKey(Step),
+    },
+  }),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
   Exports: Route.make("/admin/exports"),
   Books: Route.make("/admin/books", { search: SpanFilter.fields }),
@@ -634,7 +653,8 @@ type Tag = StaffRoute["_tag"];
 
 /** What an administrator needs to see a page. The API asks for the same once more. */
 export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any" | "self">> = {
-  Overview: "any",
+  Queue: "any",
+  Done: "any",
   SignIn: "any",
   ForgotPassword: "any",
   Installation: "any",

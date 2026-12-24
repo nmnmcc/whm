@@ -116,6 +116,7 @@ export const common: Common = {
   undo: "Desfazer",
   undone: "Desfeito",
   effects: "Efeitos",
+  moreEffects: (count) => `mais ${count}`,
   about: (what, name) => `${what}: ${name}`,
   /** Work on several things at once. */
   several: {

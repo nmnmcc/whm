@@ -1,4 +1,4 @@
-/** A role: who has it, what it may do, and what the first page shows to those who have it. */
+/** A role: who has it, what it may do, and what waits for those who have it. */
 import { Array, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,10 +11,11 @@ import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
-import { completed, looking, visibleWith } from "#domain/Arrangement";
 import { RoleId } from "#domain/Ids";
-import { covers, type Permission } from "#domain/Permission";
+import { covers, grants, type Permission } from "#domain/Permission";
 import { RoleInput } from "#domain/Staff";
+import { QueueKind } from "#domain/Vocabulary";
+import { needsOfWaiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -22,7 +23,6 @@ import { changesOf, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { partNames } from "../overview/Arranging.ts";
 
 const group = "admins";
 
@@ -68,10 +68,8 @@ const inputs = <M>(
   const { common } = words.messages;
   const fields = Fields.of(h, words, form);
   const permissions = fields.cell("permissions");
-  const overview = fields.cell("overview");
-  const names = partNames(texts);
+  const leavesOut = fields.cell("leavesOut");
   const changes = isNew ? [] : changesOf(texts, words, form.known.permissions, permissions.value);
-  const parts = completed(overview.value);
 
   return fields.sheet(
     h.div.children(fields.text(fields.cell("name"), { label: setup.name })),
@@ -100,19 +98,27 @@ const inputs = <M>(
       ),
     h.div.children(
       fields.group(
-        overview.path,
+        leavesOut.path,
         { label: texts.frame.areas.overview },
         h.div.class("rights-single").children(
           // What they cannot see is of no use to them.
-          ...Array.map(visibleWith(permissions.value, parts), ({ look, part }) =>
-            fields.checkbox(
-              {
-                path: `${overview.path}.${part}`,
-                value: look !== "hidden",
-                set: (isShown) => overview.set(looking(parts, part, isShown ? "open" : "hidden")),
-              },
-              { label: names[part] },
-            ),
+          ...Array.map(
+            Array.filter(QueueKind.literals, (kind) => {
+              const need = needsOfWaiting[kind];
+              return need === "any" || grants(permissions.value, need);
+            }),
+            (kind) =>
+              fields.checkbox(
+                {
+                  path: `${leavesOut.path}.${kind}`,
+                  value: !Array.contains(leavesOut.value, kind),
+                  set: (isWaiting) => {
+                    const others = Array.filter(leavesOut.value, (one) => one !== kind);
+                    return leavesOut.set(isWaiting ? others : [...others, kind]);
+                  },
+                },
+                { label: words.messages.vocabulary.queueKind[kind] },
+              ),
           ),
         ),
       ),
@@ -143,7 +149,7 @@ export const NewRole = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             AddForm(h, {
-              props: { subject: null, initial: { name: "", permissions: [], overview: [] } },
+              props: { subject: null, initial: { name: "", permissions: [], leavesOut: [] } },
               onEmit: { Sent: ({ result }) => Addition.Added({ id: result }) },
               view: (form) => inputs(h, h.reads, form, { isNew: true, may: h.reads.visit.may }),
             }),
@@ -169,7 +175,7 @@ export const Role = Html.component({
       const own = setup.roles;
       const { common } = words.messages;
 
-      return LoadedPage(h, words, h.queries.role, ({ admins, id, keys, name, overview, permissions }) => {
+      return LoadedPage(h, words, h.queries.role, ({ admins, id, keys, leavesOut, name, permissions }) => {
         const mayChange = covers(visit.session?.permissions ?? [], permissions);
 
         return Page(h, {
@@ -213,7 +219,7 @@ export const Role = Html.component({
               mayChange
                 ? EditForm(h, {
                     key: id,
-                    props: { subject: id, initial: { name, permissions, overview } },
+                    props: { subject: id, initial: { name, permissions, leavesOut } },
                     view: (form) => inputs(h, h.reads, form, { isNew: false, may: visit.may }),
                   })
                 : h.p.class("notice").children(setup.beyondYou),

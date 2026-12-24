@@ -23,7 +23,7 @@ import {
   Due,
   needsOfWaiting,
   type Planning,
-  type QueueCounts,
+  QueueCounts,
   type QueueCountsFilter,
   type QueueEntry,
   type QueueFilter,
@@ -217,11 +217,17 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
   } satisfies Record<QueueKind, Source>;
 });
 
-/** The kinds that wait for someone who may do so much. */
-const kindsFor = (permissions: Parameters<typeof grants>[0], kind?: QueueKind) =>
+type Self = Effect.Success<typeof self>;
+
+/** Whether someone may see a kind of what waits. */
+const maySee = ({ permissions }: Self, kind: QueueKind) =>
+  needsOfWaiting[kind] === "any" || grants(permissions, needsOfWaiting[kind]);
+
+/** The kinds that wait for someone. */
+const kindsFor = (who: Self, only?: QueueKind) =>
   Array.filter(
-    kind === undefined ? QueueKind.literals : [kind],
-    (each) => needsOfWaiting[each] === "any" || grants(permissions, needsOfWaiting[each]),
+    only === undefined ? QueueKind.literals : [only],
+    (kind) => maySee(who, kind) && !Array.contains(who.leavesOut, kind),
   );
 
 interface Wanted extends QueueCountsFilter {
@@ -343,8 +349,7 @@ const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>) =>
 
 /** What waits for the one who asks: what is due first, and then what waits longest. */
 export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order, ...filter }: QueueFilter) {
-  const { permissions } = yield* self;
-  const kinds = kindsFor(permissions, kind);
+  const kinds = kindsFor(yield* self, kind);
   if (Array.isReadonlyArrayEmpty(kinds)) return { entries: [], next: null };
   const { entries, next } = yield* rowsOf(
     { ...filter, kinds },
@@ -362,26 +367,24 @@ export const list = Effect.fn("Workbench.list")(function* ({ before, kind, order
   };
 });
 
-const Count = Schema.Struct({ kind: QueueKind, count: Schema.Int });
-
 /** How much of each kind waits for the one who asks. */
 export const counts = Effect.fn("Workbench.counts")(function* (filter: QueueCountsFilter) {
   const { stream } = yield* Database;
-  const { permissions } = yield* self;
-  const kinds = kindsFor(permissions);
+  const kinds = kindsFor(yield* self);
+  if (Array.isReadonlyArrayEmpty(kinds)) return [];
   const rows = yield* Stream.runCollect(
-    stream(
-      sql`with ${yield* waiting({ ...filter, kinds })} select kind, count(*)::int as count from waiting group by kind`,
+    stream(sql`with ${yield* waiting({ ...filter, kinds })}
+      select kind, count(*)::int as count, (case when kind = 'Invoice'
+        then count(distinct assignee_id) + max((assignee_id is null)::int) else count(*) end)::int as entries
+      from waiting group by kind`),
+  );
+  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(QueueCounts)(rows));
+  return Array.map(kinds, (kind) =>
+    Option.getOrElse(
+      Array.findFirst(found, (one) => one.kind === kind),
+      () => ({ kind, count: 0, entries: 0 }),
     ),
   );
-  const found = yield* Effect.orDie(Schema.decodeUnknownEffect(Schema.Array(Count))(rows));
-  return Array.map(kinds, (kind) => ({
-    kind,
-    count: Option.match(
-      Array.findFirst(found, (one) => one.kind === kind),
-      { onNone: () => 0, onSome: Struct.get("count") },
-    ),
-  })) satisfies QueueCounts;
 });
 
 /** What a record is called in the log. */
@@ -408,10 +411,9 @@ type Entry = Assigning["entries"][number];
 
 /** Something that waits, as the log names it, and who looks after it. It is not there for whoever may not see it, and once it is done. */
 const standing = Effect.fnUntraced(function* ({ id, kind }: Entry) {
-  const { permissions } = yield* self;
-  const kinds = kindsFor(permissions, kind);
-  if (Array.isReadonlyArrayEmpty(kinds)) return yield* new NotFound();
-  const { entries } = yield* rowsOf({ kinds, id });
+  // What a colleague leaves out may still be given to another by them.
+  if (!maySee(yield* self, kind)) return yield* new NotFound();
+  const { entries } = yield* rowsOf({ kinds: [kind], id });
   const row = yield* asked(Effect.succeed(entries[0]));
   const { about, assignee, what } = row;
   const record = Array.head(Array.fromIterable(HashMap.values(yield* recordsOf([row]))));

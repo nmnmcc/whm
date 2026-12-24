@@ -8,6 +8,14 @@ whichever place they are from, so a word that only one of them uses is not in it
 WebSystem Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
 that introduces it says the whole name once, and everything else says `wsctl`.
 
+## Where the website leads
+
+| en            | de            | fr            | pt-BR        | ja           | zh-Hans | zh-Hant |
+| ------------- | ------------- | ------------- | ------------ | ------------ | ------- | ------- |
+| documentation | Dokumentation | documentation | documentação | ドキュメント | 文档    | 文件    |
+| demo          | Demo          | démo          | demonstração | デモ         | 演示    | 展示    |
+| source        | Quellcode     | code source   | código-fonte | ソースコード | 源代码  | 原始碼  |
+
 ## What customers have
 
 | en                                   | de                          | fr                             | pt-BR                   | ja               | zh-Hans     | zh-Hant       |

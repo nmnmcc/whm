@@ -6,6 +6,7 @@ import { Array, DateTime, Effect, Struct } from "effect";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { AdminId, CustomerId, InvoiceId, OrderId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
+import type { QueueKind } from "#domain/Vocabulary";
 import type { QueueEntry } from "#domain/Workbench";
 import * as Acceptance from "#server/Acceptance";
 import * as Colleagues from "#server/Colleagues";
@@ -22,8 +23,8 @@ import * as Workbench from "#server/Workbench";
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
-const addClerk = (name: string, permissions: ReadonlyArray<Permission>) =>
-  Effect.flatMap(operation(Staff.addRole({ name: `${name}s`, permissions, overview: [] })), (roleId) =>
+const addClerk = (name: string, permissions: ReadonlyArray<Permission>, leavesOut: ReadonlyArray<QueueKind> = []) =>
+  Effect.flatMap(operation(Staff.addRole({ name: `${name}s`, permissions, leavesOut })), (roleId) =>
     Desk.addAdmin(name, [], { roleId }),
   );
 
@@ -123,9 +124,9 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       assert.deepStrictEqual(
         Array.filter(counts, ({ count }) => count > 0),
         [
-          { kind: "Order", count: 2 },
-          { kind: "Service", count: 1 },
-          { kind: "Invoice", count: 2 },
+          { kind: "Order", count: 2, entries: 2 },
+          { kind: "Service", count: 1, entries: 1 },
+          { kind: "Invoice", count: 2, entries: 1 },
         ],
       );
     }),
@@ -148,6 +149,22 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
       const refused = yield* Workbench.assign({ entries: first, assigneeId: clerk }).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual(Array.map(refused, Struct.get("rule")), ["not_for_assignee"]);
       assert.lengthOf(yield* listFor(ada, { kind: "Order", assignee: "nobody" }), 2);
+    }),
+  );
+
+  test.effect("does not wait for a role that leaves it to others, who can still be given it", () =>
+    Effect.gen(function* () {
+      const { ada } = yield* busy;
+      const clerk = yield* addClerk("Clara", ["orders", "orders.change", "billing"], ["Order"]);
+      assert.deepStrictEqual(yield* kindsFor(clerk), ["Invoices", "Todo"]);
+      assert.deepStrictEqual(yield* kindsFor(clerk, { kind: "Order" }), []);
+      const counted = yield* inquiry(Workbench.counts({})).pipe(Desk.asAdmin(clerk));
+      assert.deepStrictEqual(Array.map(counted, Struct.get("kind")), ["Invoice", "Todo"]);
+
+      const orders = Array.map(yield* listFor(ada, { kind: "Order" }), ({ id }) => ({ kind: "Order", id }) as const);
+      const given = Workbench.assign({ entries: orders, assigneeId: ada }).pipe(Desk.asAdmin(clerk));
+      assert.deepStrictEqual(yield* given, []);
+      assert.lengthOf(yield* listFor(ada, { kind: "Order", assignee: ada }), 2);
     }),
   );
 
@@ -176,6 +193,11 @@ layer(World.layer, { buildPerTest: true })("What waits for the staff", (test) =>
         Array.filter(yield* kindsFor(bo, { assignee: "mine" }), (kind) => kind === "Invoices"),
         2,
       );
+      const ofInvoices = Effect.map(
+        inquiry(Workbench.counts({})),
+        Array.filter(({ kind }) => kind === "Invoice"),
+      );
+      assert.deepStrictEqual(yield* ofInvoices.pipe(Desk.asAdmin(bo)), [{ kind: "Invoice", count: 2, entries: 2 }]);
 
       const orderId = pending.order.id;
       const logged = yield* inquiry(Logs.activities({ about: orderId, event: "WorkAssigned" }));

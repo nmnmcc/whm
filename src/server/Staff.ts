@@ -41,12 +41,12 @@ const adminWith = Effect.fnUntraced(function* (id: AdminId) {
 const ownOf = (actor: Extract<ActorKind, { readonly _tag: "Admin" }>, permissions: ReadonlyArray<Permission>) =>
   actor.program === null ? permissions : common(permissions, actor.program.permissions);
 
-/** The administrator who acts, with what they may do. Nobody else has anything of their own here. */
+/** The administrator who acts, with what they may do and what does not wait for them. Nobody else has anything of their own here. */
 export const self = Effect.gen(function* () {
   const actor = yield* Actor;
   if (actor._tag !== "Admin") return yield* new NotFound();
   const { role, roleId } = yield* asked(adminWith(actor.id));
-  return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions) };
+  return { id: actor.id, roleId, permissions: ownOf(actor, role.permissions), leavesOut: role.leavesOut };
 });
 
 /** Goes on only if whoever acts has all of these permissions themselves. */

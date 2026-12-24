@@ -1,0 +1,91 @@
+/** What waits, as people see it in the queue: what it is called, where it is dealt with, and how it stands. */
+import { DateTime } from "effect";
+import type { Html } from "effect/ui/html";
+
+import { Day, Moment, Status } from "#components/Show";
+import { InvoiceBadge } from "#components/Status";
+import type { Wording } from "#components/Words";
+import { DisputeId, TodoId } from "#domain/Ids";
+import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+
+import { HitBadge, holderOf, shown } from "../../Hits.ts";
+import { StaffRoute } from "../../routes.ts";
+import { workName } from "../logs/TroubleText.ts";
+import { TodoState } from "../planning/TodoState.ts";
+
+interface Reads {
+  readonly words: Wording;
+  readonly texts: StaffTexts;
+}
+
+/** What an entry is called, and the page on which somebody does something about it. */
+export const placeOf = (
+  reads: Reads,
+  { assignee, id, record, what }: QueueEntry,
+): { readonly name: string; readonly href: string | null } => {
+  const { texts, words } = reads;
+  // Only what waits for a record that is gone has none, and that has a name of its own.
+  const found = record === null ? { name: "–", href: null } : shown(words)(record);
+  return Waiting.match(what, {
+    Ticket: () => found,
+    Order: () => found,
+    Service: () => found,
+    Cancellation: () => found,
+    Invoice: () => found,
+    Invoices: ({ count }) => ({
+      name: texts.billing.invoices.count(words.format.count(count)),
+      href: StaffRoute.Queue.href({ search: { kind: "Invoice", assignee: assignee?.id ?? "nobody" } }),
+    }),
+    Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href({ search: { only: "open" } }) }),
+    Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),
+    Todo: ({ title }) => ({ name: title, href: StaffRoute.Todos.href({ search: { edit: TodoId.make(id) } }) }),
+    Failure: ({ subject, task }) => ({
+      name: workName(reads, { subject, task }),
+      href: StaffRoute.Failures.href({ search: subject === "" ? {} : { search: subject } }),
+    }),
+  });
+};
+
+/** What there is to know of it besides its name, such as what is owed or what a to-do is about. */
+export const aboutOf = ({ words }: Reads, { record, what }: QueueEntry): string =>
+  Waiting.guards.Invoices(what)
+    ? words.format.money(what.total)
+    : Waiting.isAnyOf(["Todo", "Failure"])(what) && record !== null
+      ? shown(words)(record).name
+      : "";
+
+/** Whose it is. */
+export const customerOf = ({ texts, words }: Reads, { record, what }: QueueEntry): string | null =>
+  Waiting.guards.Invoices(what)
+    ? texts.overview.queue.customers(words.format.count(what.customers))
+    : record === null
+      ? null
+      : holderOf(record);
+
+/** How it stands, as far as that says more than that it waits. */
+export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what }: QueueEntry) => {
+  const own = () => (record === null ? null : HitBadge(h, words, record));
+  const overdue = () => Status(h, "bad", texts.billing.overdue);
+  return Waiting.match(what, {
+    Ticket: own,
+    Order: ({ invoice }) => (invoice === null ? own() : InvoiceBadge(h, words, invoice.status)),
+    Service: own,
+    Cancellation: ({ kind }) => Status(h, "info", words.messages.vocabulary.cancelKind[kind]),
+    Invoice: overdue,
+    Invoices: overdue,
+    Domain: own,
+    Dispute: ({ reason }) => (reason === "" ? null : Status(h, "warn", reason)),
+    Todo: ({ status }) => TodoState(h, texts, status),
+    Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
+  });
+};
+
+/** Until when, in red once that is over. */
+export const DueText = <M>(h: Html.H<M>, words: Wording, due: Due) => {
+  const [isLate, text] =
+    due._tag === "Day"
+      ? [due.day < words.today, Day(h, words, due.day)]
+      : [DateTime.isLessThan(due.at, words.openedAt), Moment(h, words, due.at)];
+  return h.span.class(isLate && "late").children(text);
+};

@@ -1,0 +1,91 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "9dbeb481-ff25-4cec-8c0f-1463d42e28bd",
+  "prevIds": [
+    "10e021ec-e56c-4881-9cbc-bf26f5cfea7b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "leaves_out"
+      ],
+      "writes": [
+        "s|col|public.roles.leaves_out",
+        "n|col|public.roles.leaves_out",
+        "e|col|public.roles.leaves_out"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "roles",
+        "overview"
+      ],
+      "writes": [
+        "s|col|public.roles.overview",
+        "n|col|public.roles.overview",
+        "e|col|public.roles.overview"
+      ],
+      "reads": [
+        "n|tbl|public.roles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "overview"
+      ],
+      "writes": [
+        "s|col|public.admins.overview",
+        "n|col|public.admins.overview",
+        "e|col|public.admins.overview"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "roles",
+        "name": "leaves_out",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"admins\",\"overview\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"roles\",\"overview\"]"
+    }
+  ]
+}

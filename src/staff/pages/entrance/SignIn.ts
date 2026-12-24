@@ -21,7 +21,7 @@ export const SignIn = Html.component({
   update: {
     // They go on to where they wanted to go.
     Entered: ($) =>
-      $.run(Leave.make({ to: within($.props.route.search.next, StaffRoute.Overview.href()) }).pipe(Command.asNoop)),
+      $.run(Leave.make({ to: within($.props.route.search.next, StaffRoute.Queue.href()) }).pipe(Command.asNoop)),
   },
   view: (h) =>
     Entrance.SignIn(h, {

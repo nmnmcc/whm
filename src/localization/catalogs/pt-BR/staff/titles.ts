@@ -2,7 +2,8 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const titles: StaffTexts["titles"] = {
   Setup: "Configurações",
-  Overview: "Visão geral",
+  Queue: "Pendências",
+  Done: "Concluído",
   SignIn: "Entrar",
   ForgotPassword: "Esqueci a senha",
   Installation: "Configurar o wsctl",

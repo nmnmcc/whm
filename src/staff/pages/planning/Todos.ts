@@ -21,14 +21,15 @@ import { commands, queries } from "../../Client.ts";
 import { HitLink } from "../../Hits.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { ListTodos } from "./List.ts";
+import { ListAssignees } from "./Assignees.ts";
+import { TodoState } from "./TodoState.ts";
 
 const group = "planning";
 
-class ListAssignees extends UiHttpApi.QueryService<ListAssignees>()("staff/ListAssignees", {
+class ListTodos extends UiHttpApi.QueryService<ListTodos>()("staff/ListTodos", {
   ...queries,
   group,
-  endpoint: "assignees",
+  endpoint: "todos",
 }) {}
 class AddTodo extends UiHttpApi.CommandService<AddTodo>()("staff/AddTodo", {
   ...commands,
@@ -57,8 +58,6 @@ const RemoveButton = Action.make("RemoveButton", TodoId, { command: RemoveTodo, 
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 const { Todos: address } = Router.navigable(StaffRoute);
-
-const moods = { new: "warn", pending: "quiet", in_progress: "good", postponed: "quiet", done: "good" } as const;
 
 export const Todos = Html.component({
   name: "Todos",
@@ -193,7 +192,7 @@ export const Todos = Html.component({
                           ),
                       },
                       { name: own.assignee, cell: ({ assignee }) => assignee?.name ?? own.nobody },
-                      { name: own.status, cell: ({ status }) => Status(h, moods[status], own.names[status]) },
+                      { name: own.status, cell: ({ status }) => TodoState(h, texts, status) },
                       {
                         name: null,
                         cell: ({ id, title }) =>

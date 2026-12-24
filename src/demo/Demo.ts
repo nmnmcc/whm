@@ -2,7 +2,6 @@
 import { Effect, FileSystem, Path, Schema } from "effect";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 
-import { drawn } from "#server/look/Monogram";
 import { sheetOf, usual } from "#style/Colors";
 
 import { bundle } from "./Bundle.ts";
@@ -35,6 +34,5 @@ export const make = Effect.fn("Demo.make")(function* (directory: string) {
   yield* fs.remove(directory, { recursive: true, force: true });
   yield* fs.makeDirectory(directory, { recursive: true });
   yield* fs.writeFileString(path.join(directory, "colors.css"), sheetOf(usual));
-  yield* fs.writeFileString(path.join(directory, "icon.svg"), drawn("wsctl"));
   yield* Effect.all([live(directory), bundle(directory), cut(directory)], { concurrency: "unbounded", discard: true });
 });

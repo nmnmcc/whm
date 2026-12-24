@@ -6,6 +6,7 @@ import { AdminId, TodoId } from "./Ids.ts";
 import { DomainJob } from "./Job.ts";
 import { RecordId, Related } from "./Matter.ts";
 import { Hit } from "./Search.ts";
+import { some } from "./Several.ts";
 import { Line, Notes } from "./Text.ts";
 
 export const TodoStatus = Schema.Literals(["new", "pending", "in_progress", "postponed", "done"]);
@@ -47,6 +48,10 @@ export type NewTodo = typeof NewTodo.Type;
 
 /** How far a to-do is, and nothing else of it. */
 export const TodoProgress = Schema.Struct({ status: TodoStatus });
+
+/** How far some to-dos are, which is the same for all of them. */
+export const TodosProgress = Schema.Struct({ todos: some(TodoId), ...TodoProgress.fields });
+export type TodosProgress = typeof TodosProgress.Type;
 
 /** An administrator by name. */
 export const Colleague = Schema.Struct({ id: AdminId, name: Schema.String });

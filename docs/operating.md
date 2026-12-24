@@ -74,7 +74,7 @@ was begun on the command line.
 Programs do the same through the [API](api.md): `GET /api/staff/daily-tasks`, `GET /api/staff/daily-tasks/remind` and
 `POST /api/staff/daily-work` with `{"tasks":["remind"]}`. On the machine there is a [command](#the-daily-work-by-hand).
 
-If the work has not been done two hours after its time, the first page of the staff says so. Nothing is invoiced then, so look
+If the work has not been done two hours after its time, [the first page of the staff](#what-waits) says so. Nothing is invoiced then, so look
 whether wsctl was running.
 
 [Billing](billing.md) has the rules for each step.
@@ -92,8 +92,8 @@ that](integrations.md#what-services-use), which is every four hours.
 
 Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
 happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
-within about three hours. Then it is in **Operations → Status → Failed work**, and the first page of the staff shows how
-many there are.
+within about three hours. Then it is in **Operations → Status → Failed work**, and among [what waits](#what-waits) for those
+who may see it.
 
 Each entry says why it failed and what to look at, and leads there. **Operations → Records → Module calls** has the
 question and the answer. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line
@@ -106,38 +106,9 @@ with `message="A job was given up"` and the ID of the entry as `failure`. Then
 An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
 of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
-## The first page
+## What waits
 
-**Overview** has a card for each thing that the staff want to know when they come:
-
-- **Waiting** counts what somebody has to look at, such as orders and tickets.
-- **Personal** is about whoever looks: the tickets that are assigned to them and wait for an answer, their to-dos and those of
-  nobody, and the notes and messages in which a colleague has named them with an `@` before their name. A tick takes a to-do or
-  a mention off the list, and **Undo** in the message below puts it back. Colleagues do not see that you have read what they wrote.
-- **Orders and income** draws both by days, months or years.
-- **Income** is what came in today, this month and this year, less what was paid back. Each says how much more or less it is than
-  the day, the month and the year before up to the same time, so that a morning is not compared with a whole day.
-- **Board** has the notes that are for your role or for everyone.
-- **Daily work** has what the last time did, task by task. Each task leads to what was done and to what failed.
-- The others say whether wsctl is well, what happened last, what is running, what your payment providers hold for you, who is
-  online, and how full the servers are.
-
-Everyone sees only the cards that their role allows. The menu at the name of a card folds it, moves it one place, or hides it,
-and the menu beside the title of the page brings back what is hidden. All that holds for you alone, and is kept.
-
-Until you arrange the page yourself, it is as your role has it. Whoever may change administrators decides that in
-**Settings → Roles** on the page of a role, under **Workbench**, so that a new colleague in support begins with what support needs.
-**Reset to role** in the menu beside the title goes back to that.
-
-Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last used, to
-about five minutes, and nothing about what they looked at. Income in several currencies is added up at the exchange
-rates of now. What the payment providers hold is what they told within the last quarter of an hour, as on [**Billing →
-Credit and corrections → Balances**](integrations.md#what-the-providers-hold).
-
-## The queue
-
-The API has [all that waits for somebody](api.md) in one list, `GET /api/staff/queue`, for a program that shows it to your
-staff. The pages of wsctl do not show it yet. In it are
+**Workbench → To do** is the first page of the staff. It lists everything that somebody has to do something about:
 
 - tickets in which the customer has written last,
 - orders that somebody has to look at,
@@ -147,11 +118,41 @@ staff. The pages of wsctl do not show it yet. In it are
 - domains of which the registrar says something else, to-dos that are not done, and [work that has failed](#work-in-the-background).
 
 What is due first comes first, and then what waits longest. An entry comes by itself, and goes once the thing is done, so
-nobody has to put anything into the list. Everyone gets only what their role may see.
+nobody has to put anything into the list. It leads to the page on which it is done. Above the list each kind has a view of its
+own with how many there are, and disputes, failed work and what registrars say have one only while there are some. The list
+renews itself while it is open, and the number beside **Workbench** is what waits for you.
 
-Any of it can be given to a colleague who may see it, and can get a day until which it has to be done. For that one needs the
-permission to do the work oneself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
-which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. `GET /api/staff/queue/done` has what was done on a day, from the activity log.
+At first the list has what you look after and what nobody does. **Assigned to** shows that of a colleague, or of everyone.
+Everyone gets only what their role may see. Whoever may change administrators can also take kinds off the list for a role, in
+**Settings → Roles** on the page of a role, under **Workbench**, so that a colleague in support begins with what support needs.
+They still find all of it on its own page.
+
+Select entries to give them to a colleague who may see them, or to set a day until which they have to be done. For that you need the
+permission to do the work yourself, except for to-dos. The day moves an invoice or a to-do to another day, but not the moment until
+which a bank waits for an answer. Only a ticket or a to-do tells the colleague by mail. **Mark as done** takes to-dos off the list,
+and **Undo** in the message below puts them back.
+
+**Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
+`GET /api/staff/queue` and `GET /api/staff/queue/done`.
+
+### When a colleague names you
+
+The bell at the top of every page has the notes and messages in which a colleague has named you with an `@` before your name,
+and the number at it says how many you have not dealt with. A tick takes one off, and until you close the window you can take the
+tick away again. Colleagues do not see that you have read what they wrote.
+
+### Who is online
+
+Below the list stands which colleagues are online, each with the way to what they look after. The view **Customers online** in
+**Customers → Customers** has the customers. Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last
+used, to about five minutes, and nothing about what they looked at.
+
+### How the business goes
+
+**Reports** begins with what came in today, this month and this year, less what was paid back. Each says how much more or less it
+is than the day, the month and the year before up to the same time, so that a morning is not compared with a whole day. Below,
+**Orders and income** draws both by days, months or years. Income in several currencies is added up at the exchange rates of now.
+Whoever sees the report about income sees this.
 
 ## Finding things
 
@@ -199,7 +200,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **To-do list** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
+- **To-do list** is what has to be done, until when and by whom. It opens with **All to-dos** in the view of that name in
+  [**To do**](#what-waits). Whoever is given something gets a mail. wsctl adds what it
   cannot do about a domain, and takes it off the list once the domain says that it is done. A program can add one about any
   record, such as a customer, a service or a ticket, and divide it into steps. Whoever may not see such records finds it only
   if it was given to them.
@@ -672,7 +674,7 @@ The database has to belong to the user of wsctl, as [installed](installation.md#
 
 ### New releases
 
-The **Overview** and **Operations → Status → Health** tell those who may do everything when a release is newer than the
+**Workbench → To do** and **Operations → Status → Health** tell those who may do everything when a release is newer than the
 version that runs, with a link to what is new. Each process that serves asks `api.github.com` for the newest release of
 `nmnmcc/wsctl` when it starts and then once a day. GitHub learns from where wsctl asks, and nothing else about the
 installation. What it answers is kept in memory, not in the database. To have GitHub asked nothing, switch off **Ask

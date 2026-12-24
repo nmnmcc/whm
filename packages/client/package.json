@@ -2,7 +2,7 @@
   "name": "@nmnmcc/wsctl-client",
   "version": "0.1.0",
   "private": true,
-  "description": "A typed client for the API of wsctl.",
+  "description": "A typed client for the API of wsctl, open-source billing and automation for web hosting providers.",
   "keywords": [
     "billing",
     "effect",

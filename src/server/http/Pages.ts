@@ -419,7 +419,7 @@ const staff = Effect.flatMap(Effect.tap(inMemory(StaffTexts.load), preloaded(sta
         : session.needsSecondStep && route._tag !== "Security"
           ? StaffRoute.Security.href()
           : Staff.isEntrance(route)
-            ? StaffRoute.Overview.href()
+            ? StaffRoute.Queue.href()
             : null,
     unwelcome: ({ session }, here) => (session === null ? StaffRoute.SignIn.href({ search: { next: here } }) : null),
     names: ({ session }) => (session === null ? Modules.namedOpenly : Modules.named),

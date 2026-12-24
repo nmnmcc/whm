@@ -321,12 +321,12 @@ is a permission to **See** it, and others go further and include that one, so ti
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know. The income on the overview belongs to the report
-  about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
+- Each report has its own, as some have figures that not everyone should know. The income at the top of the reports belongs to the
+  report about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
-A role also decides [how the overview looks](operating.md#the-first-page) for those who have not arranged their own. That
-shows nobody what they may not see.
+A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may
+not see, and hides nothing on its own page.
 
 **Everything** is also what comes with later versions. Only a role with it changes what would open every other door: the settings
 under **Sign-in and security**, **Search, statistics, scripts** and **Data retention**, the mail accounts through which links to sign in
@@ -477,9 +477,22 @@ who writes SQL by hand:
   and only in the same currency.
 - An account that was [erased](#erasing-a-customer) says nothing of its customer. The books, which keep it, stay as they were.
 
+This is what PostgreSQL answers to somebody who tries, once the first invoice is paid:
+
+```text
+wsctl=# UPDATE invoices SET total = 1 WHERE number = 'INV-1';
+ERROR:  what an invoice says cannot change once it is issued
+wsctl=# DELETE FROM invoices WHERE number = 'INV-1';
+ERROR:  an invoice that was issued stays in the books
+wsctl=# DELETE FROM transactions;
+ERROR:  transactions are only ever added
+wsctl=# UPDATE customers SET credit = 1000000;
+ERROR:  credit is the sum of the credit entries
+```
+
 ## What you have to do
 
-- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The overview says when a [newer
+- Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The first page of the staff says when a [newer
   release](operating.md#new-releases) is out, and with Docker wsctl can take fixes [by itself](operating.md#by-itself).
 - Let nobody but the web server reach wsctl, and nobody but wsctl reach PostgreSQL.
 - Protect `/etc/wsctl/wsctl.env`. With it and the database, one can read the credentials of your panels and mail

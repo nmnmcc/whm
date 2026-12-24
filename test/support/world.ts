@@ -57,7 +57,7 @@ import {
   type ServiceId,
   UserId,
 } from "#domain/Ids";
-import { Job, taskOf } from "#domain/Job";
+import { type Job, taskOf } from "#domain/Job";
 import type { Message } from "#domain/Message";
 import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
@@ -610,11 +610,10 @@ const mailboxes = (outside: Outer) =>
       }),
   });
 
-const AsText = Schema.fromJsonString(Job);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
-const asText = Schema.encodeSync(AsText);
+const asText = Schema.encodeSync(JobStore.JobText);
 // oxlint-disable-next-line effecttsgo/schema-sync -- It was a job before.
-const asJob = Schema.decodeSync(AsText);
+const asJob = Schema.decodeSync(JobStore.JobText);
 
 const jobs = ({ waiting }: Outer) =>
   makeJobs({
@@ -622,7 +621,8 @@ const jobs = ({ waiting }: Outer) =>
       Ref.update(waiting, (all) =>
         options !== undefined && Array.some(all, ({ id }) => id === options.id)
           ? all
-          : Array.append(all, { id: options?.id, job }),
+          : // Read back as from the database, so that a job that cannot be is found.
+            Array.append(all, { id: options?.id, job: asJob(asText(job)) }),
       ),
     backlog: Effect.map(Ref.get(waiting), (all) => ({ jobs: all.length, late: null })),
     drop: (keys) =>

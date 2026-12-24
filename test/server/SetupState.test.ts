@@ -60,7 +60,7 @@ layer(World.layer, { buildPerTest: true })("What is set up", (test) => {
   test.effect("tells of the staff only whoever may see them", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
-      const roleId = yield* operation(Staff.addRole({ name: "Setup", permissions: ["settings"], overview: [] }));
+      const roleId = yield* operation(Staff.addRole({ name: "Setup", permissions: ["settings"], leavesOut: [] }));
       const ben = yield* Desk.addAdmin("Ben", [], { roleId });
       assert.isNull((yield* seenBy(ben)).staff);
       World.isWith((yield* seenBy(ada)).staff ?? undefined, { admins: 2, keys: 0 });
