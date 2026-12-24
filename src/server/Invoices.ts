@@ -347,10 +347,16 @@ export const giveUp = Effect.fn("Invoices.giveUp")(function* (id: InvoiceId) {
   yield* withdraw(invoice, "withdrawn", messages.invoice.neverPaid);
 });
 
+/** Whether an invoice is for nothing but some lines. A fee for paying late falls with the debt it was raised on. */
+export const isOnlyFor = (invoice: Pick<Ledger.Invoice, "items">, lines: ReadonlyArray<Pick<Item, "id">>): boolean =>
+  Array.every(
+    Corrections.billedOf(invoice),
+    (item) => item.kind === "late_fee" || Array.some(lines, ({ id }) => id === item.id),
+  );
+
 /**
  * Takes lines off the unpaid invoices they are on, with a credit note where
- * there is an invoice already. A fee for paying late falls with the debt it
- * was raised on.
+ * there is an invoice already.
  */
 export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArray<Item>, reason: string) {
   const writer = yield* Writer;
@@ -360,10 +366,7 @@ export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArr
     invoices,
     Effect.fnUntraced(function* (id) {
       const invoice = yield* Ledger.again({ id });
-      const billed = Corrections.billedOf(invoice);
-      if (Array.every(billed, (item) => ids.has(item.id) || item.kind === "late_fee")) {
-        return yield* withdraw(invoice, "withdrawn", reason);
-      }
+      if (isOnlyFor(invoice, lines)) return yield* withdraw(invoice, "withdrawn", reason);
       if (!invoice.isFinal) {
         yield* writer
           .delete(tables.invoiceItems)
@@ -372,7 +375,7 @@ export const unbill = Effect.fn("Invoices.unbill")(function* (lines: ReadonlyArr
         return yield* recompute(invoice);
       }
       const taken = Array.map(
-        Array.filter(billed, (item) => ids.has(item.id)),
+        Array.filter(Corrections.billedOf(invoice), (item) => ids.has(item.id)),
         (item) => ({ item, amount: restOf(item) }),
       );
       yield* announce("CreditNoteIssued", yield* Corrections.credit(invoice, taken, reason, "withdrawn"));

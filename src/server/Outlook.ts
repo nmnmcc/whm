@@ -1,26 +1,25 @@
 /** What an account pays for again and again: when it is due next, by what it is paid, and what a year of it costs. */
-import { Array, Effect, Option, Order, Predicate, Record, Result, Stream, Struct } from "effect";
+import { Array, Effect, Option, Order, Predicate, Record, Result, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
+import type { ServiceId } from "#domain/Ids";
 import type { Installment, Outlook, OutlookEntry, OutlookFilter } from "#domain/Renewals";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
 import { BilledServiceStatus, type ContactPermission, LiveDomainStatus } from "#domain/Vocabulary";
 
 import * as Corrections from "./Corrections.ts";
-import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
-import * as Modules from "./Modules.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
+import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
-import { wordingFor } from "./Wording.ts";
 
 /** What waits for its payment for something that is renewed. */
 interface Owed {
@@ -122,7 +121,8 @@ const entryOf = Effect.fnUntraced(function* (
 /** The last day that the outlook reaches: the end of the eleventh month from now. */
 const reached = Effect.map(Office, ({ today }) => CalendarDate.addDays(CalendarDate.addMonths(today, 12, 1), -1));
 
-const findServices = Effect.gen(function* () {
+/** What is billed again: one service with its add-ons, or all of them. */
+const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const request = { where: { done: false }, columns: { id: true } } as const;
@@ -131,6 +131,7 @@ const findServices = Effect.gen(function* () {
     where: {
       customerId: customer.id,
       status: { in: [...BilledServiceStatus.literals] },
+      ...(id === undefined ? {} : { OR: [{ id }, { parentId: id }] }),
       // What ends today is not due any more.
       NOT: { OR: [isLeaving, { parent: isLeaving }] },
     },
@@ -142,7 +143,7 @@ const findServices = Effect.gen(function* () {
     orderBy: { id: "asc" },
   });
 });
-type Service = Effect.Success<typeof findServices>[number];
+type Service = Effect.Success<ReturnType<typeof findServices>>[number];
 
 /** Whether somebody asked for the end of a service itself. */
 const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">) => Array.isReadonlyArrayNonEmpty(cancelRequests);
@@ -185,9 +186,9 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
   });
 });
 
-const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer) {
+const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: ServiceId) {
   const { settings } = yield* Office;
-  const all = yield* findServices;
+  const all = yield* findServices(only);
   const [addons, mains] = Array.partition(all, (service) =>
     Array.some(all, (other) => isWith(service, other)) ? Result.succeed(service) : Result.fail(service),
   );
@@ -308,6 +309,14 @@ export const view = Effect.fn("Outlook.view")(function* (session: CustomerSessio
   } satisfies Outlook;
 });
 
+/** What is paid for a service next, with the add-ons that are due together with it. Nothing if it is never due again. */
+export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId) {
+  const { customer } = yield* Account;
+  const found = Array.flatten(yield* services(yield* owed, yield* Pricing.buyerOf(customer), id));
+  const own = Array.findFirst(found, ({ what }) => what.id === id);
+  return Option.isNone(own) ? null : yield* entryOf(own.value, yield* Payments.charged);
+});
+
 const titles = ["source", "product", "domain", "cycle", "nextDue", "gateway", "autoRenew", "amount"] as const;
 
 const nothing: Cell = { _tag: "Nothing" };
@@ -334,21 +343,6 @@ const cellsOf = ({ day, isAutomatic, method, price, what }: OutlookEntry): Recor
 
 /** The same as a file for a spreadsheet. */
 export const file = Effect.fn("Outlook.file")(function* (session: CustomerSession) {
-  const { settings, today } = yield* Office;
   const { entries } = yield* view(session, {});
-  const wording = wordingFor(session, settings);
-  const rows = Array.map(entries, (entry) => {
-    const cells = cellsOf(entry);
-    return Array.map(titles, (title) => cells[title]);
-  });
-  return {
-    name: `renewals-${today}.csv`,
-    type: "text/csv; charset=utf-8",
-    content: encode(
-      Array.map(titles, (title) => wording.messages.report.column[title]),
-      Stream.fromIterable(rows),
-      wording,
-      yield* Modules.named,
-    ),
-  };
+  return yield* OwnFiles.table(session, "renewals", titles, () => Array.map(entries, cellsOf));
 });

@@ -62,14 +62,14 @@ StaffRoute.setBase(path);
 
 /**
  * Pages are the same if they differ in what they are about. A form for something new is another than one for a change,
- * and each section of the settings has rules of its own.
+ * and each section of the settings and each part of a record has a page of its own.
  */
-const kindOf = ({ _tag, params: { section } = {}, search }: Route): string =>
+const kindOf = ({ _tag, params: { part, section } = {}, search }: Route): string =>
   pipe(
     Record.toEntries(search),
     Array.filter(([, value]) => value !== undefined),
     Array.map(([name, value]) => (value === "new" ? `${name}=new` : name)),
-    (names) => Array.join(Predicate.isString(section) ? [section, ...names] : names, "&"),
+    (names) => Array.join([...Array.filter([section, part], Predicate.isString), ...names], "&"),
     (names) => (names === "" ? _tag : `${_tag}?${names}`),
   );
 
@@ -216,6 +216,19 @@ export const firstOf = Effect.fn("firstOf")(function* (staff: BrowserContext, li
   const found = yield* asked(() => staff.request.get(at(`/api/staff/${list}`)));
   const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
   return yield* Effect.fromOption(Array.head(entries));
+});
+
+/** The page of the server that the sample customer has ordered, which staff set up first. */
+export const serverOf = Effect.fn("serverOf")(function* () {
+  const staff = yield* Office;
+  const { id } = yield* firstOf(staff, "services?search=vps1.toechter.example");
+  yield* asked(() =>
+    staff.request.post(at(`/api/staff/services/${id}/work`), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { _tag: "Create" },
+    }),
+  );
+  return at(`/services/${id}`);
 });
 
 const Entry = Schema.Struct({ url: Schema.String });

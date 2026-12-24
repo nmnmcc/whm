@@ -6,13 +6,11 @@ import type { Wording } from "#components/Words";
 import type { OwnServiceEntry, Space } from "#domain/Services";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
+import { usedOf } from "../services/Used.ts";
+
 /** Nothing if its panel does not tell. */
-export const spaceIn = ({ format }: Wording, { services }: CustomerTexts, space: Space | null): string | null => {
-  if (space === null) return null;
-  const bytes = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
-  const used = bytes(space.usedMegabytes);
-  return space.limitMegabytes === null ? used : services.panel.of(used, bytes(space.limitMegabytes));
-};
+export const spaceIn = (words: Wording, texts: CustomerTexts, space: Space | null): string | null =>
+  space === null ? null : usedOf(words, texts, space.usedMegabytes, space.limitMegabytes);
 
 /** What it costs in each cycle, or what it did if it was paid for only once. */
 export const Prices = <M>(

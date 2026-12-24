@@ -67,6 +67,7 @@ export const enterService = Effect.fn("Entering.enterService")(function* (entere
   const writer = yield* Writer;
   const vault = yield* Vault;
   const { customer } = yield* Account;
+  const { today } = yield* Office;
   const parent = yield* parentOf(entered.parentId);
   const choices = yield* choicesIn(item, entered);
   const billed = Services.billingColumns(billing);
@@ -84,6 +85,7 @@ export const enterService = Effect.fn("Entering.enterService")(function* (entere
           nextDue,
           customerId: customer.id,
           domain: parent === undefined ? values.domain : parent.domain,
+          suspendedOn: values.status === "suspended" ? today : null,
           password: password === undefined ? null : yield* vault.seal("service", password),
           choices,
           registeredOn,

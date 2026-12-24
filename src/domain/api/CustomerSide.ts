@@ -10,7 +10,6 @@ import { OwnFilesApi } from "./CustomerFiles.ts";
 import { DocumentsApi } from "./Documents.ts";
 import { DomainsApi } from "./Domains.ts";
 import { EntranceApi } from "./Entrance.ts";
-import { HostedApi } from "./Hosted.ts";
 import { ElsewhereApi, OwnIdentitiesApi } from "./Identities.ts";
 import { NewsApi, OwnMailsApi } from "./Mails.ts";
 import { OrdersApi } from "./Orders.ts";
@@ -44,7 +43,7 @@ const customer = HttpApi.make("customer")
     AffiliateApi,
     AffiliateLinksApi,
   )
-  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, HostedApi, ElsewhereApi, OwnIdentitiesApi, ConsentsApi)
+  .add(StoreApi, OrdersApi, ServicesApi, DomainsApi, ElsewhereApi, OwnIdentitiesApi, ConsentsApi)
   .add(StatementsApi, OwnProjectsApi, OwnFilesApi);
 
 const side: Inside<"customer", GroupsOf<typeof customer>> = inside(customer);

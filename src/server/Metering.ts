@@ -217,12 +217,12 @@ const turn = (service: Metered) => Effect.repeat(turnOnce(service), { while: Fun
 /** The counters of an account that was just made stand at zero, so what they say first was used since then. */
 export const fromZero = Effect.fn("Metering.fromZero")(function* (serviceId: ServiceId) {
   const writer = yield* Writer;
-  const { today: day } = yield* Office;
+  const { now: readAt, today: day } = yield* Office;
   const counted = Array.filter(yield* runningOf(serviceId), ({ metric }) => measures[metric].comesTo === "sum");
   if (!Array.isReadonlyArrayNonEmpty(counted)) return;
   yield* writer
     .insert(tables.usageDays)
-    .values(Array.map(counted, ({ metric }) => ({ serviceId, metric, day, amount: 0, counter: 0 })))
+    .values(Array.map(counted, ({ metric }) => ({ serviceId, metric, day, amount: 0, counter: 0, readAt })))
     .onConflictDoNothing();
 });
 
@@ -355,7 +355,7 @@ const since = Effect.fnUntraced(function* (serviceId: ServiceId, metric: Metric,
 /** Keeps a reading. Of what is there the latest of a day counts, of what goes through all of it. */
 const keep = Effect.fnUntraced(function* (serviceId: ServiceId, { metric, quota, told }: Reading) {
   const writer = yield* Writer;
-  const { today } = yield* Office;
+  const { now: readAt, today } = yield* Office;
   const { usageDays: days } = tables;
   // Whoever has waited for the account until its month was closed is told of by the first day of the next.
   const day = yield* openSince(serviceId, metric, today);
@@ -364,10 +364,10 @@ const keep = Effect.fnUntraced(function* (serviceId: ServiceId, { metric, quota,
   const counter = isSum ? told : null;
   yield* writer
     .insert(days)
-    .values({ serviceId, metric, day, amount, counter, quota })
+    .values({ serviceId, metric, day, amount, counter, quota, readAt })
     .onConflictDoUpdate({
       target: [days.serviceId, days.metric, days.day],
-      set: { amount: isSum ? sql`${days.amount} + ${amount}::bigint` : amount, counter, quota },
+      set: { amount: isSum ? sql`${days.amount} + ${amount}::bigint` : amount, counter, quota, readAt },
     });
 });
 

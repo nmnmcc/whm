@@ -30,11 +30,6 @@ export interface Choosing<M, A> {
   readonly name: (row: A) => string;
 }
 
-/** Rows of which there may be none come with what is said then. */
-type Rows<A> =
-  | { readonly rows: Array.NonEmptyReadonlyArray<A>; readonly empty?: never }
-  | { readonly rows: ReadonlyArray<A>; readonly empty: Nothing };
-
 const AllChosen = <M, A>(
   h: Html.H<M>,
   { several }: Wording["messages"]["common"],
@@ -55,103 +50,123 @@ const AllChosen = <M, A>(
   });
 };
 
-export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
+/** What a list shows of its rows. */
+interface Shown<M, A, Cells> {
+  readonly key: (row: A) => string;
+  readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
+  readonly choosing?: Choosing<M, A>;
+  /** The key of the row that the page tells more about. */
+  readonly current?: string | undefined;
+  /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
+  readonly isFixed?: boolean;
+  /** What stands below the last column, which has amounts. */
+  readonly sums?: ReadonlyArray<Sum>;
+}
+
+/** Rows that are always there. */
+export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   {
     choosing,
     columns,
     current,
-    empty,
     isFixed = false,
     key,
     rows,
     sums = [],
-  }: Rows<A> & {
-    readonly key: (row: A) => string;
-    readonly columns: { readonly [Index in keyof Cells]: Column<A, Cells[Index]> };
-    readonly choosing?: Choosing<M, A>;
-    /** The key of the row that the page tells more about. */
-    readonly current?: string | undefined;
-    /** Figures to compare keep their columns on a narrow screen, where one moves the table instead. */
-    readonly isFixed?: boolean;
-    /** What stands below the last column, which has amounts. */
-    readonly sums?: ReadonlyArray<Sum>;
-  },
+  }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
   // On a narrow screen it stands beside the name of its row: what can be done with it, or else what it comes to.
   const last = all.length - 1;
   const isChosen = (row: A) => choosing !== undefined && Array.contains(choosing.chosen, row);
-  return empty !== undefined && Array.isReadonlyArrayEmpty(rows)
-    ? Empty(h, { ...empty, text: empty.text ?? common.nothing })
-    : h.div.class("scroll").children(
-        h.table.class("list", isFixed && "list-fixed").children(
-          h.thead(
-            h.tr(
-              choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
-              ...Array.map(all, ({ isNumber, name }, index) =>
-                name === null
-                  ? h.td.key(`${index}`)
-                  : h.th
-                      .key(`${index}`)
-                      .attr("scope", "col")
-                      .class(isNumber && "number")
-                      .children(name),
-              ),
-            ),
+  return h.div.class("scroll").children(
+    h.table.class("list", isFixed && "list-fixed").children(
+      h.thead(
+        h.tr(
+          choosing !== undefined && h.td.class("tick").children(AllChosen(h, common, rows, choosing)),
+          ...Array.map(all, ({ isNumber, name }, index) =>
+            name === null
+              ? h.td.key(`${index}`)
+              : h.th
+                  .key(`${index}`)
+                  .attr("scope", "col")
+                  .class(isNumber && "number")
+                  .children(name),
           ),
-          h.tbody(
-            ...Array.map(rows, (row) =>
-              h.tr
-                .key(key(row))
-                .class(isChosen(row) && "row-chosen")
-                .attr("aria-current", key(row) === current ? "true" : undefined)
-                .children(
-                  choosing !== undefined &&
-                    h.td.class("tick").children(
-                      BareCheck(h, {
-                        label: common.several.choose(choosing.name(row)),
-                        isChecked: isChosen(row),
-                        isOff: choosing.isOff?.(row) ?? false,
-                        onToggle: (isChecked) =>
-                          choosing.onChosen(
-                            isChecked
-                              ? [...choosing.chosen, row]
-                              : Array.filter(choosing.chosen, (one) => !Equal.equals(one, row)),
-                          ),
-                      }),
-                    ),
-                  ...Array.map(all, (column, index) =>
-                    (index === 0 ? h.th.attr("scope", "row") : h.td)
-                      .key(`${index}`)
-                      .class(
-                        column.isNumber && "number",
-                        column.isShort && "short",
-                        index > 0 && index === last && "cell-beside",
-                      )
-                      // A narrow window has no head. There the name of the column stands before the cell.
-                      .attr("data-name", column.name ?? undefined)
-                      .children(column.cell(row)),
-                  ),
+        ),
+      ),
+      h.tbody(
+        ...Array.map(rows, (row) =>
+          h.tr
+            .key(key(row))
+            .class(isChosen(row) && "row-chosen")
+            .attr("aria-current", key(row) === current ? "true" : undefined)
+            .children(
+              choosing !== undefined &&
+                h.td.class("tick").children(
+                  BareCheck(h, {
+                    label: common.several.choose(choosing.name(row)),
+                    isChecked: isChosen(row),
+                    isOff: choosing.isOff?.(row) ?? false,
+                    onToggle: (isChecked) =>
+                      choosing.onChosen(
+                        isChecked
+                          ? [...choosing.chosen, row]
+                          : Array.filter(choosing.chosen, (one) => !Equal.equals(one, row)),
+                      ),
+                  }),
                 ),
-            ),
-          ),
-          Array.isReadonlyArrayNonEmpty(sums) &&
-            h.tfoot(
-              ...Array.map(sums, ({ isTotal, label, value }) =>
-                h.tr
-                  .key(label)
-                  .class(isTotal && "total")
-                  .children(
-                    h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
-                    h.td.class("number").children(value),
-                  ),
+              ...Array.map(all, (column, index) =>
+                (index === 0 ? h.th.attr("scope", "row") : h.td)
+                  .key(`${index}`)
+                  .class(
+                    column.isNumber && "number",
+                    column.isShort && "short",
+                    index > 0 && index === last && "cell-beside",
+                  )
+                  // A narrow window has no head. There the name of the column stands before the cell.
+                  .attr("data-name", column.name ?? undefined)
+                  .children(column.cell(row)),
               ),
             ),
         ),
-      );
+      ),
+      Array.isReadonlyArrayNonEmpty(sums) &&
+        h.tfoot(
+          ...Array.map(sums, ({ isTotal, label, value }) =>
+            h.tr
+              .key(label)
+              .class(isTotal && "total")
+              .children(
+                h.th.attrs({ scope: "row", colspan: `${all.length - 1}` }).children(label),
+                h.td.class("number").children(value),
+              ),
+          ),
+        ),
+    ),
+  );
 };
+
+/** A list, or what is said when nothing is in it. */
+export const Table = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
+  h: Html.H<M>,
+  words: Wording,
+  {
+    empty,
+    rows,
+    ...shown
+  }: Shown<M, A, Cells> &
+    (
+      | { readonly rows: Array.NonEmptyReadonlyArray<A>; readonly empty?: never }
+      /** Rows of which there may be none come with what is said then. */
+      | { readonly rows: ReadonlyArray<A>; readonly empty: Nothing }
+    ),
+) =>
+  Array.isReadonlyArrayNonEmpty(rows)
+    ? Rows<M, A, Cells>(h, words, { rows, ...shown })
+    : Empty(h, { ...empty, text: empty?.text ?? words.messages.common.nothing });
 
 /** The page of a list after this one, if there is one. */
 export const nextOf = <A extends { readonly id: string }>({

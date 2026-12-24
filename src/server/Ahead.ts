@@ -58,7 +58,7 @@ export const lateServices = ({ dueOn, items }: Pick<Found, "dueOn" | "items">) =
   Array.flatMap(items, ({ kind, meter, service: own, upgrade }) => {
     const service = own ?? upgrade?.service ?? meter?.service;
     if (Predicate.isNullish(service)) return [];
-    const since = Services.lateSince(service, { applied: upgrade?.applied ?? null, dueOn, kind });
+    const since = Services.lateSince(service, { appliedOn: upgrade?.appliedOn ?? null, dueOn, kind });
     return Predicate.isNull(since) ? [] : [{ service, since }];
   });
 

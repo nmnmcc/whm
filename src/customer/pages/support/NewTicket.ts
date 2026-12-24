@@ -24,7 +24,7 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetService } from "../services/GetService.ts";
+import { GetService } from "../services/Queries.ts";
 import { Suggestions } from "./Suggestions.ts";
 
 class ListDepartments extends UiHttpApi.QueryService<ListDepartments>()("customer/ListDepartments", {

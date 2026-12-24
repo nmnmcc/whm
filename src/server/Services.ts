@@ -1,5 +1,5 @@
 /** The records of services: what paying, cancelling and editing them changes. The panels are spoken to by jobs. */
-import { and, eq, getColumns, or } from "drizzle-orm";
+import { and, eq, getColumns, or, sql } from "drizzle-orm";
 import { Array, Effect, Option, Predicate, Result, Struct, Schema } from "effect";
 
 import { ServiceAction } from "#domain/Activity";
@@ -168,10 +168,15 @@ export type Values = Partial<typeof tables.services.$inferInsert>;
 
 export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values) {
   const writer = yield* Writer;
+  const { today } = yield* Office;
   const { services } = tables;
   const isMetered = "productId" in values || "quantity" in values || "status" in values;
   const before = isMetered ? yield* known(first(writer.select().from(services).where(eq(services.id, id)))) : undefined;
-  yield* writer.update(services).set(values).where(eq(services.id, id));
+  const suspendedOn = values.status === "suspended" ? sql`coalesce(${services.suspendedOn}, ${today}::date)` : null;
+  yield* writer
+    .update(services)
+    .set({ ...values, ...(values.status === undefined ? {} : { suspendedOn }) })
+    .where(eq(services.id, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
   if (before !== undefined) yield* Metering.follow(id, before);
 });
@@ -259,7 +264,7 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
   const { read } = yield* Database;
   const { invoiceItems: items, invoices, meters, upgrades } = tables;
   return yield* read
-    .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, applied: upgrades.applied })
+    .select({ ...getColumns(items), dueOn: invoices.dueOn, hold: invoices.hold, appliedOn: upgrades.appliedOn })
     .from(items)
     .innerJoin(invoices, eq(invoices.id, items.invoiceId))
     .leftJoin(upgrades, eq(upgrades.id, items.upgradeId))
@@ -275,7 +280,7 @@ export const unpaidLines = Effect.fn("Services.unpaidLines")(function* (id: Serv
 type Unpaid = Effect.Success<ReturnType<typeof unpaidLines>>[number];
 
 /** Whether a line is for a change that the service has already. */
-export const isMade = ({ applied }: Pick<Unpaid, "applied">): boolean => applied === true;
+export const isMade = ({ appliedOn }: Pick<Unpaid, "appliedOn">): boolean => Predicate.isNotNull(appliedOn);
 
 /**
  * Since when a line of an unpaid invoice is late, if the service has what it is
@@ -285,9 +290,9 @@ export const isMade = ({ applied }: Pick<Unpaid, "applied">): boolean => applied
  */
 export const lateSince = (
   { nextDue }: Pick<Service, "nextDue">,
-  { applied, dueOn, kind }: Pick<Unpaid, "applied" | "dueOn" | "kind">,
+  { appliedOn, dueOn, kind }: Pick<Unpaid, "appliedOn" | "dueOn" | "kind">,
 ): CalendarDate.CalendarDate | null =>
-  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || isMade({ applied }) ? dueOn : null;
+  kind === "service" ? (nextDue ?? dueOn) : kind === "usage" || isMade({ appliedOn }) ? dueOn : null;
 
 /** Takes back the time that lines were to pay for. What is paid for once has none, and is owed for with its invoice. */
 export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, lines: ReadonlyArray<Invoices.Item>) {
@@ -301,13 +306,15 @@ export const retract = Effect.fn("Services.retract")(function* (id: ServiceId, l
 export const rebill = ({ id, nextInvoice }: Pick<Service, "id" | "nextInvoice">, lines: ReadonlyArray<Invoices.Item>) =>
   Predicate.isNull(nextInvoice) ? Effect.void : update(id, { nextInvoice: Invoices.resumeAt(nextInvoice, lines) });
 
-/**
- * Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. What
- * it has used is owed for in any case.
- */
+/** What nobody has to pay any more for a service that ends. What it has used is owed for in any case. */
+export const waivedLines = Effect.fn("Services.waivedLines")(function* (id: ServiceId) {
+  return Array.filter(yield* unpaidLines(id), ({ kind }) => kind !== "usage");
+});
+
+/** Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. */
 export const unbill = Effect.fn("Services.unbill")(function* (service: Service) {
   const { messages } = yield* accountWording;
-  const lines = Array.filter(yield* unpaidLines(service.id), ({ kind }) => kind !== "usage");
+  const lines = yield* waivedLines(service.id);
   yield* Invoices.unbill(lines, messages.invoice.serviceEnds);
   yield* rebill(
     service,

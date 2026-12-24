@@ -7,7 +7,7 @@ import { ToastProvider } from "effect/ui/kit";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { BareSelect, SelectField } from "#components/Control";
+import { BareSelect } from "#components/Control";
 import { wayBack } from "#components/Doubt";
 import { Effects } from "#components/Effects";
 import type { Failure } from "#components/Failure";
@@ -32,6 +32,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { methodName } from "../billing/Charged.ts";
+import { ListPayMethods, methodOf, usableIn, Way, WayField } from "../billing/Way.ts";
 import { lookOf, QuoteCart } from "../store/Queries.ts";
 import { Additions, refusalOf } from "../store/Quoted.ts";
 import { AutoRenewal } from "./AutoRenewal.ts";
@@ -47,11 +48,6 @@ class ServiceTerms extends UiHttpApi.QueryService<ServiceTerms>()("customer/rene
   ...queries,
   group: "services",
   endpoint: "renewals",
-}) {}
-class ListMethods extends UiHttpApi.QueryService<ListMethods>()("customer/renewals/ListMethods", {
-  ...queries,
-  group: "billing",
-  endpoint: "payMethods",
 }) {}
 
 const PayButton = Action.make(
@@ -183,10 +179,6 @@ const orderOf = (offered: ReadonlyArray<Offered>): Option.Option<Term["order"]> 
     })),
   );
 
-/** Not with a method that is kept, but in whatever way its invoice offers. */
-const otherWay = "other";
-const Way = Schema.Union([PayMethodId, Schema.Literal(otherWay)]);
-
 const Message = UiSchema.TaggedEnum({
   ChoseTerm: { id: Schema.String, term: Schema.String },
   ChoseWay: { way: Way },
@@ -223,7 +215,7 @@ export const Renew = Html.component({
       },
     },
     methods: {
-      query: ListMethods,
+      query: ListPayMethods,
       args: ({ reads: { visit } }) => (visit.session !== null && mayAccess(visit.session, "billing") ? {} : undefined),
     },
     quote: {
@@ -270,20 +262,8 @@ export const Renew = Html.component({
       const { entries } = h.props;
       const { session } = visit;
       const { methods, quote } = h.queries;
-      const usable = Array.filter(
-        Option.getOrElse(AsyncResult.value(methods), () => []),
-        ({ isUsable }) => isUsable,
-      );
-      const usual = Array.head(entries).pipe(Option.map(({ method }) => method?.id));
-      const method = pipe(
-        way === null
-          ? pipe(
-              Array.findFirst(usable, ({ id }) => Option.contains(usual, id)),
-              Option.orElse(() => Array.findFirst(usable, ({ isDefault }) => isDefault)),
-            )
-          : Array.findFirst(usable, ({ id }) => id === way),
-        Option.getOrNull,
-      );
+      const usable = usableIn(methods);
+      const method = methodOf(usable, way, entries[0].method?.id ?? null);
       const withFee = ({ fee }: Offered) =>
         fee !== null && h.div.class("small faint").children(renewals.withFee(format.money(fee)));
 
@@ -350,19 +330,9 @@ export const Renew = Html.component({
         const written = Option.match(total, { onNone: () => "", onSome: format.money });
         const label = Option.isSome(total) ? texts.billing.invoice.payAmount(written) : texts.billing.invoices.pay;
         return [
+          // Whoever keeps no method, or sees none, has nothing to choose.
           Array.isReadonlyArrayNonEmpty(usable) &&
-            SelectField(h, words, {
-              id: h.id("way"),
-              name: "way",
-              label: common.payMethods.method,
-              options: [
-                ...Array.map(usable, (each) => ({ value: each.id, label: methodName(each) })),
-                { value: otherWay, label: own.otherWay },
-              ],
-              value: method?.id ?? otherWay,
-              isRequired: true,
-              onPick: (picked) => Message.ChoseWay({ way: picked }),
-            }),
+            WayField(h, words, texts, { usable, method, onPick: (picked) => Message.ChoseWay({ way: picked }) }),
           Option.match(AsyncResult.value(quote), {
             onNone: () => null,
             onSome: (found) => Additions(h, words, found),
@@ -410,4 +380,6 @@ export const Renew = Html.component({
       });
     },
   })
-  .pipe(Component.provide([DomainTerms.layer, ServiceTerms.layer, ListMethods.layer, QuoteCart.layer, RenewNow.layer]));
+  .pipe(
+    Component.provide([DomainTerms.layer, ServiceTerms.layer, ListPayMethods.layer, QuoteCart.layer, RenewNow.layer]),
+  );

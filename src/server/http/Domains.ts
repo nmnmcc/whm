@@ -143,12 +143,6 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
   }),
 );
 
-export const HostedLive = HttpApiBuilder.group(Api, "hosted", (handlers) =>
-  handlers.handleAll({
-    look: ({ params }) => readOwn(Hosted.ofService(params.id)),
-  }),
-);
-
 export const StaffHostedLive = HttpApiBuilder.group(Api, "staffHosted", (handlers) =>
   handlers.handleAll({
     look: ({ params }) => inquiry(Hosted.staffOfService(params.id)),

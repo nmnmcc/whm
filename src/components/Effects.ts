@@ -20,7 +20,7 @@ export const Effects = <M>(
   h.section
     .class("card stack")
     .children(
-      h.h3(common.effects),
+      h.h2(common.effects),
       h.ul
         .class("effects")
         .children(

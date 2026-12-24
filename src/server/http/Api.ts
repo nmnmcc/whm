@@ -19,7 +19,7 @@ import { CustomerFilesLive, OwnFilesLive } from "./CustomerFiles.ts";
 import { CustomerNotesLive } from "./CustomerNotes.ts";
 import { CustomersLive } from "./Customers.ts";
 import { DocumentsLive, StaffDocumentsLive } from "./Documents.ts";
-import { DomainsLive, HostedLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
+import { DomainsLive, StaffDomainsLive, StaffHostedLive } from "./Domains.ts";
 import { EntranceLive } from "./Entrance.ts";
 import { FieldsLive, ProductFieldsLive } from "./Fields.ts";
 import * as Files from "./Files.ts";
@@ -102,7 +102,6 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     PriceChangesLive,
     SellingLive,
     HoldingsLive,
-    HostedLive,
     StaffHostedLive,
     CatalogLive,
     SetupLive,

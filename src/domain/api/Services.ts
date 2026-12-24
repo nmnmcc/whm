@@ -1,6 +1,6 @@
 /** The services of the account, and what their customer does with them. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { ServiceIssue } from "../Content.ts";
 import { DownloadEntry } from "../Downloads.ts";
@@ -17,26 +17,34 @@ import {
   Cancellation,
   Mailbox,
   NewMailbox,
-  PanelAbilities,
   OwnServiceEntry,
+  OwnServiceView,
   ServiceFilter,
-  ServiceView,
   SignInTo,
-  Usage,
+  UsageHistory,
 } from "../Services.ts";
-import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption } from "../Upgrades.ts";
+import { HostName } from "../Text.ts";
+import { AddonOffer, ChangeQuote, PlanOffer, ServiceChange } from "../Upgrades.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: ServiceId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 
 export class ServicesApi extends HttpApiGroup.make("services")
   .add(
     /** The services of the account, the newest first. An add-on is with the service that it is for. */
     HttpApiEndpoint.get("list", "/services", { query: ServiceFilter, success: Page(OwnServiceEntry), error }),
-    /** A service: what it is, what it costs, and how it is reached. */
-    HttpApiEndpoint.get("get", "/services/:id", { params, success: ServiceView, error }),
+    /** A service: what it is, what it costs, how it is reached, and what can be done with it. */
+    HttpApiEndpoint.get("get", "/services/:id", { params, success: OwnServiceView, error }),
+    /** The hosting service that is the website of a domain. If several had it, the one that goes on. */
+    HttpApiEndpoint.get("site", "/sites/:domain", { params: { domain: HostName }, success: OwnServiceView, error }),
+    /** Looks at once where its domain leads, and which certificate its website shows. */
+    HttpApiEndpoint.post("look", "/services/:id/looks", { params, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services",
+    ),
     /** What is wrong with the servers of services, or soon will be. */
     HttpApiEndpoint.get("issues", "/service-issues", {
       query: { language: Language },
@@ -67,15 +75,20 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error,
     }).annotate(NeedsOfCustomer, "orders"),
 
-    /** What can be done with the service at its panel. */
-    HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     /** Does to the machine what the operator lets customers do, such as restarting it. */
     HttpApiEndpoint.post("act", "/services/:id/actions/:action", {
       params: { ...params, action: MachineAction },
       error: limited,
     }).annotate(NeedsOfCustomer, "services.change"),
-    /** How much of the service is used. */
-    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error: limited }),
+    /** How much of the service is used, as its panel told last, and how much it was in the last twelve months. */
+    HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: UsageHistory, error }),
+    /** The same day by day as a CSV file, in the language of whoever asks. */
+    HttpApiEndpoint.get("usageFile", "/services/:id/usage/file", { params, success: csv, error }),
+    /** Asks the panel at once how much is used. */
+    HttpApiEndpoint.post("readUsage", "/services/:id/usage", { params, error: limited }).annotate(
+      NeedsOfCustomer,
+      "services",
+    ),
     /** What it uses in this month, and has used, of what is paid for by how much of it is used, and what that costs. */
     HttpApiEndpoint.get("metering", "/services/:id/metering", { params, success: ServiceUse, error }),
     /**
@@ -119,16 +132,10 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
 
-    /** What the service can be changed to as it is, with what each change costs. */
-    HttpApiEndpoint.get("changes", "/services/:id/changes", {
+    /** The plans that the service has and can have instead, in each of their cycles, with the options of each. */
+    HttpApiEndpoint.get("plans", "/services/:id/plans", {
       params,
-      success: Schema.Array(ChangeQuote),
-      error,
-    }).annotate(NeedsOfCustomer, "services.change"),
-    /** The options that its plan has in its cycle. */
-    HttpApiEndpoint.get("options", "/services/:id/options", {
-      params,
-      success: Schema.Array(ServiceOption),
+      success: Schema.Array(PlanOffer),
       error,
     }).annotate(NeedsOfCustomer, "services.change"),
     /** What a change costs. Nothing is ordered. */

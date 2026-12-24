@@ -68,7 +68,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
         Array.map(links, ({ kind, label, name, page }) => [name, kind, label, page.href]),
         [
           ["invoices", "billing", "Rechnungen", "https://my.example/invoices"],
-          ["upgrade", "upgrade", "Mehr Platz", `https://my.example/services/${service.id}/upgrade`],
+          ["upgrade", "upgrade", "Mehr Platz", `https://my.example/services/${service.id}/plan`],
         ],
       );
       assert.strictEqual(links[0]?.entrance.href, "https://my.example/panel/entrance");
@@ -91,7 +91,7 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
       const body = yield* toJson({ token: Redacted.value(upgrade.token) });
       const entered = yield* Effect.fromOption(yield* follow(body, "application/json"));
       assert.match(entered.pathname, /^\/enter\//);
-      assert.strictEqual(entered.searchParams.get("next"), `/services/${service.id}/upgrade`);
+      assert.strictEqual(entered.searchParams.get("next"), `/services/${service.id}/plan`);
     }),
   );
 
