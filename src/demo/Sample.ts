@@ -44,7 +44,7 @@ import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
-import { ProjectInput, ProjectMessageInput } from "#domain/Projects";
+import { ProjectInput, ProjectMessageInput, TaskListInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
@@ -626,7 +626,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       status: "draft",
     }),
   });
-  yield* catalog.addProduct({
+  const migration = yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...product,
       place: { groupId: help.id, slug: "site-migration" },
@@ -855,7 +855,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       notes: "",
     }),
   });
-  return { starter, storage, machine };
+  return { machine, migration, starter, storage };
 });
 
 /** What customers are asked besides their name and address. */
@@ -1415,7 +1415,7 @@ const helper = Effect.fn("Sample.helper")(function* (
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, starter, storage } = yield* catalogue(office);
+  const { machine, migration, starter, storage } = yield* catalogue(office);
   const departmentId = yield* publications(baseUrl, office);
   yield* mailings(office, starter);
   yield* questions(office);
@@ -1856,8 +1856,39 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   yield* office.staff.staffQuotes.send({ params: { id: quote } });
 
+  const { projects, projectSetup } = office.staff;
+  // Whoever orders the move of a website gets a project with these tasks.
+  yield* projectSetup.addTaskList({
+    payload: yield* given(TaskListInput, {
+      name: "Site migration",
+      productId: migration,
+      way: "Fixed",
+      responsible: "fewest",
+      tasks: [
+        { title: "List the sites and mailboxes", days: 0, assigneeId: null },
+        { title: "Set up the account", days: 1, assigneeId: null },
+        { title: "Copy files and databases", days: 2, assigneeId: null },
+        { title: "Customer checks the copy", days: 4, assigneeId: null },
+        { title: "Switch the domain", days: 5, assigneeId: ada?.id ?? null },
+        { title: "Watch for a week, then tidy up", days: 12, assigneeId: null },
+      ],
+    }),
+  });
+  yield* projectSetup.addTaskList({
+    payload: yield* given(TaskListInput, {
+      name: "Online shop",
+      productId: null,
+      way: "Hours",
+      responsible: null,
+      tasks: [
+        { title: "Set up the shop", days: 3, assigneeId: null },
+        { title: "Connect payments", days: 5, assigneeId: null },
+        { title: "Place a test order", days: 6, assigneeId: null },
+      ],
+    }),
+  });
+
   // The move is planned as a project, which Lena follows in her account.
-  const { projects } = office.staff;
   const moving = yield* projects.create({
     payload: yield* given(ProjectInput, {
       title: "Umzug von drei Websites",
@@ -1870,6 +1901,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       draft: "https://kopie.toechter.example/",
       costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
+      taskListId: null,
       tasks: Array.map(
         [
           { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },

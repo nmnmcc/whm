@@ -589,9 +589,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const euro = CurrencyCode.make("EUR");
       yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.5 }));
       const { id: sam } = yield* World.addCustomer("Sam", { currency: euro });
-      const { costs, ...rest } = blank;
-      const { tasks: _tasks, ticketId: _ticketId, ...about } = rest;
-      const id = yield* begin(ada, { costs: { ...costs, hours: 8 } });
+      const { costs: _costs, taskListId: _taskListId, tasks: _tasks, ticketId: _ticketId, ...about } = blank;
+      const id = yield* begin(ada, { costs: { terms: hourly(null), hours: 8 } });
       const costOf = Effect.map(
         seen(ada, (who) => Projects.view(id, who)),
         ({ costs: now }): readonly [ProjectCosts["terms"], number | null] => [now.terms, limitOf(now)],

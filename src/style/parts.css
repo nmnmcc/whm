@@ -1667,22 +1667,34 @@ div.empty {
     margin-block-start: 0;
   }
 }
-/* The tasks that a project begins with, one in each line. With little room the day and the buttons are below the name. */
+/* Tasks that a project begins with, one in each line. With little room what else there is of one is below its name. */
 .task-rows {
+  container: tasks / inline-size;
   display: grid;
   gap: var(--gap-s);
 }
 .task-row {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 10rem auto;
+  grid-template-columns: minmax(0, 1fr) 10rem 7.5rem;
   gap: var(--gap-s);
   align-items: start;
 
   & > .entry-changes {
+    justify-content: end;
     margin-block-start: 0.25rem;
   }
+  & > .faint {
+    grid-column: 1 / -1;
+  }
 }
-@media (width < 600px) {
+.task-row-held {
+  grid-template-columns: minmax(0, 1fr) 7rem 12rem 7.5rem;
+}
+.task-heads {
+  color: var(--faint);
+  font: 400 var(--size-14) var(--face);
+}
+@container tasks (width < 28rem) {
   .task-row {
     grid-template-columns: minmax(0, 1fr) auto;
 
@@ -1691,6 +1703,32 @@ div.empty {
     }
     & > .entry-changes {
       margin-block-start: 0;
+    }
+  }
+}
+@container tasks (width < 40rem) {
+  .task-row-held {
+    grid-template-columns: 7rem minmax(0, 1fr) auto;
+
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+    & + & {
+      margin-block-start: var(--gap-s);
+    }
+  }
+  .task-heads {
+    display: none;
+  }
+}
+/* Whose task it is has a line of its own then, as a name needs most of one. */
+@container tasks (width < 26rem) {
+  .task-row-held {
+    grid-template-columns: 7rem minmax(0, 1fr);
+
+    & > :nth-child(3) {
+      grid-row: 2;
+      grid-column: 1 / -1;
     }
   }
 }

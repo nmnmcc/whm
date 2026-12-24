@@ -78,7 +78,7 @@ export const indices = (pages: ReadonlyArray<Page>): ReadonlyArray<Page> => [
         paragraph(
           text("This is for whoever works on wsctl. It is made from the comments in the source by "),
           link("https://www.npmjs.com/package/@effect/docgen", name("@effect/docgen")),
-          text(", which also runs the examples in them. Begin with "),
+          text(", and the examples in them are run. Begin with "),
           link(here("docs/architecture/"), text("the architecture")),
           text(" and with "),
           link(fileAt("AGENTS.md"), text("the rules of the code")),

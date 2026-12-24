@@ -1,5 +1,5 @@
 /** The site as a directory of files. Any host can serve them, below any path. */
-import { Array, Effect, FileSystem, Path, Schema } from "effect";
+import { Array, Effect, Fiber, FileSystem, Path, Schema } from "effect";
 
 import * as Demo from "#demo/Demo";
 import { contract } from "#server/http/Contract";
@@ -12,7 +12,7 @@ import { indices } from "./Indices.ts";
 import { landings, missingPage } from "./Landing.ts";
 import { check } from "./Links.ts";
 import { manual } from "./Manual.ts";
-import { modules } from "./Modules.ts";
+import { modules, tryOut } from "./Modules.ts";
 import { site } from "./Project.ts";
 import * as Reference from "./Reference.ts";
 import { index } from "./Search.ts";
@@ -40,7 +40,12 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const results = yield* Comparison.latest;
-  const own = [...(yield* guides), ...(yield* Reference.reference), ...(yield* modules)];
+  // Another process reads the source, which takes longer than all else together. So the rest is made beside it.
+  const [source, written, reference] = yield* Effect.all([modules, guides, Reference.reference], {
+    concurrency: "unbounded",
+  });
+  const trial = yield* Effect.forkChild(tryOut(source.examples));
+  const own = [...written, ...reference, ...source.pages];
   const sheets = [
     ...(yield* landings(yield* Comparison.race(results))),
     missingPage,
@@ -50,7 +55,11 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
     }),
   ];
   const files = yield* Effect.forEach(sheets, (sheet) =>
-    Effect.map(render(sheet), (html) => ({ name: fileOf(sheet.path), html })),
+    // Between two pages it is the turn of all that goes on beside them.
+    Effect.andThen(
+      Effect.yieldNow,
+      Effect.map(render(sheet), (html) => ({ name: fileOf(sheet.path), html })),
+    ),
   );
 
   const write = Effect.fnUntraced(function* (name: string, content: string) {
@@ -64,13 +73,16 @@ export const pages = Effect.fn("Website.pages")(function* (directory: string) {
   yield* write("sitemap.xml", sitemap(sheets));
   yield* write("docs/api/openapi.json", yield* encode(yield* contract));
   yield* index(directory);
+  yield* Fiber.join(trial);
 });
 
 export const make = Effect.fn("Website.make")(function* (directory: string) {
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   yield* fs.remove(directory, { recursive: true, force: true });
-  yield* pages(directory);
-  yield* Demo.make(path.join(directory, "demo"));
+  yield* Effect.all([pages(directory), Demo.make(path.join(directory, "demo"))], {
+    concurrency: "unbounded",
+    discard: true,
+  });
   yield* check(directory);
 });

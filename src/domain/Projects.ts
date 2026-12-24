@@ -13,6 +13,7 @@ import {
   CustomerId,
   InvoiceId,
   OwnProjectStatusId,
+  ProductId,
   ProjectFileId,
   ProjectId,
   ProjectMessageId,
@@ -69,6 +70,8 @@ export const ProjectTerms = Schema.TaggedUnion({
   /** The time that is worked on it. Without a rate, an hour costs what the operator usually takes. */
   Hours: { rate: Schema.NullOr(Amount.Price) },
   Free: {},
+  /** It is part of what they have ordered, and paid with that. */
+  Ordered: {},
 });
 export type ProjectTerms = typeof ProjectTerms.Type;
 
@@ -78,6 +81,10 @@ export const ProjectCosts = Schema.Struct({
   hours: Schema.NullOr(Hours),
 });
 export type ProjectCosts = typeof ProjectCosts.Type;
+
+/** How the projects are billed that begin with a task list. */
+export const ProjectWay = Schema.Literals(["Fixed", "Hours", "Free"]);
+export type ProjectWay = typeof ProjectWay.Type;
 
 /**
  * What may be billed at most of the time that is worked, if hours and what one of them costs are agreed on.
@@ -100,11 +107,17 @@ export const limitOf = ({ hours, terms }: ProjectCosts): Amount.Amount | null =>
     ? costOf({ _tag: "Hours", hours, rate: terms.rate })
     : null;
 
-/** Somebody who pays for a project, for staff who are about to begin one. */
-export const ProjectPayer = Schema.Struct({
+const usually = {
   currency: Currency,
   /** What an hour usually costs them. */
   rate: Schema.NullOr(Amount.Price),
+};
+
+/** Somebody who pays for a project, for staff who are about to begin one. */
+export const ProjectPayer = Schema.Struct({
+  ...usually,
+  /** What a project costs them that begins with a list, if the list has a product that costs something once. */
+  prices: Schema.Array(Schema.Struct({ taskListId: TaskListId, price: Amount.Price })),
 });
 export type ProjectPayer = typeof ProjectPayer.Type;
 
@@ -236,9 +249,15 @@ export type TaskAnswerInput = typeof TaskAnswerInput.Type;
 
 export const ProjectInput = Schema.Struct({
   ...about,
-  costs: ProjectCosts,
+  /**
+   * What its customer pays, which only those can say who may bill projects. Without it, that is what its task list says,
+   * whose fixed price is that of its product, and without a list the time that is worked.
+   */
+  costs: Schema.NullOr(ProjectCosts),
   /** The ticket that it comes from, whose customer it is for. */
   ticketId: Schema.NullOr(TicketId),
+  /** The list that it begins with. Its tasks are among those of the project as far as staff want them. */
+  taskListId: Schema.NullOr(TaskListId),
   /** The tasks that it begins with, in the order in which they stand. */
   tasks: Schema.Array(TaskInput).check(Schema.isMaxLength(100)),
 }).check(dueAfterStart);
@@ -411,7 +430,7 @@ export const ProjectView = Schema.Struct({
   /** What was billed so far, if there is a customer to bill it to, in their currency. */
   billing: Schema.NullOr(
     Schema.Struct({
-      ...ProjectPayer.fields,
+      ...usually,
       billed: Amount.Amount,
       /** Whether the price of all of it was billed, which cannot change any more then. */
       isPriceBilled: Schema.Boolean,
@@ -500,18 +519,39 @@ export const TaskListItem = Schema.Struct({
   title: Line,
   /** How many working days after the project begins the task is due. Without a number it has no day. */
   days: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 }))),
+  /** Who does it. Without anybody, it is whoever is responsible for the project. */
+  assigneeId: Schema.NullOr(AdminId),
 });
 export type TaskListItem = typeof TaskListItem.Type;
+
+/** Who is responsible for a project that begins with a list: somebody, or whoever has the fewest open ones. */
+export const Responsible = Schema.Union([Schema.Literal("fewest"), AdminId]);
+export type Responsible = typeof Responsible.Type;
 
 /** Tasks that projects can begin with, or take later. */
 export const TaskListInput = Schema.Struct({
   name: Line,
+  /** Whoever orders this product gets a project that begins with the list. */
+  productId: Schema.NullOr(ProductId),
+  way: ProjectWay,
+  responsible: Schema.NullOr(Responsible),
   tasks: Schema.Array(TaskListItem).check(Schema.isMinLength(1), Schema.isMaxLength(100)),
 });
 export type TaskListInput = typeof TaskListInput.Type;
 
-export const TaskListView = Schema.Struct({ id: TaskListId, ...TaskListInput.fields });
+export const TaskListView = Schema.Struct({
+  id: TaskListId,
+  ...TaskListInput.fields,
+  /** How many projects have begun with it. */
+  projects: Schema.Int,
+  /** Who would be responsible for the next one. */
+  nextId: Schema.NullOr(AdminId),
+});
 export type TaskListView = typeof TaskListView.Type;
+
+/** A product that a task list can belong to, with its price if it costs something once. */
+export const TaskListProduct = Schema.Struct({ id: ProductId, name: TranslatedLine, price: Schema.NullOr(Money) });
+export type TaskListProduct = typeof TaskListProduct.Type;
 
 /** On which days somebody works, from which the days of a task list are counted. */
 export const Workdays = Schema.Struct({ week: WorkWeek, restDays: RestDays });
@@ -537,13 +577,13 @@ export const dueOf = (
  * import { always } from "#domain/WorkTime";
  *
  * const tasks = [
- *   { title: "Copy the files", days: 1 },
- *   { title: "Tidy up", days: null },
+ *   { title: "Copy the files", days: 1, assigneeId: null },
+ *   { title: "Tidy up", days: null, assigneeId: null },
  * ];
  *
  * deepStrictEqual(laidOut(tasks, CalendarDate.make("2026-03-06"), { week: always, restDays: [] }), [
- *   { title: "Copy the files", dueOn: "2026-03-07" },
- *   { title: "Tidy up", dueOn: null },
+ *   { title: "Copy the files", assigneeId: null, dueOn: "2026-03-07" },
+ *   { title: "Tidy up", assigneeId: null, dueOn: null },
  * ]);
  * ```
  */
@@ -551,8 +591,16 @@ export const laidOut = (
   tasks: ReadonlyArray<TaskListItem>,
   startsOn: CalendarDate,
   time: Pick<WorkTime, "restDays" | "week">,
-): ReadonlyArray<Pick<TaskInput, "dueOn" | "title">> =>
-  Array.map(tasks, ({ days, title }) => ({ title, dueOn: dueOf({ days }, startsOn, time) }));
+): ReadonlyArray<Pick<TaskInput, "dueOn"> & Pick<TaskListItem, "assigneeId" | "title">> =>
+  Array.map(tasks, ({ assigneeId, days, title }) => ({
+    title,
+    assigneeId,
+    dueOn: dueOf({ days }, startsOn, time),
+  }));
+
+/** The last of the days on which tasks are due, on which a project is due that has no other day. */
+export const lastDay = <Day extends string>(days: ReadonlyArray<Day | null>): Day | null =>
+  Array.reduce(days, null, (last: Day | null, day) => (day !== null && (last === null || day > last) ? day : last));
 
 export const TaskListChoice = Schema.Struct({ taskListId: TaskListId });
 export type TaskListChoice = typeof TaskListChoice.Type;

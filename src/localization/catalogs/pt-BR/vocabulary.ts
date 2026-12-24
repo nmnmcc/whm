@@ -336,7 +336,7 @@ export const vocabulary: Messages["vocabulary"] = {
     invoicing: "Fatura",
     hours: "Horas combinadas",
   },
-  projectTerms: { Fixed: "Preço fixo", Hours: "Por hora", Free: "Gratuito" },
+  projectTerms: { Fixed: "Preço fixo", Hours: "Por hora", Free: "Gratuito", Ordered: "Com o pedido" },
   invoicing: {
     done: "Quando o projeto for concluído",
     now: "Agora, em uma fatura própria",
