@@ -165,8 +165,9 @@ goes, and a credit note takes back what was unpaid for it:
   from the payment.
 
 **Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
-not paid is invoiced once more. Accounts that were deleted do not come back. An accepted order can be set back too, which
-changes nothing but the status.
+not paid is invoiced once more. Accounts that were deleted do not come back. What the order was to renew or change does not
+either: renewals are billed as usual, and a change has to be ordered anew. An order of nothing else therefore stays
+cancelled. An accepted order can be set back too, which changes nothing but the status.
 
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.

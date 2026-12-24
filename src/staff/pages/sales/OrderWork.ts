@@ -331,7 +331,7 @@ export const OrderWork = Html.component({
           );
       };
 
-      const more = ({ number, services, status }: StaffOrderView) =>
+      const more = ({ domains, number, services, status }: StaffOrderView) =>
         OrderMenu(h, {
           props: {
             subject: id,
@@ -355,12 +355,14 @@ export const OrderWork = Html.component({
                   icon: "handshake",
                   href: at("affiliate"),
                 },
-              status !== "pending" && {
-                name: "reopen",
-                label: own.reopen,
-                icon: "undo",
-                doubt: { question: own.reopenQuestion(number), consequence: own.reopenConsequence },
-              },
+              // An order that only renews or changes something is over together with its invoice.
+              status !== "pending" &&
+                !(isWithdrawn(status) && services.length + domains.length === 0) && {
+                  name: "reopen",
+                  label: own.reopen,
+                  icon: "undo",
+                  doubt: { question: own.reopenQuestion(number), consequence: own.reopenConsequence },
+                },
               isWithdrawn(status) && {
                 name: "remove",
                 label: own.remove,

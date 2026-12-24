@@ -180,6 +180,7 @@ export const ProgramRule = Schema.Literals([
   "numbers_alike",
   "only_staff",
   "option_quantity_out_of_range",
+  "order_brings_nothing_back",
   "order_is_pending",
   "order_not_paid",
   "order_not_pending",

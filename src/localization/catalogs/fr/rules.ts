@@ -183,6 +183,7 @@ export const rule: Messages["rule"] = {
   option_quantity_out_of_range: "Quantité choisie hors limites",
   order_not_pending: "Commande déjà traitée",
   order_not_cancellable: "Commande non annulable à ce stade",
+  order_brings_nothing_back: "Rien dans cette commande ne peut être rétabli",
   order_is_pending: "Commande déjà en attente",
   order_not_paid: "Aucun paiement à rembourser pour cette commande",
   order_not_refunded:
