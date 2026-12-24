@@ -35,6 +35,13 @@ const listed = (user: string, { domain, email, suspended }: Kept) => ({
   owner: "root",
 });
 
+/** The packages that the operator has set up there, as WHM writes them. */
+const packages = [
+  { name: "starter", QUOTA: "10240", BWLIMIT: "102400", MAXADDON: "0", MAXPOP: "10", MAXSQL: "5" },
+  { name: "business", QUOTA: "51200", BWLIMIT: "unlimited", MAXADDON: "4", MAXPOP: "50", MAXSQL: "20" },
+  { name: "agency", QUOTA: "unlimited", BWLIMIT: "unlimited", MAXADDON: "unlimited", MAXPOP: "unlimited", MAXSQL: 0 },
+];
+
 /** What a function of cPanel's own API answers through WHM. */
 const uapi = (data: unknown) => ({ uapi: { status: 1, errors: null, data } });
 
@@ -54,6 +61,8 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         const search = said("search");
         return { acct: Array.filter(all, (each) => search === "" || each.user === search) };
       }
+      case "listpkgs":
+        return { pkg: packages };
       case "createacct": {
         const kept: Kept = { domain: said("domain"), email: said("contactemail"), suspended: false, mailboxes: [] };
         return yield* Effect.as(Ref.update(accounts, HashMap.set(user, kept)), {});

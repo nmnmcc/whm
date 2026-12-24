@@ -106,6 +106,7 @@ export const titles: StaffTexts["titles"] = {
   Categories: "Hilfekategorien",
   NetworkIssues: "Störungen und Wartungen",
   Products: "Produkte",
+  ImportPackages: "Pakete importieren",
   Product: "Produkt",
   ProductContent: "Inhalt eines Produkts",
   ProductPrices: "Preise eines Produkts",

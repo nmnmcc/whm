@@ -44,6 +44,35 @@ export const catalog: StaffTexts["catalog"] = {
     recommended: "Produto recomendado",
     recommendedText: "Rótulo do produto recomendado",
   },
+  packages: {
+    package: "Pacote",
+    packages: "Pacotes",
+    source: "Servidor e lista de preços",
+    server: "Servidor",
+    websites: "Sites",
+    mailboxes: "Caixas de e-mail",
+    databases: "Bancos de dados",
+    accounts: "Contas",
+    unlimited: "Sem limite",
+    product: "Nome do produto",
+    currency: "Moeda",
+    all: (count) =>
+      plural(count, {
+        one: `${count.text} pacote`,
+        many: `Todos os ${count.text} pacotes`,
+        other: `Todos os ${count.text} pacotes`,
+      }),
+    taken: (products) => `Já usado por ${products}`,
+    none: "Nenhum pacote neste servidor",
+    noServer: "Nenhum servidor que informe seus pacotes",
+    submit: (count) =>
+      plural(count, {
+        one: `Importar ${count.text} pacote`,
+        many: `Importar ${count.text} pacotes`,
+        other: `Importar ${count.text} pacotes`,
+      }),
+    imported: "Rascunhos criados",
+  },
   products: {
     add: "Novo produto",
     tabs: {

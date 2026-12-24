@@ -1099,7 +1099,8 @@ div.empty {
         text-decoration: none;
       }
     }
-    & tbody .cell-beside {
+    /* A field needs the name of its column, so it stays among the others. */
+    & tbody .cell-beside:where(:not(:has(> .cell-field))) {
       display: block;
       grid-column: -2;
       grid-row: 1;
@@ -1115,7 +1116,7 @@ div.empty {
       hyphens: auto;
       overflow-wrap: anywhere;
     }
-    & tbody .cell-beside::before {
+    & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;
     }
     & tbody .next {
@@ -1257,6 +1258,12 @@ div.empty {
 .cell-fields {
   display: grid;
   gap: var(--gap-s);
+}
+/* Where several prices stand beside each other, each has the room that a price needs. */
+@media (width >= 600px) {
+  .cell-price {
+    max-inline-size: 8rem;
+  }
 }
 
 /* What narrows a list down. */

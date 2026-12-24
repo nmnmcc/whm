@@ -1006,6 +1006,19 @@ export const accounts = Effect.fn("Provisioning.accounts")(function* (id: Server
   return driver.accounts === undefined ? yield* refuse("module_unavailable") : yield* driver.accounts(server);
 });
 
+/** The packages that a server has for its accounts. */
+export const packages = Effect.fn("Provisioning.packages")(function* (id: ServerId) {
+  const { driver, server } = yield* reach(id);
+  return driver.packages === undefined ? yield* refuse("module_unavailable") : yield* driver.packages(server);
+});
+
+/** The package of each account that a server has. A panel may tell its packages without telling who has them. */
+export const packagesInUse = (id: ServerId) =>
+  accounts(id).pipe(
+    Effect.map((all) => Option.some(Array.map(all, ({ plan }) => plan))),
+    Effect.catchTag(["ModuleError", "Refused"], () => Effect.succeedNone),
+  );
+
 /** Has done at the panel what staff ask for. */
 export const work = (subject: Subject, wanted: PanelWork) =>
   Effect.asVoid(

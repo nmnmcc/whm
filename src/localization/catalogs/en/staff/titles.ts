@@ -105,6 +105,7 @@ export const titles = {
   Categories: "Help categories",
   NetworkIssues: "Network issues",
   Products: "Products",
+  ImportPackages: "Import packages",
   Product: "Product",
   ProductContent: "Content of a product",
   ProductPrices: "Prices of a product",

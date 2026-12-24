@@ -82,6 +82,32 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are made of the packages of a panel, each with a name and prices of its own", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Import packages");
+      const row = (name: string) => page.getByRole("row").filter({ has: page.getByLabel(name, { exact: true }) });
+      yield* asked(() => row("agency").getByText("No limit").first().waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Import packages", exact: true }).click());
+      yield* seen(page, "At least 1 entry");
+
+      yield* asked(() => page.getByLabel("business", { exact: true }).check());
+      yield* asked(() => page.getByLabel("agency", { exact: true }).check());
+      yield* fill(page, "packages.0.name", "Hosting for companies");
+      yield* fill(page, "packages.0.monthly", "12");
+      yield* fill(page, "packages.1.annually", "300");
+      yield* press(page, "Import 2 packages");
+      yield* follow(page, "Hosting for companies");
+      yield* seen(page, "Draft, not in the store yet");
+      yield* follow(page, "Setup");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Package", { exact: true }).inputValue()), "business");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("cost something by how much is used, which the page of the service tells, and may have a limit", () =>
     Effect.gen(function* () {
       const office = yield* Office;

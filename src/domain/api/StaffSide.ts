@@ -21,6 +21,7 @@ import { IdentityProvidersApi } from "./Identities.ts";
 import { ImportsApi } from "./Imports.ts";
 import { LogsApi, OverviewApi } from "./Logs.ts";
 import { LookApi } from "./Look.ts";
+import { PackagesApi } from "./Packages.ts";
 import { PlacesApi } from "./Places.ts";
 import { PlanningApi } from "./Planning.ts";
 import { PriceChangesApi } from "./PriceChanges.ts";
@@ -69,7 +70,17 @@ const staff = HttpApi.make("staff")
     StaffContentApi,
   )
   .add(StaffBillingApi, StaffAffiliatesApi, LogsApi, OverviewApi, HooksApi, PlanningApi)
-  .add(StaffOrdersApi, StaffServicesApi, StaffDomainsApi, StaffHostedApi, CatalogApi, SetupApi, LookApi, ComparisonApi)
+  .add(
+    StaffOrdersApi,
+    StaffServicesApi,
+    StaffDomainsApi,
+    StaffHostedApi,
+    CatalogApi,
+    SetupApi,
+    LookApi,
+    ComparisonApi,
+    PackagesApi,
+  )
   .add(PriceChangesApi, SellingApi, HoldingsApi, ConnectionsApi)
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)
   .add(ProjectsApi, ProjectSetupApi)

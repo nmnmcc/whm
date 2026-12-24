@@ -43,6 +43,26 @@ export const catalog = {
     recommended: "Recommended product",
     recommendedText: "Label of the recommended product",
   },
+  packages: {
+    package: "Package",
+    packages: "Packages",
+    source: "Server and price list",
+    server: "Server",
+    websites: "Websites",
+    mailboxes: "Mailboxes",
+    databases: "Databases",
+    accounts: "Accounts",
+    unlimited: "No limit",
+    product: "Product name",
+    currency: "Currency",
+    all: (count: Count) => plural(count, { one: `${count.text} package`, other: `All ${count.text} packages` }),
+    taken: (products: string) => `Already used by ${products}`,
+    none: "No packages on this server",
+    noServer: "No server that lists its packages",
+    submit: (count: Count) =>
+      plural(count, { one: `Import ${count.text} package`, other: `Import ${count.text} packages` }),
+    imported: "Drafts created",
+  },
   products: {
     add: "New product",
     tabs: {

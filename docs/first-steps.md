@@ -113,6 +113,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      is right for most. With **When ordered**, people get the account before you have their money.
    - **Domain required**. Panels of hosting accounts cannot make one without it.
 
+   If a panel of yours has the packages already, [**Import packages**](integrations.md#panels-for-hosting-and-servers) makes drafts of many at once.
+
 3. In **Products → Products → Product groups**, under **Compared features**, you say what tells the products of a group
    apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
 4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such

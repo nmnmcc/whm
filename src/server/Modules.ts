@@ -494,6 +494,7 @@ export const panelList = Effect.gen(function* () {
     plan: nature.plan,
     options: nature.options,
     lists: driver.accounts !== undefined,
+    tellsPackages: driver.packages !== undefined,
     signsIn: driver.signIn !== undefined,
     enabled: isOnIn(switches, plugin),
   }));

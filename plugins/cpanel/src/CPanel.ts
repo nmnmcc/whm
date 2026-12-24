@@ -92,6 +92,35 @@ const Listing = Schema.Struct({
   }),
 });
 
+/** A limit of a package. WHM writes it as a number or as a text, and sometimes leaves out one that is none. */
+const Most = Schema.Union([
+  Schema.Literal("unlimited"),
+  Schema.Null,
+  Schema.Int,
+  Schema.FiniteFromString.check(Schema.isInt()),
+]);
+type Most = typeof Most.Type;
+
+const Packages = Schema.Struct({
+  data: Schema.Struct({
+    pkg: Schema.Array(
+      Schema.Struct({
+        name: Schema.String,
+        QUOTA: Schema.optional(Most),
+        BWLIMIT: Schema.optional(Most),
+        MAXADDON: Schema.optional(Most),
+        MAXPOP: Schema.optional(Most),
+        MAXSQL: Schema.optional(Most),
+      }),
+    ),
+  }),
+});
+
+const countOf = (most: Most | undefined) => (most === "unlimited" ? null : most);
+
+/** Nothing is as much as one wants where WHM counts megabytes. */
+const sizeOf = (most: Most | undefined) => (most === 0 ? null : countOf(most));
+
 const megabytes = { "": 1, K: 1 / 1024, M: 1, G: 1024, T: 1024 * 1024 };
 
 /** Whole megabytes, written as `150M`, `1.5G` or `150`. */
@@ -310,6 +339,23 @@ export const cpanel = Panel.make({
             })),
           ),
         ),
+    packages: (server) =>
+      Effect.map(connect(http, server).ask("listpkgs", {}, Packages), ({ data }) =>
+        Array.map(data.pkg, ({ BWLIMIT, MAXADDON, MAXPOP, MAXSQL, name, QUOTA }): Panel.Package => {
+          const added = countOf(MAXADDON);
+          return {
+            name,
+            limits: {
+              disk: sizeOf(QUOTA),
+              traffic: sizeOf(BWLIMIT),
+              // WHM counts only those beside the main domain of an account.
+              websites: Predicate.isNumber(added) ? added + 1 : added,
+              mailboxes: countOf(MAXPOP),
+              databases: countOf(MAXSQL),
+            },
+          };
+        }),
+      ),
     open: (server, settings) => {
       const { ask, earlier, find, limit, run } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;

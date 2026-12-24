@@ -526,6 +526,7 @@ export const StaffRoute = Route.union({
       payType: Schema.optionalKey(PayType),
     },
   }),
+  ImportPackages: Route.make("/admin/products/import", { search: { server: Schema.optionalKey(ServerId) } }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
     search: {
@@ -850,6 +851,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Pictures: "content",
   NetworkIssues: "content",
   Products: "catalog",
+  ImportPackages: "catalog.change",
   Product: "catalog",
   ProductContent: "catalog",
   ProductPrices: "catalog",

@@ -106,6 +106,7 @@ export const titles: StaffTexts["titles"] = {
   Categories: "帮助分类",
   NetworkIssues: "网络事件",
   Products: "产品",
+  ImportPackages: "导入套餐",
   Product: "产品",
   ProductContent: "产品的内容",
   ProductPrices: "产品的价格",

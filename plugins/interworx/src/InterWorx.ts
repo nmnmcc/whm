@@ -10,7 +10,7 @@
  * the options in their place, when it makes an account and when it changes one.
  */
 import { Domain, Xml as Elements, Failure, Http, Panel, Setting } from "@nmnmcc/wsctl/plugin";
-import { Array, DateTime, Effect, Option, Record, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 import { HttpClientRequest } from "effect/http";
 
 const Settings = Schema.Struct({ package: Setting.Line, ip: Setting.OptionalLine });
@@ -161,6 +161,30 @@ const decoded =
   (payload: unknown): Effect.Effect<S["Type"], Failure.ModuleError, S["DecodingServices"]> =>
     Effect.catch(Schema.decodeUnknownEffect(schema)(payload), () => nonsense);
 
+/** What a package allows, in megabytes and in numbers. */
+const toldOf = (details: (typeof Details.Type)[number]): Panel.Package => {
+  const most = (name: keyof typeof features) =>
+    pipe(
+      Schema.decodeUnknownOption(Decimal)(details[features[name]]),
+      Option.map((value) => (value >= unlimited ? null : value)),
+      Option.getOrUndefined,
+    );
+  const traffic = most("traffic");
+  const others = most("domains");
+  const disk = most("disk");
+  return {
+    name: details.name,
+    limits: {
+      disk: Predicate.isNumber(disk) ? Math.round(disk) : disk,
+      traffic: Predicate.isNumber(traffic) ? Math.round(traffic * 1024) : traffic,
+      // InterWorx counts only those beside the domain of the account.
+      websites: Predicate.isNumber(others) ? others + 1 : others,
+      mailboxes: most("mailboxes"),
+      databases: most("databases"),
+    },
+  };
+};
+
 const domainOf = ({ domain }: Panel.Held) =>
   domain === null ? Failure.refused("An account of InterWorx needs a domain.") : Effect.succeed(domain);
 
@@ -272,6 +296,8 @@ export const interworx = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).ask("/nodeworx/overview", "listVersion", Version)),
     accounts: (server) => accountsOf(http, server),
+    packages: (server) =>
+      Effect.map(connect(http, server).ask("/nodeworx/packages", "listDetails", Details), Array.map(toldOf)),
     open: (server, settings) => {
       const { ask, find, route } = connect(http, server);
       const ip = settings.ip || server.ip;

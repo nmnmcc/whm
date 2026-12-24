@@ -436,6 +436,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
           { name: "Shared", module: "plesk" },
         ],
         served: ["cpanel", "plesk"],
+        packageServers: [],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
         registrars: ["namesilo", "resellerclub"],
         customerGroups: [],

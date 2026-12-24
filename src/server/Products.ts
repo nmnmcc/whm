@@ -5,7 +5,8 @@ import { Array, Effect, Option, Predicate, Record, Schema, Struct } from "effect
 
 import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
-import type { Cycle } from "#domain/Cycle";
+import type { CurrencyView } from "#domain/Currencies";
+import type { Cycle, Recurring } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
@@ -21,6 +22,7 @@ import {
   type ProductPublication,
   type ProductStart,
   type ProductView,
+  Shelf,
 } from "#domain/Products";
 import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type PublishedProductStatus } from "#domain/Vocabulary";
@@ -303,32 +305,47 @@ interface Plain extends Pick<ProductInput, "delivery" | "kind" | "name" | "requi
   readonly groupId: ProductGroupId | null;
   /** The products that it goes with as an add-on. */
   readonly parents?: ReadonlyArray<ProductId>;
-  readonly cycle: Cycle;
-  /** What it costs in the default currency. In each of the others it costs what that is worth. */
-  readonly price: Amount.Amount;
+  readonly payment: Payment;
 }
 
-const plainPayment = Effect.fnUntraced(function* ({ cycle, price }: Pick<Plain, "cycle" | "price">) {
+/** What something costs that has prices in one currency. In each of the others it costs what that is worth. */
+export const recurringIn = Effect.fnUntraced(function* (
+  own: CurrencyView,
+  prices: ReadonlyArray<{ readonly cycle: Recurring; readonly price: Amount.Amount }>,
+) {
+  const currencies = yield* Currencies.list;
+  return Payment.make({
+    _tag: "Recurring",
+    prices: Array.flatMap(currencies, (currency) =>
+      Array.map(prices, ({ cycle, price }) => ({
+        currency: currency.code,
+        cycle,
+        price: convert(price, own, currency),
+        setupFee: Amount.zero,
+      })),
+    ),
+    ...usualTerms,
+  });
+});
+
+/** The same of something with one price in the default currency, which may also be free or paid once. */
+export const plainPayment = Effect.fnUntraced(function* (cycle: Cycle, price: Amount.Amount) {
   if (cycle === "free") return Payment.make({ _tag: "Free" });
   const own = yield* Currencies.standard;
-  const fees = Array.map(yield* Currencies.list, (currency) => ({
-    currency: currency.code,
-    price: convert(price, own, currency),
-    setupFee: Amount.zero,
-  }));
-  return cycle === "onetime"
-    ? Payment.make({ _tag: "Onetime", prices: Array.map(fees, (fee) => ({ ...fee, cycle })) })
-    : Payment.make({ _tag: "Recurring", prices: Array.map(fees, (fee) => ({ ...fee, cycle })), ...usualTerms });
+  if (cycle !== "onetime") return yield* recurringIn(own, [{ cycle, price }]);
+  return Payment.make({
+    _tag: "Onetime",
+    prices: Array.map(yield* Currencies.list, (currency) => ({
+      currency: currency.code,
+      cycle,
+      price: convert(price, own, currency),
+      setupFee: Amount.zero,
+    })),
+  });
 });
 
 /** Adds a product that is like most others. Its address in the store follows its name. */
-export const addPlain = Effect.fn("Products.addPlain")(function* ({
-  cycle,
-  groupId,
-  parents = [],
-  price,
-  ...said
-}: Plain) {
+export const addPlain = Effect.fn("Products.addPlain")(function* ({ groupId, parents = [], ...said }: Plain) {
   const { settings } = yield* Office;
   return yield* add({
     ...said,
@@ -338,7 +355,6 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
         : { groupId, slug: yield* freeSlug(products, resolve(said.name, [settings.language])), traits: {} },
     description: {},
     suspendsParent: false,
-    payment: yield* plainPayment({ cycle, price }),
     quantities: "one",
     setup: "payment",
     stock: null,
@@ -353,6 +369,12 @@ export const addPlain = Effect.fn("Products.addPlain")(function* ({
   });
 });
 
+/** The group where new products belong, which may be new as well. */
+export const shelfOf = Shelf.match({
+  Group: ({ id }) => Effect.succeed(id),
+  NewGroup: ({ name }) => ProductGroups.addNamed(name, false),
+});
+
 /** Begins with a product, in a group that may be new as well, or with an add-on. */
 export const start = Effect.fn("Products.start")(function* ({
   cycle,
@@ -364,12 +386,7 @@ export const start = Effect.fn("Products.start")(function* ({
   status,
 }: ProductStart) {
   return yield* addPlain({
-    groupId:
-      place._tag === "Addon"
-        ? null
-        : place._tag === "Group"
-          ? place.id
-          : yield* ProductGroups.addNamed(place.name, false),
+    groupId: place._tag === "Addon" ? null : yield* shelfOf(place),
     parents: place._tag === "Addon" ? place.parents : [],
     name,
     kind,
@@ -377,8 +394,7 @@ export const start = Effect.fn("Products.start")(function* ({
     // An account or a machine is reached by a name of its own.
     requireDomain: kind !== "other" && place._tag !== "Addon",
     status,
-    cycle,
-    price,
+    payment: yield* plainPayment(cycle, price),
   });
 });
 

@@ -113,6 +113,8 @@ const subscription = (id: string, info: string, ftpLogin: string, planGuid: stri
       "</subscription></subscriptions></data>",
   );
 
+const limit = (name: string, value: string) => `<limit><name>${name}</name><value>${value}</value></limit>`;
+
 layer(database())("Plesk", (it) => {
   it.effect("lets wsctl in with a name and a password, at the usual port of a server with a valid certificate", () =>
     Effect.gen(function* () {
@@ -863,6 +865,32 @@ layer(database())("A reseller at Plesk", (it) => {
           suspended: true,
           since: Domain.CalendarDate.make("2025-01-31"),
           data: { resellerId: "4" },
+        },
+      ]);
+    }),
+  );
+
+  it.effect("tells its service plans, whose sizes are in bytes and where -1 is no limit", () =>
+    Effect.gen(function* () {
+      const { driver, packets } = yield* answeringWith({
+        "service-plan get":
+          done(
+            `<id>11</id><name>Basic</name><guid>dea4315c</guid><external-id/><limits><overuse>notify</overuse>${limit("disk_space", "10737418240")}${limit("max_traffic", "-1")}${limit("max_site", "1")}${limit("max_box", "5")}${limit("max_db", "0")}</limits>`,
+          ) + done("<id>12</id><name>Plain</name><guid>0b7a</guid>"),
+      });
+      const packages = yield* driver.packages?.(server) ?? Effect.die("There are no packages.");
+      assert.deepStrictEqual(yield* packets, ["<service-plan><get><filter></filter></get></service-plan>"]);
+      assert.deepStrictEqual(packages, [
+        { name: "Basic", limits: { disk: 10240, traffic: null, websites: 1, mailboxes: 5, databases: 0 } },
+        {
+          name: "Plain",
+          limits: {
+            disk: undefined,
+            traffic: undefined,
+            websites: undefined,
+            mailboxes: undefined,
+            databases: undefined,
+          },
         },
       ]);
     }),

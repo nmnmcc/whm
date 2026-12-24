@@ -63,6 +63,7 @@ import type { UsagePrices } from "#domain/Metering";
 import { type GatewayName, type MachineAction, notificationsPath } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { Kept, MoneyMoved } from "#domain/MoneyMoved";
+import type { PanelPackage } from "#domain/Packages";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
@@ -196,6 +197,8 @@ export class Outside extends Context.Service<
   Outside,
   {
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
+    /** The packages of the server. */
+    readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
     /** The tax numbers that the authority knows. */
     readonly taxIds: Ref.Ref<HashSet.HashSet<string>>;
@@ -230,6 +233,7 @@ export class Outside extends Context.Service<
     this,
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
+      packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       taxIds: Ref.make(HashSet.empty<string>()),
       rates: Ref.make(HashMap.empty<CountryCode, Rate.Rate>()),
@@ -408,6 +412,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
         })),
       ),
     ),
+  packages: () => Effect.andThen(asked(outside, "packages"), Ref.get(outside.packages)),
   open: (_, settings) =>
     Effect.succeed({
       ...played(outside, settingIn(settings, "package")),

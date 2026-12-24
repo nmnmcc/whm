@@ -388,6 +388,8 @@ export const PanelView = Schema.Struct({
   options: Schema.Array(Schema.String),
   /** Whether all accounts of a server can be read, and compared with the services. */
   lists: Schema.Boolean,
+  /** Whether the packages that a server has can be read, and become products. */
+  tellsPackages: Schema.Boolean,
   /** Whether staff can be signed in to the panel itself as the user of wsctl there. */
   signsIn: Schema.Boolean,
   /** Whether its plugin is on. One that is off gets no new servers, products and accounts. */

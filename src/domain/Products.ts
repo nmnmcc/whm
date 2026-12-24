@@ -163,15 +163,17 @@ export type ProductVersion = typeof ProductVersion.Type;
 
 const StartedStatus = ProductStatus.pick(["draft", "listed"]);
 
+const shelves = { Group: { id: ProductGroupId }, NewGroup: { name: TranslatedLine } } as const;
+
+/** Where new products are sold: in a group of the store that is there, or in a new one at its end. */
+export const Shelf = Schema.TaggedUnion(shelves);
+export type Shelf = typeof Shelf.Type;
+
 /** What it takes to begin with a product. All else is as with most of them, until staff change it. */
 export const ProductStart = Schema.Struct({
   name: TranslatedLine,
   /** Where it is sold: in a group of the store that is there, in a new one at its end, or as an add-on with others. */
-  place: Schema.TaggedUnion({
-    Group: { id: ProductGroupId },
-    NewGroup: { name: TranslatedLine },
-    Addon: { parents: Schema.UniqueArray(ProductId) },
-  }),
+  place: Schema.TaggedUnion({ ...shelves, Addon: { parents: Schema.UniqueArray(ProductId) } }),
   kind: ProductKind,
   /** The account that it gets at a panel, on any server that has the panel. Without it, staff set up what is ordered. */
   plan: Schema.NullOr(PanelPlan),
