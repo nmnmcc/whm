@@ -29,4 +29,8 @@ CREATE INDEX "product_versions_admin_id_index" ON "product_versions" ("admin_id"
 ALTER TABLE "product_drafts" ADD CONSTRAINT "product_drafts_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "product_drafts" ADD CONSTRAINT "product_drafts_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id") ON DELETE SET NULL;--> statement-breakpoint
 ALTER TABLE "product_versions" ADD CONSTRAINT "product_versions_product_id_products_id_fkey" FOREIGN KEY ("product_id") REFERENCES "products"("id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "product_versions" ADD CONSTRAINT "product_versions_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id") ON DELETE SET NULL;
+ALTER TABLE "product_versions" ADD CONSTRAINT "product_versions_admin_id_admins_id_fkey" FOREIGN KEY ("admin_id") REFERENCES "admins"("id") ON DELETE SET NULL;--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON product_drafts
+  FOR EACH STATEMENT EXECUTE FUNCTION note_change();--> statement-breakpoint
+CREATE TRIGGER note_change AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE ON product_versions
+  FOR EACH STATEMENT EXECUTE FUNCTION note_change();
