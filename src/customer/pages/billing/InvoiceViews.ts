@@ -8,10 +8,10 @@ import { CustomerRoute } from "../../routes.ts";
 
 export const InvoiceViews = <M>(
   h: Html.H<M>,
-  { titles }: Pick<CustomerTexts, "titles">,
+  { billing, titles }: Pick<CustomerTexts, "billing" | "titles">,
   current: "Corrections" | "Invoices" | "Statement",
 ) =>
-  Views(h, titles.Invoices, [
+  Views(h, billing.invoices.step, [
     { label: titles.Invoices, href: CustomerRoute.Invoices.href(), isCurrent: current === "Invoices" },
     { label: titles.Corrections, href: CustomerRoute.Corrections.href(), isCurrent: current === "Corrections" },
     { label: titles.Statement, href: CustomerRoute.Statement.href(), isCurrent: current === "Statement" },
