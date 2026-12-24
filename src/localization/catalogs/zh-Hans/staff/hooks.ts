@@ -154,6 +154,8 @@ export const hooks: StaffTexts["hooks"] = {
     TicketEdited: "已修改工单",
     TicketFieldsChanged: "已修改工单的自定义字段",
     TicketFieldPasswordShown: "已查看工单的自定义字段的密码",
+    TicketLinkSent: "已发送工单的新链接",
+    TicketsClaimed: "访客工单已归入账户",
     TicketClosed: "已关闭工单",
     TicketReopened: "已重新打开工单",
     TicketMailAdmitted: "已将他人的邮件收入工单",

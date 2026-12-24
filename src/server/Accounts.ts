@@ -74,6 +74,7 @@ import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
+import * as GuestTickets from "./GuestTickets.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -165,7 +166,9 @@ export const welcome = Effect.fn("Accounts.welcome")(function* (
   const person = yield* Users.add({ ...Struct.pick(values, ["email", "language", "name"]), ...login });
   const id = yield* insert({ ...values, ownerId: person.id }, "first").pipe(asThemselves(person, ip));
   yield* mailCustomer(id, { _tag: "Welcome" });
-  if (Predicate.isNull(login.verifiedAt)) yield* Credentials.sendVerification(person);
+  yield* Predicate.isNull(login.verifiedAt)
+    ? Credentials.sendVerification(person)
+    : GuestTickets.claim(person.id).pipe(asThemselves(person, ip));
   return { person, customerId: id };
 });
 
@@ -188,6 +191,7 @@ export const open = Effect.fn("Accounts.open")(function* (ownerId: UserId, value
   const { email } = yield* asked(read.query.users.findFirst({ where: { id: ownerId }, columns: { email: true } }));
   const id = yield* insert({ ...values, email, ownerId }, "first");
   yield* mailCustomer(id, { _tag: "Welcome" });
+  yield* GuestTickets.claim(ownerId);
   return id;
 });
 

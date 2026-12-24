@@ -437,6 +437,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `Ação agendada falhou no chamado ${ticket}`,
     })[state],
   TicketJudged: ({ ticket }) => `Suporte no chamado ${ticket} avaliado`,
+  TicketLinkSent: ({ ticket }) => `Novo link do chamado ${ticket} enviado`,
+  TicketsClaimed: ({ tickets }) => `Chamados anteriores à conta assumidos: ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Chamado ${ticket} encerrado`,
   TicketReopened: ({ ticket }) => `Chamado ${ticket} reaberto`,
   AccountCreated: () => "Conta criada",

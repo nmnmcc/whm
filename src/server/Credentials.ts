@@ -17,6 +17,7 @@ import { Actor, asThemselves, columns } from "./Actor.ts";
 import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as GuestTickets from "./GuestTickets.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -309,6 +310,7 @@ const markVerified = Effect.fnUntraced(function* (id: UserId) {
     .update(users)
     .set({ verifiedAt: now })
     .where(and(eq(users.id, id), isNull(users.verifiedAt)));
+  yield* GuestTickets.claim(id);
 });
 
 /**

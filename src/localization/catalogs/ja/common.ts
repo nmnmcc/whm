@@ -72,6 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_text: "本文が必要です",
   termination_after_suspension: "削除が停止より前です",
   terms_accepted: "利用規約に同意していません",
+  ticket_number: "メールに記載されたお問い合わせ番号",
   totp_code: "6 桁の数字",
   totp_secret: "キーの有効期限切れ",
   two_decimals: "小数点以下は 2 桁まで",

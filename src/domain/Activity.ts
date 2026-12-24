@@ -362,6 +362,10 @@ export const Activity = Schema.TaggedUnion({
   /** The names of the custom fields that are different now, in the language of the operator. */
   TicketFieldsChanged: { ...Ticket, fields: Schema.Array(Text) },
   TicketFieldPasswordShown: { ...Ticket, field: Text },
+  /** A guest has asked for a new link to it. */
+  TicketLinkSent: Ticket,
+  /** Tickets of a guest went to the account of whoever has shown that the address is theirs. */
+  TicketsClaimed: { tickets: Schema.Array(Text) },
   TicketClosed: Ticket,
   TicketReopened: Ticket,
   /** Whoever asked has said how good the help was. */

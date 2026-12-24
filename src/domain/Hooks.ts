@@ -178,6 +178,8 @@ export const needsOfEvent = {
   TicketEdited: "support",
   TicketFieldsChanged: "support",
   TicketFieldPasswordShown: "support",
+  TicketLinkSent: "support",
+  TicketsClaimed: "support",
   TicketClosed: "support",
   TicketReopened: "support",
   TicketJudged: "support",

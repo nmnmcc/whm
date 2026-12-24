@@ -444,6 +444,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `Échec de l’action planifiée pour la demande ${ticket}`,
     })[state],
   TicketJudged: ({ ticket }) => `Évaluation de l’assistance dans la demande ${ticket}`,
+  TicketLinkSent: ({ ticket }) => `Envoi d’un nouveau lien vers la demande ${ticket}`,
+  TicketsClaimed: ({ tickets }) => `Reprise dans le compte des demandes antérieures : ${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `Fermeture de la demande ${ticket}`,
   TicketReopened: ({ ticket }) => `Réouverture de la demande ${ticket}`,
   AccountCreated: () => "Création du compte",
