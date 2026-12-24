@@ -964,8 +964,7 @@ layer(services, {
       yield* asked(() => page.getByRole("link", { name: "Change plan or options" }).click());
       yield* asked(() => page.waitForURL("**/admin/services/*/change"));
 
-      const plans = page.getByRole("radiogroup", { name: "Plan" });
-      yield* asked(() => plans.getByRole("radio", { name: "Business" }).check());
+      yield* asked(() => page.locator("label.check-row", { hasText: "Business" }).click());
       yield* asked(() =>
         page
           .getByText(/ × \d+ \/ \d+ days$/u)
@@ -976,7 +975,7 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
 
-      yield* asked(() => page.getByRole("radio", { name: /^With the renewal/u }).check());
+      yield* asked(() => page.locator("label.check", { hasText: "With the renewal" }).click());
       yield* asked(() => page.getByRole("button", { name: "Change with the renewal" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       const coming = page.getByRole("heading", { name: "Changes to Business" });
@@ -1013,7 +1012,7 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: /^Issue invoice for /u }).waitFor());
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
-      yield* asked(() => page.getByRole("radio", { name: /^No charge/u }).check());
+      yield* asked(() => page.locator("label.check", { hasText: "No charge" }).click());
       yield* asked(() => page.getByRole("button", { name: "Move due date" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       yield* asked(() => page.locator("main .figures").getByText(/28/u).first().waitFor());

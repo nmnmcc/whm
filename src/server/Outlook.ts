@@ -139,7 +139,7 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
   const { today } = yield* Office;
   const request = { where: { done: false }, columns: { cause: true, endsOn: true } } as const;
   const isLeaving = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
-  const found = yield* read.query.services.findMany({
+  return yield* read.query.services.findMany({
     where: {
       customerId: customer.id,
       status: { in: [...BilledServiceStatus.literals] },
@@ -154,9 +154,8 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
     },
     orderBy: { id: "asc" },
   });
-  return yield* Upgrades.asRenewed(found);
 });
-type Service = Effect.Success<ReturnType<typeof findServices>>[number];
+type Service = Upgrades.Renewed<Effect.Success<ReturnType<typeof findServices>>[number]>;
 
 /** Whether the end that was asked for comes before anything would be due again on a day. */
 const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">, nextDue: CalendarDate.CalendarDate | null) =>
@@ -223,7 +222,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
 
 const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: ServiceId) {
   const { settings } = yield* Office;
-  const all = Array.filter(yield* findServices(only), (service) => !isPaused(service));
+  const all = Array.filter(yield* Upgrades.asRenewed(yield* findServices(only)), (service) => !isPaused(service));
   const [addons, mains] = Array.partition(all, (service) =>
     Array.some(all, (other) => isWith(service, other)) ? Result.succeed(service) : Result.fail(service),
   );
@@ -391,13 +390,14 @@ export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId
 });
 
 /**
- * What a period of a service costs with the add-ons that are billed as often, with the taxes among it, and the next invoice
+ * What a period of a service costs now with the add-ons that are billed as often, with the taxes among it, and the next invoice
  * for it that comes by itself.
  */
 export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
   const { customer } = yield* Account;
   const buyer = yield* Pricing.buyerOf(customer);
-  const all = yield* findServices(id);
+  // The plan that it gets later says nothing of what it costs until then.
+  const all = Array.map(yield* findServices(id), (service) => ({ ...service, changesOn: null }));
   const own = Array.findFirst(all, (service) => service.id === id);
   if (Option.isNone(own)) return { cost: null, next: null };
   const together = Array.filter(
