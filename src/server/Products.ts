@@ -30,10 +30,11 @@ import { resolve } from "#domain/Translated";
 import { LiveServiceStatus, type SoldProductStatus } from "#domain/Vocabulary";
 
 import { Actor, system } from "./Actor.ts";
-import { freeSlug, last, logged, placeIn, savePrices, shownPrice } from "./Catalog.ts";
+import { freeSlug, logged, savePrices, shownPrice } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last, placeIn } from "./database/Position.ts";
 import {
   optionGroupProducts,
   productAddons,

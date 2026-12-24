@@ -191,7 +191,7 @@ export const pages = {
     import("./pages/setup/CustomFields.ts").then((file) => file.CustomFields),
   ),
   ProductFields: Component.lazy("ProductFields", () =>
-    import("./pages/setup/CustomFields.ts").then((file) => file.ProductFields),
+    import("./pages/catalog/ProductFields.ts").then((file) => file.ProductFields),
   ),
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),

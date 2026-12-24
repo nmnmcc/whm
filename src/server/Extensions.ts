@@ -15,9 +15,10 @@ import type { ExtensionCategoryId } from "#domain/Ids";
 import { convert } from "#domain/Money";
 import type { CurrencyCode, Extension } from "#domain/Text";
 
-import { last, logged, placeIn } from "./Catalog.ts";
+import { logged } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last, placeIn } from "./database/Position.ts";
 import { extensionCategories, tldCategories, tldFees, tldPrices, tlds } from "./database/schema/index.ts";
 import { asked, audit, first, known } from "./Operation.ts";
 

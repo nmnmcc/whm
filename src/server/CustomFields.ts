@@ -4,7 +4,7 @@
  * rules of its field, the same ones that its form follows, and a password is
  * sealed at once and shown only to staff who ask for it.
  */
-import { and, asc, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
+import { and, asc, count, eq, inArray, ne, or, type SQL, sql } from "drizzle-orm";
 import {
   Array,
   Effect,
@@ -30,6 +30,7 @@ import {
   type FieldView,
   type FilledField,
   type Kept,
+  type NewField,
   type Printed,
   type Question,
   questionOf,
@@ -42,11 +43,12 @@ import { Questions, SoundField } from "#domain/Questions";
 import { inEachLanguage } from "#localization/Catalogs";
 
 import { Database, Writer } from "./database/Database.ts";
+import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { asked, audit, first, known, officeWording } from "./Operation.ts";
 import { Vault } from "./security/Vault.ts";
 
-const { fieldValues, fields, products } = tables;
+const { customers, departments, fieldValues, fields, productGroups, products, services, tickets } = tables;
 
 type Row = typeof fields.$inferSelect;
 
@@ -65,19 +67,14 @@ const ownerOf = ({ departmentId, of, productId }: Row): FieldOwner =>
       ? { _tag: "Department", departmentId }
       : { _tag: "Customers" };
 
-const viewOf = (row: Row): FieldView => ({
-  ...Struct.omit(row, ["of", "productId", "departmentId"]),
-  owner: ownerOf(row),
-});
-
 const order = [asc(fields.position), asc(fields.key)];
 
 /**
- * The fields of an owner in their order, as they work. An add-on is ordered
- * together with something else, which asks what is needed, so its fields are
- * for staff alone.
+ * The fields of an owner in their order, as they work, with those that are
+ * off. An add-on is ordered together with something else, which asks what is
+ * needed, so its fields are for staff alone.
  */
-const fieldsOf = Effect.fnUntraced(function* (owner: FieldOwner, source: Pick<Writer["Service"], "select">) {
+const allOf = Effect.fnUntraced(function* (owner: FieldOwner, source: Pick<Writer["Service"], "select">) {
   const rows = yield* source
     .select({ field: fields, groupId: products.groupId })
     .from(fields)
@@ -89,26 +86,80 @@ const fieldsOf = Effect.fnUntraced(function* (owner: FieldOwner, source: Pick<Wr
   );
 });
 
-/** The fields of an owner, in the order in which they are asked. */
-export const list = Effect.fn("CustomFields.list")(function* (owner: FieldOwner) {
+/** Those of them that are on. All others are asked of nobody and shown nowhere. */
+const fieldsOf = (...given: Parameters<typeof allOf>) =>
+  Effect.map(allOf(...given), Array.filter(Struct.get("enabled")));
+
+/** How many customers, services or tickets there are for the values of a field. */
+const holders = sql<number>`case ${fields.of}
+  when 'customers' then (select count(*) from ${customers} where ${customers.status} <> 'erased')
+  when 'product' then (select count(*) from ${services} where ${services.productId} = ${fields.productId})
+  else (select count(*) from ${tickets} where ${tickets.departmentId} = ${fields.departmentId})
+end::int`;
+
+/** All fields, or those of one product, by whom they belong to and in the order in which they are asked. */
+export const list = Effect.fn("CustomFields.list")(function* ({
+  product,
+}: {
+  readonly product?: ProductId | undefined;
+} = {}) {
   const { read } = yield* Database;
+  const wanted = product === undefined ? undefined : ofOwner({ _tag: "Product", productId: product });
   const rows = yield* read
-    .select()
+    .select({
+      field: fields,
+      department: departments.name,
+      product: products.name,
+      filled: sql<number>`(select count(*)::int from ${fieldValues} where ${fieldValues.fieldId} = ${fields.id})`,
+      among: holders,
+    })
     .from(fields)
-    .where(ofOwner(owner))
-    .orderBy(...order);
-  return Array.map(rows, viewOf);
+    .leftJoin(departments, eq(departments.id, fields.departmentId))
+    .leftJoin(products, eq(products.id, fields.productId))
+    .leftJoin(productGroups, eq(productGroups.id, products.groupId))
+    .where(wanted)
+    .orderBy(
+      asc(fields.of),
+      asc(departments.position),
+      asc(departments.id),
+      asc(productGroups.position),
+      asc(products.position),
+      asc(products.id),
+      ...order,
+    );
+  const text = sql<string>`${fieldValues.value} #>> '{}'`;
+  const chosen = yield* read
+    .select({ id: fields.id, value: text, count: count() })
+    .from(fieldValues)
+    .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
+    .where(and(wanted, sql`${fields.shape} ->> '_tag' = 'Choice'`))
+    .groupBy(fields.id, text);
+  return Array.map(rows, ({ among, department, field, filled, product: called }): FieldView => ({
+    ...Struct.omit(field, ["of", "position", "productId", "departmentId"]),
+    owner: ownerOf(field),
+    ownerName: department ?? called,
+    filled,
+    among,
+    chosen: Record.fromEntries(
+      Array.flatMap(chosen, ({ count: many, id, value }) => (id === field.id ? [[value, many] as const] : [])),
+    ),
+  }));
 });
 
 const kinds = { Customers: "customers", Product: "product", Department: "department" } as const;
 
-const columnsOf = (owner: FieldOwner, input: SoundField) => ({
-  ...input,
+/** Whom a new field belongs to. It goes behind all others. */
+const placed = (owner: FieldOwner) => ({
   of: kinds[owner._tag],
   productId: owner._tag === "Product" ? owner.productId : null,
   departmentId: owner._tag === "Department" ? owner.departmentId : null,
-  // A department asks all of its fields with every ticket.
-  asked: owner._tag === "Department" || input.asked,
+  position: last(fields.position),
+});
+
+/** What a field says, for its owner: a department asks all of its fields with every ticket. */
+const columnsOf = ({ _tag }: FieldOwner, input: SoundField) => ({
+  ...input,
+  asked: _tag === "Department" || input.asked,
 });
 
 const isSound = Schema.is(SoundField);
@@ -116,6 +167,20 @@ const sound = (input: FieldInput) =>
   isSound(input)
     ? Effect.succeed(input)
     : Effect.fail(new Refused({ rule: "field_pattern_unreadable", part: "shape.pattern" }));
+
+/** Whom fields belong to, which decides what one needs to change them. One that is not there is `NotFound`. */
+export const ownersOf = Effect.fn("CustomFields.ownersOf")(function* (ids: ReadonlyArray<FieldId>) {
+  const { read } = yield* Database;
+  const rows = yield* read
+    .select()
+    .from(fields)
+    .where(inArray(fields.id, [...ids]));
+  return yield* Effect.forEach(ids, (id) =>
+    asked(
+      Effect.succeed(Array.findFirst(rows, (row) => row.id === id).pipe(Option.map(ownerOf), Option.getOrUndefined)),
+    ),
+  );
+});
 
 const saved = Effect.fnUntraced(function* ({ name }: Pick<FieldInput, "name">) {
   const { translate } = yield* officeWording;
@@ -143,9 +208,9 @@ const present = Effect.fnUntraced(function* (owner: FieldOwner) {
   }
 });
 
-export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, input: FieldInput) {
+export const add = Effect.fn("CustomFields.add")(function* ({ key, owner, ...input }: NewField) {
   const writer = yield* Writer;
-  const columns = columnsOf(owner, yield* sound(input));
+  const columns = { ...columnsOf(owner, yield* sound(input)), ...placed(owner), key };
   yield* present(owner);
   yield* forgetOrigin(input);
   const { id } = yield* known(first(writer.insert(fields).values(columns).returning({ id: fields.id })));
@@ -154,12 +219,9 @@ export const add = Effect.fn("CustomFields.add")(function* (owner: FieldOwner, i
 });
 
 /** The first part of the name of a name server, such as ns1. */
-const prefixField = (
-  key: FieldKey,
-  { description, name, position }: Pick<FieldInput, "description" | "name" | "position">,
-): SoundField =>
-  SoundField.make({
-    key,
+const prefixField = (key: FieldKey, { description, name }: Pick<FieldInput, "description" | "name">) => ({
+  key,
+  ...SoundField.make({
     name,
     description,
     shape: { _tag: "Line", most: 63, pattern: "(?i)[a-z0-9]([a-z0-9-]*[a-z0-9])?" },
@@ -168,19 +230,18 @@ const prefixField = (
     asked: true,
     onInvoice: false,
     origin: false,
-    position,
-  });
+    enabled: true,
+  }),
+});
 
 const serverFields = [
   prefixField(FieldKey.make("ns1_prefix"), {
     name: inEachLanguage(({ serverFields: { firstPrefix } }) => firstPrefix),
     description: inEachLanguage(({ serverFields: { prefixHint } }) => prefixHint),
-    position: 0,
   }),
   prefixField(FieldKey.make("ns2_prefix"), {
     name: inEachLanguage(({ serverFields: { secondPrefix } }) => secondPrefix),
     description: {},
-    position: 1,
   }),
 ];
 
@@ -191,17 +252,26 @@ const serverFields = [
  */
 export const addServerFields = Effect.fn("CustomFields.addServerFields")(function* (productId: ProductId) {
   const writer = yield* Writer;
-  const owner: FieldOwner = { _tag: "Product", productId };
-  yield* writer.insert(fields).values(Array.map(serverFields, (input) => columnsOf(owner, input)));
+  yield* writer
+    .insert(fields)
+    .values(Array.map(serverFields, (input) => ({ ...input, ...placed({ _tag: "Product", productId }) })));
 });
 
-/** One field of an owner, for someone who asked for it by its ID. */
-const own = (owner: FieldOwner, id: FieldId) => and(eq(fields.id, id), ofOwner(owner));
-
-/** Changes a field. What was filled in stays, so it keeps its kind of value as long as it has any. */
-export const edit = Effect.fn("CustomFields.edit")(function* (owner: FieldOwner, id: FieldId, input: FieldInput) {
+/** Puts fields in another order. */
+export const arrange = Effect.fn("CustomFields.arrange")(function* (ids: ReadonlyArray<FieldId>) {
   const writer = yield* Writer;
-  const field = yield* asked(first(writer.select().from(fields).where(own(owner, id)).for("update")));
+  yield* writer
+    .update(fields)
+    .set({ position: placeIn(ids, fields.id) })
+    .where(inArray(fields.id, [...ids]));
+  yield* audit({ _tag: "RecordsArranged", record: "field" });
+});
+
+/** Changes a field, and answers whose it is. What was filled in stays, so it keeps its kind of value as long as it has any. */
+export const edit = Effect.fn("CustomFields.edit")(function* (id: FieldId, input: FieldInput) {
+  const writer = yield* Writer;
+  const field = yield* asked(first(writer.select().from(fields).where(eq(fields.id, id)).for("update")));
+  const owner = ownerOf(field);
   const kept = yield* first(
     writer.select({ id: fieldValues.fieldId }).from(fieldValues).where(eq(fieldValues.fieldId, id)).limit(1),
   );
@@ -211,13 +281,14 @@ export const edit = Effect.fn("CustomFields.edit")(function* (owner: FieldOwner,
   const columns = columnsOf(owner, yield* sound(input));
   yield* forgetOrigin(input, id);
   yield* writer.update(fields).set(columns).where(eq(fields.id, id));
-  return yield* saved(input);
+  yield* saved(input);
+  return owner;
 });
 
 /** Removes a field with everything that was filled in for it. */
-export const remove = Effect.fn("CustomFields.remove")(function* (owner: FieldOwner, id: FieldId) {
+export const remove = Effect.fn("CustomFields.remove")(function* (id: FieldId) {
   const writer = yield* Writer;
-  const { name } = yield* asked(first(writer.delete(fields).where(own(owner, id)).returning({ name: fields.name })));
+  const { name } = yield* asked(first(writer.delete(fields).where(eq(fields.id, id)).returning({ name: fields.name })));
   const { translate } = yield* officeWording;
   yield* audit({ _tag: "RecordDeleted", record: "field", name: translate(name) });
 });
@@ -415,7 +486,11 @@ export const printed = Effect.fn("CustomFields.printed")(function* (
     .from(fieldValues)
     .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
     .where(
-      and(fields.onInvoice, or(eq(fieldValues.customerId, customerId), inArray(fieldValues.serviceId, serviceIds))),
+      and(
+        fields.enabled,
+        fields.onInvoice,
+        or(eq(fieldValues.customerId, customerId), inArray(fieldValues.serviceId, serviceIds)),
+      ),
     )
     .orderBy(...order);
   const printedOf = (id: ServiceId | null): ReadonlyArray<Printed> =>
@@ -469,7 +544,7 @@ export const secretsOf = Effect.fn("CustomFields.secretsOf")(function* ({
     .select({ key: fields.key, value: fieldValues.value, secret: fieldValues.secret })
     .from(fieldValues)
     .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
-    .where(and(eq(fieldValues.serviceId, id), eq(fields.productId, productId)));
+    .where(and(fields.enabled, eq(fieldValues.serviceId, id), eq(fields.productId, productId)));
   return Record.fromEntries(
     yield* Effect.forEach(rows, ({ key, secret, value }) =>
       secret === null
@@ -494,7 +569,7 @@ export const password = Effect.fn("CustomFields.password")(function* (
         .select({ field: fields.name, secret: fieldValues.secret })
         .from(fieldValues)
         .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
-        .where(and(valuesOf(whose), eq(fields.key, key))),
+        .where(and(fields.enabled, valuesOf(whose), eq(fields.key, key))),
     ),
   );
   const sealed = yield* asked(Effect.succeed(secret ?? undefined));
@@ -515,7 +590,7 @@ export const moveTo = Effect.fn("CustomFields.moveTo")(function* (serviceId: Ser
     .innerJoin(fields, eq(fields.id, fieldValues.fieldId))
     .where(eq(fieldValues.serviceId, serviceId));
   if (Array.isReadonlyArrayEmpty(filled)) return;
-  const next = productId === null ? [] : yield* fieldsOf({ _tag: "Product", productId }, writer);
+  const next = productId === null ? [] : yield* allOf({ _tag: "Product", productId }, writer);
   yield* Effect.forEach(
     filled,
     ({ field }) => {

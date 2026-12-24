@@ -20,7 +20,7 @@ import { CreditNoteInput } from "#domain/Corrections";
 import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
-import { FieldInput } from "#domain/CustomFields";
+import { NewField } from "#domain/CustomFields";
 import { DownloadInput, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
@@ -104,7 +104,7 @@ const field = {
   asked: true,
   onInvoice: false,
   origin: false,
-  position: 0,
+  enabled: true,
 };
 
 /** Where people write to by mail. */
@@ -859,9 +859,10 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
 
 /** What customers are asked besides their name and address. */
 const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }: Browser) {
-  yield* fields.addCustomerField({
-    payload: yield* given(FieldInput, {
+  yield* fields.addField({
+    payload: yield* given(NewField, {
       ...field,
+      owner: { _tag: "Customers" },
       key: "origin",
       name: {
         en: "How did you find us?",
@@ -916,9 +917,10 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
       origin: true,
     }),
   });
-  yield* fields.addCustomerField({
-    payload: yield* given(FieldInput, {
+  yield* fields.addField({
+    payload: yield* given(NewField, {
       ...field,
+      owner: { _tag: "Customers" },
       key: "cost_center",
       name: {
         en: "Cost center",
@@ -931,7 +933,6 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
       },
       shape: { _tag: "Line", most: 20, pattern: "[A-Z]{3}-[0-9]+" },
       onInvoice: true,
-      position: 1,
     }),
   });
 });
@@ -1593,25 +1594,24 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   );
   yield* visitor.customer.affiliate.join({ payload: { code: "lena" } });
 
-  yield* office.staff.fields.addDepartmentField({
-    params: { id: departmentId },
-    payload: yield* given(FieldInput, {
+  yield* office.staff.fields.addField({
+    payload: yield* given(NewField, {
       ...field,
+      owner: { _tag: "Department", departmentId },
       key: "domain_name",
       name: { en: "Domain", de: "Domain", fr: "Domaine", ja: "ドメイン", "pt-BR": "Domínio", "zh-Hans": "域名" },
       description: { en: "If it is about one.", de: "Falls es um eine geht." },
       shape: { _tag: "Line", most: 253, pattern: null },
     }),
   });
-  yield* office.staff.fields.addDepartmentField({
-    params: { id: departmentId },
-    payload: yield* given(FieldInput, {
+  yield* office.staff.fields.addField({
+    payload: yield* given(NewField, {
       ...field,
+      owner: { _tag: "Department", departmentId },
       key: "call_back",
       name: { en: "Wants to be called", de: "Wünscht einen Anruf" },
       shape: { _tag: "Tick" },
       staffOnly: true,
-      position: 1,
     }),
   });
   yield* office.staff.desk.addRule({
