@@ -17,6 +17,7 @@ import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
 import { staffCookie } from "#domain/api/Access";
+import { BackupStep, nameOf } from "#domain/Backups";
 import { FieldKey } from "#domain/CustomFields";
 import type { AdminId } from "#domain/Ids";
 import { HostName } from "#domain/Text";
@@ -24,7 +25,7 @@ import { catalogs } from "#localization/Catalogs";
 import * as Captcha from "#server/Captcha";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
-import { backupPlan } from "#server/database/schema/index";
+import { backupPlan, backupRuns } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
@@ -183,7 +184,16 @@ layer(services)("A page", (test) => {
       assert.notInclude(planned, "Set up backups");
 
       const madeAt = DateTime.makeUnsafe("2025-01-15T09:00:00Z");
-      yield* operation(Writer.use((writer) => writer.update(backupPlan).set({ madeAt })));
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(backupRuns).values({
+            name: nameOf(madeAt),
+            version: "0.1.0",
+            startedAt: madeAt,
+            steps: Array.map(BackupStep.literals, (step) => ({ step, took: 1, trouble: null })),
+          }),
+        ),
+      );
       const made = yield* shown;
       assert.include(made, `datetime="${DateTime.formatIso(madeAt)}"`);
     }),

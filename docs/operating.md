@@ -59,7 +59,8 @@ then, and only what is missing is done.
 ### The plan
 
 **Operations → Automatic tasks** begins with what will be done in the next days: which invoice is issued, whose card is
-charged, who gets a reminder or an overdue notice, and what is suspended, deleted or cancelled, which is red. Each line has
+charged, who gets a reminder or an overdue notice, which suspended service runs again, and what is suspended, deleted or
+cancelled, which is red. Each line has
 the day and the hour, the customer, the invoice and the amount. It is as true as the records are now. Once somebody pays,
 the reminder and the suspension are gone from it, and an invoice that is not issued yet has no reminders in it. If a card is
 kept for an invoice, only the charge is listed, since what comes after it only comes if that fails. The filter shows only
@@ -74,7 +75,8 @@ for the log of the customer.
 What can be postponed is what staff decide about: invoices, charges, reminders, late fees, suspensions, deletions,
 the cancellation of unpaid invoices and orders, notices about domains, and the erasure of an account. An invoice is
 postponed for the whole customer, because everything that is due in the same days stands on one. What a customer has asked
-for, such as a cancellation, is changed where it was entered. You need the same permission for it as for changing the record
+for, such as a cancellation, is changed where it was entered, and so is the day on which a suspended service runs again,
+as its customer was told it. You need the same permission for it as for changing the record
 itself.
 
 ### What was done
@@ -562,10 +564,17 @@ Three things belong together:
 ### Backups by wsctl
 
 On **Operations → Status → Backups**, wsctl makes a backup of the first two once a day, after the daily work, and sends
-it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). Before it saves where they go, it
-writes a file there, reads it, lists it and removes it again. It keeps each backup for as many days as you choose, and
-the newest in any case. **Back up now** makes one at once. Only administrators who may do everything see the page. Each
-backup there has a button to download it, and each download is in the activity log.
+it to a server by SFTP or into a bucket of the [file storage](#where-files-are-kept). **Settings** on that page says
+where they go. Before wsctl saves it, it writes a file there, reads it, lists it and removes it again, and **Test**
+does the same without saving. wsctl keeps each backup for as many days as you choose, and the newest in any
+case. **Back up now** makes one at once. Only administrators who may do everything see the page. Each backup there has a
+button to download it, and each download is in the activity log.
+
+A backup is made in four steps: the export of the database, the connection to the place, writing, and verification.
+For the last one, wsctl reads the whole backup again from where it lies and compares it with what it has written. Only
+then does the page call it verified. A copy that differs is removed. If a step fails, the page says which one, what the
+other side answered, how much was written until then, and how often it has failed since the last good backup. What is
+known of a backup, also of one that failed, stays in the list for as many days as the backups do.
 
 A backup is one tar archive, named after the moment at which it was made, such as `wsctl-20261221T030000Z.tar`:
 
@@ -661,6 +670,7 @@ recovery to a point in time.
 **Try a restore** before you need one, on another machine. Give that copy no way to the world: it would send mails, call your
 panels, registrars and payment providers, and take the messages out of your mailboxes. Cut it off from the network, or only
 look at the database. The tests of wsctl restore a backup that it made, but only yours shows that yours can be restored.
+Enter the day of it in the settings of **Operations → Status → Backups**, and the page shows when you did it the last time.
 
 ## Updates
 
