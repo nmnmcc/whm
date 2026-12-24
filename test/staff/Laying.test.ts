@@ -7,9 +7,9 @@ import { beginningOn, blankTask, following, type Plan } from "#staff/pages/proje
 /** Nobody works at weekends. The fifth of February 2027 is a Friday. */
 const time = { week: { ...always, saturday: null, sunday: null }, restDays: [] };
 const move = [
-  { title: "Copy the files", days: 0 },
-  { title: "Switch the domain", days: 2 },
-  { title: "Tidy up", days: null },
+  { title: "Copy the files", days: 0, assigneeId: null },
+  { title: "Switch the domain", days: 2, assigneeId: null },
+  { title: "Tidy up", days: null, assigneeId: null },
 ];
 const empty: Plan = { startsOn: "2027-02-05", dueOn: null, tasks: [] };
 
@@ -58,7 +58,11 @@ describe("The tasks of a new project", () => {
   it("make room for those of another list, and what staff have written stays", () => {
     const plan = following(empty, move, time);
     const own = { ...plan, tasks: [...plan.tasks, blankTask, { ...blankTask, title: "Call Lena" }] };
-    const other = following(named(own, 2, { title: "Tidy up the server" }), [{ title: "Build", days: 1 }], time);
+    const other = following(
+      named(own, 2, { title: "Tidy up the server" }),
+      [{ title: "Build", days: 1, assigneeId: null }],
+      time,
+    );
     assert.deepStrictEqual(written(other), [
       ["Build", "2027-02-08"],
       ["Tidy up the server", null],

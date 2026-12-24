@@ -44,8 +44,22 @@ those that you have written yourself. Working days are those on which [somebody 
 Until you say otherwise, that is every day.
 
 **Save tasks as list**, in the menu of a project, makes a list of its tasks, and **Add tasks from list** adds those of one
-to a project that is there already, counted from today, or from its start if that lies ahead. Under **Settings → Task
-lists** you write such lists yourself.
+to a project that is there already, counted from today, or from its start if that lies ahead.
+
+Under **Settings → Task lists** you write such lists yourself. Besides its tasks a list says:
+
+- **Billing**: how the projects are billed that begin with it. The fixed price is that of the linked product, if that
+  costs something once. Without one you write a price into each project. All of it can be changed in the project.
+- **Responsible**: somebody, or whoever has the fewest open projects. If several have as few, it is
+  whoever has waited longest for one.
+- Who does each task. As long as nobody is named, it is whoever is responsible for the project.
+- **Linked product**: whoever orders this product, for example the move of a website, gets a project.
+
+Such a project begins as soon as the order is accepted, on that day, with the name of the list as its title and the
+service from the order. If the list has a fixed price, the project is paid **With the order**, and nothing more is billed
+for it. If it is billed by the hour, the time that you work is billed on top of what the product costs. You can change
+both on the page of the project. While projects are switched off, none begins. If the order
+is withdrawn later, the project stays until you close or delete it.
 
 ### Tasks for the customer
 
@@ -68,6 +82,8 @@ get it by mail.
 - **By the hour**: the time that is worked, at a rate per hour. Without one, it is the rate under **Settings → Projects**,
   converted for customers who pay in another currency.
 - **Free of charge**: nothing is billed.
+- **With the order**: the project has begun with an order of the customer, which was the price of it. Nothing more is
+  billed.
 
 **Agreed hours** says for how long the work was planned. By the hour, no more is billed than these hours come to at the
 agreed rate, before taxes.

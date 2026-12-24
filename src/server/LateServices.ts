@@ -16,6 +16,9 @@ import type { invoices, services } from "./database/schema/index.ts";
 /** What the database is asked of invoices. */
 export type Condition = RelationsFilter<typeof relations.invoices, typeof relations>;
 
+/** What the database is asked of services. */
+export type ServiceCondition = RelationsFilter<typeof relations.services, typeof relations>;
+
 /** What is unpaid, whether or not anything is done about it. */
 const open: Condition = { status: "unpaid" };
 
@@ -36,7 +39,11 @@ export const unawaited = (released: ReadonlyArray<InvoiceId>): Condition => ({
  * What is true of a service that nobody has paid for since so many days, or for
  * what it has besides its time (see `Services.lateSince`).
  */
-export const unpaidFor = (days: number, today: CalendarDate.CalendarDate, invoice: Condition = open) => {
+export const unpaidFor = (
+  days: number,
+  today: CalendarDate.CalendarDate,
+  invoice: Condition = open,
+): ServiceCondition => {
   const since = { lt: today, lte: CalendarDate.addDays(today, -days) };
   const isOwed = { standing: "billed", invoice } as const;
   const isOwedSince = { standing: "billed", invoice: { ...invoice, dueOn: since } } as const;
@@ -84,7 +91,7 @@ export const suspendedAfter = (
   days: number,
   today: CalendarDate.CalendarDate,
   released: ReadonlyArray<InvoiceId> | null,
-) => {
+): ServiceCondition => {
   const isToday = released !== null;
   const isLate = {
     status: { in: [...BilledServiceStatus.literals] },

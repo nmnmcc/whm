@@ -336,4 +336,6 @@ export const survey = Effect.fn("Ground.survey")(function* (source: string, file
     tickets: byId(asked),
   };
 });
-export type Ground = Effect.Success<ReturnType<typeof survey>>;
+
+/** What it has read. */
+export interface Ground extends Effect.Success<ReturnType<typeof survey>> {}

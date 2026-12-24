@@ -145,6 +145,7 @@ export const Project = Html.component({
             return hourly === null ? null : shown.hourly(hourly);
           },
           Free: () => money(Amount.make(0)),
+          Ordered: () => null,
         });
         return Part(
           h,

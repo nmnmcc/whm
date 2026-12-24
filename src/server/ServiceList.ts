@@ -1,5 +1,5 @@
 /** The services of all customers, as staff look for them: where each of them is, and what comes of it next. */
-import { and, inArray, or, type RelationsFilter, sql, type SQLWrapper } from "drizzle-orm";
+import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -16,11 +16,10 @@ import { isLiveService, isRunningService, LiveServiceStatus } from "#domain/Voca
 
 import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
-import type { relations } from "./database/relations.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
 import { isSetup } from "./Failures.ts";
-import { suspendedAfter, unpaidFor } from "./LateServices.ts";
+import { type ServiceCondition, suspendedAfter, unpaidFor } from "./LateServices.ts";
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -31,11 +30,8 @@ const { customers, failures } = tables;
 /** The services that their panels could not set up. Nobody has tried it again or done without it since. */
 const unmade = (ids: SQLWrapper) => sql`exists (select from ${failures} where ${isSetup(failures, ids)})`;
 
-/** What the database is asked of services. */
-type Condition = RelationsFilter<typeof relations.services, typeof relations>;
-
 /** What is true of the services in a state. */
-const inState = (state: ServiceState, { settings, today }: Office["Service"]): Condition => {
+const inState = (state: ServiceState, { settings, today }: Office["Service"]): ServiceCondition => {
   const { suspendAfter, terminateAfter } = settings;
   if (state === "failed") return { status: "pending", RAW: ({ id }) => unmade(id) };
   if (state === "pending") return { status: "pending", RAW: ({ id }) => sql`not ${unmade(id)}` };
@@ -69,7 +65,7 @@ const meant = Effect.fnUntraced(function* (filter: ServiceSelection) {
   const office = yield* Office;
   const { customerId, cycle, orderId, productId, search, serverId, status } = filter;
   const theirs = matching(search, searchable.customer(customers));
-  const condition: Condition = {
+  const condition: ServiceCondition = {
     customerId: given(customerId),
     cycle: given(cycle),
     orderId: given(orderId),
@@ -124,7 +120,7 @@ export const counts = Effect.fn("ServiceList.counts")(function* (filter: Service
   );
 });
 
-const select = Effect.fnUntraced(function* (where: Condition) {
+const select = Effect.fnUntraced(function* (where: ServiceCondition) {
   const { read } = yield* Database;
   return yield* read.query.services.findMany({
     where,

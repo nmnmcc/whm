@@ -89,6 +89,7 @@ export const rule: Messages["rule"] = {
   project_without_customer: "專案沒有客戶",
   project_not_hourly: "專案不按工時收費",
   costs_of_billing: "專案的費用；缺少為專案計費的權限",
+  project_without_price: "缺少專案的價格",
   fee_closed: "該提議已結束",
   end_before_begin: "結束時間早於開始時間",
   agreed_limit: "超過與客戶約定的金額",

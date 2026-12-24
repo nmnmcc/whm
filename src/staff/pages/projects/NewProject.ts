@@ -2,7 +2,7 @@
  * A new project, for a customer or for nobody yet, with its tasks and what it costs. A list of tasks lays them out from
  * the day on which it begins. One that comes from a ticket is linked to it.
  */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -15,7 +15,8 @@ import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { ProjectId, TaskListId, TicketId } from "#domain/Ids";
-import { ProjectCosts, type TaskListView } from "#domain/Projects";
+import { ProjectCosts, type TaskListView, type Workdays } from "#domain/Projects";
+import type { Colleague } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
@@ -25,7 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
 import { GetTicket } from "../support/Ticket.ts";
-import { CostsFields } from "./CostsFields.ts";
+import { CostsFields, listed } from "./CostsFields.ts";
 import { beginningOn, blankTask, following, type Plan, PlannedTask } from "./Laying.ts";
 import { GetProjectPayer, Payer } from "./Payer.ts";
 import { customerOf, ProjectAbout, projectFields } from "./ProjectFields.ts";
@@ -44,7 +45,8 @@ class GetWorkdays extends UiHttpApi.QueryService<GetWorkdays>()("staff/GetWorkda
 
 const Beginning = Schema.Struct({
   about: ProjectAbout,
-  costs: ProjectCosts,
+  /** Without them, it costs what its list says. */
+  costs: Schema.NullOr(ProjectCosts),
   ticketId: Schema.NullOr(TicketId),
   /** The list whose tasks stand among those of the project. */
   taskListId: Schema.NullOr(TaskListId),
@@ -55,28 +57,48 @@ type Beginning = typeof Beginning.Encoded;
 const BeginForm = Form.make("BeginForm", {
   input: Beginning,
   command: CreateProject,
-  args: ({ about, costs, tasks, ticketId }) => ({
+  args: ({ about, costs, taskListId, tasks, ticketId }) => ({
     payload: {
       ...about,
       customerId: customerOf(about.customerId),
       costs,
       ticketId,
+      taskListId,
       // Whoever sees to the project does its tasks, until somebody else is given one.
-      tasks: Array.map(tasks, ({ dueOn, title }) => ({
+      tasks: Array.map(tasks, ({ assigneeId, dueOn, title }) => ({
         title,
         dueOn,
-        assigneeId: about.assigneeId,
+        assigneeId: assigneeId ?? about.assigneeId,
         checklist: [],
       })),
     },
   }),
 });
 
-const tasksOf = (lists: ReadonlyArray<TaskListView>, taskListId: string | null) =>
-  Option.match(
-    Array.findFirst(lists, ({ id }) => id === taskListId),
-    { onNone: () => [], onSome: ({ tasks }) => tasks },
+/** A project from another list: its tasks, whoever it names, and what it costs. */
+const from = (whole: Beginning, list: TaskListView | undefined, time: Workdays): Beginning => {
+  const { about, ...planned } = withPlan(whole, following(planOf(whole), list?.tasks ?? [], time));
+  return {
+    ...planned,
+    about: { ...about, assigneeId: list?.nextId ?? about.assigneeId },
+    taskListId: list?.id ?? null,
+    costs: null,
+  };
+};
+
+const nameOf = (workers: ReadonlyArray<Colleague>, id: string): string | null =>
+  Option.getOrNull(
+    Option.map(
+      Array.findFirst(workers, (worker) => worker.id === id),
+      Struct.get("name"),
+    ),
   );
+
+/** What was agreed on in the currency of one customer is nothing that another one pays. */
+const costsOfNext = (costs: Beginning["costs"]) =>
+  costs === null || costs.terms._tag === "Fixed" || (costs.terms._tag === "Hours" && costs.terms.rate !== null)
+    ? null
+    : costs;
 
 const planOf = ({ about: { dueOn, startsOn }, tasks }: Beginning): Plan => ({ dueOn, startsOn, tasks });
 const withPlan = (whole: Beginning, { dueOn, startsOn, tasks }: Plan): Beginning => ({
@@ -148,7 +170,7 @@ export const NewProject = Html.component({
                       serviceId: source?.service?.id ?? null,
                       draft: null,
                     },
-                    costs: { terms: { _tag: "Hours", rate: null }, hours: null },
+                    costs: null,
                     ticketId: source?.id ?? null,
                     taskListId: null,
                     tasks: [],
@@ -160,7 +182,7 @@ export const NewProject = Html.component({
                   const { value: whole } = form.whole;
                   const about = fields.cell("about");
                   const tasks = fields.cell("tasks");
-                  const list = fields.cell("taskListId");
+                  const list = Array.findFirst(lists, ({ id }) => id === whole.taskListId);
                   const chosen = about.value.customerId;
                   return ServicesOf(h, {
                     props: { chosen },
@@ -168,6 +190,14 @@ export const NewProject = Html.component({
                       Payer(h, {
                         props: { chosen },
                         view: ({ payer, tickets }) => {
+                          const price = Option.getOrNull(
+                            Option.map(
+                              Array.findFirst(payer?.prices ?? [], ({ taskListId }) => taskListId === whole.taskListId),
+                              Struct.get("price"),
+                            ),
+                          );
+                          const way = Option.getOrElse(Option.map(list, Struct.get("way")), () => "Hours" as const);
+                          const costs = fields.cell("costs");
                           const {
                             assignee,
                             customer: whose,
@@ -188,7 +218,7 @@ export const NewProject = Html.component({
                                       ...whole,
                                       about: next,
                                       ticketId: null,
-                                      costs: { terms: { _tag: "Hours", rate: null }, hours: whole.costs.hours },
+                                      costs: costsOfNext(whole.costs),
                                     }),
                             },
                             { service: null, services, statuses, workers },
@@ -242,11 +272,14 @@ export const NewProject = Html.component({
                                     Array.isReadonlyArrayNonEmpty(lists) &&
                                       fields.optionalSelect(
                                         {
-                                          ...list,
+                                          ...fields.cell("taskListId"),
                                           set: (taskListId) =>
-                                            withPlan(
-                                              { ...whole, taskListId },
-                                              following(planOf(whole), tasksOf(lists, taskListId), time),
+                                            from(
+                                              whole,
+                                              Option.getOrUndefined(
+                                                Array.findFirst(lists, ({ id }) => id === taskListId),
+                                              ),
+                                              time,
                                             ),
                                         },
                                         {
@@ -262,7 +295,13 @@ export const NewProject = Html.component({
                                   ),
                                 ),
                                 visit.may("projects.bill") &&
-                                  CostsFields(h, { texts, words }, form, fields.cell("costs"), payer),
+                                  CostsFields(
+                                    h,
+                                    { texts, words },
+                                    form,
+                                    { ...costs, value: costs.value ?? listed(way, price, payer !== null) },
+                                    { payer, price },
+                                  ),
                               ),
                               Part(
                                 h,
@@ -301,6 +340,8 @@ export const NewProject = Html.component({
                                                   Form.removed(tasks, index),
                                                 ),
                                               ),
+                                            row.value.assigneeId !== null &&
+                                              h.span.class("faint").children(nameOf(workers, row.value.assigneeId)),
                                           ),
                                       ),
                                     ),

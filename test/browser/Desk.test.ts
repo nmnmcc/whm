@@ -284,18 +284,33 @@ layer(services, {
       const staff = yield* Office;
       const page = yield* opened(staff);
       const problems = listenTo(page);
+      const about = page.locator("main");
+      yield* asked(() => page.goto(at("/admin/task-lists"), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByRole("link", { name: "New task list" }).click());
+      yield* asked(() => about.getByRole("textbox", { name: "Name", exact: true }).fill("Move of a website"));
       yield* asked(() =>
-        staff.request.post(at("/api/staff/task-lists"), {
-          headers: { "sec-fetch-site": "same-origin" },
-          data: {
-            name: "Move of a website",
-            tasks: [
-              { title: "Copy the files", days: 0 },
-              { title: "Switch the domain", days: 2 },
-            ],
-          },
-        }),
+        about.getByRole("combobox", { name: "Linked product" }).selectOption({ label: "Site migration, €49.00" }),
       );
+      yield* asked(() => about.getByRole("combobox", { name: "Billing" }).selectOption({ label: "Fixed price" }));
+      yield* asked(() => about.getByRole("button", { name: "Add task" }).click());
+      const [titles, days, holders] = [
+        about.getByRole("textbox", { name: "Task" }),
+        about.getByRole("textbox", { name: "Working days" }),
+        about.locator(".task-row").getByRole("combobox", { name: "Responsible" }),
+      ];
+      yield* asked(() => titles.first().fill("Copy the files"));
+      yield* asked(() => days.first().fill("0"));
+      yield* asked(() => titles.last().fill("Switch the domain"));
+      yield* asked(() => days.last().fill("2"));
+      yield* asked(() => holders.last().selectOption({ label: "Ada" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => about.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.waitForURL(/edit=[\da-f-]{36}$/u));
+      yield* asked(() => about.getByRole("heading", { name: "Move of a website" }).waitFor());
+
       const { id } = yield* firstOf(staff, "tickets?search=Rechnungen+an+meine");
       yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
       const related = page
@@ -305,7 +320,6 @@ layer(services, {
       yield* asked(() => entryIn(page, "New project").click());
 
       // It is for whoever asked, whom nobody can change there.
-      const about = page.locator("main");
       yield* asked(() => about.locator("output", { hasText: "Lena Schmidt" }).waitFor());
       assert.strictEqual(yield* asked(() => about.getByRole("combobox", { name: "Customer" }).count()), 0);
       yield* asked(() =>
@@ -313,12 +327,12 @@ layer(services, {
       );
       yield* asked(() => about.getByLabel("Start", { exact: true }).fill("2027-02-05"));
       yield* asked(() => about.getByRole("textbox", { name: "Task" }).last().fill("Switch both domains"));
-      const days = about.locator('.task-row input[type="date"]');
-      const written = Effect.forEach([0, 1], (row) => asked(() => days.nth(row).inputValue()));
+      const due = about.locator('.task-row input[type="date"]');
+      const written = Effect.forEach([0, 1], (row) => asked(() => due.nth(row).inputValue()));
       // The fifth is a Friday, and the company is closed on Sundays.
       assert.deepStrictEqual(yield* written, ["2027-02-05", "2027-02-08"]);
-      yield* asked(() => about.locator("label", { hasText: "Fixed price" }).click());
-      yield* asked(() => about.getByRole("textbox", { name: "Price" }).fill("49"));
+      // It costs what the product of the list does.
+      assert.strictEqual(yield* asked(() => about.getByRole("textbox", { name: "Price" }).inputValue()), "49.00");
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(narrow));
       assert.deepStrictEqual(yield* cutOff(page), []);
