@@ -87,8 +87,9 @@ does one for which `src/server/http/Examples.ts` finds no example. A link that l
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
 What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have. The
-page is `Landing.ts` with `landing.css`, its pictures and fonts lie in `src/website/public`, and what proves its claims is
-tried in `test/website`.
+page is `Landing.ts` with `landing.css`, and what proves its claims is tried in `test/website`. Behind its words `scene.ts`
+draws one scene, whose blocks, way and light are in `scene`. Whoever has no WebGL, no GPU or no scripts sees one picture for
+each screen instead, from `src/website/public`: they show the scene without words, so take them anew when it changes.
 
 ## Style
 

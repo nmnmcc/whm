@@ -22,7 +22,15 @@ import { brought, ModuleFields } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { blankPlan } from "./DeliveryInputs.ts";
-import { GetCatalogChoices, ListProductGroups, ListProducts, ProductChecks, type Shelves } from "./Parts.ts";
+import {
+  GetCatalogChoices,
+  ListProductGroups,
+  ListProducts,
+  newShelf,
+  ProductChecks,
+  ShelfFields,
+  type Shelves,
+} from "./Parts.ts";
 
 class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
@@ -48,18 +56,12 @@ const Beginning = Schema.Struct({
 });
 type Beginning = typeof Beginning.Type;
 
-const newGroup = { _tag: "NewGroup", name: {} } as const;
-
 /** An add-on, or a product in the first group if there is one, that nobody has said anything about yet. */
 const blankStart = ({ groups }: Shelves, { isAddon, status }: Pick<Beginning, "isAddon" | "status">): Values => ({
   name: {},
   kind: isAddon ? "other" : "hosting",
   plan: null,
-  place: isAddon
-    ? { _tag: "Addon", parents: [] }
-    : Array.isReadonlyArrayNonEmpty(groups)
-      ? { _tag: "Group", id: groups[0].id }
-      : newGroup,
+  place: isAddon ? { _tag: "Addon", parents: [] } : newShelf(groups),
   price: noNumber,
   cycle: "monthly",
   status,
@@ -146,31 +148,15 @@ const StartInputs = <M>(
         },
       ),
     plan !== null && planOf(plan),
-    place._tag !== "Addon" &&
-      Array.isReadonlyArrayNonEmpty(groups) &&
-      fields.select(
-        {
-          path: "place",
-          value: place._tag === "NewGroup" ? "new" : place.id,
-          set: (id) => ({ ...form.whole.value, place: id === "new" ? newGroup : { _tag: "Group", id } }),
-        },
-        {
-          label: own.group,
-          options: [
-            ...Array.map(groups, ({ id, name }) => ({ value: id, label: words.translate(name) })),
-            { value: "new", label: own.newGroup },
-          ],
-        },
-      ),
-    place._tag === "NewGroup" &&
-      fields.translated(
-        {
-          path: "place.name",
-          value: place.name,
-          set: (name) => ({ ...form.whole.value, place: { ...place, name } }),
-        },
-        { label: own.groupName },
-      ),
+    ...(place._tag === "Addon"
+      ? []
+      : ShelfFields(
+          fields,
+          { path: "place", value: place, set: (next) => ({ ...form.whole.value, place: next }) },
+          groups,
+          words,
+          texts,
+        )),
     h.div.class("columns").children(
       fields.amount(cell("price"), currency, {
         label: common.prices.price,

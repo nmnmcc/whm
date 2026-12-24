@@ -1,6 +1,6 @@
 /** What panels, registrars and payment gateways were asked, and what they answered. */
-import { Array, Option, Record, Schema, Struct } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Array, Duration, Option, Record, Schema, Struct } from "effect";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -18,18 +18,11 @@ import type { ModuleLogEntry } from "#domain/Logs";
 import type { NamedModules } from "#domain/Modules";
 import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
 import { modulePlace, type ModulePlace } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { Days, EntryLine, Message, NoEntries } from "./Log.ts";
-
-class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCalls", {
-  ...queries,
-  group: "logs",
-  endpoint: "calls",
-}) {}
+import { Days, EntryLine, ListCalls, Message, NoEntries } from "./Log.ts";
 
 /** Every system that wsctl asks, with the page on which it is set up. */
 const placesOf = (named: NamedModules): Readonly<Record<string, ModulePlace>> => ({
@@ -60,7 +53,7 @@ export const ModuleCalls = Html.component({
         failed ? Status(h, "bad", own.failed) : Status(h, "good", own.succeeded);
 
       const Entry = (call: ModuleLogEntry) => {
-        const { action, createdAt, failed, module, request, response } = call;
+        const { action, createdAt, failed, module, request, response, took } = call;
         const place = Option.filter(Record.get(modules, module), ({ tag }) => visit.sees(tag));
         return h.article.class("stack").children(
           h.h2(action),
@@ -68,6 +61,7 @@ export const ModuleCalls = Html.component({
             [own.module, moduleName(module, words.naming)],
             [texts.logs.when, Moment(h, words, createdAt)],
             [own.result, stateOf(call)],
+            [own.took, took === null ? null : words.format.duration(Duration.millis(took))],
           ]),
           failed &&
             Option.match(place, {

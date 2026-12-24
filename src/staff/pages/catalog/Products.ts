@@ -4,6 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -163,6 +164,8 @@ export const Products = Html.component({
                     href: StaffRoute.ProductGroups.href({ search: { edit: "new" } }),
                   },
                 }),
+                visit.sees("ImportPackages") &&
+                  LinkButton(h, { label: titles.ImportPackages, href: StaffRoute.ImportPackages.href(), look: "side" }),
               ],
             }),
             Front(h, {

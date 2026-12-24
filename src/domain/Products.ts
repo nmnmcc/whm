@@ -163,15 +163,17 @@ export type ProductVersion = typeof ProductVersion.Type;
 
 const StartedStatus = ProductStatus.pick(["draft", "listed"]);
 
+const shelves = { Group: { id: ProductGroupId }, NewGroup: { name: TranslatedLine } } as const;
+
+/** Where new products are sold: in a group of the store that is there, or in a new one at its end. */
+export const Shelf = Schema.TaggedUnion(shelves);
+export type Shelf = typeof Shelf.Type;
+
 /** What it takes to begin with a product. All else is as with most of them, until staff change it. */
 export const ProductStart = Schema.Struct({
   name: TranslatedLine,
   /** Where it is sold: in a group of the store that is there, in a new one at its end, or as an add-on with others. */
-  place: Schema.TaggedUnion({
-    Group: { id: ProductGroupId },
-    NewGroup: { name: TranslatedLine },
-    Addon: { parents: Schema.UniqueArray(ProductId) },
-  }),
+  place: Schema.TaggedUnion({ ...shelves, Addon: { parents: Schema.UniqueArray(ProductId) } }),
   kind: ProductKind,
   /** The account that it gets at a panel, on any server that has the panel. Without it, staff set up what is ordered. */
   plan: Schema.NullOr(PanelPlan),
@@ -183,10 +185,21 @@ export const ProductStart = Schema.Struct({
 });
 export type ProductStart = typeof ProductStart.Type;
 
+/** The end of the sale of a product. Who has it keeps it, and goes on renewing it. */
+export const Retirement = Schema.Struct({
+  /** The first day on which nobody can order it any more. */
+  on: CalendarDate,
+  /** The product that its address in the store leads to from then on, as long as that one is sold. */
+  replacementId: Schema.NullOr(ProductId),
+});
+export type Retirement = typeof Retirement.Type;
+
 export const ProductView = Schema.Struct({
   ...published,
   id: ProductId,
   status: ProductStatus,
+  /** When its sale ends, or has ended, if somebody said so. */
+  retirement: Schema.NullOr(Retirement),
   stock: Schema.NullOr(Stock),
 });
 export type ProductView = typeof ProductView.Type;

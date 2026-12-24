@@ -48,6 +48,16 @@ const Shown = Schema.Struct({
   BANDWIDTH: Limit,
 });
 
+/** What a package allows. */
+const Package = Schema.Struct({
+  WEB_DOMAINS: Limit,
+  MAIL_DOMAINS: Limit,
+  MAIL_ACCOUNTS: Limit,
+  DATABASES: Limit,
+  DISK_QUOTA: Limit,
+  BANDWIDTH: Limit,
+});
+
 /** The web domains of a user, in the order in which they were added. A user without any has an empty list. */
 const Domains = Schema.Union([Schema.Record(Schema.String, Schema.Struct({ IP: Schema.String })), Schema.Tuple([])]);
 
@@ -73,6 +83,13 @@ const passwordOf = ({ password }: Panel.Account): Effect.Effect<string, Failure.
 };
 
 const limitOf = (limit: typeof Limit.Type): number | null => (limit === "unlimited" ? null : limit);
+
+/** HestiaCP limits the mailboxes of each domain. */
+const mailboxesIn = ({ MAIL_ACCOUNTS, MAIL_DOMAINS }: typeof Package.Type): number | null => {
+  const [each, domains] = [limitOf(MAIL_ACCOUNTS), limitOf(MAIL_DOMAINS)];
+  if (each === 0 || domains === 0) return 0;
+  return each === null || domains === null ? null : each * domains;
+};
 
 const nonsense = Failure.unreachable("The answer makes no sense.");
 
@@ -168,6 +185,21 @@ export const hestiacp = Panel.make({
   driver: Effect.map(Http.Http, (http) => ({
     test: (server) => Effect.asVoid(connect(http, server).run("v-list-sys-config", "json")),
     accounts: (server) => accountsOf(http, server),
+    packages: (server) =>
+      Effect.map(
+        connect(http, server).read(Schema.Record(Schema.String, Package), "v-list-user-packages", "json"),
+        (packages) =>
+          Array.map(Record.toEntries(packages), ([name, limits]): Panel.Package => ({
+            name,
+            limits: {
+              disk: limitOf(limits.DISK_QUOTA),
+              traffic: limitOf(limits.BANDWIDTH),
+              websites: limitOf(limits.WEB_DOMAINS),
+              mailboxes: mailboxesIn(limits),
+              databases: limitOf(limits.DATABASES),
+            },
+          })),
+      ),
     open: (server, settings) => {
       const { run, send, user } = connect(http, server);
       const packageOf = ({ options }: Panel.Account): string => options["package"] || settings.package;

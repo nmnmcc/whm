@@ -1107,7 +1107,8 @@ div.empty {
         text-decoration: none;
       }
     }
-    & tbody .cell-beside {
+    /* A field needs the name of its column, so it stays among the others. */
+    & tbody .cell-beside:where(:not(:has(> .cell-field))) {
       display: block;
       grid-column: -2;
       grid-row: 1;
@@ -1127,7 +1128,7 @@ div.empty {
     & td:has(.order) {
       align-items: center;
     }
-    & tbody .cell-beside::before {
+    & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;
     }
     & tbody .next {
@@ -1269,6 +1270,12 @@ div.empty {
 .cell-fields {
   display: grid;
   gap: var(--gap-s);
+}
+/* Where several prices stand beside each other, each has the room that a price needs. */
+@media (width >= 600px) {
+  .cell-price {
+    max-inline-size: 8rem;
+  }
 }
 
 /* What narrows a list down. */
@@ -2069,4 +2076,34 @@ summary {
 /* What the page says before its script is there. */
 #app:has(~ .early) [aria-busy="true"] {
   cursor: progress;
+}
+
+/* The last days, each as a small bar: black where all went well, red where not, and grey where nothing happened. */
+.days {
+  display: inline-flex;
+  gap: 2px;
+  vertical-align: middle;
+
+  & > span {
+    inline-size: 5px;
+    block-size: 1rem;
+    background: var(--ink);
+  }
+  & > .day-unused {
+    background: var(--line);
+  }
+  & > .day-failed {
+    background: var(--red);
+  }
+  & > .day-mixed {
+    background: linear-gradient(var(--ink) 50%, var(--red) 50%);
+  }
+}
+.days-wide {
+  display: flex;
+
+  & > span {
+    flex: 1;
+    block-size: 1.75rem;
+  }
 }

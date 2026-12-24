@@ -8,7 +8,7 @@
  * saved, and when the stock of a product runs out or fills up again. Customers
  * see the prices of their group, and quotes are never kept.
  */
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import { type Amount, sumAll, times } from "#domain/Amount";
@@ -42,12 +42,12 @@ import {
 import type { Taxed } from "#domain/TaxRules";
 import { type Extension, extensionOf, type HostName, isInternational, type Slug } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
-import { isSold } from "#domain/Vocabulary";
+import { SoldProductStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
-import { productTraits, traits } from "./database/schema/index.ts";
+import * as tables from "./database/schema/index.ts";
 import * as Limits from "./Limits.ts";
 import { asked, first, inquiry, known, Office } from "./Operation.ts";
 import * as Premiums from "./Premiums.ts";
@@ -330,22 +330,42 @@ const addonOf = (
     : Option.none();
 };
 
+/** The product that an address in the store leads to: its own, or the one that stands in for it now that its sale has ended. */
+const standing = Effect.fn("Store.standing")(function* (slug: Slug) {
+  const { read } = yield* Database;
+  // Nothing is taken twice, so that two that stand in for each other are no circle.
+  const line = sql`(
+    with recursive line as (
+      select ${tables.products.id}, ${tables.products.status}, ${tables.products.replacementId} from ${tables.products} where ${tables.products.slug} = ${slug}
+      union
+      select ${tables.products.id}, ${tables.products.status}, ${tables.products.replacementId} from ${tables.products}
+      join line on line.replacement_id = ${tables.products.id} and line.status = 'retired'
+    )
+    select id from line
+  )`;
+  return yield* first(
+    read
+      .select({ id: tables.products.id })
+      .from(tables.products)
+      .where(and(sql`${tables.products.id} in ${line}`, inArray(tables.products.status, SoldProductStatus.literals))),
+  );
+});
+
 /** A product by its address, also one that is not listed, with everything that can be chosen for it. */
 export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
   const textOf = textsFor(buyer);
-  const found = yield* asked(first(Pricing.findProducts({ slug }, buyer.currency)));
-  const entry = yield* asked(
-    Effect.succeed(isSold(found.status) ? Option.getOrUndefined(entryOf(found, buyer)) : undefined),
-  );
+  const { id } = yield* asked(standing(slug));
+  const found = yield* known(Pricing.findProduct(id, buyer.currency));
+  const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
   const { read } = yield* Database;
   const had = yield* read
-    .select({ name: traits.name, value: productTraits.value })
-    .from(productTraits)
-    .innerJoin(traits, eq(traits.id, productTraits.traitId))
-    .where(eq(productTraits.productId, found.id))
-    .orderBy(asc(traits.position));
+    .select({ name: tables.traits.name, value: tables.productTraits.value })
+    .from(tables.productTraits)
+    .innerJoin(tables.traits, eq(tables.traits.id, tables.productTraits.traitId))
+    .where(eq(tables.productTraits.productId, found.id))
+    .orderBy(asc(tables.traits.position));
   const extensions = yield* extensionsFor(buyer);
   const sells = (kind: "register" | "transfer") =>
     Array.some(extensions, ({ prices }) => Array.some(prices, (price) => price[kind] !== null));

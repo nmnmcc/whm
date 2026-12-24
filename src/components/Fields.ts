@@ -205,7 +205,7 @@ export const of = <M, Whole extends object>(
   const inNotation = <A>(
     cell: Form.Cell<A, Whole>,
     notation: Form.Notation<A>,
-    options: Labelled,
+    options: Leading,
     isRequired: boolean,
     look: Typed,
   ) => {
@@ -463,7 +463,9 @@ export const of = <M, Whole extends object>(
       inLanguage(words.house, {
         ...options,
         // It may be blank as soon as another language has a text.
-        isDemanded: form.isRequired(cell, Struct.omit(cell.value, [words.house])),
+        isDemanded:
+          (options.isDemanded === true && Array.isArrayEmpty(others)) ||
+          form.isRequired(cell, Struct.omit(cell.value, [words.house])),
         wrong: form.ownProblem(cell.path),
       }),
       Unfold(
@@ -998,7 +1000,7 @@ export const of = <M, Whole extends object>(
       written(unitPrices(currency), noNumber)(cell, options),
     optionalUnitPrice: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(unitPrices(currency)), null)(cell, options),
-    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Labelled) =>
+    amount: (cell: Form.Cell<number, Whole>, currency: Currency, options: Leading) =>
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),

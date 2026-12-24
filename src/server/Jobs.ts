@@ -23,6 +23,7 @@ import {
   type ServerId,
   type ServiceId,
   type UpgradeId,
+  type TrialId,
 } from "#domain/Ids";
 import { type DomainJob, Job, type Recipient, type ServiceJob } from "#domain/Job";
 import { type Message, noticeOf, type OpenMessage, type StaffMessage } from "#domain/Message";
@@ -53,6 +54,7 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   File: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
+  EndTrial: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -259,6 +261,10 @@ export const askAuthorityAll = (authority: AuthorityName) =>
 /** Has the panel of a server asked what its services use, unless that is about to happen already. */
 export const askUsage = (serverId: ServerId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId }, { id: `usage:${serverId}` }));
+
+/** Has the account of a trial of a product deleted. */
+export const endTrial = (trialId: TrialId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

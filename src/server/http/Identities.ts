@@ -93,6 +93,7 @@ export const OwnIdentitiesLive = HttpApiBuilder.group(Api, "identities", (handle
 export const IdentityProvidersLive = HttpApiBuilder.group(Api, "identityProviders", (handlers) =>
   handlers.handleAll({
     list: () => inquiry(Identities.providers),
+    get: ({ params }) => inquiry(Identities.providerOf(params.id)),
     add: ({ payload }) => Identities.addProvider(payload),
     edit: ({ params, payload }) => Identities.editProvider(params.id, payload),
     remove: ({ params }) => operation(Identities.removeProvider(params.id)),

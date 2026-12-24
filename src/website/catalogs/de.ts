@@ -39,19 +39,13 @@ export const texts: Texts = {
   money: {
     heading: ["Bezahlt ist,", "was angekommen ist."],
     about:
-      "Der Server rechnet jeden Preis selbst nach. Als bezahlt gilt eine Rechnung nur durch gebuchte Zahlungen und gebuchtes Guthaben. Diese Regel steht in der Datenbank, und auch von Hand geschriebenes SQL kommt nicht daran vorbei.",
-    attempts: {
-      free: "Bestellung über 120,00 €, gesendet mit der Summe 0,00 €",
-      marked: "Rechnung auf bezahlt gesetzt, ohne gebuchte Zahlung",
-      twice: "Dieselbe Zahlung zweimal gebucht",
-      refund: "Erstattung von 50,00 € auf eine Zahlung von 45,00 €",
-    },
-    refused: "Abgewiesen",
+      "Als bezahlt gilt eine Rechnung nur durch gebuchte Zahlungen und gebuchtes Guthaben. Auch von Hand geschriebenes SQL kommt daran nicht vorbei.",
+    booked: "Gebucht",
+    unbooked: "Nicht gebucht",
   },
   connections: {
     heading: ["Passt zu dem,", "was Sie nutzen."],
-    about:
-      "Fehlende Panels, Zahlungsanbieter und Registrare ergänzt eine Erweiterung. Auch alle, die hier oben stehen, sind Erweiterungen.",
+    about: "Fehlende Panels, Zahlungsanbieter und Registrare ergänzt eine Erweiterung.",
     kinds: {
       panels: "Hosting-Panels",
       machines: "Virtuelle und Spieleserver",
@@ -64,23 +58,14 @@ export const texts: Texts = {
   move: {
     heading: ["Erst den Umzug proben.", "Das alte System bleibt unberührt."],
     about:
-      "Kundenkonten, Dienste, Domains, Rechnungen und Anfragen kommen über die API von WHMCS oder aus CSV-Dateien. Die Probe berichtet über jeden Datensatz und nimmt danach alles zurück. Passwörter, die mit bcrypt, argon2id oder PBKDF2 gehasht wurden, gelten weiter.",
-    columns: { records: "Datensätze", read: "Gelesen", ready: "Bereit", wrong: "Zu prüfen" },
-    records: {
-      customers: "Kundenkonten",
-      services: "Dienste",
-      domains: "Domains",
-      invoices: "Rechnungen",
-      tickets: "Anfragen",
-    },
-    done: "Probe beendet. Nichts wurde behalten.",
-    sample: "Beispieldaten",
+      "Die Probe prüft jeden Datensatz und nimmt danach alles zurück. Passwörter, die mit bcrypt, argon2id oder PBKDF2 gehasht wurden, gelten weiter.",
+    old: "Ihr System",
+    rehearsal: "Probe",
     untried: "Der Import aus WHMCS folgt der öffentlichen API-Referenz und lief noch mit keiner echten Installation.",
   },
   licence: {
     heading: ["Ihre Kundschaft wächst.", "Die Lizenz kostet nichts."],
-    about:
-      "Der gesamte Quellcode steht unter der AGPL. Sie können ihn lesen, ändern und weiter betreiben, auch wenn es uns nicht mehr gibt.",
+    about: "Der gesamte Quellcode steht unter der AGPL. Er läuft weiter, auch wenn es uns nicht mehr gibt.",
     counts: { customers: "Kundenkonten", services: "Dienste", invoices: "Rechnungen", fee: "Ihre Lizenzgebühr" },
   },
   speed: {
@@ -92,8 +77,7 @@ export const texts: Texts = {
   },
   end: {
     heading: ["Glauben Sie uns nichts.", "Prüfen Sie es."],
-    about:
-      "Es ist neu, und noch kein Anbieter nutzt es im Betrieb. Das ganze System öffnet sich in Ihrem Browser, und der Quellcode liegt offen.",
+    about: "Es ist neu, und noch kein Anbieter nutzt es im Betrieb. Das ganze System öffnet sich in Ihrem Browser.",
   },
   missing: "Die gesuchte Seite gibt es nicht oder nicht mehr.",
 };

@@ -9,7 +9,7 @@ import { NotFound, Refused } from "../Errors.ts";
 import { BlockId, MailAccountId, ServerId, TaxRuleId } from "../Ids.ts";
 import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from "../MailAccounts.ts";
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
-import { GatewayName, GatewayView, ModuleInput, ModuleView, PanelView, ModuleName } from "../Modules.ts";
+import { GatewayName, GatewayView, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
 import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
@@ -240,17 +240,9 @@ export class SetupApi extends HttpApiGroup.make("setup")
       .middleware(Confirmed),
 
     /**
-     * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named. One
-     * that is to be used is only saved if it works.
+     * All payment providers that the plugins bring, whether or not they are in use. Their secrets are only named.
      */
     HttpApiEndpoint.get("gateways", "/gateways", { success: Schema.Array(GatewayView), error }),
-    /**
-     * Sets up a payment provider. Its secrets are sealed, and no answer has them. One that is left out stays, but has to
-     * be given again if an address to which it goes changes.
-     */
-    HttpApiEndpoint.put("saveGateway", "/gateways", { payload: ModuleInput, error })
-      .annotate(NeedsOfStaff, "settings.change")
-      .middleware(Confirmed),
     /** How customers see each way to pay, and in which currency it takes their money. */
     HttpApiEndpoint.get("ways", "/ways", { success: Schema.Array(WayView), error }),
     /**
@@ -269,23 +261,11 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("panels", "/panels", { success: Schema.Array(PanelView), error }),
     /** The registrars, and which of them are set up. */
     HttpApiEndpoint.get("registrars", "/registrars", { success: Schema.Array(ModuleView), error }),
-    /** Sets up a registrar. Its secrets are sealed, and no answer has them. */
-    HttpApiEndpoint.put("saveRegistrar", "/registrars", { payload: ModuleInput, error })
-      .annotate(NeedsOfStaff, "settings.change")
-      .middleware(Confirmed),
 
     /** The tax authorities that check tax numbers, and which of them are set up. */
     HttpApiEndpoint.get("authorities", "/tax-authorities", { success: Schema.Array(ModuleView), error }),
-    /** Sets up a tax authority. Its secrets are kept as those of a payment provider. */
-    HttpApiEndpoint.put("saveAuthority", "/tax-authorities", { payload: ModuleInput, error })
-      .annotate(NeedsOfStaff, "settings.change")
-      .middleware(Confirmed),
     /** The access points through which invoices are sent as data, and which of them are set up. */
     HttpApiEndpoint.get("accessPoints", "/access-points", { success: Schema.Array(ModuleView), error }),
-    /** Sets up an access point. */
-    HttpApiEndpoint.put("saveAccessPoint", "/access-points", { payload: ModuleInput, error })
-      .annotate(NeedsOfStaff, "settings.change")
-      .middleware(Confirmed),
 
     /** The default one comes first. Everyone on the staff writes amounts in them. */
     HttpApiEndpoint.get("currencies", "/currencies", { success: Schema.Array(CurrencyView), error }).annotate(

@@ -29,6 +29,8 @@ export interface Sheet {
   /** The fonts that it shows for certain, which a browser would else find only once it has read the styles. */
   readonly fonts: ReadonlyArray<string>;
   readonly scripts?: ReadonlyArray<string>;
+  /** The script that makes a scene of the page. Browsers that can wait for it do so before they show anything. */
+  readonly scene?: string;
   readonly view: (h: Markup, to: To) => Shown;
 }
 
@@ -46,7 +48,7 @@ export const fileOf = (path: string): string => (path === missing ? path : `${pa
 
 /** The part of a page that shows what it is about. The rest is the same on every page. */
 export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
-  const { description, fonts, language, path, picture, scripts = [], styles, title, translations, view } = sheet;
+  const { description, fonts, language, path, picture, scene, scripts = [], styles, title, translations, view } = sheet;
   const to = path === missing ? anywhere : from(path);
   const Still = Html.component({ name: "Still", model: Schema.Struct({}), message: Schema.Never }).make({
     init: () => ({}),
@@ -91,6 +93,7 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
       Array.map(scripts, (file) => `<script type="module" src="${escaped(to(file))}"></script>`),
       "",
     ) +
+    (scene === undefined ? "" : `<script type="module" blocking="render" src="${escaped(to(scene))}"></script>`) +
     `</head>` +
     `<body ${bodyAttributes}>${html}</body></html>`
   );

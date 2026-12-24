@@ -564,7 +564,7 @@ layer(world, { buildPerTest: true, timeout: "120 seconds" })("A delivery through
       const calls = yield* World.Outside.use(({ calls: all }) => Ref.get(all));
       assert.deepStrictEqual(
         Array.filter(calls, (call) => !String.startsWith("check")(call)),
-        ["trial access point", "upload", "send doc-1", "progress doc-1", "progress doc-1"],
+        ["upload", "send doc-1", "progress doc-1", "progress doc-1"],
       );
     }),
   );

@@ -38,7 +38,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
-  it.effect("are a draft until they are on sale, and then change once that is published", () =>
+  it.effect("are a draft until they are on sale, change once that is published, and lead to what replaces them", () =>
     Effect.gen(function* () {
       const office = yield* Office;
       const page = yield* opened(office);
@@ -63,6 +63,12 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* follow(page, "Prices");
       yield* fill(page, "payment.prices.EUR.monthly.price", "35");
+      // Eleven months pay for a year.
+      yield* fill(page, "payment.prices.annually.factor", "11");
+      assert.strictEqual(
+        yield* asked(() => page.locator("[name='payment.prices.EUR.annually.price']").inputValue()),
+        "385.00",
+      );
       // What it costs by use is saved by itself.
       yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
       yield* follow(page, "Publish 1 change");
@@ -78,6 +84,66 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* press(page, "Undo");
       yield* asked(() => page.getByText("Unpublished", { exact: true }).waitFor({ state: "detached" }));
       assert.strictEqual(yield* asked(() => page.locator("[name='name.en']").inputValue()), "Agency");
+
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* follow(page, "Discontinue");
+      yield* asked(() => page.getByRole("dialog").getByLabel("Replacement").selectOption({ label: "Business" }));
+      yield* press(page, "Discontinue");
+      yield* follow(page, "Business");
+      yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
+      yield* go(page, "/store/web-hosting/agency");
+      yield* asked(() => page.getByRole("heading", { name: "Business", exact: true }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are made of the packages of a panel, each with a name and prices of its own", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Import packages");
+      const row = (name: string) => page.getByRole("row").filter({ has: page.getByLabel(name, { exact: true }) });
+      yield* asked(() => row("agency").getByText("No limit").first().waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Import packages", exact: true }).click());
+      yield* seen(page, "At least 1 entry");
+
+      yield* asked(() => page.getByLabel("business", { exact: true }).check());
+      yield* asked(() => page.getByLabel("agency", { exact: true }).check());
+      yield* fill(page, "packages.0.name", "Hosting for companies");
+      yield* fill(page, "packages.0.monthly", "12");
+      yield* fill(page, "packages.1.annually", "300");
+      yield* press(page, "Import 2 packages");
+      yield* follow(page, "Hosting for companies");
+      yield* seen(page, "Draft, not in the store yet");
+      yield* follow(page, "Setup");
+      assert.strictEqual(yield* asked(() => page.getByLabel("Package", { exact: true }).inputValue()), "business");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("are tried at the panel, which says what is wrong with their settings", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Business");
+      yield* follow(page, "Setup");
+      const setup = page.locator("form").filter({ has: page.getByLabel("Package", { exact: true }) });
+      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("busines"));
+      yield* asked(() => setup.getByRole("button", { name: "Save", exact: true }).click());
+      yield* follow(page, "Test setup");
+      yield* fill(page, "domain", "try.example");
+      yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Test setup", exact: true }).click());
+      yield* seen(page, "The package “busines” does not exist.");
+      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("business"));
+      yield* press(page, "Save and test again");
+      yield* press(page, "Delete account now");
+      yield* seen(page, "Account deleted");
+      yield* seen(page, "Delete account");
+      assert.strictEqual(yield* asked(() => page.getByRole("table").last().getByRole("row").count()), 3);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

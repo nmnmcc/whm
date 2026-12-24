@@ -457,21 +457,26 @@ export const setup: StaffTexts["setup"] = {
   modules: {
     unset: "未設定",
     inUse: "使用中",
-    way: {
-      title: "表示",
-      name: "顧客向けの名前",
-      nameHint: "空欄：標準の名前",
-      atOrder: "注文時に表示",
-      convertsTo: "受け取る通貨",
-      takes: (currencies: string) => `${currencies} のみ`,
-      ownCurrency: "請求書の通貨",
+    use: {
+      gateway: "顧客に提供",
+      registrar: "ドメインに使用",
+      authority: "VAT 番号の照会に使用",
+      accessPoint: "電子請求書を配信",
     },
-    noWay: "使用中の決済サービスなし",
-    offer: "顧客に提供",
-    use: "ドメインに使用",
     notifications: "通知",
     address: (name: string) => `${name} 用のアドレス：`,
     events: "イベント：",
+  },
+  ways: {
+    connection: "接続",
+    currency: "通貨",
+    name: "顧客向けの名前",
+    nameHint: (name: string) => `空欄：${name}`,
+    atOrder: "注文時に表示",
+    convertsTo: "受け取る通貨",
+    takes: (currencies: string) => `${currencies} のみ`,
+    ownCurrency: "請求書の通貨",
+    none: "使用中の決済サービスなし",
   },
   currencies: {
     add: "通貨の追加",
@@ -597,12 +602,6 @@ export const setup: StaffTexts["setup"] = {
     forget: "削除",
     forgetQuestion: (name: string) => `${name} のデータを削除`,
     forgetConsequence: "設定と記録を削除、支払いは帳簿に残ります",
-  },
-  authorities: {
-    use: "VAT 番号の照会に使用",
-  },
-  accessPoints: {
-    use: "電子請求書を配信",
   },
   registration: {
     open: "誰でも",

@@ -11,7 +11,6 @@ import * as MailSending from "../MailSending.ts";
 import * as Modules from "../Modules.ts";
 import * as Numbers from "../Numbers.ts";
 import { inquiry, operation } from "../Operation.ts";
-import * as Payments from "../Payments.ts";
 import * as Plugins from "../Plugins.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Servers from "../Servers.ts";
@@ -65,17 +64,13 @@ export const SetupLive = HttpApiBuilder.group(Api, "setup", (handlers) =>
     forgetRemains: ({ params }) => Plugins.forget(params),
 
     gateways: () => inquiry(Modules.gatewayList),
-    saveGateway: ({ payload }) => explained(Payments.saveGateway(payload)),
     ways: () => inquiry(Ways.list),
     saveWay: ({ params, payload }) => operation(Ways.save(params.gateway, payload)),
     panels: () => inquiry(Modules.panelList),
     registrars: () => inquiry(Modules.registrarList),
-    saveRegistrar: ({ payload }) => explained(Modules.saveRegistrar(payload)),
 
     authorities: () => inquiry(Modules.authorityList),
-    saveAuthority: ({ payload }) => explained(Modules.saveAuthority(payload)),
     accessPoints: () => inquiry(Modules.accessPointList),
-    saveAccessPoint: ({ payload }) => explained(Modules.saveAccessPoint(payload)),
 
     currencies: () => inquiry(Currencies.list),
     addCurrency: ({ payload }) => operation(Currencies.add(payload)),

@@ -56,6 +56,7 @@ export type ProductStatus = typeof ProductStatus.Type;
 
 /** Those that can be ordered. */
 export const SoldProductStatus = ProductStatus.pick(["listed", "unlisted"]);
+export type SoldProductStatus = typeof SoldProductStatus.Type;
 export const isSold = Schema.is(SoldProductStatus);
 
 /** Those that a product has once it was published. */

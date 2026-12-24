@@ -19,6 +19,7 @@ import { MatchInputs } from "./MatchInputs.ts";
 import { GetCatalogChoices, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
 import { SetProductStock, StockForm, StockInputs } from "./Stock.ts";
+import { Trials } from "./Trials.ts";
 import { UsagePricing } from "./UsagePricing.ts";
 
 const all = { args: () => ({}) };
@@ -45,9 +46,12 @@ export const ProductTab = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { choices, currencies, optionGroups, products } = h.queries;
-      const { _tag: tab } = h.props.route;
+      const { route } = h.props;
+      const { _tag: tab } = route;
       return ProductPage(h, h.reads, h.queries, tab, ({ draft, groups, product }) => {
         const { id, status } = product;
+        const values = drafted(product, draft);
+        const { delivery } = values;
         const marks: Marks<never> = (parts) => Waiting(h, words, texts, id, draft, parts);
         return Loaded(h, words, AsyncResult.all({ choices, currencies, optionGroups, products }), (known) =>
           h.div
@@ -62,7 +66,7 @@ export const ProductTab = Html.component({
               DraftForm(h, {
                 props: {
                   subject: { id, tab },
-                  initial: drafted(product, draft),
+                  initial: values,
                   // Nobody but staff sees a draft, so that nothing of it waits.
                   ...(status === "draft" ? {} : { success: texts.catalog.products.waits }),
                 },
@@ -85,6 +89,9 @@ export const ProductTab = Html.component({
                 },
               }),
               tab === "ProductPrices" && UsagePricing(h, { props: { id } }),
+              route._tag === "ProductDelivery" &&
+                delivery._tag === "Account" &&
+                Trials(h, { props: { id, panel: delivery.plan.name, isTrying: route.search.do === "try" } }),
             ),
         );
       });

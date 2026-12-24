@@ -1,6 +1,7 @@
 /*
- * The first page. Each screen has a ground of its own, which is the same by day and by night. It is made for what is on
- * it, so that nothing of the style of wsctl comes with it but the sign.
+ * The first page: one scene behind few words. Where the scene is drawn, the page says so with `data-scene`, and the words
+ * stand still over it. Without it each screen has a picture of its own. Nothing of the style of wsctl comes with it but
+ * the sign.
  */
 @font-face {
   font-family: "Inter";
@@ -26,14 +27,14 @@
   --black: #0a0a0a;
   --white: #fff;
   --grey: #f2f2f2;
+  --pale: #ccccce;
   --red: #e3141a;
-  --dim: #6b6b6b;
-  --dim-on-black: #a3a3a3;
+  --bright: #ff3b41;
+  --deep: #c80f16;
   --face: "Inter", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --display: "Inter Display", var(--face);
   --margin: clamp(1.25rem, 3.4vw, 4rem);
-  --room: clamp(5rem, 9vw, 10rem);
-  --gap: clamp(3rem, 5vw, 6rem);
+  --below: clamp(2.5rem, 4.5vw, 5rem);
 }
 :lang(zh-Hant) {
   --face: "Inter", "Noto Sans CJK TC", "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
@@ -52,8 +53,8 @@ html {
   text-size-adjust: 100%;
 }
 body {
-  background: var(--white);
-  color: var(--black);
+  background: var(--black);
+  color: var(--white);
   font: 400 1rem/1.5 var(--face);
 }
 a {
@@ -69,24 +70,13 @@ a:focus-visible {
   outline: 3px solid #4589ff;
   outline-offset: 3px;
 }
-ul {
+:is(ul, ol) {
   list-style: none;
-}
-table {
-  inline-size: 100%;
-  border-collapse: collapse;
-  background: var(--white);
-}
-thead {
-  background: #dedede;
-}
-th {
-  text-align: start;
 }
 .sign {
   display: block;
-  inline-size: 2.25rem;
-  block-size: 1.5rem;
+  inline-size: 1.875rem;
+  block-size: 1.25rem;
   fill: var(--red);
 }
 
@@ -94,14 +84,14 @@ th {
   position: absolute;
   inset-block-start: 0;
   inset-inline: 0;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
   block-size: 5rem;
   padding-inline: var(--margin);
-  color: var(--white);
+  font-size: 0.9375rem;
   white-space: nowrap;
 }
 .brand {
@@ -119,7 +109,7 @@ th {
   gap: 2rem;
 }
 .demo {
-  padding: 0.5rem 1rem;
+  padding: 0.4rem 0.9rem;
   background: var(--white);
   color: var(--black);
   font-weight: 700;
@@ -127,11 +117,47 @@ th {
 
 /* What every screen has. */
 section {
-  padding: var(--room) var(--margin);
+  /* What lies between the words and the picture. */
+  --shade: var(--black);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  min-block-size: 100vh;
+  padding: 7rem var(--margin) var(--below);
 }
-:is(h1, h2) {
-  font: 700 clamp(2.75rem, 8vw, 9.5rem) / 1 var(--display);
-  letter-spacing: -0.04em;
+.still {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+}
+/* Words can be read on every picture. */
+section::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, var(--shade), transparent 60%);
+  opacity: 0.85;
+}
+.say {
+  max-inline-size: 31rem;
+}
+h1,
+h2 {
+  /* A line may be longer than those of the text below it, but not than the window. */
+  inline-size: max-content;
+  max-inline-size: calc(100vw - 2 * var(--margin));
+  font: 700 clamp(1.875rem, 2.7vw, 3rem) / 1.12 var(--display);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(2.125rem, 3.3vw, 3.75rem);
 }
 .line {
   display: block;
@@ -140,74 +166,86 @@ section {
   display: inline-block;
   white-space: pre-wrap;
 }
+:is(h1, h2) .part {
+  white-space: nowrap;
+}
 .tell {
-  max-inline-size: 30em;
-  margin-block-start: 1.75rem;
-  font-size: clamp(1.25rem, 2.1vw, 2.25rem);
-  line-height: 1.35;
-  letter-spacing: -0.01em;
+  max-inline-size: 27rem;
+  margin-block-start: 1.125rem;
+  font-size: clamp(1rem, 1.2vw, 1.25rem);
   text-wrap: balance;
 }
 :is(:lang(zh), :lang(ja)) :is(h1, h2) {
-  line-height: 1.16;
-  letter-spacing: -0.02em;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
 }
 :is(:lang(zh), :lang(ja)) .tell {
-  line-height: 1.5;
-  letter-spacing: 0;
+  max-inline-size: 30rem;
+  line-height: 1.7;
 }
 .small {
-  margin-block-start: 1.25rem;
-  color: var(--dim);
-  font-size: 0.875rem;
+  max-inline-size: 27rem;
+  margin-block-start: 1rem;
+  font-size: 0.8125rem;
+  opacity: 0.72;
+}
+.small a {
+  margin-inline-start: 0.75em;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+  white-space: nowrap;
 }
 .ways {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 1.5rem;
-  font-size: 1.125rem;
+  margin-block-start: 2rem;
 }
 .key {
-  padding: 1rem 1.75rem;
+  padding: 0.75rem 1.375rem;
   background: var(--red);
   color: var(--white);
   font-weight: 700;
 }
 .key:hover {
-  background: #ff2b31;
+  background: var(--deep);
   text-decoration: none;
 }
-.wrong {
-  color: #b81015;
-  font-weight: 700;
+.legend {
+  display: flex;
+  gap: 1.5rem;
+  margin-block-start: 1.5rem;
+  font-size: 0.875rem;
+}
+.legend > span::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-end: 0.6em;
+  background: var(--white);
+}
+.legend > .red::before {
+  background: var(--red);
 }
 
-/* Whose it is. */
-.opening {
-  padding-block: 8.5rem 0;
-  background: var(--black);
-  color: var(--white);
+/* The workbench is as large as its frame lets it be. */
+.desktop {
+  justify-content: center;
 }
-.opening .ways {
-  margin-block-start: 2.25rem;
+.frame {
+  container-type: inline-size;
+  align-self: center;
+  inline-size: 100%;
+  max-inline-size: 77.5rem;
 }
-.nowhere {
-  padding-block-end: var(--room);
-}
-.nowhere > ul {
-  display: grid;
-  gap: 0.5rem;
-  margin-block-start: 1.75rem;
-}
-
-/* The picture of the workbench grows with the window as a whole. */
 .workbench {
   display: flex;
-  margin-block-start: var(--gap);
   background: var(--grey);
   color: var(--black);
-  font-size: clamp(0.8125rem, 1.25vw, 1.375rem);
+  font-size: max(0.8125rem, 1.21cqi);
   line-height: 1.4;
 }
 .menu {
@@ -240,12 +278,24 @@ section {
 .desk {
   flex: 1;
   min-inline-size: 0;
-  overflow: hidden;
   padding: 1em;
   background: #ebebeb;
 }
 .desk > table {
+  inline-size: 100%;
   margin-block-start: 1em;
+  border-collapse: collapse;
+  background: var(--white);
+}
+.desk thead {
+  background: #dedede;
+}
+.desk th {
+  text-align: start;
+}
+.desk .wrong {
+  color: #b81015;
+  font-weight: 700;
 }
 .desk :is(th, td) {
   padding: 0.7em 1.25em;
@@ -300,297 +350,16 @@ section {
 .months > i:last-child {
   background: var(--red);
 }
-
-/* The money. */
-.money {
-  background: var(--red);
-  color: var(--white);
-}
-.attempts {
-  margin-block-start: var(--gap);
-}
-.attempts > li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2rem;
-  padding-block: 1.25rem;
-  border-block-start: 1px solid #ffffff80;
-  font-size: clamp(1.0625rem, 1.9vw, 2rem);
-  line-height: 1.35;
-}
-.attempts b {
-  white-space: nowrap;
-}
-
-/* The connections. */
-.connections > dl {
-  margin-block-start: var(--gap);
-}
-.connections > dl > div {
-  display: grid;
-  grid-template-columns: 1fr 3fr;
-  gap: 1rem;
-  padding-block: 1.5rem;
-  border-block-start: 1px solid var(--black);
-}
-.connections dd {
-  font: 700 clamp(1.5rem, 3vw, 3.25rem) / 1.25 var(--display);
-  letter-spacing: -0.025em;
-}
-.connections dd > span {
-  display: inline-block;
-  margin-inline-end: 1.1em;
-}
-.connections > .tell {
-  margin-block-start: 2.5rem;
-}
-
-/* The move. */
-.move {
-  background: var(--grey);
-}
-.rehearsal {
-  max-inline-size: 72rem;
-  margin-block-start: var(--gap);
-  background: var(--white);
-}
-.command {
-  padding: 1.25rem 1.5rem;
-  background: var(--black);
-  color: var(--white);
-  font:
-    400 1.125rem/1.5 ui-monospace,
-    "SF Mono",
-    Menlo,
-    Consolas,
-    monospace;
-}
-.command > code {
-  font: inherit;
-}
-.rehearsal > table {
-  font-size: clamp(1rem, 1.5vw, 1.5rem);
-  font-feature-settings: "tnum";
-}
-.rehearsal :is(th, td) {
-  padding: 0.8em 1.5rem;
-  white-space: nowrap;
-}
-.rehearsal :is(th, td):not(:first-child) {
-  text-align: end;
-}
-.rehearsal tbody th {
-  font-weight: 400;
-}
-.rehearsal tr + tr > * {
-  border-block-start: 1px solid #e6e6e6;
-}
-.done {
-  padding: 1.25rem 1.5rem;
-  border-block-start: 1px solid var(--black);
-  font-weight: 700;
-}
-
-/* The price. The picture is what the field looks like in the end, for whoever sees no canvas. */
-.licence {
-  padding: 0;
-  background: var(--black);
-  color: var(--white);
-}
-.stage {
-  position: relative;
-  background: url("/field.jpg") center bottom / cover no-repeat;
-}
-.field {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-}
-.say {
-  position: relative;
-  min-block-size: max(44rem, 62vw);
-  padding: var(--room) var(--margin) 0;
-}
-.counts {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 0 1rem;
-  padding: 1.5rem var(--margin) 1.75rem;
-}
-.counts dt {
-  color: var(--dim-on-black);
-}
-.counts dd {
-  font: 700 clamp(1.75rem, 3.6vw, 4rem) / 1.15 var(--display);
-  letter-spacing: -0.03em;
-  font-feature-settings: "tnum";
-}
-.counts .nothing {
-  color: var(--red);
-}
-
-/* The speed. It is said once, and in little room. */
-.speed {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 3rem;
-  padding-block: 5rem;
-}
-.speed h2 {
-  font: 700 2rem/1.3 var(--display);
-  letter-spacing: -0.02em;
-}
-.speed p {
-  max-inline-size: 26em;
-  margin-block-start: 1rem;
-}
-.speed a {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.2em;
-  white-space: nowrap;
-}
-.race > li {
-  display: flex;
-  align-items: center;
-  block-size: 2.5rem;
-  margin-block-end: 0.5rem;
-}
-.race > li > span {
-  flex: none;
-  inline-size: 11rem;
-}
-.track {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  block-size: 100%;
-  padding-inline-end: 3.5rem;
-}
-.bar {
-  flex: none;
-  block-size: 100%;
-  margin-inline-end: 0.75rem;
-  background: #a3a3a3;
-}
-.wsctl .bar {
-  background: var(--red);
-}
-.speed .unit {
-  margin-block-start: 0.75rem;
-  margin-inline-start: 11rem;
-  color: var(--dim);
-  font-size: 0.875rem;
-}
-
-/* Whether any of it is true. */
-.end {
-  background: var(--red);
-  color: var(--white);
-}
-.end .tell {
-  margin-block-start: 2rem;
-}
-.end .ways {
-  margin-block-start: 3rem;
-}
-.end .key {
-  background: var(--black);
-}
-.end .key:hover {
-  background: #262626;
-}
-
-footer {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 2rem 1rem;
-  align-items: start;
-  padding: 3rem var(--margin) 4rem;
-  background: var(--black);
-  color: var(--white);
-  font-size: 0.875rem;
-}
-footer > .sign {
-  inline-size: 3.75rem;
-  block-size: 2.5rem;
-}
-.tongues {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.25rem 1rem;
-}
-.tongues a {
-  color: var(--dim-on-black);
-}
-.tongues [aria-current] {
-  color: var(--white);
-}
-
-@media (width <= 1000px) {
+@container (width <= 1000px) {
   .whose {
     display: none;
-  }
-}
-@media (760px < width <= 1000px) {
-  .figures > div {
-    padding-inline: 1em;
   }
   /* Low enough to lie below the income, beside which there is no room. */
   .months {
     block-size: 3em;
   }
 }
-
-@media (width <= 760px) {
-  .top {
-    block-size: 4rem;
-    font-size: 0.875rem;
-    white-space: normal;
-  }
-  .brand {
-    gap: 0.5rem;
-  }
-  .brand > .sign {
-    inline-size: 1.875rem;
-    block-size: 1.25rem;
-  }
-  .top nav > a:not(.demo) {
-    display: none;
-  }
-  .demo {
-    padding: 0.375rem 0.75rem;
-  }
-
-  /* As large as the longest line of the language can be. */
-  h1 {
-    font-size: 10.4vw;
-  }
-  h2 {
-    font-size: 9.6vw;
-  }
-  :is(:lang(de), :lang(fr)) h2 {
-    font-size: 8.6vw;
-  }
-  :is(:lang(zh), :lang(ja)) h1 {
-    font-size: 12.6vw;
-  }
-  :lang(zh) h2 {
-    font-size: 11vw;
-  }
-  :lang(ja) h2 {
-    font-size: 10vw;
-  }
-
-  .opening {
-    padding-block-start: 7rem;
-  }
-  .workbench {
-    margin-inline: calc(-1 * var(--margin));
-    font-size: 0.8125rem;
-  }
+@container (width <= 760px) {
   :is(.menu, .at) {
     display: none;
   }
@@ -603,8 +372,9 @@ footer > .sign {
   .desk :is(th, td) {
     padding: 0.75em;
   }
+  /* Names have what the others leave them. */
   .desk td:nth-child(2) {
-    max-inline-size: 9.5em;
+    max-inline-size: calc(100cqi - 18.5em);
     overflow: hidden;
     text-overflow: ellipsis;
   }
@@ -621,48 +391,179 @@ footer > .sign {
   .figures > .growth {
     min-block-size: 9.5em;
   }
+  .months {
+    block-size: 7em;
+  }
+}
 
-  .attempts > li {
-    gap: 1rem;
+.connections {
+  --shade: var(--pale);
+  color: var(--black);
+}
+.connections::before {
+  background: linear-gradient(90deg, var(--shade) 36%, transparent 56%);
+  opacity: 0.92;
+}
+.names {
+  display: grid;
+  gap: 0.5rem;
+  max-inline-size: 34rem;
+  margin-block-start: 2rem;
+  font-size: 0.875rem;
+}
+.names > li {
+  display: flex;
+  gap: 1rem;
+}
+.names > li > span {
+  flex: none;
+  inline-size: 11rem;
+}
+.names > li > ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  font-weight: 700;
+}
+
+:is(.licence, .speed) {
+  justify-content: start;
+}
+.counts {
+  display: flex;
+  gap: 0 2.25rem;
+  margin-block-start: 2rem;
+}
+.counts dt {
+  font-size: 0.8125rem;
+  white-space: nowrap;
+  opacity: 0.72;
+}
+.counts dd {
+  min-inline-size: 3.2em;
+  font: 700 clamp(1.25rem, 1.6vw, 1.75rem) / 1.4 var(--display);
+  letter-spacing: -0.02em;
+  font-feature-settings: "tnum";
+}
+.counts > div:last-child > dd {
+  color: var(--bright);
+}
+.race {
+  margin-block-start: 1.5rem;
+  font: 700 1.25rem/1.6 var(--display);
+}
+.race > .wsctl {
+  color: var(--bright);
+}
+
+.end {
+  --shade: var(--deep);
+}
+.end::before {
+  content: none;
+}
+.end .key {
+  background: var(--black);
+}
+.end .key:hover {
+  background: #262626;
+}
+
+.nowhere > ul {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-start: 1.75rem;
+}
+
+footer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2rem 1rem;
+  align-items: start;
+  padding: 3rem var(--margin) 4rem;
+  background: var(--black);
+  font-size: 0.875rem;
+}
+footer > .sign {
+  inline-size: 3.75rem;
+  block-size: 2.5rem;
+}
+.tongues {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.25rem 1rem;
+}
+.tongues a {
+  color: #a3a3a3;
+}
+.tongues [aria-current] {
+  color: var(--white);
+}
+
+/* A window without room beside the words has the picture above them. */
+@media (width <= 1000px), (aspect-ratio < 95/100) {
+  section {
+    min-block-size: 0;
+    padding-block-start: 0;
   }
-  .connections > dl > div {
+  section:not(.desktop)::before {
+    content: none;
+  }
+  section:not(.desktop) > .still {
+    position: static;
+    inline-size: calc(100% + 2 * var(--margin));
+    block-size: auto;
+    margin: 0 calc(-1 * var(--margin)) 2rem;
+    aspect-ratio: 3 / 2;
+    object-position: 75%;
+  }
+  /* What is above the city is empty for the words. */
+  section.licence > .still {
+    aspect-ratio: 5 / 2;
+    object-position: 75% 100%;
+  }
+  .desktop {
+    padding-block-start: var(--below);
+  }
+  :is(.connections, .end) {
+    background: var(--shade);
+  }
+  .nowhere {
+    min-block-size: 60vh;
+    padding-block-start: 7rem;
+  }
+}
+@media (width <= 760px) {
+  .top {
+    block-size: 4rem;
+    font-size: 0.875rem;
+    white-space: normal;
+  }
+  .brand {
+    gap: 0.5rem;
+  }
+  .top nav > a:not(.demo) {
+    display: none;
+  }
+  .frame {
+    inline-size: calc(100% + 2 * var(--margin));
+  }
+  .names > li {
     display: block;
-  }
-  .connections dd {
-    margin-block-start: 0.5rem;
-  }
-  .rehearsal {
-    margin-inline: calc(-1 * var(--margin));
-  }
-  :is(.command, .rehearsal > table) {
-    font-size: 0.9375rem;
-  }
-  .rehearsal :is(th, td) {
-    padding: 0.9em 0.75rem;
-  }
-  :is(.command, .done, .rehearsal :is(th, td):first-child) {
-    padding-inline-start: var(--margin);
-  }
-  .say {
-    min-block-size: 41rem;
   }
   .counts {
-    grid-template-columns: 1fr 1fr;
-    gap: 0.75rem 1rem;
-    padding-block-start: 1rem;
+    flex-wrap: wrap;
+    align-items: end;
+    justify-content: space-between;
+    gap: 0 0.5rem;
   }
-  .speed {
-    display: block;
-    padding-block: 4rem;
+  .counts dt {
+    font-size: 0.6875rem;
+    white-space: normal;
   }
-  .race {
-    margin-block-start: 2rem;
-  }
-  .race > li > span {
-    inline-size: 9.5rem;
-  }
-  .speed .unit {
-    margin-inline-start: 9.5rem;
+  .counts dd {
+    min-inline-size: 0;
+    font-size: 1.0625rem;
   }
   footer {
     grid-template-columns: 1fr 1fr;
@@ -671,37 +572,188 @@ footer > .sign {
     grid-column: 1 / 3;
   }
 }
-@media (width <= 380px) {
-  .desk td:nth-child(2) {
-    max-inline-size: 6em;
+
+/* The scene. The words stand still over it, and what bears a mark is laid on the blocks. */
+.scene {
+  position: fixed;
+  inset: 0;
+  display: none;
+  inline-size: 100%;
+  block-size: 100%;
+}
+[data-scene] {
+  .scene {
+    display: block;
   }
-  .rehearsal > table {
-    font-size: 0.8125rem;
+  .still,
+  section::before {
+    display: none;
   }
-  .rehearsal :is(th, td) {
-    padding-inline: 0.375rem;
+  section {
+    z-index: 1;
+    isolation: auto;
+    display: block;
+    block-size: 240vh;
+    padding: 0;
+    background: none;
   }
-  .rehearsal :is(th, td):last-child {
-    padding-inline-end: var(--margin);
+  section:is(.opening, .speed) {
+    block-size: 190vh;
   }
-  .rehearsal thead th {
+  section:is(.connections, .move, .licence) {
+    block-size: 300vh;
+  }
+  section.end {
+    block-size: 170vh;
+  }
+  .say {
+    position: fixed;
+    inset-inline-start: var(--margin);
+    inset-block-end: var(--below);
+    z-index: 2;
+    inline-size: calc(100vw - 2 * var(--margin));
+    opacity: 0;
+  }
+  .opening > .say {
+    opacity: 1;
+  }
+  :is(.licence, .speed) > .say {
+    inset-block: 8.5rem auto;
+  }
+  .say::before {
+    content: "";
+    position: absolute;
+    inset: -9rem -45% -6rem calc(-1 * var(--margin));
+    z-index: -1;
+    background: radial-gradient(farthest-side at 0 70%, var(--shade) 45%, transparent);
+    opacity: 0.95;
+  }
+  :is(.licence, .speed) > .say::before {
+    background: radial-gradient(farthest-side at 0 40%, var(--shade) 35%, transparent);
+    opacity: 0.9;
+  }
+  .end > .say::before {
+    content: none;
+  }
+
+  [data-mark] {
+    position: fixed;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    z-index: 1;
+    inline-size: max-content;
+    max-inline-size: none;
+    margin: 0;
+    transform-origin: 0 0;
+    white-space: nowrap;
+    opacity: 0;
+  }
+  .frame {
+    inline-size: 1240px;
+  }
+  .names > li > span {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* As wide as its module. */
+  [data-mark="connection"] {
+    inline-size: 200px;
+    font: 700 24px/1.2 var(--display);
+    letter-spacing: -0.02em;
     white-space: normal;
   }
-}
+  .on-dark {
+    color: var(--white);
+  }
+  [data-mark="system"] {
+    font: 700 32px/1.2 var(--display);
+  }
+  [data-mark="system"]::before {
+    content: none;
+  }
+  [data-mark="road"] {
+    font: 700 36px/1.2 var(--display);
+    letter-spacing: -0.03em;
+  }
+  .menu {
+    background: #1f1f1f;
+  }
 
-/* The months grow as they come into view, for whoever does not mind. */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .months > i {
-      transform-origin: bottom;
-      animation: grown linear both;
-      animation-timeline: view();
-      animation-range: entry 0% cover 40%;
+  .top {
+    position: fixed;
+  }
+  .top::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -2rem;
+    z-index: -1;
+    background: var(--shade, var(--black));
+    mask: linear-gradient(black, transparent);
+    opacity: 0.8;
+  }
+  footer {
+    position: relative;
+    z-index: 3;
+  }
+  @media (width <= 1000px) {
+    .say {
+      max-inline-size: 25rem;
+    }
+  }
+  @media (aspect-ratio < 95/100) {
+    .say,
+    :is(.licence, .speed) > .say {
+      inset-block: auto 2.25rem;
+      max-inline-size: none;
+    }
+    .say::before,
+    :is(.licence, .speed) > .say::before {
+      content: "";
+      inset-inline-end: calc(-1 * var(--margin));
+      background: linear-gradient(transparent, var(--shade) 9rem);
+      opacity: 0.9;
+    }
+    .frame {
+      inline-size: 390px;
+    }
+  }
+  @media (height <= 480px) {
+    .top {
+      block-size: 4rem;
+    }
+    .top::before {
+      inset-block-end: 0;
+    }
+    .say {
+      inset-block-end: 1.25rem;
+    }
+    :is(.licence, .speed) > .say {
+      inset-block-start: 4.5rem;
     }
   }
 }
-@keyframes grown {
-  from {
-    transform: scaleY(0);
+/* What stands above the scene is seen on each of its grounds. */
+[data-ground="pale"] {
+  .top {
+    --shade: var(--pale);
+    color: var(--black);
+  }
+  .top .demo {
+    background: var(--black);
+    color: var(--white);
+  }
+}
+[data-ground="red"] .top {
+  --shade: var(--deep);
+  .sign {
+    fill: var(--white);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ground] :is(.top, .top::before, .top .demo) {
+    transition-duration: 0.3s;
   }
 }

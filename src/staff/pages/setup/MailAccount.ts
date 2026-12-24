@@ -50,7 +50,7 @@ const Menu = More.make("Menu", MailAccountId, {
     command: RemoveMailAccount,
     needs: "settings.delete",
     args,
-    backTo: () => StaffRoute.MailAccounts.href(),
+    backTo: () => StaffRoute.Connections.href({ search: { kind: "mail" } }),
   }),
 });
 

@@ -274,7 +274,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
 
   test.effect("are only saved if they work, unless nobody is to use them yet", () =>
     Effect.gen(function* () {
-      const { calls, trouble } = yield* World.Outside;
+      const { questions, trouble } = yield* World.Outside;
       const given = { name: "stripe", settings: { keepMethods: false, publishableKey: "" } } as const;
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong key." }));
       World.isWith(yield* Effect.flip(Payments.saveGateway({ ...given, enabled: true })), { detail: "Wrong key." });
@@ -289,7 +289,7 @@ layer(World.layer, { buildPerTest: true })("Processors and registrars", (test) =
       yield* Payments.saveGateway({ ...given, enabled: true });
       const namesilo = { name: "namesilo", enabled: true, settings: { sandbox: true } } as const;
       yield* Modules.saveRegistrar(namesilo);
-      assert.deepStrictEqual(yield* Ref.get(calls), ["trial", "check"]);
+      assert.deepStrictEqual(yield* Ref.get(questions), ["trial", "check"]);
     }),
   );
 

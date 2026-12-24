@@ -169,6 +169,9 @@ export type MailId = typeof MailId.Type;
 export const MentionId = id().pipe(Schema.brand("MentionId"));
 export type MentionId = typeof MentionId.Type;
 
+export const ConnectionTestId = id().pipe(Schema.brand("ConnectionTestId"));
+export type ConnectionTestId = typeof ConnectionTestId.Type;
+
 export const MeterId = id().pipe(Schema.brand("MeterId"));
 export type MeterId = typeof MeterId.Type;
 
@@ -339,3 +342,6 @@ export type VersionId = typeof VersionId.Type;
 /** What a customer pays at once: an invoice, or several of them together. */
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
 export type PayableId = typeof PayableId.Type;
+
+export const TrialId = id().pipe(Schema.brand("TrialId"));
+export type TrialId = typeof TrialId.Type;

@@ -18,9 +18,6 @@ interface Answer {
   readonly about: string;
 }
 
-/** What somebody tries with an invoice who did not pay it. A test tries each of them. */
-export type Attempt = "free" | "marked" | "twice" | "refund";
-
 /** What wsctl speaks to. */
 export type Connection = "panels" | "machines" | "payments" | "domains" | "taxes";
 
@@ -60,18 +57,17 @@ export interface Texts {
       string
     >
   >;
-  readonly money: Answer & { readonly attempts: Readonly<Record<Attempt, string>>; readonly refused: string };
+  /** The blocks that come through the wall are booked, and those that wait before it are not. */
+  readonly money: Answer & { readonly booked: string; readonly unbooked: string };
   readonly connections: Answer & {
     readonly kinds: Readonly<Record<Connection, string>>;
     /** With what they were never tried. */
     readonly untried: string;
   };
   readonly move: Answer & {
-    readonly columns: Readonly<Record<"records" | "read" | "ready" | "wrong", string>>;
-    readonly records: Readonly<Record<"customers" | "services" | "domains" | "invoices" | "tickets", string>>;
-    readonly done: string;
-    /** That the figures are made up. */
-    readonly sample: string;
+    /** The system that somebody has, and the copy of it that comes and goes. */
+    readonly old: string;
+    readonly rehearsal: string;
     readonly untried: string;
   };
   readonly licence: Answer & {
