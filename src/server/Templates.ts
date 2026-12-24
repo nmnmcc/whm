@@ -201,7 +201,7 @@ const attempt = Effect.fnUntraced(function* (
       reader: reader.name,
       ticket: Array.contains(variables, "ticket") ? Samples.ticketNumber : undefined,
       isAnswerable: Array.contains(variables, "ticket") && isAnswerable(purpose),
-      unsubscribe: null,
+      ending: null,
     },
     wording,
     settings,

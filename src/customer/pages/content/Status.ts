@@ -1,9 +1,11 @@
 /** Whether everything works, what does not, what is planned, and how it was in the last days. */
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, DateTime, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
+import { Close, Front } from "#components/Front";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Head, Part } from "#components/Record";
@@ -21,6 +23,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Availabilities } from "./Availabilities.ts";
 import { Feed } from "./Feed.ts";
+import { Follow } from "./Follow.ts";
 import { IssueLink, MaintenanceLink, OwnServices } from "./Issues.ts";
 
 /** Whoever waits for the end of an outage leaves the page open. */
@@ -45,30 +48,35 @@ class WatchServers extends UiHttpApi.QueryService<WatchServers>()("customer/Watc
   refetchInterval: often,
 }) {}
 
+const Message = UiSchema.TaggedEnum({ Followed: {} });
+
 export const Status = Html.component({
   name: "Status",
   props: Schema.Struct({ route: CustomerRoute.subset(["Status"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     issues: { query: WatchIssues, args: ({ reads: { words } }) => ({ query: { language: words.language } }) },
     past: {
       query: ListPastIssues,
-      args: ({ props: { route }, reads: { words } }) => ({ query: { ...route.search, language: words.language } }),
+      args: ({ props: { route }, reads: { words } }) => ({
+        query: { ...Struct.pick(route.search, ["before"]), language: words.language },
+      }),
     },
     servers: { query: WatchServers, args: () => ({}) },
   },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Followed: ($) => $.run(Close.make({ name: "do" }).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
       const { vocabulary } = messages;
       const { status: own } = texts.content;
-      const { before } = h.props.route.search;
+      const { before, do: doing } = h.props.route.search;
+      const isFollowing = doing === "follow";
       const servers = Option.getOrElse(AsyncResult.value(h.queries.servers), Array.empty);
       const isAllAnswering = Array.every(servers, ({ answers }) =>
         Array.every(answers, ({ isAnswering }) => isAnswering),
@@ -117,6 +125,11 @@ export const Status = Html.component({
                   ),
                 // Programs that read feeds are signed in nowhere.
                 actions: [
+                  LinkButton(h, {
+                    href: CustomerRoute.Status.href({ search: { do: "follow" } }),
+                    icon: "bell",
+                    label: own.follow.title,
+                  }),
                   visit.site.networkReaders === "everyone" &&
                     Feed(h, {
                       props: {
@@ -238,9 +251,13 @@ export const Status = Html.component({
                   Pager(h, words, before, nextOf(past), (search) => CustomerRoute.Status.href({ search })),
                 ),
               ),
+              Front(h, {
+                props: { title: isFollowing ? own.follow.title : null, name: "do" },
+                slots: { form: isFollowing ? Follow(h, { onEmit: { Saved: () => Message.Followed() } }) : null },
+              }),
             ),
         });
       });
     },
   })
-  .pipe(Component.provide([WatchIssues.layer, ListPastIssues.layer, WatchServers.layer]));
+  .pipe(Component.provide([WatchIssues.layer, ListPastIssues.layer, WatchServers.layer, Close.layer]));

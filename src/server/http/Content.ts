@@ -19,7 +19,7 @@ import { categoryRecords, type Reader } from "../Readers.ts";
 import { download, keeping, picture, uploadsOf } from "./Files.ts";
 
 /** Does something for whoever reads, in the language that they want. */
-const forReader = <A, E, R>(language: Language, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
+export const forReader = <A, E, R>(language: Language, run: (reader: Reader) => Effect.Effect<A, E, R>) =>
   Effect.flatMap(CurrentVisitor, ({ customer }) =>
     run({
       language,

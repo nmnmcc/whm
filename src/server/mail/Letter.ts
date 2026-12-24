@@ -5,7 +5,7 @@ import { addressesIn } from "#domain/Links";
 import { type Draft, kinds, type Purpose } from "#domain/Message";
 import type { Settings } from "#domain/Settings";
 import { taggedNumber, ticketTag } from "#domain/Support";
-import { actionOf, type Rendition } from "#domain/Templates";
+import { actionOf, type Ending, type Rendition } from "#domain/Templates";
 
 import { escaped } from "../Markup.ts";
 import { companyLines } from "../Places.ts";
@@ -63,7 +63,7 @@ const toHtml = (text: string, addresses: ReadonlyArray<string>): string => {
 const footerOf = (
   { companyAddress, companyName, footerLinks, mailFooter }: Settings,
   { messages, translate }: Wording,
-  unsubscribe: string | null,
+  ending: Words["ending"],
 ): string =>
   pipe(
     [
@@ -73,7 +73,7 @@ const footerOf = (
         Array.map(footerLinks, ({ label, url }) => messages.mail.item(translate(label), url.href)),
         "\n",
       ),
-      unsubscribe === null ? "" : `${messages.mail.unsubscribe}\n${unsubscribe}`,
+      ending === null ? "" : `${messages.mail.ending[ending.why]}\n${ending.page.href}`,
     ],
     Array.filter(String.isNonEmpty),
     Array.join("\n\n"),
@@ -93,13 +93,13 @@ export interface Words {
   readonly ticket: string | undefined;
   /** Whether an answer by mail gets into the ticket. */
   readonly isAnswerable: boolean;
-  /** Where the reader says that they want no more of these. */
-  readonly unsubscribe: string | null;
+  /** Where the reader says that they want no more of these, and why they get them. */
+  readonly ending: { readonly why: Ending; readonly page: URL } | null;
 }
 
 /** Writes a mail: as its reader gets it, and as the log keeps it. */
 export const compose = (
-  { purpose, draft, facts, isAnswerable, reader, ticket, unsubscribe }: Words,
+  { purpose, draft, facts, ending, isAnswerable, reader, ticket }: Words,
   wording: Wording,
   settings: Settings,
   /** Where the installation is, from which mails get the logo. */
@@ -121,7 +121,7 @@ export const compose = (
   const subject = withTag(written.subject, ticket);
   const isForStaff = kinds[purpose] === "staff";
   const header = isForStaff ? "" : translate(settings.mailHeader);
-  const footer = isForStaff ? "" : footerOf(settings, wording, unsubscribe);
+  const footer = isForStaff ? "" : footerOf(settings, wording, ending);
   const links = [...addressesIn(draft.body), ...addressesIn(signature), ...linksIn(texts)];
   const border = isAnswerable ? borderOf(messages.mail.border) : "";
   const above = Array.filter([border, header], String.isNonEmpty);

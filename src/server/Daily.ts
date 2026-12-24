@@ -96,6 +96,7 @@ import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
+import * as Network from "./Network.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { isPlanned, plannedOn } from "./PlannedChanges.ts";
@@ -1048,6 +1049,15 @@ const quoteReminders = atOnce({
   }),
 });
 
+const workAhead = atOnce({
+  due: Effect.map(Network.unannounced, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const found = yield* inquiry(Network.unannounced);
+    yield* Effect.forEach(found, ({ id }) => operation(Network.announce(id)), { discard: true });
+    return found.length;
+  }),
+});
+
 /** Affiliates learn once a month what the last one brought, if it brought anything. */
 const affiliateMonths = part({
   find: Affiliates.untold,
@@ -1247,6 +1257,7 @@ const parts = {
   tax_ids: taxIds,
   usage,
   test: connectionTests,
+  announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
   delete: leftovers,

@@ -373,14 +373,31 @@ export const Hue = Schema.Literals(["red", "orange", "yellow", "green", "teal", 
 export type Hue = typeof Hue.Type;
 
 /** What a message is about. Contacts choose by kind what they get copies of. */
-export const MailKind = Schema.Literals(["general", "invoice", "product", "domain", "support", "affiliate", "staff"]);
+export const MailKind = Schema.Literals([
+  "general",
+  "invoice",
+  "product",
+  "domain",
+  "support",
+  "network",
+  "affiliate",
+  "staff",
+]);
 export type MailKind = typeof MailKind.Type;
 
 /** The kinds of mail about an account. Those about how someone signs in always go to that person. */
-export const AccountMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "affiliate"]);
+export const AccountMailKind = MailKind.pick([
+  "general",
+  "invoice",
+  "product",
+  "domain",
+  "support",
+  "network",
+  "affiliate",
+]);
 export type AccountMailKind = typeof AccountMailKind.Type;
 
-export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support"]);
+export const ContactMailKind = MailKind.pick(["general", "invoice", "product", "domain", "support", "network"]);
 export type ContactMailKind = typeof ContactMailKind.Type;
 
 /** Who can make an account. */

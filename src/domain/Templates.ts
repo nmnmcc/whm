@@ -243,6 +243,10 @@ const ofMessages = {
   TicketLink: ["ticket", "subject", "link", "validUntil"],
   TicketFee: ["ticket", "subject", "description", "total", "validUntil", "link"],
   MailRefused: ["subject", "reason"],
+  IssueTold: ["subject", "status", "message", "until", "link"],
+  WorkAhead: ["subject", "message", "at", "until", "link"],
+  IssueSummary: ["subject", "message", "link"],
+  FollowerInvited: ["validUntil", "link"],
   QuoteDelivered: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
   QuoteEnding: ["quote", "subject", "items", "lines", "total", "validUntil", "link"],
   QuoteAccepted: ["quote", "subject", "items", "lines", "total", "deposit", "rest", "dueOn", "restOn", "link"],
@@ -285,6 +289,13 @@ const ofMessages = {
   StaffVisitorBlocked: ["network", "email", "until", "link"],
   StaffDomains: ["items", "link"],
 } as const satisfies Record<Exclude<MessageName, "Custom">, ReadonlyArray<Variable>>;
+
+/**
+ * Why somebody can choose not to get a mail: it is news and offers, or about the network, which customers follow as they
+ * have set it, and others until they unsubscribe.
+ */
+export const Ending = Schema.Literals(["news", "following", "follower"]);
+export type Ending = typeof Ending.Type;
 
 /** A message that has a template. */
 export const TemplateName = Schema.Literals(Struct.keys(ofMessages));
@@ -369,6 +380,10 @@ const actions = {
   TicketOpinion: "rate",
   TicketLink: "see_ticket",
   TicketFee: "see_ticket",
+  IssueTold: "see_issue",
+  WorkAhead: "see_issue",
+  IssueSummary: "see_issue",
+  FollowerInvited: "confirm_address",
   QuoteDelivered: "see_quote",
   QuoteEnding: "see_quote",
   QuoteAccepted: "see_invoice",

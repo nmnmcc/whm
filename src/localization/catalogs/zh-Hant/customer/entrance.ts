@@ -38,7 +38,7 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "查看密碼",
   },
   unsubscribe: {
-    intro: "帳單與服務通知照常傳送",
+    intro: "帳單與服務通知不受影響",
     confirm: "取消訂閱",
     done: "已取消訂閱",
   },

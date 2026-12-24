@@ -1172,6 +1172,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
         body: { en: "A queue was full. All mails that waited in it have arrived since." },
         endsAt: DateTime.subtract(night, { days: 9, hours: 1 }),
         nextAt: null,
+        isMailed: false,
       },
     }),
   });
@@ -1188,6 +1189,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
         body: { en: "Sites may be slow for some minutes." },
         endsAt: DateTime.add(night, { days: 5, hours: 2 }),
         nextAt: null,
+        isMailed: false,
       },
     }),
   });

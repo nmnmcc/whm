@@ -14,6 +14,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "最終日",
   sign_in: "最終ログイン",
   entry: "作成日",
+  begin: "開始",
 };
 
 export const logs: StaffTexts["logs"] = {

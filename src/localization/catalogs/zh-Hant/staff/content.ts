@@ -83,6 +83,7 @@ export const content: StaffTexts["content"] = {
     course: "進展",
     next: "新增進展",
     nextAt: "下次更新時間",
+    isMailed: "透過郵件通知客戶",
     summary: "總結",
     measures: "措施",
     measure: "措施",

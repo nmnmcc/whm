@@ -2,6 +2,7 @@
 import { Array, Schema, Struct } from "effect";
 
 import { DailyCount, DailyTask } from "./DailyWork.ts";
+import { daysAhead } from "./Following.ts";
 import { DailyRunId } from "./Ids.ts";
 import { chargedOn } from "./Pursuit.ts";
 import type { sectionOf, Settings, SettingsChange } from "./Settings.ts";
@@ -43,6 +44,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
   tax_ids: "customers",
   usage: "services",
   test: "system",
+  announce_work: "customers",
   follow_up: "customers",
   affiliate_month: "customers",
   delete: "system",
@@ -53,7 +55,7 @@ export const topicOf: Readonly<Record<DailyTask, TaskTopic>> = {
 };
 
 /** From which day on something counts. */
-export const TaskMark = Schema.Literals(["renewal", "due", "expiry", "end", "sign_in", "entry"]);
+export const TaskMark = Schema.Literals(["renewal", "due", "expiry", "end", "sign_in", "entry", "begin"]);
 export type TaskMark = typeof TaskMark.Type;
 
 /** When a task does something for a record. */
@@ -120,6 +122,11 @@ export const conditionOf: Readonly<Record<DailyTask, (rules: Settings) => TaskCo
   tax_ids: () => daily,
   usage: ({ watchServers }) => (watchServers ? daily : null),
   test: () => daily,
+  announce_work: () =>
+    around(
+      "begin",
+      Array.map(daysAhead, (days) => -days),
+    ),
   follow_up: () => ownDay,
   affiliate_month: ({ affiliates }) => (affiliates ? monthly : null),
   delete: ({ keepModuleLogs }) => after("entry", keepModuleLogs),

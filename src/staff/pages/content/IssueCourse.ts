@@ -71,6 +71,7 @@ export const updateFields = <M, Whole extends object>(
     }),
     fields.optionalMoment(Form.at(update, "endsAt"), { label: own.endsAt }),
     fields.optionalMoment(Form.at(update, "nextAt"), { label: own.nextAt }),
+    fields.checkbox(Form.at(update, "isMailed"), { label: own.isMailed }),
   ] as const;
 };
 
@@ -104,7 +105,7 @@ export const IssueCourse = Html.component({
           TellForm(h, {
             props: {
               subject: id,
-              initial: { status: status ?? "investigating", body: {}, endsAt, nextAt },
+              initial: { status: status ?? "investigating", body: {}, endsAt, nextAt, isMailed: true },
             },
             onEmit: { Sent: () => Message.Sent() },
             view: (form) => {

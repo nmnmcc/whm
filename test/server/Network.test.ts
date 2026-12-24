@@ -1,8 +1,22 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Duration, Effect, MutableHashMap, MutableRef, Schema, String, Struct } from "effect";
+import {
+  Array,
+  DateTime,
+  Duration,
+  Effect,
+  MutableHashMap,
+  MutableRef,
+  Option,
+  Order,
+  Redacted,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
+import type { FollowingInput } from "#domain/Following";
 import type { CustomerId, NetworkIssueId, ServerId } from "#domain/Ids";
 import {
   type IssueUpdateInput,
@@ -12,11 +26,14 @@ import {
 } from "#domain/NetworkIssues";
 import type { ServerEdit, Vitals } from "#domain/Servers";
 import { slotsShown } from "#domain/Systems";
+import { Email } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import { serverSoundings, services } from "#server/database/schema/index";
 import * as Feeds from "#server/Feeds";
+import * as Following from "#server/Following";
 import * as Health from "#server/Health";
 import * as Logs from "#server/Logs";
+import * as Mails from "#server/Mails";
 import { unreachable } from "#server/modules/ModuleError";
 import { Probe } from "#server/modules/Probe";
 import * as Network from "#server/Network";
@@ -27,6 +44,7 @@ import * as Systems from "#server/Systems";
 import * as Watching from "#server/Watching";
 
 import * as Desk from "../support/desk.ts";
+import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const reader = (id: CustomerId | null = null): Reader => ({
@@ -41,6 +59,7 @@ const update: IssueUpdateInput = {
   body: { en: "We work on it." },
   endsAt: null,
   nextAt: null,
+  isMailed: false,
 };
 const issueOn = (serverId: ServerId | null, values: Partial<NetworkIssueEdit> = {}) =>
   Effect.map(DateTime.now, (now): NetworkIssueEdit => ({
@@ -609,6 +628,280 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       const second = yield* inquiry(Feeds.network(reader()));
       assert.include(second, ">Outage (Resolved)</title>");
       assert.include(second, "<updated>2025-01-20T12:00:00.000Z</updated>");
+    }),
+  );
+});
+
+const wantsMail = (id: NetworkIssueId, values: Partial<IssueUpdateInput> = {}) =>
+  tell(id, { isMailed: true, ...values });
+
+/** The addresses that have got mails since they were asked for the last time. */
+const reached = Effect.gen(function* () {
+  yield* World.work;
+  const written = yield* Post.addressesWritten;
+  yield* Post.clear;
+  return Array.sort(written, Order.String);
+});
+
+/** An installation with one server that customers know, on which only the first of two customers has a service. */
+const company = Effect.gen(function* () {
+  const { id: serverId } = yield* onlyServer;
+  yield* change(serverId, { publicName: "Web 1" });
+  const ada = yield* World.addCustomer("Ada", { email: Email.make("ada@example.com") });
+  const grace = yield* World.addCustomer("Grace", { email: Email.make("grace@example.com") });
+  yield* World.running(ada.id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+  yield* reached;
+  return { ada: ada.id, grace: grace.id, serverId };
+});
+
+const following = (id: CustomerId) => inquiry(ofAccount(id)(Following.view));
+/** Chooses something else in what an account follows, and leaves the rest as it is. */
+const choose = (id: CustomerId, values: Partial<FollowingInput>) =>
+  Effect.gen(function* () {
+    const { news, people, servers } = yield* following(id);
+    const chosen = {
+      servers: Array.flatMap(servers, (server) => (server.isFollowed ? [server.id] : [])),
+      news,
+      readers: Array.flatMap(people, (person) => (person.isReader ? [person.id] : [])),
+    };
+    yield* World.onAccount(id, Following.choose({ ...chosen, ...values }));
+  });
+
+const stranger = Email.make("stranger@example.com");
+const invite = (email = stranger) => Following.invite({ email, language: "de" }, reader());
+/** What the link says that an address was sent to show that it is theirs. */
+const invited = (email = stranger) =>
+  Effect.gen(function* () {
+    yield* invite(email);
+    yield* World.work;
+    const { language, text } = yield* Post.letterTo(email);
+    assert.strictEqual(language, "de");
+    yield* Post.clear;
+    const [, token = ""] = Option.getOrThrow(String.match(/\/status\/follow\/(.+)/)(text));
+    return Redacted.make(token);
+  });
+
+layer(Post.layer, { buildPerTest: true })("Mails about the network", (test) => {
+  test.effect("go to those who have a service on the server, until somebody chooses otherwise", () =>
+    Effect.gen(function* () {
+      const { ada, grace, serverId } = yield* company;
+      const id = yield* begin(serverId, {}, { isMailed: true });
+      yield* World.work;
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.recipient, "ada@example.com");
+      assert.include(letter.text, "We work on it.");
+      assert.include(letter.text, `https://my.example/status/${id}`);
+      assert.include(letter.text, "https://my.example/status?do=follow");
+      yield* Post.clear;
+      yield* tell(id, {});
+      assert.deepStrictEqual(yield* reached, []);
+
+      const seen = Effect.map(Effect.all([following(ada), following(grace)]), (both) =>
+        Array.map(both, ({ servers }) => Array.map(servers, ({ isFollowed, name }) => [name, isFollowed])),
+      );
+      assert.deepStrictEqual(yield* seen, [[["Web 1", true]], [["Web 1", false]]]);
+      yield* choose(grace, { servers: [serverId] });
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["ada@example.com", "grace@example.com"]);
+      yield* choose(ada, { servers: [] });
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["grace@example.com"]);
+      assert.deepStrictEqual(yield* seen, [[["Web 1", false]], [["Web 1", true]]]);
+      yield* choose(grace, { news: ["maintenance", "summary"] });
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, []);
+
+      // What is wrong everywhere concerns all who have a service.
+      yield* begin(null, {}, { isMailed: true });
+      assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+      // A service that has ended is no reason to hear of its server.
+      yield* choose(ada, { servers: [serverId] });
+      yield* Writer.use((writer) => writer.update(services).set({ status: "terminated" })).pipe(operation);
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, []);
+    }),
+  );
+
+  test.effect("go to the people of the account whom it has chosen", () =>
+    Effect.gen(function* () {
+      const { ada, serverId } = yield* company;
+      yield* World.setRules({ chooseMails: true });
+      const kim = yield* Desk.addContact(ada, { email: Email.make("kim@example.com") });
+      const other = yield* Desk.addContact(ada, { email: Email.make("other@example.com"), copies: ["network"] });
+      const id = yield* begin(serverId);
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["ada@example.com", "other@example.com"]);
+      yield* choose(ada, { readers: [kim.id] });
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["kim@example.com"]);
+      const { people } = yield* following(ada);
+      assert.deepStrictEqual(
+        Array.map(people, (person) => [person.id, person.isReader]),
+        [
+          ["owner", false],
+          [kim.id, true],
+          [other.id, false],
+        ],
+      );
+      // The operator can keep it to itself what goes to an account.
+      yield* World.setRules({ chooseMails: false });
+      yield* choose(ada, { readers: [] });
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+    }),
+  );
+
+  test.effect("are not chosen for servers and people of which the account knows nothing", () =>
+    Effect.gen(function* () {
+      const { ada, grace, serverId } = yield* company;
+      const theirs = yield* Desk.addContact(ada, {});
+      assert.strictEqual(yield* answerOf(choose(grace, { readers: [theirs.id] })), "NotFound");
+      yield* change(serverId, { publicName: "" });
+      assert.strictEqual(yield* answerOf(choose(grace, { servers: [serverId] })), "NotFound");
+      const draft = yield* operation(Network.addIssue({ ...(yield* issueOn(serverId)), update: null }));
+      assert.strictEqual(yield* answerOf(World.onAccount(grace, Following.follow(draft, true))), "NotFound");
+    }),
+  );
+
+  test.effect("can be wanted for one issue alone, or for all but one", () =>
+    Effect.gen(function* () {
+      const { ada, grace, serverId } = yield* company;
+      yield* World.setRules({ chooseMails: true });
+      const id = yield* begin(serverId);
+      const isFollowed = (customer: CustomerId) =>
+        Effect.map(inquiry(ofAccount(customer)(Following.ofIssue(id))), (answer) => answer.isFollowed);
+      assert.isTrue(yield* isFollowed(ada));
+      assert.isFalse(yield* isFollowed(grace));
+      yield* World.onAccount(ada, Following.follow(id, false));
+      yield* choose(grace, { readers: [] });
+      yield* World.onAccount(grace, Following.follow(id, true));
+      assert.isFalse(yield* isFollowed(ada));
+      // Nobody would have got them, so the owner does again.
+      assert.isTrue(yield* isFollowed(grace));
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, ["grace@example.com"]);
+      yield* begin(serverId, {}, { isMailed: true });
+      assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+    }),
+  );
+
+  test.effect("reach only those with a service on the server while the network is for nobody", () =>
+    Effect.gen(function* () {
+      const { ada, grace, serverId } = yield* company;
+      yield* choose(grace, { servers: [serverId] });
+      yield* World.setRules({ networkReaders: "nobody" });
+      yield* begin(serverId, {}, { isMailed: true });
+      yield* World.work;
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.recipient, "ada@example.com");
+      assert.notInclude(letter.text, "do=follow");
+      yield* Post.clear;
+      yield* begin(null, {}, { isMailed: true });
+      assert.deepStrictEqual(yield* reached, []);
+      assert.strictEqual(yield* answerOf(following(ada)), "NotFound");
+    }),
+  );
+
+  test.effect("remind of planned work seven days before and the day before, once each", () =>
+    Effect.gen(function* () {
+      const { serverId } = yield* company;
+      const work = { kind: "maintenance", startsAt: DateTime.makeUnsafe("2025-01-26T01:00:00Z") } as const;
+      yield* begin(serverId, work, { status: "scheduled", isMailed: true });
+      const off = yield* begin(serverId, work, { status: "scheduled" });
+      assert.lengthOf(yield* reached, 1);
+      yield* tell(off, { status: "resolved" });
+      const days = ["2025-01-18", "2025-01-19", "2025-01-20", "2025-01-24", "2025-01-25", "2025-01-26"];
+      const counts = yield* Effect.forEach(days, (day) =>
+        Effect.gen(function* () {
+          yield* World.setDay(day);
+          assert.strictEqual(yield* World.dailyWork, 0);
+          assert.strictEqual(yield* World.dailyWork, 0);
+          return (yield* reached).length;
+        }),
+      );
+      assert.deepStrictEqual(counts, [0, 1, 0, 0, 1, 0]);
+    }),
+  );
+
+  test.effect("do not remind of work whose mail went out on that day", () =>
+    Effect.gen(function* () {
+      const { serverId } = yield* company;
+      const startsAt = DateTime.add(yield* DateTime.now, { days: 3 });
+      yield* begin(serverId, { kind: "maintenance", startsAt }, { status: "scheduled", isMailed: true });
+      assert.lengthOf(yield* reached, 1);
+      yield* World.dailyWork;
+      assert.deepStrictEqual(yield* reached, []);
+    }),
+  );
+
+  test.effect("say what was learned to those who want to know, once", () =>
+    Effect.gen(function* () {
+      const { ada, serverId } = yield* company;
+      const id = yield* begin(serverId, {}, { status: "resolved" });
+      const summarize = (isPublished: boolean) =>
+        operation(Network.summarize(id, { body: { en: "The disk was full." }, measures: [], isPublished }));
+      yield* choose(ada, { news: ["summary"] });
+      yield* summarize(false);
+      assert.deepStrictEqual(yield* reached, []);
+      yield* summarize(true);
+      yield* World.work;
+      assert.include((yield* Post.onlyLetter).text, "The disk was full.");
+      yield* Post.clear;
+      yield* summarize(true);
+      assert.deepStrictEqual(yield* reached, []);
+    }),
+  );
+
+  test.effect("go to strangers once they have shown that the address is theirs, until they leave", () =>
+    Effect.gen(function* () {
+      const { ada, serverId } = yield* company;
+      const id = yield* begin(serverId);
+      yield* choose(ada, { servers: [] });
+      const token = yield* invited();
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, []);
+
+      const made = Redacted.make(World.forged(Redacted.value(token)));
+      World.isWith(yield* Effect.flip(Following.confirm(made)), { rule: "link_expired" });
+      yield* Following.confirm(token);
+      yield* Following.confirm(token);
+      yield* wantsMail(id);
+      yield* World.work;
+      const letter = yield* Post.onlyLetter;
+      assert.strictEqual(letter.recipient, stranger);
+      assert.strictEqual(letter.language, "de");
+      const link = letter.unsubscribe?.href ?? "";
+      yield* Mails.unsubscribe(String.replace(/^.*\//, "")(link));
+      yield* Post.clear;
+      yield* wantsMail(id);
+      assert.deepStrictEqual(yield* reached, []);
+    }),
+  );
+
+  test.effect(
+    "do not go twice to a stranger who has an account, nor to strangers when the network is not for all",
+    () =>
+      Effect.gen(function* () {
+        const { serverId } = yield* company;
+        yield* Following.confirm(yield* invited());
+        yield* Following.confirm(yield* invited(Email.make("ada@example.com")));
+        yield* begin(serverId, {}, { isMailed: true });
+        assert.deepStrictEqual(yield* reached, ["ada@example.com", stranger]);
+        yield* World.setRules({ networkReaders: "customers" });
+        yield* begin(serverId, {}, { isMailed: true });
+        assert.deepStrictEqual(yield* reached, ["ada@example.com"]);
+        assert.strictEqual(yield* answerOf(invite()), "Unauthorized");
+      }),
+  );
+
+  test.effect("ask a stranger with a link that ends after a day, and not as often as somebody else likes", () =>
+    Effect.gen(function* () {
+      const token = yield* invited();
+      yield* invite();
+      yield* invite();
+      assert.strictEqual(yield* answerOf(invite()), "TooMany");
+      yield* TestClock.adjust("25 hours");
+      World.isWith(yield* Effect.flip(Following.confirm(token)), { rule: "link_expired" });
     }),
   );
 });

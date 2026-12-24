@@ -28,6 +28,7 @@ export type Purpose =
   | "installation"
   | "keeping"
   | "known"
+  | "follower"
   | "job"
   | "mail"
   | "passkey"

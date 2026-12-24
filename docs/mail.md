@@ -57,6 +57,10 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |
 | Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                                                           |
 | Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                                                                         |
+| Update of a network issue                                                 | Staff told how an issue goes on, and [chose to mail it](content.md#mails-about-the-network)                                  |
+| Planned work ahead                                                        | Work on the network begins in seven days, and again when it begins tomorrow                                                  |
+| Summary of a network issue                                                | It was published first. Goes only to those who want summaries                                                                |
+| Confirmation of an address for network news                               | A visitor wants mails about the network. It has a link that confirms the address                                             |
 | Quote                                                                     | Staff sent it                                                                                                                |
 | Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
@@ -85,7 +89,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
-services, domains and support. Mails about signing in go to the person alone.
+services, domains, support and network. Mails about signing in go to the person alone.
 
 In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
 who got it, and is found by its subject, by an address or by its kind.
