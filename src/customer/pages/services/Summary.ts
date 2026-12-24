@@ -1,0 +1,346 @@
+/** The first page about a service: how it stands, when what happens with it, what it is made of, and what it uses. */
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
+
+import { LinkButton } from "#components/Button";
+import { keptFacts } from "#components/CustomFields";
+import { Loaded } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { Figures, Head, Part } from "#components/Record";
+import { Day, Facts, Moment, Status } from "#components/Show";
+import { LeadingBadge, ServiceBadge } from "#components/Status";
+import { type Event, Timeline } from "#components/Timeline";
+import { Words } from "#components/Words";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { MachineAction } from "#domain/Modules";
+import { OwnServiceView } from "#domain/Services";
+import { Suspension } from "#domain/Suspension";
+import { isLiveService } from "#domain/Vocabulary";
+
+import { History } from "../../History.ts";
+import { CustomerRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { Charged } from "../billing/Charged.ts";
+import { GetOwed, OwedTable } from "../billing/Owed.ts";
+import { Prices } from "../products/Cells.ts";
+import { Access, addressOf } from "./Access.ts";
+import { Addons } from "./Addons.ts";
+import { hrefOf } from "./Address.ts";
+import { Checks, checksOf } from "./Checks.ts";
+import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
+import { planOf, Tabs, titleOf } from "./Frame.ts";
+import { OpenPanel } from "./OpenPanel.ts";
+import { Pieces } from "./Pieces.ts";
+import { GetUsage } from "./Queries.ts";
+import { partsOf, rightsOf } from "./Rights.ts";
+import { ServiceFiles } from "./ServiceFiles.ts";
+import { ServiceIssues } from "./ServiceIssues.ts";
+import { Meters } from "./Used.ts";
+
+const icons = { start: "play", shutdown: "suspend", reboot: "renew", reinstall: "undo" } as const;
+
+export const Summary = Html.component({
+  name: "Summary",
+  props: Schema.Struct({ service: OwnServiceView }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    usage: {
+      query: GetUsage,
+      args: ({ props: { service } }) =>
+        service.abilities.usage || service.space !== null ? { params: { id: service.id } } : undefined,
+    },
+    owed: {
+      query: GetOwed,
+      args: ({ props: { service }, reads: { visit } }) =>
+        service.status === "suspended" && rightsOf(visit, service).may("billing") ? {} : undefined,
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { format, messages } = words;
+      const { machine, vocabulary } = messages;
+      const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
+      const { service } = h.props;
+      const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look, nextDue } =
+        service;
+      const { options, order, outlook, owed, parent, registration, server, status, suspendedOn, suspension } = service;
+      const rights = rightsOf(visit, service);
+      const { isAstray, may } = rights;
+      const parts = partsOf(rights, service);
+      const has = (part: (typeof parts)[number]) => Array.contains(parts, part);
+      const title = titleOf(words, service);
+      const isLive = isLiveService(status);
+      const isEnding = isLive && cancellation !== null;
+      /** The day of its end, unless that is under way already. */
+      const lastDay = cancellation?.kind === "end_of_period" ? nextDue : null;
+      const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+      const isPayable = owed !== null && owed.hold !== "Payment" && may("billing");
+
+      const state = isEnding
+        ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
+        : isAstray && look !== null
+          ? LeadingBadge(h, words, look.leading)
+          : ServiceBadge(h, words, status);
+
+      /** What people come to the page for as it stands now. */
+      const first =
+        status === "suspended" && suspension?._tag === "Overdue" && isPayable
+          ? LinkButton(h, {
+              label: texts.billing.invoice.payAmount(format.money(owed.balance)),
+              href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+              look: "main",
+            })
+          : isEnding && cancellation.kind === "end_of_period" && rights.ends
+            ? KeepButton(h, { props: { subject: id, label: own.withdraw, look: "main", success: own.withdrawn } })
+            : isAstray && registration !== null && may("domains.change")
+              ? LinkButton(h, {
+                  label: texts.domains.nameservers.change,
+                  href: CustomerRoute.Domain.href({
+                    params: { id: registration.id },
+                    search: { edit: "nameservers" },
+                  }),
+                  look: "main",
+                })
+              : rights.signsIn &&
+                OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
+
+      const menu = ServiceMenu(h, {
+        props: {
+          subject: id,
+          // What is done to a machine stands beside the menu, but not what deletes everything on it.
+          shown: Math.min(
+            2,
+            Array.countBy(rights.actions, (action) => action !== "reinstall"),
+          ),
+          entries: [
+            ...Array.map(
+              Array.filter(MachineAction.literals, (action) => Array.contains(rights.actions, action)),
+              (action) => ({
+                name: action,
+                label: vocabulary.machineAction[action],
+                icon: icons[action],
+                success: vocabulary.machineActed[action],
+                ...(action === "reinstall"
+                  ? {
+                      isBad: true,
+                      doubt: { question: machine.reinstallQuestion(title), consequence: machine.reinstallConsequence },
+                    }
+                  : {}),
+              }),
+            ),
+            has("plan") && { label: pieces.changePlan, icon: "plan", href: hrefOf(service, "plan") },
+            rights.renews && {
+              label: texts.products.renew,
+              icon: "renew",
+              href: CustomerRoute.Renewals.href({ search: { renew: [id] } }),
+            },
+            may("support") && {
+              label: texts.titles.NewTicket,
+              icon: "ticket",
+              href: CustomerRoute.NewTicket.href({ search: { service: id } }),
+            },
+            has("cancel") && {
+              label: texts.services.cancel.title,
+              icon: "close",
+              isBad: true,
+              href: hrefOf(service, "cancel"),
+            },
+          ],
+        },
+      });
+
+      const reason =
+        suspension !== null &&
+        (suspension._tag === "Overdue" && owed !== null && owed.number !== null
+          ? own.overdue(owed.number)
+          : Suspension.match(suspension, messages.suspension));
+      const plan: readonly [string, string | null] = [texts.home.plan, domain === null ? null : planOf(words, service)];
+      const figures =
+        status === "suspended"
+          ? Figures(h, [
+              plan,
+              [own.suspended, dayOf(suspendedOn)],
+              [own.reason, reason !== false ? h.span.class("late").children(reason) : null],
+              [own.toPay, owed === null ? null : format.money(owed.balance)],
+              [own.deletion, dayOf(deletedOn)],
+            ])
+          : isEnding
+            ? Figures(h, [
+                plan,
+                [own.asked, Moment(h, words, cancellation.askedAt)],
+                [own.ends, dayOf(lastDay)],
+                [own.reason, cancellation.reason],
+              ])
+            : isAstray && look !== null
+              ? Figures(h, [
+                  plan,
+                  [own.server, server === null ? null : format.host(server.hostname)],
+                  [
+                    texts.services.checks.wrong,
+                    h.span
+                      .class("late")
+                      .children(
+                        format.number(Array.countBy(checksOf(words, texts, service, look), ({ isMet }) => !isMet)),
+                      ),
+                  ],
+                  [texts.services.checks.checkedAt, Moment(h, words, look.checkedAt)],
+                ])
+              : Figures(h, [
+                  plan,
+                  [own.server, server === null ? null : format.host(server.hostname)],
+                  [own.ip, addressOf(service)],
+                  [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
+                  [
+                    messages.common.payMethods.method,
+                    outlook === null || outlook.method === null || !may("billing")
+                      ? null
+                      : Charged(h, words, outlook.method, outlook.day),
+                  ],
+                  [list.price, Prices(h, words, texts, service)],
+                ]);
+
+      const goesOn = isLive && cancellation === null;
+      const certificate = rights.isLooked && look?.certificate._tag === "Shown" ? look.certificate : null;
+      const events: ReadonlyArray<Event> = [
+        [times.start, service.registeredOn],
+        ...Array.map(changes, (change): Event => [times.changed(planOf(words, { ...change, domain })), change.on]),
+        [own.suspended, suspendedOn],
+        ...(goesOn && outlook !== null
+          ? [
+              [
+                (outlook.method === null ? times.due : times.charge)(format.money(outlook.price)),
+                outlook.day,
+              ] satisfies Event,
+            ]
+          : []),
+        [own.ends, isEnding ? lastDay : endsOn],
+        [times.paidInFull, goesOn ? completesOn : null],
+        [times.certificate, certificate === null ? null : format.dayOf(certificate.validUntil)],
+        ...(registration === null || !isLive
+          ? []
+          : [
+              registration.autoRenew
+                ? ([times.domainRenews(format.money(registration.recurring)), registration.nextDue] satisfies Event)
+                : ([times.domainEnds, registration.expiresOn ?? registration.nextDue] satisfies Event),
+            ]),
+        [own.deletion, deletedOn],
+      ];
+
+      const usage =
+        (service.abilities.usage || service.space !== null) &&
+        Part(
+          h,
+          {
+            title: texts.services.parts.usage,
+            more: h.a
+              .attrs({
+                href: hrefOf(service, "usage"),
+                "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.usage),
+              })
+              .children(texts.home.allOffers),
+          },
+          Loaded(h, words, h.queries.usage, ({ last }) =>
+            last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
+          ),
+        );
+
+      const access =
+        !isWebsite &&
+        isLive &&
+        (server !== null || service.ip !== "" || service.username !== "") &&
+        Part(
+          h,
+          {
+            title: texts.services.parts.access,
+            more:
+              has("access") &&
+              (rights.password !== null || Array.isReadonlyArrayNonEmpty(rights.shortcuts)) &&
+              h.a
+                .attrs({
+                  href: hrefOf(service, "access"),
+                  "aria-label": messages.common.about(texts.home.allOffers, texts.services.parts.access),
+                })
+                .children(texts.home.allOffers),
+          },
+          Access(h, words, texts, service),
+        );
+
+      const kept = [
+        [
+          own.parent,
+          parent === null
+            ? null
+            : h.a
+                .attr("href", CustomerRoute.Service.href({ params: { id: parent.id } }))
+                .children(titleOf(words, { ...parent, quantity: 1 })),
+        ],
+        ...Array.map(options, (option): [string, string] => [
+          words.translate(option.name),
+          option.kind === "quantity" ? format.number(option.quantity) : words.translate(option.value),
+        ]),
+        ...keptFacts(words, service.fields),
+        [
+          own.order,
+          order === null
+            ? null
+            : may("orders")
+              ? h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(order.number)
+              : order.number,
+        ],
+      ] as const;
+      const details =
+        Array.some(kept, ([, value]) => value !== null && value !== "") &&
+        Part(h, { title: own.details }, Facts(h, kept));
+
+      return Page(h, {
+        props: { title, isPrivate: true },
+        view: (page) =>
+          h.article.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              state,
+              actions: [
+                first,
+                isAstray
+                  ? may("services.change") &&
+                    LookButton(h, { props: { subject: id, label: pieces.check, success: pieces.checked } })
+                  : isWebsite &&
+                    status === "active" &&
+                    domain !== null &&
+                    LinkButton(h, { label: own.visit, href: `https://${domain}` }).attrs({
+                      rel: "external noopener",
+                      target: "_blank",
+                    }),
+                menu,
+              ],
+            }),
+            isWebsite && Tabs(h, words, texts, rights, service),
+            isLive && ServiceIssues(h, { props: { id } }),
+            figures,
+            Timeline(h, words, isLive ? vocabulary.serviceStatus[status] : null, events),
+            isAstray && look !== null && Checks(h, words, texts, service, look),
+            isWebsite && Pieces(h, { props: { service } }),
+            status === "suspended" &&
+              Option.match(AsyncResult.value(h.queries.owed), {
+                onNone: () => null,
+                onSome: ({ invoices }) =>
+                  Array.isReadonlyArrayNonEmpty(invoices) &&
+                  Part(h, { title: texts.billing.owed.title }, OwedTable(h, words, texts, invoices)),
+              }),
+            h.div.class("columns columns-l").children(access, usage, History(h, { props: { about: id } }), details),
+            !isWebsite && parent === null && Addons(h, { props: { id, addons, canAdd: rights.adds } }),
+            status === "active" && ServiceFiles(h, { props: { id } }),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide([GetUsage.layer, GetOwed.layer]));

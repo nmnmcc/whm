@@ -4,8 +4,10 @@ import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ServerCheck } from "#domain/Vocabulary";
+import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
+import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
 import { type Count, pluralOf } from "../../Plural.ts";
 import { vocabulary } from "./vocabulary.ts";
@@ -324,6 +326,15 @@ export const activity: Messages["activity"] = (format) => ({
       release: `Domain ${format.host(domain)} an einen anderen Registrar übergeben`,
       removal: `Löschung der Domain ${format.host(domain)} beantragt`,
     })[action],
+  ZoneChanged: ({ domain, ...change }) => {
+    const { named, way } = outlineOf(change);
+    const what = listed(format, named);
+    return {
+      added: `DNS-Einträge der Domain ${format.host(domain)} angelegt: ${what}`,
+      removed: `DNS-Einträge der Domain ${format.host(domain)} gelöscht: ${what}`,
+      changed: `DNS-Einträge der Domain ${format.host(domain)} geändert: ${what}`,
+    }[way];
+  },
   AutoRenewChanged: ({ domain, on }) =>
     `Automatische Verlängerung der Domain ${format.host(domain)} ${on ? "eingeschaltet" : "ausgeschaltet"}`,
   DomainExtraOrdered: ({ domain, extra }) =>

@@ -10,9 +10,9 @@ import type { OwnServiceEntry } from "#domain/Services";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { counted } from "#localization/Counted";
 
-import { CustomerRoute } from "../../routes.ts";
 import { Prices, spaceIn } from "../products/Cells.ts";
-import { OpenPanel } from "./Access.ts";
+import { hrefOf } from "./Address.ts";
+import { OpenPanel } from "./OpenPanel.ts";
 
 export const OwnTable = <M>(
   h: Html.H<M>,
@@ -40,9 +40,7 @@ export const OwnTable = <M>(
       {
         name: Array.every(entries, ({ isWebsite }) => isWebsite) ? own.website : own.product,
         cell: (entry) =>
-          h.a
-            .attr("href", CustomerRoute.Service.href({ params: { id: entry.id } }))
-            .children(entry.domain === null ? product(entry) : format.host(entry.domain)),
+          h.a.attr("href", hrefOf(entry)).children(entry.domain === null ? product(entry) : format.host(entry.domain)),
       },
       {
         name: own.plan,

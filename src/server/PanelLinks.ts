@@ -29,7 +29,7 @@ const { panelEntries, services } = tables;
 const routes: { readonly [P in PanelPage]: (id: ServiceId) => CustomerRoute } = {
   home: () => CustomerRoute.Home(),
   service: (id) => CustomerRoute.Service({ params: { id } }),
-  upgrade: (id) => CustomerRoute.ServiceUpgrade({ params: { id } }),
+  upgrade: (id) => CustomerRoute.ServicePart({ params: { id, part: "plan" }, search: {} }),
   invoices: () => CustomerRoute.Invoices(),
   payMethods: () => CustomerRoute.PayMethods(),
   tickets: () => CustomerRoute.Tickets(),

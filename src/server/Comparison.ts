@@ -438,6 +438,7 @@ const enter = Effect.fnUntraced(function* (
           serverId,
           status: statusOf(account),
           suspension: account.suspended ? { _tag: "Staff", note: "" } : null,
+          suspendedOn: account.suspended ? today : null,
           domain: account.domain,
           username: account.username,
           ip: account.ip,

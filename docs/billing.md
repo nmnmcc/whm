@@ -480,6 +480,21 @@ Several that are ticked are renewed together with one invoice and one payment, o
 off. Whatever cannot be changed stays ticked, with the reason. Domains that are ticked have
 [more settings](integrations.md#registrars) that are changed together.
 
+### The page of a website
+
+A website has one page under its domain, such as `/sites/example.com`, and any other service has one under its ID. It says
+how the service stands, when it is paid for next and by what, and which add-ons, domain and certificate belong to it, each
+with its price and the day until which it is paid or valid. A line of days has what happened and what comes: the changes of
+the plan, the next payment, and when the certificate and the domain end.
+
+- **Before it runs**, the page shows how far its order is: payment, review and setup, and who has the next step.
+- **While it is suspended** for an unpaid invoice, the page leads to paying that one, and names the day on which the service
+  is deleted with all its data.
+- **Once it is cancelled**, the page names its last day, and has **Withdraw cancellation** until then.
+
+Beside it are the mailboxes, the use of the last twelve months, the sign-in details and the plan, as far as [the
+panel](integrations.md) has something for them and a contact may see them. The use can be kept as a CSV file, day by day.
+
 ### The orders of a customer
 
 **Orders** has everything that a customer has ordered: new products and domains, renewals paid ahead, and
@@ -1112,8 +1127,9 @@ e-invoice through Peppol changed**.
 
 ## Changing a plan
 
-Customers can switch to the products listed under **Possible changes**, to another cycle, and to other options. The
-service has to be active, with no unpaid renewal and no cancellation. Only products that are set up in the same way can
+On the page **Plan** of a service, customers can switch to the products listed under **Possible changes**, to another cycle,
+and to other options. It shows what is due for that now, and what each period costs from then on. Whoever chooses a
+[kept payment method](#kept-payment-methods) there pays with the same button. The service has to be active, with no unpaid renewal and no cancellation. Only products that are set up in the same way can
 be listed there, by the same panel or all by hand, as an account cannot move from one panel to another by itself. For
 the same reason, a product keeps its panel once it has services at servers.
 
@@ -1248,11 +1264,13 @@ service below a service.
 With **Cancellation by customers**, customers end a service by themselves, at once or at the end of the time that is
 paid, with **Cancel service** in the menu of its page. Staff can do that too, whatever that setting says. Nothing more
 is invoiced for the service and its add-ons, and a credit note takes back what is unpaid for them. Nothing is paid back
-for the rest of the time.
+for the rest of the time. Before anything happens, the form says on which day the data are deleted, and whether an unpaid
+invoice is withdrawn or only becomes less.
 
 The customer gets a mail that says when the service ends. If the domain of the service is with you too and renews
-itself, the form offers to stop that as well. Until the end comes, staff can press **Withdraw cancellation**, and customers
-can switch **Auto-renewal** on again on [their page of renewals](#all-renewals-of-a-customer).
+itself, the form offers to stop that as well. Until the end comes, staff and customers can press **Withdraw cancellation**
+on the page of the service. For customers, switching **Auto-renewal** on again on [their page of
+renewals](#all-renewals-of-a-customer) does the same.
 
 When the time comes, the account is deleted at the panel with everything in it.
 

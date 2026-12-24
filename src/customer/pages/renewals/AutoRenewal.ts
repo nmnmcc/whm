@@ -15,22 +15,13 @@ import type { OutlookEntry } from "#domain/Renewals";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { commands } from "../../Client.ts";
+import { EndService, KeepService } from "../services/Ending.ts";
 import { nameOf } from "./Name.ts";
 
 class RenewDomain extends UiHttpApi.CommandService<RenewDomain>()("customer/renewals/RenewDomain", {
   ...commands,
   group: "domains",
   endpoint: "setAutoRenew",
-}) {}
-class EndService extends UiHttpApi.CommandService<EndService>()("customer/renewals/EndService", {
-  ...commands,
-  group: "services",
-  endpoint: "cancel",
-}) {}
-class KeepService extends UiHttpApi.CommandService<KeepService>()("customer/renewals/KeepService", {
-  ...commands,
-  group: "services",
-  endpoint: "withdrawCancellation",
 }) {}
 
 const Subject = Schema.TaggedUnion({ Service: { id: ServiceId }, Domain: { id: DomainId } });

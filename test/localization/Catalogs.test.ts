@@ -29,7 +29,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   action: [...ServiceAction.literals, ...DomainAction.literals],
   about: [{ _tag: "Order", id }],
-  added: [1, 1200],
+  added: [1, 1200, [{ _tag: "A", host: "www", ttl: 3600, address: "203.0.113.2" }]],
   addon: ["Backups"],
   address: ["info@example.org"],
   affiliate: ["Grace Hopper"],
@@ -109,6 +109,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   reference: ["ch_9"],
   refund: ["re_5"],
   registrar: ["Namecheap"],
+  removed: [[], [{ _tag: "CNAME", host: "www", ttl: 3600, target: "example.org" }]],
   rule: ["Left alone"],
   rules: [1, 31],
   sender: ["bo@example.net"],

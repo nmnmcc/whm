@@ -7,7 +7,7 @@
  * So nothing changes while a renewal is unpaid, and raising a renewal
  * withdraws a change that nobody has paid for.
  */
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -25,6 +25,7 @@ import type { Taxation } from "#domain/TaxRules";
 import type {
   AddonOffer,
   ChangeQuote,
+  PlanOffer,
   ServiceChange,
   ServiceOption,
   StaffUpgradeEntry,
@@ -238,8 +239,21 @@ const price = Effect.fn("Upgrades.price")(function* (
 type Priced = Effect.Success<ReturnType<typeof price>>;
 
 /** What an invoice for it would come to. */
-const invoiced = ({ buyer }: Situation, amount: Amount.Amount, { taxable }: { readonly taxable: boolean }) =>
-  accountMoney(Tax.compute(buyer.taxes, [{ amount, taxable }]).total);
+const invoiced = Effect.fnUntraced(function* (
+  { buyer: { taxes } }: Situation,
+  amount: Amount.Amount,
+  { taxable }: { readonly taxable: boolean },
+) {
+  const { translate } = yield* accountWording;
+  const lines = [{ amount, taxable }];
+  const { subtotal, total } = Tax.compute(taxes, lines);
+  return {
+    due: yield* accountMoney(total),
+    subtotal: yield* accountMoney(subtotal),
+    taxes: Tax.charges(taxes, lines, translate),
+    taxInclusive: taxes.inclusive,
+  };
+});
 
 /** What a customer sees of a change. */
 const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced) {
@@ -249,7 +263,7 @@ const shown = Effect.fnUntraced(function* (situation: Situation, priced: Priced)
     recurring: yield* accountMoney(due(priced.recurringAmount, situation.buyer.terms, priced.product)),
     credit: yield* accountMoney(priced.credit),
     charge: yield* accountMoney(priced.charge),
-    due: yield* invoiced(situation, priced.due, priced.product),
+    ...(yield* invoiced(situation, priced.due, priced.product)),
     period: priced.period ?? null,
     usage: yield* UsagePrices.offersFor(priced.product, situation.buyer),
   } satisfies ChangeQuote;
@@ -308,33 +322,59 @@ export const options = Effect.fn("Upgrades.options")(function* (id: ServiceId) {
   return optionsIn(product, service.cycle, buyer, Struct.pick(currency, ["code", "decimals"]), service.choices);
 });
 
-/** Prices every plan and cycle that a service can be changed to, its own plan first. */
-export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
-  const situation = yield* situationOf(yield* Services.serviceOf(id));
+/** The plans that a service has or can have, in each cycle that they may have, its own plan first. */
+const reachable = Effect.fnUntraced(function* (situation: Situation) {
   const { product, service } = situation;
   const products = yield* Effect.forEach([product.id, ...Array.map(product.upgrades, Struct.get("id"))], (target) =>
     targetOf(situation, target),
   );
+  return Array.flatMap(products, (target) =>
+    Array.map(target.payType === "recurring" ? Cycle.Recurring.literals : [target.payType], (cycle) => ({
+      target,
+      cycle,
+      quantity: service.quantity,
+      choices: choicesIn(target, service.choices),
+    })),
+  );
+});
+
+/** Prices every plan and cycle that a service can be changed to, its own plan first. */
+export const offers = Effect.fn("Upgrades.offers")(function* (id: ServiceId) {
+  const situation = yield* situationOf(yield* Services.serviceOf(id));
   const priced = yield* Effect.forEach(
-    Array.flatMap(products, (target) =>
-      Array.map(target.payType === "recurring" ? Cycle.Recurring.literals : [target.payType], (cycle) => ({
-        target,
-        cycle,
-      })),
-    ),
+    yield* reachable(situation),
     // What is refused is the plan as it is, or not possible from here.
-    ({ target, cycle }) =>
-      price(situation, target, {
-        cycle,
-        quantity: service.quantity,
-        choices: choicesIn(target, service.choices),
-      }).pipe(
+    ({ target, ...wanted }) =>
+      price(situation, target, wanted).pipe(
         Effect.flatMap((change) => shown(situation, change)),
         Effect.asSome,
         Effect.catchTag("Refused", () => Effect.succeedNone),
       ),
   );
   return Array.getSomes(priced);
+});
+
+/** What a service has and can have instead, with the options of each. */
+export const plans = Effect.fn("Upgrades.plans")(function* (id: ServiceId) {
+  const { currency } = yield* Account;
+  const situation = yield* situationOf(yield* Services.serviceOf(id));
+  const { buyer, product, service } = situation;
+  const shownIn = Struct.pick(currency, ["code", "decimals"]);
+  const offered = yield* Effect.forEach(yield* reachable(situation), ({ target, ...wanted }) =>
+    Effect.gen(function* () {
+      const isNow = target.id === product.id && wanted.cycle === service.cycle;
+      const { recurringAmount } = isNow ? service : yield* price(situation, target, wanted);
+      return Option.some<PlanOffer>({
+        product: Struct.pick(target, ["id", "name"]),
+        cycle: wanted.cycle,
+        quantities: target.quantities,
+        recurring: { amount: due(recurringAmount, buyer.terms, target), currency: shownIn },
+        choices: wanted.choices,
+        options: optionsIn(target, wanted.cycle, buyer, shownIn, service.choices),
+      });
+    }).pipe(Effect.catchTag("Refused", () => Effect.succeedNone)),
+  );
+  return Array.getSomes(offered);
 });
 
 /** Withdraws the changes of a service that wait for payment. One that was made stays, and is owed for. */
@@ -376,12 +416,13 @@ const limits = Effect.fnUntraced(function* (
 /** Makes a change, once. Answers whether it was made only now. */
 const apply = Effect.fnUntraced(function* (id: UpgradeId, end: CalendarDate.CalendarDate | null) {
   const writer = yield* Writer;
+  const { today } = yield* Office;
   const { upgrades } = tables;
   const upgrade = yield* first(
     writer
       .update(upgrades)
-      .set({ applied: true })
-      .where(and(eq(upgrades.id, id), eq(upgrades.applied, false)))
+      .set({ appliedOn: today })
+      .where(and(eq(upgrades.id, id), isNull(upgrades.appliedOn)))
       .returning(),
   );
   if (upgrade === undefined) return false;
@@ -454,8 +495,8 @@ export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId
     named(wording, changeName(wording, change), { domain: service.domain, quantity: 1 }),
     period,
   );
-  const { amount: total } = yield* invoiced(situation, owed, product);
-  const placed = yield* Ordering.enter({ upgradeId: id, total });
+  const { due: total } = yield* invoiced(situation, owed, product);
+  const placed = yield* Ordering.enter({ upgradeId: id, total: total.amount });
   return yield* Invoices.raise({
     lines: [{ kind: "upgrade", upgradeId: id, description, amount: owed, taxable: product.taxable, period }],
     due: today,
@@ -483,11 +524,12 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
     return yield* Effect.forEach(offered, ({ addon, cycle, fees }) =>
       Effect.gen(function* () {
         const { amount, period } = Pricing.join(service, cycle, today).first(fees.price);
+        const { due: atOnce } = yield* invoiced(situation, Amount.sum(amount, fees.setup), addon);
         return {
           ...Struct.pick(addon, ["id", "name", "description", "quantities", "stock"]),
           cycle,
           recurring: yield* accountMoney(Cycle.isRecurring(cycle) ? fees.price : Amount.zero),
-          due: yield* invoiced(situation, Amount.sum(amount, fees.setup), addon),
+          due: atOnce,
           period: period ?? null,
         } satisfies AddonOffer;
       }),
@@ -504,7 +546,7 @@ const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: S
       serviceId: given(serviceId),
       service: given(customerId === undefined ? undefined : { customerId }),
     },
-    columns: { id: true, cycle: true, recurringAmount: true, applied: true, createdAt: true },
+    columns: { id: true, cycle: true, recurringAmount: true, appliedOn: true, createdAt: true },
     with: {
       product: { columns: { ...ofProduct.columns, taxable: true } },
       service: { ...ofService, with: { ...ofService.with, customer: ofPayer } },

@@ -132,6 +132,7 @@ export const hooks: StaffTexts["hooks"] = {
     UsageReported: "サービスの使用量の報告",
     UpgradeApplied: "サービスのプランの変更",
     DomainActed: "レジストラでのドメインの操作",
+    ZoneChanged: "ドメインの DNS レコードの変更",
     DomainEdited: "スタッフによるドメインの編集",
     DomainEntered: "ドメインの手動登録",
     DomainHandedOver: "ドメインの別の顧客への移管",

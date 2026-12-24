@@ -4,8 +4,10 @@ import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ServerCheck } from "#domain/Vocabulary";
+import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
+import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -305,6 +307,15 @@ export const activity: Messages["activity"] = (format) => ({
       release: `ドメイン ${format.host(domain)} をほかのレジストラに引き渡し`,
       removal: `ドメイン ${format.host(domain)} の削除を依頼`,
     })[action],
+  ZoneChanged: ({ domain, ...change }) => {
+    const { named, way } = outlineOf(change);
+    const what = listed(format, named);
+    return {
+      added: `ドメイン ${format.host(domain)} の DNS レコードを追加：${what}`,
+      removed: `ドメイン ${format.host(domain)} の DNS レコードを削除：${what}`,
+      changed: `ドメイン ${format.host(domain)} の DNS レコードを変更：${what}`,
+    }[way];
+  },
   AutoRenewChanged: ({ domain, on }) => `ドメイン ${format.host(domain)} の自動更新を${on ? "有効化" : "無効化"}`,
   DomainExtraOrdered: ({ domain, extra }) =>
     `ドメイン ${format.host(domain)} に「${vocabulary.domainExtra[extra]}」を注文`,

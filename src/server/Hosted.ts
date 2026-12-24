@@ -26,9 +26,10 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given } from "./database/Search.ts";
 import { Jobs } from "./Jobs.ts";
+import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Certificates, missing } from "./modules/Certificates.ts";
-import { Account, asked, audit, operation } from "./Operation.ts";
+import { Account, asked, audit, inquiry, Office, operation } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
 import * as Taxes from "./Taxes.ts";
 
@@ -169,13 +170,16 @@ const ownOf = Effect.fnUntraced(function* (
  * of customers and may never answer, so no transaction waits for them.
  */
 const lookAt = Effect.fnUntraced(function* (name: HostName) {
-  const { read } = yield* Database;
-  const services = yield* read.query.services.findMany({
-    where: { domain: name, status: { in: [...RunningServiceStatus.literals] } },
-    columns: { id: true, ip: true },
-    with: { server: { columns: { hostname: true, ip: true } } },
-    orderBy: { id: "asc" },
-  });
+  const services = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.services.findMany({
+        where: { domain: name, status: { in: [...RunningServiceStatus.literals] } },
+        columns: { id: true, ip: true },
+        with: { server: { columns: { hostname: true, ip: true } } },
+        orderBy: { id: "asc" },
+      }),
+    ),
+  );
   const [found, nameservers] = yield* Effect.all([addressesOf(name), nameserversOf(name)], { concurrency: 2 });
   const addresses = Option.getOrElse(found, () => []);
   const certificates = yield* Certificates;
@@ -223,14 +227,31 @@ const lookOfService = (serviceId: ServiceId) =>
     }),
   );
 
-/** What was seen of the domain of a service of the account, if it was looked at. */
+/** What was seen of the domain that a service of the account has now, if it was looked at. */
 export const ofService = Effect.fn("Hosted.ofService")(function* (serviceId: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  yield* asked(
-    read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { id: true } }),
+  const { domain } = yield* asked(
+    read.query.services.findFirst({ where: { id: serviceId, customerId: customer.id }, columns: { domain: true } }),
   );
-  return yield* lookOfService(serviceId);
+  const seen = yield* lookOfService(serviceId);
+  return seen?.domain === domain ? seen : null;
+});
+
+/** Looks at the domain of a running service at once, for a customer who has just changed where it leads. */
+export const lookFor = Effect.fn("Hosted.lookFor")(function* (customerId: CustomerId, id: ServiceId) {
+  const { read } = yield* Database;
+  const { settings } = yield* inquiry(Office);
+  if (!settings.lookAtDomains) return yield* refuse("module_unavailable");
+  const { domain } = yield* inquiry(
+    asked(
+      read.query.services.findFirst({
+        where: { id, customerId, status: { in: [...RunningServiceStatus.literals] }, domain: { isNotNull: true } },
+        columns: { domain: true },
+      }),
+    ),
+  );
+  return yield* look(Array.fromNullishOr(domain));
 });
 
 /** What was seen of the domain of any service, for staff. */

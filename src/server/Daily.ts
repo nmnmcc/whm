@@ -612,7 +612,7 @@ const unpaidFor = (after: number, today: CalendarDate.CalendarDate) => {
     OR: [
       { nextDue: since },
       { nextDue: { isNull: true }, lines: { kind: "service", ...isOwed } } as const,
-      { upgrades: { applied: true, lines: isOwed } },
+      { upgrades: { appliedOn: { isNotNull: true }, lines: isOwed } } as const,
       { meters: { lines: isOwed } },
     ],
   };

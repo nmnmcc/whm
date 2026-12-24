@@ -1,5 +1,5 @@
 /** Where the names below a domain lead, as far as its registrar answers for them. */
-import { Array, Option, Schema, SchemaTransformation, String, Struct } from "effect";
+import { Array, Equal, Option, Schema, SchemaTransformation, String, Struct } from "effect";
 
 import { expects } from "./Problem.ts";
 import { Email, HostName, Line, WebAddress } from "./Text.ts";
@@ -61,17 +61,88 @@ export type RecordKind = typeof RecordKind.Type;
 
 const zone = Schema.Array(ZoneRecord).check(Schema.isMaxLength(200));
 
+/**
+ * The records beside which another cannot stand. Whoever asks for an alias is told of nothing else, so other records of
+ * its name would be lost, and nothing is there twice.
+ */
+export const hindering = (records: ReadonlyArray<ZoneRecord>, wanted: ZoneRecord): ReadonlyArray<ZoneRecord> =>
+  Array.filter(
+    records,
+    (record) =>
+      record.host === wanted.host &&
+      (record._tag === "CNAME" || wanted._tag === "CNAME" || Equal.equals(record, wanted)),
+  );
+
 /** The records that a domain shall have. Those that wsctl does not know stay. */
 export const ZoneInput = Schema.Struct({
   records: zone.check(
-    // Whoever asks for an alias is told of nothing else, so other records beside it would be lost.
-    Schema.makeFilter((records) => {
-      const of = (host: string) => Array.filter(records, (record) => record.host === host);
-      return Array.every(records, ({ _tag, host }) => _tag !== "CNAME" || of(host).length === 1);
-    }, expects("alias_alone")),
+    Schema.makeFilter(
+      (records) => Array.every(records, (record) => record._tag !== "CNAME" || hindering(records, record).length === 1),
+      expects("alias_alone"),
+    ),
   ),
 });
 export type ZoneInput = typeof ZoneInput.Type;
+
+/** What becomes of the records of a domain. All that it does not name stays as it is. */
+export const ZoneChange = Schema.Struct({
+  /** Records that go, each as it is now. If one of them is not there as it is given, nothing is changed. */
+  removed: zone,
+  added: zone,
+});
+export type ZoneChange = typeof ZoneChange.Type;
+
+const without = (records: ReadonlyArray<ZoneRecord>, others: ReadonlyArray<ZoneRecord>) =>
+  Array.filter(records, (record) => !Array.some(others, (other) => Equal.equals(other, record)));
+
+/** What makes the second records of the first. */
+export const differenceOf = (before: ReadonlyArray<ZoneRecord>, after: ReadonlyArray<ZoneRecord>): ZoneChange => ({
+  removed: without(before, after),
+  added: without(after, before),
+});
+
+/** What records are after a change. */
+export const changed = (records: ReadonlyArray<ZoneRecord>, { added, removed }: ZoneChange) => [
+  ...without(records, removed),
+  ...added,
+];
+
+/** What records were before some changes, the latest of which comes first, as far as nobody else has changed them. */
+export const before = (records: ReadonlyArray<ZoneRecord>, changes: ReadonlyArray<ZoneChange>) =>
+  Array.reduce(changes, records, (now, { added, removed }) =>
+    changed(now, { removed: added, added: without(removed, now) }),
+  );
+
+/** A record in short, such as `A www`. What only the registrar leads on has no kind in the domain name system. */
+export const shortly = ({ _tag, host }: ZoneRecord): string =>
+  `${_tag === "Redirect" || _tag === "Frame" ? "URL" : _tag} ${host}`;
+
+/** What a change does, and to which records. One that takes the place of another of its kind and name counts once. */
+export const outlineOf = ({ added, removed }: ZoneChange) =>
+  ({
+    way: removed.length === 0 ? "added" : added.length === 0 ? "removed" : "changed",
+    named: Array.dedupe(Array.map([...removed, ...added], shortly)),
+  }) as const;
+export type ZoneOutline = ReturnType<typeof outlineOf>;
+
+const mailHosts = ["autoconfig", "autodiscover", "imap", "mail", "mx", "pop", "pop3", "smtp", "webmail"];
+
+/** What records are kept for, by what they say. */
+export const RecordUse = Schema.Literals(["website", "mail", "other"]);
+export type RecordUse = typeof RecordUse.Type;
+
+export const useOf = (record: ZoneRecord): RecordUse => {
+  const [first] = String.split(record.host, ".");
+  if (
+    record._tag === "MX" ||
+    (record._tag === "TXT" && /^v=(spf1|dkim1|dmarc1)\b/i.test(record.text)) ||
+    Array.contains(mailHosts, first) ||
+    /^_(autodiscover|caldavs?|carddavs?|imaps?|pop3s?|smtps?|submissions?)\._tcp/.test(record.host)
+  ) {
+    return "mail";
+  }
+  return (record.host === "@" || record.host === "www") && record._tag !== "TXT" ? "website" : "other";
+};
 
 /** Whether the domain uses the name servers of the registrar. Elsewhere nothing has an effect that the registrar keeps for it. */
 const isServed = Schema.Boolean;
@@ -111,6 +182,13 @@ export const ForwardsInput = Schema.Struct({
 });
 export type ForwardsInput = typeof ForwardsInput.Type;
 
+/** What becomes of the forwards of a domain, in the same way as with its records. */
+export const ForwardsChange = Schema.Struct({
+  removed: ForwardsInput.fields.forwards,
+  added: ForwardsInput.fields.forwards,
+});
+export type ForwardsChange = typeof ForwardsChange.Type;
+
 /** What the registrar says of the mail of a domain. */
 export const Forwarding = Schema.Struct({
   isServed,
@@ -138,7 +216,17 @@ export const HostInput = Schema.Struct({ label: HostLabel, addresses });
 export type HostInput = typeof HostInput.Type;
 
 /** The name servers below a domain. Nothing if its registrar has no list of them. */
-export const OwnHosts = Schema.Struct({ hosts: Schema.NullOr(Schema.Array(HostInput)) });
+export const OwnHosts = Schema.Struct({
+  hosts: Schema.NullOr(
+    Schema.Array(
+      Schema.Struct({
+        ...HostInput.fields,
+        /** How many domains of the account use it. */
+        domains: Schema.Int,
+      }),
+    ),
+  ),
+});
 export type OwnHosts = typeof OwnHosts.Type;
 
 export const hostBelow = (label: HostLabel, domain: HostName): HostName => HostName.make(`${label}.${domain}`);

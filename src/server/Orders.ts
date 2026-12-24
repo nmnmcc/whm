@@ -1,6 +1,6 @@
 /** From a cart to services, domains and the invoice that pays for them. */
 import { and, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, Stream, String, Struct } from "effect";
+import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -55,7 +55,6 @@ import { Actor } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Corrections from "./Corrections.ts";
 import { isVerified } from "./Credentials.ts";
-import { encode } from "./Csv.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered as inSequence } from "./database/Ordered.ts";
@@ -68,10 +67,10 @@ import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Judging from "./Judging.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
-import * as Modules from "./Modules.ts";
 import * as Newcomers from "./Newcomers.ts";
 import { Account, asked, auditAccount, first, known, Office, withAccount } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
+import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import * as Pricing from "./Pricing.ts";
@@ -82,7 +81,6 @@ import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Stock from "./Stock.ts";
-import { wordingFor } from "./Wording.ts";
 
 /** What everything in an order has from it. */
 interface Ordered {
@@ -434,7 +432,7 @@ export const find = (id: OrderId) =>
       where: { id, customerId: customer.id },
       with: {
         invoice: { columns: { id: true, status: true, hold: true } },
-        upgrade: { columns: { applied: true } },
+        upgrade: { columns: { appliedOn: true } },
         services: {
           columns: { id: true, parentId: true, status: true, terminatedOn: true },
           with: {
@@ -482,7 +480,7 @@ const having = <Service, Domain>(service: Service, domain: Domain) => [
 
 /** What a list reads of what an order changes. */
 const ofChange = {
-  columns: { cycle: true, quantity: true, previousCycle: true, previousQuantity: true, applied: true },
+  columns: { cycle: true, quantity: true, previousCycle: true, previousQuantity: true, appliedOn: true },
   with: { product: ofProduct, previousProduct: ofProduct, service: ofOwnService },
 } as const;
 
@@ -645,28 +643,18 @@ const text = (value: string): Cell => ({ _tag: "Text", value });
 
 /** The list as a file for a spreadsheet, all of it at once. */
 export const file = Effect.fn("Orders.file")(function* (session: CustomerSession, selection: OrderSelection) {
-  const { settings, today } = yield* Office;
-  const wording = wordingFor(session, settings);
-  const titles = OrderColumn.literals;
-  const rows = Array.map(yield* select(selection), (entry): Readonly<Record<OrderColumn, Cell>> => ({
-    order: text(entry.number),
-    contents: text(contentsName(wording, entry.contents)),
-    product: text(placesName(wording, entry.about)),
-    orderedOn: { _tag: "Day", value: entry.placedOn },
-    status: text(wording.messages.vocabulary.ownOrderStatus[entry.status]),
-    invoice: text(entry.invoice?.number ?? ""),
-    amount: { _tag: "Money", value: entry.total },
-  }));
-  return {
-    name: `orders-${today}.csv`,
-    type: "text/csv; charset=utf-8",
-    content: encode(
-      Array.map(titles, (title) => wording.messages.report.column[title]),
-      Stream.fromIterable(Array.map(rows, (cells) => Array.map(titles, (title) => cells[title]))),
-      wording,
-      yield* Modules.named,
-    ),
-  };
+  const found = yield* select(selection);
+  return yield* OwnFiles.table(session, "orders", OrderColumn.literals, (wording) =>
+    Array.map(found, (entry) => ({
+      order: text(entry.number),
+      contents: text(contentsName(wording, entry.contents)),
+      product: text(placesName(wording, entry.about)),
+      orderedOn: { _tag: "Day", value: entry.placedOn },
+      status: text(wording.messages.vocabulary.ownOrderStatus[entry.status]),
+      invoice: text(entry.invoice?.number ?? ""),
+      amount: { _tag: "Money", value: entry.total },
+    })),
+  );
 });
 
 /** Who placed an order, as far as they are still known. */
@@ -970,7 +958,7 @@ const told = (order: Details) => {
         : {
             service: serviceName(upgrade.service),
             ...changeFrom(upgrade),
-            isMade: upgrade.applied,
+            isMade: upgrade.appliedOn !== null,
             billed: billOf(upgrade.service.id),
           },
   };

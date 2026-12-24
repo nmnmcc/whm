@@ -7,7 +7,9 @@ import { lena } from "#demo/Sample";
 
 import { Installation } from "../installation.ts";
 import { asked, browsers, opened, signIn, visitor } from "../person.ts";
-import { affiliateOf, at, consentOf, entryOf, fillCart, look, services, walk, walking } from "../walk.ts";
+import { affiliateOf, at, consentOf, entryOf, fillCart, look, serverOf, services, walk, walking } from "../walk.ts";
+
+const isOfService = (tag: string) => tag === "Service" || tag === "ServicePart";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages", (it) => {
   it.effect(
@@ -46,11 +48,21 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           // Nothing leads there while no way to pay keeps payment methods.
           at("/account/payment-methods"),
         ]);
+        // A service that is no website has pages of its own once it runs.
+        const running = yield* walk(context, CustomerRoute, [yield* serverOf()], isOfService);
         // A program of the operator lets them in too, but only to one account, and not to what is theirs alone.
         const entry = yield* entryOf();
         const entered = yield* look(yield* visitor(browser, { baseURL: url, locale: "en" }), entry);
-        assert.deepStrictEqual([...strangers.problems, ...customers.problems, ...entered.problems], []);
-        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), ["Enter", "NotFound"]);
+        assert.deepStrictEqual(
+          [...strangers.problems, ...customers.problems, ...running.problems, ...entered.problems],
+          [],
+        );
+        assert.deepStrictEqual(running.unseen, []);
+        assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), [
+          "Enter",
+          "ServicePart",
+          "NotFound",
+        ]);
       }),
     { timeout: walking },
   );

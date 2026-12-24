@@ -33,6 +33,16 @@
     gap: var(--gap-s);
   }
 }
+/* A small form in a row of a list, whose button stands beside what is filled in. */
+.row-form {
+  align-items: end;
+  justify-content: end;
+
+  & > .field {
+    flex: 0 1 6rem;
+    text-align: start;
+  }
+}
 /* What something is called, and at the end of the same line what belongs to it, such as its state or a date. */
 .row-apart {
   display: flex;
@@ -211,6 +221,9 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
     box-shadow: inset 0 -1px var(--ink);
   }
   & > :is([aria-current], [aria-pressed="true"]) {
+    /* Where they are more than fit, the page opens with this one in sight. */
+    scroll-initial-target: nearest;
+    scroll-snap-align: center;
     box-shadow: inset 0 -4px var(--main);
     font-weight: 700;
   }
@@ -776,6 +789,15 @@ div.empty {
   & tbody td[data-name]:empty::after {
     content: "–" / "";
   }
+  /* What is done with a row looks like the links to what else is done with one. */
+  & tbody .button-text {
+    min-block-size: 0;
+    padding-block: 0;
+    border: 0;
+    font-weight: 400;
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
   /* What can be done with a row ends where the row does. */
   & tbody .cell-beside:not([data-name]) {
     text-align: end;
@@ -891,7 +913,7 @@ div.empty {
   padding: 1rem;
   background: var(--field);
 
-  & > h3 {
+  & > h2 {
     font: 700 var(--size-16) var(--face);
   }
   & li {

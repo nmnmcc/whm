@@ -131,6 +131,7 @@ export const hooks = {
     UsageReported: "Use of a service reported",
     UpgradeApplied: "Plan of a service changed",
     DomainActed: "Domain changed at its registrar",
+    ZoneChanged: "DNS records of a domain changed",
     DomainEdited: "Domain edited by staff",
     DomainEntered: "Domain entered by hand",
     DomainHandedOver: "Domain moved to another customer",

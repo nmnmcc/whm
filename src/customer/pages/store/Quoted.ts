@@ -10,7 +10,7 @@ import { Refused } from "#domain/Errors";
 import type { Currency } from "#domain/Money";
 import * as Problem from "#domain/Problem";
 import type { CartQuote } from "#domain/Store";
-import { sumsOf } from "#localization/Sums";
+import { sumsOf, type Summed } from "#localization/Sums";
 
 import type { Contents } from "../../Basket.ts";
 import type { StoreTexts } from "./Shelf.ts";
@@ -62,7 +62,8 @@ export const laterOf = (
   price: string,
 ): string => (taxInclusive || Array.isReadonlyArrayEmpty(taxes) ? later : laterUntaxed)(price);
 
-const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string) =>
+/** A line of a sum. */
+export const Entry = <M>(h: Html.H<M>, key: string, name: string, value: string) =>
   h.li.key(key).children(h.span.class("written").children(name), h.span.class("number").children(value));
 
 type Priced = Pick<CartQuote["products"][number], "lines">;
@@ -78,7 +79,7 @@ export const Parts = <M>(h: Html.H<M>, { format }: Wording, currency: Currency, 
     );
 
 /** What stands between the prices and what there is to pay, such as taxes. */
-export const Additions = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) => {
+export const Additions = <M>(h: Html.H<M>, words: Wording, quote: Summed) => {
   const additions = Array.filter(sumsOf(quote, words), ({ isTotal }) => !isTotal);
   return (
     Array.isReadonlyArrayNonEmpty(additions) &&
@@ -87,7 +88,7 @@ export const Additions = <M>(h: Html.H<M>, words: Wording, quote: CartQuote) => 
 };
 
 /** What there is to pay, as far as it is known while it is asked for anew. */
-export const Total = <M>(h: Html.H<M>, words: Wording, quote: CartQuote, { waiting }: Asked) =>
+export const Total = <M>(h: Html.H<M>, words: Wording, quote: Summed, { waiting }: { readonly waiting: boolean }) =>
   h.div
     .attrs({ "aria-live": "polite", "aria-busy": waiting ? "true" : undefined })
     .children(

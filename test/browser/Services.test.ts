@@ -115,6 +115,64 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
+  it.effect("make a mailbox, read what is used, choose another plan, and cancel a website and keep it after all", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const inFront = page.getByRole("dialog");
+      const main = page.locator("main");
+      /** Whether the page is right on a wide screen and on a phone. */
+      const looksRight = Effect.gen(function* () {
+        for (const viewport of [phone, wide]) {
+          yield* asked(() => page.setViewportSize(viewport));
+          assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], [], page.url());
+          assert.isAtMost(yield* asked(() => page.locator(outstanding).count()), 1, page.url());
+        }
+      });
+      yield* go(page, "/sites/toechter.example");
+      yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
+      yield* looksRight;
+
+      yield* follow(page, "Mailboxes");
+      yield* follow(page, "New mailbox");
+      yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
+      yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
+      yield* asked(() => inFront.getByRole("button", { name: "Create mailbox" }).click());
+      yield* asked(() => main.getByText("orders@toechter.example").waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* looksRight;
+
+      yield* follow(page, "Usage");
+      yield* press(page, "Refresh");
+      yield* asked(() => page.getByText("Usage updated", { exact: true }).waitFor());
+      yield* looksRight;
+      yield* follow(page, "Access");
+      yield* asked(() => main.getByRole("heading", { name: "Sign-in details" }).waitFor());
+      yield* looksRight;
+
+      yield* follow(page, "Plan");
+      yield* asked(() => main.locator("label", { hasText: "Business" }).click());
+      const pay = main.getByRole("button", { name: /^Pay /u });
+      yield* asked(() => pay.waitFor());
+      yield* looksRight;
+      yield* asked(() => pay.click());
+      yield* asked(() => page.waitForURL("**/invoices/*"));
+
+      yield* go(page, "/sites/toechter.example");
+      yield* press(page, "More actions");
+      yield* asked(() => entryIn(page, "Cancel service").click());
+      const end = main.getByRole("button", { name: "Cancel service" });
+      yield* asked(() => end.waitFor());
+      yield* looksRight;
+      yield* asked(() => end.click());
+      const keep = main.getByRole("button", { name: "Withdraw cancellation" });
+      yield* asked(() => keep.waitFor());
+      yield* looksRight;
+      yield* asked(() => keep.click());
+      yield* asked(() => main.getByRole("button", { name: "Control panel" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("switch whether something renews itself, take that back once, and renew it before it is due", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena, { viewport: phone });
@@ -142,28 +200,6 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* asked(() => inFront.getByRole("button", { name: /^Pay /u }).click());
       yield* asked(() => page.waitForURL("**/invoices/*"));
       assert.deepStrictEqual(problems, []);
-    }).pipe(Effect.scoped),
-  );
-
-  it.effect("make a mailbox and end a service in front of its page", () =>
-    Effect.gen(function* () {
-      const { page, problems } = yield* arriving(lena);
-      const inFront = page.getByRole("dialog");
-      yield* go(page, "/sites");
-      yield* asked(() => page.getByRole("link", { name: "toechter.example", exact: true }).click());
-      yield* follow(page, "New mailbox");
-      yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
-      yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
-      yield* asked(() => inFront.getByRole("button", { name: "Create mailbox" }).click());
-      yield* asked(() => page.getByText("orders@toechter.example").waitFor());
-      yield* asked(() => inFront.waitFor({ state: "detached" }));
-
-      yield* press(page, "More actions");
-      yield* asked(() => entryIn(page, "Cancel service").click());
-      yield* asked(() => inFront.getByRole("button", { name: "Cancel service" }).click());
-      yield* asked(() => page.getByText("Deletion with all data on").waitFor());
-      yield* asked(() => inFront.waitFor({ state: "detached" }));
-      assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
     }).pipe(Effect.scoped),
   );
 
@@ -280,8 +316,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
   it.effect("are led on from a page that is missing, and are not told what others have", () =>
     Effect.gen(function* () {
       const { page: own } = yield* arriving(lena);
-      yield* go(own, "/sites");
-      yield* asked(() => own.getByRole("link", { name: "toechter.example", exact: true }).click());
+      yield* go(own, "/services");
+      yield* asked(() => own.getByRole("link", { name: "vps1.toechter.example", exact: true }).click());
       yield* asked(() => own.waitForURL("**/services/*"));
       const theirs = pathOf(own);
 
@@ -296,6 +332,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       });
       const nobodys = yield* seen(`${String.slice(0, -4)(theirs)}0000`);
       assert.deepStrictEqual(yield* seen(theirs), nobodys);
+      assert.deepStrictEqual(yield* seen("/sites/toechter.example"), yield* seen("/sites/nobodys.example"));
 
       yield* go(page, "/moving-my-website");
       const search = page.locator("main").getByRole("searchbox");

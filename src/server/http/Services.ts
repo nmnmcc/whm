@@ -10,6 +10,7 @@ import { isRelinked } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
 import * as Holdings from "../Holdings.ts";
+import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
@@ -22,11 +23,14 @@ import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
+import { send } from "./Reports.ts";
 
 export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(OwnServices.list(query)),
-    get: ({ params }) => readOwn(Services.view(params.id)),
+    get: ({ params }) => readOwn(OwnServices.view(params.id)),
+    site: ({ params }) => readOwn(OwnServices.site(params.domain)),
+    look: ({ params }) => wished((customerId) => Hosted.lookFor(customerId, params.id)),
     renewals: ({ query }) => readOwn(Renewals.offers(query)),
     issues: ({ query }) => readOwn(Network.issuesOfServices(query.language)),
     downloads: ({ params, query }) =>
@@ -43,8 +47,10 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
 
     withdrawCancellation: ({ params }) => changeOwn(Services.dismissCancellation(params.id)),
 
-    abilities: ({ params: { id } }) => own((customerId) => Provisioning.abilities({ customerId, id })),
-    usage: ({ params: { id } }) => wished((customerId) => Provisioning.usage({ customerId, id })),
+    usage: ({ params }) => readOwn(Usage.history(params.id)),
+    usageFile: ({ params }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Usage.file(session, params.id)), send)),
+    readUsage: ({ params: { id } }) => wished((customerId) => Provisioning.measure({ customerId, id })),
     metering: ({ params }) => readOwn(Metering.overview(params.id)),
     limitUsage: ({ params, payload }) => changeOwn(Services.limitUsage(params.id, payload)),
     mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
@@ -61,8 +67,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
       ),
     act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
 
-    changes: ({ params }) => readOwn(Upgrades.offers(params.id)),
-    options: ({ params }) => readOwn(Upgrades.options(params.id)),
+    plans: ({ params }) => readOwn(Upgrades.plans(params.id)),
     quoteChange: ({ params, payload }) => readOwn(Upgrades.quote(params.id, payload)),
     change: ({ params, payload }) =>
       Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),

@@ -150,6 +150,7 @@ export const needsOfEvent = {
   DueDayMoved: "services",
   UpgradeApplied: "services",
   DomainActed: "services",
+  ZoneChanged: "services",
   DomainEdited: "services",
   DomainEntered: "services",
   DomainHandedOver: "services",

@@ -13,7 +13,7 @@ import type { CustomerId } from "#domain/Ids";
 import { Placed, Placement } from "#domain/Orders";
 import { Page } from "#domain/Page";
 import { InvoiceName } from "#domain/Reference";
-import { OwnServiceEntry, ServiceView } from "#domain/Services";
+import { OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { CartQuote } from "#domain/Store";
 import { Email } from "#domain/Text";
 import { ChangeQuote, ServiceOption } from "#domain/Upgrades";
@@ -135,8 +135,9 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         "/orders",
         `/orders/${placed.id}`,
         `/services/${service.id}`,
-        `/services/${service.id}/abilities`,
-        `/services/${service.id}/changes`,
+        `/sites/${domain.name}`,
+        `/services/${service.id}/usage`,
+        `/services/${service.id}/plans`,
         `/services/${service.id}/addons`,
         "/orders/summary",
         `/orders?part=done&about=${service.id}&from=2025-01-01`,
@@ -231,22 +232,21 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const { cookie, domain, service } = yield* served;
       const { customerId } = yield* World.serviceNow(service.id);
       const path = `/services/${service.id}`;
-      World.isWith(yield* read(ServiceView)(path, cookie), { registration: { id: domain.id, autoRenew: true } });
+      const renewals = Effect.map(read(OwnServiceView)(path, cookie), ({ cancellation, registration }) => ({
+        cancellation: cancellation?.kind ?? null,
+        id: registration?.id,
+        autoRenew: registration?.autoRenew,
+      }));
+      assert.deepStrictEqual(yield* renewals, { cancellation: null, id: domain.id, autoRenew: true });
       const both = { kind: "end_of_period", reason: "", stopDomain: true };
       assert.strictEqual(
         yield* statusOf(`${path}/cancellation`, yield* contact(customerId, ["services.change"]), "POST", both),
         404,
       );
-      World.isWith(yield* read(ServiceView)(path, cookie), {
-        cancellation: null,
-        registration: { id: domain.id, autoRenew: true },
-      });
+      assert.deepStrictEqual(yield* renewals, { cancellation: null, id: domain.id, autoRenew: true });
       const other = yield* contact(customerId, ["services.change", "domains.change"]);
       assert.strictEqual(yield* statusOf(`${path}/cancellation`, other, "POST", both), 204);
-      World.isWith(yield* read(ServiceView)(path, cookie), {
-        cancellation: "end_of_period",
-        registration: { id: domain.id, autoRenew: false },
-      });
+      assert.deepStrictEqual(yield* renewals, { cancellation: "end_of_period", id: domain.id, autoRenew: false });
       World.isWith(yield* World.domainNow(domain.id), { autoRenew: false, status: "active" });
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("CancellationReceived"), 1);
@@ -260,7 +260,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const path = "/account/renewals/automatic";
       const both = { services: [service.id], domains: [domain.id] };
       const isAutomatic = Effect.gen(function* () {
-        const { cancellation } = yield* read(ServiceView)(`/services/${service.id}`, cookie);
+        const { cancellation } = yield* read(OwnServiceView)(`/services/${service.id}`, cookie);
         const { autoRenew } = yield* World.domainNow(domain.id);
         return { service: cancellation === null, domain: autoRenew };
       });
@@ -296,12 +296,15 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const tried: ReadonlyArray<readonly [path: string, method: string, body?: Schema.Json]> = [
         [`/orders/${placed.id}`, "GET"],
         [`/services/${service.id}`, "GET"],
-        [`/services/${service.id}/abilities`, "GET"],
+        [`/sites/${domain.name}`, "GET"],
+        [`/services/${service.id}/looks`, "POST"],
         [`/services/${service.id}/usage`, "GET"],
+        [`/services/${service.id}/usage`, "POST"],
+        [`/services/${service.id}/usage/file`, "GET"],
         [`/services/${service.id}/sign-ins`, "POST"],
         [`/services/${service.id}/password`, "PUT", { password: "correct horse battery" }],
         [`/services/${service.id}/cancellation`, "POST", { kind: "immediate", reason: "", stopDomain: false }],
-        [`/services/${service.id}/changes`, "GET"],
+        [`/services/${service.id}/plans`, "GET"],
         [`/services/${service.id}/addons`, "GET"],
         [`/domains/${domain.id}`, "GET"],
         [`/domains/${domain.id}/information`, "GET"],

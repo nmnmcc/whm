@@ -9,15 +9,11 @@ import { PayMethodId } from "#domain/Ids";
 import { Placed, RenewalOrder } from "#domain/Orders";
 
 import { CustomerClient } from "../../Client.ts";
+import { Payment, payNow } from "../billing/PayNow.ts";
 
-export const Renewed = Schema.Struct({
-  placed: Placed,
-  /** Whether the invoice is paid. If not, the payment is under way, failed, or was not asked for. */
-  payment: Schema.Literals(["paid", "pending", "failed", "none"]),
-});
+export const Renewed = Schema.Struct({ placed: Placed, payment: Payment });
 export type Renewed = typeof Renewed.Type;
 
-/** Once it is ordered, it stays ordered: whoever could not pay goes on with its invoice. */
 export class RenewNow extends Command.Service<RenewNow>()("customer/RenewNow", {
   args: { order: Schema.toType(RenewalOrder), method: Schema.NullOr(PayMethodId) },
   success: Schema.toType(Renewed),
@@ -27,19 +23,11 @@ export class RenewNow extends Command.Service<RenewNow>()("customer/RenewNow", {
   static readonly layer = this.toLayer(
     Effect.map(
       CustomerClient,
-      ({ billing, orders }) =>
+      (client) =>
         ({ method, order }) =>
           Effect.gen(function* () {
-            const placed = yield* orders.renew({ payload: order });
-            if (placed.invoice.status !== "unpaid") return { placed, payment: "paid" } as const;
-            if (method === null) return { placed, payment: "none" } as const;
-            const payment = yield* billing
-              .pay({ params: { id: placed.invoice.id }, payload: { payMethodId: method } })
-              .pipe(
-                Effect.map(({ isBooked }) => (isBooked ? ("paid" as const) : ("pending" as const))),
-                Effect.orElseSucceed(() => "failed" as const),
-              );
-            return { placed, payment };
+            const placed = yield* client.orders.renew({ payload: order });
+            return { placed, payment: yield* payNow(client, placed.invoice, method) };
           }).pipe(HttpApiClientError.wrap),
     ),
   );

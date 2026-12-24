@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
   ticket_without_customer: "工單沒有客戶",
   projects_disabled: "專案功能已關閉",
   work_of_others: "他人輸入的內容；缺少編輯專案的權限",
+  zone_changed: "DNS 記錄在此期間已變更",
+  zone_hindered: "無法與其他記錄並存：同一名稱下 CNAME 只能單獨存在",
   time_in_future: "工時在未來",
   time_running: "此工時的計時器仍在執行",
   amount_exceeds_balance: "金額超過剩餘金額",

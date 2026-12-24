@@ -34,7 +34,7 @@ import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import type { Gateway } from "./modules/Gateway.ts";
-import type { ModuleError } from "./modules/ModuleError.ts";
+import { ModuleError } from "./modules/ModuleError.ts";
 import { audit, inquiry, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
@@ -536,10 +536,13 @@ export const log = ({ customerId, matters }: Concern, call: Call) =>
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
 export const logged =
   (module: string, action: string, request: string, concern: Concern) =>
-  <A, R>(call: Effect.Effect<A, ModuleError, R>) =>
+  <A, E, R>(call: Effect.Effect<A, E | ModuleError, R>) =>
     call.pipe(
-      Effect.tapError(({ reason, detail }) =>
-        log(concern, { module, action, request, response: `${reason}: ${detail}`, failed: true }),
+      // What wsctl refuses by itself is no answer of the module.
+      Effect.tapError((error) =>
+        Schema.is(ModuleError)(error)
+          ? log(concern, { module, action, request, response: `${error.reason}: ${error.detail}`, failed: true })
+          : Effect.void,
       ),
       Effect.tap(() => log(concern, { module, action, request, response: "", failed: false })),
     );

@@ -59,8 +59,8 @@ export const Upgrades = Html.component({
                     { name: own.to, cell: ({ product }) => translate(product.name) },
                     {
                       name: sales.state,
-                      cell: ({ applied }) =>
-                        applied ? Status(h, "good", own.applied) : Status(h, "warn", own.waiting),
+                      cell: ({ appliedOn }) =>
+                        appliedOn !== null ? Status(h, "good", own.applied) : Status(h, "warn", own.waiting),
                     },
                     { name: titles.Customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
                     { name: sales.orderedOn, cell: ({ createdAt }) => Moment(h, words, createdAt) },

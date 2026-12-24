@@ -101,6 +101,9 @@ export const weekday = (self: CalendarDate): number => DateTime.getPartUtc(midni
 export const startOfWeek = (self: CalendarDate, first: number): CalendarDate =>
   addDays(self, -((weekday(self) + 7 - first) % 7));
 
+/** The first of its month. */
+export const startOfMonth = (self: CalendarDate): CalendarDate => addMonths(self, 0, 1);
+
 /** The first of January. */
 export const startOfYear = (self: CalendarDate): CalendarDate => fromMidnight(DateTime.startOf(midnight(self), "year"));
 

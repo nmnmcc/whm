@@ -6,7 +6,8 @@
  */
 import { Array, Effect, Predicate, Schema } from "effect";
 
-import type { DomainAction } from "#domain/Activity";
+import type { Activity, DomainAction } from "#domain/Activity";
+import type { Refused } from "#domain/Errors";
 import type { CustomerId, DomainId } from "#domain/Ids";
 import type { DomainJob } from "#domain/Job";
 import { Ability } from "#domain/Modules";
@@ -64,14 +65,21 @@ interface Action<P, A, E1, R1, E2, R2> {
   readonly name: DomainAction;
   /** Collects what the registrar is told. */
   readonly begin: (domain: Domains.Domain) => Effect.Effect<P, E1, R1>;
-  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError>;
+  readonly ask: (registrar: Registrar, prepared: P) => Effect.Effect<A, ModuleError | Refused>;
   /** Records the answer. The domain may have changed since the action began. */
   readonly record: (domain: Domains.Domain, answer: A) => Effect.Effect<unknown, E2, R2>;
+  /** What the log says if that is more than what was done. Nothing if nothing came of it. */
+  readonly noted?: (domain: Domains.Domain, answer: A) => Activity | null;
 }
+
+const acted =
+  (action: DomainAction) =>
+  (domain: Domains.Domain): Activity | null =>
+    action === "sync" ? null : { _tag: "DomainActed", ...Domains.reference(domain), action };
 
 export const perform = <P, A, E1, R1, E2, R2>(
   { customerId, id }: Subject,
-  { ask, begin, name, record }: Action<P, A, E1, R1, E2, R2>,
+  { ask, begin, name, noted = acted(name), record }: Action<P, A, E1, R1, E2, R2>,
 ) =>
   Effect.gen(function* () {
     const { domain, prepared } = yield* inquiry(
@@ -91,7 +99,8 @@ export const perform = <P, A, E1, R1, E2, R2>(
         Effect.gen(function* () {
           yield* record(yield* Domains.domainFrom(id), answer);
           yield* Domains.settle(id);
-          if (name !== "sync") yield* auditAccount({ _tag: "DomainActed", ...Domains.reference(domain), action: name });
+          const activity = noted(domain, answer);
+          if (activity !== null) yield* auditAccount(activity);
         }),
       ),
     );

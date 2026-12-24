@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
   ticket_without_customer: "お問い合わせに顧客が割り当てられていません",
   projects_disabled: "プロジェクト機能はオフになっています",
   work_of_others: "ほかのスタッフの入力です。プロジェクトの編集権限がありません",
+  zone_changed: "DNS レコードはその間に変更されました",
+  zone_hindered: "ほかのレコードと併用できません。CNAME は同じ名前に一つだけです",
   time_in_future: "作業時間が未来の日時です",
   time_running: "この作業時間のタイマーが動いています",
   amount_exceeds_balance: "金額が残額を超えています",

@@ -389,8 +389,9 @@ export const services = snakeCase.table(
     endsOn: day(),
     /** The day on which it stopped running. One that never ran has none. */
     terminatedOn: day(),
-    /** Why it is suspended, if it is. */
+    /** Why it is suspended, if it is, and since when. */
     suspension: json(Suspension),
+    suspendedOn: day(),
     /** What its use may cost in a month, if its customer has said so. */
     usageLimit: json(UsageLimit),
     /** The day on which its use came to that the last time. */
@@ -461,6 +462,8 @@ export const usageDays = snakeCase.table(
     counter: bigint({ mode: "number" }),
     /** What the panel allows. A limit that is none is null. */
     quota: bigint({ mode: "number" }),
+    /** When the panel was asked last on that day. */
+    readAt: instant().notNull(),
   },
   (t) => [
     primaryKey({ columns: [t.serviceId, t.metric, t.day] }),
@@ -565,7 +568,8 @@ export const upgrades = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */
     anchorDay: integer().notNull(),
-    applied: boolean().notNull().default(false),
+    /** The day on which it was made. Until its invoice is paid there is none. */
+    appliedOn: day(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

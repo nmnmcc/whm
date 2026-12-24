@@ -4,8 +4,10 @@ import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
 import type { ServerCheck } from "#domain/Vocabulary";
+import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
+import { listed } from "../../Listed.ts";
 import type { Messages } from "../../Messages.ts";
 import { vocabulary } from "./vocabulary.ts";
 
@@ -301,6 +303,15 @@ export const activity: Messages["activity"] = (format) => ({
       release: `將網域 ${format.host(domain)} 移交給其他註冊商`,
       removal: `申請刪除網域 ${format.host(domain)}`,
     })[action],
+  ZoneChanged: ({ domain, ...change }) => {
+    const { named, way } = outlineOf(change);
+    const what = listed(format, named);
+    return {
+      added: `新增網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
+      removed: `刪除網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
+      changed: `變更網域 ${format.host(domain)} 的 DNS 記錄：${what}`,
+    }[way];
+  },
   AutoRenewChanged: ({ domain, on }) => `${on ? "開啟" : "關閉"}網域 ${format.host(domain)} 的自動續費`,
   DomainExtraOrdered: ({ domain, extra }) => `為網域 ${format.host(domain)} 訂購「${vocabulary.domainExtra[extra]}」`,
   DomainExtraEnded: ({ domain, endsOn, extra }) =>

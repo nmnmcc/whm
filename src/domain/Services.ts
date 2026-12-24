@@ -1,5 +1,5 @@
 /** The services of customers: what is asked of them, and how customers and staff see them. */
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import { ServiceAction } from "./Activity.ts";
 import { Price } from "./Amount.ts";
@@ -9,14 +9,17 @@ import { Choices } from "./Choice.ts";
 import { FilledField } from "./CustomFields.ts";
 import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
-import { CertificateState } from "./Hosted.ts";
+import { DomainEntry } from "./Domains.ts";
+import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { OwedInvoice } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { NewPassword } from "./Password.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
+import { OutlookEntry } from "./Renewals.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -194,6 +197,30 @@ export const Usage = Schema.Struct({
 });
 export type Usage = typeof Usage.Type;
 
+/** What a service uses, as its panel told it last. */
+export const UsageRead = Schema.Struct({ readAt: Schema.DateTimeUtc, ...Usage.fields });
+export type UsageRead = typeof UsageRead.Type;
+
+/** What a service used in a month. */
+export const UsageMonth = Schema.Struct({
+  /** The first day of it on which the panel was asked. */
+  from: CalendarDate,
+  /** What was there at the end of the month, or is there now. */
+  diskMegabytes: Schema.NullOr(Megabytes),
+  /** What went through in all of it. */
+  trafficMegabytes: Schema.NullOr(Megabytes),
+});
+export type UsageMonth = typeof UsageMonth.Type;
+
+/** What a service uses and has used. */
+export const UsageHistory = Schema.Struct({
+  /** Nothing before the panel has told anything. */
+  last: Schema.NullOr(UsageRead),
+  /** The last twelve months, this one included, as far as something is known of them. */
+  months: Schema.Array(UsageMonth),
+});
+export type UsageHistory = typeof UsageHistory.Type;
+
 /** What a service used on a day. Traffic is what the panel counts for its current period, usually the month. */
 export const UsageDay = Schema.Struct({ day: CalendarDate, ...Usage.fields });
 export type UsageDay = typeof UsageDay.Type;
@@ -243,6 +270,8 @@ export const OwnServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
   /** Whether it is a website: hosting that has a domain. */
   isWebsite: Schema.Boolean,
+  /** The domain by which it is found among the websites. Nothing if it is none, or if another one has the domain now. */
+  site: Schema.NullOr(HostName),
   /** The add-ons that it has, by their names. */
   addons: Schema.Array(TranslatedLine),
   /** What it costs with its add-ons again and again, for each cycle in which some of that is billed. */
@@ -298,6 +327,42 @@ export const ServiceView = Schema.Struct({
   registration: Schema.NullOr(Schema.Struct({ id: DomainId, autoRenew: Schema.Boolean })),
 });
 export type ServiceView = typeof ServiceView.Type;
+
+/** The pages about a service beside its first one. */
+export const ServicePart = Schema.Literals(["mail", "usage", "access", "plan", "cancel"]);
+export type ServicePart = typeof ServicePart.Type;
+
+/** A service as its customer sees it, with all that depends on it: its domain, its panel, and what is paid for it next. */
+export const OwnServiceView = Schema.Struct({
+  ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
+  ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
+  abilities: PanelAbilities,
+  /** What is paid for it next, together with the add-ons that are due on the same day. Nothing if it is never due again. */
+  outlook: Schema.NullOr(OutlookEntry),
+  /** What is to be paid for it now: the unpaid invoice that is due first. */
+  owed: Schema.NullOr(
+    Schema.Struct({
+      ...Struct.pick(OwedInvoice.fields, ["id", "number", "dueOn", "balance", "hold"]),
+      /** Whether nobody has to pay it any more once the service is cancelled, as nothing else is on it. */
+      isWaived: Schema.Boolean,
+    }),
+  ),
+  /** The changes of its plan, the first before the others. */
+  changes: Schema.Array(
+    Schema.Struct({ on: CalendarDate, product: TranslatedLine, quantity: Schema.Int, cycle: Cycle }),
+  ),
+  /** Since when it is suspended, if it is and that is known. */
+  suspendedOn: Schema.NullOr(CalendarDate),
+  /** The day on which it is deleted with all its data if nobody pays for it, once it is suspended for that. */
+  deletedOn: Schema.NullOr(CalendarDate),
+  /** What its customer has asked for, if it is to end. */
+  cancellation: Schema.NullOr(Schema.Struct({ kind: CancelKind, reason: Schema.String, askedAt: Schema.DateTimeUtc })),
+  /** The registration of its domain, if the customer has that here too. */
+  registration: Schema.NullOr(DomainEntry),
+  /** What was seen of its domain. Nothing before the first look. */
+  look: Schema.NullOr(HostedLook),
+});
+export type OwnServiceView = typeof OwnServiceView.Type;
 
 /** A line in the list of services that staff see. */
 export const StaffServiceEntry = Schema.Struct({

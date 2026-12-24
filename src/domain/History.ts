@@ -43,6 +43,7 @@ export const needsOfHistory = {
   UpgradeApplied: "services",
 
   DomainActed: "domains",
+  ZoneChanged: "domains",
   AutoRenewChanged: "domains",
   DomainExtraOrdered: "domains",
   DomainExtraEnded: "domains",
@@ -62,6 +63,8 @@ export type HistoryEntry = typeof HistoryEntry.Type;
 export const HistoryOfOwn = Schema.Struct({
   /** The ID of a service, a domain, an order or an invoice of the account. */
   about: RecordId,
+  /** Only what is of this kind. */
+  kind: Schema.optionalKey(HistoryKind),
   before: Schema.optionalKey(ActivityId),
 });
 export type HistoryOfOwn = typeof HistoryOfOwn.Type;

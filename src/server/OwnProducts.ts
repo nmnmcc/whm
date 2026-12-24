@@ -1,6 +1,6 @@
 /** All that an account has and had in one list: its services with their add-ons, and its domains. */
 import { sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, Order, Stream, String, Struct } from "effect";
+import { Array, Effect, Order, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -21,16 +21,14 @@ import type { Cell } from "#domain/Reports";
 import type { Extension } from "#domain/Text";
 import { DomainStatus, isLiveDomain, isOpenDomain, isOpenService, ServiceStatus } from "#domain/Vocabulary";
 
-import { encode } from "./Csv.ts";
 import { Database } from "./database/Database.ts";
 import { folded, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
-import * as Modules from "./Modules.ts";
 import { Account, Office } from "./Operation.ts";
+import * as OwnFiles from "./OwnFiles.ts";
 import * as OwnServices from "./OwnServices.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
-import { wordingFor } from "./Wording.ts";
 
 /** What decides about the place of something in the list, and whether it is in it at all. */
 interface Held {
@@ -255,21 +253,8 @@ const rowsOf = (entry: OwnProduct): ReadonlyArray<Readonly<Record<OwnProductColu
 
 /** The list as a file for a spreadsheet, all of it at once. */
 export const file = Effect.fn("OwnProducts.file")(function* (session: CustomerSession, selection: OwnProductSelection) {
-  const { settings, today } = yield* Office;
-  const wording = wordingFor(session, settings);
-  const titles = OwnProductColumn.literals;
   const entries = yield* Effect.forEach(Array.chunksOf(yield* select(session, selection), size), told);
-  const rows = Array.flatMap(Array.flatten(entries), (entry) =>
-    Array.map(rowsOf(entry), (cells) => Array.map(titles, (title) => cells[title])),
+  return yield* OwnFiles.table(session, "products", OwnProductColumn.literals, () =>
+    Array.flatMap(Array.flatten(entries), rowsOf),
   );
-  return {
-    name: `products-${today}.csv`,
-    type: "text/csv; charset=utf-8",
-    content: encode(
-      Array.map(titles, (title) => wording.messages.report.column[title]),
-      Stream.fromIterable(rows),
-      wording,
-      yield* Modules.named,
-    ),
-  };
 });
