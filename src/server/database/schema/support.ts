@@ -21,6 +21,7 @@ import { Schema } from "effect";
 import { ActorKind } from "#domain/Actor";
 import { FieldSetting } from "#domain/Automation";
 import type { DownloadAccess } from "#domain/Downloads";
+import { Unsent } from "#domain/Drafts";
 import { FeeState, FeeTerms } from "#domain/Fees";
 import type {
   ActivityId,
@@ -342,6 +343,7 @@ export const ticketDrafts = snakeCase.table(
     note: text().notNull(),
     begunAt: instant().notNull(),
     changedAt: instant().notNull(),
+    unsent: json(Unsent),
   },
   (t) => [primaryKey({ columns: [t.ticketId, t.adminId] })],
 );

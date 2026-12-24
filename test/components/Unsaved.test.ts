@@ -25,6 +25,7 @@ class Rename extends Command.Service<Rename>()("test/Rename", { args: Named, suc
 const options = { input: Named, command: Rename, args: (named: typeof Named.Type) => named };
 const NameForm = Form.make("NameForm", options);
 const FilterForm = Form.make("FilterForm", { ...options, isFleeting: true });
+const DraftForm = Form.make("DraftForm", { ...options, loses: () => "window" });
 
 const { OrderLabels: labels, Tickets: tickets } = Router.navigable(StaffRoute);
 
@@ -66,6 +67,7 @@ const Page = Component.provide(
                 view: (form) => field("Bestellung", form),
               }),
               FilterForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Filter", form) }),
+              DraftForm(h, { props: { subject: null, initial: { name: "" } }, view: (form) => field("Entwurf", form) }),
               Front(h, {
                 props: { name: "edit", title: route.search.edit === undefined ? null : "Neues Etikett" },
                 slots: {
@@ -127,6 +129,20 @@ layer(services.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true 
         yield* play.type(textbox("Name"), "Ada");
         yield* play.click(button("Name speichern"));
         yield* play.type(textbox("Filter"), "a");
+        yield* play.click(button("Weiter"));
+        assert.strictEqual(yield* here, "/admin/tickets");
+      }),
+    );
+
+    effect("is only asked about before the window is left if that keeps it", () =>
+      Effect.gen(function* () {
+        const play = yield* begin;
+        const routing = yield* Router.Router;
+        yield* play.type(textbox("Entwurf"), "Ada");
+        assert.strictEqual(yield* routing.load("https://elsewhere.example/"), "blocked");
+        yield* TestHost.settle;
+        yield* play.expect(question).toExist();
+        yield* play.click(button(shared.common.cancel));
         yield* play.click(button("Weiter"));
         assert.strictEqual(yield* here, "/admin/tickets");
       }),

@@ -1,8 +1,8 @@
 /**
- * What staff see of a ticket. It knows what had happened to the ticket when
- * they began to work on it, and tells them what others have done since.
+ * What staff see of a ticket. If others have written while they did, what was
+ * said stands beside what was not sent.
  */
-import { Array, DateTime, Equal, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Equal, Option, pipe, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,11 +13,12 @@ import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
+import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Around } from "#components/Place";
-import { Unlinked } from "#components/Prose";
+import { Prose, Unlinked } from "#components/Prose";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Facts, Moment, Status } from "#components/Show";
@@ -25,11 +26,20 @@ import { TicketBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
 import { Words } from "#components/Words";
+import { Drafts, Sending, Unsent } from "#domain/Drafts";
 import { ActivityId, TicketId, TicketReplyId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
-import { type StaffReplyView, StaffTicketView, TicketEdit, type TicketEvent, type TicketFiling } from "#domain/Support";
+import {
+  isLatestFirst,
+  type StaffReplyView,
+  StaffTicketView,
+  TicketEdit,
+  type TicketEvent,
+  type TicketFiling,
+} from "#domain/Support";
 import { activityText } from "#localization/ActivityText";
 
+import * as Answering from "../../Answering.ts";
 import { addresses, commands } from "../../Client.ts";
 import { leaving } from "../../Going.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
@@ -37,14 +47,15 @@ import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Billing } from "./Billing.ts";
-import { Composer } from "./Composer.ts";
+import { Composer, Composition, spoken } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
-import { type Choices, choices, choicesLayer, isSeenBy } from "./Desk.ts";
+import { type Choices, choices, choicesLayer, isSeenBy, latestOf } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
 import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
 import { Merging } from "./Merging.ts";
 import { MessageMenu } from "./MessageMenu.ts";
+import { Online } from "./Online.ts";
 import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Related } from "./Related.ts";
@@ -60,8 +71,6 @@ class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWai
   endpoint: "nextWaiting",
 }) {}
 
-const Latest = Schema.NullOr(ActivityId);
-
 const Message = UiSchema.TaggedEnum({
   Changed: { filing: TicketEdit },
   /** The question whether to give the ticket away is answered. */
@@ -72,7 +81,6 @@ const Message = UiSchema.TaggedEnum({
   TookBack: {},
   /** The ticket has come from the server anew. */
   Loaded: {},
-  Noticed: {},
   /** What was in front of the page is done. */
   Finished: {},
   /** Somebody else takes care of it now, perhaps in another department. */
@@ -80,6 +88,13 @@ const Message = UiSchema.TaggedEnum({
   /** It is one with another ticket now, and this one stays. */
   Merged: { id: TicketId },
   Written: { isNote: Schema.Boolean },
+  /** An answer has come back unsent. */
+  CameBack: { ticketId: TicketId, unsent: Unsent },
+  /** One was refused, as something has happened since they knew this of the ticket. */
+  Overtaken: { seen: Schema.NullOr(ActivityId) },
+  /** What was not sent is thrown away. */
+  Discarded: {},
+  Recalled: { sending: Sending },
   /** The ticket with which to go on. */
   Found: { next: Schema.NullOr(TicketId) },
   Removed: {},
@@ -87,21 +102,20 @@ const Message = UiSchema.TaggedEnum({
 
 const { Ticket: address, Tickets: list } = Router.navigable(StaffRoute);
 
-const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;
-
 const keysOf = Struct.keys<TicketEdit>;
 
 export const Talk = Html.component({
   name: "Talk",
   props: Schema.Struct({
     ticket: StaffTicketView,
+    drafts: Drafts,
     /** Whether it could not be loaded again. */
     isStale: Schema.Boolean,
     search: Schema.Struct({ form: Schema.optionalKey(TicketForm), reply: Schema.optionalKey(TicketReplyId) }),
   }),
   model: Schema.Struct({
-    /** The last thing that had happened when they began, or that they know of since. */
-    seen: Latest,
+    /** Why what they have written was not sent, and since when others have been faster. */
+    unsent: Schema.NullOr(Unsent),
     /** What was changed about how it is filed, until the server has it. */
     changed: TicketEdit,
     /** How many of these changes are on their way. */
@@ -114,12 +128,26 @@ export const Talk = Html.component({
     isGone: Schema.Boolean,
   }),
   message: Message,
-  reads: { around: Around, words: Words, texts: Texts, visit: Visit, rights: Rights },
+  reads: {
+    around: Around,
+    words: Words,
+    texts: Texts,
+    visit: Visit,
+    rights: Rights,
+    answering: {
+      provider: Answering.Answering,
+      report: (_, { drafts, ticket }) => ({ ticketId: ticket.id, sending: drafts.sending }),
+      onChange: ({ returned }) =>
+        returned === null || returned.unsent === null
+          ? undefined
+          : Message.CameBack({ ticketId: returned.ticketId, unsent: returned.unsent }),
+    },
+  },
   queries: choices,
 })
   .make({
     init: ($) => ({
-      seen: latestOf($.props.ticket),
+      unsent: $.props.drafts.own?.unsent ?? null,
       changed: {},
       underway: 0,
       before: null,
@@ -151,7 +179,7 @@ export const Talk = Html.component({
           changed: { ...model.changed, ...filing },
           underway: model.underway + 1,
         }).run(
-          EditTicket.make({ params: { id }, payload: { ...filing, seen: model.seen } }).pipe(
+          EditTicket.make({ params: { id }, payload: { ...filing, seen: latestOf(ticket) } }).pipe(
             Command.match({
               onSuccess: () => Message.Filed(),
               onFailure: (failure) => Message.Failed({ filing, failure }),
@@ -183,21 +211,34 @@ export const Talk = Html.component({
           ),
         TookBack: () => (model.before === null ? model : file(model.before, null)),
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
-        Noticed: () => ({ ...model, seen: latestOf(ticket) }),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         HandedOver: ({ isAway: isElsewhere }) =>
           isElsewhere
             ? $.set({ ...model, isGone: true }).run(away)
             : $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         Merged: ({ id: stays }) => $.run(address.push({ params: { id: stays } }).pipe(Command.asNoop)),
+        CameBack: ({ ticketId, unsent }) => (ticketId === id ? { ...model, unsent } : model),
+        Overtaken: ({ seen }) => ({
+          ...model,
+          unsent: {
+            rule: "ticket_changed" as const,
+            since: pipe(
+              Array.findFirst(ticket.events, (event) => event.id === seen),
+              Option.match({ onNone: () => ticket.createdAt, onSome: ({ createdAt }) => createdAt }),
+            ),
+          },
+        }),
+        Discarded: () => ({ ...model, unsent: null }),
+        Recalled: ({ sending }) => $.send(Answering.Answering, Answering.TookBack({ ticketId: id, sending })),
         Written: ({ isNote }) => {
+          const known = { ...model, unsent: null };
           // Beside a list, whoever has answered goes on in that list.
           const then = isNote || around.beside !== null ? "stay" : (visit.session?.afterAnswer ?? "stay");
           return then === "stay"
-            ? model
+            ? known
             : then === "list"
-              ? $.run(away)
-              : $.run(
+              ? $.set(known).run(away)
+              : $.set(known).run(
                   FindWaiting.make({}).pipe(
                     Command.match({
                       onSuccess: (next) => Message.Found({ next }),
@@ -212,17 +253,23 @@ export const Talk = Html.component({
       });
     },
     subscriptions: ({ props }) => [undone(props.ticket.id, () => Message.TookBack())],
-    view: (h, { asked, changed, isGone, seen }) => {
-      const { rights, texts, visit, words } = h.reads;
-      const { plans, ticket: own, tickets } = texts.support;
+    view: (h, { asked, changed, isGone, unsent }) => {
+      const { answering, rights, texts, visit, words } = h.reads;
+      const { composer, plans, ticket: own, tickets } = texts.support;
       const { common, vocabulary } = words.messages;
-      const { isStale, search, ticket } = h.props;
+      const { drafts, isStale, search, ticket } = h.props;
       const { colleagues, departments, placeholders, statuses } = h.queries;
-      const { id, language, requester } = ticket;
+      const { id, requester } = ticket;
+      const seen = latestOf(ticket);
+      const sending = answering.sent?.ticketId === id ? answering.sent.sending : drafts.sending;
       const asking = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
       const roles = { staff: own.staff, customer: own.customer, guest: own.guest };
-      const news = Array.filter(ticket.events, ({ id: event, isOwn }) => !isOwn && (seen === null || event > seen));
-      const filing: TicketFiling = { ...filingOf(ticket), ...changed };
+      const filing: TicketFiling = {
+        ...filingOf(ticket),
+        // It says already what it is in a moment.
+        ...(sending === null ? {} : { assigneeId: sending.assigneeId, status: sending.status ?? ticket.status.id }),
+        ...changed,
+      };
 
       const voiceOf = ({ author, held, internal, name }: StaffReplyView): Voice => ({
         side: internal || held ? "note" : author === "staff" ? "staff" : "requester",
@@ -230,15 +277,19 @@ export const Talk = Html.component({
         role: internal ? own.note : held ? own.held.role : name === null ? null : roles[author],
       });
 
-      const happened = ({ activity, actor, createdAt, id: event, name }: TicketEvent) =>
-        h.li
-          .key(event)
-          .children(
-            activityText(h.reads.words, activity),
-            h.div
-              .class("faint small")
-              .children(name ?? vocabulary.actorKind[actor], " · ", Moment(h, words, createdAt)),
-          );
+      const lineOf = ({ activity, actor, createdAt, id: event, name }: TicketEvent) => ({
+        key: event,
+        when: words.format.instant(createdAt),
+        who: name ?? vocabulary.actorKind[actor],
+        what: activityText(h.reads.words, activity),
+      });
+      const since = <A extends { readonly createdAt: DateTime.Utc }>(all: ReadonlyArray<A>): ReadonlyArray<A> =>
+        unsent === null ? [] : Array.filter(all, ({ createdAt }) => DateTime.isGreaterThan(createdAt, unsent.since));
+      const said = since(ticket.replies);
+      const done = Array.filter(
+        since(ticket.events),
+        ({ activity, isOwn }) => !isOwn && activity._tag !== "TicketReplied" && activity._tag !== "TicketNoted",
+      );
 
       const below = (reply: StaffReplyView) =>
         h.div
@@ -343,22 +394,11 @@ export const Talk = Html.component({
         onConfirmed: Message.Given(),
       });
 
-      const log = Part(
-        h,
-        { title: own.history },
-        Log(
-          h,
-          Array.map(ticket.events, ({ activity, actor, createdAt, id: event, name }) => ({
-            key: event,
-            when: words.format.instant(createdAt),
-            who: name ?? vocabulary.actorKind[actor],
-            what: activityText(h.reads.words, activity),
-          })),
-        ),
-      );
+      const log = Part(h, { title: own.history }, Log(h, Array.map(ticket.events, lineOf)));
 
       const customerId = requester._tag === "Customer" ? requester.id : null;
       const aside = [
+        Online(h, { props: { ticketId: id, others: drafts.others } }),
         Loaded(h, words, offers, (offered) =>
           h.div.class("stack stack-l").children(
             Filing(h, {
@@ -406,59 +446,92 @@ export const Talk = Html.component({
           ),
       ] as const;
 
+      const conversation = (replies: ReadonlyArray<StaffReplyView>) =>
+        Conversation(h, words, replies, {
+          voice: voiceOf,
+          href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
+          actions: (reply) =>
+            MessageMenu(h, {
+              key: reply.id,
+              props: {
+                ticketId: id,
+                reply,
+                label: own.ofMessage(voiceOf(reply).name),
+                isOnly: ticket.replies.length === 1,
+              },
+            }),
+          below,
+        });
+      /** An answer that goes out in a moment stands where it will. */
+      const onItsWay =
+        sending !== null &&
+        h.div
+          .class("message", sending.internal ? "message-note" : "message-staff")
+          .children(
+            h.div
+              .class("row-apart")
+              .children(
+                h.strong(visit.session?.name),
+                rights.may() && Button(h, { label: common.undo, look: "text", onPress: Message.Recalled({ sending }) }),
+              ),
+            Prose(h, sending.message),
+          );
+      const isFirst = isLatestFirst(ticket.replies);
+
+      const composed = {
+        ticket,
+        departmentId: filing.departmentId,
+        draft: drafts.own,
+        left: answering.left,
+        returned: answering.returned,
+        isBehind: unsent !== null,
+      };
+
       const talk = [
         h.div
-          .class("talk")
+          .class("talk stack")
           .attrs({ role: "group", "aria-label": common.conversation.label })
           .children(
-            Conversation(h, words, ticket.replies, {
-              voice: voiceOf,
-              href: (file) => addressIn(visit.site, addresses.staffTickets.download({ params: { id: file } })),
-              actions: (reply) =>
-                MessageMenu(h, {
-                  key: reply.id,
-                  props: {
-                    ticketId: id,
-                    reply,
-                    label: own.ofMessage(voiceOf(reply).name),
-                    isOnly: ticket.replies.length === 1,
-                  },
-                }),
-              below,
-            }),
+            ...(unsent === null
+              ? [isFirst && onItsWay, conversation(ticket.replies), !isFirst && onItsWay]
+              : [
+                  Array.isReadonlyArrayNonEmpty(said) && Part(h, { title: composer.newMessages }, conversation(said)),
+                  Array.isReadonlyArrayNonEmpty(done) &&
+                    Part(h, { title: composer.changes }, Log(h, Array.map(done, lineOf))),
+                ]),
           ),
         isStale && h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale),
-        h.div
-          .attr("role", "status")
-          .children(
-            Array.isReadonlyArrayNonEmpty(news) &&
-              h.div
-                .class("notice notice-warn stack")
-                .children(
-                  h.p(own.meanwhile),
-                  h.ul(...Array.map(news, happened)),
-                  Button(h, { label: own.noticed, onPress: Message.Noticed() }),
-                ),
-          ),
         !isGone &&
           rights.may() &&
-          Composer(h, {
-            props: {
-              ticketId: id,
-              departmentId: filing.departmentId,
-              requester: asking.name,
-              language,
-              seen,
-              replies: ticket.replies,
+          Composition(h, {
+            props: composed,
+            onEmit: {
+              Written: ({ isNote }) => Message.Written({ isNote }),
+              Overtaken: ({ seen: known }) => Message.Overtaken({ seen: known }),
+              Discarded: () => Message.Discarded(),
             },
-            onEmit: { Written: ({ isNote }) => Message.Written({ isNote }) },
+            view: () => Composer(h, { props: composed }),
           }),
       ] as const;
+      const last = Array.reduce(said, unsent?.since ?? ticket.createdAt, (latest, { createdAt }) =>
+        DateTime.isGreaterThan(createdAt, latest) ? createdAt : latest,
+      );
+      const notice =
+        unsent !== null &&
+        h.div
+          .class("notice notice-warn")
+          .attr("role", "status")
+          .children(
+            Icon(h, "warning"),
+            Array.isReadonlyArrayNonEmpty(said)
+              ? h.span(composer.overtaken(spoken(words, last)))
+              : h.div.children(h.strong(composer.unsent), h.div(words.messages.rule[unsent.rule])),
+          );
 
       return Page(h, {
         props: { title: ticket.subject },
         view: (page) =>
-          h.div.class("as-is").children(
+          h.div.class("as-is", unsent !== null && "overtaken").children(
             Detail(
               h,
               {
@@ -469,6 +542,11 @@ export const Talk = Html.component({
                     TicketBadge(h, words, status),
                     filing.priority === "high" && Status(h, "bad", tickets.high),
                     filing.pinned && Status(h, "warn", tickets.pinned),
+                    ...Array.map(answering.present, ({ id: colleague, name, writes }) =>
+                      writes === null
+                        ? null
+                        : h.span.key(colleague).children(Status(h, "info", texts.support.online.isWriting(name))),
+                    ),
                     h.span.class("faint number").children(ticket.number),
                   ),
                 actions: [
@@ -502,10 +580,11 @@ export const Talk = Html.component({
                   [own.source, own.sources[ticket.source]],
                   [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
                 ]),
-                aside,
+                notices: [notice],
+                aside: unsent === null ? aside : [],
               },
               ...talk,
-              log,
+              unsent === null && log,
             ),
             asksToGive,
             Option.match(AsyncResult.value(offers), { onNone: () => null, onSome: fronts }),

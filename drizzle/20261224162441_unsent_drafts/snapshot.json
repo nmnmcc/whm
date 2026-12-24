@@ -1,0 +1,48 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7f11a3e2-cf2a-4a71-a9e6-dc6c7e8f55bc",
+  "prevIds": [
+    "46e40eac-afce-475b-8f59-2aefe41f4f8d",
+    "cf73d8c9-3fd5-4164-a36f-111dbabe14cd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "ticket_drafts",
+        "unsent"
+      ],
+      "writes": [
+        "s|col|public.ticket_drafts.unsent",
+        "n|col|public.ticket_drafts.unsent",
+        "e|col|public.ticket_drafts.unsent"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_drafts",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_drafts",
+        "name": "unsent",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

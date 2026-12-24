@@ -1618,20 +1618,48 @@ export const looked = Effect.fnUntraced(function* (ticketId: TicketId, adminId: 
     .onConflictDoUpdate({ target: [ticketLooks.ticketId, ticketLooks.adminId], set: { at: now } });
 });
 
-/** Adds what an administrator answers. Whoever is the first to answer takes care of the ticket from then on. */
-const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, message: Saying, files: Files) {
-  const { assigneeId, id } = ticket;
+type Taking = Pick<StaffReplyInput, "assigneeId">;
+
+/** Whoever gets a ticket along with an answer has to see it. Whoever has it keeps it. */
+export const requireTaker = Effect.fnUntraced(function* (ticket: Ticket, { assigneeId }: Taking) {
+  if (Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId) {
+    yield* Colleagues.requireAble(assigneeId, "Ticket");
+  }
+});
+
+/** Who takes care of a ticket after an answer. One that is nobody's belongs to whoever answers it. */
+export const takerOf = (
+  { assigneeId: owner }: Pick<Ticket, "assigneeId">,
+  adminId: AdminId,
+  { assigneeId, internal }: Pick<StaffReplyInput, "assigneeId" | "internal">,
+) => (assigneeId !== undefined ? assigneeId : internal === true ? owner : (owner ?? adminId));
+
+/** Adds what an administrator answers. */
+const answered = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, input: Saying & Taking, files: Files) {
+  const message = Struct.omit(input, ["assigneeId"]);
+  const { id } = ticket;
+  yield* requireTaker(ticket, input);
   const replyId = yield* say(ticket, adminId, message, files);
   yield* looked(id, adminId);
-  if (message.internal === true) return replyId;
-  yield* rulesBeginAnew(id);
-  if (Predicate.isNotNull(assigneeId)) return replyId;
+  if (message.internal !== true) yield* rulesBeginAnew(id);
+  const taker = takerOf(ticket, adminId, input);
+  if (taker === ticket.assigneeId) return replyId;
   const { read } = yield* Database;
-  const { name } = yield* asked(read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true } }));
-  yield* update(id, { assigneeId: adminId });
-  const changes = [{ field: "assignee", from: null, to: name }] as const;
+  const both = yield* read.query.admins.findMany({
+    where: { id: { in: Array.filter([ticket.assigneeId, taker], Predicate.isNotNull) } },
+    columns: { id: true, name: true },
+  });
+  const called = (who: AdminId | null) =>
+    pipe(
+      Array.findFirst(both, (one) => one.id === who),
+      Option.map(({ name }) => name),
+      Option.getOrNull,
+    );
+  yield* update(id, { assigneeId: taker });
+  const changes = [{ field: "assignee", from: called(ticket.assigneeId), to: called(taker) }] as const;
   // Those who watch the ticket hear of the answer already.
   yield* audit({ _tag: "TicketEdited", ...referenceOf(ticket), changes, departmentId: null });
+  if (Predicate.isNotNull(taker) && taker !== adminId) yield* tellAssignee(id, taker);
   return replyId;
 });
 
@@ -1956,14 +1984,21 @@ export const actionColumns = ({ assignment, field, ...action }: TicketAction): A
   fieldValue: field?.value ?? null,
 });
 
+/** Which ticket staff see under this ID. That of one which became a part of another leads there. */
+export const sighted = Effect.fnUntraced(function* (who: Colleague, id: TicketId) {
+  const { read } = yield* Database;
+  const found = yield* asked(
+    read.query.tickets.findFirst({ where: { AND: [namedBy({ id }), seenBy(who)] }, columns: { id: true } }),
+  );
+  return found.id;
+});
+
 /** A ticket with its messages and notes. */
 export const staffView = Effect.fn("Support.staffView")(function* (name: TicketId) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const who = yield* colleague;
-  const { id } = yield* asked(
-    read.query.tickets.findFirst({ where: { AND: [namedBy({ id: name }), seenBy(who)] }, columns: { id: true } }),
-  );
+  const id = yield* sighted(who, name);
   const ticket = yield* load(id, "for staff");
   const { assignee, replies } = ticket;
   const events = yield* read.query.activities.findMany({

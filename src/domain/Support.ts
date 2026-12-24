@@ -238,6 +238,8 @@ export const StaffReplyInput = Schema.Struct({
   internal: Schema.optionalKey(Schema.Boolean),
   /** What becomes of the ticket. Left out, an answer makes it answered and a note changes nothing. */
   status: Schema.optionalKey(TicketStatusId),
+  /** Who takes care of the ticket from then on. Left out, whoever answers a ticket gets it if it is nobody's. */
+  assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   note,
   canned,
 });

@@ -339,11 +339,14 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<string, Whole>,
     {
       enclosures,
+      isAwaited = false,
       isOwn,
       lang,
       ready = [],
       ...options
     }: Leading & {
+      /** Whether somebody has just asked for the field, and writes in it at once. */
+      readonly isAwaited?: boolean;
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
@@ -354,6 +357,7 @@ export const of = <M, Whole extends object>(
   ) => {
     const sheets = Writing(h, words, form, cell, {
       about: about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value)),
+      isAwaited,
       isOwn,
       lang,
       ready,

@@ -1,8 +1,10 @@
 /** Who has a ticket open, and what they have begun to write there. */
-import { Duration, Schema } from "effect";
+import { Array, Duration, Schema, String } from "effect";
 
+import { Rule } from "./Errors.ts";
 import { AdminId, TicketId } from "./Ids.ts";
 import { Notes } from "./Text.ts";
+import { TicketStatusId } from "./TicketStatus.ts";
 
 /** How long someone counts as being there, or as writing, after they were last heard of. */
 export const presence = Duration.minutes(2);
@@ -17,14 +19,47 @@ export const DraftInput = Schema.Struct({
 });
 export type DraftInput = typeof DraftInput.Type;
 
+const joined = (...texts: ReadonlyArray<string>) => Array.join(Array.filter(texts, String.isNonEmpty), "\n\n");
+
+/** One draft above another. What was meant for staff alone never becomes a part of an answer in this way. */
+export const above = (first: DraftInput, second: DraftInput): DraftInput => ({
+  message: joined(first.message, second.message),
+  internal: first.internal || second.internal,
+  note: joined(first.note, second.note),
+});
+
+/** Nothing written. */
+export const blankDraft: DraftInput = { message: "", internal: false, note: "" };
+
 /** How long an answer waits before it is sent, so that whoever has written it can take it back. */
 export const sendsAfter = Duration.seconds(30);
 
 /** An answer that is on its way. */
-export const Sending = Schema.Struct({ ...DraftInput.fields, files: Schema.Int, sendsAt: Schema.DateTimeUtc });
+export const Sending = Schema.Struct({
+  ...DraftInput.fields,
+  files: Schema.Int,
+  sendsAt: Schema.DateTimeUtc,
+  /** The status that the ticket gets with it, or null if it keeps the one that it has. */
+  status: Schema.NullOr(TicketStatusId),
+  /** Who takes care of the ticket from then on. */
+  assigneeId: Schema.NullOr(AdminId),
+});
 export type Sending = typeof Sending.Type;
 
-export const DraftView = Schema.Struct({ ...DraftInput.fields, changedAt: Schema.DateTimeUtc });
+/** Why an answer that waited was not sent. */
+export const Unsent = Schema.Struct({
+  rule: Rule,
+  /** When it was to be sent. What others have written since then is what its writer has not read. */
+  since: Schema.DateTimeUtc,
+});
+export type Unsent = typeof Unsent.Type;
+
+export const DraftView = Schema.Struct({
+  ...DraftInput.fields,
+  changedAt: Schema.DateTimeUtc,
+  /** If it was sent already and came back. */
+  unsent: Schema.NullOr(Unsent),
+});
 export type DraftView = typeof DraftView.Type;
 
 /** What was begun in a ticket, by the one who asks and by their colleagues. */

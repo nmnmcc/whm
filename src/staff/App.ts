@@ -1,5 +1,5 @@
 /** The pages for staff, with what stands around each of them. */
-import { Array, Number, Option, Record, Schema } from "effect";
+import { Array, Layer, Number, Option, Record, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Head, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
@@ -27,6 +27,7 @@ import { Confirm } from "#entrance/Confirm";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
+import * as Answering from "./Answering.ts";
 import { outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
 import { going } from "./Going.ts";
@@ -422,12 +423,13 @@ const Provided = Component.provide(Frame, [
   Rights,
   Around,
   Side,
+  Answering.Answering,
   Address.layer,
   GetCounts.layer,
   CountQueue.layer,
   CountTickets.layer,
   FindEverything.layer,
-  Undo.layer,
+  Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

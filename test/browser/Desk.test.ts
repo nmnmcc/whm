@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Order, Schedule, String } from "effect";
 
-import { hanako, joao, lena, staffEmail } from "#demo/Sample";
+import { colleagueEmail, hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
 
 import { failedSetup } from "./failing.ts";
@@ -40,7 +40,7 @@ layer(services, {
       const problems = listenTo(page);
       const sent = Array.empty<string>();
       page.on("request", (request) => {
-        if (request.method() !== "GET") sent.push(request.method());
+        if (request.method() === "PATCH") sent.push(request.method());
       });
       yield* asked(() => page.goto(at("/admin/tickets?status=pending"), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("link", { name: "Umlaute im Domainnamen" }).click());
@@ -70,17 +70,20 @@ layer(services, {
       yield* asked(() => page.getByText("Undone").first().waitFor());
       assert.deepStrictEqual(sent, ["PATCH", "PATCH"]);
 
-      const question = page.getByRole("alertdialog", { name: "Discard changes" });
+      // What is written is kept, so nobody is asked whether to leave it.
       const projects = page.getByRole("link", { name: "Projects", exact: true }).first();
       yield* asked(() => field.fill("Not done yet"));
       yield* asked(() => projects.click());
-      yield* asked(() => question.getByRole("button", { name: "Cancel" }).click());
+      yield* asked(() => page.waitForURL("**/admin/projects"));
+      yield* asked(() => page.goBack());
+      yield* asked(() => field.waitFor());
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
 
       // A form in front of the page goes alone, and what is written behind it stays.
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
       yield* asked(() => entryIn(page, "Edit subject").click());
       const subject = page.getByRole("textbox", { name: "Subject" });
+      const question = page.getByRole("alertdialog", { name: "Discard changes" });
       yield* asked(() => subject.fill("Another subject"));
       yield* asked(() => page.keyboard.press("Escape"));
       yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
@@ -89,11 +92,85 @@ layer(services, {
       assert.strictEqual(yield* asked(() => subject.count()), 0);
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
 
-      yield* asked(() => projects.click());
-      yield* asked(() => question.getByRole("button", { name: "Discard" }).click());
-      yield* asked(() => page.waitForURL("**/admin/projects"));
+      yield* asked(() =>
+        page
+          .getByRole("region", { name: "Write" })
+          .getByText(/^Draft /)
+          .waitFor(),
+      );
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
+  );
+
+  it.effect(
+    "take an answer back from the next page, go on with a colleague's, and hear of what they wrote meanwhile",
+    () =>
+      Effect.gen(function* () {
+        const page = yield* opened(yield* Office);
+        yield* asked(() => page.setViewportSize(wide));
+        const problems = listenTo(page);
+        const { url } = yield* Installation;
+        const colleague = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+        yield* signIn(colleague, url, "staff", colleagueEmail);
+        const { id } = yield* firstOf(yield* Office, "tickets?search=Neue+Startseite");
+        const theirs = `/api/staff/tickets/${id}`;
+        const headers = { "sec-fetch-site": "same-origin" };
+
+        const write = page.getByRole("region", { name: "Write" });
+        const field = write.getByRole("textbox").first();
+        const press = (name: string) => asked(() => write.getByRole("button", { name, exact: true }).click());
+        yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+        yield* asked(() => field.fill("We begin on Monday."));
+        yield* press("Send and close");
+        // It stands there already, as does what becomes of the ticket.
+        yield* asked(() => page.locator("main .head").getByText("Closed").waitFor());
+        yield* asked(() => page.getByRole("button", { name: "Internal note" }).waitFor());
+        assert.strictEqual(yield* asked(() => field.count()), 0);
+        yield* asked(() => page.getByRole("link", { name: "Projects", exact: true }).first().click());
+        yield* asked(() => page.waitForURL("**/admin/projects"));
+        yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+        yield* asked(() => page.waitForURL(`**/admin/tickets/${id}`));
+        yield* asked(() => field.waitFor());
+        assert.strictEqual(yield* asked(() => field.inputValue()), "We begin on Monday.");
+
+        yield* asked(() =>
+          colleague.request.put(at(`${theirs}/draft`), {
+            headers,
+            data: { message: "A draft comes on Friday.", internal: false, note: "" },
+          }),
+        );
+        yield* asked(() => colleague.request.put(at(`${theirs}/presence`), { headers }));
+        // The page asks every few seconds who else is there.
+        yield* asked(() => page.getByText("Grace Hopper is writing").waitFor());
+        yield* asked(() => page.getByRole("button", { name: /^Take over/ }).click());
+        yield* asked(() => page.getByText("Grace Hopper is writing").waitFor({ state: "detached" }));
+        assert.strictEqual(yield* asked(() => field.inputValue()), "We begin on Monday.\n\nA draft comes on Friday.");
+
+        yield* asked(() =>
+          colleague.request.post(at(`${theirs}/replies`), {
+            headers,
+            multipart: { input: '{ "message": "They have changed their mind.", "internal": true }' },
+          }),
+        );
+        yield* press("Send");
+        yield* asked(() => page.getByText(/^Not sent, new message/).waitFor());
+        yield* asked(() => page.getByRole("heading", { name: "New messages" }).waitFor());
+        yield* asked(() => page.getByText("They have changed their mind.").waitFor());
+        assert.deepStrictEqual(yield* obstacles(page), []);
+        yield* asked(() => page.setViewportSize(narrow));
+        assert.deepStrictEqual(yield* cutOff(page), []);
+        yield* press("Save as note");
+        yield* asked(() => page.getByRole("heading", { name: "New messages" }).waitFor({ state: "detached" }));
+        yield* asked(() => page.getByRole("log").getByText("A draft comes on Friday.").waitFor());
+        assert.strictEqual(yield* asked(() => field.inputValue()), "");
+        // The one refusal that was asked for is all that went wrong.
+        assert.deepStrictEqual(
+          Array.filter(problems, (problem) => !String.includes("409")(problem)),
+          [],
+        );
+      }).pipe(Effect.scoped),
   );
 
   it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>

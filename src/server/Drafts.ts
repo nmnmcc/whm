@@ -6,46 +6,70 @@ import { and, eq, lt, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Record, String, Struct } from "effect";
 
 import {
+  above,
+  blankDraft,
   type DraftInput,
   type Drafts,
   type DraftView,
   presence,
   type Present,
   type PresentInTicket,
+  type Sending,
+  type Unsent,
 } from "#domain/Drafts";
 import type { AdminId, TicketId } from "#domain/Ids";
 
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { asked, first, Office } from "./Operation.ts";
-import { colleague, looked, seenBy } from "./Support.ts";
+import { asked, first, known, Office } from "./Operation.ts";
+import { colleague, looked, seenBy, sighted, takerOf } from "./Support.ts";
 
 const { ticketDrafts, ticketVisits } = tables;
 
-/** A ticket that the one who acts sees. */
-const sighted = Effect.fnUntraced(function* (id: TicketId) {
-  const { read } = yield* Database;
+/** Who acts, and the ticket that they see under this ID. */
+const here = Effect.fnUntraced(function* (id: TicketId) {
   const who = yield* colleague;
-  yield* asked(read.query.tickets.findFirst({ where: { id, ...seenBy(who) }, columns: { id: true } }));
-  return who;
+  return { adminId: who.adminId, ticketId: yield* sighted(who, id) };
 });
 
 const named = { columns: { id: true, name: true } } as const;
 
 type Row = typeof ticketDrafts.$inferSelect;
 
-export const draftOf = (row: Row): DraftView => Struct.pick(row, ["changedAt", "internal", "message", "note"]);
+export const draftOf = (row: Row): DraftView =>
+  Struct.pick(row, ["changedAt", "internal", "message", "note", "unsent"]);
+
+/** What becomes of a ticket with an answer that waits. */
+export const sendingOf = (
+  ticket: Pick<typeof tables.tickets.$inferSelect, "assigneeId">,
+  { adminId, answer, sendsAt }: Pick<typeof tables.ticketSendings.$inferSelect, "adminId" | "answer" | "sendsAt">,
+  files: number,
+): Sending => {
+  const { internal = false, message, note = "", status } = answer;
+  return {
+    message,
+    internal,
+    note,
+    files,
+    sendsAt,
+    status: status ?? (internal ? null : "answered"),
+    assigneeId: takerOf(ticket, adminId, answer),
+  };
+};
 
 export const view = Effect.fn("Drafts.view")(function* (id: TicketId) {
   const { read } = yield* Database;
-  const { adminId } = yield* sighted(id);
+  const { adminId, ticketId } = yield* here(id);
   const found = yield* read.query.ticketDrafts.findMany({
-    where: { ticketId: id },
+    where: { ticketId },
     with: { admin: named },
     orderBy: { changedAt: "desc" },
   });
-  const sent = yield* read.query.ticketSendings.findFirst({ where: { ticketId: id, adminId }, with: { files: true } });
+  const sent = yield* read.query.ticketSendings.findFirst({
+    where: { ticketId, adminId },
+    with: { files: true, ticket: { columns: { assigneeId: true } } },
+  });
   return {
     own: pipe(
       Array.findFirst(found, (draft) => draft.adminId === adminId),
@@ -54,13 +78,7 @@ export const view = Effect.fn("Drafts.view")(function* (id: TicketId) {
     ),
     sending: pipe(
       Option.fromUndefinedOr(sent),
-      Option.map(({ answer: { internal = false, message, note = "" }, files, sendsAt }) => ({
-        message,
-        internal,
-        note,
-        files: files.length,
-        sendsAt,
-      })),
+      Option.map(({ files, ticket, ...sending }) => sendingOf(ticket, sending, files.length)),
       Option.getOrNull,
     ),
     others: pipe(
@@ -76,63 +94,67 @@ const isOf = (ticketId: TicketId, adminId: AdminId) =>
 const isEmpty = ({ message, note }: DraftInput) =>
   String.isEmpty(String.trim(message)) && String.isEmpty(String.trim(note));
 
-/** Keeps what someone has written so far. */
-const keep = Effect.fnUntraced(function* (ticketId: TicketId, adminId: AdminId, draft: DraftInput) {
+/** Keeps what someone has written so far. That it came back stays with it until it is sent or thrown away. */
+const keep = Effect.fnUntraced(function* (
+  ticketId: TicketId,
+  adminId: AdminId,
+  draft: DraftInput & { readonly unsent?: Unsent },
+) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   if (isEmpty(draft)) {
     yield* writer.delete(ticketDrafts).where(isOf(ticketId, adminId));
-    return;
+    return null;
   }
-  yield* writer
-    .insert(ticketDrafts)
-    .values({ ...draft, ticketId, adminId, begunAt: now, changedAt: now })
-    .onConflictDoUpdate({
-      target: [ticketDrafts.ticketId, ticketDrafts.adminId],
-      set: {
-        ...draft,
-        changedAt: now,
-        // Whoever comes back to it later begins to write again.
-        begunAt: sql`case when ${lt(ticketDrafts.changedAt, DateTime.subtractDuration(now, presence))}
+  const kept = yield* first(
+    writer
+      .insert(ticketDrafts)
+      .values({ ...draft, ticketId, adminId, begunAt: now, changedAt: now })
+      .onConflictDoUpdate({
+        target: [ticketDrafts.ticketId, ticketDrafts.adminId],
+        set: {
+          ...draft,
+          changedAt: now,
+          // Whoever comes back to it later begins to write again.
+          begunAt: sql`case when ${lt(ticketDrafts.changedAt, DateTime.subtractDuration(now, presence))}
           then excluded.begun_at else ${ticketDrafts.begunAt} end`,
-      },
-    });
+        },
+      })
+      .returning(),
+  );
+  return draftOf(yield* known(Effect.succeed(kept)));
 });
 
 /** Keeps a draft of the one who acts, or forgets it if nothing is in it any more. */
 export const save = Effect.fn("Drafts.save")(function* (id: TicketId, draft: DraftInput) {
-  const { adminId } = yield* sighted(id);
-  yield* keep(id, adminId, draft);
+  const { adminId, ticketId } = yield* here(id);
+  return yield* keep(ticketId, adminId, draft);
 });
 
 /** What somebody was about to send, above what they have begun since. */
-export const putBack = Effect.fnUntraced(function* (ticketId: TicketId, adminId: AdminId, draft: DraftInput) {
+export const putBack = Effect.fnUntraced(function* (
+  ticketId: TicketId,
+  adminId: AdminId,
+  draft: DraftInput,
+  unsent?: Unsent,
+) {
   const writer = yield* Writer;
   const begun = yield* first(writer.select().from(ticketDrafts).where(isOf(ticketId, adminId)));
-  yield* keep(ticketId, adminId, {
-    message: joined(draft.message, begun?.message ?? ""),
-    note: joined(draft.note, begun?.note ?? ""),
-    internal: draft.internal || begun?.internal === true,
+  return yield* keep(ticketId, adminId, {
+    ...above(draft, begun ?? blankDraft),
+    ...(unsent === undefined ? {} : { unsent }),
   });
 });
 
-const joined = (...texts: ReadonlyArray<string>) => Array.join(Array.filter(texts, String.isNonEmpty), "\n\n");
-
-/**
- * Goes on with the draft of a colleague, below what one has written oneself.
- * What was meant for staff alone never becomes a part of an answer in this way.
- */
+/** Goes on with the draft of a colleague, below what one has written oneself. */
 export const take = Effect.fn("Drafts.take")(function* (id: TicketId, from: AdminId) {
   const writer = yield* Writer;
-  const { adminId } = yield* sighted(id);
-  const theirs = yield* asked(first(writer.delete(ticketDrafts).where(isOf(id, from)).returning()));
-  const own = yield* first(writer.select().from(ticketDrafts).where(isOf(id, adminId)));
-  yield* keep(id, adminId, {
-    message: joined(own?.message ?? "", theirs.message),
-    note: joined(own?.note ?? "", theirs.note),
-    internal: theirs.internal || own?.internal === true,
-  });
-  return draftOf(yield* asked(first(writer.select().from(ticketDrafts).where(isOf(id, adminId)))));
+  const { adminId, ticketId } = yield* here(id);
+  const theirs = yield* asked(first(writer.delete(ticketDrafts).where(isOf(ticketId, from)).returning()));
+  const own = yield* first(writer.select().from(ticketDrafts).where(isOf(ticketId, adminId)));
+  return yield* asked(
+    keep(ticketId, adminId, above(own ?? blankDraft, theirs)).pipe(Effect.map((kept) => kept ?? undefined)),
+  );
 });
 
 /** Who else has some tickets open, with what they write there. */
@@ -168,10 +190,10 @@ const presentIn = Effect.fnUntraced(function* (where: { readonly ticketId?: Tick
 export const arrive = Effect.fn("Drafts.arrive")(function* (id: TicketId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { adminId } = yield* sighted(id);
+  const { adminId, ticketId } = yield* here(id);
   yield* writer
     .insert(ticketVisits)
-    .values({ ticketId: id, adminId, begunAt: now, seenAt: now })
+    .values({ ticketId, adminId, begunAt: now, seenAt: now })
     .onConflictDoUpdate({
       target: [ticketVisits.ticketId, ticketVisits.adminId],
       set: {
@@ -180,14 +202,14 @@ export const arrive = Effect.fn("Drafts.arrive")(function* (id: TicketId) {
           then excluded.begun_at else ${ticketVisits.begunAt} end`,
       },
     });
-  yield* looked(id, adminId);
-  return Array.map(yield* presentIn({ ticketId: id }), Struct.get("present"));
+  yield* looked(ticketId, adminId);
+  return Array.map(yield* presentIn({ ticketId }), Struct.get("present"));
 });
 
-/** Says that the one who acts has closed the page of a ticket. */
+/** Says that the one who acts has closed the page of a ticket. One that is gone by then nobody has open. */
 export const leave = Effect.fn("Drafts.leave")(function* (id: TicketId) {
   const writer = yield* Writer;
-  const { adminId } = yield* sighted(id);
+  const { adminId } = yield* colleague;
   yield* writer.delete(ticketVisits).where(and(eq(ticketVisits.ticketId, id), eq(ticketVisits.adminId, adminId)));
 });
 

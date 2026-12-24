@@ -30,6 +30,10 @@ const Text = Html.ref("Text", "textarea");
 /** What is known of a text while somebody writes it, besides the text. */
 const Pen = Html.component({
   name: "Pen",
+  props: Schema.Struct({
+    /** Whether somebody has just asked for the field, and writes in it at once. */
+    isAwaited: Schema.Boolean,
+  }),
   model: Schema.Struct({
     selection: Schema.NullOr(Span),
     /** The list of texts that is open. */
@@ -41,7 +45,10 @@ const Pen = Html.component({
   }),
   message: Message,
 }).make({
-  init: () => ({ selection: null, open: null, sought: "", isShown: false }),
+  init: ($) => {
+    const first = $.set({ selection: null, open: null, sought: "", isShown: false });
+    return $.props.isAwaited ? first.run(HtmlCommand.focus(Text, () => Message.Placed())) : first;
+  },
   update: {
     Opened: ($, { name }) => ({ ...$.model, open: $.model.open === name ? null : name, sought: "" }),
     Sought: ($, { name }) => ({ ...$.model, sought: name }),
@@ -132,10 +139,13 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
   {
     about,
     field,
+    isAwaited,
     isOwn,
     lang,
     ready,
   }: {
+    /** Whether somebody has just asked for the field, and writes in it at once. */
+    readonly isAwaited: boolean;
     readonly about: About;
     /** Draws the field itself around its control. */
     readonly field: (control: Html.H<M>["textarea"]) => C;
@@ -149,6 +159,7 @@ export const Writing = <M, Whole extends object, C extends View.Content<M, any>>
   return Pen(h, {
     // A form can have several, such as one in each language.
     key: cell.path,
+    props: { isAwaited },
     view: ({ changes, isShown, looks, open, opens, seeks, selection, sought, text }) => {
       const mark = (sign: string, name: string, change: (text: string, selection: Selection | null) => Inserted) => {
         const next = change(value, selection);

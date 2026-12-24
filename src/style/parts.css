@@ -135,7 +135,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, section > .row-apart) .button-text {
+:is(tbody, .lines-end, :is(section, .message) > .row-apart) .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;

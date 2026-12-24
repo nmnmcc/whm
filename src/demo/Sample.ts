@@ -76,6 +76,7 @@ import type { ExtensionLabel } from "#domain/Vocabulary";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
 export const staffEmail = "ada@example.com";
+export const colleagueEmail = "grace@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
 export const joao = "joao@example.com";
@@ -1349,11 +1350,10 @@ const helper = Effect.fn("Sample.helper")(function* (
       leavesOut: ["Domain"],
     },
   });
-  const email = "grace@example.com";
   yield* admins.add({
     payload: yield* given(AdminInput, {
       name: "Grace Hopper",
-      email,
+      email: colleagueEmail,
       language: "en",
       timeZone: null,
       notices: [],
@@ -1364,9 +1364,9 @@ const helper = Effect.fn("Sample.helper")(function* (
   });
   // She would choose a password by the link in her mail.
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${email}`;
+  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
   const colleague = yield* open(baseUrl);
-  yield* signIn(colleague, "staff", email);
+  yield* signIn(colleague, "staff", colleagueEmail);
   yield* colleague.staff.staffTickets.answer({
     params: { id: ticketId },
     payload: yield* written(StaffReplyInput, {

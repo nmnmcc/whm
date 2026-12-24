@@ -47,7 +47,7 @@ Tick some tickets to close, pin, merge or delete them, all at once. **Block send
 for unwanted mail: wsctl ignores mail from those who asked there from now on, as **Settings → Unwanted mail** shows.
 
 Whoever answers a ticket that nobody looks after yet looks after it from then on, whether the answer comes from the page, by
-mail or from a program. The page says so below the field. A note changes nothing about that, and neither does an automatic
+mail or from a program. **Assigned to** below the field says so, and there you can choose somebody else. A note changes nothing about that, and neither does an automatic
 answer.
 
 ## Finding them again
@@ -137,8 +137,9 @@ the form says which one it is. In an answer such a word stays as you typed it.
 Everybody has a **signature** in their profile, which is put below each of their answers. There they also say where they want to
 be **once they have answered a ticket**: still there, back at the list, or at the first ticket that waits.
 
-The field for an answer is always in view below the conversation, which scrolls on its own. It takes one line until you write
-in it. Whoever is about to leave a page on which something would be lost that is typed and not sent is asked first.
+Below the text you say which status the ticket gets with the answer and who takes care of it from then on. **Send and close**
+closes it. A note changes neither. Whoever is about to leave a page on which something would be lost that is typed and not
+sent, such as a file, is asked first.
 
 Whether the latest message stands at the top or at the bottom is a setting, for both sides: **Settings → Support**.
 
@@ -162,32 +163,35 @@ telephone, from your staff, or from wsctl for something to do by hand.
 
 ## Drafts
 
-The API keeps what each of your staff has begun to write in a ticket (`PUT /api/staff/tickets/{id}/draft`), so that it is there
-again on another device. It is gone once they have answered. A colleague can go on with it: it comes below what they have
-written themselves, and is a note if one of the two was meant as one. What nobody has touched for 90 days is deleted.
+What you write in a ticket is saved while you write, and **Draft** above the field says when that was last done. You can leave
+the ticket and come back to it, on another device as well. Files are not saved. The draft is gone once you have answered, and
+what nobody has touched for 90 days is deleted. In the API it is `PUT /api/staff/tickets/{id}/draft`.
 
 ## Taking an answer back
 
-An answer can wait for half a minute before it is sent (`PUT /api/staff/tickets/{id}/sending`). Until then its writer can take
-it back (`DELETE` of the same address), and it is a draft again. Files have to be added once more. The page can be closed in the
-meantime, and the ticket can be given to somebody else: the answer goes out all the same.
+An answer waits for half a minute before it is sent. Until then **Undo** takes it back, on whatever page you are by then, and the
+text is in the field again. Files have to be added once more. You can close the page in the meantime, and give the ticket to
+somebody else: the answer goes out all the same. If somebody files the ticket differently while the answer waits, it stays as
+they have filed it. A note stands in the ticket at once.
 
 If somebody else writes in the ticket in this time, be it the customer or a colleague, the answer is not sent, as it may be wrong
-by then. It becomes a draft, and whoever has written it gets a mail that says so. The same happens if it cannot be sent for
-another reason. An answer that goes to the usual address (`POST /api/staff/tickets/{id}/replies`) is sent at once.
+by then. The same happens if they have done something in the ticket since you began to write, or if it cannot be sent for
+another reason. The ticket then shows what is new beside your text. You can change the text and send it, save it as a note, or
+delete it. If it was on its way already, you also get a mail that says so.
+
+In the API, `PUT /api/staff/tickets/{id}/sending` sends an answer in this way, and `DELETE` of the same address takes it back. One
+that goes to the usual address (`POST /api/staff/tickets/{id}/replies`) is sent at once.
 
 ## Two who answer at once
 
+If a colleague has the ticket open as well, **Online** beside the conversation says who, and whether they are writing an answer
+or a note. Whoever has not been heard of for two minutes counts as gone. **Take over** moves what they have written into your
+own field, below what stands there. It is a note if one of the two was meant as one. A draft that somebody has left behind can
+be taken over in the same way.
+
 A program that shows tickets to your staff says that somebody has one open with `PUT /api/staff/tickets/{id}/presence`, every
-minute or so, and gets back which colleagues have it open as well, and who of them is writing an answer or a note. Whoever has
-not been heard of for two minutes counts as gone. In the list of tickets, `isNew` says for each of your staff in which of them
-something was written since they had it open.
-
-If somebody else does something to a ticket while you have it open, the page says so, above the field in which you write, and lists
-what it was. Until you have seen that, wsctl does not take your answer, so that nobody answers a question that was taken
-back, or gives the answer that a colleague has just given. What you have written stays in the field.
-
-Programs that use the [API](api.md) can have the same: they send the last entry of `events` that they know as `seen`.
+minute or so, and gets back which colleagues have it open as well. In the list of tickets, `isNew` says for each of your staff in
+which of them something was written since they had it open.
 
 ## Mails from others
 
