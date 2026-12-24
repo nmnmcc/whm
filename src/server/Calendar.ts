@@ -1,5 +1,5 @@
 /** The calendar of the staff: events that they write down, and everything that is due on a day. */
-import { and, between, eq, inArray, ne, type SQL, sql } from "drizzle-orm";
+import { and, between, eq, inArray, isNull, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, HashMap, Option, Order, Schema, Stream } from "effect";
 
@@ -41,12 +41,12 @@ const sources = {
   Todo: source({
     table: todos,
     day: todos.dueOn,
-    which: ne(todos.status, "done"),
+    which: isNull(todos.doneAt),
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.todos.findMany({
         where: { id: { in: Array.map(ids, (id) => TodoId.make(id)) } },
-        columns: { id: true, title: true, status: true },
+        columns: { id: true, title: true },
         with: { assignee: { columns: { id: true, name: true } } },
       });
       return Array.map(found, (todo) => [todo.id, { _tag: "Todo", ...todo }]);

@@ -151,6 +151,11 @@ export const Service = Html.component({
             icon: "mail",
             href: StaffRoute.Mailings.href({ search: { service: id } }),
           },
+          {
+            label: titles.NewTodo,
+            icon: "check",
+            href: StaffRoute.Todos.href({ search: { edit: "new", of: "Service", about: id } }),
+          },
           mayChange &&
             isLiveService(status) &&
             cancellation === null &&

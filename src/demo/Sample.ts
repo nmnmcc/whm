@@ -264,7 +264,8 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       text: "The prices for power go up in spring.",
       dueOn: null,
       assigneeId: null,
-      status: "pending",
+      about: null,
+      steps: [],
     }),
   });
   const meetsOn = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
@@ -274,7 +275,12 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       text: "",
       dueOn: meetsOn,
       assigneeId: null,
-      status: "new",
+      about: null,
+      steps: [
+        { title: "Ask the supplier for a price" },
+        { title: "Order both" },
+        { title: "Find a time with the data centre" },
+      ],
     }),
   });
   yield* staff.planning.addEvent({

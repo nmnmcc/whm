@@ -158,7 +158,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "Liste von Anfragen",
   ticketStatus: "Status für Anfragen",
   tld: "Domainendung",
-  todo: "Aufgabe",
   user: "Person",
 };
 
@@ -479,6 +478,18 @@ export const activity: Messages["activity"] = (format) => ({
   VisitorBlocked: ({ network }) =>
     `Anmeldung am Teambereich aus ${network} vorübergehend gesperrt: zu viele Fehlversuche`,
   ActingBegun: () => "Handeln für das Kundenkonto begonnen",
+  TodoAdded: ({ todo }) => `Aufgabe „${todo}“ hinzugefügt`,
+  TodoEdited: ({ todo }) => `Aufgabe „${todo}“ bearbeitet`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null)
+      return from === null ? `Aufgabe „${todo}“ für alle freigegeben` : `Aufgabe „${todo}“ von ${from} zurückgenommen`;
+    return from === null ? `Aufgabe „${todo}“ an ${to} übergeben` : `Aufgabe „${todo}“ von ${from} an ${to} übergeben`;
+  },
+  TodoDone: ({ todo }) => `Aufgabe „${todo}“ als erledigt markiert`,
+  TodoReopened: ({ todo }) => `Aufgabe „${todo}“ als nicht erledigt markiert`,
+  TodoStepDone: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als erledigt markiert`,
+  TodoStepReopened: ({ step, todo }) => `Schritt „${step}“ der Aufgabe „${todo}“ als nicht erledigt markiert`,
+  TodoRemoved: ({ todo }) => `Aufgabe „${todo}“ gelöscht`,
   RecordSaved: ({ record, name }) => `${records[record]} „${name}“ gespeichert`,
   ServerSilent: ({ checks, name }) => `Server „${name}“ nicht erreichbar: ${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `Server „${name}“ wieder erreichbar: ${asked(format, checks)}`,

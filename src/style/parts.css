@@ -64,6 +64,10 @@
   gap: var(--sections) var(--between);
   align-items: start;
 }
+/* Two short fields find room beside each other in front of a page too. */
+.front-body .columns {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+}
 /* The same for what needs more room, such as lists. */
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
@@ -1030,7 +1034,8 @@ div.empty {
       text-align: start;
       white-space: normal;
     }
-    & tbody td:not([data-name]):empty {
+    /* A block says what there is, and has no room for what there is not. */
+    & tbody td:empty {
       display: none;
     }
     & tbody th {

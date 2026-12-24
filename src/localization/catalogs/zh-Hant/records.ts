@@ -153,7 +153,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "工單清單",
   ticketStatus: "工單狀態",
   tld: "網域後綴",
-  todo: "待辦事項",
   user: "使用者",
 };
 
@@ -431,6 +430,18 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `寄往 ${recipient} 的郵件「${subject}」被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暫時禁止從 ${network} 登入員工後台：失敗次數過多`,
   ActingBegun: () => "開始代客戶操作",
+  TodoAdded: ({ todo }) => `新增待辦事項「${todo}」`,
+  TodoEdited: ({ todo }) => `修改待辦事項「${todo}」`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null)
+      return from === null ? `取消待辦事項「${todo}」的負責人` : `取消由 ${from} 負責的待辦事項「${todo}」`;
+    return from === null ? `將待辦事項「${todo}」指派給 ${to}` : `將待辦事項「${todo}」從 ${from} 轉交給 ${to}`;
+  },
+  TodoDone: ({ todo }) => `將待辦事項「${todo}」標示為已完成`,
+  TodoReopened: ({ todo }) => `將待辦事項「${todo}」標示為未完成`,
+  TodoStepDone: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為已完成`,
+  TodoStepReopened: ({ step, todo }) => `將待辦事項「${todo}」的步驟「${step}」標示為未完成`,
+  TodoRemoved: ({ todo }) => `刪除待辦事項「${todo}」`,
   RecordSaved: ({ record, name }) => `儲存${records[record]} ${name}`,
   ServerSilent: ({ checks, name }) => `伺服器 ${name} 無回應：${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `伺服器 ${name} 恢復回應：${asked(format, checks)}`,

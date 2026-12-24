@@ -153,7 +153,6 @@ const records: Readonly<Record<RecordKind, string>> = {
   ticketView: "工单列表",
   ticketStatus: "工单状态",
   tld: "域名后缀",
-  todo: "待办事项",
   user: "用户",
 };
 
@@ -431,6 +430,17 @@ export const activity: Messages["activity"] = (format) => ({
   MailReturned: ({ reason, recipient, subject }) => `发往 ${recipient} 的邮件“${subject}”被退回：${reason}`,
   VisitorBlocked: ({ network }) => `暂时禁止从 ${network} 登录员工后台：失败次数过多`,
   ActingBegun: () => "开始代客户操作",
+  TodoAdded: ({ todo }) => `添加待办事项“${todo}”`,
+  TodoEdited: ({ todo }) => `修改待办事项“${todo}”`,
+  TodoHanded: ({ from, to, todo }) => {
+    if (to === null) return from === null ? `取消待办事项“${todo}”的负责人` : `取消由 ${from} 负责的待办事项“${todo}”`;
+    return from === null ? `将待办事项“${todo}”分配给 ${to}` : `将待办事项“${todo}”从 ${from} 转交给 ${to}`;
+  },
+  TodoDone: ({ todo }) => `将待办事项“${todo}”标记为已完成`,
+  TodoReopened: ({ todo }) => `将待办事项“${todo}”标记为未完成`,
+  TodoStepDone: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为已完成`,
+  TodoStepReopened: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为未完成`,
+  TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
   ServerSilent: ({ checks, name }) => `服务器 ${name} 无响应：${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `服务器 ${name} 恢复响应：${asked(format, checks)}`,

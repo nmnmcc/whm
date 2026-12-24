@@ -4,6 +4,7 @@ import {
   boolean,
   check,
   index,
+  integer,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -12,7 +13,6 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import { Schema } from "effect";
 
 import { Repetition } from "#domain/Calendar";
 import type { ClockTime } from "#domain/ClockTime";
@@ -26,9 +26,10 @@ import type {
   RoleId,
   TicketReplyId,
   TodoId,
+  TodoStepId,
 } from "#domain/Ids";
 import { Related } from "#domain/Matter";
-import { HandWork, TodoStatus, TodoStep } from "#domain/Todos";
+import { HandWork } from "#domain/Todos";
 import { type Hue, QueueKind } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
@@ -38,7 +39,6 @@ import { ticketReplies } from "./support.ts";
 import { admins, roles } from "./system.ts";
 
 export const repetition = pgEnum("repetition", Repetition.literals);
-export const todoStatus = pgEnum("todo_status", TodoStatus.literals);
 export const queueKind = pgEnum("queue_kind", QueueKind.literals);
 export const handWork = pgEnum("hand_work", HandWork.literals);
 
@@ -52,13 +52,15 @@ export const todos = snakeCase.table(
     assigneeId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
-    status: todoStatus().notNull().default("new"),
     /** The record that it is about. It stays if that is deleted, as somebody still has to do it. */
     about: json(Related),
     /** What wsctl cannot do about a domain. */
     work: handWork(),
-    /** Of what it consists. */
-    steps: json(Schema.Array(TodoStep)).notNull().default([]),
+    /** Who wrote it down, unless wsctl did. */
+    authorId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    doneAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -68,13 +70,31 @@ export const todos = snakeCase.table(
     /** Nothing is written down twice as long as it is not done. */
     uniqueIndex("todos_one_open")
       .on(sql`(${t.about} ->> 'id')`, t.work)
-      .where(sql`${t.status} <> 'done'`),
+      .where(sql`${t.doneAt} is null`),
     index("todos_about").on(sql`(${t.about} ->> 'id')`),
-    index().on(t.status, t.id),
+    index("todos_done")
+      .on(t.id)
+      .where(sql`${t.doneAt} is not null`),
     index("todos_open")
       .on(t.dueOn)
-      .where(sql`${t.status} <> 'done'`),
+      .where(sql`${t.doneAt} is null`),
   ],
+);
+
+/** Of what a to-do consists. */
+export const todoSteps = snakeCase.table(
+  "todo_steps",
+  {
+    id: id<TodoStepId>(),
+    todoId: uuid()
+      .$type<TodoId>()
+      .notNull()
+      .references(() => todos.id, { onDelete: "cascade" }),
+    title: text().notNull(),
+    position: integer().notNull(),
+    doneAt: instant(),
+  },
+  (t) => [index().on(t.todoId, t.position)],
 );
 
 /**

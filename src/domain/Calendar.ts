@@ -8,7 +8,6 @@ import type { Permission } from "./Permission.ts";
 import { fitting } from "./Problem.ts";
 import { CustomerName, ServiceName } from "./Reference.ts";
 import { HostName, Line, Notes } from "./Text.ts";
-import { TodoStatus } from "./Todos.ts";
 import { DomainStatus, ServiceStatus } from "./Vocabulary.ts";
 
 export const Repetition = Schema.Literals(["daily", "weekly", "fortnightly", "monthly", "quarterly", "yearly"]);
@@ -117,7 +116,6 @@ export const CalendarEntry = Schema.TaggedUnion({
   Todo: {
     id: TodoId,
     title: Schema.String,
-    status: TodoStatus,
     assignee: Schema.NullOr(Schema.Struct({ id: AdminId, name: Schema.String })),
   },
   /** A service whose next period begins. */

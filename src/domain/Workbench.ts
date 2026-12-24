@@ -11,8 +11,8 @@ import type { Permission } from "./Permission.ts";
 import { InvoiceName } from "./Reference.ts";
 import { Hit } from "./Search.ts";
 import { Refusals, some } from "./Several.ts";
+import { Colleague } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
-import { Colleague, TodoStatus } from "./Todos.ts";
 import { Trouble } from "./Trouble.ts";
 import { CancelKind, QueueKind } from "./Vocabulary.ts";
 
@@ -46,7 +46,7 @@ export const Waiting = Schema.TaggedUnion({
   Domain: {},
   /** The bank waits for an answer about a payment. */
   Dispute: { reason: Schema.String },
-  Todo: { title: Schema.String, status: TodoStatus },
+  Todo: { title: Schema.String },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
 });
@@ -96,6 +96,13 @@ export const needsOfHanding: typeof needsOfWaiting = {
 export const DueBy = Schema.Literals(["late", "today", "week"]);
 export type DueBy = typeof DueBy.Type;
 
+/** Up to how many days after today something is due that is asked for. */
+export const reach: Readonly<Record<DueBy, number>> = { late: -1, today: 0, week: 6 };
+
+/** What is given to the one who asks or to nobody, only what is given to nobody, or what this administrator has. */
+export const WhoseWork = Schema.Union([Schema.Literals(["mine", "nobody"]), AdminId]);
+export type WhoseWork = typeof WhoseWork.Type;
+
 /** What is due first comes first, and of what is due at the same time what waits longest. */
 export const QueueOrder = ordering({ traits: { due: "number" }, usual: { by: "due", isDescending: false } });
 
@@ -106,8 +113,7 @@ export type AssigneeFilter = typeof AssigneeFilter.Type;
 const narrowing = {
   /** Each of these words has to be in it, or in the name of its customer. */
   search: Schema.optionalKey(OptionalLine),
-  /** What is given to the one who asks or to nobody, only what is given to nobody, or what this administrator has. */
-  assignee: Schema.optionalKey(Schema.Union([Schema.Literals(["mine", "nobody"]), AdminId])),
+  assignee: Schema.optionalKey(WhoseWork),
   due: Schema.optionalKey(DueBy),
   /** Only what is about customers of this group. */
   groupId: Schema.optionalKey(CustomerGroupId),

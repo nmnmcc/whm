@@ -1,27 +1,32 @@
 /** What the staff have to do: what they write down themselves, and what wsctl cannot do about domains. */
-import { eq, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Struct } from "effect";
+import { and, eq, notInArray, or, sql, type SQL, type SQLWrapper } from "drizzle-orm";
+import { Array, Effect, HashMap, Option } from "effect";
 
-import type { TodoId } from "#domain/Ids";
+import { addDays } from "#domain/CalendarDate";
+import { NotFound } from "#domain/Errors";
+import type { ActivityId, AdminId, TodoId, TodoStepId } from "#domain/Ids";
 import { RelatedKind } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
-import type { NewTodo, TodoFilter, TodoInput, TodosProgress, TodoStep, TodoSteps, TodoView } from "#domain/Todos";
+import type { TodoFilter, TodoInput, TodosDone, TodoStepInput, TodoView } from "#domain/Todos";
+import { reach } from "#domain/Workbench";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
+import { after, given, matching, searchable } from "./database/Search.ts";
 import { mailAdmin } from "./Jobs.ts";
-import { asked, audit, first, known } from "./Operation.ts";
+import * as Logs from "./Logs.ts";
+import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as Search from "./Search.ts";
 import { self } from "./Staff.ts";
 
-const { todos } = tables;
+const { todos, todoSteps } = tables;
 
 const nothing = { isNull: true } as const;
+const something = { isNotNull: true } as const;
 
 /** What of a to-do says who sees it. */
 type Columns = Readonly<Record<"about" | "assigneeId", SQLWrapper>>;
@@ -38,11 +43,17 @@ export const seeing = Effect.map(self, ({ id, permissions }) => {
 /** Whether something is about the record with this ID. */
 const isAbout = (about: SQLWrapper, id: string) => sql`${about} ->> 'id' = ${id}`;
 
+const named = { columns: { id: true, name: true } } as const;
+
 const ofTodo = {
-  with: { assignee: { columns: { id: true, name: true } } },
+  with: {
+    assignee: named,
+    author: named,
+    steps: { columns: { id: true, title: true, doneAt: true }, orderBy: { position: "asc" } },
+  },
 } as const;
 
-type Found = typeof todos.$inferSelect & Pick<TodoView, "assignee">;
+type Found = typeof todos.$inferSelect & Pick<TodoView, "assignee" | "author" | "steps">;
 
 /** To-dos with what they are about. */
 const shown = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
@@ -57,22 +68,31 @@ const shown = Effect.fnUntraced(function* (found: ReadonlyArray<Found>) {
 /** Nobody has more to do than fits on one page, so that all of it can be ordered by day. */
 const most = 1000;
 
-export const list = Effect.fn("Todos.list")(function* ({ about, before, status, whose }: TodoFilter) {
+export const list = Effect.fn("Todos.list")(function* (filter: TodoFilter) {
+  const { about, assignee, before, due, search, source, state } = filter;
   const { read } = yield* Database;
+  const { today } = yield* Office;
   const { id: me } = yield* self;
   const isSeen = yield* seeing;
   const where = {
     AND: [
       { RAW: (todo: typeof todos) => given(isSeen(todo)) },
       { RAW: (todo: typeof todos) => given(about === undefined ? undefined : isAbout(todo.about, about)) },
-      whose === undefined ? {} : { OR: [{ assigneeId: me }, { assigneeId: nothing }] },
+      { RAW: (todo: typeof todos) => given(matching(search, searchable.todo(todo))) },
+      assignee === undefined
+        ? {}
+        : assignee === "mine"
+          ? { OR: [{ assigneeId: me }, { assigneeId: nothing }] }
+          : { assigneeId: assignee === "nobody" ? nothing : assignee },
+      due === undefined ? {} : { dueOn: { lte: addDays(today, reach[due]) } },
+      source === undefined ? {} : { work: source === "system" ? something : nothing },
     ],
   };
-  if (status === "done") {
+  if (state === "done") {
     const { entries, isLast } = pageOf(
       yield* read.query.todos.findMany({
         ...ofTodo,
-        where: { ...where, status, id: after(before) },
+        where: { ...where, doneAt: something, id: after(before) },
         orderBy: { id: "desc" },
         limit: size + 1,
       }),
@@ -81,7 +101,7 @@ export const list = Effect.fn("Todos.list")(function* ({ about, before, status, 
   }
   const found = yield* read.query.todos.findMany({
     ...ofTodo,
-    where: { ...where, status: status ?? { ne: "done" } },
+    where: { ...where, doneAt: nothing },
     orderBy: { dueOn: "asc", id: "asc" },
     limit: most,
   });
@@ -100,65 +120,143 @@ export const view = Effect.fn("Todos.view")(function* (id: TodoId) {
   return yield* known(Effect.succeed(found));
 });
 
+/** What was done with a to-do, the latest first. */
+export const log = Effect.fn("Todos.log")(function* (id: TodoId, before?: ActivityId) {
+  yield* seen(id);
+  return yield* Logs.activities({ about: id, ...(before === undefined ? {} : { before }) });
+});
+
+/** A to-do, as the log names it. */
+const said = ({ about, id, title }: Pick<Found, "about" | "id" | "title">) => ({ todoId: id, todo: title, about });
+
 /** Writes to whoever has something to do now because a colleague says so. */
-const hand = Effect.fnUntraced(function* (todoId: TodoId, assigneeId: TodoInput["assigneeId"]) {
-  if (assigneeId === null || Option.contains(adminId(yield* Actor), assigneeId)) return;
-  yield* Colleagues.requireAble(assigneeId, "Todo");
-  yield* mailAdmin(assigneeId, { _tag: "StaffTodo", todoId });
+const tell = Effect.fnUntraced(function* (todoId: TodoId, assigneeId: AdminId) {
+  if (!Option.contains(adminId(yield* Actor), assigneeId)) yield* mailAdmin(assigneeId, { _tag: "StaffTodo", todoId });
 });
 
-const saved = (name: string) => audit({ _tag: "RecordSaved", record: "todo", name });
-
-/** Steps as they are kept. One that was done already keeps the time of that. */
-const stepped = Effect.fnUntraced(function* (steps: TodoSteps["steps"], before: ReadonlyArray<TodoStep> = []) {
-  const now = yield* DateTime.now;
-  return Array.map(steps, ({ isDone, title }): TodoStep => {
-    const former = Array.findFirst(before, (step) => step.title === title && step.doneAt !== null);
-    return { title, doneAt: isDone ? Option.getOrElse(Option.map(former, Struct.get("doneAt")), () => now) : null };
-  });
-});
-
-export const add = Effect.fn("Todos.add")(function* ({ about = null, steps = [], ...input }: NewTodo) {
+/** Has a to-do consist of these steps. Those that it had already stay as far as they are. */
+const keepSteps = Effect.fnUntraced(function* (todoId: TodoId, steps: ReadonlyArray<TodoStepInput>) {
   const writer = yield* Writer;
+  const own = eq(todoSteps.todoId, todoId);
+  const kept = Array.flatMap(steps, ({ id }) => Array.fromNullishOr(id));
+  yield* writer.delete(todoSteps).where(and(own, notInArray(todoSteps.id, kept)));
+  yield* Effect.forEach(
+    steps,
+    ({ id, title }, position) =>
+      id === undefined
+        ? writer.insert(todoSteps).values({ position, title, todoId })
+        : writer
+            .update(todoSteps)
+            .set({ position, title })
+            .where(and(own, eq(todoSteps.id, id))),
+    { discard: true },
+  );
+});
+
+export const add = Effect.fn("Todos.add")(function* ({ steps, ...input }: TodoInput) {
+  const writer = yield* Writer;
+  const { about, assigneeId, title } = input;
   if (about !== null) yield* Search.see(about);
-  const kept = { ...input, about, steps: yield* stepped(steps) };
-  const { id } = yield* known(first(writer.insert(todos).values(kept).returning({ id: todos.id })));
-  yield* hand(id, input.assigneeId);
-  yield* saved(input.title);
+  if (assigneeId !== null) yield* Colleagues.requireAble(assigneeId, "Todo");
+  const authorId = Option.getOrNull(adminId(yield* Actor));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(todos)
+        .values({ ...input, authorId })
+        .returning({ id: todos.id }),
+    ),
+  );
+  yield* keepSteps(id, steps);
+  yield* audit({ _tag: "TodoAdded", ...said({ about, id, title }) });
+  if (assigneeId !== null) yield* tell(id, assigneeId);
   return id;
 });
 
-/** Changes what is said of a to-do. Whatever else a colleague may have changed about it meanwhile stays. */
-export const change = Effect.fn("Todos.change")(function* (id: TodoId, said: Partial<TodoInput>) {
+const handOver = Effect.fnUntraced(function* (todo: Found, assigneeId: AdminId | null) {
+  const { assignee, doneAt, id } = todo;
+  if ((assignee?.id ?? null) === assigneeId) return;
   const writer = yield* Writer;
-  const before = yield* seen(id);
-  const { assigneeId, status, title } = { ...before, ...said };
-  yield* writer.update(todos).set(said).where(eq(todos.id, id));
-  if (assigneeId !== before.assigneeId && status !== "done") yield* hand(id, assigneeId);
-  yield* saved(title);
+  const to = assigneeId === null ? null : yield* Colleagues.requireAble(assigneeId, "Todo");
+  yield* writer.update(todos).set({ assigneeId }).where(eq(todos.id, id));
+  yield* audit({ _tag: "TodoHanded", ...said(todo), from: assignee?.name ?? null, to: to?.name ?? null });
+  if (assigneeId !== null && doneAt === null) yield* tell(id, assigneeId);
 });
 
-/** Says how far some to-dos are. One that somebody has deleted meanwhile is not missed. */
-export const moveAll = Effect.fn("Todos.moveAll")(({ status, todos: ids }: TodosProgress) =>
-  Effect.forEach(ids, (id) => Effect.catchTag(change(id, { status }), "NotFound", () => Effect.void), {
+/** What a to-do is about once somebody says so. */
+const aboutOf = Effect.fnUntraced(function* (now: Found, about: TodoInput["about"]) {
+  if (now.work !== null || now.about?.id === about?.id) return now.about;
+  if (about !== null) return yield* Effect.as(Search.see(about), about);
+  const isSeen = now.about !== null && !HashMap.isEmpty(yield* Search.shownAll([now.about]));
+  return isSeen ? null : now.about;
+});
+
+export const change = Effect.fn("Todos.change")(function* (id: TodoId, input: TodoInput) {
+  const { about: wanted, assigneeId, steps, ...rest } = input;
+  const writer = yield* Writer;
+  const before = yield* seen(id);
+  const about = yield* aboutOf(before, wanted);
+  yield* writer
+    .update(todos)
+    .set({ ...rest, about })
+    .where(eq(todos.id, id));
+  yield* keepSteps(id, steps);
+  const todo = { ...before, ...rest, about };
+  yield* audit({ _tag: "TodoEdited", ...said(todo) });
+  yield* handOver(todo, assigneeId);
+});
+
+/** Gives a to-do to an administrator, or to nobody. */
+export const give = Effect.fn("Todos.give")(function* (id: TodoId, assigneeId: AdminId | null) {
+  yield* handOver(yield* seen(id), assigneeId);
+});
+
+/** Says until when a to-do has to be done. */
+export const schedule = Effect.fn("Todos.schedule")(function* (id: TodoId, dueOn: TodoInput["dueOn"]) {
+  const writer = yield* Writer;
+  const todo = yield* seen(id);
+  yield* writer.update(todos).set({ dueOn }).where(eq(todos.id, id));
+  yield* audit({ _tag: "TodoEdited", ...said(todo) });
+});
+
+const settleOne = Effect.fnUntraced(function* (id: TodoId, isDone: boolean) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const todo = yield* seen(id);
+  if ((todo.doneAt !== null) === isDone) return;
+  yield* writer
+    .update(todos)
+    .set({ doneAt: isDone ? now : null })
+    .where(eq(todos.id, id));
+  yield* audit({ _tag: isDone ? "TodoDone" : "TodoReopened", ...said(todo) });
+});
+
+/** Says that some to-dos are done, or are not after all. One that somebody has deleted meanwhile is not missed. */
+export const settle = Effect.fn("Todos.settle")(({ isDone, todos: ids }: TodosDone) =>
+  Effect.forEach(ids, (id) => Effect.catchTag(settleOne(id, isDone), "NotFound", () => Effect.void), {
     discard: true,
   }),
 );
 
-/** Sets of what a to-do consists, and what of it is done. */
-export const setSteps = Effect.fn("Todos.setSteps")(function* (id: TodoId, steps: TodoSteps["steps"]) {
+/** Says that a step of a to-do is done, or is not after all. */
+export const settleStep = Effect.fn("Todos.settleStep")(function* (id: TodoId, stepId: TodoStepId, isDone: boolean) {
   const writer = yield* Writer;
-  const { steps: before, title } = yield* seen(id);
+  const { now } = yield* Office;
+  const todo = yield* seen(id);
+  const step = yield* Effect.fromOption(Array.findFirst(todo.steps, (one) => one.id === stepId)).pipe(
+    Effect.mapError(() => new NotFound()),
+  );
+  if ((step.doneAt !== null) === isDone) return;
   yield* writer
-    .update(todos)
-    .set({ steps: yield* stepped(steps, before) })
-    .where(eq(todos.id, id));
-  yield* saved(title);
+    .update(todoSteps)
+    .set({ doneAt: isDone ? now : null })
+    .where(eq(todoSteps.id, stepId));
+  yield* audit({ _tag: isDone ? "TodoStepDone" : "TodoStepReopened", ...said(todo), step: step.title });
 });
 
 export const remove = Effect.fn("Todos.remove")(function* (id: TodoId) {
   const writer = yield* Writer;
-  const { title } = yield* seen(id);
+  const todo = yield* seen(id);
   yield* writer.delete(todos).where(eq(todos.id, id));
-  yield* audit({ _tag: "RecordDeleted", record: "todo", name: title });
+  yield* audit({ _tag: "TodoRemoved", ...said(todo) });
 });

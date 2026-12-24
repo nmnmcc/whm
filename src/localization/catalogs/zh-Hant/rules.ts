@@ -47,6 +47,7 @@ export const rule: Messages["rule"] = {
   mail_filters_taken: "篩選條件已在清單中",
   domains_name_taken: "網域已在系統中",
   hooks_name_taken: "名稱已被其他通知使用",
+  todos_one_open: "相同的待辦事項尚未完成",
   cancel_requests_one_open: "已提出取消申請",
   affiliates_one_per_customer: "帳戶已在推廣計畫中",
   invoice_items_funds: "儲值金額為零或計稅",

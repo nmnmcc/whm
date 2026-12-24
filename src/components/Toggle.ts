@@ -4,7 +4,7 @@ import { Command, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { BareSwitch, Switch } from "./Control.ts";
+import { BareCheck, BareSwitch, Switch } from "./Control.ts";
 import { explain, Failure } from "./Failure.ts";
 import { told } from "./Toasts.ts";
 import { undoable, undone } from "./Undo.ts";
@@ -38,6 +38,8 @@ export const make = <Subject, SubjectCode, R>(
       about: Schema.optionalKey(Schema.String),
       /** In a row that says what it is, its name is only heard. */
       isBare: Schema.optionalKey(Schema.Boolean),
+      /** Something that is done or not has a box that is ticked, in front of what it is. */
+      isBox: Schema.optionalKey(Schema.Boolean),
       /** What is told once it was switched. */
       told: Schema.Struct({ on: Schema.String, off: Schema.String }),
     }),
@@ -80,8 +82,8 @@ export const make = <Subject, SubjectCode, R>(
     },
     subscriptions: ({ props }) => [undone(props.id, () => Message.TookBack())],
     view: (h, { wished }) => {
-      const { about, isBare = false, isOff, isOn, label } = h.props;
-      return (isBare ? BareSwitch : Switch)(h, {
+      const { about, isBare = false, isBox = false, isOff, isOn, label } = h.props;
+      return (isBox ? BareCheck : isBare ? BareSwitch : Switch)(h, {
         label,
         about,
         isChecked: wished ?? isOn,

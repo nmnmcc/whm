@@ -707,21 +707,25 @@ export const of = <M, Whole extends object>(
       /** What stands there as long as nothing was found. */
       readonly empty: string;
     },
-  ) =>
-    form.control(h, cell.path, (within, tell) =>
+  ) => {
+    const isRequired = form.isRequired(cell, "");
+    return form.control(h, cell.path, (within, tell) =>
       Lookup(within, {
         props: {
-          about: about(cell.path, options, form.isRequired(cell, "")),
+          about: about(cell.path, options, isRequired),
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
         },
         onEmit: {
           Picked: ({ value }) => tell(cell.set(value), { [searchOf(cell)]: "" }),
-          Typed: (typing) => tell(form.whole.value, { [searchOf(cell)]: typing.text }),
+          // Whoever empties a field that can be left out has chosen nothing.
+          Typed: ({ text: looksFor }) =>
+            tell(looksFor === "" && !isRequired ? cell.set("") : form.whole.value, { [searchOf(cell)]: looksFor }),
         },
       }),
     );
+  };
 
   /** A box for one of the values that a list can hold, such as the one before the row of a table. */
   const member = <A extends string>(
