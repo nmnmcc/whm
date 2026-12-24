@@ -70,7 +70,9 @@ const start = Effect.gen(function* () {
     values: { name: { en: "Machine", de: "Rechner" }, kind: "server" },
   });
   const server = yield* World.running(id, machine);
-  yield* changeService(server.id, { domain: null });
+  // User names end at random, and so with any text that somebody may look for.
+  yield* changeService(website.id, { username: "website" });
+  yield* changeService(server.id, { domain: null, username: "machine" });
   const move = yield* World.addProduct({
     prices: { onetime: 4900 },
     values: { name: { en: "Move" }, kind: "other", payType: "onetime" },
@@ -78,7 +80,7 @@ const start = Effect.gen(function* () {
   const moved = yield* World.running(id, move, {
     products: [{ ...World.cartProduct(move), cycle: "onetime" }],
   });
-  yield* changeService(moved.id, { domain: null });
+  yield* changeService(moved.id, { domain: null, username: "move" });
   return { id, domain, website, server, moved, plan };
 });
 
