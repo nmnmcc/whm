@@ -259,6 +259,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `查看服務 ${service} 的密碼`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服務 ${service} 的「${field}」中的密碼`,
   MailboxMade: ({ service, address }) => `為服務 ${service} 建立郵件信箱 ${address}`,
+  MailboxChanged: ({ service, address }) => `變更服務 ${service} 的郵件信箱 ${address}`,
+  MailboxRemoved: ({ service, address }) => `刪除服務 ${service} 的郵件信箱 ${address}`,
+  SiteForwardsChanged: ({ service }) => `變更服務 ${service} 的郵件轉寄`,
+  UnmatchedMailChanged: ({ service }) => `變更服務 ${service} 未符合地址郵件的處理方式`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `開通服務 ${service}`,
@@ -369,6 +373,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `從專案「${project}」中刪除 ${file}`,
   ProjectNoted: ({ project }) => `在專案「${project}」中給員工留言`,
   ProjectMessaged: ({ project }) => `在專案「${project}」中給客戶留言`,
+  ProjectAnswered: ({ project }) => `在專案「${project}」中留言`,
+  TaskConfirmed: ({ project, projectTask: task }) => `確認專案「${project}」的任務「${task}」`,
+  TaskReturned: ({ project, projectTask: task }) => `退回專案「${project}」的任務「${task}」`,
   ProjectTicketLinked: ({ project, ticket }) => `將工單 ${ticket} 關聯到專案「${project}」`,
   ProjectTicketUnlinked: ({ project, ticket }) => `解除工單 ${ticket} 與專案「${project}」的關聯`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `將帳單 ${number} 關聯到專案「${project}」`,

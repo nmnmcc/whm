@@ -23,6 +23,7 @@ import type {
   OrderId,
   PayableId,
   ProjectId,
+  ProjectMessageId,
   QuoteId,
   QuoteMessageId,
   ServiceId,
@@ -208,6 +209,16 @@ const aboutQuoteMessage = Effect.fnUntraced(function* (id: QuoteMessageId) {
           with: { customer: { columns: { name: true } } },
         },
       },
+    }),
+  );
+});
+
+const aboutProjectMessage = Effect.fnUntraced(function* (id: ProjectMessageId) {
+  const { read } = yield* Database;
+  return yield* asked(
+    read.query.projectMessages.findFirst({
+      where: { id },
+      with: { project: { columns: { id: true, title: true } }, admin: { columns: { name: true } } },
     }),
   );
 });
@@ -843,6 +854,10 @@ const abouts = {
       facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
     };
   }),
+  MailboxSettings: Effect.fnUntraced(function* ({ address, serviceId }) {
+    const { service } = yield* aboutService(...RunningServiceStatus.literals)(serviceId);
+    return { facts: () => ({ mailbox: address, server: service.server?.hostname ?? "" }) };
+  }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
     const { resumesOn, suspension } = service;
@@ -1067,6 +1082,56 @@ const abouts = {
       }),
     };
   }),
+  ProjectMessage: Effect.fnUntraced(function* ({ messageId }) {
+    const { admin, message, project } = yield* aboutProjectMessage(messageId);
+    const { settings } = yield* Office;
+    const { href: link } = yield* Site.projectPage(project.id);
+    const passage = yield* drawn(message, { isOwn: true });
+    return {
+      facts: () => ({ project: project.title, actor: admin?.name ?? settings.companyName, message: passage, link }),
+    };
+  }),
+  TaskWaiting: Effect.fnUntraced(function* ({ taskId: id }) {
+    const { read } = yield* Database;
+    const { dueOn, project, title } = yield* asked(
+      read.query.projectTasks.findFirst({
+        where: { id, isForCustomer: true, doneAt: { isNull: true } },
+        with: { project: { columns: { id: true, title: true } } },
+      }),
+    );
+    const { href: link } = yield* Site.taskPage(project.id, id);
+    return {
+      facts: ({ format }) => ({
+        project: project.title,
+        task: title,
+        dueOn: dueOn === null ? "" : format.day(dueOn),
+        link,
+      }),
+    };
+  }),
+  TaskAnswered: Effect.fnUntraced(function* ({ messageId }) {
+    const { answer, message, project } = yield* aboutProjectMessage(messageId);
+    if (answer === null) return yield* new NotFound();
+    const { href: link } = yield* Site.projectPage(project.id);
+    return {
+      facts: ({ format, messages: { objection, vocabulary } }) => ({
+        project: project.title,
+        task: answer.task,
+        event: vocabulary.taskAnswer[answer.isConfirmed ? "confirmed" : "returned"],
+        details: Array.join(
+          [
+            ...Array.map(answer.checklist, ({ isTicked, text }) => `${isTicked ? "✓" : "–"} ${text}`),
+            ...(answer.wishedFor === null
+              ? []
+              : [objection.fact(vocabulary.taskAnswer.wishedFor, format.instantWithZone(answer.wishedFor))]),
+          ],
+          "\n",
+        ),
+        message,
+        link,
+      }),
+    };
+  }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
   PayoutRequested: ({ account, amount }) =>
     Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), ...account }) }),
@@ -1262,13 +1327,7 @@ const abouts = {
     };
   }),
   StaffProjectMention: Effect.fnUntraced(function* ({ messageId }) {
-    const { read } = yield* Database;
-    const { admin, message, project } = yield* asked(
-      read.query.projectMessages.findFirst({
-        where: { id: messageId },
-        with: { project: { columns: { id: true, title: true } }, admin: { columns: { name: true } } },
-      }),
-    );
+    const { admin, message, project } = yield* aboutProjectMessage(messageId);
     const { href: link } = yield* Site.staffProjectPage(project.id);
     const { settings } = yield* Office;
     const passage = yield* drawn(message, { isOwn: true });

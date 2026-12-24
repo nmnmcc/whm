@@ -37,6 +37,7 @@ import {
   secretOf,
   ServerState,
   unchanged,
+  silentAt,
 } from "./ServerForm.ts";
 
 /** The servers are looked at every minute. */
@@ -95,6 +96,7 @@ export const Server = Html.component({
       const { number } = format;
       const size = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
       const back = StaffRoute.Server.href({ params });
+      const telling = StaffRoute.NewNetworkIssue.href({ search: { server: params.id } });
       return LoadedPage(
         h,
         words,
@@ -123,7 +125,14 @@ export const Server = Html.component({
                         label: texts.comparison.open,
                         href: StaffRoute.ServerAccounts.href({ params }),
                       }),
+                    // What does not answer is told to customers from here, with what is known of it.
+                    Array.isReadonlyArrayNonEmpty(silentAt(server)) &&
+                      Opening(h, {
+                        key: "issue",
+                        props: { label: titles.NewNetworkIssue, href: telling, look: "side" },
+                      }),
                     Opening(h, {
+                      key: "edit",
                       props: {
                         label: own.edit,
                         href: StaffRoute.Server.href({ params, search: { form: "edit" } }),
@@ -133,7 +142,12 @@ export const Server = Html.component({
                     Menu(h, {
                       props: {
                         subject: id,
-                        entries: [
+                        entries: More.possible([
+                          visit.sees("NewNetworkIssue") && {
+                            label: titles.NewNetworkIssue,
+                            icon: "add",
+                            href: telling,
+                          },
                           {
                             name: "remove",
                             label: messages.common.remove,
@@ -141,7 +155,7 @@ export const Server = Html.component({
                             isBad: true,
                             doubt: { question: catalog.question(name), consequence: catalog.consequence },
                           },
-                        ],
+                        ]),
                       },
                     }),
                   ],
@@ -247,13 +261,12 @@ export const Server = Html.component({
                       rows: issues,
                       key: (issue) => issue.id,
                       columns: [
-                        { name: own.begin, cell: ({ startsAt }) => Moment(h, words, startsAt) },
                         {
                           name: own.issue,
                           cell: (issue) =>
-                            visit.sees("NetworkIssues")
+                            visit.sees("NetworkIssue")
                               ? h.a
-                                  .attr("href", StaffRoute.NetworkIssues.href({ search: { course: issue.id } }))
+                                  .attr("href", StaffRoute.NetworkIssue.href({ params: { id: issue.id } }))
                                   .children(translate(issue.title))
                               : translate(issue.title),
                         },
@@ -262,6 +275,7 @@ export const Server = Html.component({
                           isShort: true,
                           cell: ({ kind }) => messages.vocabulary.issueKind[kind],
                         },
+                        { name: own.begin, cell: ({ startsAt }) => Moment(h, words, startsAt) },
                         {
                           name: own.lasted,
                           isNumber: true,

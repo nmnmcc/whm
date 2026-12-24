@@ -240,6 +240,15 @@ export const mail: Messages["mail"] = {
       subject: `新密码：${service}`,
       body: letter(`您的服务 ${service} 已设置新密码。`, "以下链接可显示一次新密码，有效期至 {{until}}：\n{{link}}"),
     },
+    MailboxSettings: {
+      subject: "邮箱：{{mailbox}}",
+      body: letter(
+        "邮箱 {{mailbox}} 已创建。邮件程序需要以下设置。",
+        details(["用户名：", "mailbox"], ["服务器：", "server"]),
+        "收件：IMAP，端口 993，SSL/TLS\n发件：SMTP，端口 465，SSL/TLS",
+        "密码请向创建邮箱的人索取。",
+      ),
+    },
     ServiceSuspended: {
       subject: `服务已暂停：${service}`,
       body: letter(
@@ -487,6 +496,28 @@ export const mail: Messages["mail"] = {
         "{{actor}} 就报价单“{{subject}}”给您留言：",
         "{{message}}",
         "您可以在此查看报价单并回复：\n{{link}}",
+      ),
+    },
+    ProjectMessage: {
+      subject: "{{project}}：{{actor}} 的消息",
+      body: letter("{{actor}} 就项目“{{project}}”给您留言：", "{{message}}", "您可以在此查看项目并回复：\n{{link}}"),
+    },
+    TaskWaiting: {
+      subject: "{{project}}（待确认：{{task}}）",
+      body: letter(
+        "项目“{{project}}”中的以下任务等待您确认：{{task}}",
+        given("dueOn", "截止日期为 {{dueOn}}。"),
+        "您可以在此确认或退回：\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}}（{{event}}：{{task}}）",
+      body: letter(
+        "以下是对项目“{{project}}”中任务“{{task}}”的答复。",
+        "答复：{{event}}",
+        given("details", "{{details}}"),
+        given("message", "备注：{{message}}"),
+        "您可以在此查看项目：\n{{link}}",
       ),
     },
     CommissionPaid: {

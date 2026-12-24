@@ -91,6 +91,11 @@ export class AccountApi extends HttpApiGroup.make("account")
      * locked.
      */
     HttpApiEndpoint.put("edit", "/account", { payload: ProfileChange, error }).annotate(NeedsOfCustomer, "profile"),
+    /** Says whether the account wants news and offers by mail. The log keeps when that was, and to which words. */
+    HttpApiEndpoint.put("chooseNews", "/account/news", {
+      payload: Schema.Struct({ isWanted: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfCustomer, "profile"),
     /** Says how invoices, credit notes and debit notes arrive, and what they name to find their reader. */
     HttpApiEndpoint.put("chooseReceiving", "/account/receiving", { payload: Receiving, error }).annotate(
       NeedsOfCustomer,

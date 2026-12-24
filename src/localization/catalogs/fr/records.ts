@@ -269,6 +269,11 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceFieldPasswordShown: ({ field, service }) =>
     `Consultation du mot de passe sous « ${field} » du service ${service}`,
   MailboxMade: ({ service, address }) => `Création de la boîte aux lettres ${address} du service ${service}`,
+  MailboxChanged: ({ service, address }) => `Modification de la boîte aux lettres ${address} du service ${service}`,
+  MailboxRemoved: ({ service, address }) => `Suppression de la boîte aux lettres ${address} du service ${service}`,
+  SiteForwardsChanged: ({ service }) => `Modification des redirections d’e-mails du service ${service}`,
+  UnmatchedMailChanged: ({ service }) =>
+    `Modification du traitement des e-mails pour des adresses inconnues du service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Mise en place du service ${service}`,
@@ -407,6 +412,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `Suppression de ${file} du projet « ${project} »`,
   ProjectNoted: ({ project }) => `Message à l’équipe dans le projet « ${project} »`,
   ProjectMessaged: ({ project }) => `Message au client dans le projet « ${project} »`,
+  ProjectAnswered: ({ project }) => `Message dans le projet « ${project} »`,
+  TaskConfirmed: ({ project, projectTask: task }) => `Confirmation de la tâche « ${task} » du projet « ${project} »`,
+  TaskReturned: ({ project, projectTask: task }) => `Renvoi de la tâche « ${task} » du projet « ${project} »`,
   ProjectTicketLinked: ({ project, ticket }) => `Liaison de la demande ${ticket} au projet « ${project} »`,
   ProjectTicketUnlinked: ({ project, ticket }) =>
     `Suppression du lien entre la demande ${ticket} et le projet « ${project} »`,

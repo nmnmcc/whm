@@ -200,6 +200,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `Looked up the password of service ${service}`,
   ServiceFieldPasswordShown: ({ field, service }) => `Looked up the password under “${field}” of service ${service}`,
   MailboxMade: ({ service, address }) => `Made the mailbox ${address} of service ${service}`,
+  MailboxChanged: ({ service, address }) => `Changed the mailbox ${address} of service ${service}`,
+  MailboxRemoved: ({ service, address }) => `Deleted the mailbox ${address} of service ${service}`,
+  SiteForwardsChanged: ({ service }) => `Changed the forwarded addresses of service ${service}`,
+  UnmatchedMailChanged: ({ service }) => `Changed what becomes of mail to unknown addresses of service ${service}`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Set up service ${service}`,
@@ -331,6 +335,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `Deleted ${file} from the project “${project}”`,
   ProjectNoted: ({ project }) => `Wrote to staff in the project “${project}”`,
   ProjectMessaged: ({ project }) => `Wrote to the customer in the project “${project}”`,
+  ProjectAnswered: ({ project }) => `Wrote in the project “${project}”`,
+  TaskConfirmed: ({ project, projectTask: task }) => `Confirmed the task “${task}” in the project “${project}”`,
+  TaskReturned: ({ project, projectTask: task }) => `Gave back the task “${task}” in the project “${project}”`,
   ProjectTicketLinked: ({ project, ticket }) => `Linked ticket ${ticket} to the project “${project}”`,
   ProjectTicketUnlinked: ({ project, ticket }) => `Unlinked ticket ${ticket} from the project “${project}”`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `Linked invoice ${number} to the project “${project}”`,

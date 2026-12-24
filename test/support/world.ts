@@ -13,6 +13,7 @@ import {
   Context,
   DateTime,
   Effect,
+  Equal,
   FileSystem,
   HashMap,
   HashSet,
@@ -73,6 +74,7 @@ import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { Fingerprint, type ShownCertificate } from "#domain/Servers";
 import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
+import type { SiteMail } from "#domain/SiteMail";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { ContactPermission } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
@@ -210,6 +212,8 @@ export class Outside extends Context.Service<
   Outside,
   {
     readonly accounts: Ref.Ref<HashMap.HashMap<string, PanelAccount>>;
+    /** The mail of those accounts in which something of it was changed. */
+    readonly siteMails: Ref.Ref<HashMap.HashMap<string, SiteMail>>;
     /** The packages of the server. */
     readonly packages: Ref.Ref<ReadonlyArray<PanelPackage>>;
     readonly domains: Ref.Ref<HashMap.HashMap<HostName, RegisteredDomain>>;
@@ -248,6 +252,7 @@ export class Outside extends Context.Service<
     this,
     Effect.all({
       accounts: Ref.make(HashMap.empty<string, PanelAccount>()),
+      siteMails: Ref.make(HashMap.empty<string, SiteMail>()),
       packages: Ref.make<ReadonlyArray<PanelPackage>>([]),
       domains: Ref.make(HashMap.empty<HostName, RegisteredDomain>()),
       taxIds: Ref.make(HashSet.empty<string>()),
@@ -314,6 +319,23 @@ const limitsOf = ({ options, quantity }: Panel.Account, plan: string) => ({
   options,
 });
 
+/** The mail of an account there. Each starts with one mailbox. */
+const mailAt = (outside: Outer, { domain, username }: Panel.Held) =>
+  Effect.map(Effect.andThen(answering(outside), Ref.get(outside.siteMails)), (all) =>
+    Option.getOrElse(HashMap.get(all, username), (): SiteMail => ({
+      mailboxes: [{ address: `info@${domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false }],
+      forwards: [],
+      unmatched: { _tag: "Refused" },
+    })),
+  );
+
+const changeMail = (outside: Outer, call: string, account: Panel.Held, how: (mail: SiteMail) => SiteMail) =>
+  Effect.gen(function* () {
+    const mail = yield* mailAt(outside, account);
+    yield* called(outside, call);
+    yield* Ref.update(outside.siteMails, HashMap.set(account.username, how(mail)));
+  });
+
 /** A panel that keeps its accounts outside, with the plan of the product unless an option chooses another. */
 const played = (outside: Outer, plan: string): Panel.Panel => ({
   create: (account) =>
@@ -345,11 +367,38 @@ const played = (outside: Outer, plan: string): Panel.Panel => ({
     ),
   change: (account) => changeAccount(outside, "change", account, limitsOf(account, plan)),
   setPassword: (account) => changeAccount(outside, "password", account, { password: Redacted.value(account.password) }),
-  addMailbox: (account, { name }) => called(outside, `mailbox ${name}@${account.domain}`),
-  mailboxes: (account) =>
-    Effect.as(answering(outside), [
-      { address: `info@${account.domain}`, usedMegabytes: 12.5, quotaMegabytes: 500, suspended: false },
-    ]),
+  mail: {
+    mailboxes: (account) => Effect.map(mailAt(outside, account), ({ mailboxes }) => mailboxes),
+    forwards: (account) => Effect.map(mailAt(outside, account), ({ forwards }) => forwards),
+    unmatched: (account) => Effect.map(mailAt(outside, account), ({ unmatched }) => unmatched),
+    addMailbox: (account, { name, quotaMegabytes }) => {
+      const address = `${name}@${account.domain}`;
+      return changeMail(outside, `mailbox ${address}`, account, (mail) => ({
+        ...mail,
+        mailboxes: [...mail.mailboxes, { address, usedMegabytes: 0, quotaMegabytes, suspended: false }],
+      }));
+    },
+    editMailbox: (account, address, { password, quotaMegabytes }) =>
+      changeMail(outside, `mailbox ${address}${password === null ? "" : " password"}`, account, (mail) => ({
+        ...mail,
+        mailboxes: Array.map(mail.mailboxes, (one) => (one.address === address ? { ...one, quotaMegabytes } : one)),
+      })),
+    removeMailbox: (account, address) =>
+      changeMail(outside, `mailbox ${address} removed`, account, (mail) => ({
+        ...mail,
+        mailboxes: Array.filter(mail.mailboxes, (one) => one.address !== address),
+      })),
+    changeForwards: (account, { added, removed }) =>
+      changeMail(outside, `forwards ${account.domain}`, account, (mail) => ({
+        ...mail,
+        forwards: [
+          ...Array.filter(mail.forwards, (one) => !Array.some(removed, (gone) => Equal.equals(one, gone))),
+          ...added,
+        ],
+      })),
+    setUnmatched: (account, unmatched) =>
+      changeMail(outside, `unmatched ${account.domain}`, account, (mail) => ({ ...mail, unmatched })),
+  },
 });
 
 /** What a product says of its accounts under a name of its settings. */
@@ -392,7 +441,7 @@ const cloud = (outside: Outer): Panel.PanelDriver => ({
   test: () => called(outside, "test"),
   open: (_, settings) =>
     Effect.succeed({
-      ...Struct.omit(played(outside, settingIn(settings, "serverType")), ["setPassword", "addMailbox"]),
+      ...Struct.omit(played(outside, settingIn(settings, "serverType")), ["setPassword", "mail"]),
       newPassword: (account) =>
         Effect.as(
           changeAccount(outside, "new password", account, { password: chosenElsewhere }),
@@ -1036,6 +1085,7 @@ export const contactOf = (id: CustomerId, permissions: ReadonlyArray<ContactPerm
   region: null,
   timeZone: null,
   gateway: null,
+  hasProjects: false,
 });
 
 /** Adds an account as it is kept, with the area of its address known. */

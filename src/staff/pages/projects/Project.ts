@@ -26,7 +26,7 @@ import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -121,16 +121,17 @@ export const Project = Html.component({
       const lists = Option.getOrElse(AsyncResult.value(h.queries.lists), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
 
-      const figures = ({ assignee, customer, dueOn, progress, time }: ProjectView) =>
+      const figures = ({ assignee, customer, dueOn, progress, service, time }: ProjectView) =>
         Figures(h, [
           [texts.titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)],
           [own.assignee, assignee?.name ?? own.nobody],
+          [shown.service, service === null ? null : ServiceLink(h, words, visit, service)],
           [shown.dueOn, dueOn === null ? null : Day(h, words, dueOn)],
           [own.progress, ProgressOf(h, words, progress)],
           [shown.altogether, Array.isReadonlyArrayEmpty(time) ? null : worked(words, minutesOf(time))],
         ]);
 
-      const facts = ({ billing, createdAt, watchers }: ProjectView) =>
+      const facts = ({ billing, createdAt, draft, watchers }: ProjectView) =>
         Part(
           h,
           { title: common.details },
@@ -158,6 +159,7 @@ export const Project = Html.component({
               Array.isReadonlyArrayEmpty(watchers) ? null : format.list(Array.map(watchers, ({ name }) => name)),
             ],
             [own.created, Moment(h, words, createdAt)],
+            [shown.draft, draft === null ? null : h.a.attr("href", draft).children(draft)],
           ]),
         );
 

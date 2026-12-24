@@ -32,7 +32,6 @@ import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
   type ByHandInput,
-  type NewMailbox,
   type PanelAbilities,
   PanelWork,
   type PasswordChange,
@@ -45,7 +44,6 @@ import {
   isLiveService,
   isOpenService,
   isRunningService,
-  RunningServiceStatus,
   LiveServiceStatus,
   OpenServiceStatus,
   type ServiceStatus,
@@ -176,7 +174,7 @@ const unchosenOf = Effect.fnUntraced(function* ({ productId }: Services.Service)
 });
 
 /** Which account a service has at its panel. */
-const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.Held => ({
+export const heldOf = ({ domain, id, moduleData, username }: Services.Service): Panel.Held => ({
   id,
   domain,
   username,
@@ -305,7 +303,7 @@ const errandOf = Effect.fnUntraced(function* <A>(
 const isHandAction = Schema.is(HandAction);
 
 /** A call for a service, as the log says what it is about. */
-const about = (customerId: CustomerId, id: ServiceId, serverId: ServerId): Concern => ({
+export const about = (customerId: CustomerId, id: ServiceId, serverId: ServerId): Concern => ({
   customerId,
   matters: [
     { _tag: "Service", id },
@@ -775,7 +773,7 @@ const placed = (fits: (status: ServiceStatus) => boolean) =>
   });
 
 /** A running service with its panel, for what only makes sense at one. */
-const running = placed(isRunningService);
+export const running = placed(isRunningService);
 const live = placed(isLiveService);
 
 /** Why the account of a service is deleted. */
@@ -966,62 +964,6 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
   yield* operation(PanelLinks.keep(id, made));
 });
 
-/** Makes a mailbox for the domain of a service at its panel. */
-export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
-  const { module, panel, serverId, service } = yield* running(subject);
-  if (panel.addMailbox === undefined || service.domain === null) return yield* refuse("module_unavailable");
-  const address = `${mailbox.name}@${service.domain}`;
-  yield* panel
-    .addMailbox(heldOf(service), mailbox)
-    .pipe(logged(module, "mailbox", address, about(subject.customerId, subject.id, serverId)));
-  return yield* operation(
-    withAccount(subject.customerId)(
-      Effect.flatMap(Services.reference(service), (reference) =>
-        auditAccount({ _tag: "MailboxMade", ...reference, address }),
-      ),
-    ),
-  );
-});
-
-/** The mailboxes in the account of a service, as its panel tells. */
-export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
-  if (panel.mailboxes === undefined) return yield* refuse("module_unavailable");
-  return yield* panel
-    .mailboxes(heldOf(service))
-    .pipe(logged(module, "mailboxes", service.username, about(subject.customerId, subject.id, serverId)));
-});
-
-/** As many services are asked for their mailboxes at once. Whoever has more finds them on the page of each. */
-const mostAsked = 20;
-
-/** The mailboxes of all services of a customer. A service that has none, or whose panel does not answer, adds nothing. */
-export const allMailboxes = Effect.fn("Provisioning.allMailboxes")(function* (customerId: CustomerId) {
-  const found = yield* inquiry(
-    Database.use(({ read }) =>
-      read.query.services.findMany({
-        columns: { id: true },
-        where: { customerId, status: { in: [...RunningServiceStatus.literals] } },
-        with: { server: { columns: { hostname: true } } },
-        orderBy: { id: "asc" },
-        limit: mostAsked,
-      }),
-    ),
-  );
-  const all = yield* Effect.forEach(
-    found,
-    ({ id, server }) =>
-      server === null
-        ? Effect.succeed([])
-        : mailboxes({ customerId, id }).pipe(
-            Effect.map(Array.map(({ address }) => ({ address, hostname: server.hostname }))),
-            Effect.orElseSucceed(() => []),
-          ),
-    { concurrency: 5 },
-  );
-  return Array.flatten(all);
-});
-
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
 const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   const actor = yield* Actor;
@@ -1031,8 +973,7 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
 
 const none: PanelAbilities = {
   login: false,
-  mailboxes: false,
-  listsMailboxes: false,
+  mail: false,
   shortcuts: [],
   usage: false,
   password: null,
@@ -1057,8 +998,7 @@ export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (serv
         const { nature } = yield* Registry.panelOf(module);
         return {
           login: panel.login !== undefined,
-          mailboxes: panel.addMailbox !== undefined,
-          listsMailboxes: panel.mailboxes !== undefined,
+          mail: panel.mail !== undefined && Predicate.isNotNull(service.domain),
           shortcuts: panel.login === undefined ? [] : nature.shortcuts,
           usage: panel.usage !== undefined,
           password: panel.newPassword !== undefined ? "panel" : panel.setPassword === undefined ? null : "reader",

@@ -44,7 +44,6 @@ const site: SiteView = {
   looksAtDomains: true,
   jointPayments: true,
   projects: false,
-  projectsShown: false,
   passwordLength: 12,
   phonePin: false,
   signInWith: [],

@@ -304,7 +304,7 @@ export const NewTicket = Html.component({
                                     .class("stack")
                                     .children(
                                       h.h2(texts.support.ticket.copies.title),
-                                      CopyFields(h, words, texts, fields, fields.cell("copies"), contacts),
+                                      CopyFields(h, words, texts, fields, fields.cell("copies"), contacts, []),
                                     ),
                                 ),
                               session !== null && finish,

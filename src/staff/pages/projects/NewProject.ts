@@ -16,6 +16,7 @@ import { customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListCustomerServices } from "../customers/Records.ts";
 import { customerOf, ProjectAbout, ProjectFields } from "./ProjectFields.ts";
 import { ListProjectStatuses, ListTaskLists, ListWorkers } from "./Queries.ts";
 
@@ -79,6 +80,8 @@ export const NewProject = Html.component({
                       assigneeId: visit.session?.id ?? null,
                       status: "open",
                       dueOn: null,
+                      serviceId: null,
+                      draft: null,
                     },
                     taskListId: null,
                     ticketId: ticket ?? null,
@@ -88,7 +91,10 @@ export const NewProject = Html.component({
                 view: (form) => {
                   const fields = Fields.of(h, words, form);
                   return fields.form(
-                    ...ProjectFields(h, { texts, words, session: visit.session }, form, fields.cell("about"), offered),
+                    ...ProjectFields(h, { texts, words, session: visit.session }, form, fields.cell("about"), {
+                      ...offered,
+                      service: null,
+                    }),
                     Array.isReadonlyArrayNonEmpty(lists) &&
                       fields.optionalSelect(fields.cell("taskListId"), {
                         label: own.taskList,
@@ -111,5 +117,6 @@ export const NewProject = Html.component({
       ListTaskLists.layer,
       CreateProject.layer,
       customerQueries,
+      ListCustomerServices.layer,
     ]),
   );

@@ -251,6 +251,15 @@ export const mail: Messages["mail"] = {
         "新しいパスワードは、次のリンクで {{until}} まで 1 回だけ表示できます。\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "メールボックス：{{mailbox}}",
+      body: letter(
+        "メールボックス {{mailbox}} を作成しました。メールソフトには次の設定が必要です。",
+        details(["ユーザー名：", "mailbox"], ["サーバー：", "server"]),
+        "受信：IMAP、ポート 993、SSL/TLS\n送信：SMTP、ポート 465、SSL/TLS",
+        "パスワードは、メールボックスを作成した方にご確認ください。",
+      ),
+    },
     ServiceSuspended: {
       subject: `サービスを停止しました：${service}`,
       body: letter(
@@ -514,6 +523,32 @@ export const mail: Messages["mail"] = {
         "見積書「{{subject}}」について、{{actor}} からメッセージが届いています。",
         "{{message}}",
         "見積書の確認と返信はこちらから行えます。\n{{link}}",
+      ),
+    },
+    ProjectMessage: {
+      subject: "{{project}}：{{actor}} からのメッセージ",
+      body: letter(
+        "プロジェクト「{{project}}」について、{{actor}} からメッセージが届いています。",
+        "{{message}}",
+        "プロジェクトの確認と返信はこちらから行えます。\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}}（確認のお願い：{{task}}）",
+      body: letter(
+        "プロジェクト「{{project}}」で、次のタスクがお客様の確認をお待ちしています：{{task}}",
+        given("dueOn", "期限は {{dueOn}} です。"),
+        "確認または差し戻しはこちらから行えます。\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}}（{{event}}：{{task}}）",
+      body: letter(
+        "プロジェクト「{{project}}」のタスク「{{task}}」への回答をお知らせします。",
+        "回答：{{event}}",
+        given("details", "{{details}}"),
+        given("message", "備考：{{message}}"),
+        "プロジェクトはこちらからご確認いただけます。\n{{link}}",
       ),
     },
     CommissionPaid: {

@@ -21,7 +21,7 @@ import * as Downloads from "#server/Downloads";
 import { inquiry, known, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 
-import { answerOf, as } from "../support/desk.ts";
+import { addAdmin, answerOf, as, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const category = (name: string, values: Partial<CategoryInput> = {}): CategoryInput => ({
@@ -159,6 +159,25 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
         Array.map(entries, ({ title }) => title.text),
         ["Second", "New year"],
       );
+    }),
+  );
+
+  test.effect("names who has written a piece of news, and what came shortly before and after it", () =>
+    Effect.gen(function* () {
+      const ada = yield* addAdmin("Ada");
+      const days = ["01", "02", "03", "04", "05", "06", "07"];
+      const ids = yield* Effect.forEach(days, (day) => publish(day, `2025-01-${day}T00:00:00Z`).pipe(asAdmin(ada)));
+      yield* publish("Draft", "2025-01-04T00:00:00Z", false);
+      yield* World.setDay("2025-01-08");
+      const around = (index: number) =>
+        Effect.map(
+          inquiry(Content.announcement(ids[index] ?? assert.fail("There are not so many."), "en")),
+          ({ author, others }) => [author, ...Array.map(others, ({ title }) => title.text)],
+        );
+      assert.deepStrictEqual(yield* around(3), ["Ada", "06", "05", "03", "02"]);
+      // The latest has only older ones beside it, and the first only newer ones.
+      assert.deepStrictEqual(yield* around(6), ["Ada", "06", "05", "04", "03"]);
+      assert.deepStrictEqual(yield* around(0), ["Ada", "03", "02"]);
     }),
   );
 

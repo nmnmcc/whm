@@ -56,8 +56,8 @@ import { Measure } from "#domain/NetworkIssues";
 import type { PictureType } from "#domain/Pictures";
 import { noTargets, ReplyTargets } from "#domain/ReplyTimes";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
-import { Email, Tag, Tags } from "#domain/Text";
+import { CopyRecord, type Rating, StaffReplyInput, type TicketNumber } from "#domain/Support";
+import { type Email, Tag, Tags } from "#domain/Text";
 import { TicketConditions } from "#domain/TicketConditions";
 import type { TicketStatusId } from "#domain/TicketStatus";
 import { TranslatedBody, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -198,7 +198,7 @@ export const tickets = snakeCase.table(
       .references(() => admins.id, { onDelete: "set null" }),
     guestName: text(),
     guestEmail: text().$type<Email>(),
-    copies: json(Schema.Array(Email)).notNull(),
+    copies: json(Schema.Array(CopyRecord)).notNull(),
     /** The language the requester writes in. */
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
@@ -746,6 +746,10 @@ export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),
   title: json(TranslatedLine).notNull(),
   body: json(TranslatedBody).notNull(),
+  /** Who has written it. */
+  adminId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
   published: boolean().notNull().default(false),
   publishedAt: instant()
     .notNull()
@@ -928,6 +932,8 @@ export const issueUpdates = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     postedAt: instant().notNull(),
+    /** To how many it went as a mail. The log of the mails has less if some were erased since. */
+    mailed: integer().notNull().default(0),
   },
   (t) => [index().on(t.issueId), index().on(t.adminId)],
 );

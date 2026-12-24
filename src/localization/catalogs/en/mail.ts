@@ -243,6 +243,15 @@ export const mail: Messages["mail"] = {
       subject: `New password: ${service}`,
       body: letter(`Your service ${service} has a new password.`, "The link shows it once, until {{until}}:\n{{link}}"),
     },
+    MailboxSettings: {
+      subject: "Mailbox: {{mailbox}}",
+      body: letter(
+        "The mailbox {{mailbox}} is ready. Mail programs need these settings.",
+        details(["User name: ", "mailbox"], ["Server: ", "server"]),
+        "Incoming mail: IMAP, port 993, SSL/TLS\nOutgoing mail: SMTP, port 465, SSL/TLS",
+        "The password is with whoever created the mailbox.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Service suspended: ${service}`,
       body: letter(
@@ -506,6 +515,32 @@ export const mail: Messages["mail"] = {
         "{{actor}} has written about your quote “{{subject}}”:",
         "{{message}}",
         "You can see the quote and answer here:\n{{link}}",
+      ),
+    },
+    ProjectMessage: {
+      subject: "{{project}}: message from {{actor}}",
+      body: letter(
+        "{{actor}} has written about the project “{{project}}”:",
+        "{{message}}",
+        "You can see the project and answer here:\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}} – to be confirmed: {{task}}",
+      body: letter(
+        "In the project “{{project}}” this task waits for your confirmation: {{task}}",
+        given("dueOn", "It is due on {{dueOn}}."),
+        "You can confirm it or give it back here:\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}} – {{event}}: {{task}}",
+      body: letter(
+        "This is what was answered to the task “{{task}}” in the project “{{project}}”.",
+        "Answer: {{event}}",
+        given("details", "{{details}}"),
+        given("message", "Note: {{message}}"),
+        "You can see the project here:\n{{link}}",
       ),
     },
     CommissionPaid: {

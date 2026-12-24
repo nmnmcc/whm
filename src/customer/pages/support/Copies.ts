@@ -88,10 +88,11 @@ export const Copies = Html.component({
             : Lines(
                 h,
                 own.title,
-                Array.map(copies, ({ email, name }) => ({
+                Array.map(copies, ({ email, name, source }) => ({
                   key: email,
                   name: name ?? email,
                   about: name === null ? "" : email,
+                  end: own.sources[source],
                 })),
               ),
         ),
@@ -107,7 +108,7 @@ export const Copies = Html.component({
                       const fields = Fields.of(h, words, form);
                       const contacts = Option.getOrElse(AsyncResult.value(h.queries.contacts), Array.empty);
                       return fields.form(
-                        CopyFields(h, words, texts, fields, fields.cell("copies"), contacts),
+                        CopyFields(h, words, texts, fields, fields.cell("copies"), contacts, copies),
                         fields.finish(common.save, CustomerRoute.Ticket.href({ params: { number } })),
                       );
                     },

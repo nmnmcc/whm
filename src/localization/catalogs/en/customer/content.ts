@@ -6,6 +6,10 @@ const plural = pluralOf("en");
 
 export const content = {
   news: {
+    others: "Other news",
+    subscribe: "Subscribe",
+    copyLink: "Copy link",
+    mail: "E-mail",
     empty: "No news",
     all: "All",
     archive: "By month",
@@ -101,8 +105,6 @@ export const content = {
     next: "Next update",
     duration: "Duration",
     services: "Own services",
-    availability: "Availability over 90 days",
-    fine: "No outage",
     affected: "Affected",
     unaffected: "Not affected",
     parts: "State of the server",
@@ -114,7 +116,6 @@ export const content = {
     done: "Done",
     open: "To do",
     /** How something was on some days. */
-    on: (state: string, days: string) => `${state}: ${days}`,
     silentFor: (duration: string) => `Not available for ${duration}`,
     troubles: (outages: Count) => plural(outages, { one: `${outages.text} outage`, other: `${outages.text} outages` }),
   },

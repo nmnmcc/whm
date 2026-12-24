@@ -264,6 +264,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `サービス ${service} のパスワードを表示`,
   ServiceFieldPasswordShown: ({ field, service }) => `サービス ${service} の「${field}」のパスワードを表示`,
   MailboxMade: ({ service, address }) => `サービス ${service} のメールボックス ${address} を作成`,
+  MailboxChanged: ({ service, address }) => `サービス ${service} のメールボックス ${address} を変更`,
+  MailboxRemoved: ({ service, address }) => `サービス ${service} のメールボックス ${address} を削除`,
+  SiteForwardsChanged: ({ service }) => `サービス ${service} のメール転送を変更`,
+  UnmatchedMailChanged: ({ service }) => `サービス ${service} の未登録アドレス宛てメールの扱いを変更`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `サービス ${service} を開設`,
@@ -375,6 +379,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `プロジェクト「${project}」から ${file} を削除`,
   ProjectNoted: ({ project }) => `プロジェクト「${project}」でスタッフ宛てのメッセージを投稿`,
   ProjectMessaged: ({ project }) => `プロジェクト「${project}」で顧客宛てのメッセージを投稿`,
+  ProjectAnswered: ({ project }) => `プロジェクト「${project}」にメッセージを投稿`,
+  TaskConfirmed: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を確認`,
+  TaskReturned: ({ project, projectTask: task }) => `プロジェクト「${project}」のタスク「${task}」を差し戻し`,
   ProjectTicketLinked: ({ project, ticket }) => `お問い合わせ ${ticket} をプロジェクト「${project}」に関連付け`,
   ProjectTicketUnlinked: ({ project, ticket }) => `お問い合わせ ${ticket} とプロジェクト「${project}」の関連付けを解除`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `請求書 ${number} をプロジェクト「${project}」に関連付け`,

@@ -11,7 +11,8 @@ import type { Language } from "#domain/Language";
 import type { MachineAction, PanelAccess, Shortcut } from "#domain/Modules";
 import type { PanelPackage } from "#domain/Packages";
 import type { Fingerprint } from "#domain/Servers";
-import type { Mailbox, NewMailbox, Usage } from "#domain/Services";
+import type { Usage } from "#domain/Services";
+import type { Mailbox, MailboxEdit, NewMailbox, SiteForward, SiteForwardsChange, Unmatched } from "#domain/SiteMail";
 import type { CountryCode, Email, HostName } from "#domain/Text";
 
 import type { Module } from "../plugins/Module.ts";
@@ -111,6 +112,27 @@ export interface Listed extends PanelAccount {
   readonly data: Readonly<Record<string, string>>;
 }
 
+/**
+ * The mail of accounts that have a domain. What is changed there was listed for the same account before, so a driver
+ * need not ask whose it is.
+ */
+export interface PanelMail {
+  /** The mailboxes of the account, of all its domains. */
+  readonly mailboxes: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  /** What the domain of the account forwards to addresses. What it hands to programs is not among them, and stays. */
+  readonly forwards: (account: Held) => Effect.Effect<ReadonlyArray<SiteForward>, ModuleError>;
+  /** What becomes of the rest, or nothing if that is none of what customers can choose here. */
+  readonly unmatched: (account: Held) => Effect.Effect<Unmatched | null, ModuleError>;
+  /** Makes a mailbox for the domain of the account. */
+  readonly addMailbox: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
+  readonly editMailbox: (account: Held, address: string, edit: MailboxEdit) => Effect.Effect<void, ModuleError>;
+  /** Deletes a mailbox with all that is in it. */
+  readonly removeMailbox: (account: Held, address: string) => Effect.Effect<void, ModuleError>;
+  /** Makes the forwards that are added, then deletes those that are removed, so that no mail is lost between. */
+  readonly changeForwards: (account: Held, change: SiteForwardsChange) => Effect.Effect<void, ModuleError>;
+  readonly setUnmatched: (account: Held, unmatched: Unmatched) => Effect.Effect<void, ModuleError>;
+}
+
 /** A panel, opened for accounts of one product. */
 export interface Panel {
   /**
@@ -134,10 +156,8 @@ export interface Panel {
   readonly setPassword?: (account: Account) => Effect.Effect<void, ModuleError>;
   /** Has the panel choose a new password, which it tells. */
   readonly newPassword?: (account: Account) => Effect.Effect<Redacted.Redacted, ModuleError>;
-  /** Makes a mailbox for the domain of the account. */
-  readonly addMailbox?: (account: Held, mailbox: NewMailbox) => Effect.Effect<void, ModuleError>;
-  /** The mailboxes of the account, of all its domains. */
-  readonly mailboxes?: (account: Held) => Effect.Effect<ReadonlyArray<Mailbox>, ModuleError>;
+  /** The mail of the account. A panel offers all of it or nothing. */
+  readonly mail?: PanelMail;
   /**
    * What the account uses of its server. A product can have a price for it. So
    * traffic is what a counter of the panel shows, which grows until it begins

@@ -2,6 +2,10 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const content: CustomerTexts["content"] = {
   news: {
+    others: "其他新闻",
+    subscribe: "订阅",
+    copyLink: "复制链接",
+    mail: "邮件",
     empty: "没有新闻",
     all: "全部",
     archive: "按月份",
@@ -90,8 +94,6 @@ export const content: CustomerTexts["content"] = {
     next: "下次更新",
     duration: "时长",
     services: "相关服务",
-    availability: "90 天可用率",
-    fine: "无故障",
     affected: "受影响",
     unaffected: "不受影响",
     parts: "服务器状态",
@@ -102,7 +104,6 @@ export const content: CustomerTexts["content"] = {
     day: "日期",
     done: "完成",
     open: "未完成",
-    on: (state, days) => `${state}：${days}`,
     silentFor: (duration) => `中断 ${duration}`,
     troubles: (outages) => `${outages.text} 个故障`,
   },

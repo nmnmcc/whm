@@ -1,108 +1,109 @@
-/** The mailboxes of a website, and what programs for mail have to be told to reach them. */
-import { Array, Number, Option, Redacted, Schema, Struct } from "effect";
+/** The mail of a website: its mailboxes, what it forwards, and what programs for mail have to be told. */
+import { Array, Number, Option, Record, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Copyable } from "#components/Copyable";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Figures, Head, Part } from "#components/Record";
-import { Facts, Status } from "#components/Show";
+import { Beside, Figures, Head, Part } from "#components/Record";
+import { Breaking, Facts, Status } from "#components/Show";
 import { Table } from "#components/Table";
+import { Views } from "#components/Views";
 import { Words } from "#components/Words";
-import { ServiceId } from "#domain/Ids";
-import { minimumLength } from "#domain/Password";
-import { NewMailbox, OwnServiceView } from "#domain/Services";
+import { OwnServiceView } from "#domain/Services";
+import type { SiteMail } from "#domain/SiteMail";
 
-import { commands } from "../../Client.ts";
+import { ServicePartSearch } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { hrefOf, visit as going } from "./Address.ts";
+import { hrefOf } from "./Address.ts";
 import { Tabs, titleOf } from "./Frame.ts";
+import { MailboxForm, SiteForwardForm, UnmatchedForm } from "./MailForms.ts";
+import { OnPhone } from "./OnPhone.ts";
 import { OpenPanel } from "./OpenPanel.ts";
-import { GetMailboxes, Mailboxes } from "./Queries.ts";
+import { GetMail } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 import { sizeOf, usedOf } from "./Used.ts";
-
-class AddMailbox extends UiHttpApi.CommandService<AddMailbox>()("customer/AddMailbox", {
-  ...commands,
-  group: "services",
-  endpoint: "addMailbox",
-  invalidates: () => [Mailboxes],
-}) {}
-const MailboxForm = Form.about("MailboxForm", ServiceId, {
-  input: NewMailbox,
-  command: AddMailbox,
-  args: (payload, id) => ({ params: { id }, payload }),
-  isOnceOnly: true,
-});
 
 /** Where programs find their mail: the ports on which every connection is encrypted from its beginning. */
 const ports = { IMAP: 993, POP3: 995, SMTP: 465 } as const;
 
-const Message = UiSchema.TaggedEnum({ Added: {} });
+const kinds = ["mailbox", "forward"] as const;
+
+interface Row {
+  readonly kind: (typeof kinds)[number];
+  readonly address: string;
+  /** What the address of the page calls it, which is the name alone where the domain is always the same. */
+  readonly named: string;
+  readonly targets: ReadonlyArray<string>;
+  readonly mailbox: SiteMail["mailboxes"][number] | null;
+}
+
+/** The mailboxes, then what is forwarded, with all targets of an address in one row. */
+const rowsOf = ({ forwards, mailboxes }: SiteMail, host: string): ReadonlyArray<Row> => [
+  ...Array.map(mailboxes, (mailbox): Row => ({
+    kind: "mailbox",
+    address: mailbox.address,
+    named: mailbox.address,
+    targets: [],
+    mailbox,
+  })),
+  ...Array.map(Record.toEntries(Array.groupBy(forwards, ({ mailbox }) => mailbox)), ([name, same]): Row => ({
+    kind: "forward",
+    address: `${name}@${host}`,
+    named: name,
+    targets: Array.map(same, ({ target }) => target),
+    mailbox: null,
+  })),
+];
 
 export const Mail = Html.component({
   name: "Mail",
-  props: Schema.Struct({
-    service: OwnServiceView,
-    /** Whether the form for a new mailbox is open. */
-    isAdding: Schema.Boolean,
-  }),
+  props: Schema.Struct({ service: OwnServiceView, search: ServicePartSearch }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: {
-    mailboxes: {
-      query: GetMailboxes,
-      args: ({ props: { service } }) => (service.abilities.listsMailboxes ? { params: { id: service.id } } : undefined),
-    },
-  },
+  queries: { mail: { query: GetMail, args: ({ props: { service } }) => ({ params: { id: service.id } }) } },
 })
   .make({
     init: () => null,
-    update: { Added: ($) => $.run(going($.props.service, "mail").pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { list, mail: own, panel, parts, title } = texts.services;
-      const { isAdding, service } = h.props;
-      const { id, server } = service;
-      const { makesMailboxes, seesMailboxes, shortcuts } = rightsOf(visit, service);
-      const hasWebmail = Array.contains(shortcuts, "webmail");
+      const { format, messages } = words;
+      const { common } = messages;
+      const { mail: own, panel, parts, title } = texts.services;
+      const { search, service } = h.props;
+      const { id, server, space } = service;
+      const rights = rightsOf(visit, service);
+      const hasWebmail = Array.contains(rights.shortcuts, "webmail");
       const name = titleOf(words, service);
-      const all = Option.getOrNull(AsyncResult.value(h.queries.mailboxes));
+      const mail = Option.getOrNull(AsyncResult.value(h.queries.mail));
+      const rows = mail === null ? [] : rowsOf(mail, name);
+      const mailboxes = Array.map(mail?.mailboxes ?? [], Struct.get("address"));
+      const countOf = (kind: Row["kind"]) => Array.countBy(rows, (row) => row.kind === kind);
+      const { address, form, show } = search;
+      const listed = Array.filter(rows, ({ kind }) => show === undefined || kind === show);
 
-      const form = MailboxForm(h, {
-        props: {
-          success: own.done,
-          subject: id,
-          initial: { name: "", password: Redacted.make(""), quotaMegabytes: null },
-        },
-        onEmit: { Sent: () => Message.Added() },
-        view: (written) => {
-          const fields = Fields.of(h, words, written);
-          return fields.form(
-            // A panel that makes mailboxes has a domain, and the service is called by that.
-            fields.text(fields.cell("name"), { label: own.name(name) }),
-            fields.password(fields.cell("password"), {
-              label: own.password,
-              hint: own.passwordHint(format.number(minimumLength)),
-              autocomplete: "new-password",
-            }),
-            fields.optionalInteger(fields.cell("quotaMegabytes"), {
-              label: own.quota,
-              none: own.usualQuota,
-              unit: own.megabytes,
-            }),
-            fields.finish(own.save, hrefOf(service, "mail")),
-          );
-        },
+      const edited =
+        address === undefined
+          ? null
+          : Option.getOrNull(Array.findFirst(rows, (row) => row.kind === form && row.named === address));
+      const isNew = address === undefined && (form === "mailbox" || form === "forward");
+      const replaced = Array.filter(
+        mail?.forwards ?? [],
+        ({ mailbox }) => edited?.kind === "forward" && mailbox === edited.named,
+      );
+
+      const shown = (kind: Row["kind"] | undefined) => ({
+        label: kind === undefined ? common.all : own.several[kind],
+        count: format.number(kind === undefined ? rows.length : countOf(kind)),
+        href: hrefOf(service, "mail", kind === undefined ? {} : { show: kind }),
+        isCurrent: show === kind,
       });
 
       return Page(h, {
@@ -112,68 +113,131 @@ export const Mail = Html.component({
             Head(h, {
               title: page.title(h.h1),
               actions: [
-                makesMailboxes &&
-                  LinkButton(h, {
-                    label: own.create,
-                    icon: "add",
-                    href: hrefOf(service, "mail", { form: "mailbox" }),
-                    look: "main",
-                  }),
+                LinkButton(h, {
+                  label: common.new,
+                  icon: "add",
+                  href: hrefOf(service, "mail", { form: "mailbox" }),
+                  look: "main",
+                }),
                 hasWebmail &&
                   OpenPanel(h, { props: { id, to: "webmail", label: panel.shortcut.webmail, look: "side" } }),
               ],
             }),
-            service.isWebsite && Tabs(h, words, texts, rightsOf(visit, service), service, "mail"),
-            all !== null &&
+            service.isWebsite && Tabs(h, words, texts, rights, service, "mail"),
+            mail !== null &&
               Figures(h, [
-                [parts.mail, format.number(all.length)],
-                [own.used, sizeOf(words, Number.sumAll(Array.map(all, Struct.get("usedMegabytes"))))],
+                [own.several.mailbox, format.number(countOf("mailbox"))],
+                [own.several.forward, format.number(countOf("forward"))],
+                [own.used, sizeOf(words, Number.sumAll(Array.map(mail.mailboxes, Struct.get("usedMegabytes"))))],
+                [
+                  own.free,
+                  space === null || space.limitMegabytes === null
+                    ? null
+                    : sizeOf(words, Math.max(space.limitMegabytes - space.usedMegabytes, 0)),
+                ],
               ]),
-            seesMailboxes &&
-              h.div.attr("aria-live", "polite").children(
-                AsyncResult.isFailure(h.queries.mailboxes)
+            h.div
+              .class("stack")
+              .attr("aria-live", "polite")
+              .children(
+                AsyncResult.isFailure(h.queries.mail)
                   ? h.p.class("faint").children(own.unknown)
-                  : Loaded(h, words, h.queries.mailboxes, (mailboxes) =>
-                      Table(h, words, {
-                        rows: mailboxes,
-                        key: ({ address }) => address,
-                        empty: { text: own.none, add: null },
-                        columns: [
-                          { name: own.address, cell: ({ address }) => address },
-                          {
-                            name: own.used,
-                            cell: ({ quotaMegabytes, usedMegabytes }) =>
-                              usedOf(words, texts, usedMegabytes, quotaMegabytes),
-                          },
-                          {
-                            name: list.status,
-                            cell: ({ suspended }) => suspended && Status(h, "warn", own.suspended),
-                          },
-                        ],
-                      }),
+                  : Loaded(h, words, h.queries.mail, () =>
+                      h.div.class("stack").children(
+                        Views(h, own.kind, [shown(undefined), ...Array.map(kinds, shown)]),
+                        Table(h, words, {
+                          rows: listed,
+                          key: (row) => `${row.kind} ${row.named}`,
+                          empty: { text: own.none, add: null },
+                          columns: [
+                            { name: own.address, cell: (row) => Breaking(h, row.address) },
+                            { name: own.kind, cell: ({ kind }) => own.kinds[kind] },
+                            {
+                              name: own.target,
+                              cell: ({ targets }) =>
+                                Array.isReadonlyArrayNonEmpty(targets) &&
+                                h.div.children(
+                                  ...Array.map(targets, (target) => h.div.key(target).children(Breaking(h, target))),
+                                ),
+                            },
+                            {
+                              name: own.used,
+                              cell: ({ mailbox }) =>
+                                mailbox !== null &&
+                                h.div.children(
+                                  usedOf(words, texts, mailbox.usedMegabytes, mailbox.quotaMegabytes),
+                                  mailbox.suspended && h.div.children(Status(h, "warn", own.suspended)),
+                                ),
+                            },
+                            {
+                              name: null,
+                              cell: (row) =>
+                                h.a
+                                  .attrs({
+                                    href: hrefOf(service, "mail", { form: row.kind, address: row.named }),
+                                    "aria-label": common.about(common.edit, row.address),
+                                  })
+                                  .children(common.edit),
+                            },
+                          ],
+                        }),
+                      ),
                     ),
               ),
-            server !== null &&
-              Part(
-                h,
-                { title: own.programs },
-                Facts(h, [
-                  ...Array.map(Struct.keys(ports), (protocol) => {
-                    const at = `${server.hostname}:${ports[protocol]}`;
-                    return [
-                      `${protocol} (SSL)`,
-                      Copyable(h, { key: protocol, props: { text: at, isName: true } }),
-                    ] as const;
-                  }),
-                  [own.username, own.ownAddress],
-                ]),
-              ),
+            Beside(
+              h,
+              [
+                server !== null &&
+                  Array.isReadonlyArrayNonEmpty(mailboxes) &&
+                  OnPhone(h, { props: { id, hostname: server.hostname, mailboxes } }),
+              ],
+              server !== null &&
+                Part(
+                  h,
+                  { title: own.programs },
+                  Facts(h, [
+                    ...Array.map(Struct.keys(ports), (protocol) => {
+                      const at = `${server.hostname}:${ports[protocol]}`;
+                      return [
+                        `${protocol} (SSL)`,
+                        Copyable(h, { key: protocol, props: { text: at, isName: true } }),
+                      ] as const;
+                    }),
+                    [own.username, own.ownAddress],
+                  ]),
+                ),
+              mail !== null &&
+                Part(
+                  h,
+                  { title: own.unmatched.title },
+                  UnmatchedForm(h, { props: { id, unmatched: mail.unmatched, mailboxes } }),
+                ),
+            ),
             Front(h, {
-              props: { title: isAdding && makesMailboxes ? own.create : null, name: "form" },
-              slots: { form },
+              props: { title: isNew ? own.create : (edited?.address ?? null), name: "form" },
+              slots: {
+                form: h.div.class("stack").children(
+                  isNew &&
+                    Views(
+                      h,
+                      own.kind,
+                      Array.map(kinds, (kind) => ({
+                        label: own.kinds[kind],
+                        href: hrefOf(service, "mail", { form: kind }),
+                        isCurrent: form === kind,
+                      })),
+                    ),
+                  form === "mailbox" &&
+                    (isNew || edited !== null) &&
+                    MailboxForm(h, { props: { service, mailbox: edited?.mailbox ?? null } }),
+                  form === "forward" &&
+                    (isNew || edited !== null) &&
+                    SiteForwardForm(h, { props: { service, replaced } }),
+                ),
+              },
             }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetMailboxes.layer, AddMailbox.layer]));
+  .pipe(Component.provide(GetMail.layer));

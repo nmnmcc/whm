@@ -1,5 +1,5 @@
 /** All that a customer has and had, with no more of each than decides about its place in a list. */
-import { sql, type SQLWrapper } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import { Array, Effect, Order, String, Struct } from "effect";
 
 import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
@@ -7,12 +7,9 @@ import { pageOf } from "#domain/Page";
 import { isLiveDomain, isOpenDomain, isOpenService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
-import { folded, given, matching, searchable } from "./database/Search.ts";
+import { given, inAnyLanguage, matching, searchable } from "./database/Search.ts";
 import { itemTaxable, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
-
-/** The names that something has in every language. */
-const names = (translated: SQLWrapper) => folded(sql`jsonb_path_query_array(${translated}, '$.*')::text`);
 
 /** The services of a customer with their add-ons, found by what they are called as well. */
 export const services = Effect.fn("Held.services")(function* (customerId: CustomerId, search = "") {
@@ -25,8 +22,8 @@ export const services = Effect.fn("Held.services")(function* (customerId: Custom
         : {
             OR: [
               { RAW: (service) => given(matching(search, searchable.service(service))) },
-              { RAW: ({ custom }) => given(matching(search, names(sql`${custom} -> 'name'`))) },
-              { product: { RAW: ({ name }) => given(matching(search, names(name))) } },
+              { RAW: ({ custom }) => given(matching(search, inAnyLanguage(sql`${custom} -> 'name'`))) },
+              { product: { RAW: ({ name }) => given(matching(search, inAnyLanguage(name))) } },
             ],
           }),
     },

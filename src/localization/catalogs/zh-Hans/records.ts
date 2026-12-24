@@ -259,6 +259,10 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `查看服务 ${service} 的密码`,
   ServiceFieldPasswordShown: ({ field, service }) => `查看服务 ${service} 的“${field}”中的密码`,
   MailboxMade: ({ service, address }) => `为服务 ${service} 创建邮箱 ${address}`,
+  MailboxChanged: ({ service, address }) => `更改服务 ${service} 的邮箱 ${address}`,
+  MailboxRemoved: ({ service, address }) => `删除服务 ${service} 的邮箱 ${address}`,
+  SiteForwardsChanged: ({ service }) => `更改服务 ${service} 的邮件转发`,
+  UnmatchedMailChanged: ({ service }) => `更改服务 ${service} 未匹配地址邮件的处理方式`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `开通服务 ${service}`,
@@ -369,6 +373,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `从项目“${project}”中删除 ${file}`,
   ProjectNoted: ({ project }) => `在项目“${project}”中给员工留言`,
   ProjectMessaged: ({ project }) => `在项目“${project}”中给客户留言`,
+  ProjectAnswered: ({ project }) => `在项目“${project}”中留言`,
+  TaskConfirmed: ({ project, projectTask: task }) => `确认项目“${project}”的任务“${task}”`,
+  TaskReturned: ({ project, projectTask: task }) => `退回项目“${project}”的任务“${task}”`,
   ProjectTicketLinked: ({ project, ticket }) => `将工单 ${ticket} 关联到项目“${project}”`,
   ProjectTicketUnlinked: ({ project, ticket }) => `解除工单 ${ticket} 与项目“${project}”的关联`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `将账单 ${number} 关联到项目“${project}”`,

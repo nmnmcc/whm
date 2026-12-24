@@ -56,6 +56,7 @@ import {
   tellWatchers,
   type Ticket,
   update,
+  copiesNow,
   withCopies,
 } from "./Support.ts";
 import * as TicketFields from "./TicketFields.ts";
@@ -123,7 +124,7 @@ const described = Effect.fnUntraced(function* (id: TicketId) {
     priority: vocabulary.priority[priority],
     assignee: assignee?.name ?? null,
     service: product === null || domain === null ? product : messages.invoice.named(product, format.host(domain)),
-    copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(copies) : null,
+    copies: Array.isReadonlyArrayNonEmpty(copies) ? format.list(Array.map(copies, Struct.get("email"))) : null,
     pinned: pinned ? report.answer.yes : null,
     tags: Array.isReadonlyArrayNonEmpty(tags) ? format.list(tags) : null,
     closedBy: Predicate.isNull(closedBy) ? null : vocabulary.closers[closedBy],
@@ -163,8 +164,8 @@ export const changing = Effect.fnUntraced(function* <A, E, R>(ticket: Ticket, ch
 });
 
 /** Files a ticket in another way. */
-export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ...values }: TicketEditInput) {
-  const { assigneeId, serviceId } = values;
+export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { copies, seen, ...filing }: TicketEditInput) {
+  const { assigneeId, serviceId } = filing;
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket, adminId) {
@@ -175,6 +176,10 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
       }
       const isGiven = Predicate.isNotNullish(assigneeId) && assigneeId !== ticket.assigneeId;
       if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
+      const values = {
+        ...filing,
+        ...(copies === undefined ? {} : { copies: copiesNow(ticket.copies, "staff", copies) }),
+      };
       yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
       yield* Sendings.follow(id, Struct.pick(values, ["assigneeId", "status"]));
       if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
@@ -210,7 +215,7 @@ export const handOver = Effect.fn("Filing.handOver")(function* (
 export const share = Effect.fn("Filing.share")(function* (number: TicketNumber, { copies }: CopiesInput) {
   const { find } = yield* Requester;
   const ticket = yield* find(number);
-  yield* changing(ticket, update(ticket.id, { copies }));
+  yield* changing(ticket, update(ticket.id, { copies: copiesNow(ticket.copies, "customer", copies) }));
 });
 
 /**
@@ -318,7 +323,7 @@ export const involve = Effect.fn("Filing.involve")(function* (
         Effect.andThen(Colleagues.requireAble(adminId, "Ticket"), attend(id, adminId)),
       );
       yield* Effect.forEach(Array.difference(before, watchers), (adminId) => leave(id, adminId));
-      yield* changing(ticket, update(id, { closedBy, copies }));
+      yield* changing(ticket, update(id, { closedBy, copies: copiesNow(ticket.copies, "staff", copies) }));
       const isOther = owner?.customerId !== ticket.customerId || owner.contactId !== ticket.contactId;
       if (owner !== undefined && isOther) yield* move(id, owner);
     }),

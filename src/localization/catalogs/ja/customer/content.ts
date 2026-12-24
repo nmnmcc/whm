@@ -2,6 +2,10 @@ import type { CustomerTexts } from "../../en/customer/index.ts";
 
 export const content: CustomerTexts["content"] = {
   news: {
+    others: "その他のお知らせ",
+    subscribe: "購読",
+    copyLink: "リンクをコピー",
+    mail: "メール",
     empty: "お知らせはありません",
     all: "すべて",
     archive: "月別",
@@ -90,8 +94,6 @@ export const content: CustomerTexts["content"] = {
     next: "次回の更新",
     duration: "継続時間",
     services: "対象のサービス",
-    availability: "90 日間の稼働率",
-    fine: "障害なし",
     affected: "影響あり",
     unaffected: "影響なし",
     parts: "サーバーの状況",
@@ -102,7 +104,6 @@ export const content: CustomerTexts["content"] = {
     day: "日付",
     done: "完了",
     open: "未完了",
-    on: (state, days) => `${state}：${days}`,
     silentFor: (duration) => `${duration}にわたり応答なし`,
     troubles: (outages) => `障害 ${outages.text} 件`,
   },

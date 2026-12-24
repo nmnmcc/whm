@@ -26,12 +26,12 @@ export class GetMetering extends UiHttpApi.QueryService<GetMetering>()("customer
   endpoint: "metering",
 }) {}
 
-/** What a new mailbox makes old. The rest of the panel stays as it is, as each part of it asks the panel again. */
-export const Mailboxes = Query.Tag("mailboxes");
-export class GetMailboxes extends UiHttpApi.QueryService<GetMailboxes>()("customer/GetMailboxes", {
+/** What a change of the mail makes old. The rest of the panel stays as it is, as each part of it asks the panel again. */
+export const SiteMailTag = Query.Tag("siteMail");
+export class GetMail extends UiHttpApi.QueryService<GetMail>()("customer/GetMail", {
   ...outside,
   group: "services",
-  endpoint: "mailboxes",
+  endpoint: "mail",
   staleTime: "5 minutes",
-  tags: [Everything, Mailboxes],
+  tags: [Everything, SiteMailTag],
 }) {}

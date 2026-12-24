@@ -27,6 +27,7 @@ The owner decides for each contact what they may do, and can do all of it:
 | Quotes                               | See, accept and decline them             |                                             |
 | Orders                               | Order, and see the orders                |                                             |
 | Support                              | Read and write tickets                   |                                             |
+| Projects                             | See them                                 | Write, add files, answer tasks              |
 | Affiliate programme                  | See it, and have the commission paid out |                                             |
 | Mails of the account                 | Read what was sent                       |                                             |
 | Details of the account, and contacts | Change them                              | Give others no more than one has            |

@@ -8,9 +8,8 @@ import { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Prose } from "#components/Prose";
+import { ProjectMessage } from "#components/Projects";
 import { Part } from "#components/Record";
-import { Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
 import { ProjectMessageInput, ProjectView } from "#domain/Projects";
@@ -78,23 +77,15 @@ export const ProjectTalk = Html.component({
           h.div.attrs({ role: "log", "aria-label": own.title }).children(
             h.ol.class("conversation").children(
               ...Array.map(messages, (message) =>
-                h.li
-                  .key(message.id)
-                  .class("message", message.toCustomer && "message-staff")
-                  .children(
-                    h.div
-                      .class("row-apart")
-                      .children(
-                        h.div
-                          .class("row")
-                          .children(
-                            h.strong(message.author?.name ?? own.former),
-                            message.toCustomer && h.span.class("faint small").children(own.toCustomerShort),
-                          ),
-                        h.span.class("faint small").children(Moment(h, words, message.createdAt)),
-                      ),
-                    Prose(h, message.message),
-                  ),
+                ProjectMessage(h, words, message, {
+                  isNote: !message.toCustomer,
+                  mark: !message.isStaff
+                    ? texts.projects.project.customer
+                    : message.toCustomer
+                      ? own.toCustomerShort
+                      : null,
+                  operator: own.former,
+                }),
               ),
             ),
           ),

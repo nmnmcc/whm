@@ -65,6 +65,9 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
 | Answer about a quote                                                      | Staff have written about a [quote](billing.md#quotes)                                                                        |
+| Message about a project                                                   | Staff have written to the customer about a [project](projects.md) whose messages they see                                    |
+| Task that waits for the customer                                          | A [task was given to the customer](projects.md#tasks-for-the-customer), or opened again                                      |
+| Answer to a task                                                          | The customer has confirmed such a task or given it back. It says what they ticked and wrote                                  |
 | Commission paid out                                                       | A commission became credit                                                                                                   |
 | Affiliate’s figures of the month                                          | [Something came through their link](billing.md#affiliates) in the last month                                                 |
 | To staff: new order, To staff: message in a ticket, To staff: failed task | Somebody should look                                                                                                         |

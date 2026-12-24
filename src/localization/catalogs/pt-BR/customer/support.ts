@@ -63,6 +63,8 @@ export const support: CustomerTexts["support"] = {
       address: "Endereço de e-mail",
       add: "Adicionar endereço",
       count: (chosen, most) => `${chosen} de ${most}`,
+      from: "Origem",
+      sources: { contact: "Contato", mail: "Em cópia de um e-mail", customer: "Conta", staff: "Equipe" },
     },
     details: "Informações",
     kept: "De outro departamento",

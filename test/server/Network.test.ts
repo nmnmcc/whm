@@ -216,7 +216,8 @@ layer(World.layer, { buildPerTest: true })("The state of the network", (test) =>
       assert.deepStrictEqual(yield* inquiry(Network.openIssues(who)), []);
       assert.deepStrictEqual(yield* noticed(who), []);
       assert.notInclude(yield* inquiry(Feeds.network(who)), "Outage");
-      assert.isNull((yield* inquiry(Network.issueRecord(id))).status);
+      const root = yield* Desk.addAdmin("Root");
+      assert.isNull((yield* inquiry(Network.issueRecord(id)).pipe(Desk.asAdmin(root))).status);
       yield* tell(id, {});
       assert.strictEqual((yield* inquiry(Network.issue(id, who))).status, "investigating");
     }),

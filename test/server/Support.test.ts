@@ -671,7 +671,7 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       const owner = yield* World.ownerOf(id);
       const asOwner = as({ ...owner, contactId: null, ip: "192.0.2.7" });
       assert.deepStrictEqual(yield* telling(share(id, number, bo).pipe(asOwner)), []);
-      assert.deepStrictEqual((yield* view(id, number)).copies, [{ email: bo, name: null }]);
+      assert.deepStrictEqual((yield* view(id, number)).copies, [{ email: bo, name: null, source: "customer" }]);
       assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), [
         "TicketReplied to Customer",
         "TicketReplied to bo@example.net",
@@ -691,6 +691,50 @@ layer(World.layer, { buildPerTest: true })("Support", (test) => {
       );
       yield* share(id, number);
       assert.deepStrictEqual(yield* telling(answer(admin, ticketId)), ["TicketReplied to Customer"]);
+    }),
+  );
+
+  test.effect("knows of everybody who gets copies who has named them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const desk = yield* addDepartment("Desk");
+      const admin = yield* addAdmin("Grace");
+      const { id: ticketId, number } = yield* open(id, desk);
+      const [bo, cleo, dan] = [
+        Email.make("bo@example.net"),
+        Email.make("cleo@example.net"),
+        Email.make("dan@example.net"),
+      ] as const;
+      const sources = Effect.map(view(id, number), ({ copies }) =>
+        Array.map(copies, ({ email, source }) => [email, source]),
+      );
+      yield* share(id, number, bo);
+      yield* operation(Filing.edit(ticketId, { copies: [bo, cleo] })).pipe(asAdmin(admin));
+      // Whoever was there already stays as they were named, whoever saves the list.
+      yield* share(id, number, dan, cleo, bo);
+      assert.deepStrictEqual(yield* sources, [
+        [dan, "customer"],
+        [cleo, "staff"],
+        [bo, "customer"],
+      ]);
+      // A contact is shown as one, also if they became it later.
+      yield* addContact(id, { email: cleo });
+      assert.deepStrictEqual(yield* sources, [
+        [dan, "customer"],
+        [cleo, "contact"],
+        [bo, "customer"],
+      ]);
+      // As many others as there can be take the place of all who were there.
+      const [before, after] = Array.splitAt(
+        Array.makeBy(40, (index) => Email.make(`${index}@example.net`)),
+        20,
+      );
+      yield* share(id, number, ...before);
+      yield* share(id, number, ...after);
+      assert.deepStrictEqual(
+        yield* sources,
+        Array.map(after, (email) => [email, "customer"]),
+      );
     }),
   );
 

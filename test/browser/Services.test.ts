@@ -45,6 +45,17 @@ const press = (page: Page, name: string) => asked(() => page.getByRole("button",
 const follow = (page: Page, name: string) => asked(() => page.getByRole("link", { name, exact: true }).click());
 const pathOf = (page: Page) => String.slice(path.length)(new URL(page.url()).pathname);
 
+/** Whether a page is right on a phone and on a wide screen. A form in front of it has a main button of its own. */
+const looksRightOn = (page: Page, problems: ReadonlyArray<string>) =>
+  Effect.gen(function* () {
+    const most = (yield* asked(() => page.locator("dialog[open]").count())) + 1;
+    for (const viewport of [phone, wide]) {
+      yield* asked(() => page.setViewportSize(viewport));
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], [], page.url());
+      assert.isAtMost(yield* asked(() => page.locator(outstanding).count()), most, page.url());
+    }
+  });
+
 /** Where links lead. */
 const leadsOf = (links: Locator) =>
   asked(() =>
@@ -115,30 +126,64 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
     }).pipe(Effect.scoped),
   );
 
-  it.effect("make a mailbox, read what is used, choose another plan, and cancel a website and keep it after all", () =>
+  it.effect("make a mailbox and a forward, delete one of them, and say what becomes of mail to unknown addresses", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
       const inFront = page.locator("dialog[open]");
       const main = page.locator("main");
-      /** Whether the page is right on a wide screen and on a phone. */
-      const looksRight = Effect.gen(function* () {
-        for (const viewport of [phone, wide]) {
-          yield* asked(() => page.setViewportSize(viewport));
-          assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], [], page.url());
-          assert.isAtMost(yield* asked(() => page.locator(outstanding).count()), 1, page.url());
-        }
-      });
-      yield* go(page, "/sites/toechter.example");
-      yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
+      const looksRight = looksRightOn(page, problems);
+      yield* go(page, "/sites/toechter.example/mail");
+      yield* asked(() => main.getByRole("heading", { name: "Mail programs" }).waitFor());
       yield* looksRight;
 
-      yield* follow(page, "Mailboxes");
-      yield* follow(page, "New mailbox");
-      yield* asked(() => inFront.getByRole("textbox", { name: "Name before @toechter.example" }).fill("orders"));
-      yield* asked(() => inFront.getByRole("textbox", { name: /^Password/u }).fill(password));
+      const typed = (name: string | RegExp) => inFront.getByRole("textbox", { name });
+      const edits = (address: string) => main.getByRole("link", { name: `Edit: ${address}` });
+      yield* follow(page, "New");
+      yield* asked(() => typed(/^Address/u).fill("orders"));
+      yield* asked(() => typed(/^Password/u).fill(password));
+      yield* looksRight;
       yield* asked(() => inFront.getByRole("button", { name: "Create mailbox" }).click());
-      yield* asked(() => main.getByText("orders@toechter.example").waitFor());
+      yield* asked(() => main.getByRole("cell", { name: "orders@toechter.example" }).waitFor());
       yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* looksRight;
+
+      yield* follow(page, "New");
+      yield* asked(() => inFront.getByRole("link", { name: "Forward" }).click());
+      yield* asked(() => typed(/^Address/u).fill("team"));
+      yield* asked(() => typed(/^Targets/u).fill("lena@example.com\nkim@example.com"));
+      yield* looksRight;
+      yield* asked(() => inFront.getByRole("button", { name: "Add" }).click());
+      yield* asked(() => edits("team@toechter.example").waitFor());
+      yield* asked(() => main.getByRole("cell", { name: /lena@example\.com\s*kim@example\.com/u }).waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() => edits("orders@toechter.example").click());
+      yield* asked(() => inFront.getByRole("button", { name: "Delete" }).click());
+      yield* asked(() =>
+        page
+          .getByRole("alertdialog", { name: "Delete orders@toechter.example" })
+          .getByRole("button", { name: "Delete" })
+          .click(),
+      );
+      yield* asked(() => edits("orders@toechter.example").waitFor({ state: "detached" }));
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
+      yield* asked(() =>
+        main.getByRole("combobox", { name: "Mail to them" }).selectOption({ label: "Put into a mailbox" }),
+      );
+      yield* asked(() => main.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.getByText("Unknown addresses saved", { exact: true }).waitFor());
+      yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
+      yield* looksRight;
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("read what is used, choose another plan, and cancel a website and keep it after all", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(lena);
+      const inFront = page.locator("dialog[open]");
+      const main = page.locator("main");
+      const looksRight = looksRightOn(page, problems);
+      yield* go(page, "/sites/toechter.example");
+      yield* asked(() => main.getByRole("row", { name: /^Hosting/u }).waitFor());
       yield* looksRight;
 
       yield* follow(page, "Usage");

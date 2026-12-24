@@ -34,6 +34,7 @@ const session: CustomerSession = {
   region: null,
   timeZone: null,
   gateway: null,
+  hasProjects: false,
 };
 
 const missing: CustomerRoute = {

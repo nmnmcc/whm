@@ -6,8 +6,9 @@ order: 8.5
 
 A project is work that takes longer than an answer: a website that is built, a move from another provider, a server that is
 set up. It has a title, a status, someone who is responsible for it and a due day, and it is for a customer or for nobody
-yet. Its tasks say what is to be done, the time worked on it becomes billable items, and its page keeps what was written and
-added there.
+yet. It can name the service of the customer that it is about, and the address of a draft, where the customer sees how far the
+work is before everybody does. Its tasks say what is to be done, the time worked on it becomes billable items, and its page
+keeps what was written and added there.
 
 Projects are switched off in a new installation. Switch them on under **Settings → Projects**. An operator who does not want
 them never sees anything of them: no menu entry, no part on the pages of customers, tickets and invoices, and no report.
@@ -21,8 +22,9 @@ files, takes a permission to change projects. Starting projects, editing them, d
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
 their own.
 
-A project that comes from a ticket starts from **New project** under **Related** on the page of the ticket. It is linked to
-the ticket, and its customer is the one of the ticket. The pages of a customer, of a ticket and of an invoice show their
+A project that comes from a ticket starts from **New project** under **Related** on the page of the ticket. It is linked
+to the ticket, and its customer and its service are those of the ticket. The pages of a customer, of a ticket and of an
+invoice show their
 projects.
 
 ## Status and tasks
@@ -35,6 +37,16 @@ Tasks stand in an order that you can change, each with someone who does it and a
 many of its tasks are done. **Save tasks as list**, in the menu of a project, makes a task list of them, and a new
 project can begin with one, or take one later. Under **Settings → Task lists** you write such lists yourself. Each task of a
 list is due some days after the list was taken, or has no due day.
+
+### Tasks for the customer
+
+A task can also be given to the customer: a design to look at, or a new website that may go online. Choose **Customer** under
+**Assigned to** and write what they should go through, one line each. That needs a customer, and that you show them tasks.
+
+They get a mail, and find the task on the page of the project and on their home page. There they tick the lines, say when they would like
+it to happen, and confirm the task, which is done then. Not every line has to be ticked. Or they give the task back and say
+why, and it is a task of whoever is responsible for the project. What they ticked and wrote is a message of the project, and they
+get it by mail.
 
 ## Time
 
@@ -63,21 +75,25 @@ project stays with its customer.
 ## Messages, files and mails
 
 A **note** is for staff alone. Whoever is named in it with an `@`, such as `@Ada Lovelace`, gets a mail and watches the
-project from then on. A message that the customer reads too is marked so, and they find it on the page of the project, if
-you show them messages. They get no mail about it: **Write mail**, in the menu of a project, writes a mail from
+project from then on. A message that the customer reads too is marked so. If you show them messages, they get it by mail,
+find it on the page of the project, and can answer there. **Write mail**, in the menu of a project, writes a mail from
 your [templates](mail.md), with the title, the status and the due day of the project at hand.
 
 Files are kept like the files of tickets, with the same limits of size and type, under **Settings → Support**.
 
-Whoever watches a project gets a mail about everything that others do there. The person responsible, whoever has a task, and
+Whoever watches a project gets a mail about everything that others do there, its customer included. The person responsible, whoever has a task, and
 whoever is named watch it by themselves. **History** on the page of a project lists every change, as the log does.
 
 ## What customers see
 
-Under **Settings → Projects**, **Projects visible to customers** lets each customer see their own projects, with their status,
-due day and progress, under **Projects** in their account. You choose what else they see: the tasks, the time worked, the
-files, and the messages to them. Notes of staff are never among them, and the projects of others are not there for them.
-The contacts of an account see the projects if the owner lets them, as with the other parts of the account.
+Under **Settings → Projects**, **Projects visible to customers** lets each customer see their own projects under **Projects** in
+their account, as soon as they have one: the status, who is responsible, the service and the draft, the due day, the progress, the
+tickets that it came from, and the fee. That is the rate and the limit that they accepted, and what was billed so far.
+
+You choose what else they see: the tasks, the time worked, the files, and the messages to them. Where they see messages they also
+write some, and where they see files they add their own, with the same limits as in tickets. Notes of staff are never among
+them, and the projects of others are not there for them. The contacts of an account see the projects if the owner lets them,
+as with the other parts of the account.
 
 ## Reports
 
@@ -88,4 +104,3 @@ that time, less what credit notes took back.
 ## What it does not do
 
 - There are no dependencies between tasks, no Gantt charts and no estimates. A task is done or it is not.
-- Customers cannot write in a project or add files there. They write a ticket, which staff can link to the project.

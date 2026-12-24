@@ -104,6 +104,7 @@ import {
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
+import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
 import { ActivityFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
@@ -530,12 +531,13 @@ export const StaffRoute = Route.union({
   NewDownload: Route.make("/admin/downloads/new"),
   Download: Route.make("/admin/downloads/:id", { params: { id: DownloadId } }),
   Pictures: Route.make("/admin/pictures", { search: { before: Schema.optionalKey(PictureId) } }),
-  NetworkIssues: Route.make("/admin/network-issues", {
-    search: {
-      before: Schema.optionalKey(NetworkIssueId),
-      edit: editing(NetworkIssueId),
-      course: Schema.optionalKey(NetworkIssueId),
-    },
+  NetworkIssues: Route.make("/admin/network-issues", { search: NetworkIssueFilter.fields }),
+  /** Filled in with what does not answer at a server, if that is named. */
+  NewNetworkIssue: Route.make("/admin/network-issues/new", { search: { server: Schema.optionalKey(ServerId) } }),
+  /** With what staff do with it in front of it. */
+  NetworkIssue: Route.make("/admin/network-issues/:id", {
+    params: { id: NetworkIssueId },
+    search: { do: Schema.optionalKey(Schema.Literals(["close", "edit", "summary", "tell"])) },
   }),
 
   Products: Route.make("/admin/products", {
@@ -893,6 +895,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Download: "content",
   Pictures: "content",
   NetworkIssues: "content",
+  NewNetworkIssue: "content.change",
+  NetworkIssue: "content",
   Products: "catalog",
   ImportPackages: "catalog.change",
   Product: "catalog",

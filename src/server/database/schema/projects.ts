@@ -21,26 +21,36 @@ import type { Amount } from "#domain/Amount";
 import type {
   AdminId,
   BillableId,
+  ContactId,
   CustomerId,
   InvoiceId,
   ProjectFileId,
   ProjectId,
   ProjectMessageId,
   ProjectTaskId,
+  ServiceId,
   TaskListId,
   TicketId,
   TimeEntryId,
 } from "#domain/Ids";
-import { type ProjectStatusId, TaskListItem } from "#domain/Projects";
+import { type ProjectStatusId, TaskAnswer, TaskInput, TaskListItem } from "#domain/Projects";
 import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
 import { day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
-import { customers } from "./customers.ts";
-import { billables, invoices } from "./sales.ts";
+import { contacts, customers } from "./customers.ts";
+import { billables, invoices, services } from "./sales.ts";
 import { tickets } from "./support.ts";
 import { admins, storeOf } from "./system.ts";
+
+/** Whether staff or the customer have made an entry of a project, and as whom for the customer, if it was a contact. */
+const fromCustomer = () => ({
+  isStaff: boolean().notNull(),
+  contactId: uuid()
+    .$type<ContactId>()
+    .references(() => contacts.id, { onDelete: "set null" }),
+});
 
 export const projectMeaning = pgEnum("project_meaning", ProjectMeaning.literals);
 
@@ -87,6 +97,12 @@ export const projects = snakeCase.table(
     /** What an hour costs that a customer has accepted in a ticket, and how much may be billed at most. */
     rate: bigint({ mode: "number" }).$type<Amount>(),
     limit: bigint({ mode: "number" }).$type<Amount>(),
+    /** What of the customer it is about. */
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .references(() => services.id, { onDelete: "set null" }),
+    /** Where the customer sees how far the work is. */
+    draft: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -95,6 +111,7 @@ export const projects = snakeCase.table(
     check("projects_agreed", sql`num_nulls(${t.rate}, ${t.limit}) in (0, 2) and coalesce(${t.limit}, 1) > 0`),
     index().on(t.customerId, t.id),
     index().on(t.assigneeId),
+    index().on(t.serviceId),
     index().on(t.status),
     index("projects_searchable").using("gin", sql`${searchable.project(t)} gin_trgm_ops`),
   ],
@@ -133,6 +150,9 @@ export const projectTasks = snakeCase.table(
     assigneeId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
+    /** The customer does it, who confirms it or gives it back, and nobody of the staff. */
+    isForCustomer: boolean().notNull().default(false),
+    checklist: json(TaskInput.fields.checklist).notNull().default([]),
     dueOn: day(),
     position: integer().notNull().default(0),
     doneAt: instant(),
@@ -140,7 +160,12 @@ export const projectTasks = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId, t.position), index().on(t.assigneeId), unique().on(t.id, t.projectId)],
+  (t) => [
+    index().on(t.projectId, t.position),
+    index().on(t.assigneeId),
+    unique().on(t.id, t.projectId),
+    check("project_tasks_holder", sql`not ${t.isForCustomer} or ${t.assigneeId} is null`),
+  ],
 );
 
 /**
@@ -188,7 +213,7 @@ export const timeEntries = snakeCase.table(
   ],
 );
 
-/** What staff write to each other about a project, or to its customer. */
+/** What staff write to each other about a project, and what they and its customer write to each other. */
 export const projectMessages = snakeCase.table(
   "project_messages",
   {
@@ -200,13 +225,20 @@ export const projectMessages = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
+    ...fromCustomer(),
     message: text().notNull(),
+    /** What the customer has said of a task with it. */
+    answer: json(TaskAnswer),
     toCustomer: boolean().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.projectId, t.id)],
+  (t) => [
+    index().on(t.projectId, t.id),
+    check("project_messages_author", sql`${t.isStaff} or ${t.toCustomer}`),
+    check("project_messages_answer", sql`${t.answer} is null or not ${t.isStaff}`),
+  ],
 );
 
 /** A file of a project. It lies where the files of messages lie. */
@@ -221,6 +253,7 @@ export const projectFiles = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
+    ...fromCustomer(),
     /** What the sender called it. */
     name: text().notNull(),
     size: bigint({ mode: "number" }).notNull(),

@@ -52,6 +52,7 @@ export const projects: StaffTexts["projects"] = {
     title: "任务",
     assignee: "执行人",
     nobody: "未分配",
+    checklistHint: "每行一项，由客户勾选",
     add: "添加任务",
     edit: "编辑任务",
     empty: "没有任务",

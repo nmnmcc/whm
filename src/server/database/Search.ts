@@ -24,6 +24,10 @@ const joined = (...columns: ReadonlyArray<SQLWrapper>) =>
     ),
   );
 
+/** A text of the operator in all its languages. */
+export const inAnyLanguage = (translated: SQLWrapper): SQL =>
+  folded(sql`jsonb_path_query_array(${translated}, '$.*')::text`);
+
 type Columns<Name extends string> = Readonly<Record<Name, AnyColumn>>;
 
 /** What each kind of record is found by. The table has an index of the same, in which the database finds parts of words. */

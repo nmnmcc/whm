@@ -24,6 +24,11 @@ export const shared: SharedMessages = {
     reinstallConsequence: "刪除磁碟上的全部資料，保留位址",
   },
   metering,
+  network: {
+    availability: "90 天可用率",
+    fine: "無故障",
+    on: (state, days) => `${state}：${days}`,
+  },
   objection,
   registry,
   rule,

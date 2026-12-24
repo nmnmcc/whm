@@ -66,7 +66,6 @@ export const siteView = (settings: Settings, modules: NamedModules) =>
       looksAtDomains: settings.lookAtDomains,
       jointPayments: settings.jointPayments,
       projects: settings.projects,
-      projectsShown: settings.projects && settings.projectsShown !== null,
       passwordLength: settings.passwordLength,
       phonePin: settings.phonePin,
       signInWith,

@@ -251,6 +251,15 @@ export const mail: Messages["mail"] = {
         "Dieser Link zeigt es einmal an, bis {{until}}:\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "Postfach: {{mailbox}}",
+      body: letter(
+        "das Postfach {{mailbox}} ist eingerichtet. Mailprogramme brauchen diese Einstellungen.",
+        details(["Benutzername: ", "mailbox"], ["Server: ", "server"]),
+        "Posteingang: IMAP, Port 993, SSL/TLS\nPostausgang: SMTP, Port 465, SSL/TLS",
+        "Das Passwort kennt, wer das Postfach angelegt hat.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Dienst gesperrt: ${service}`,
       body: letter(
@@ -514,6 +523,32 @@ export const mail: Messages["mail"] = {
         "{{actor}} hat Ihnen zum Angebot „{{subject}}“ geschrieben:",
         "{{message}}",
         "Hier sehen Sie das Angebot und können antworten:\n{{link}}",
+      ),
+    },
+    ProjectMessage: {
+      subject: "{{project}}: Nachricht von {{actor}}",
+      body: letter(
+        "{{actor}} hat Ihnen zum Projekt „{{project}}“ geschrieben:",
+        "{{message}}",
+        "Hier sehen Sie das Projekt und können antworten:\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}} – zu bestätigen: {{task}}",
+      body: letter(
+        "im Projekt „{{project}}“ wartet diese Aufgabe auf Ihre Bestätigung: {{task}}",
+        given("dueOn", "Sie ist am {{dueOn}} fällig."),
+        "Hier können Sie sie bestätigen oder zurückgeben:\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}} – {{event}}: {{task}}",
+      body: letter(
+        "das wurde auf die Aufgabe „{{task}}“ im Projekt „{{project}}“ geantwortet.",
+        "Antwort: {{event}}",
+        given("details", "{{details}}"),
+        given("message", "Anmerkung: {{message}}"),
+        "Hier sehen Sie das Projekt:\n{{link}}",
       ),
     },
     CommissionPaid: {

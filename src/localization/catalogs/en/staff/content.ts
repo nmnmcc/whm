@@ -67,8 +67,7 @@ export const content = {
     consequence: "Texts keep only its name; cannot be undone",
   },
   networkIssues: {
-    add: "New entry",
-    edit: "Edit entry",
+    edit: "Edit issue",
     kind: "Kind",
     server: "Server",
     noServer: "None",
@@ -89,5 +88,14 @@ export const content = {
     day: "Date",
     isDone: "Done",
     isPublished: "Published",
+    empty: "No network issues",
+    mailed: "Mailed",
+    expected: "Expected end",
+    asDraft: "Draft for staff only",
+    publish: "Publish",
+    close: "Close issue",
+    mails: "Mails",
+    /** How the lists of them are called. */
+    stages: { current: "Now", planned: "Planned", over: "Over", draft: "Drafts" },
   },
 };

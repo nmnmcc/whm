@@ -180,8 +180,8 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       yield* World.setRules({ consentText: { en: "Send me one mail a month" } });
       yield* register({ marketing: true });
       const { id } = yield* customer;
-      yield* World.onAccount(id, Accounts.unsubscribe).pipe(fromHere);
-      yield* World.onAccount(id, Accounts.unsubscribe).pipe(fromHere);
+      yield* World.onAccount(id, Accounts.chooseNews(false)).pipe(fromHere);
+      yield* World.onAccount(id, Accounts.chooseNews(false)).pipe(fromHere);
       const [last, before, ...others] = yield* inquiry(Logs.consents(id));
       World.isWith(last, { activity: { _tag: "ConsentWithdrawn" }, ip: here });
       World.isWith(before, {
@@ -191,6 +191,11 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
         ip: here,
       });
       assert.isEmpty(others);
+      // Whoever wants them again says so on the page with the news.
+      yield* World.onAccount(id, Accounts.chooseNews(true)).pipe(fromHere);
+      assert.isTrue((yield* inquiry(ofAccount(id)(Accounts.view))).marketing);
+      const [again] = yield* inquiry(Logs.consents(id));
+      World.isWith(again, { activity: { _tag: "ConsentGiven", words: "Send me one mail a month" } });
     }),
   );
 

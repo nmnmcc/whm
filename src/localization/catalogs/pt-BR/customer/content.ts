@@ -7,6 +7,10 @@ const plural = pluralOf("pt-BR");
 
 export const content: CustomerTexts["content"] = {
   news: {
+    others: "Outras novidades",
+    subscribe: "Assinar",
+    copyLink: "Copiar link",
+    mail: "E-mail",
     empty: "Nenhuma novidade",
     all: "Todas",
     archive: "Por mês",
@@ -110,8 +114,6 @@ export const content: CustomerTexts["content"] = {
     next: "Próxima atualização",
     duration: "Duração",
     services: "Serviços afetados",
-    availability: "Disponibilidade em 90 dias",
-    fine: "Sem interrupção",
     affected: "Afetado",
     unaffected: "Não afetado",
     parts: "Situação do servidor",
@@ -122,7 +124,6 @@ export const content: CustomerTexts["content"] = {
     day: "Data",
     done: "Concluída",
     open: "Pendente",
-    on: (state, days) => `${state}: ${days}`,
     silentFor: (duration) => `Indisponível por ${duration}`,
     troubles: (outages) =>
       plural(outages, {

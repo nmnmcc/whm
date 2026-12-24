@@ -36,6 +36,7 @@ import {
   PriceChangeId,
   ProjectId,
   ProjectMessageId,
+  ProjectTaskId,
   QuoteId,
   QuoteMessageId,
   SavedViewId,
@@ -146,6 +147,8 @@ export const Message = Schema.TaggedUnion({
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
   ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
+  /** What programs for mail have to be told, for whoever gets a new mailbox. */
+  MailboxSettings: { serviceId: ServiceId, address: Schema.String },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
@@ -200,6 +203,12 @@ export const Message = Schema.TaggedUnion({
   QuoteAccepted: { quoteId: QuoteId },
   /** Staff have answered the customer about a quote. */
   QuoteMessage: { messageId: QuoteMessageId },
+  /** Staff have written to the customer about a project. */
+  ProjectMessage: { messageId: ProjectMessageId },
+  /** A task of a project waits for the customer. */
+  TaskWaiting: { taskId: ProjectTaskId },
+  /** Says what was answered to such a task. */
+  TaskAnswered: { messageId: ProjectMessageId },
   CommissionPaid: { amount: Money },
   /** Money is to be sent to the bank account of the customer. */
   PayoutRequested: { amount: Money, account: AccountEnding },
@@ -365,6 +374,7 @@ export const kinds: Record<Purpose, MailKind> = {
   DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
   ServicePassword: "product",
+  MailboxSettings: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",
@@ -399,6 +409,9 @@ export const kinds: Record<Purpose, MailKind> = {
   QuoteEnding: "invoice",
   QuoteAccepted: "invoice",
   QuoteMessage: "invoice",
+  ProjectMessage: "general",
+  TaskWaiting: "general",
+  TaskAnswered: "general",
   CommissionPaid: "affiliate",
   PayoutRequested: "invoice",
   PayoutSent: "invoice",

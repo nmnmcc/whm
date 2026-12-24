@@ -59,7 +59,7 @@ type Work = Pick<Fee, "adminId" | "description" | "dueOn" | "taxable" | "terms">
 
 /** Makes of work that is agreed what it becomes: a billable item, which its ticket keeps, or a project. */
 const begin = Effect.fnUntraced(function* (
-  { customerId, id }: Ticket,
+  { customerId, id, serviceId }: Ticket,
   { adminId, description, dueOn, taxable, terms }: Work,
 ) {
   const writer = yield* Writer;
@@ -72,7 +72,7 @@ const begin = Effect.fnUntraced(function* (
       }),
     Hours: ({ rate }) =>
       Projects.agree(
-        { id, customerId },
+        { id, customerId, serviceId },
         { title: description, assigneeId: adminId, dueOn, rate, limit: costOf(terms) },
       ),
   });

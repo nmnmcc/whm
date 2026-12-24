@@ -230,6 +230,8 @@ const lived = Effect.gen(function* () {
         assigneeId: null,
         status: "open",
         dueOn: null,
+        serviceId: null,
+        draft: null,
         ticketId: null,
         taskListId: null,
       },

@@ -26,7 +26,7 @@ import { linksOf } from "#domain/Markdown";
 import { pageOf, size } from "#domain/Page";
 import { find, type Translated } from "#domain/Translated";
 
-import { Actor, columns } from "./Actor.ts";
+import { actingAdmin, Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
@@ -51,7 +51,14 @@ const newest = { limit: size + 1 } as const;
 
 export const addAnnouncement = Effect.fn("Content.addAnnouncement")(function* (input: AnnouncementInput) {
   const writer = yield* Writer;
-  const { id } = yield* known(first(writer.insert(announcements).values(input).returning({ id: announcements.id })));
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(announcements)
+        .values({ ...input, adminId: yield* actingAdmin })
+        .returning({ id: announcements.id }),
+    ),
+  );
   yield* log("RecordSaved", "announcement", input.title);
   return id;
 });
@@ -163,10 +170,37 @@ export const announcementMonths = Effect.gen(function* () {
     .orderBy(sql`1 desc`);
 }).pipe(Effect.withSpan("Content.announcementMonths"));
 
+/** So many others are named beside an announcement, and so many of them can be newer. */
+const around = { all: 4, newer: 2 };
+
+/** An announcement as its page has it. */
 export const announcement = Effect.fn("Content.announcement")(function* (id: AnnouncementId, language: Language) {
   const { read } = yield* Database;
-  const found = yield* asked(read.query.announcements.findFirst({ where: { id, ...(yield* announced) } }));
-  return (yield* announcementView(language))(found);
+  const isAnnounced = yield* announced;
+  const { admin, ...found } = yield* asked(
+    read.query.announcements.findFirst({
+      where: { id, ...isAnnounced },
+      with: { admin: { columns: { name: true } } },
+    }),
+  );
+  const older = yield* read.query.announcements.findMany({
+    ...latestAnnouncements,
+    where: { AND: [isAnnounced, announcementsAfter(id)] },
+    limit: around.all,
+  });
+  const newer = yield* read.query.announcements.findMany({
+    where: { AND: [isAnnounced, { id: { ne: id }, NOT: announcementsAfter(id) }] },
+    orderBy: { publishedAt: "asc", id: "asc" },
+    limit: around.newer,
+  });
+  const view = yield* announcementView(language);
+  return {
+    ...view(found),
+    author: admin?.name ?? null,
+    others: Array.map(Array.take([...Array.reverse(newer), ...older], around.all), (other) =>
+      Struct.pick(view(other), ["id", "title", "publishedAt"]),
+    ),
+  };
 });
 
 export const addCategory = Effect.fn("Content.addCategory")(function* (input: CategoryInput) {

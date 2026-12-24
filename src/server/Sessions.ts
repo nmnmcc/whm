@@ -37,7 +37,7 @@ import * as Logins from "./Logins.ts";
 import { Account, asked, auditAccount, auditPerson, first, Office, office } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
 
-const { admins, apiKeys, contacts, customers, passkeys, portraits, roles, sessions, users } = tables;
+const { admins, apiKeys, contacts, customers, passkeys, portraits, projects, roles, sessions, users } = tables;
 
 type Session = typeof sessions.$inferSelect;
 type Seat = Pick<typeof sessions.$inferInsert, "adminId" | "customerId" | "keyId" | "userId">;
@@ -428,6 +428,7 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
       .select({
         session: sessions,
         ownerId: customers.ownerId,
+        projects: read.$count(projects, eq(projects.customerId, customers.id)),
         address: customers.address,
         email: customers.email,
         customer: {
@@ -455,10 +456,16 @@ const findCustomer = Effect.fn("Sessions.customerOf")(function* (digest: Uint8Ar
   // An erased account has no address any more, and nobody gets into it.
   if (found === undefined || found.email === null) return Option.none<CustomerSession>();
   const { address, contact, customer, email, isTwoStepStaff, ownerId, session, staff, staffPermissions, user } = found;
-  const account = { ...customer, email, region: address?.country ?? null, permissions: ContactPermission.literals };
   yield* prolong(session, now);
-  // Who has to set up a second step gets into no account before.
   const { settings } = yield* office;
+  const account = {
+    ...customer,
+    email,
+    region: address?.country ?? null,
+    permissions: ContactPermission.literals,
+    hasProjects: settings.projects && settings.projectsShown !== null && found.projects > 0,
+  };
+  // Who has to set up a second step gets into no account before.
   if (Predicate.isNotNull(staff)) {
     const { id, language, name } = staff;
     return grants(staffPermissions ?? [], "customers.act") && !(settings.staffSecondStep && !isTwoStepStaff)

@@ -18,7 +18,7 @@ import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
 import { accountMoney, accountWording, asked, first, known, Office, withAccount } from "./Operation.ts";
 import {
-  billedFor,
+  billedOf,
   locked,
   type Member,
   minutesOf,
@@ -166,7 +166,7 @@ export const bill = Effect.fn("ProjectTime.bill")(function* (
         };
       });
       const amount = Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth)));
-      if (project.limit !== null && Amount.sum(yield* billedFor(id), amount) > project.limit) {
+      if (project.limit !== null && Amount.sum((yield* billedOf([id]))(id).billed, amount) > project.limit) {
         return yield* refuse("agreed_limit");
       }
       const billables = yield* Renewals.charge(items, invoicing);

@@ -58,6 +58,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   hostname: ["server1.example.com"],
   invoice: ["INV-1024"],
   invoices: [[id, another]],
+  isConfirmed: [true],
   isLast: [true],
   // The checksum of this key is wrong, so that nobody takes it for one that has leaked.
   key: ["tax_office", "wsctl_exampleexampleexampleexampleexampleexamplee000000"],
@@ -66,6 +67,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   leitwegId: ["04011000-1234512345-06"],
   line: ["Invalidenstraße 116"],
   locality: ["Berlin"],
+  mailbox: ["info@example.com", "info"],
+  "mailbox.address": ["info@example.com"],
   message: ["Every page has taken ten seconds since this morning."],
   name: ["Kim Lee", "stripe"],
   note: [""],
@@ -79,6 +82,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   plugin: ["stripe"],
   postcode: ["10115"],
   promotion: ["SPRING"],
+  quotaMegabytes: [1024],
   rate: [19_000],
   reference: ["2026-12-20/0042"],
   registeredOn: ["2025-12-20"],
@@ -95,6 +99,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   timeZone: ["Europe/Berlin"],
   title: [{ en: "Web hosting" }, "Web hosting"],
   token: ["8zJ0c1Yx5sQvT2mKp7Lh"],
+  usedMegabytes: [312.5],
   value: ["kim@example.com"],
   version: ["0.1.0"],
   // One entry of the plan of the daily work: a task and the record that it is for.
@@ -147,7 +152,7 @@ const takes = (ast: SchemaAST.AST): ((value: Json) => boolean) => {
 };
 
 /** What one of several is called that have a name together, such as an address among addresses. */
-const singular = (name: string): string => String.replace(/s$/, "")(name);
+const singular = (name: string): string => String.replace(/(?<=ss|x)es$|s$/, "")(name);
 
 /** The names of the fields that lead to a value, the last first. */
 type Names = ReadonlyArray<string>;

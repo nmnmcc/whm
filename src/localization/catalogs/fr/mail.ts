@@ -249,6 +249,15 @@ export const mail: Messages["mail"] = {
         "Ce lien l’affiche une seule fois, jusqu’au {{until}} :\n{{link}}",
       ),
     },
+    MailboxSettings: {
+      subject: "Boîte aux lettres : {{mailbox}}",
+      body: letter(
+        "La boîte aux lettres {{mailbox}} est prête. Les logiciels de messagerie ont besoin de ces paramètres.",
+        details(["Nom d’utilisateur : ", "mailbox"], ["Serveur : ", "server"]),
+        "Courrier entrant : IMAP, port 993, SSL/TLS\nCourrier sortant : SMTP, port 465, SSL/TLS",
+        "La personne qui a créé la boîte aux lettres connaît le mot de passe.",
+      ),
+    },
     ServiceSuspended: {
       subject: `Service suspendu : ${service}`,
       body: letter(
@@ -512,6 +521,32 @@ export const mail: Messages["mail"] = {
         "{{actor}} vous a écrit au sujet du devis « {{subject}} » :",
         "{{message}}",
         "Vous pouvez consulter le devis et répondre ici :\n{{link}}",
+      ),
+    },
+    ProjectMessage: {
+      subject: "{{project}} : message de {{actor}}",
+      body: letter(
+        "{{actor}} vous a écrit au sujet du projet « {{project}} » :",
+        "{{message}}",
+        "Vous pouvez consulter le projet et répondre ici :\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}} – à confirmer : {{task}}",
+      body: letter(
+        "Dans le projet « {{project}} », cette tâche attend votre confirmation : {{task}}",
+        given("dueOn", "Elle est à rendre pour le {{dueOn}}."),
+        "Vous pouvez la confirmer ou la renvoyer ici :\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}} – {{event}} : {{task}}",
+      body: letter(
+        "Voici la réponse donnée à la tâche « {{task}} » du projet « {{project}} ».",
+        "Réponse : {{event}}",
+        given("details", "{{details}}"),
+        given("message", "Remarque : {{message}}"),
+        "Vous pouvez consulter le projet ici :\n{{link}}",
       ),
     },
     CommissionPaid: {

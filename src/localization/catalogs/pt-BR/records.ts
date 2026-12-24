@@ -268,6 +268,11 @@ export const activity: Messages["activity"] = (format) => ({
   ServicePasswordShown: ({ service }) => `Senha do serviço ${service} consultada`,
   ServiceFieldPasswordShown: ({ field, service }) => `Senha em “${field}” do serviço ${service} consultada`,
   MailboxMade: ({ service, address }) => `Caixa de e-mail ${address} criada para o serviço ${service}`,
+  MailboxChanged: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} alterada`,
+  MailboxRemoved: ({ service, address }) => `Caixa de e-mail ${address} do serviço ${service} excluída`,
+  SiteForwardsChanged: ({ service }) => `Encaminhamentos de e-mail do serviço ${service} alterados`,
+  UnmatchedMailChanged: ({ service }) =>
+    `Destino dos e-mails para endereços desconhecidos do serviço ${service} alterado`,
   ServiceActed: ({ service, action }) =>
     ({
       create: `Serviço ${service} instalado`,
@@ -404,6 +409,9 @@ export const activity: Messages["activity"] = (format) => ({
   ProjectFileRemoved: ({ file, project }) => `${file} excluído do projeto “${project}”`,
   ProjectNoted: ({ project }) => `Mensagem à equipe no projeto “${project}”`,
   ProjectMessaged: ({ project }) => `Mensagem ao cliente no projeto “${project}”`,
+  ProjectAnswered: ({ project }) => `Mensagem no projeto “${project}”`,
+  TaskConfirmed: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” confirmada`,
+  TaskReturned: ({ project, projectTask: task }) => `Tarefa “${task}” do projeto “${project}” devolvida`,
   ProjectTicketLinked: ({ project, ticket }) => `Chamado ${ticket} vinculado ao projeto “${project}”`,
   ProjectTicketUnlinked: ({ project, ticket }) => `Chamado ${ticket} desvinculado do projeto “${project}”`,
   ProjectInvoiceLinked: ({ invoice: number, project }) => `Fatura ${number} vinculada ao projeto “${project}”`,
