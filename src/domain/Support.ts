@@ -131,6 +131,14 @@ const Copies = Schema.Array(Email).check(
   Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
 );
 
+/** Who has named somebody who gets copies: a mail that went to them as well, the customer, or staff. */
+export const CopySource = Schema.Literals(["mail", "customer", "staff"]);
+export type CopySource = typeof CopySource.Type;
+
+/** Who gets copies, as a ticket keeps it. */
+export const CopyRecord = Schema.Struct({ email: Email, source: CopySource });
+export type CopyRecord = typeof CopyRecord.Type;
+
 /** A question of a customer. */
 export const TicketInput = Schema.Struct({
   ...subject,
@@ -490,7 +498,12 @@ export const TicketMark = Schema.Struct({ by: Doer, step: TicketStep, createdAt:
 export type TicketMark = typeof TicketMark.Type;
 
 /** Who gets a copy of each answer, with the name if it is a contact of the account. */
-export const TicketCopy = Schema.Struct({ email: Email, name: Schema.NullOr(Schema.String) });
+export const TicketCopy = Schema.Struct({
+  email: Email,
+  name: Schema.NullOr(Schema.String),
+  /** A contact of the account, or else who has named them. */
+  source: Schema.Literals(["contact", ...CopySource.literals]),
+});
 export type TicketCopy = typeof TicketCopy.Type;
 
 /** A ticket with its messages, for whoever opened it. */

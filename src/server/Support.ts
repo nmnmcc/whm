@@ -75,6 +75,8 @@ import {
   type ColleagueView,
   type DepartmentInput,
   type GuestTicketInput,
+  type CopyRecord,
+  type CopySource,
   maxCopies,
   mostEvents,
   mostTags,
@@ -351,7 +353,8 @@ const prolong = Effect.fnUntraced(function* ({ accessEndsAt, id }: Pick<Ticket, 
 
 /** Writes to the side that asked: the customer or guest, whoever opened the ticket for them, and those who get copies. */
 export const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, message: OpenMessage) {
-  const { contactId, copies, customerId, guestEmail } = ticket;
+  const { contactId, customerId, guestEmail } = ticket;
+  const copies = Array.map(ticket.copies, Struct.get("email"));
   const { read } = yield* Database;
   if (Predicate.isNull(customerId)) {
     yield* prolong(ticket);
@@ -400,9 +403,27 @@ const opensMany = Effect.fnUntraced(function* ({ customerId, guestEmail }: Ticke
   return opened > confirmations;
 });
 
-/** Who gets copies, with others as far as there is room. */
-export const withCopies = (copies: ReadonlyArray<Email>, others: ReadonlyArray<Email>) =>
-  Array.take(Array.dedupe([...copies, ...others]), maxCopies);
+/** Who gets copies, with others as far as there is room. Who was there before stays as they were named. */
+export const withCopies = (copies: ReadonlyArray<CopyRecord>, others: ReadonlyArray<CopyRecord>) => {
+  const all = [...copies, ...others];
+  return Array.take(
+    Array.dedupeWith(all, (one, other) => one.email === other.email),
+    maxCopies,
+  );
+};
+
+/** Addresses that somebody names. */
+export const copiesFrom = (source: CopySource, emails: ReadonlyArray<Email>): ReadonlyArray<CopyRecord> =>
+  Array.map(emails, (email) => ({ email, source }));
+
+/** Exactly these addresses. Those that were there already stay as they were named. */
+export const copiesNow = (before: ReadonlyArray<CopyRecord>, source: CopySource, emails: ReadonlyArray<Email>) =>
+  Array.map(emails, (email) =>
+    Option.getOrElse(
+      Array.findFirst(before, (copy) => copy.email === email),
+      () => ({ email, source }),
+    ),
+  );
 
 /** What a ticket begins with. A mail cannot answer the custom fields of its department, and says nothing of a service. */
 type Question = Pick<TicketInput, "departmentId" | "message" | "subject"> &
@@ -476,11 +497,12 @@ export const begin = Effect.fn("Support.begin")(function* (
   const { now } = yield* Office;
   const { _tag: actor } = yield* Actor;
   const isOurs = author.author === "staff";
+  const namer = isOurs ? "staff" : actor === "Mail" ? "mail" : "customer";
   const ticket = yield* create({
     ...values,
     ...owner,
     source: source ?? (isOurs ? "staff" : actor === "Mail" ? "mail" : "web"),
-    copies: withCopies([], copies),
+    copies: withCopies([], copiesFrom(namer, copies)),
     status: isOurs && !internal ? "answered" : "open",
     createdAt: now,
   });
@@ -649,11 +671,11 @@ export const receive = Effect.fn("Support.receive")(function* (
   author: Author,
   { message }: ReplyInput,
   files: Files,
-  /** Who gets copies from now on as well. */
+  /** Whom a mail went to as well. They get copies from now on. */
   copies: ReadonlyArray<Email> = [],
 ) {
   const replyId = yield* add(ticket.id, author, { message }, files);
-  yield* update(ticket.id, { status: "customer_reply", copies: withCopies(ticket.copies, copies) });
+  yield* update(ticket.id, { status: "customer_reply", copies: withCopies(ticket.copies, copiesFrom("mail", copies)) });
   yield* settle(ticket.id);
   yield* rulesBeginAnew(ticket.id);
   yield* tellWorkers(ticket.id, { _tag: "StaffTicket", replyId });
@@ -1310,7 +1332,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     ticket.customer === null
       ? []
       : yield* read.query.contacts.findMany({
-          where: { customerId: ticket.customer.id, email: { in: [...ticket.copies] } },
+          where: { customerId: ticket.customer.id, email: { in: Array.map(ticket.copies, Struct.get("email")) } },
           columns: { email: true, name: true },
         });
   return {
@@ -1321,14 +1343,15 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     guestEmail: ticket.guestEmail,
     invoices: ticket.invoices,
     formerNumbers: formerNumbers(ticket),
-    copies: Array.map(ticket.copies, (email) => ({
-      email,
-      name: pipe(
+    copies: Array.map(ticket.copies, ({ email, source }) =>
+      Option.match(
         Array.findFirst(contacts, (contact) => contact.email === email),
-        Option.map(Struct.get("name")),
-        Option.getOrNull,
+        {
+          onNone: () => ({ email, name: null, source }),
+          onSome: ({ name }) => ({ email, name, source: "contact" as const }),
+        },
       ),
-    })),
+    ),
     replies: Array.map(ticket.replies, replyOf(ticket)),
     marks: yield* marksOf(id),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
@@ -1721,7 +1744,10 @@ export const admit = Effect.fn("Support.admit")(function* (
       const sender = yield* heldIn(id, replyId);
       yield* writer.update(ticketReplies).set({ held: false }).where(eq(ticketReplies.id, replyId));
       yield* writer.update(incomingMails).set({ outcome: "answered" }).where(eq(incomingMails.replyId, replyId));
-      yield* update(id, { status: "customer_reply", copies: withCopies(ticket.copies, copies ? [sender] : []) });
+      yield* update(id, {
+        status: "customer_reply",
+        copies: withCopies(ticket.copies, copiesFrom("staff", copies ? [sender] : [])),
+      });
       yield* settle(id);
       yield* rulesBeginAnew(id);
       yield* record(ticket, { _tag: "TicketMailAdmitted", ...referenceOf(ticket), sender }, ticket);
@@ -1985,7 +2011,8 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     service: serviceIn(ticket),
     invoices: ticket.invoices,
     assignee,
-    ...Struct.pick(ticket, ["closedBy", "copies", "createdAt", "departmentId", "pinned", "source", "tags", "watchers"]),
+    ...Struct.pick(ticket, ["closedBy", "createdAt", "departmentId", "pinned", "source", "tags", "watchers"]),
+    copies: Array.map(ticket.copies, Struct.get("email")),
     opinion: Predicate.isNull(ticket.opinion) ? null : opinionIn(ticket),
     fees: yield* Fees.entries(id),
     formerNumbers: formerNumbers(ticket),
