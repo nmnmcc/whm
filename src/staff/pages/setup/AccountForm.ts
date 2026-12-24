@@ -74,7 +74,7 @@ export const AccountForm = Html.component({
         h.section
           .class("notice stack")
           .children(
-            h.h3(own.notifications),
+            h.p(h.strong(own.notifications)),
             h.p(own.address(words.translate(label))),
             h.p(Copyable(h, { key: "address", props: { text: addressIn(visit.site, notificationsPath(name)) } })),
             Array.isReadonlyArrayNonEmpty(events) && h.p(own.events),
