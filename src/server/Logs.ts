@@ -12,11 +12,12 @@ import type {
   ModuleLogEntry,
   ModuleLogFilter,
 } from "#domain/Logs";
-import type { LogFilter } from "#domain/Matter";
+import type { LogFilter, RecordId } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 
 import { Database } from "./database/Database.ts";
-import { after, containing, given, isFrom, matching, naming, searchable, within } from "./database/Search.ts";
+import { invoiceItems } from "./database/schema/index.ts";
+import { after, containing, given, isFrom, matching, searchable, within } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 import { ofName } from "./Reference.ts";
 
@@ -29,6 +30,12 @@ interface Kept {
   readonly customerId?: SQLWrapper;
 }
 
+/** Whether an entry names a record, or an invoice for it: what is done about that is done about what it is for. */
+const namingAny = (names: SQLWrapper, about: RecordId) =>
+  sql`${names} ?| array(select ${about}::text union all
+    select ${invoiceItems.invoiceId}::text from ${invoiceItems}
+    where ${or(sql`${invoiceItems.serviceId} = ${about}`, sql`${invoiceItems.domainId} = ${about}`)})`;
+
 /** Whether an entry is meant, as far as every log is asked alike. */
 export const inLog = Effect.fnUntraced(function* (filter: LogFilter) {
   const { settings } = yield* Office;
@@ -38,7 +45,7 @@ export const inLog = Effect.fnUntraced(function* (filter: LogFilter) {
     and(
       about === undefined
         ? undefined
-        : or(naming(names, [about]), customerId === undefined ? undefined : sql`${customerId} = ${about}`),
+        : or(namingAny(names, about), customerId === undefined ? undefined : sql`${customerId} = ${about}`),
       from === undefined && until === undefined ? undefined : within(createdAt, { ...filter, zone }),
     );
 });

@@ -102,7 +102,7 @@ const Deeds = More.make("InvoiceDeeds", Subject, {
     command: RemoveDraft,
     needs: "billing.delete",
     args: about,
-    leadsTo: (_, { customerId }) => StaffRoute.Invoices.href({ search: { customerId } }),
+    backTo: ({ customerId }) => StaffRoute.Invoices.href({ search: { customerId } }),
   }),
 });
 

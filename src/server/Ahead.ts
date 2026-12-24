@@ -5,6 +5,7 @@
  */
 import { Array, Effect, HashMap, Option, Order, pipe, Predicate, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
@@ -17,12 +18,22 @@ import type { Planned } from "#domain/Simulation";
 import { isLiveDomain, isLiveService, isRunningService } from "#domain/Vocabulary";
 
 import { Database } from "./database/Database.ts";
-import { Office } from "./Operation.ts";
+import { quietUntil, serviceIn } from "./LateServices.ts";
+import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Services from "./Services.ts";
 
 const ofLate = {
   with: { parent: { columns: { status: true } }, product: { columns: { suspendsParent: true } } },
+} as const;
+
+/** What of a customer decides on what is done about an invoice that they do not pay. */
+const ofDebtor = {
+  columns: { chargeExempt: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true },
+  with: {
+    group: { columns: { overdueExempt: true } },
+    payMethods: { columns: { id: true, gateway: true, isDefault: true, label: true, expires: true } },
+  },
 } as const;
 
 /** Those among some invoices that are unpaid, with everything on which it depends what comes next for them. */
@@ -35,13 +46,7 @@ export const find = Effect.fnUntraced(function* (
   return yield* read.query.invoices.findMany({
     where: { ...which, status: "unpaid" },
     with: {
-      customer: {
-        columns: { chargeExempt: true, lateFeeExempt: true, noticeExempt: true, overdueExempt: true },
-        with: {
-          group: { columns: { overdueExempt: true } },
-          payMethods: { columns: { id: true, gateway: true, isDefault: true, label: true, expires: true } },
-        },
-      },
+      customer: ofDebtor,
       items: {
         where: { standing: "billed" },
         with: {
@@ -59,17 +64,30 @@ export type Found = Effect.Success<ReturnType<typeof find>>[number];
 type PayMethod = Found["customer"]["payMethods"][number];
 type Service = Services.Service;
 
+type Item = Pick<
+  Found["items"][number],
+  "domain" | "domainId" | "kind" | "meter" | "service" | "serviceId" | "upgrade" | "upgradeId"
+>;
+
+/** What decides on what is done about an invoice. One that is not issued yet has it as well. */
+export type Pursued = Pick<
+  Found,
+  "credit" | "customer" | "dueOn" | "hold" | "issuedOn" | "orders" | "owed" | "paid"
+> & { readonly items: ReadonlyArray<Item> };
+
 /** The services that an invoice is for, each with the day since which it is late. */
-export const lateServices = ({ dueOn, items }: Pick<Found, "dueOn" | "items">) =>
-  Array.flatMap(items, ({ kind, meter, service: own, upgrade }) => {
-    const service = own ?? upgrade?.service ?? meter?.service;
-    if (Predicate.isNullish(service)) return [];
+export const lateServices = ({ dueOn, items }: Pick<Pursued, "dueOn" | "items">) =>
+  Array.flatMap(items, (item) => {
+    const service = serviceIn(item);
+    if (service === null) return [];
+    const { kind, upgrade } = item;
     const since = Services.lateSince(service, { appliedOn: upgrade?.appliedOn ?? null, dueOn, kind });
     return Predicate.isNull(since) ? [] : [{ service, since }];
   });
 
 /** Whether nothing of a customer is suspended because it is not paid. */
-const isSpared = ({ customer: { group, overdueExempt } }: Found) => overdueExempt || group?.overdueExempt === true;
+const isSpared = ({ customer: { group, overdueExempt } }: Pick<Pursued, "customer">) =>
+  overdueExempt || group?.overdueExempt === true;
 
 /** What staff have suspended themselves they also end themselves. */
 const isSuspended = ({ status, suspension }: Service) => status === "suspended" && suspension?._tag === "Overdue";
@@ -94,7 +112,7 @@ export interface Stop {
 }
 
 /** The services of an invoice that are suspended for it. There are none if all of them go on. */
-const suspensions = (invoice: Found, suspendAfter: number | null): ReadonlyArray<Stop> =>
+const suspensions = (invoice: Pursued, suspendAfter: number | null): ReadonlyArray<Stop> =>
   isSpared(invoice)
     ? []
     : Array.flatMap(lateServices(invoice), ({ service, since }) => {
@@ -108,7 +126,7 @@ const suspensions = (invoice: Found, suspendAfter: number | null): ReadonlyArray
         );
       });
 
-const terminations = (invoice: Found, terminateAfter: number | null): ReadonlyArray<Stop> =>
+const terminations = (invoice: Pursued, terminateAfter: number | null): ReadonlyArray<Stop> =>
   terminateAfter === null
     ? []
     : Array.flatMap(lateServices(invoice), ({ service, since }) =>
@@ -117,7 +135,7 @@ const terminations = (invoice: Found, terminateAfter: number | null): ReadonlyAr
 
 /** The days on which an invoice is given up, and with it an order that waits for its payment. */
 const cancellations = (
-  { credit, dueOn, items, orders, paid }: Found,
+  { credit, dueOn, items, orders, paid }: Pursued,
   settings: Settings,
 ): ReadonlyArray<CalendarDate.CalendarDate> => {
   const { cancelInvoicesAfter } = settings;
@@ -142,12 +160,19 @@ const daysOf = Array.map(({ on }: Stop) => on);
 const byDay = Order.mapInput(Order.String, ({ on }: Planned) => on);
 
 /** Somebody else pursues it, so that wsctl sends and charges nothing. */
-const isLeft = ({ hold }: Found) => hold !== null && waitsUntil(hold) === null;
+const isLeft = ({ hold }: Pick<Pursued, "hold">) => hold !== null && waitsUntil(hold) === null;
 
 /** The first day on which something is done about it. While the money for it is waited for, nothing is. */
-const resumedOn = ({ hold }: Found, today: CalendarDate.CalendarDate): CalendarDate.CalendarDate => {
+const resumedOn = ({ hold }: Pick<Pursued, "hold">, today: CalendarDate.CalendarDate): CalendarDate.CalendarDate => {
   const until = waitsUntil(hold);
   return until === null ? today : CalendarDate.max(today, CalendarDate.addDays(until, 1));
+};
+
+/** The first day on which its customer is reminded of it, as staff may spare all that it is for without a word. */
+const remindedFrom = (invoice: Pick<Pursued, "hold" | "items">, today: CalendarDate.CalendarDate) => {
+  const from = resumedOn(invoice, today);
+  const until = quietUntil(Array.map(invoice.items, serviceIn));
+  return until === null ? from : CalendarDate.max(from, CalendarDate.addDays(until, 1));
 };
 
 /** What is done first about an invoice, or happens to what it is for. Of what falls on one day it is the gravest. */
@@ -158,8 +183,9 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
     Array.flatMap(days, (on) => (on === null ? [] : [{ step, on: CalendarDate.max(on, from) }]));
   const notices = noticeDays(dueOn, settings);
   // The mail with the invoice stands for the notices of the days before.
-  const notice = following(notices, Math.max(invoice.remindersSent, reachedBy(notices, issuedOn)));
-  const isLate = notice !== null && CalendarDate.max(notice, from) > dueOn;
+  const next = following(notices, Math.max(invoice.remindersSent, reachedBy(notices, issuedOn)));
+  const notice = next === null ? null : CalendarDate.max(next, remindedFrom(invoice, today));
+  const isLate = notice !== null && notice > dueOn;
   const steps = [
     ...at("termination", daysOf(terminations(invoice, settings.terminateAfter))),
     ...at("suspension", daysOf(suspensions(invoice, settings.suspendAfter))),
@@ -193,20 +219,23 @@ const planned = (step: Planned["step"], days: ReadonlyArray<CalendarDate.Calenda
  * already is among it, as it would have been by these rules, and what falls into a wait for the money is done after it.
  */
 export const plan = (
-  invoice: Found,
+  invoice: Pursued,
   isCharged: boolean,
   settings: Settings,
   today: CalendarDate.CalendarDate,
 ): ReadonlyArray<Planned> => {
   const { customer, dueOn, issuedOn, items, owed } = invoice;
   const from = resumedOn(invoice, today);
+  const notBefore = (first: CalendarDate.CalendarDate) => (on: CalendarDate.CalendarDate) =>
+    on < today ? on : CalendarDate.max(on, first);
   const pursued = (step: Planned["step"], days: ReadonlyArray<CalendarDate.CalendarDate>) =>
-    planned(
-      step,
-      Array.map(days, (on) => (on < today ? on : CalendarDate.max(on, from))),
-    );
+    planned(step, Array.map(days, notBefore(from)));
   // The mail with the invoice stands for the notices of the days before.
-  const notices = Array.filter(noticeDays(dueOn, settings), (day) => day > issuedOn);
+  const notices = pipe(
+    noticeDays(dueOn, settings),
+    Array.filter((day) => day > issuedOn),
+    Array.map(notBefore(remindedFrom(invoice, today))),
+  );
   const { suspendAfter, terminateAfter } = settings;
   const ends = isSpared(invoice)
     ? []
@@ -225,7 +254,7 @@ export const plan = (
       ...(isLeft(invoice)
         ? []
         : [
-            ...pursued(
+            ...planned(
               "reminder",
               Array.filter(notices, (day) => day <= dueOn),
             ),
@@ -233,7 +262,7 @@ export const plan = (
               "charge",
               isCharged && owed ? Array.map(chargeDays(dueOn, settings), (day) => CalendarDate.max(day, issuedOn)) : [],
             ),
-            ...pursued("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
+            ...planned("notice", customer.noticeExempt ? [] : Array.filter(notices, (day) => day > dueOn)),
             ...pursued(
               "late_fee",
               settings.lateFee !== null && owed && !customer.lateFeeExempt
@@ -293,6 +322,80 @@ export const of = Effect.fn("Ahead.of")(function* (ids: ReadonlyArray<InvoiceId>
       ];
     }),
   );
+});
+
+/** The next invoice for a service that is not issued yet: when it will be, and on which day it is due. */
+export interface Coming {
+  readonly invoicedOn: CalendarDate.CalendarDate;
+  readonly day: CalendarDate.CalendarDate;
+}
+
+/**
+ * How a service of the account is paid, the unpaid invoice for it that is due first, and what is done if nobody pays that,
+ * or else the next one that comes.
+ */
+export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, coming: Coming | null) {
+  const { read } = yield* Database;
+  const { customer: whose } = yield* Account;
+  const { settings, today } = yield* Office;
+  const usable = yield* Payments.available;
+  const { customer, ...service } = yield* asked(
+    read.query.services.findFirst({
+      where: { id, customerId: whose.id },
+      with: { ...ofLate.with, customer: ofDebtor },
+    }),
+  );
+  const invoices = Array.sortWith(yield* find({ customerId: { in: [whose.id] } }), Struct.get("dueOn"), Order.String);
+  const unpaid = Array.findFirst(invoices, ({ items }) => Array.some(items, (item) => serviceIn(item)?.id === id));
+  const next = (each: Coming): Pursued => ({
+    customer,
+    issuedOn: each.invoicedOn,
+    dueOn: each.day,
+    items: [
+      {
+        kind: "service",
+        service,
+        serviceId: id,
+        domain: null,
+        domainId: null,
+        meter: null,
+        upgrade: null,
+        upgradeId: null,
+      },
+    ],
+    orders: [],
+    hold: null,
+    owed: true,
+    paid: Amount.zero,
+    credit: Amount.zero,
+  });
+  const invoice = Option.orElse(unpaid, () => Option.map(Option.fromNullOr(coming), next));
+  const method = Payments.methodAmong(
+    customer.payMethods,
+    Option.isSome(unpaid) ? unpaid.value.gateway : service.gateway,
+    usable,
+  );
+  const isCharged = method !== undefined && !customer.chargeExempt;
+  const unpaidFrom = Array.flatMap(invoices, ({ items }) =>
+    Array.flatMap(items, ({ kind, periodStart, serviceId }) =>
+      kind === "service" && serviceId === id && periodStart !== null ? [periodStart] : [],
+    ),
+  );
+  return {
+    way: wayOf(method, service.gateway, today),
+    isCharged,
+    paidUntil: Array.match(unpaidFrom, {
+      onEmpty: () => service.nextDue,
+      onNonEmpty: (days) => Array.min(days, Order.String),
+    }),
+    suspendAfter: service.overdueExempt || isSpared({ customer }) ? null : settings.suspendAfter,
+    unpaid: Option.getOrNull(unpaid),
+    steps: Option.match(invoice, {
+      onNone: () => [],
+      onSome: (found) =>
+        Array.filter(plan(found, isCharged, settings, today), ({ on, step }) => on > today || step === "invoice"),
+    }),
+  };
 });
 
 /** What an invoice that stays unpaid costs and ends after today, for its customer, who needs no list of the mails to come. */

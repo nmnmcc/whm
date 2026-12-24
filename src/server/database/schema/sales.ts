@@ -411,6 +411,8 @@ export const services = snakeCase.table(
     overdueExempt: boolean().notNull().default(false),
     /** The last day on which it is not suspended for not paying. */
     spareUntil: day(),
+    /** Whether its customer is reminded of what is unpaid until that day. */
+    remindsWhileSpared: boolean().notNull().default(true),
     /** The number of a subscription at a payment provider, by which staff find it there. */
     subscription: text().notNull().default(""),
     /** How its renewals are paid, which decides who is charged. Without one, as the customer likes. */

@@ -166,6 +166,7 @@ export const registry = {
     certificate: "Certificate",
     issuer: "Issued by",
     validUntil: "Valid until",
+    until: (day: string) => `Until ${day}`,
     problem: "Certificate problem",
     why: "Reason",
     detail: "Connection",

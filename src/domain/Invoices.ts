@@ -314,6 +314,8 @@ const narrowing = {
   /** Part of a number, what a customer is called, or an amount. */
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
+  /** With a line for this service. */
+  serviceId: Schema.optionalKey(ServiceId),
   /** A status, or a part of the unpaid ones: those that are late, and those that are left alone. */
   status: Schema.optionalKey(Schema.Literals([...InvoiceStatus.literals, "overdue", "held"])),
 };

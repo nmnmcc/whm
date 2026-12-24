@@ -346,6 +346,32 @@ export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId
   return Option.isNone(own) ? null : yield* entryOf(own.value, yield* Payments.charged);
 });
 
+/**
+ * What a period of a service costs with the add-ons that are billed as often, with the taxes among it, and the next invoice
+ * for it that comes by itself.
+ */
+export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
+  const { customer } = yield* Account;
+  const buyer = yield* Pricing.buyerOf(customer);
+  const all = yield* findServices(id);
+  const own = Array.findFirst(all, (service) => service.id === id);
+  if (Option.isNone(own)) return { cost: null, next: null };
+  const together = Array.filter(all, (service) => service.cycle === own.value.cycle && !isEnding(service));
+  const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, false)));
+  const { tax1, tax2, total } = Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next")));
+  const known = Array.flatten(yield* services([], buyer, id));
+  const [next] = Option.match(
+    Array.findFirst(known, ({ what }) => what.id === id),
+    { onNone: () => [], onSome: Struct.get("coming") },
+  );
+  return {
+    cost: Array.isReadonlyArrayEmpty(parts)
+      ? null
+      : { total: yield* accountMoney(total), taxes: yield* accountMoney(Amount.sum(tax1, tax2)) },
+    next: next === undefined ? null : { ...next, amount: yield* accountMoney(next.amount) },
+  };
+});
+
 /** What is paid for a domain next. Nothing if it is not here, or not any more. */
 export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (id: DomainId) {
   const { customer } = yield* Account;

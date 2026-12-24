@@ -304,6 +304,9 @@ textarea {
 
 /* A form like a list: in each row the name, the control, and at the end in which form or range it is. */
 .form-rows {
+  /* It may stand beside something, and then has little room in a wide window too. */
+  container-type: inline-size;
+
   & fieldset.field {
     gap: 0;
   }
@@ -397,7 +400,7 @@ textarea {
     border-block-start: 1px solid var(--line);
   }
 }
-@media (width < 700px) {
+@container (width < 41rem) {
   .form-rows .field:where(:not(.form-rows > *, :has(.field))) {
     grid-template-columns: minmax(0, 1fr);
 

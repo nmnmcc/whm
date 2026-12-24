@@ -230,7 +230,7 @@ export const Invoices = Html.component({
                   balance: document.balance,
                 }),
             ),
-            Selection(h, texts, [filter.customerId], StaffRoute.Invoices.href()),
+            Selection(h, texts, [filter.customerId, filter.serviceId], StaffRoute.Invoices.href()),
             isGrouped(filter) &&
               Debtors(h, {
                 props: { route: h.props.route, worth: Option.getOrNull(Option.map(sums, Struct.get("worth"))) },

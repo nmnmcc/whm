@@ -280,6 +280,22 @@ customers](mail.md#write-to-customers).
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
 customer, domain, address and user name, and **Export** makes a file of what the list has just then.
 
+### One service
+
+The page of a service says at its head what counts now: when it is due next and how that is paid, or since when it is late and
+when it is suspended, or who suspended it, why, and what lets it run again. Below, a line leads from what was done about
+the last invoice to what comes next if nobody pays and you change nothing: the charge, the overdue notices, the
+suspension and the renewal.
+
+- **Contents** has the service, its options and its add-ons, with what they cost in each period and the taxes in that.
+- **Account** has the server, the user name and the password, [where the domain leads](integrations.md#where-domains-lead),
+  and how much disk space and traffic is used of what is included.
+- **Unpaid invoices** is there while something is late. It has all overdue invoices of the customer, as a payment is
+  often for more than one of them. **Overdue** beside it says [what comes of that](#suspension-and-deletion) for this service.
+- **Related** leads to its order, its domain, its tickets, and all invoices that it is on.
+
+What you do with the service is in the menu at its head.
+
 ### Products of a customer
 
 **Products** on the page of a customer has everything that they have and had in one list: services, add-ons and domains, with
@@ -829,6 +845,10 @@ A service is suspended when
 - the customer was invoiced for that time and has not paid, nor is a payment under way, and
 - neither the customer nor the group is marked as **No suspension when overdue**, nor the service as **Never suspend for
   non-payment**, or with a day until which it is not suspended.
+
+You decide the last on the page of a service that is late, under **Overdue**. With **Do not suspend before the end of** it is
+spared up to that day, and its add-ons with it. The customer goes on to get reminders and overdue notices, unless you switch
+**Send reminders meanwhile** off: then an invoice brings none as long as everything on it is spared.
 
 What has no time of its own counts from the day by which its invoice is due: a service that is paid for once, what a service
 [has used](#paying-by-use), and a change of plan that was made and whose payment [was taken
