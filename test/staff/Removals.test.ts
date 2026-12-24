@@ -68,9 +68,10 @@ layer(NodeServices.layer)("What takes away the thing that a page is about", (it)
           }),
         );
         assert.isNotEmpty(made);
+        // A page often has its deeds in files of their own, so it counts what the whole side asks for.
+        const asked = Array.filter(made, ({ method }) => method === "GET");
         const wrong = Array.flatMap(files, ({ name: file, text }) => {
           const used = Array.filter(made, ({ name }) => new RegExp(`\\b${name}\\b`, "u").test(text));
-          const asked = Array.filter(used, ({ method }) => method === "GET");
           const last = Array.map(matchesOf(lastDeed, text), ([, name]) => name);
           return pipe(
             used,
