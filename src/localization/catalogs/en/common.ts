@@ -301,7 +301,6 @@ export const common = {
     label: "Messages",
     earlier: (count: string): string => `Earlier messages (${count})`,
     stale: "No connection, new messages missing",
-    stars: (count: string): string => `${count} of 5 stars`,
     edited: "Edited",
     formerNumbers: "Former numbers",
   },

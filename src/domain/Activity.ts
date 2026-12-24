@@ -12,6 +12,7 @@ import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
   CustomerId,
+  DepartmentId,
   DomainId,
   InvoiceId,
   OrderId,
@@ -353,11 +354,13 @@ export const Activity = Schema.TaggedUnion({
   /** Staff let a mail in whose sender had no part in the ticket, or did without it. */
   TicketMailAdmitted: { ...Ticket, sender: Text },
   TicketMailDismissed: { ...Ticket, sender: Text },
-  TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange) },
+  /** With the department that it is in now, if it was moved. */
+  TicketEdited: { ...Ticket, changes: Schema.Array(TicketChange), departmentId: Schema.NullOr(DepartmentId) },
   /** The names of the custom fields that are different now, in the language of the operator. */
   TicketFieldsChanged: { ...Ticket, fields: Schema.Array(Text) },
   TicketFieldPasswordShown: { ...Ticket, field: Text },
   TicketClosed: Ticket,
+  TicketReopened: Ticket,
   /** Whoever asked has said how good the help was. */
   TicketJudged: Ticket,
   TicketDeleted: Ticket,

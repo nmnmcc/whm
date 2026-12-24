@@ -24,7 +24,7 @@ import { download, keeping, uploadsOf } from "./Files.ts";
 export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Support.list(query)),
-    counts: ({ query }) => readOwn(Support.ownCounts(query)),
+    summary: ({ query }) => readOwn(Support.summary(query)),
     open: ({ payload }) => keeping(payload, (input, files) => changeOwn(Support.open(input, files)), "attachments"),
     get: ({ params }) => readOwn(Support.asCustomer(Support.view(params.number))),
     reply: ({ params, payload }) =>
@@ -34,10 +34,11 @@ export const TicketsLive = HttpApiBuilder.group(Api, "tickets", (handlers) =>
         "attachments",
       ),
     rate: ({ params, payload }) =>
-      changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.rating))),
+      changeOwn(Support.asCustomer(Support.rate(params.number, params.replyId, payload.isUseful))),
     fill: ({ params, payload }) => changeOwn(Support.asCustomer(Support.fill(params.number, payload))),
     share: ({ params, payload }) => changeOwn(Support.asCustomer(Filing.share(params.number, payload))),
     close: ({ params }) => changeOwn(Support.asCustomer(Support.close(params.number))),
+    reopen: ({ params }) => changeOwn(Support.asCustomer(Support.reopen(params.number))),
     judge: ({ params, payload }) => changeOwn(Support.asCustomer(Support.judge(params.number, payload))),
     download: ({ params }) =>
       Effect.map(readOwn(Support.asCustomer(Support.attachment(params.number, params.id))), download),
@@ -60,9 +61,10 @@ export const GuestTicketsLive = HttpApiBuilder.group(Api, "guestTickets", (handl
         "attachments",
       ),
     rate: ({ params, payload, query }) =>
-      operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.rating))),
+      operation(Support.asGuest(query.key)(Support.rate(params.number, params.replyId, payload.isUseful))),
     fill: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.fill(params.number, payload))),
     close: ({ params, query }) => operation(Support.asGuest(query.key)(Support.close(params.number))),
+    reopen: ({ params, query }) => operation(Support.asGuest(query.key)(Support.reopen(params.number))),
     judge: ({ params, payload, query }) => operation(Support.asGuest(query.key)(Support.judge(params.number, payload))),
     download: ({ params, query }) =>
       Effect.map(inquiry(Support.asGuest(query.key)(Support.attachment(params.number, params.id))), download),

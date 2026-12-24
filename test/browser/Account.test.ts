@@ -102,6 +102,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say what they think of the help in a ticket, name who else gets it, close it and open it again", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const button = (name: string) => page.locator("main").getByRole("button", { name, exact: true });
+      const press = (name: string) => asked(() => button(name).click());
+      const pressed = (name: string, isPressed: boolean) =>
+        asked(() => page.locator(`main button[aria-pressed=${isPressed}]`).getByText(name, { exact: true }).waitFor());
+      yield* asked(() => page.goto(at("/tickets?turn=yours"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .list tbody a").first().click());
+      yield* press("Useful");
+      yield* pressed("Useful", true);
+      yield* press("Useful");
+      yield* pressed("Useful", false);
+
+      yield* asked(() => page.locator("main a[href$='?edit=copies']").click());
+      const copies = page.locator("dialog[open]");
+      yield* asked(() => copies.getByRole("checkbox", { name: /^Jonas Schmidt/u }).check());
+      yield* asked(() => copies.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.locator("main aside, main section").getByText("jonas@example.com").first().waitFor());
+
+      yield* press("Close ticket");
+      yield* asked(() => button("Reopen ticket").waitFor());
+      assert.strictEqual(yield* asked(() => page.locator("main [name=message]").count()), 0);
+      yield* press("Good");
+      yield* pressed("Good", true);
+      yield* press("Reopen ticket");
+      yield* asked(() => page.locator("main [name=message]").waitFor());
+      yield* asked(() => page.locator("main .log").getByText("Reopened").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("name a current issue to those whom it concerns, until they close it or it is over", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

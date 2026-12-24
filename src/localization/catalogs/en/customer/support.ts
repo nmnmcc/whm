@@ -1,49 +1,66 @@
 export const support = {
   tickets: {
+    number: "Number",
     subject: "Subject",
     department: "Department",
     state: "Status",
     lastReply: "Last message",
+    /** How good the help was. */
+    rating: "Rating",
     empty: "No tickets",
-    search: "Subject or number",
-    /** What a ticket is to whoever asked, with how many there are. */
-    turns: { yours: "Answered", open: "Open", closed: "Closed" },
+    search: "Number, subject or text",
   },
   question: {
-    email: "E-mail address",
     department: "Department",
     service: "Service",
     noService: "None",
     subject: "Subject",
     message: "Message",
     priority: "Priority",
+    /** Until when staff mean to answer. */
+    answerBy: "Reply by",
     send: "Send",
-    fitting: "Related articles",
     nobody: "No department takes messages",
   },
   ticket: {
     sent: "Sent",
-    number: "Number",
+    /** Before how long ago staff should have answered. */
+    overdue: "Overdue by",
+    closesOn: "Closes on",
+    /** Before how long it took. */
+    firstReply: "First reply after",
+    opened: "Opened",
+    closedOn: "Closed",
     guest: "Reachable only through this address",
     you: "Customer",
     reply: "Reply",
-    closed: "Closed; a new message opens it again",
     close: "Close ticket",
+    reopen: "Reopen ticket",
     copies: {
       title: "Copies to",
       nobody: "Nobody",
       addresses: "E-mail addresses",
-      each: "One per line",
+      address: "E-mail address",
+      add: "Add address",
+      /** How many there are, of as many as there can be. */
+      count: (chosen: string, most: string): string => `${chosen} of ${most}`,
     },
     details: "Details",
     kept: "From another department",
-    rate: "Rating",
-    opinion: {
-      title: "Rating",
-      none: "No answer",
-      comment: "Comment",
-      send: "Send",
-      sent: "Saved",
+    /** What whoever asked says of one answer. */
+    useful: "Useful",
+    useless: "Not useful",
+    /** What they say of the help as a whole. */
+    comment: "Comment",
+    /** What became of the ticket. */
+    steps: {
+      opened: "Opened",
+      moved: (department: string): string => `Moved to ${department}`,
+      assigned: (name: string): string => `Assigned to ${name}`,
+      merged: (numbers: string): string => `Merged with ${numbers}`,
+      split: (number: string): string => `Messages moved to ${number}`,
+      closed: "Closed",
+      reopened: "Reopened",
     },
   },
 };

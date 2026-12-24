@@ -1,17 +1,20 @@
-/** Asks whoever wrote a ticket how good the help was, once it is closed. */
-import { Array, Option, Schema } from "effect";
+/** Asks whoever wrote a ticket how good the help was, once it is closed: of everybody who has answered, and in their own words. */
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import * as Answers from "#components/Answers";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Part } from "#components/Record";
 import { Words } from "#components/Words";
-import { OpinionInput, OpinionView } from "#domain/Support";
+import { AdminId } from "#domain/Ids";
+import { OpinionView, Rating } from "#domain/Support";
+import { Notes } from "#domain/Text";
 
 import { commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { either, Reference } from "./Reference.ts";
-import { stars } from "./Stars.ts";
 
 class JudgeAsCustomer extends UiHttpApi.CommandService<JudgeAsCustomer>()("customer/JudgeAsCustomer", {
   ...commands,
@@ -23,10 +26,20 @@ class JudgeAsGuest extends UiHttpApi.CommandService<JudgeAsGuest>()("customer/Ju
   group: "guestTickets",
   endpoint: "judge",
 }) {}
+const Judge = either(JudgeAsCustomer, JudgeAsGuest);
 
-const OpinionForm = Form.about("OpinionForm", Reference, {
-  input: OpinionInput,
-  command: either(JudgeAsCustomer, JudgeAsGuest),
+const Score = Answers.make("Score", Schema.Struct({ ticket: Reference, adminId: AdminId }), {
+  answer: Rating,
+  command: Judge,
+  args: ({ adminId, ticket: { key, number } }, score) => ({
+    key,
+    args: { params: { number }, payload: { scores: [{ adminId, score }] } },
+  }),
+});
+
+const CommentForm = Form.about("CommentForm", Reference, {
+  input: Schema.Struct({ comment: Notes }),
+  command: Judge,
   args: (payload, { key, number }) => ({ key, args: { params: { number }, payload } }),
 });
 
@@ -42,40 +55,37 @@ export const Opinion = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { opinion: own } = texts.support.ticket;
-      const { common } = words.messages;
-      const { opinion, ticket } = h.props;
-      const { comment, scores } = opinion;
-      return h.section.class("card stack").children(
-        h.h2(own.title),
-        OpinionForm(h, {
-          props: {
-            subject: ticket,
-            initial: { comment, scores: Array.map(scores, ({ adminId, score }) => ({ adminId, score })) },
-          },
+      const { rating } = words.messages.vocabulary;
+      const {
+        opinion: { comment, scores },
+        ticket,
+      } = h.props;
+      return Part(
+        h,
+        { title: texts.support.tickets.rating },
+        ...Array.map(scores, ({ adminId, name, score }) =>
+          h.div
+            .key(adminId)
+            .class("field")
+            .children(
+              h.span.class("field-label").children(name),
+              Score(h, {
+                props: {
+                  subject: { ticket, adminId },
+                  label: name,
+                  given: score,
+                  answers: Array.map(Rating.literals, (value) => ({ value, label: rating[value] })),
+                },
+              }),
+            ),
+        ),
+        CommentForm(h, {
+          props: { subject: ticket, initial: { comment } },
           view: (form) => {
             const fields = Fields.of(h, words, form);
             return fields.form(
-              ...Array.map(Array.zip(Form.entriesOf(fields.cell("scores")), scores), ([entry, { adminId, name }]) => {
-                const score = Form.at(entry, "score");
-                const inWords: Form.Cell<string | null, typeof OpinionInput.Encoded> = {
-                  path: score.path,
-                  value: score.value === null ? null : `${score.value}`,
-                  set: (text) => score.set(Option.getOrNull(Array.findFirst(stars, (count) => `${count}` === text))),
-                };
-                return h.div.key(adminId).children(
-                  fields.optionalSelect(inWords, {
-                    label: name,
-                    none: own.none,
-                    options: Array.map(stars, (count) => ({
-                      value: `${count}`,
-                      label: common.conversation.stars(words.format.number(count)),
-                    })),
-                  }),
-                );
-              }),
-              fields.area(fields.cell("comment"), { label: own.comment, rows: 4 }),
-              fields.submit(own.send, "side"),
+              fields.area(fields.cell("comment"), { label: texts.support.ticket.comment, rows: 4 }),
+              fields.save("side"),
             );
           },
         }),

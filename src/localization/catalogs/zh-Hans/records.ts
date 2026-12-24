@@ -398,6 +398,7 @@ export const activity: Messages["activity"] = (format) => ({
     })[state],
   TicketJudged: ({ ticket }) => `评价工单 ${ticket} 的支持`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
+  TicketReopened: ({ ticket }) => `重新打开工单 ${ticket}`,
   AccountCreated: () => "创建账户",
   AccountClosed: () => "关闭账户",
   CustomerErased: () => "清除客户资料；保留账务记录",

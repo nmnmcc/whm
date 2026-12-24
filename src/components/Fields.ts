@@ -492,9 +492,12 @@ export const of = <M, Whole extends object>(
     {
       entry,
       isOrdered,
+      isShown = () => true,
       ...options
     }: Labelled & {
       readonly entry: (cell: Form.Cell<A, Whole>) => C;
+      /** An entry that another field shows, such as a box to tick, is left out here. */
+      readonly isShown?: (value: A) => boolean;
       /** Whether it matters which of them comes first. */
       readonly isOrdered?: boolean;
     },
@@ -504,22 +507,25 @@ export const of = <M, Whole extends object>(
       cell.path,
       options,
       form.isRequired(cell, []),
-      ...Array.map(Form.entriesOf(cell), (each, index) =>
-        h.div
-          .key(`${index}`)
-          .class("entry")
-          .children(
-            h.div.class("entry-fields").children(entry(each)),
-            h.div
-              .class("entry-changes")
-              .children(
-                isOrdered === true && [
-                  changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
-                  changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
-                ],
-                changesBeside("delete", common.takeOut, Form.removed(cell, index)),
-              ),
-          ),
+      ...Array.map(
+        Form.entriesOf(cell),
+        (each, index) =>
+          isShown(each.value) &&
+          h.div
+            .key(`${index}`)
+            .class("entry")
+            .children(
+              h.div.class("entry-fields").children(entry(each)),
+              h.div
+                .class("entry-changes")
+                .children(
+                  isOrdered === true && [
+                    changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
+                    changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
+                  ],
+                  changesBeside("delete", common.takeOut, Form.removed(cell, index)),
+                ),
+            ),
       ),
       adding,
     );
@@ -735,7 +741,15 @@ export const of = <M, Whole extends object>(
   const member = <A extends string>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
     value: A,
-    { isBare = false, ...options }: { readonly label: string; readonly isBare?: boolean; readonly isOff?: boolean },
+    {
+      isBare = false,
+      ...options
+    }: {
+      readonly label: string;
+      readonly about?: string | undefined;
+      readonly isBare?: boolean;
+      readonly isOff?: boolean;
+    },
   ) => {
     const name = `${cell.path}.${value}`;
     return form.control(h, name, (within, tell) =>
@@ -828,9 +842,12 @@ export const of = <M, Whole extends object>(
   const radios = <A extends string | null>(
     cell: Form.Cell<A, Whole>,
     {
+      ends,
       options,
       ...labelled
     }: Labelled & {
+      /** What it is that stands at the ends of the lines. */
+      readonly ends?: string | undefined;
       readonly options: ReadonlyArray<
         Offered<A & {}>["options"][number] & {
           readonly about?: string;
@@ -844,6 +861,7 @@ export const of = <M, Whole extends object>(
       Radios<Form.Change<Whole>, A & {}>(within, words, {
         // One of them is always chosen, or has to be.
         ...about(cell.path, labelled, true),
+        ends,
         name: form.id(cell.path),
         options,
         value: cell.value,

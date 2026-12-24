@@ -1,9 +1,11 @@
 /** Conversations with customers and guests, and the departments that hold them. */
-import { Array, Option, pipe, Predicate, Record, Schema, String, Struct } from "effect";
+import { Array, Option, pipe, Record, Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
+import { Year } from "./CalendarDate.ts";
 import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
+import { Doer } from "./History.ts";
 import {
   ActivityId,
   AdminId,
@@ -23,7 +25,6 @@ import {
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
 import { GroupName, InvoiceName, ServiceName } from "./Reference.ts";
-import { ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
@@ -120,11 +121,21 @@ const subject = {
   answers: Answers,
 };
 
+/** How many people can get copies of a ticket. */
+export const maxCopies = 20;
+
+/** Who gets a copy of each answer and may answer by mail. */
+const Copies = Schema.Array(Email).check(
+  Schema.isMaxLength(maxCopies),
+  Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
+);
+
 /** A question of a customer. */
 export const TicketInput = Schema.Struct({
   ...subject,
   /** The service it is about. */
   serviceId: Schema.NullOr(ServiceId),
+  copies: Schema.optionalKey(Copies),
 });
 export type TicketInput = typeof TicketInput.Type;
 
@@ -138,15 +149,6 @@ export const GuestTicketInput = Schema.Struct({
 });
 export type GuestTicketInput = typeof GuestTicketInput.Type;
 
-/** How many people can get copies of a ticket. */
-export const maxCopies = 20;
-
-/** Who gets a copy of each answer and may answer by mail. */
-const Copies = Schema.Array(Email).check(
-  Schema.isMaxLength(maxCopies),
-  Schema.makeFilter((copies) => new Set(copies).size === copies.length, expects("unique")),
-);
-
 /** The canned replies that were put into a message, which counts how often each is used. */
 const canned = Schema.optionalKey(Schema.Array(CannedReplyId).check(Schema.isMaxLength(20), Schema.isUnique()));
 
@@ -155,7 +157,6 @@ const note = Schema.optionalKey(Notes);
 
 /** What staff can say at once of a ticket that they open for somebody. */
 const byStaff = {
-  copies: Schema.optionalKey(Copies),
   assigneeId: Schema.optionalKey(Schema.NullOr(AdminId)),
   tags: Schema.optionalKey(Tags),
   /** Whether they were called, or thought of it themselves. */
@@ -176,7 +177,12 @@ export const TicketForCustomerInput = Schema.Struct({
 export type TicketForCustomerInput = typeof TicketForCustomerInput.Type;
 
 /** A question that staff ask someone without an account. */
-export const TicketForGuestInput = Schema.Struct({ ...GuestTicketInput.fields, priority: Priority, ...byStaff });
+export const TicketForGuestInput = Schema.Struct({
+  ...GuestTicketInput.fields,
+  priority: Priority,
+  copies: Schema.optionalKey(Copies),
+  ...byStaff,
+});
 export type TicketForGuestInput = typeof TicketForGuestInput.Type;
 
 /** Where staff find a new ticket. The key of a guest is not theirs, as whoever has it writes as the guest. */
@@ -289,35 +295,29 @@ export const TicketSplit = Schema.Struct({
 });
 export type TicketSplit = typeof TicketSplit.Type;
 
-/** How good an answer was, from one to five stars. */
-export const Rating = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 5 }));
+/** How good the help was, from very bad to very good. */
+export const Rating = Schema.Literals([1, 2, 3, 4, 5]);
+export type Rating = typeof Rating.Type;
 
-/** What whoever asked says about somebody who has answered them, if anything. */
-const Score = Schema.Struct({ adminId: AdminId, score: Schema.NullOr(Rating) });
-
-/** What whoever asked says about the help that they got. Something has to be said. */
+/** What whoever asked says about the help that they got. What is left out stays as it was said before. */
 export const OpinionInput = Schema.Struct({
-  scores: Schema.Array(Score).check(
-    Schema.isMaxLength(100),
-    Schema.makeFilter(
-      (scores) => Array.dedupeWith(scores, (one, other) => one.adminId === other.adminId).length === scores.length,
-      expects("unique"),
+  /** How good the help of some of those was who have answered. */
+  scores: Schema.optionalKey(
+    Schema.Array(Schema.Struct({ adminId: AdminId, score: Rating })).check(
+      Schema.isMaxLength(100),
+      Schema.makeFilter(
+        (scores) => Array.dedupeWith(scores, (one, other) => one.adminId === other.adminId).length === scores.length,
+        expects("unique"),
+      ),
     ),
   ),
-  comment: Notes,
-}).check(
-  Schema.makeFilter(
-    ({ comment, scores }) =>
-      String.isNonEmpty(String.trim(comment)) ||
-      Array.some(scores, ({ score }) => Predicate.isNotNull(score)) || { path: ["comment"], issue: "an opinion" },
-    { expected: "an opinion", problem: { _tag: "Missing" } },
-  ),
-);
+  comment: Schema.optionalKey(Notes),
+});
 export type OpinionInput = typeof OpinionInput.Type;
 
-/** The same with the names of everybody who has answered. */
+/** What was said about everybody who has answered, if anything, and about the help as a whole. */
 export const OpinionView = Schema.Struct({
-  scores: Schema.Array(Schema.Struct({ ...Score.fields, name: Schema.String })),
+  scores: Schema.Array(Schema.Struct({ adminId: AdminId, name: Schema.String, score: Schema.NullOr(Rating) })),
   comment: Schema.String,
 });
 export type OpinionView = typeof OpinionView.Type;
@@ -340,6 +340,15 @@ export const TicketEntry = Schema.Struct({
 });
 export type TicketEntry = typeof TicketEntry.Type;
 
+/** A line in the list of a customer's own tickets. */
+export const OwnTicketEntry = Schema.Struct({
+  ...TicketEntry.fields,
+  service: Schema.NullOr(ServiceName),
+  /** How good the help was, as the customer has said, on average if several people helped. */
+  rating: Schema.NullOr(Rating),
+});
+export type OwnTicketEntry = typeof OwnTicketEntry.Type;
+
 /**
  * What a ticket is to whoever asked: the next word is `yours`, it is with
  * staff as long as the ticket is `open`, and nobody has to say any more once it
@@ -348,6 +357,20 @@ export type TicketEntry = typeof TicketEntry.Type;
 export const TicketTurn = Schema.Literals(["yours", "open", "closed"]);
 export type TicketTurn = typeof TicketTurn.Type;
 
+/** One that staff have put off is with them. */
+const turns: Readonly<Record<TicketMeaning, TicketTurn>> = {
+  resting: "yours",
+  waiting: "open",
+  held: "open",
+  done: "closed",
+};
+
+/** Whose turn it is, whatever the operator calls the status. */
+export const turnOf = ({ meaning }: Pick<TicketStatus, "meaning">): TicketTurn => turns[meaning];
+
+export const meaningsOfTurn = (turn: TicketTurn): ReadonlyArray<TicketMeaning> =>
+  Array.filter(TicketMeaning.literals, (meaning) => turns[meaning] === turn);
+
 /** Or every ticket in which somebody still has to say something. */
 export const TicketTurns = Schema.Union([TicketTurn, Schema.Literal("pending")]);
 export type TicketTurns = typeof TicketTurns.Type;
@@ -355,6 +378,11 @@ export type TicketTurns = typeof TicketTurns.Type;
 const ownSearch = {
   /** Words from a subject or from the messages, or a number. */
   search: Schema.optionalKey(OptionalLine),
+  department: Schema.optionalKey(DepartmentId),
+  /** The service that they are about. */
+  service: Schema.optionalKey(ServiceId),
+  /** The year in which somebody has written in them last. */
+  year: Schema.optionalKey(Year),
 };
 
 /** Which of their tickets customers look at. */
@@ -369,9 +397,18 @@ export type OwnTicketFilter = typeof OwnTicketFilter.Type;
 export const OwnTicketSearch = Schema.Struct(ownSearch);
 export type OwnTicketSearch = typeof OwnTicketSearch.Type;
 
-/** How many tickets of a customer there are of each kind. */
-export const OwnTicketCounts = Schema.Struct({ yours: Schema.Int, open: Schema.Int, closed: Schema.Int });
-export type OwnTicketCounts = typeof OwnTicketCounts.Type;
+/** How many tickets of a customer there are, and by what their list can be narrowed down. */
+export const OwnTicketSummary = Schema.Struct({
+  /** Only those that are looked for are counted. */
+  counts: Schema.Struct({ yours: Schema.Int, open: Schema.Int, closed: Schema.Int }),
+  /** The departments that have a ticket of the customer. */
+  departments: Schema.Array(Schema.Struct({ id: DepartmentId, name: TranslatedLine })),
+  /** The services that a ticket is about. */
+  services: Schema.Array(ServiceName),
+  /** The years in which somebody has written in a ticket last, the latest first. */
+  years: Schema.Array(Year),
+});
+export type OwnTicketSummary = typeof OwnTicketSummary.Type;
 
 export const AttachmentView = Schema.Struct({ id: AttachmentId, name: Schema.String, size: Schema.Int });
 
@@ -383,7 +420,8 @@ export const ReplyView = Schema.Struct({
   name: Schema.NullOr(Schema.String),
   message: Schema.String,
   notation: Notation,
-  rating: Schema.NullOr(Schema.Int),
+  /** What whoever asked says of an answer. */
+  isUseful: Schema.NullOr(Schema.Boolean),
   createdAt: Schema.DateTimeUtc,
   /** When staff changed what it says. */
   editedAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -411,18 +449,48 @@ const filled = <Field extends Schema.Top>(field: Field) => ({
   keptFields: Schema.Array(field),
 });
 
+/** What became of a ticket. Of what staff do among themselves, whoever asked is not told. */
+export const TicketStep = Schema.TaggedUnion({
+  Opened: {},
+  /** It is in another department now. */
+  Moved: { department: TranslatedLine },
+  /** Somebody takes care of it now. */
+  Assigned: { name: Schema.String },
+  /** Other tickets have become a part of it. */
+  Merged: { numbers: Schema.Array(Schema.String) },
+  /** Some of its messages are a ticket of their own now. */
+  Split: { number: Schema.String },
+  Closed: {},
+  Reopened: {},
+});
+export type TicketStep = typeof TicketStep.Type;
+
+/** The same with who did it and when. */
+export const TicketMark = Schema.Struct({ by: Doer, step: TicketStep, createdAt: Schema.DateTimeUtc });
+export type TicketMark = typeof TicketMark.Type;
+
+/** Who gets a copy of each answer, with the name if it is a contact of the account. */
+export const TicketCopy = Schema.Struct({ email: Email, name: Schema.NullOr(Schema.String) });
+export type TicketCopy = typeof TicketCopy.Type;
+
 /** A ticket with its messages, for whoever opened it. */
 export const TicketView = Schema.Struct({
   ...TicketEntry.fields,
   ...filled(FilledField),
   service: Schema.NullOr(ServiceName),
+  /** For how many minutes staff should have answered by now. */
+  overdue: Schema.NullOr(Schema.Int),
+  /** The address of a guest, to which the answers go. */
+  guestEmail: Schema.NullOr(Email),
   /** The invoices that the customer says are wrong. */
   invoices: Schema.Array(InvoiceName),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
   /** Who else gets a copy of each answer and may answer by mail. */
-  copies: Schema.Array(Email),
+  copies: Schema.Array(TicketCopy),
   replies: Schema.Array(ReplyView),
+  /** What became of it, the latest first. */
+  marks: Schema.Array(TicketMark),
   /** Whether whoever reads this can close it. */
   isClosable: Schema.Boolean,
   /** What they have said about the help that they got, or could say now that it is closed. */
@@ -551,8 +619,14 @@ export const DepartmentChoice = Schema.Struct({
   name: TranslatedLine,
   description: TranslatedNotes,
   fields: Schema.Array(AskedField),
-  /** Within how many minutes of working time the first answer comes, if the operator says so. */
-  targets: Schema.NullOr(Schema.Struct(Struct.pick(ReplyTargets.fields, ["high", "medium", "low"]))),
+  /** Until when the first answer comes to what is asked now, by how urgent it is, if the operator says so. */
+  answersBy: Schema.NullOr(
+    Schema.Struct({
+      high: Schema.NullOr(Schema.DateTimeUtc),
+      medium: Schema.NullOr(Schema.DateTimeUtc),
+      low: Schema.NullOr(Schema.DateTimeUtc),
+    }),
+  ),
 });
 
 export const DepartmentInput = Schema.Struct({

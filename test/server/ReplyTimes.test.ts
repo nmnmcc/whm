@@ -1,6 +1,6 @@
 /** Until when tickets are to be answered, and who hears of it. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Predicate, Struct } from "effect";
+import { Array, DateTime, Duration, Effect, Predicate, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { CalendarDate } from "#domain/CalendarDate";
@@ -215,14 +215,26 @@ layer(World.layer, { buildPerTest: true })("What the operator promises", (test) 
       World.isWith(yield* seen, { kept: { inTime: 1, all: 1 } });
 
       yield* Desk.reply(customerId, number);
-      const choices = inquiry(Support.departmentChoices("guest"));
+      const promised = Effect.map(
+        inquiry(Support.departmentChoices("guest")),
+        Array.map(({ answersBy }) => answersBy),
+      );
       assert.isNull((yield* Desk.view(customerId, number)).dueAt);
-      assert.deepStrictEqual(Array.map(yield* choices, Struct.get("targets")), [null]);
+      assert.deepStrictEqual(yield* promised, [null]);
       yield* say({ targets, showsTargets: true });
       assert.isNotNull((yield* Desk.view(customerId, number)).dueAt);
-      assert.deepStrictEqual(Array.map(yield* choices, Struct.get("targets")), [
-        Struct.pick(targets, ["high", "medium", "low"]),
+      const now = yield* DateTime.now;
+      assert.deepStrictEqual(yield* promised, [
+        {
+          high: DateTime.add(now, { minutes: targets.high }),
+          medium: DateTime.add(now, { minutes: targets.medium }),
+          low: null,
+        },
       ]);
+      // It is counted from the first message that waits for an answer.
+      assert.isNull((yield* Desk.view(customerId, number)).overdue);
+      yield* TestClock.adjust(Duration.minutes(targets.next + 90));
+      assert.strictEqual((yield* Desk.view(customerId, number)).overdue, 90);
     }),
   );
 

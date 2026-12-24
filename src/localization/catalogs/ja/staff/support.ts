@@ -86,6 +86,8 @@ export const support: StaffTexts["support"] = {
     watchers: "ウォッチ中のスタッフ",
     asDepartment: "部署の設定に従う",
     opinion: "問い合わせ元の評価",
+    useful: "問い合わせ元の評価：役に立った",
+    useless: "問い合わせ元の評価：役に立たなかった",
     take: "自分に割り当て",
     close: "お問い合わせを終了",
     contact: "担当連絡先",

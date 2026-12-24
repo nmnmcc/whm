@@ -78,7 +78,7 @@ export const report: Messages["report"] = {
       title: "使用量の多いアカウント",
       about: "過去 1 週間の最終確認時の稼働中サービスの使用量（メガバイトと上限に対する割合）",
     },
-    support: { title: "部署別サポート", about: "期間内のお問い合わせ、返信までの時間、評価" },
+    support: { title: "部署別サポート", about: "期間内のお問い合わせ、返信までの時間、役に立った回答" },
     tags: { title: "タグ別のお問い合わせ", about: "期間内のお問い合わせ（現在のタグ別）" },
     scores: {
       title: "スタッフの評価",
@@ -221,6 +221,7 @@ export const report: Messages["report"] = {
     billedHours: "請求済みの時間",
     firstReplyHours: "初回返信までの時間（中央値・時間）",
     rating: "平均評価",
+    useful: "役に立った回答",
     company: "会社名",
     phone: "電話番号",
     language: "言語",

@@ -1,5 +1,5 @@
 /** A ticket with its messages, for the customer who wrote it, or for a guest who comes with the key from a link. */
-import { Array, Predicate, Schema } from "effect";
+import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -9,9 +9,10 @@ import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
 import { LoadedPage } from "#components/Loaded";
+import { Log } from "#components/Log";
 import { Page } from "#components/Page";
-import { Detail, Figures } from "#components/Record";
-import { Facts, Moment } from "#components/Show";
+import { Detail, Figures, Part } from "#components/Record";
+import { Moment } from "#components/Show";
 import { OwnTicketBadge } from "#components/Status";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
@@ -19,7 +20,15 @@ import { quotesIn } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
 import type { AttachmentId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
-import { isLatestFirst, ReplyInput, type ReplyView, TicketNumber } from "#domain/Support";
+import {
+  isLatestFirst,
+  ReplyInput,
+  type ReplyView,
+  TicketNumber,
+  TicketStep,
+  type TicketView,
+  turnOf,
+} from "#domain/Support";
 
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
@@ -28,8 +37,8 @@ import { Visit } from "../../Visit.ts";
 import { Copies } from "./Copies.ts";
 import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
-import { Stars } from "./Stars.ts";
 import { TicketFields } from "./TicketFields.ts";
+import { Useful } from "./Useful.ts";
 
 /** An answer appears while the page is looked at. */
 const refetchInterval = "20 seconds";
@@ -74,6 +83,16 @@ class CloseAsGuest extends UiHttpApi.CommandService<CloseAsGuest>()("customer/Cl
   group: "guestTickets",
   endpoint: "close",
 }) {}
+class ReopenAsCustomer extends UiHttpApi.CommandService<ReopenAsCustomer>()("customer/ReopenAsCustomer", {
+  ...commands,
+  group: "tickets",
+  endpoint: "reopen",
+}) {}
+class ReopenAsGuest extends UiHttpApi.CommandService<ReopenAsGuest>()("customer/ReopenAsGuest", {
+  ...commands,
+  group: "guestTickets",
+  endpoint: "reopen",
+}) {}
 
 const ReplyForm = Form.about("ReplyForm", Reference, {
   input: Schema.Struct({ ...ReplyInput.fields, enclosures: Enclosures }),
@@ -87,6 +106,10 @@ const ReplyForm = Form.about("ReplyForm", Reference, {
 });
 const CloseButton = Action.make("CloseButton", Reference, {
   command: either(CloseAsCustomer, CloseAsGuest),
+  args: ({ key, number }) => ({ key, args: { params: { number } } }),
+});
+const ReopenButton = Action.make("ReopenButton", Reference, {
+  command: either(ReopenAsCustomer, ReopenAsGuest),
   args: ({ key, number }) => ({ key, args: { params: { number } } }),
 });
 
@@ -120,13 +143,15 @@ export const Ticket = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, unsent, visit, words } = h.reads;
-      const { common, vocabulary } = words.messages;
+      const { format, messages, translate } = words;
+      const { common, vocabulary } = messages;
       const { question, ticket: own, tickets } = texts.support;
       const { params, search } = h.props.route;
       const reference: Reference = { number: params.number, key: search.key };
       const isGuest = search.key !== undefined;
       const result = isGuest ? h.queries.guest : h.queries.own;
       const { companyName } = visit.site;
+      const mayOpen = (area: "billing" | "services") => visit.session !== null && mayAccess(visit.session, area);
       // Only who is signed in is known to be the same person when they come back.
       const kept =
         isGuest || visit.session === null
@@ -135,130 +160,182 @@ export const Ticket = Html.component({
 
       const voiceOf = ({ author, name }: ReplyView): Voice =>
         author === "staff"
-          ? { side: "other", name: name ?? companyName, role: name === null ? null : companyName }
-          : { side: "own", name: name ?? own.you, role: null };
+          ? { side: "staff", name: name ?? companyName, role: name === null ? null : companyName }
+          : { side: "requester", name: name ?? own.you, role: null };
 
-      return LoadedPage(
-        h,
-        words,
-        result,
-        ({
-          copies,
-          department,
-          fields: asked,
-          formerNumbers,
-          invoices,
-          isClosable,
-          keptFields,
-          number,
-          opinion,
-          priority,
-          replies,
-          service,
-          status,
-          subject,
-        }) => {
-          const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
-          return Page(h, {
-            props: { title: subject, isPrivate: true },
-            view: (page) =>
-              Detail(
-                h,
-                {
-                  title: page.title(h.h1),
-                  state: OwnTicketBadge(h, words, status),
-                  actions: [isClosable && CloseButton(h, { props: { subject: reference, label: own.close } })],
-                  figures: Figures(h, [
-                    [own.number, number],
-                    [tickets.department, words.translate(department)],
-                    [
-                      question.service,
-                      Predicate.isNull(service)
-                        ? null
-                        : visit.session !== null && mayAccess(visit.session, "services")
-                          ? h.a
-                              .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
-                              .children(words.translate(service.product))
-                          : words.translate(service.product),
-                    ],
-                    [
-                      texts.titles.Invoice,
-                      Array.isReadonlyArrayEmpty(invoices)
-                        ? null
-                        : h.div.class("row").children(
-                            Array.map(invoices, (invoice) =>
-                              visit.session !== null && mayAccess(visit.session, "billing")
-                                ? h.a
-                                    .key(invoice.id)
-                                    .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
-                                    .children(invoice.number)
-                                : h.span.key(invoice.id).children(invoice.number),
-                            ),
-                          ),
-                    ],
-                    [question.priority, vocabulary.priority[priority]],
-                  ]),
-                  aside: [
-                    (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
-                      TicketFields(h, { props: { ticket: reference, fields: asked, keptFields } }),
-                    !isGuest && Copies(h, { props: { number, copies, isEdited: search.edit === "copies" } }),
-                    ((isGuest && Array.isReadonlyArrayNonEmpty(copies)) ||
-                      Array.isReadonlyArrayNonEmpty(formerNumbers)) &&
-                      Facts(h, [
-                        [common.conversation.formerNumbers, words.format.list(formerNumbers)],
-                        [own.copies.title, isGuest ? words.format.list(copies) : null],
-                      ]),
-                    isGuest && h.p.class("notice").children(own.guest),
-                  ],
-                },
-                Conversation(h, words, replies, {
-                  voice: voiceOf,
-                  href: (id) => addressIn(visit.site, pathOf(reference, id)),
-                  actions: () => null,
-                  // What begins a conversation is no answer.
-                  below: ({ author, editedAt, id, rating }) =>
-                    h.div.children(
+      const stepText = TicketStep.match({
+        Opened: () => own.steps.opened,
+        Moved: ({ department }) => own.steps.moved(translate(department)),
+        Assigned: ({ name }) => own.steps.assigned(name),
+        Merged: ({ numbers }) => own.steps.merged(format.list(numbers)),
+        Split: ({ number }) => own.steps.split(number),
+        Closed: () => own.steps.closed,
+        Reopened: () => own.steps.reopened,
+      });
+
+      /** What matters of it depends on whose turn it is: until when staff answer, when it closes, or how long it took. */
+      const figures = (ticket: TicketView) => {
+        const { closesAt, dueAt, invoices, lastReplyAt, marks, overdue, service } = ticket;
+        const turn = turnOf(ticket.status);
+        const replies = isLatestFirst(ticket.replies) ? Array.reverse(ticket.replies) : ticket.replies;
+        const opened = Option.map(Array.head(replies), Struct.get("createdAt"));
+        const answered = Option.map(
+          Array.findFirst(replies, ({ author }) => author === "staff"),
+          Struct.get("createdAt"),
+        );
+        const closed = Option.map(
+          Array.findFirst(marks, ({ step }) => step._tag === "Closed"),
+          Struct.get("createdAt"),
+        );
+        const moment = (at: Option.Option<DateTime.Utc>) =>
+          Option.match(at, { onNone: () => null, onSome: (found) => Moment(h, words, found) });
+        return Figures(h, [
+          [vocabulary.ticketField.assignee, ticket.assignee],
+          [tickets.department, translate(ticket.department)],
+          [
+            question.service,
+            service === null
+              ? null
+              : mayOpen("services")
+                ? h.a
+                    .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
+                    .children(translate(service.product))
+                : translate(service.product),
+          ],
+          [
+            texts.titles.Invoice,
+            Array.isReadonlyArrayNonEmpty(invoices)
+              ? h.div.class("row").children(
+                  Array.map(invoices, ({ id, number }) =>
+                    mayOpen("billing")
+                      ? h.a
+                          .key(id)
+                          .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
+                          .children(number)
+                      : h.span.key(id).children(number),
+                  ),
+                )
+              : null,
+          ],
+          [own.copies.address, ticket.guestEmail],
+          [question.priority, isGuest || turn === "closed" ? null : vocabulary.priority[ticket.priority]],
+          [
+            question.answerBy,
+            turn !== "open" || dueAt === null
+              ? null
+              : h.span.class(overdue !== null && "late").children(Moment(h, words, dueAt)),
+          ],
+          [
+            own.overdue,
+            turn !== "open" || overdue === null
+              ? null
+              : h.span.class("late").children(format.duration(Duration.minutes(overdue))),
+          ],
+          [tickets.lastReply, turn === "yours" ? Moment(h, words, lastReplyAt) : null],
+          [own.closesOn, closesAt === null ? null : Moment(h, words, closesAt)],
+          [
+            own.firstReply,
+            turn === "closed"
+              ? Option.match(Option.all([opened, answered]), {
+                  onNone: () => null,
+                  onSome: ([from, to]) =>
+                    format.duration(Duration.max(DateTime.distance(from, to), Duration.minutes(1))),
+                })
+              : null,
+          ],
+          [own.opened, turn === "closed" ? moment(opened) : null],
+          [own.closedOn, turn === "closed" ? moment(closed) : null],
+        ]);
+      };
+
+      return LoadedPage(h, words, result, (ticket) => {
+        const { copies, fields: asked, keptFields, marks, number, opinion, replies, status, subject } = ticket;
+        const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
+        const isClosed = turnOf(status) === "closed";
+        return Page(h, {
+          props: { title: subject, isPrivate: true },
+          view: (page) =>
+            Detail(
+              h,
+              {
+                title: page.title(h.h1),
+                about: number,
+                state: OwnTicketBadge(h, words, status),
+                actions: [
+                  ticket.isClosable &&
+                    CloseButton(h, { props: { subject: reference, label: own.close, icon: "check" } }),
+                  isClosed && ReopenButton(h, { props: { subject: reference, label: own.reopen } }),
+                ],
+                figures: figures(ticket),
+                aside: [
+                  opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
+                  (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
+                    TicketFields(h, {
+                      props: { ticket: reference, fields: asked, keptFields, isEdited: search.edit === "fields" },
+                    }),
+                  (!isGuest || Array.isReadonlyArrayNonEmpty(copies)) &&
+                    Copies(h, { props: { ticket: reference, copies, isEdited: search.edit === "copies" } }),
+                  Part(
+                    h,
+                    { title: texts.frame.history },
+                    Log(
+                      h,
+                      Array.map(marks, ({ by, createdAt, step }, index) => ({
+                        key: `${index}`,
+                        when: format.instant(createdAt),
+                        who: by.name ?? vocabulary.actorKind[by.kind],
+                        what: stepText(step),
+                      })),
+                    ),
+                  ),
+                  isGuest && h.p.class("notice").children(own.guest),
+                ],
+              },
+              Conversation(h, words, replies, {
+                voice: voiceOf,
+                href: (id) => addressIn(visit.site, pathOf(reference, id)),
+                actions: () => null,
+                // What begins a conversation is no answer.
+                below: ({ author, editedAt, id, isUseful }) =>
+                  h.div
+                    .class("stack")
+                    .children(
                       editedAt !== null &&
                         h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, editedAt)),
                       author === "staff" &&
                         id !== first?.id &&
-                        Stars(h, { props: { ticket: reference, replyId: id, rating } }),
+                        Useful(h, { props: { ticket: reference, replyId: id, isUseful } }),
                     ),
+              }),
+              result._tag === "Failure"
+                ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
+                : null,
+              !isClosed &&
+                ReplyForm(h, {
+                  props: {
+                    success: own.sent,
+                    subject: reference,
+                    kept,
+                    initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
+                  },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    return fields.form(
+                      fields.writing(fields.cell("message"), {
+                        label: own.reply,
+                        rows: 6,
+                        isOwn: false,
+                        hint: kept === null ? undefined : common.writing.kept,
+                        ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
+                        enclosures: fields.cell("enclosures"),
+                      }),
+                      fields.submit(question.send),
+                    );
+                  },
                 }),
-                result._tag === "Failure"
-                  ? h.p.class("notice notice-warn").attr("role", "status").children(common.conversation.stale)
-                  : null,
-                opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
-                h.section.class("stack").children(
-                  h.h2(own.reply),
-                  status.meaning === "done" && h.p.children(own.closed),
-                  ReplyForm(h, {
-                    props: {
-                      success: own.sent,
-                      subject: reference,
-                      kept,
-                      initial: { message: "", enclosures: { files: [], limits: visit.site.files.messages } },
-                    },
-                    view: (form) => {
-                      const fields = Fields.of(h, words, form);
-                      return fields.form(
-                        fields.writing(fields.cell("message"), {
-                          label: question.message,
-                          rows: 6,
-                          isOwn: false,
-                          hint: kept === null ? undefined : common.writing.kept,
-                          ready: [quotesIn(words, replies, (reply) => voiceOf(reply).name)],
-                          enclosures: fields.cell("enclosures"),
-                        }),
-                        fields.submit(question.send),
-                      );
-                    },
-                  }),
-                ),
-              ),
-          });
-        },
-      );
+            ),
+        });
+      });
     },
   })
   .pipe(
@@ -269,5 +346,7 @@ export const Ticket = Html.component({
       ReplyAsGuest.layer,
       CloseAsCustomer.layer,
       CloseAsGuest.layer,
+      ReopenAsCustomer.layer,
+      ReopenAsGuest.layer,
     ]),
   );

@@ -284,7 +284,6 @@ export const common: Common = {
     label: "Messages",
     earlier: (count) => `Messages précédents (${count})`,
     stale: "Pas de connexion, nouveaux messages manquants",
-    stars: (count) => `${count} sur 5`,
     edited: "Modifié le",
     formerNumbers: "Anciens numéros",
   },

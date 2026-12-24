@@ -914,13 +914,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       firstReplyHours: sql`round((percentile_cont(0.5) within group (
         order by extract(epoch from answers.first_at - ${tickets.createdAt})
       ) / 3600)::numeric, 1)`,
-      rating: sql`round(avg(answers.rating), 1)`,
+      useful: sql`round(sum(answers.useful) * 100000.0 / nullif(sum(answers.judged), 0))::bigint`,
     },
     from: sql`from ${tickets}
       join ${departments} on ${departments.id} = ${tickets.departmentId}
       join ${ticketStatuses} on ${ticketStatuses.id} = ${tickets.status}
       cross join lateral (
-        select min(${ticketReplies.createdAt}) as first_at, avg(${ticketReplies.rating}) as rating
+        select min(${ticketReplies.createdAt}) as first_at, count(${ticketReplies.isUseful}) as judged,
+          count(*) filter (where ${ticketReplies.isUseful}) as useful
         from ${ticketReplies}
         where ${ticketReplies.ticketId} = ${tickets.id}
           and ${ticketReplies.author} = 'staff' and not ${ticketReplies.internal}

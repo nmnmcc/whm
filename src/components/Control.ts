@@ -66,11 +66,22 @@ export const Field = <M, C extends View.Children<M>[number]>(h: Html.H<M>, words
   );
 
 /** Several controls under one name, which programs that read a page out say before each of them. */
-export const FieldSet = <M, C extends View.Children<M>>(h: Html.H<M>, words: Texts, about: About, ...children: C) =>
+export const FieldSet = <M, C extends View.Children<M>>(
+  h: Html.H<M>,
+  words: Texts,
+  { ends, ...about }: About & { readonly ends?: string | undefined },
+  ...children: C
+) =>
   h.fieldset
     .class("field")
     .attr("aria-describedby", saying(about)["aria-describedby"])
-    .children(h.legend.class("field-label").children(...nameOf(h, words, about)), ...children, Note(h, about));
+    .children(
+      h.legend
+        .class("field-label")
+        .children(...nameOf(h, words, about), ends !== undefined && h.span.class("field-ends").children(ends)),
+      ...children,
+      Note(h, about),
+    );
 
 interface Typed<M> extends About {
   readonly name: string;
@@ -337,6 +348,8 @@ export const Radios = <M, A extends string>(
     ...rest
   }: Omit<Chosen<M, A>, "autocomplete" | "options"> & {
     readonly options: ReadonlyArray<Offer<A> & Omit<Line, "label">>;
+    /** What it is that stands at the ends of the lines. */
+    readonly ends?: string | undefined;
   },
 ) => {
   const { name, onPick, value, ...about } = rest;
