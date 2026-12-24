@@ -28,6 +28,15 @@ export const content: StaffTexts["content"] = {
     counts: "閲覧数と評価",
     look: "サイトで見る",
     noCategories: "カテゴリーなし",
+    forReaders: "読者向け",
+    mailSettings: "メールボックスの設定",
+    missed: {
+      title: "過去 30 日間に結果がなかった検索",
+      search: "検索語",
+      language: "言語",
+      times: "回数",
+      lastAt: "最終",
+    },
   },
   categories: {
     add: "カテゴリーを追加する",

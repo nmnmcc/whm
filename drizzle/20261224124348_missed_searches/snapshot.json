@@ -1,0 +1,162 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b73a5b8d-6a14-44b8-a561-489549cf3f0c",
+  "prevIds": [
+    "3a5080db-1ed7-4ad4-8822-1663d5de1bbe",
+    "5855b934-dabb-4a2b-8d9a-def9e46279a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "missed_searches"
+      ],
+      "writes": [
+        "s|tbl|public.missed_searches",
+        "n|tbl|public.missed_searches",
+        "e|tbl|public.missed_searches",
+        "n|rel|public.missed_searches",
+        "n|type|public.missed_searches",
+        "n|rel|public.missed_searches_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "articles",
+        "articles_tags_index"
+      ],
+      "writes": [
+        "s|idx|public.articles_tags_index",
+        "n|idx|public.articles_tags_index",
+        "e|idx|public.articles_tags_index",
+        "n|rel|public.articles_tags_index"
+      ],
+      "reads": [
+        "e|tbl|public.articles",
+        "n|sch|public",
+        "e|col|public.articles.tags"
+      ],
+      "sharedWrites": []
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "missed_searches",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "search",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "times",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "last_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "missed_searches",
+        "name": "missed_searches_pkey",
+        "columns": [
+          "day",
+          "language",
+          "search"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"articles_tags_index\"]"
+    }
+  ]
+}

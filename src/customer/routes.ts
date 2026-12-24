@@ -2,7 +2,7 @@
 import { Array, Option, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
-import { AnnouncementFilter } from "#domain/Content";
+import { AnnouncementFilter, FindingKind } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { OwnCreditFilter } from "#domain/Credit";
@@ -40,7 +40,7 @@ import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
-import { HostName, Line, OptionalLine, Slug, Tag } from "#domain/Text";
+import { HostName, Line, OptionalLine, Slug } from "#domain/Text";
 import { RecordKind, RecordUse } from "#domain/Zone";
 
 const text = Schema.optional(Schema.String);
@@ -275,7 +275,7 @@ export const CustomerRoute = Route.union({
       fee: Schema.optionalKey(TicketFeeId),
     },
   }),
-  Help: Route.make("/help", { search: { search: text, tag: Schema.optionalKey(Tag) } }),
+  Help: Route.make("/help", { search: { search: text, kind: Schema.optionalKey(FindingKind) } }),
   HelpCategory: Route.make("/help/categories/:id", { params: { id: CategoryId } }),
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),

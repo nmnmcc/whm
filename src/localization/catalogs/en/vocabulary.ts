@@ -400,6 +400,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Cancel the invoice",
     end: "End as cancelled",
     last_day: "End on the last day",
+    resume: "Resume",
     suspend: "Suspend",
     terminate: "Terminate",
     withdraw: "Cancel the order",

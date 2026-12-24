@@ -377,6 +377,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "取消帳單",
     end: "按取消請求終止",
     last_day: "最後一天終止",
+    resume: "恢復服務",
     suspend: "暫停服務",
     terminate: "刪除服務",
     withdraw: "取消訂單",

@@ -26,15 +26,11 @@ import { OrderState } from "../orders/OrderState.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
 import { OwnTable } from "../services/OwnTable.ts";
+import { ListTickets } from "../support/Queries.ts";
 
 class ListOwn extends UiHttpApi.QueryService<ListOwn>()("customer/home/ListOwn", {
   ...queries,
   group: "services",
-  endpoint: "list",
-}) {}
-class ListTickets extends UiHttpApi.QueryService<ListTickets>()("customer/home/ListTickets", {
-  ...queries,
-  group: "tickets",
   endpoint: "list",
 }) {}
 class ListOrders extends UiHttpApi.QueryService<ListOrders>()("customer/home/ListOrders", {

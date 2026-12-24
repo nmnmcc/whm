@@ -22,7 +22,7 @@ const { OPEN_MODE, STATUS_CODE } = ssh2.utils.sftp;
 export const user = "backups";
 
 /** Nothing more can be written, or the server hangs up or says nothing as soon as it is to write or to remove something. */
-export type Trouble = "full" | "hangs_up_on_remove" | "hangs_up_on_write" | "none" | "silent";
+export type Trouble = "full" | "hangs_up_on_remove" | "hangs_up_on_write" | "none" | "silent" | "spoils";
 
 export class SftpServer extends Context.Service<
   SftpServer,
@@ -115,6 +115,7 @@ export class SftpServer extends Context.Service<
                     const bytes = new Uint8Array(Math.max(before.length, offset + data.length));
                     bytes.set(before);
                     bytes.set(data, offset);
+                    if (isIn("spoils")) bytes.set([(data[0] ?? 0) ^ 1], offset);
                     run(Ref.update(files, (all) => HashMap.set(all, path, bytes)));
                     sftp.status(id, STATUS_CODE.OK);
                   },

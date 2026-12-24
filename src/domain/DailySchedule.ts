@@ -26,6 +26,7 @@ export const ScheduledTask = DailyTask.pick([
   "give_up",
   "end",
   "last_day",
+  "resume",
   "suspend",
   "terminate",
   "withdraw",

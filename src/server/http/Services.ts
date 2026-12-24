@@ -69,6 +69,7 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     metering: ({ params }) => readOwn(Metering.overview(params.id)),
     limitUsage: ({ params, payload }) => changeOwn(Services.limitUsage(params.id, payload)),
     mailboxes: ({ params: { id } }) => wished((customerId) => Provisioning.mailboxes({ customerId, id })),
+    allMailboxes: () => wished(Provisioning.allMailboxes),
     addMailbox: ({ params: { id }, payload }) =>
       wished((customerId) => Provisioning.addMailbox({ customerId, id }, payload)),
     signIn: ({ params: { id }, query }) =>

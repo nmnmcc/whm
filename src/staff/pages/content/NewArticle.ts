@@ -14,9 +14,10 @@ import { ArticleId } from "#domain/Ids";
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { articleFields } from "./ArticleFields.ts";
 import { ListPictures, newestOf, PictureForm } from "./PictureForm.ts";
-import { ListCategories } from "./Sections.ts";
+import { ListCategories, ListDownloads } from "./Sections.ts";
 
 class AddArticle extends UiHttpApi.CommandService<AddArticle>()("staff/AddArticle", {
   ...commands,
@@ -39,10 +40,11 @@ export const NewArticle = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["NewArticle"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     categories: { query: ListCategories, args: () => ({}) },
     pictures: { query: ListPictures, args: () => ({ query: {} }) },
+    downloads: { query: ListDownloads, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -82,6 +84,7 @@ export const NewArticle = Html.component({
                         articleFields(Fields.of(h, words, form), h.reads, {
                           categories,
                           pictures: newestOf(h.queries.pictures),
+                          downloads: newestOf(h.queries.downloads),
                           back: StaffRoute.Articles.href(),
                         }),
                     }),
@@ -92,4 +95,4 @@ export const NewArticle = Html.component({
       });
     },
   })
-  .pipe(Component.provide([ListCategories.layer, ListPictures.layer, AddArticle.layer]));
+  .pipe(Component.provide([ListCategories.layer, ListPictures.layer, ListDownloads.layer, AddArticle.layer]));

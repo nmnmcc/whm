@@ -3,7 +3,7 @@ import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import type { FailureId, ServerId, ServiceId } from "#domain/Ids";
-import { matterOf, type Job, taskOf } from "#domain/Job";
+import { matterOf, type Job, type Task, taskOf } from "#domain/Job";
 import type { FailureEntry, FailureFilter, RetryInput } from "#domain/Logs";
 import type { Matter } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
@@ -167,6 +167,12 @@ export const isSilent = Effect.fn("Failures.isSilent")(function* (id: ServiceId)
 export const settleSetup = Effect.fn("Failures.settleSetup")(function* (ids: ReadonlyArray<ServiceId>) {
   const writer = yield* Writer;
   yield* Effect.forEach(ids, (id) => writer.delete(failures).where(isSetup(failures, id)), { discard: true });
+});
+
+/** Forgets that a task of wsctl itself came to nothing, as it has been done since. */
+export const settle = Effect.fn("Failures.settle")(function* (task: Task) {
+  const writer = yield* Writer;
+  yield* writer.delete(failures).where(eq(failures.task, task));
 });
 
 /** Whether a job is for a service at a server, or asks the server itself. */

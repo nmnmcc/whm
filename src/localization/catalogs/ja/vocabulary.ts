@@ -383,6 +383,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "請求書のキャンセル",
     end: "解約による終了",
     last_day: "最終日の終了",
+    resume: "再開",
     suspend: "停止",
     terminate: "削除",
     withdraw: "注文のキャンセル",

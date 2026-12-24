@@ -3,9 +3,10 @@ import { HashMap, Option, pipe, String } from "effect";
 import { Markdown } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
+import type { Chapter } from "#domain/Markdown";
 
 import type { Paint } from "./Colours.ts";
-import type { Page, Section } from "./Page.ts";
+import type { Page } from "./Page.ts";
 import { site } from "./Project.ts";
 import type { Markup, To } from "./Sheet.ts";
 
@@ -28,7 +29,7 @@ export const Prose = (
   h: Markup,
   to: To,
   page: Page,
-  sections: ReadonlyMap<Markdown.Heading, Section>,
+  chapters: ReadonlyMap<Markdown.Heading, Chapter>,
   files: Files,
   paint: Paint,
   islands: Markdown.Islands<never>,
@@ -39,7 +40,7 @@ export const Prose = (
       views: {
         Heading: (_, heading, content) =>
           pipe(
-            Option.fromUndefinedOr(sections.get(heading)),
+            Option.fromUndefinedOr(chapters.get(heading)),
             Option.match({
               onNone: () => h.h2(...content),
               onSome: ({ id, level }) =>

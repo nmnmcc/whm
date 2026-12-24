@@ -1312,6 +1312,16 @@ div.empty {
     }
   }
 }
+/* What is looked for on another page. */
+.find {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+
+  & > .button {
+    block-size: auto;
+  }
+}
 /* A table has the order in the heads of its columns, and a box for all rows. */
 :is(.filter-more, .filter-order, .chosen-all) {
   display: none;
@@ -1675,16 +1685,6 @@ summary {
       min-inline-size: 0;
       overflow-wrap: normal;
     }
-  }
-}
-.tree {
-  display: grid;
-  gap: var(--gap-s);
-
-  & .tree {
-    margin-block-start: var(--gap-s);
-    padding-inline-start: var(--gap-m);
-    border-inline-start: 1px solid var(--line);
   }
 }
 /* When what happens: what was is black, today is red, and what is ahead is empty. */
