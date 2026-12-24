@@ -1381,6 +1381,15 @@ div.empty {
   .chosen-all {
     display: block;
   }
+  /* It covers the list, so the buttons without words take no lines of their own. */
+  .chosen > .icon-button {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0.25rem;
+  }
+  .chosen .menu > .icon-button {
+    margin-block: -0.5rem;
+  }
 }
 :root:has(.chosen) {
   scroll-padding-block-end: 12rem;

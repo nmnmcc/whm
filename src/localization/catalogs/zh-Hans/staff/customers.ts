@@ -178,18 +178,13 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "选择操作",
     go: "应用",
     deeds: {
-      NextDue: "设置下次付款期限",
-      Price: "设置每个周期的价格",
-      Cycle: "设置计费周期",
-      Gateway: "设置付款方式",
       Spare: "推迟暂停",
-      ServiceStatus: "更改服务的状态",
-      DomainStatus: "更改域名的状态",
-      Panel: "控制面板操作",
-      Registrar: "注册商操作",
+      Gateway: "付款方式",
+      ServiceStatus: "服务状态",
+      DomainStatus: "域名状态",
+      Registrar: "注册商",
       Remove: "删除记录",
     },
     nextDueHint: "跳过的日子不计费",

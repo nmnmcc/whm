@@ -180,6 +180,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     open,
     rows,
     sorting,
+    title = name,
     total = [],
     totalName,
   }: {
@@ -188,6 +189,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly rows: ReadonlyArray<A>;
     /** What a row is called. */
     readonly name: (row: A) => string;
+    /** What stands for that where `about` says the rest of it. */
+    readonly title?: (row: A) => string;
     /** The page of a row, unless whoever looks may not open it. */
     readonly href: (row: A) => string | null;
     /** Whether something can be done with it in the bar. Without that it has no box. */
@@ -301,12 +304,12 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                     ),
                   within.th.attr("scope", "row").children(
                     page === null
-                      ? name(row)
+                      ? title(row)
                       : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
                           .on("focus", () => Message.Reached({ id: row.id }))
-                          .children(name(row)),
+                          .children(title(row)),
                     ...(about?.(within, row) ?? []),
                   ),
                   ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>

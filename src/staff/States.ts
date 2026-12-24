@@ -8,6 +8,7 @@ import type { Wording } from "#components/Words";
 export const stateViews = <State extends string>(
   { format, messages: { common } }: Wording,
   {
+    all,
     counts,
     href,
     names,
@@ -16,13 +17,20 @@ export const stateViews = <State extends string>(
     /** The states in the order of the views, as people read them. */
     readonly names: Readonly<Record<State, string>>;
     readonly counts: Partial<Readonly<Record<NoInfer<State>, number>>>;
+    /** How many there are of all, where that says something. */
+    readonly all?: number | undefined;
     /** What the list shows now, which can also be a state that has no view. */
     readonly now: string | undefined;
     /** The list with nothing but what is in a state, or with everything. */
     readonly href: (state?: NoInfer<State>) => string;
   },
 ): Array.NonEmptyReadonlyArray<ViewLink<never> & { readonly href: string }> => [
-  { label: common.all, isCurrent: now === undefined, href: href() },
+  {
+    label: common.all,
+    count: all === undefined ? undefined : format.number(all),
+    isCurrent: now === undefined,
+    href: href(),
+  },
   ...Array.map(Struct.keys(names), (state) => {
     const count = counts[state];
     return {

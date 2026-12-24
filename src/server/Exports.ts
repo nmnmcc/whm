@@ -18,6 +18,7 @@ import {
 } from "#domain/Exports";
 import type { ExportId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
+import type { ServicesInFile } from "#domain/Services";
 import { companyCountry } from "#domain/Settings";
 
 import * as Accounts from "./Accounts.ts";
@@ -29,6 +30,7 @@ import * as Modules from "./Modules.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
+import * as ServiceList from "./ServiceList.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
@@ -418,5 +420,18 @@ export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
     reader,
     inArray(customers.id, yield* Accounts.whoMatch(filter)),
     ...(chosen === undefined ? [] : [inArray(customers.id, chosen)]),
+  );
+});
+
+/** The same of the services that staff have chosen, or of all that match. */
+export const ofServices = Effect.fn("Exports.ofServices")(function* (
+  { services: chosen, ...filter }: ServicesInFile,
+  reader: Omit<Reads, "region">,
+) {
+  return yield* written(
+    { name: "services", kind: "services", columns: Struct.keys(kinds.services), filters: [] },
+    reader,
+    sql`${services.id} in ${yield* ServiceList.thoseThatMatch(filter)}`,
+    ...(chosen === undefined ? [] : [inArray(services.id, chosen)]),
   );
 });

@@ -48,7 +48,7 @@ export const OwnDeeds = Html.component({
   .make({
     init: () => null,
     update: {
-      Switched: ($, { refused }) => $.send(Chosen, Worked({ refused: [...refused.services, ...refused.domains] })),
+      Switched: ($, { refused }) => $.send(Chosen, Worked({ refused })),
     },
     view: (h) => {
       const { texts, visit } = h.reads;

@@ -24,7 +24,7 @@ import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, inquiry, known as certain, Office, onItsOwn, operation } from "./Operation.ts";
 import * as Orders from "./Orders.ts";
-import * as Services from "./Services.ts";
+import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as Workbench from "./Workbench.ts";
@@ -51,7 +51,7 @@ const matches = (conditions: ViewConditions, most: number) =>
     Queue: ({ filter }) => Workbench.matches(filter, most),
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
     Orders: ({ filter }) => Effect.map(Orders.idsOf(filter, most), being("Order")),
-    Services: ({ filter }) => Effect.map(Services.idsOf(filter, most), being("Service")),
+    Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
   });

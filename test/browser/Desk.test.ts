@@ -710,6 +710,37 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("do the same with services of several customers, and leave a price out in several currencies", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/services"), { waitUntil: "networkidle" }));
+      const rows = page.locator(".records tbody tr");
+      const bar = page.getByRole("group", { name: "Selection" });
+      const hers = rows.filter({ hasText: "Lena Schmidt" }).first();
+      const abroad = rows.filter({ hasText: "hanako.example" });
+      yield* asked(() => hers.getByRole("checkbox").check());
+      yield* asked(() => bar.getByRole("link", { name: "Price", exact: true }).waitFor());
+      yield* asked(() => abroad.getByRole("checkbox").check());
+      yield* asked(() => bar.getByText("2 selected").waitFor());
+      yield* asked(() => bar.getByRole("link", { name: "Price", exact: true }).waitFor({ state: "detached" }));
+
+      yield* asked(() => bar.getByRole("link", { name: "Put off suspension" }).click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.getByLabel(/Do not suspend before/u).fill("2099-12-31"));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => form.getByRole("button", { name: "Apply" }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => bar.waitFor({ state: "detached" }));
+      const { id } = yield* firstOf(yield* Office, "services?search=hanako.example");
+      yield* asked(() => page.goto(at(`/admin/services/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("31 Dec 2099").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff act for a customer, and end it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

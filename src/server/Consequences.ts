@@ -20,10 +20,10 @@ class Undone extends Data.TaggedError("Undone") {}
 
 const mailsOf = (count: number): Consequences => (count === 0 ? [] : [{ _tag: "Mails", count }]);
 
-const dayIn = (days: Ahead.Suspensions, id: ServiceId) => Option.getOrNull(HashMap.get(days, id));
+const dayIn = (days: Ahead.Days, id: ServiceId) => Option.getOrNull(HashMap.get(days, id));
 
 /** The services that are suspended on another day than before. */
-const suspensions = Effect.fnUntraced(function* (before: Ahead.Suspensions, after: Ahead.Suspensions) {
+const suspensions = Effect.fnUntraced(function* (before: Ahead.Days, after: Ahead.Days) {
   const { read } = yield* Database;
   const moved = Array.filter(
     Array.dedupe([...HashMap.keys(before), ...HashMap.keys(after)]),

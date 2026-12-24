@@ -398,12 +398,11 @@ layer(services, { buildPerTest: true })("The API", (test) => {
 
   test.effect("has panels and registrars do nothing for those who may only change records", () =>
     Effect.gen(function* () {
-      const { id: customerId } = yield* World.addCustomer();
       const nothing = "01948a3e-0000-7000-8000-000000000000";
       const recording = yield* staffSession(yield* makeAdmin("recording", ["services.change"]));
       const commanding = yield* staffSession(yield* makeAdmin("commanding", ["services.change", "services.commands"]));
       const order = (headers: Readonly<Record<string, string>>, work: Schema.Json) =>
-        send(`/api/staff/customers/${customerId}/holdings/work`, {
+        send("/api/staff/holdings/work", {
           method: "POST",
           headers,
           body: { services: [nothing], domains: [nothing], work },

@@ -190,18 +190,13 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "Choisir une action",
     go: "Appliquer",
     deeds: {
-      NextDue: "Fixer la prochaine échéance",
-      Price: "Fixer le prix par période",
-      Cycle: "Fixer la périodicité",
-      Gateway: "Fixer le moyen de paiement",
       Spare: "Repousser la suspension",
-      ServiceStatus: "Modifier l’état des services",
-      DomainStatus: "Modifier l’état des domaines",
-      Panel: "Action sur le panneau",
-      Registrar: "Action au bureau d’enregistrement",
+      Gateway: "Moyen de paiement",
+      ServiceStatus: "État des services",
+      DomainStatus: "État des domaines",
+      Registrar: "Bureau d’enregistrement",
       Remove: "Supprimer les fiches",
     },
     nextDueHint: "Les jours sautés ne sont pas facturés",

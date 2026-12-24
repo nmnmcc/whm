@@ -218,7 +218,10 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "Domain oder Benutzername",
+    search: "Kunde, Domain oder Benutzername",
+    /** Where services are that have the status of others. */
+    states: { failed: "Einrichtung fehlgeschlagen", suspending: "Wird gesperrt", ending: "Wird beendet" },
+    stops: "Sperrung oder Ende",
   },
   service: {
     account: "Konto",

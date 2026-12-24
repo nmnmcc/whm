@@ -207,7 +207,10 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "域名或用户名",
+    search: "客户、域名或用户名",
+    /** Where services are that have the status of others. */
+    states: { failed: "开通失败", suspending: "将暂停", ending: "将终止" },
+    stops: "暂停或终止",
   },
   service: {
     account: "账户",

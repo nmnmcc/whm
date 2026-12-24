@@ -1,6 +1,6 @@
 /** The services of customers, for staff: their records, and what is done at their panels. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
@@ -18,8 +18,11 @@ import {
   CancelRequestFilter,
   PanelAbilities,
   PanelWork,
+  ServiceCounts,
+  ServiceCountsFilter,
   ServiceEdit,
   ServicePlaces,
+  ServicesInFile,
   SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
@@ -34,6 +37,7 @@ import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const params = { id: ServiceId };
+const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const acting = { ...params, action: MachineAction };
 const password = Schema.Struct({ password: NewPassword });
 
@@ -41,10 +45,16 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
   .add(
     /** The services, the newest first. */
     HttpApiEndpoint.get("list", "/services", { query: StaffServiceFilter, success: Page(StaffServiceEntry), error }),
+    /** How many services match in each part of the list. */
+    HttpApiEndpoint.get("counts", "/service-counts", { query: ServiceCountsFilter, success: ServiceCounts, error }),
+    /** Some services, or all that match, for a spreadsheet, in the language of whoever asks. */
+    HttpApiEndpoint.get("file", "/service-file", { query: ServicesInFile, success: csv, error }),
     /** A service: what it is, what it costs, and how it is reached. */
     HttpApiEndpoint.get("get", "/services/:id", { params, success: StaffServiceView, error }),
-    /** Changes the record, and nothing at the panel. */
-    /** To have it stand for another account at a panel, or to enter a password for that, needs `services.passwords` too. */
+    /**
+     * Changes the record, and nothing at the panel. To have it stand for another account at a panel, or to enter a
+     * password for that, needs `services.passwords` too.
+     */
     HttpApiEndpoint.put("edit", "/services/:id", {
       params,
       payload: ServiceEdit,

@@ -52,7 +52,7 @@ import type { Month } from "#domain/Payments";
 import { chargeDays, noticeDays, reachedBy } from "#domain/Pursuit";
 import { renewedAs } from "#domain/Settings";
 import type { Trouble } from "#domain/Trouble";
-import { BilledServiceStatus, LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
+import { LiveDomainStatus, LiveServiceStatus, RunningServiceStatus } from "#domain/Vocabulary";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
@@ -83,6 +83,7 @@ import {
   provision,
   registrar,
 } from "./Jobs.ts";
+import { suspendedAfter, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
@@ -613,53 +614,16 @@ const endings = part({
   act: ({ id }) => provision(id, "terminateOnDay"),
 });
 
-/**
- * What is true of a service that nobody has paid for since so many days, or for
- * what it has besides its time (see `Services.lateSince`).
- */
-const unpaidFor = (after: number, today: CalendarDate.CalendarDate) => {
-  const since = { lt: today, lte: CalendarDate.addDays(today, -after) };
-  const isOwed = { standing: "billed", invoice: { status: "unpaid", dueOn: since } } as const;
-  return {
-    OR: [
-      { nextDue: since },
-      { nextDue: { isNull: true }, lines: { kind: "service", ...isOwed } } as const,
-      { upgrades: { appliedOn: { isNotNull: true }, lines: isOwed } } as const,
-      { meters: { lines: isOwed } },
-    ],
-  };
-};
-
 const suspensions = part({
   find: onlyIf(
     ({ settings }) => settings.suspendAfter,
-    (after, { today }) => {
-      const isLate = {
-        status: { in: [...BilledServiceStatus.literals] },
-        overdueExempt: false,
-        AND: [
-          unpaidFor(after, today),
-          { OR: [{ spareUntil: { isNull: true } } as const, { spareUntil: { lt: today } }] },
-        ],
-      };
-      return Database.use(({ read }) =>
+    (after, { today }) =>
+      Database.use(({ read }) =>
         read.query.services.findMany({
           columns: { id: true },
-          where: {
-            status: { in: [...RunningServiceStatus.literals] },
-            OR: [
-              isLate,
-              // It does not run without these add-ons.
-              { addons: { ...isLate, product: { suspendsParent: true } } },
-            ],
-            customer: {
-              overdueExempt: false,
-              OR: [{ groupId: { isNull: true } }, { group: { overdueExempt: false } }],
-            },
-          },
+          where: suspendedAfter(after, today, { isToday: true }),
         }),
-      );
-    },
+      ),
   ),
   about: ({ id }) => ({ serviceId: id }),
   act: ({ id }) => provision(id, "suspendOverdue"),

@@ -21,6 +21,7 @@ import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Doma
 import { DownloadFilter } from "#domain/Downloads";
 import { DuplicateFilter } from "#domain/Duplicates";
 import { RequiredStep } from "#domain/Health";
+import { HoldingsDeed } from "#domain/Holdings";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
@@ -238,8 +239,8 @@ export const StaffRoute = Route.union({
     search: {
       services: Schema.optionalKey(ServiceId),
       domains: Schema.optionalKey(DomainId),
-      /** Whether staff say what is to be done with what they have chosen. */
-      form: Schema.optionalKey(Schema.Literal("several")),
+      /** What is asked about what staff have chosen, before it is done. */
+      form: Schema.optionalKey(HoldingsDeed),
     },
   }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
@@ -315,7 +316,9 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
-  Services: Route.make("/admin/services", { search: { ...StaffServiceFilter.fields, edit: asked, saving } }),
+  Services: Route.make("/admin/services", {
+    search: { ...StaffServiceFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
+  }),
   /** One that the customer has already, below another one if that is named. */
   NewService: Route.make("/admin/customers/:id/new-service", {
     params: { id: CustomerId },

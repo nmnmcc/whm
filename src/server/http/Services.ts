@@ -2,13 +2,14 @@ import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { mayAccess } from "#domain/Access";
-import { CurrentCustomer } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { isRelinked, type OwnServiceView } from "#domain/Services";
 
 import * as Downloads from "../Downloads.ts";
+import * as Exports from "../Exports.ts";
 import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Metering from "../Metering.ts";
@@ -17,6 +18,7 @@ import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
+import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
@@ -90,7 +92,10 @@ const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
 
 export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => inquiry(Services.staffList(query)),
+    list: ({ query }) => inquiry(ServiceList.list(query)),
+    counts: ({ query }) => inquiry(ServiceList.counts(query)),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Exports.ofServices(query, session)), send)),
     get: ({ params }) => inquiry(Services.staffView(params.id)),
     edit: ({ params: { id }, payload }) =>
       operation(

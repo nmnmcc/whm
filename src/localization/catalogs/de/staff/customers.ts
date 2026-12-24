@@ -178,18 +178,13 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "Aktion auswählen",
     go: "Anwenden",
     deeds: {
-      NextDue: "Nächste Fälligkeit festlegen",
-      Price: "Preis je Zeitraum festlegen",
-      Cycle: "Abrechnungszeitraum festlegen",
-      Gateway: "Zahlungsmittel festlegen",
       Spare: "Sperrung aufschieben",
-      ServiceStatus: "Status der Dienste ändern",
-      DomainStatus: "Status der Domains ändern",
-      Panel: "Aktion am Panel",
-      Registrar: "Aktion beim Registrar",
+      Gateway: "Zahlungsmittel",
+      ServiceStatus: "Status der Dienste",
+      DomainStatus: "Status der Domains",
+      Registrar: "Registrar",
       Remove: "Einträge löschen",
     },
     nextDueHint: "Übersprungene Tage werden nicht berechnet",

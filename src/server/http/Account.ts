@@ -3,6 +3,7 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
+import type { HoldingsRefusals } from "#domain/Holdings";
 import type { CustomerId } from "#domain/Ids";
 import type { AutomaticRenewals } from "#domain/OwnProducts";
 import type { Cancellation } from "#domain/Services";
@@ -36,12 +37,13 @@ const chooseRenewals = Effect.fnUntraced(function* ({ domains, isAutomatic, serv
   const { session } = yield* CurrentCustomer;
   if (Array.isReadonlyArrayNonEmpty(services)) yield* admitted(session, "services.change");
   if (Array.isReadonlyArrayNonEmpty(domains)) yield* admitted(session, "domains.change");
-  return {
-    services: yield* Several.each(services, (id) =>
+  const refused: HoldingsRefusals = [
+    ...(yield* Several.each(services, (id) =>
       changeOwn(isAutomatic ? Services.dismissCancellation(id) : Services.requestCancellation(id, atItsEnd)),
-    ),
-    domains: yield* Several.each(domains, (id) => changeOwn(Domains.setAutoRenew(id, isAutomatic))),
-  };
+    )),
+    ...(yield* Several.each(domains, (id) => changeOwn(Domains.setAutoRenew(id, isAutomatic)))),
+  ];
+  return refused;
 });
 
 export const AccountLive = HttpApiBuilder.group(Api, "account", (handlers) =>

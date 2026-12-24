@@ -264,17 +264,32 @@ The page of a price change shows who got the mail, who did not, and who pays the
 long as nobody was invoiced at a new price. Nobody is told of that, so if the mails are out, [write to these
 customers](mail.md#write-to-customers).
 
-### Several things of one customer
+### Services of all customers
 
-On the page of a customer, **Services and domains** lists everything that the customer has or had. Tick some of it,
-press **Choose action**, and say what is to be done with all of them:
+**Sales → Services** has a view for each question that comes up every day, with how many services are in it:
 
-- set the next due date, the price for each period, the billing cycle or the payment method, put off the suspension, or set
+| View                | What is in it                                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Pending**         | Services that wait to be set up                                                                                     |
+| **Set-up failed**   | Those that the panel could not set up. They are not among the pending ones                                          |
+| **To be suspended** | Those that run while something for them is overdue, unless you have exempted the service, its customer or the group |
+| **Suspended**       | Those that are suspended, for whatever reason                                                                       |
+| **To end**          | Those with a last day, those whose cancellation is requested, and suspended ones that are deleted if nobody pays    |
+
+**Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
+customer, domain, address and user name, and **Export** makes a file of what the list has just then.
+
+### Several services at once
+
+Tick services in **Sales → Services**, or services and domains under **Services and domains** on the page of a customer, and
+choose below the list what is to be done with all of them:
+
+- set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set
   another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
   costs what the catalog asks for in it, options and promotion included. A due date moves no money: what was paid stays paid,
-  and nothing is invoiced for the days that are skipped.
-- have it set up, suspended or deleted at the panel, or registered, renewed or compared at the registrar.
-- delete the records of what has ended.
+  and nothing is invoiced for the days that are skipped. A price can be set as long as all customers have the same currency.
+- have it set up, suspended, resumed or deleted at the panel, or registered, renewed or compared at the registrar.
+- delete the records of what has ended. That is possible only on the page of the customer.
 
 Each of them is done on its own. If one cannot be done, such as a due date for something that is paid once, it stays as it
 was, and the page says which one and why. All others are done.

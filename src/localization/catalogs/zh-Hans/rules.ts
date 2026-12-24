@@ -68,7 +68,7 @@ export const rule: Messages["rule"] = {
   account_disputed: "账户有一笔付款的争议尚未解决",
   invoices_stay: "账单已开具；只能取消或用贷项通知单冲回",
   accounts_same: "两次选择了同一账户",
-  accounts_currency_differs: "两个账户的货币不同",
+  accounts_currency_differs: "账户的货币不同",
   action_in_progress: "正在处理中",
   address_area_unknown: "省、州或地区不属于地址所在的国家或地区",
   address_unknown: "账户没有电子邮件地址和域名；未找到客户",

@@ -21,6 +21,7 @@ import { PlannedPrice } from "./Prices.ts";
 import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, OrderName, ProductName, ServiceName } from "./Reference.ts";
 import { OutlookEntry } from "./Renewals.ts";
+import { some } from "./Several.ts";
 import { Suspension } from "./Suspension.ts";
 import { HostName, Notes, OptionalLine } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
@@ -373,9 +374,16 @@ export type OwnServiceView = typeof OwnServiceView.Type;
 export const StaffServiceEntry = Schema.Struct({
   ...ServiceEntry.fields,
   customer: CustomerName,
+  server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String })),
   username: Schema.String,
   gateway: Schema.NullOr(GatewayName),
   spareUntil: Schema.NullOr(CalendarDate),
+  /** Whether it waits because its panel could not set it up. */
+  hasFailed: Schema.Boolean,
+  /** The day since which something is unpaid without which it should not run. */
+  overdueSince: Schema.NullOr(CalendarDate),
+  /** The day on which it is suspended or ends, if nothing is paid and nobody decides otherwise. */
+  stopsOn: Schema.NullOr(CalendarDate),
 });
 export type StaffServiceEntry = typeof StaffServiceEntry.Type;
 
@@ -416,6 +424,18 @@ export const ServicePlaces = Schema.Struct({
 });
 export type ServicePlaces = typeof ServicePlaces.Type;
 
+/** Where a service is, as staff look for it: its status, or what comes of it next. */
+export const ServiceState = Schema.Literals([
+  ...ServiceStatus.literals,
+  /** It waits, and its panel could not set it up. Those that wait for something else are `pending`. */
+  "failed",
+  /** It runs, and is suspended if what it is late with stays unpaid. */
+  "suspending",
+  /** It has a day on which it ends. */
+  "ending",
+]);
+export type ServiceState = typeof ServiceState.Type;
+
 export const ServiceFilter = Schema.Struct({
   /** Part of a domain or of the name of an account at a panel. */
   search: Schema.optionalKey(OptionalLine),
@@ -424,14 +444,42 @@ export const ServiceFilter = Schema.Struct({
 });
 export type ServiceFilter = typeof ServiceFilter.Type;
 
-export const StaffServiceFilter = Schema.Struct({
-  ...ServiceFilter.fields,
+/** Which services are counted. */
+export const ServiceCountsFilter = Schema.Struct({
+  /** Part of a domain, of an address, of the name of an account at a panel, or of what customers are found by. */
+  search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
   orderId: Schema.optionalKey(OrderId),
   productId: Schema.optionalKey(ProductId),
   serverId: Schema.optionalKey(ServerId),
+  cycle: Schema.optionalKey(Cycle),
+});
+export type ServiceCountsFilter = typeof ServiceCountsFilter.Type;
+
+export const StaffServiceFilter = Schema.Struct({
+  ...ServiceCountsFilter.fields,
+  status: Schema.optionalKey(ServiceState),
+  before: Schema.optionalKey(ServiceId),
 });
 export type StaffServiceFilter = typeof StaffServiceFilter.Type;
+
+/** How many services match in each part of the list, whichever of them is shown. */
+export const ServiceCounts = Schema.Struct({
+  all: Schema.Int,
+  pending: Schema.Int,
+  failed: Schema.Int,
+  suspending: Schema.Int,
+  suspended: Schema.Int,
+  ending: Schema.Int,
+});
+export type ServiceCounts = typeof ServiceCounts.Type;
+
+/** Which services a file is about: those that staff have chosen, or all that match. */
+export const ServicesInFile = Schema.Struct({
+  ...Struct.omit(StaffServiceFilter.fields, ["before"]),
+  services: Schema.optionalKey(some(ServiceId)),
+});
+export type ServicesInFile = typeof ServicesInFile.Type;
 
 /** A cancellation that waits: for its day, or for the panel. */
 export const CancelRequestEntry = Schema.Struct({
