@@ -124,6 +124,11 @@ Staff can also insert:
 - **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
   They also work in canned replies and in signatures. In code they stay as they are.
 
+A link to your store says more than an address. Below an answer with a link to a product, its customer sees the name, the price in
+their currency and the button that leads there. A link to the domain search with a whole name, such as
+`https://my.example.com/domain-search?name=example.com`, shows whether the name can still be had, what it costs, and the button
+that puts it into the cart. In the mail, both are links.
+
 A custom field is a placeholder by its key, such as `{{fields.server_name}}`. It becomes the value of the ticket, or if the
 ticket has none, that of its customer, or else nothing. Passwords and what is only for staff are no placeholders, as nobody
 should send them by accident. A canned reply, a rule or a plan with a placeholder that wsctl does not know is not saved, and
@@ -196,6 +201,20 @@ the amount in the currency of the customer, and when it is invoiced: at once on 
 the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
 which can be changed in **Billing → Billable items** until it is invoiced, and the **Log** of the ticket shows who
 billed what.
+
+**Propose paid work**, in the same menu, asks the customer first. You say what the work is, what belongs to it, until when it is
+done, and what it costs: an amount, or hours at a rate. The customer gets a mail, and the ticket waits for their reply. In
+the ticket they read the price with taxes, and on which invoice it will be as far as that is known, and accept or decline it.
+In an account with several people, that takes the permission for quotes.
+
+- An amount that is accepted becomes a billable item, invoiced as you chose.
+- Hours that are accepted become a [project](projects.md#hours-that-were-accepted), so they can be proposed only while projects are
+  switched on.
+- Nothing is billed for what is declined, or not accepted within 14 days. Until there is an answer, you can withdraw it.
+
+You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
+customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log
+still names it.
 
 ## A customer at a glance
 

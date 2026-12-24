@@ -23,6 +23,7 @@ import { FieldInput } from "#domain/CustomFields";
 import { DownloadInput } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
+import { FeeInput } from "#domain/Fees";
 import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
@@ -79,7 +80,7 @@ const message = (input: string): FormData => {
   form.append("input", input);
   return form;
 };
-const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
+export const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
   given(schema, value).pipe(
     Effect.flatMap(Schema.encodeEffect(besideFiles(schema))),
     Effect.orDie,
@@ -1527,8 +1528,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   yield* office.staff.staffTickets.answer({
     params: { id: ticket.id },
     payload: yield* written(StaffReplyInput, {
-      message:
-        "Ja, gern. Suchen Sie einfach im Shop danach:\n\n- `töchter.de` ist noch frei,\n- `toechter.de` ist **vergeben**.",
+      message: `Ja, gern: [töchter.de](${baseUrl}/domain-search?name=töchter.de). Nur \`toechter.de\` ist schon **vergeben**.`,
     }),
   });
   yield* office.staff.staffTickets.answer({
@@ -1546,7 +1546,28 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   });
   if (ada !== undefined) yield* helper(baseUrl, office, departmentId, ticket.id, ada.name);
   yield* office.staff.staffTickets.watch({ params: { id: ticket.id }, payload: { watches: true } });
-  // One waits for Lena, and one is over.
+  // Two wait for Lena, one of them with an offer, and one is over.
+  const design = yield* visitor.customer.tickets.open({
+    payload: yield* written(TicketInput, {
+      departmentId,
+      subject: "Neue Startseite",
+      message:
+        "Guten Tag,\n\nkönnen Sie uns eine neue Startseite bauen? Die alte ist zu voll geworden.\n\nLena Schmidt",
+      priority: "low",
+      serviceId: null,
+      answers: {},
+    }),
+  });
+  yield* office.staff.staffTickets.propose({
+    params: { id: design.id },
+    payload: yield* given(FeeInput, {
+      description: "Neue Startseite",
+      details: "Entwurf, Umsetzung und eine Runde mit Änderungen.",
+      terms: { _tag: "Hours", hours: 8, rate: 6000 },
+      taxable: true,
+      dueOn: null,
+    }),
+  });
   const overwritten = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,

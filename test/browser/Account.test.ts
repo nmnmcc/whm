@@ -5,8 +5,9 @@ import type { Page } from "playwright-core";
 
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
-import { hanako, joao, lena, staffEmail } from "#demo/Sample";
+import { hanako, joao, lena, staffEmail, written } from "#demo/Sample";
 import { NetworkIssueInput } from "#domain/Content";
+import { StaffReplyInput } from "#domain/Support";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
@@ -159,6 +160,58 @@ layer(services, {
       yield* asked(() => page.locator("main [role=status]").waitFor());
       yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in" }).click());
       yield* asked(() => page.waitForURL("**/login?next=*3UEDQ5LK*"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("offer what an answer links to in the store, with its price and the way to order it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const { staffTickets } = office.staff;
+      const { entries } = yield* staffTickets.list({ query: { search: "Startseite" } });
+      const { id, number } = yield* Effect.fromNullishOr(entries[0]);
+      const message = `[Business](${url}/store/web-hosting/business) with [a name](${url}/domain-search?name=toechterlein.de)`;
+      yield* staffTickets.answer({ params: { id }, payload: yield* written(StaffReplyInput, { message }) });
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at(`/tickets/${number}`), { waitUntil: "networkidle" }));
+      const offers = page.locator("main .message-staff .card");
+      yield* asked(() => offers.getByRole("link", { name: "Business wählen" }).waitFor());
+      const domain = offers.filter({ hasText: "toechterlein.de" });
+      yield* asked(() => domain.getByRole("button", { name: "In den Warenkorb" }).click());
+      yield* asked(() => domain.getByRole("link", { name: "Im Warenkorb" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say what paid work in a ticket costs and what follows from it, and take the answer", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/tickets?search=Startseite"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main .list tbody a").first().click());
+      yield* asked(() =>
+        page
+          .locator("main")
+          .getByRole("link", { name: /annehmen$/u })
+          .click(),
+      );
+      const offer = page.locator("dialog[open]");
+      yield* asked(() => offer.getByText(/^8 Std\. ×/u).waitFor());
+      yield* asked(() => offer.getByText("Neues Projekt „Neue Startseite“").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => offer.getByRole("button", { name: /annehmen$/u }).click());
+      yield* asked(() => offer.waitFor({ state: "detached" }));
+      yield* asked(() => page.locator("main").getByText("Angenommen", { exact: true }).waitFor());
+      assert.strictEqual(new URL(page.url()).search, "");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

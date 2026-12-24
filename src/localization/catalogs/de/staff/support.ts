@@ -139,6 +139,17 @@ export const support: StaffTexts["support"] = {
       blocked: "Blockiert",
     },
   },
+  fee: {
+    title: "Kostenpflichtige Arbeit",
+    propose: "Kostenpflichtige Arbeit vorschlagen",
+    proposed: "Dem Kunden vorgeschlagen",
+    details: "Umfang",
+    dueOn: "Fertig bis",
+    withdraw: "Zurückziehen",
+    withdrawQuestion: (description) => `„${description}“ zurückziehen`,
+    withdrawConsequence: "Kann danach nicht mehr angenommen werden",
+    byHours: "Nach Aufwand, als Projekt",
+  },
   split: {
     replies: "Zu verschiebende Nachrichten",
     repliesHint: "Mindestens je eine zum Verschieben und zum Verbleiben, Notizen nicht gezählt",

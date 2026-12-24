@@ -144,6 +144,29 @@ export const canOrder = ({ extension, premium, state }: FoundDomain): boolean =>
   (state !== "premium" || premium !== null) &&
   Array.some(extension.prices, ({ register }) => register !== null);
 
+/** What a new domain costs, if somebody can say it. */
+export const newPrice = (
+  words: Wording,
+  texts: StoreTexts,
+  currency: Currency,
+  { extension, premium, state }: FoundDomain,
+): string | null =>
+  extension === null || state === "premium" || state === "taken" || isHindered(state)
+    ? premium === null
+      ? null
+      : texts.domain.premiumTerm(
+          words.format.money({ amount: premium.register, currency }),
+          words.format.money({ amount: premium.renew, currency }),
+        )
+    : Option.match(firstTerm(extension.prices, "register"), {
+        onNone: () => null,
+        onSome: (term) => termText(words, texts, currency, term),
+      });
+
+/** Whether a name can still be had. */
+export const StateOf = <M>(h: Html.H<M>, texts: StoreTexts, state: DomainState) =>
+  Status(h, moods[state], texts.domain.states[state]);
+
 /** What was found for a name, each with what can be done with it. */
 export const Finds = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
@@ -165,7 +188,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
             h.span
               .class("row")
               .children(
-                Status(h, moods[state], texts.domain.states[state]),
+                StateOf(h, texts, state),
                 state === "available" && extension !== null && LabelBadge(h, words, extension.label),
               ),
             state === "misfit" &&
@@ -180,17 +203,7 @@ export const Finds = <M, C extends View.Children<M>[number]>(
       },
       {
         name: texts.domain.price,
-        cell: ({ extension, premium, state }) =>
-          extension === null || state === "premium" || state === "taken" || isHindered(state)
-            ? premium !== null &&
-              texts.domain.premiumTerm(
-                words.format.money({ amount: premium.register, currency }),
-                words.format.money({ amount: premium.renew, currency }),
-              )
-            : Option.match(firstTerm(extension.prices, "register"), {
-                onNone: () => null,
-                onSome: (term) => termText(words, texts, currency, term),
-              }),
+        cell: (found) => newPrice(words, texts, currency, found),
         isNumber: true,
       },
       { name: null, cell: action },

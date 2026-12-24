@@ -179,6 +179,13 @@ export const vocabulary: Messages["vocabulary"] = {
   commissionState: { maturing: "未確定", payable: "支払い可能", takenBack: "取消" },
   quoteWish: { Change: "変更の依頼", Again: "再依頼" },
   payoutSource: { commission: "報酬", credit: "残高" },
+  feeStanding: {
+    offered: "承諾待ち",
+    accepted: "承諾済み",
+    declined: "辞退",
+    withdrawn: "取り下げ",
+    expired: "期限切れ",
+  },
   payoutState: { waiting: "送金待ち", paid: "送金済み", declined: "却下", withdrawn: "取り下げ" },
   disputeState: { answer: "回答待ち", waits: "審査中", won: "勝訴", lost: "敗訴" },
   restart: { never: "通し番号", yearly: "毎年 1 から", monthly: "毎月 1 から" },

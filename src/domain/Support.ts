@@ -5,6 +5,7 @@ import { Activity } from "./Activity.ts";
 import { TicketPlanView } from "./Automation.ts";
 import { Year } from "./CalendarDate.ts";
 import { Answers, AskedField, FieldKey, FilledField } from "./CustomFields.ts";
+import { FeeEntry } from "./Fees.ts";
 import { Doer } from "./History.ts";
 import {
   ActivityId,
@@ -512,6 +513,8 @@ export const TicketView = Schema.Struct({
   marks: Schema.Array(TicketMark),
   /** Whether whoever reads this can close it. */
   isClosable: Schema.Boolean,
+  /** Paid work that staff have proposed in it, the oldest first. */
+  fees: Schema.Array(FeeEntry),
   /** What they have said about the help that they got, or could say now that it is closed. */
   opinion: Schema.NullOr(OpinionView),
 });
@@ -604,6 +607,8 @@ export const StaffTicketView = Schema.Struct({
   watchers: Schema.Array(Colleague),
   /** What the requester has said about the help that they got. */
   opinion: Schema.NullOr(OpinionView),
+  /** Paid work that was proposed to the customer, the oldest first. */
+  fees: Schema.Array(FeeEntry),
   /** What happened to it, the latest first. */
   events: Schema.Array(TicketEvent),
   /** What is to happen to it later, or was. */

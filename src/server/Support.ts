@@ -128,6 +128,7 @@ import { Database, type Failure, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { containing, folded, given, matching, naming, searchable } from "./database/Search.ts";
+import * as Fees from "./Fees.ts";
 import * as GuestKeys from "./GuestKeys.ts";
 import { mail, mailAdmin, mailCustomer, mailStaff } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
@@ -155,6 +156,7 @@ import { serviceOf } from "./Services.ts";
 import * as Settings from "./Settings.ts";
 import { ofOpenTickets } from "./TicketConditions.ts";
 import * as TicketFields from "./TicketFields.ts";
+import * as TicketStatuses from "./TicketStatuses.ts";
 import { wordingFor } from "./Wording.ts";
 import { newestYear, yearOf } from "./Years.ts";
 
@@ -287,26 +289,18 @@ const saidIn = (id: TicketId) =>
       .orderBy(ticketReplies.id),
   );
 
-/** Whether nobody has to say any more in a ticket. */
-const isOver = (id: TicketId) =>
-  Writer.use((writer) =>
-    Effect.map(
-      known(writer.query.tickets.findFirst({ where: { id }, columns: { id: true }, with: { state } })),
-      (ticket) => ticket.state.meaning === "done",
-    ),
-  );
-
 /**
  * Changes a ticket. Until when it is to be answered depends on how urgent it is. Whoever closes it or opens it again,
  * and in which way, the log says so.
  */
 export const update = Effect.fnUntraced(function* (id: TicketId, values: Partial<typeof tickets.$inferInsert>) {
   const writer = yield* Writer;
-  const wasOver = yield* isOver(id);
   const ticket = yield* known(first(writer.update(tickets).set(values).where(eq(tickets.id, id)).returning()));
   if (values.priority !== undefined) yield* ReplyTimes.observe(id, yield* saidIn(id));
-  if (wasOver === (yield* isOver(id))) return;
-  yield* audit({ _tag: wasOver ? "TicketReopened" : "TicketClosed", ...referenceOf(ticket) }, ticket.customerId);
+  const [settled] = yield* TicketStatuses.settle(eq(tickets.id, id));
+  if (settled === undefined) return;
+  const change = Predicate.isNull(settled.closedAt) ? "TicketReopened" : "TicketClosed";
+  yield* audit({ _tag: change, ...referenceOf(ticket) }, ticket.customerId);
 });
 
 /** When the last of some messages was written, and since when whoever asked has waited. The newest one comes first. */
@@ -831,20 +825,26 @@ export const close = Effect.fn("Support.close")(function* (number: TicketNumber)
   const { read } = yield* Database;
   const { find } = yield* Requester;
   const ticket = yield* find(number);
-  const { department, state: current } = yield* known(
-    read.query.tickets.findFirst({ where: { id: ticket.id }, with: { department: true, state: true } }),
+  if (Predicate.isNotNull(ticket.closedAt)) return undefined;
+  const { department } = yield* known(
+    read.query.tickets.findFirst({ where: { id: ticket.id }, with: { department: true } }),
   );
-  if (current.meaning === "done") return undefined;
   if (closersOf(ticket, department) === "staff") return yield* refuse("ticket_closed_by_staff");
   yield* update(ticket.id, { status: "closed" });
   return yield* tellWatchers(ticket.id);
 });
 
+/** Whoever asked has said something without writing a message, so that the next word is with the staff. */
+export const heard = Effect.fnUntraced(function* ({ id }: Ticket) {
+  yield* update(id, { status: "customer_reply" });
+  yield* rulesBeginAnew(id);
+});
+
 /** Opens one's own ticket again without a message. */
 export const reopen = Effect.fn("Support.reopen")(function* (number: TicketNumber) {
   const { find } = yield* Requester;
-  const { id } = yield* find(number);
-  if (!(yield* isOver(id))) return;
+  const { closedAt, id } = yield* find(number);
+  if (Predicate.isNull(closedAt)) return;
   yield* update(id, { status: "open" });
   yield* rulesBeginAnew(id);
   yield* tellWatchers(id);
@@ -1332,6 +1332,7 @@ export const view = Effect.fn("Support.view")(function* (number: TicketNumber) {
     replies: Array.map(ticket.replies, replyOf(ticket)),
     marks: yield* marksOf(id),
     isClosable: ticket.state.meaning !== "done" && closersOf(ticket, ticket.department) === "requester",
+    fees: yield* Fees.entries(id),
     opinion: wantedOpinion(ticket),
   } satisfies TicketView;
 });
@@ -1569,12 +1570,16 @@ export const openForGuest = Effect.fn("Support.openForGuest")(function* (
   return yield* openForThem({ guestName: name, guestEmail: email, language }, question, files);
 });
 
+/** Has somebody hear of everything that happens to a ticket. */
+export const attend = (ticketId: TicketId, adminId: AdminId) =>
+  Writer.use((writer) => writer.insert(ticketWatchers).values({ ticketId, adminId }).onConflictDoNothing());
+
 /** Says whether the administrator gets a mail about everything that happens to a ticket. */
 export const watch = Effect.fn("Support.watch")(function* (id: TicketId, watches: boolean) {
   const writer = yield* Writer;
   yield* asStaff(id, (_, adminId) =>
     watches
-      ? writer.insert(ticketWatchers).values({ ticketId: id, adminId }).onConflictDoNothing()
+      ? attend(id, adminId)
       : writer.delete(ticketWatchers).where(and(eq(ticketWatchers.ticketId, id), eq(ticketWatchers.adminId, adminId))),
   );
 });
@@ -1982,6 +1987,7 @@ export const staffView = Effect.fn("Support.staffView")(function* (name: TicketI
     assignee,
     ...Struct.pick(ticket, ["closedBy", "copies", "createdAt", "departmentId", "pinned", "source", "tags", "watchers"]),
     opinion: Predicate.isNull(ticket.opinion) ? null : opinionIn(ticket),
+    fees: yield* Fees.entries(id),
     formerNumbers: formerNumbers(ticket),
     language: ticket.language,
     replies: Array.map(replies, (message) => ({

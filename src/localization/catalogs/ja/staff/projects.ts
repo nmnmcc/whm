@@ -31,6 +31,8 @@ export const projects: StaffTexts["projects"] = {
     state: "ステータス",
     progress: "進捗",
     rate: "時間単価",
+    limit: "合意した上限",
+    billedSoFar: "請求済み",
     watchers: "ウォッチ中のスタッフ",
     created: "作成日時",
     start: "タイマーを開始",

@@ -29,6 +29,25 @@ export const support = {
     send: "Send link",
     sent: "Sent, if there are such tickets; valid for 24 hours",
   },
+  /** Paid work that staff have proposed in a ticket. */
+  fee: {
+    title: "Paid work",
+    accept: "Accept paid work",
+    acceptFor: (amount: string): string => `Accept ${amount}`,
+    decline: "Decline",
+    work: "Work",
+    details: "Scope",
+    billing: "Billing",
+    fixed: "Fixed amount",
+    byHours: "By hours worked",
+    hours: (hours: string, rate: string): string => `${hours} h × ${rate}`,
+    dueOn: "Done by",
+    /** Before the most that it can cost. */
+    limit: "At most",
+    project: (name: string): string => `New project “${name}”`,
+    declineQuestion: (description: string): string => `Decline “${description}”`,
+    declineConsequence: "Final",
+  },
   ticket: {
     sent: "Sent",
     /** Before how long ago staff should have answered. */

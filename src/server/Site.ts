@@ -1,9 +1,9 @@
 /** Where people reach this installation, and the addresses that go out in mails and to payment processors. */
-import { Context, Effect, Layer, Option, Redacted, String } from "effect";
+import { Context, Effect, Layer, Redacted, String } from "effect";
 import { HttpApiClient } from "effect/http-api";
 
 import { PictureRoute } from "#components/Pictures";
-import { CustomerRoute } from "#customer/routes";
+import { CustomerRoute, pageAt } from "#customer/routes";
 import type { Realm } from "#domain/Access";
 import { CustomerSide } from "#domain/api/CustomerSide";
 import type { Event } from "#domain/Hooks";
@@ -243,10 +243,5 @@ export const entryPage = (token: Redacted.Redacted, page: CustomerRoute) =>
   );
 
 /** The page for customers that has an address below that of the installation, such as `/invoices`. */
-export const pageAt = (path: string) =>
-  Effect.map(Site, ({ url }) => {
-    const found = URL.parse(String.replace(/^\/+/, "./")(path), url);
-    return found?.origin === url.origin
-      ? Option.filter(CustomerRoute.parse(`${found.pathname}${found.search}`), ({ _tag }) => _tag !== "NotFound")
-      : Option.none();
-  });
+export const pageBelow = (path: string) =>
+  Effect.map(Site, ({ url }) => pageAt(String.replace(/^\/+/, "./")(path), url));

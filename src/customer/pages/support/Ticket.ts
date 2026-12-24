@@ -5,21 +5,24 @@ import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { Conversation, type Voice } from "#components/Conversation";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
+import { Lines } from "#components/Lines";
 import { isNowhere, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
 import { Moment } from "#components/Show";
-import { OwnTicketBadge } from "#components/Status";
+import { FeeBadge, OwnTicketBadge } from "#components/Status";
 import { keptOf, Unsent } from "#components/Unsent";
 import { Words } from "#components/Words";
 import { quotesIn } from "#components/Writing";
 import { mayAccess } from "#domain/Access";
-import type { AttachmentId } from "#domain/Ids";
+import type { AttachmentId, TicketFeeId } from "#domain/Ids";
 import { addressIn } from "#domain/Site";
 import {
   isLatestFirst,
@@ -36,7 +39,9 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Copies } from "./Copies.ts";
+import { Fee } from "./Fee.ts";
 import { LostTicket } from "./LostTicket.ts";
+import { Offered, placesIn } from "./Offered.ts";
 import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
 import { TicketFields } from "./TicketFields.ts";
@@ -115,6 +120,9 @@ const ReopenButton = Action.make("ReopenButton", Reference, {
   args: ({ key, number }) => ({ key, args: { params: { number } } }),
 });
 
+const feePage = (number: TicketNumber, fee: TicketFeeId) =>
+  CustomerRoute.Ticket.href({ params: { number }, search: { fee } });
+
 const pathOf = ({ key, number }: Reference, id: AttachmentId): string => {
   const params = { number, id };
   return key === undefined
@@ -157,7 +165,8 @@ export const Ticket = Html.component({
       }
       const reference: Reference = { number: params.number, key: isGuest ? search.key : undefined };
       const { companyName } = visit.site;
-      const mayOpen = (area: "billing" | "services") => visit.session !== null && mayAccess(visit.session, area);
+      const mayOpen = (area: "billing" | "quotes" | "services") =>
+        visit.session !== null && mayAccess(visit.session, area);
       // Only who is signed in is known to be the same person when they come back.
       const kept =
         isGuest || visit.session === null
@@ -258,6 +267,9 @@ export const Ticket = Html.component({
         const { copies, fields: asked, keptFields, marks, number, opinion, replies, status, subject } = ticket;
         const first = isLatestFirst(replies) ? replies.at(-1) : replies[0];
         const isClosed = turnOf(status) === "closed";
+        // Whoever may accept quotes also says yes to paid work.
+        const open = mayOpen("quotes") ? Array.filter(ticket.fees, ({ standing }) => standing === "offered") : [];
+        const chosen = Array.findFirst(open, ({ id }) => id === search.fee);
         return Page(h, {
           props: { title: subject, isPrivate: true },
           view: (page) =>
@@ -268,12 +280,44 @@ export const Ticket = Html.component({
                 about: number,
                 state: OwnTicketBadge(h, words, status),
                 actions: [
+                  ...Array.map(open, ({ id, total }) =>
+                    LinkButton(h, {
+                      label: texts.support.fee.acceptFor(format.money(total)),
+                      href: feePage(params.number, id),
+                    }).key(id),
+                  ),
                   ticket.isClosable &&
                     CloseButton(h, { props: { subject: reference, label: own.close, icon: "check" } }),
                   isClosed && ReopenButton(h, { props: { subject: reference, label: own.reopen } }),
                 ],
+                notices: [
+                  Front(h, {
+                    props: { title: Option.isSome(chosen) ? texts.support.fee.accept : null, name: "fee" },
+                    slots: {
+                      form: Option.isSome(chosen)
+                        ? Fee(h, { props: { number: params.number, id: chosen.value.id } })
+                        : null,
+                    },
+                  }),
+                ],
                 figures: figures(ticket),
                 aside: [
+                  Array.isReadonlyArrayNonEmpty(ticket.fees) &&
+                    Part(
+                      h,
+                      { title: texts.support.fee.title },
+                      Lines(
+                        h,
+                        texts.support.fee.title,
+                        Array.map(ticket.fees, ({ description, id, standing, total }) => ({
+                          key: id,
+                          name: description,
+                          about: format.money(total),
+                          href: Array.some(open, (fee) => fee.id === id) ? feePage(params.number, id) : undefined,
+                          end: FeeBadge(h, words, standing),
+                        })),
+                      ),
+                    ),
                   opinion !== null && Opinion(h, { props: { ticket: reference, opinion } }),
                   (Array.isReadonlyArrayNonEmpty(asked) || Array.isReadonlyArrayNonEmpty(keptFields)) &&
                     TicketFields(h, {
@@ -301,12 +345,17 @@ export const Ticket = Html.component({
                 href: (id) => addressIn(visit.site, pathOf(reference, id)),
                 actions: () => null,
                 // What begins a conversation is no answer.
-                below: ({ author, editedAt, id, isUseful }) =>
+                below: ({ author, editedAt, id, isUseful, message }) =>
                   h.div
                     .class("stack")
                     .children(
                       editedAt !== null &&
                         h.p.class("faint small").children(common.conversation.edited, " ", Moment(h, words, editedAt)),
+                      ...(author === "staff"
+                        ? Array.map(placesIn(visit.site, message), (place) =>
+                            Offered(h, { key: CustomerRoute.print(place), props: { place } }),
+                          )
+                        : []),
                       author === "staff" &&
                         id !== first?.id &&
                         Useful(h, { props: { ticket: reference, replyId: id, isUseful } }),
