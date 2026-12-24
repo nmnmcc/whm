@@ -83,6 +83,8 @@ export const ConnectionView = Schema.Struct({
   /** How the last days went, the oldest first. */
   days: Schema.Array(ConnectionDay),
   succeededAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** When it was asked the last time, whether or not that went well, and how many milliseconds it took, if that is known. */
+  answered: Schema.NullOr(Schema.Struct({ at: Schema.DateTimeUtc, took: Schema.NullOr(Schema.Int) })),
 });
 export type ConnectionView = typeof ConnectionView.Type;
 
@@ -99,7 +101,7 @@ export type SecretView = typeof SecretView.Type;
 
 /** How the connection to an account does, and what is known of its secrets. */
 export const AccountStanding = Schema.Struct({
-  ...Struct.omit(ConnectionView.fields, ["what"]),
+  ...Struct.omit(ConnectionView.fields, ["what", "answered"]),
   /** The last test. */
   test: Schema.NullOr(
     Schema.Struct({

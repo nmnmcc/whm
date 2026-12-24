@@ -1,5 +1,6 @@
 /** All connections as one list, and the tests of them. */
-import { and, avg, eq, gte, max, sql } from "drizzle-orm";
+import { and, avg, eq, gte, max, ne, type SQL, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Order, Result, Schema, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
@@ -38,6 +39,8 @@ type Standing = Omit<ConnectionView, "days">;
 interface Sign {
   readonly at: DateTime.Utc;
   readonly trouble: string | null;
+  /** How many milliseconds it took, if that is known. */
+  readonly took: number | null;
 }
 
 const latest = (moments: ReadonlyArray<DateTime.Utc | null>): DateTime.Utc | null => {
@@ -45,13 +48,14 @@ const latest = (moments: ReadonlyArray<DateTime.Utc | null>): DateTime.Utc | nul
   return Array.isReadonlyArrayNonEmpty(known) ? Array.max(known, DateTime.Order) : null;
 };
 
-/** What the newest of some signs says is wrong. Of two at once the first one counts. */
-const troubleOf = (signs: ReadonlyArray<Sign | null>): string | null => {
+/** What the newest of some signs says: what is wrong, and when that was. Of two at once the first one counts. */
+const toldBy = (signs: ReadonlyArray<Sign | null>): Pick<ConnectionView, "answered" | "trouble"> => {
   const known = Array.flatMap(signs, Array.fromNullishOr);
-  return Array.isReadonlyArrayNonEmpty(known)
-    ? Array.reduce(known, known[0], (newest, sign) => (DateTime.isGreaterThan(sign.at, newest.at) ? sign : newest))
-        .trouble
-    : null;
+  if (!Array.isReadonlyArrayNonEmpty(known)) return { trouble: null, answered: null };
+  const { at, took, trouble } = Array.reduce(known, known[0], (newest, sign) =>
+    DateTime.isGreaterThan(sign.at, newest.at) ? sign : newest,
+  );
+  return { trouble, answered: { at, took } };
 };
 
 interface Moment {
@@ -92,7 +96,7 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
   const { read } = yield* Database;
   const telling = yield* read.query.moduleLogs.findFirst({
     where: { module, OR: [{ failed: false }, { response: { like: "Unreachable:%" } }] },
-    columns: { createdAt: true, failed: true, response: true },
+    columns: { createdAt: true, failed: true, response: true, took: true },
     orderBy: { id: "desc" },
   });
   const good = yield* read.query.moduleLogs.findFirst({
@@ -101,7 +105,9 @@ const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
     orderBy: { id: "desc" },
   });
   const call: Sign | null =
-    telling === undefined ? null : { at: telling.createdAt, trouble: telling.failed ? telling.response : null };
+    telling === undefined
+      ? null
+      : { at: telling.createdAt, trouble: telling.failed ? telling.response : null, took: telling.took };
   return { call, succeededAt: good?.createdAt ?? null };
 });
 
@@ -116,11 +122,12 @@ const standingOf = Effect.fnUntraced(function* (
   const connection = { _tag: "Module", kind, name } as const;
   const { call, succeededAt } = yield* callsOf(name);
   const { passedAt, test } = tested(connection);
-  const trouble = troubleOf([test, call]);
+  const { answered, trouble } = toldBy([test, call]);
   return {
     what: { ...connection, label },
     state: enabled ? (trouble === null ? "good" : "failing") : "off",
     trouble,
+    answered,
     succeededAt: latest([passedAt, succeededAt]),
   } satisfies Standing;
 });
@@ -139,12 +146,14 @@ const mails = (tested: Tested) =>
     Array.map(({ address, departmentId, id, isOpen, readAt, sends, service, trouble: unread }): Standing => {
       const connection = { _tag: "Mail", id } as const;
       const { passedAt, test } = tested(connection);
-      const trouble = unread ?? troubleOf([test, readAt === null ? null : { at: readAt, trouble: null }]);
+      const told = toldBy([test, readAt === null ? null : { at: readAt, trouble: null, took: null }]);
+      const trouble = unread ?? told.trouble;
       return {
         what: { ...connection, address, service: service._tag, sends, reads: departmentId !== null },
         // One that neither reads nor sends does nothing.
         state: departmentId === null && !sends ? "off" : isOpen ? (trouble === null ? "good" : "failing") : "waits",
         trouble,
+        answered: told.answered,
         succeededAt: latest([passedAt, readAt]),
       };
     }),
@@ -157,10 +166,20 @@ const hooks = Effect.gen(function* () {
     .from(hookDeliveries)
     .where(eq(hookDeliveries.status, "delivered"))
     .groupBy(hookDeliveries.hookId);
+  const sent = yield* read
+    .select({ of: hookDeliveries.hookId, at: max(hookDeliveries.createdAt) })
+    .from(hookDeliveries)
+    .where(ne(hookDeliveries.status, "waiting"))
+    .groupBy(hookDeliveries.hookId);
+  const answeredAt = (id: string) => {
+    const at = momentOf(sent, id);
+    return at === null ? null : { at, took: null };
+  };
   return Array.map(yield* Hooks.list, ({ enabled, failingSince, id, name, place }): Standing => ({
     what: { _tag: "Hook", id, name, channel: place.channel },
     state: enabled ? (failingSince === null ? "good" : "failing") : "off",
     trouble: null,
+    answered: answeredAt(id),
     succeededAt: momentOf(delivered, id),
   }));
 });
@@ -175,11 +194,12 @@ const signIns = Effect.fnUntraced(function* (tested: Tested) {
     const connection = { _tag: "SignIn", id } as const;
     const { passedAt, test } = tested(connection);
     const usedAt = momentOf(used, id);
-    const trouble = troubleOf([test, usedAt === null ? null : { at: usedAt, trouble: null }]);
+    const { answered, trouble } = toldBy([test, usedAt === null ? null : { at: usedAt, trouble: null, took: null }]);
     return {
       what: { ...connection, name, kind },
       state: enabled ? (trouble === null ? "good" : "failing") : "off",
       trouble,
+      answered,
       succeededAt: latest([passedAt, usedAt]),
     };
   });
@@ -188,7 +208,8 @@ const signIns = Effect.fnUntraced(function* (tested: Tested) {
 /** Those that need somebody come first, and the others in the order of their kinds. */
 const urgency: Readonly<Record<ConnectionState, number>> = { failing: 0, waits: 1, good: 2, off: 2 };
 
-const standing = Effect.gen(function* () {
+/** Every connection that is set up, those first that need somebody. */
+export const standing = Effect.gen(function* () {
   const tested = yield* tests;
   const all = [
     ...(yield* modules("gateway", Modules.gatewayList, tested)),
@@ -206,66 +227,84 @@ const standing = Effect.gen(function* () {
 export const broken = Effect.map(standing, Array.countBy(needsSomebody));
 
 /** How often it was so. */
-const often = (condition: ReturnType<typeof sql>) => sql`count(*) filter (where ${condition})`.mapWith(Number);
+export const often = (condition: ReturnType<typeof sql>) => sql`count(*) filter (where ${condition})`.mapWith(Number);
 
 /** A moment before some days up to today, wherever they begin. */
 const before = (days: number) => Effect.map(Office, ({ now }) => DateTime.subtract(now, { days: days + 1 }));
 
 /** A call that got no answer. */
-const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
+export const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
 
-/** How each of the last days went: calls and tests, and for a hook what was sent. */
-const counted = Effect.fnUntraced(function* (count: number) {
+/** How the asking went in some stretch of time. */
+interface Stretch<When> {
+  readonly when: When;
+  readonly worked: number;
+  readonly failed: number;
+}
+
+/**
+ * How it went with each connection since a moment, in stretches such as days: calls and tests, and for a hook what was
+ * sent.
+ */
+export const happened = Effect.fnUntraced(function* <When>(
+  from: DateTime.Utc,
+  stretchOf: (createdAt: AnyPgColumn) => SQL<When>,
+) {
   const { read } = yield* Database;
-  const { settings, today } = yield* Office;
-  const zone = DateTime.zoneToString(settings.timeZone);
-  const from = yield* before(count);
-  const dayOf = (createdAt: Parameters<typeof dayIn>[0]) =>
-    sql<CalendarDate.CalendarDate>`${dayIn(createdAt, zone)}`.as("day");
-
-  const callDay = dayOf(moduleLogs.createdAt);
+  const callStretch = stretchOf(moduleLogs.createdAt).as("stretch");
   const calls = yield* read
     .select({
       of: moduleLogs.module,
-      day: callDay,
+      when: callStretch,
       worked: often(sql`not ${isUnanswered}`),
       failed: often(isUnanswered),
     })
     .from(moduleLogs)
     .where(gte(moduleLogs.createdAt, from))
-    .groupBy(moduleLogs.module, callDay);
-  const testDay = dayOf(connectionTests.createdAt);
+    .groupBy(moduleLogs.module, callStretch);
+  const testStretch = stretchOf(connectionTests.createdAt).as("stretch");
   const tried = yield* read
     .select({
       of: connectionTests.connection,
-      day: testDay,
+      when: testStretch,
       worked: often(sql`${connectionTests.trouble} is null`),
       failed: often(sql`${connectionTests.trouble} is not null`),
     })
     .from(connectionTests)
     .where(gte(connectionTests.createdAt, from))
-    .groupBy(connectionTests.connection, testDay);
-  const sentDay = dayOf(hookDeliveries.createdAt);
+    .groupBy(connectionTests.connection, testStretch);
+  const sentStretch = stretchOf(hookDeliveries.createdAt).as("stretch");
   const sent = yield* read
     .select({
       of: hookDeliveries.hookId,
-      day: sentDay,
+      when: sentStretch,
       worked: often(sql`${hookDeliveries.status} = 'delivered'`),
       failed: often(sql`${hookDeliveries.status} = 'failed'`),
     })
     .from(hookDeliveries)
     .where(gte(hookDeliveries.createdAt, from))
-    .groupBy(hookDeliveries.hookId, sentDay);
+    .groupBy(hookDeliveries.hookId, sentStretch);
 
+  return (what: Connection): ReadonlyArray<Stretch<When>> => [
+    ...Array.filter(tried, ({ of }) => of === keyOf(what)),
+    ...(what._tag === "Module" ? Array.filter(calls, ({ of }) => of === what.name) : []),
+    ...(what._tag === "Hook" ? Array.filter(sent, ({ of }) => of === what.id) : []),
+  ];
+});
+
+/** How each of the last days went. */
+const counted = Effect.fnUntraced(function* (count: number) {
+  const { settings, today } = yield* Office;
+  const zone = DateTime.zoneToString(settings.timeZone);
+  const of = yield* happened(
+    yield* before(count),
+    (createdAt) => sql<CalendarDate.CalendarDate>`${dayIn(createdAt, zone)}`,
+  );
   const days = Array.makeBy(count, (index) => CalendarDate.addDays(today, index + 1 - count));
   return (what: Connection): ReadonlyArray<ConnectionDay> => {
-    const own = [
-      ...Array.filter(tried, ({ of }) => of === keyOf(what)),
-      ...(what._tag === "Module" ? Array.filter(calls, ({ of }) => of === what.name) : []),
-      ...(what._tag === "Hook" ? Array.filter(sent, ({ of }) => of === what.id) : []),
-    ];
+    const own = of(what);
     return Array.map(days, (day) => {
-      const then = Array.filter(own, (one) => one.day === day);
+      const then = Array.filter(own, ({ when }) => when === day);
       return {
         day,
         worked: Array.reduce(then, 0, (sum, { worked }) => sum + worked),
@@ -314,7 +353,7 @@ export const account = Effect.fn("Connections.account")(function* (kind: Account
   return {
     account: view,
     standing: {
-      ...Struct.omit(yield* standingOf(kind, view, tested), ["what"]),
+      ...Struct.omit(yield* standingOf(kind, view, tested), ["what", "answered"]),
       ...(yield* asked(name)),
       days: daysOf(connection),
       test: test === null ? null : Struct.pick(test, ["at", "trouble", "took"]),

@@ -7,7 +7,7 @@ order: 7
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
 server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
 and why, is in **Operations → Records → Sent mails**. A mail that the server did not take is tried again for about three
-hours, and then is in **Operations → Status → Failed work**.
+hours, and then is in **Operations → Status → Health**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
 mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
@@ -388,7 +388,7 @@ mailbox.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
 - If a single message cannot be read or filed, it stays in the mailbox, and the others do not wait for it. wsctl tries
-  it again by itself for about three hours. After that it is in **Operations → Status → Failed work** as **Take in a
+  it again by itself for about three hours. After that it is in **Operations → Status → Health** as **Take in a
   mail**, and the staff get a mail about it. Press **Try again** there once the cause is gone, or answer the message in
   the mailbox and delete it.
 - If the mail server does not delete a message that wsctl has, the staff get a mail as well. wsctl goes on reading the

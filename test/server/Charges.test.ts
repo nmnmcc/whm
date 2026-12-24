@@ -25,7 +25,6 @@ import * as OwnCharges from "#server/OwnCharges";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
-import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -505,7 +504,7 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       ]);
       yield* Payments.pay({ customerId, id: byHand }, method);
       yield* Payments.collect(byStaff, method);
-      yield* Worker.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);
+      yield* World.handle({ _tag: "Charge", invoiceId: byItself, declined: [] }, 1);
       const numbers = yield* Effect.forEach([byHand, byStaff, byItself], (id) =>
         Effect.map(World.invoiceNow(id), Struct.get("number")),
       );
@@ -527,7 +526,7 @@ layer(World.layer, { buildPerTest: true })("Who starts a charge", (test) => {
       assert.deepStrictEqual(offered.ways?.payMethods, []);
       const refusal = yield* Effect.flip(absentOnly(Payments.pay({ customerId, id }, method)));
       assert.deepInclude(refusal, { _tag: "Refused", rule: "gateway_disabled" });
-      yield* absentOnly(Worker.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1));
+      yield* absentOnly(World.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1));
       World.isWith(yield* World.invoiceNow(id), { status: "paid" });
       assert.lengthOf(yield* charges, 1);
     }),

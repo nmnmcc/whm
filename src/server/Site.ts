@@ -14,6 +14,7 @@ import type {
   DailyRunId,
   DisputeId,
   EmailLogId,
+  FailureId,
   InvoiceId,
   NetworkIssueId,
   JointPaymentId,
@@ -208,7 +209,7 @@ export const staffProjectPage = (id: ProjectId) => link(() => StaffRoute.Project
 export const staffCustomerPage = (id: CustomerId) => link(() => StaffRoute.Customer.href({ params: { id } }));
 export const staffNotesPage = (id: CustomerId) => link(() => StaffRoute.CustomerNotes.href({ params: { id } }));
 export const staffFindingsPage = link(() => StaffRoute.DomainFindings.href());
-export const staffFailuresPage = link(() => StaffRoute.Failures.href());
+export const staffFailurePage = (id: FailureId) => link(() => StaffRoute.Failure.href({ params: { id } }));
 export const staffDisputePage = (id: DisputeId) => link(() => StaffRoute.Dispute.href({ params: { id } }));
 export const staffTransactionPage = (id: TransactionId) => link(() => StaffRoute.Transaction.href({ params: { id } }));
 export const staffInvoicePage = (id: InvoiceId) => link(() => StaffRoute.Invoice.href({ params: { id } }));

@@ -5,6 +5,7 @@ import { Api } from "#domain/api/Api";
 
 import * as Accounts from "../Accounts.ts";
 import * as Colleagues from "../Colleagues.ts";
+import * as Connections from "../Connections.ts";
 import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
 import * as DailyRules from "../DailyRules.ts";
@@ -17,8 +18,10 @@ import * as Notices from "../Notices.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
+import * as Systems from "../Systems.ts";
 import * as Timeline from "../Timeline.ts";
 import * as Trend from "../Trend.ts";
+import * as Watching from "../Watching.ts";
 import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
@@ -29,6 +32,7 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     mistakes: ({ query }) => inquiry(Logs.mistakes(query)),
     timeline: ({ query }) => inquiry(Timeline.list(query)),
     failures: ({ query }) => inquiry(Failures.list(query)),
+    failure: ({ params }) => inquiry(Failures.view(params.id)),
     retry: ({ params }) => operation(Failures.retry(params.id)),
     retryAll: ({ payload }) => operation(Failures.retryAll(payload)),
     dismiss: ({ params }) => operation(Failures.dismiss(params.id)),
@@ -59,6 +63,8 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
     record: ({ params }) => inquiry(Search.record(params.kind, params.id)),
     history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),
+    systems: () => inquiry(Systems.list),
+    checkSystems: () => Effect.asVoid(Effect.andThen(Watching.run, Connections.testAll)),
     firstSteps: () => inquiry(Health.firstSteps),
     notices: () => inquiry(Notices.all),
     readNotices: ({ payload }) => operation(Notices.settle(payload)),

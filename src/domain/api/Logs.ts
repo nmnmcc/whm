@@ -25,6 +25,7 @@ import {
   ActivityFilter,
   FailureEntry,
   FailureFilter,
+  FailureView,
   HistoryFilter,
   MistakeEntry,
   MistakeFilter,
@@ -40,6 +41,7 @@ import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
 import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
+import { SystemView } from "../Systems.ts";
 import { Step, Trend } from "../Trend.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
@@ -62,6 +64,8 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("timeline", "/timeline", { query: TimelineFilter, success: Page(TimelineEntry), error }),
     /** The jobs that wsctl has given up, the newest first. */
     HttpApiEndpoint.get("failures", "/failures", { query: FailureFilter, success: Page(FailureEntry), error }),
+    /** A job that wsctl has given up: each time that it was tried, what it was to do, and what was answered. */
+    HttpApiEndpoint.get("failure", "/failures/:id", { params: failure, success: FailureView, error }),
     /** Does a job again that was given up. */
     HttpApiEndpoint.post("retry", "/failures/:id/retry", { params: failure, error }).annotate(
       NeedsOfStaff,
@@ -174,6 +178,19 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     }).annotate(NeedsOfStaff, "any"),
     /** What the staff should look at, and what wsctl runs on. */
     HttpApiEndpoint.get("health", "/health", { success: Health, error }).annotate(NeedsOfStaff, "logs"),
+    /**
+     * What wsctl depends on: what takes connections at the servers, their panels, and every connection that is on, with
+     * how each has answered in the last 24 hours. Whoever refuses something has answered.
+     */
+    HttpApiEndpoint.get("systems", "/health/systems", { success: Schema.Array(SystemView), error }).annotate(
+      NeedsOfStaff,
+      "logs",
+    ),
+    /**
+     * Looks at all of them now: at the servers as every minute, and at the connections as the daily work does. Nobody
+     * gets a mail or a message by it.
+     */
+    HttpApiEndpoint.post("checkSystems", "/health/checks", { error }).annotate(NeedsOfStaff, "settings.change"),
     /** What is done, and what is still to be done, until customers can come. */
     HttpApiEndpoint.get("firstSteps", "/first-steps", { success: Schema.Array(StepState), error }).annotate(
       NeedsOfStaff,

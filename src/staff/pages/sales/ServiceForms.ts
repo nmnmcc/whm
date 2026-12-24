@@ -23,6 +23,7 @@ import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EndingService, mailTo } from "./EndingService.ts";
+import { ByHand } from "./FailedSetup.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
 import { SuspensionFields, usualTerms } from "./Suspending.ts";
@@ -67,7 +68,7 @@ export const ServiceForms = Html.component({
     service: StaffServiceView,
     course: ServiceCourse,
     abilities: PanelAbilities,
-    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end"])),
+    form: Schema.NullOr(Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -212,6 +213,10 @@ export const ServiceForms = Html.component({
         end: {
           title: service.cancellation === null ? own.end : own.changeEnd,
           form: () => EndingService(h, { props: { service, course, abilities }, onEmit: { Finished: onEmit.Sent } }),
+        },
+        hand: {
+          title: own.failed.byHand,
+          form: () => ByHand(h, { props: { service, back }, onEmit: { Finished: onEmit.Sent } }),
         },
       };
       return Front(h, {

@@ -6,7 +6,7 @@ import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
-import { isRelinked, type OwnServiceView } from "#domain/Services";
+import { isRelinked, type OwnServiceView, type ServiceEdit } from "#domain/Services";
 
 import * as Comparison from "../Comparison.ts";
 import { foreseen } from "../Consequences.ts";
@@ -24,6 +24,7 @@ import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
+import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
@@ -105,6 +106,16 @@ const subjectOf = (id: ServiceId) => inquiry(Services.subjectOf(id));
 const readOwner = <A, E, R>(id: ServiceId, effect: Effect.Effect<A, E, R>) =>
   Effect.flatMap(subjectOf(id), ({ customerId }) => inquiry(ofAccount(customerId)(effect)));
 
+/**
+ * A service for which staff say what its account at the panel is called. Whose account it is there is decided by that, as
+ * when it is changed in the record.
+ */
+const placing = Effect.fnUntraced(function* (id: ServiceId, { username }: Pick<ServiceEdit, "username">) {
+  const service = yield* readOwner(id, Services.serviceOf(id));
+  if (username !== "" && username !== service.username) yield* permitted("services.passwords");
+  return service;
+});
+
 export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => inquiry(ServiceList.list(query)),
@@ -133,14 +144,13 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     createAgain: ({ params: { id }, payload }) =>
       explained(
         Effect.gen(function* () {
-          const service = yield* readOwner(id, Services.serviceOf(id));
-          // Whose account it is at the panel is decided by them, as when they are changed in the record.
-          const isNamed = payload.username !== "" && payload.username !== service.username;
-          if (isNamed || payload.password !== undefined) yield* permitted("services.passwords");
+          const service = yield* placing(id, payload);
+          if (payload.password !== undefined) yield* permitted("services.passwords");
           yield* Provisioning.createAgain(service, payload);
         }),
       ),
-    createdByHand: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.createdByHand)),
+    createdByHand: ({ params: { id }, payload }) =>
+      explained(Effect.flatMap(placing(id, payload), (service) => Provisioning.createdByHand(service, payload))),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
@@ -171,7 +181,9 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     quoteDueDays: ({ params: { id }, payload }) => readOwner(id, Renewals.quoteDueDays(id, payload)),
     moveDueDays: ({ params: { id }, payload }) =>
       operation(Services.withOwnerOf(id)(Renewals.moveDueDays(id, payload))),
-    cancelRequests: ({ query }) => inquiry(Endings.list(query)),
+    transitions: ({ query }) => inquiry(Transitions.list(query)),
+    transitionCounts: ({ query }) => inquiry(Transitions.counts(query)),
+    transition: ({ params: { id } }) => inquiry(Transitions.view(id)),
     cancel: ({ params, payload }) =>
       Effect.andThen(
         inquiry(Office.use(({ today }) => (payload.endsOn <= today ? permitted("services.commands") : Effect.void))),
@@ -190,6 +202,5 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     change: ({ params: { id }, payload }) =>
       Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), (invoice) => invoice ?? null),
     withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),
-    upgrades: ({ query }) => inquiry(Upgrades.staffList(query)),
   }),
 );

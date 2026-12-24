@@ -7,7 +7,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { Leave } from "#components/Leave";
@@ -29,7 +28,7 @@ import { isOpenService } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
@@ -39,7 +38,8 @@ import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf } from "../../Watch.ts";
 import { wayText } from "../billing/InvoiceState.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
-import { AtServer, Attempts, ByHandButton, FailedFigures } from "./FailedSetup.ts";
+import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
+import { GetCourse, GetService } from "./GetService.ts";
 import { Machine } from "./Machine.ts";
 import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
@@ -48,51 +48,20 @@ import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
 import { ServiceLeniency, UnpaidInvoices } from "./ServiceOverdue.ts";
+import { DismissButton, KeepButton } from "./TakingBack.ts";
 
-export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "get",
-}) {}
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
   ...commands,
   invalidates: () => [],
   group: "staffServices",
   endpoint: "showAnswer",
 }) {}
-class GetCourse extends UiHttpApi.QueryService<GetCourse>()("staff/GetServiceCourse", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "course",
-}) {}
-class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>()("staff/DismissCancellation", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "dismissCancellation",
-}) {}
-
-class WithdrawChange extends UiHttpApi.CommandService<WithdrawChange>()("staff/WithdrawChange", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "withdrawChange",
-}) {}
-
 const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
   command: ShowAnswer,
   needs: "services.passwords",
   args: (params) => ({ params }),
   secretOf: ({ password }) => password,
 });
-const KeepButton = Action.make("KeepPlanButton", ServiceId, {
-  command: WithdrawChange,
-  args: (id) => ({ params: { id } }),
-});
-
-const DismissButton = Action.make("DismissButton", ServiceId, {
-  command: DismissCancellation,
-  args: (id) => ({ params: { id } }),
-});
-
 const Message = UiSchema.TaggedEnum({ Finished: {}, SignedIn: { url: Schema.URLFromString } });
 
 const { Service: address } = Router.navigable(StaffRoute);
@@ -340,15 +309,10 @@ export const Service = Html.component({
                         : ServiceBadge(h, words, status),
                   actions: [
                     failedSetup !== null &&
-                      ByHandButton(h, {
-                        props: {
-                          subject: id,
-                          label: own.failed.byHand,
-                          doubt: {
-                            question: own.failed.byHandQuestion(title),
-                            consequence: own.failed.byHandConsequence,
-                          },
-                        },
+                      visit.may("services.commands") &&
+                      LinkButton(h, {
+                        label: own.failed.byHand,
+                        href: StaffRoute.Service.href({ params: { id }, search: { form: "hand" } }),
                       }),
                     isLate &&
                       visit.may("billing.change") &&
@@ -470,13 +434,5 @@ export const Service = Html.component({
     },
   })
   .pipe(
-    Component.provide([
-      GetService.layer,
-      GetAbilities.layer,
-      GetCourse.layer,
-      ListWatched.layer,
-      ShowAnswer.layer,
-      DismissCancellation.layer,
-      WithdrawChange.layer,
-    ]),
+    Component.provide([GetService.layer, GetAbilities.layer, GetCourse.layer, ListWatched.layer, ShowAnswer.layer]),
   );

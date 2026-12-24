@@ -318,6 +318,10 @@ export type TldFeeId = typeof TldFeeId.Type;
 export const TransactionId = id().pipe(Schema.brand("TransactionId"));
 export type TransactionId = typeof TransactionId.Type;
 
+/** The ID of what becomes of a service: of a change or of a request to end it. */
+export const TransitionId = id().pipe(Schema.brand("TransitionId"));
+export type TransitionId = typeof TransitionId.Type;
+
 export const UpgradeId = id().pipe(Schema.brand("UpgradeId"));
 export type UpgradeId = typeof UpgradeId.Type;
 

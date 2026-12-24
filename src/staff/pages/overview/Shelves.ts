@@ -46,18 +46,18 @@ const sameIn = (route: typeof Listing.Type) =>
       : {};
 
 /** Every kind is called like the page that has all of it. */
-const names = ({ billing, titles }: StaffTexts): Readonly<Record<QueueKind, string>> => ({
+const names = ({ billing, sales, titles }: StaffTexts): Readonly<Record<QueueKind, string>> => ({
   Ticket: titles.Tickets,
   Order: titles.Orders,
   Service: titles.Services,
-  Cancellation: titles.CancelRequests,
+  Cancellation: sales.transitions.views.cancellations,
   Invoice: titles.Invoices,
   Domain: titles.DomainFindings,
   Dispute: titles.Disputes,
   Payout: billing.payouts.list,
   Quote: titles.Quotes,
   Todo: titles.Todos,
-  Failure: titles.Failures,
+  Failure: titles.Failure,
 });
 
 /** The kind of what waits, as a condition of a view. */

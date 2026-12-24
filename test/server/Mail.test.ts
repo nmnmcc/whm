@@ -797,6 +797,21 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
     }),
   );
 
+  test.effect("about a cancellation are not sent once the customer has taken it back", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const { id: serviceId } = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.onAccount(id, Endings.request(serviceId, { kind: "end_of_period", reason: "", stopDomain: false }));
+      const { id: requestId } = yield* Database.use(({ read }) =>
+        known(read.query.cancelRequests.findFirst({ where: { serviceId } })),
+      );
+      yield* World.onAccount(id, Endings.dismiss(serviceId));
+      yield* Post.clear;
+      yield* Post.deliver(toCustomer(id), { _tag: "CancellationReceived", requestId });
+      assert.deepStrictEqual(yield* Post.letters, []);
+    }),
+  );
+
   test.effect("have the number of an invoice of another customer nowhere", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

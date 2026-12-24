@@ -15,7 +15,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 
-class GetTotals extends UiHttpApi.QueryService<GetTotals>()("staff/GetCustomerTotals", {
+export class GetTotals extends UiHttpApi.QueryService<GetTotals>()("staff/GetCustomerTotals", {
   ...queries,
   group: "customers",
   endpoint: "totals",

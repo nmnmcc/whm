@@ -204,6 +204,28 @@ export const serverChecks = snakeCase.table(
   ],
 );
 
+/**
+ * How often a server took connections in each half hour of the last day, and how often it did not. The half hours are
+ * counted from 1970 on.
+ */
+export const serverSoundings = snakeCase.table(
+  "server_soundings",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    check: serverCheck().notNull(),
+    slot: integer().notNull(),
+    answered: integer().notNull(),
+    missed: integer().notNull(),
+    /** When it was asked the last time, and how many milliseconds that took. */
+    at: instant().notNull(),
+    took: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.serverId, t.check, t.slot] })],
+);
+
 /** What servers have told about themselves. One that does not answer has no row. */
 export const serverVitals = snakeCase.table(
   "server_vitals",

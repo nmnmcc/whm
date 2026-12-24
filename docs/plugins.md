@@ -482,7 +482,7 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
 
 A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
 times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in
-**Operations → Status → Failed work** with what the plugin said, where staff have it done again or do without. Mails,
+**Operations → Status → Health** with what the plugin said, where staff have it done again or do without. Mails,
 panels and payments do not wait for plugins, which have workers of their own. A plugin that is switched off hears
 nothing, and is not told later either.
 

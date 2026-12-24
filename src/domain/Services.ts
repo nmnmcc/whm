@@ -11,7 +11,7 @@ import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
-import { CancelRequestId, CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
@@ -518,6 +518,8 @@ export const FailedSetup = Schema.Struct({
   attempts: Schema.Int,
   /** The last of them, the latest first. */
   latest: Schema.Array(SetupAttempt),
+  /** Whether the customer was to be told by mail once it is set up. */
+  isWelcomed: Schema.Boolean,
 });
 export type FailedSetup = typeof FailedSetup.Type;
 
@@ -529,8 +531,26 @@ export const SetupInput = Schema.Struct({
   username: OptionalLine,
   /** Left out if it shall stay. */
   password: Schema.optionalKey(Secret),
+  /** Left out if it shall stay. */
+  domain: Schema.optionalKey(Schema.NullOr(HostName)),
+  /** Whether the customer is told by mail once it is set up. Without this, as it was when it was tried before. */
+  isMailed: Schema.optionalKey(Schema.Boolean),
 });
 export type SetupInput = typeof SetupInput.Type;
+
+/** What there is to know of a service whose account somebody has made at the panel by hand. */
+export const ByHandInput = Schema.Struct({
+  /** The name of the account there. */
+  username: OptionalLine,
+  domain: Schema.NullOr(HostName),
+  /** The first day that is not paid for. Left out if it shall stay, and for what does not recur. */
+  nextDue: Schema.optionalKey(CalendarDate),
+  /** What is added to the notes of the staff about it. */
+  note: OptionalLine,
+  /** Whether the customer is told by mail how to use it. */
+  isMailed: Schema.Boolean,
+});
+export type ByHandInput = typeof ByHandInput.Type;
 
 /** A service as staff see it. */
 export const StaffServiceView = Schema.Struct({
@@ -637,18 +657,3 @@ export const ServicesInFile = Schema.Struct({
   services: Schema.optionalKey(some(ServiceId)),
 });
 export type ServicesInFile = typeof ServicesInFile.Type;
-
-/** A cancellation that waits: for its day, or for the panel. */
-export const CancelRequestEntry = Schema.Struct({
-  id: CancelRequestId,
-  service: ServiceName,
-  customer: CustomerName,
-  endsOn: CalendarDate,
-  cause: EndCause,
-  reason: Schema.String,
-  createdAt: Schema.DateTimeUtc,
-});
-export type CancelRequestEntry = typeof CancelRequestEntry.Type;
-
-export const CancelRequestFilter = Schema.Struct({ before: Schema.optionalKey(CancelRequestId) });
-export type CancelRequestFilter = typeof CancelRequestFilter.Type;

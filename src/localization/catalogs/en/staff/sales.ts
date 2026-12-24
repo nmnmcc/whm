@@ -247,7 +247,6 @@ export const sales = {
       next: "Next server with room",
       usernameHint: "Without one, a new one is chosen",
       byHand: "Mark as set up",
-      byHandQuestion: (name: string) => `Mark ${name} as set up`,
       byHandConsequence: "Changes nothing on the server",
       test: "Test connection",
       work: "Failed work on the server",
@@ -376,10 +375,41 @@ export const sales = {
     parent: "Add-on for",
     noProduct: "Other",
   },
-  cancelRequests: {
-    requestedOn: "Requested on",
+  transitions: {
+    search: "Customer, domain or product",
+    kind: "Type",
+    kinds: { change: "Change", cancellation: "Cancellation" },
+    views: {
+      open: "Upcoming",
+      cancellations: "Cancellations",
+      changes: "Changes",
+      done: "Done",
+    },
+    states: {
+      scheduled: "Scheduled",
+      unpaid: "Unpaid",
+      done: "Done",
+      withdrawn: "Withdrawn",
+    },
+    askedBy: "Requested by",
+    staff: "Staff",
+    /** By how much the income of a month changes. */
+    monthly: "Monthly revenue",
+    /** What a service was, and what it becomes. */
+    becomes: (from: string, to: string) => `${from} → ${to}`,
+    ends: (product: string) => `Cancel ${product}`,
     end: "End",
-    empty: "No cancellations",
+    /** When somebody has asked for it, and who. */
+    asked: "Requested",
+    reason: (cause: string) => `Reason: ${cause}`,
+    noReason: "No explanation",
+    /** What ends together with a service. */
+    endsToo: "Ends with it",
+    contents: "Contents",
+    /** Of a domain that ends with its service. */
+    expires: "Not renewed",
+    none: "Nothing upcoming",
+    back: "All upcoming changes",
   },
   change: {
     link: "Change plan or options",
@@ -502,12 +532,6 @@ export const sales = {
       last: "Last renewal",
       withdrawn: "Withdrawn",
     },
-  },
-  upgrades: {
-    to: "Changes to",
-    applied: "Done",
-    waiting: "Unpaid",
-    withdrawn: "Withdrawn",
   },
   domains: {
     search: "Domain name",

@@ -210,7 +210,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 /* What one wants to know first about a thing. */
 .figures {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
   gap: 0.75rem 1rem;
 
   & dt {
@@ -2104,6 +2104,19 @@ summary {
     background: linear-gradient(var(--ink) 50%, var(--red) 50%);
   }
 }
+/* The halves of the hours of a day are many, and share the room that there is. */
+.days-slots {
+  display: flex;
+  gap: 1px;
+  min-inline-size: 9rem;
+  max-inline-size: 20rem;
+
+  & > * {
+    flex: 1 1 4px;
+    min-inline-size: 0;
+  }
+}
+
 .days-wide {
   display: flex;
 

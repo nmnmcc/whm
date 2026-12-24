@@ -343,7 +343,9 @@ const aboutService = (...statuses: ReadonlyArray<ServiceStatus>) =>
 const aboutEnding = Effect.fnUntraced(function* (id: CancelRequestId) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { endsOn, reason, serviceId } = yield* asked(read.query.cancelRequests.findFirst({ where: { id } }));
+  const { endsOn, reason, serviceId } = yield* asked(
+    read.query.cancelRequests.findFirst({ where: { id, withdrawnOn: { isNull: true } } }),
+  );
   const { factsOf } = yield* aboutService(...ServiceStatus.literals)(serviceId);
   const isAhead = endsOn > today;
   return {
@@ -1333,7 +1335,7 @@ const abouts = {
     const { read } = yield* Database;
     const { endsOn, reason, service } = yield* asked(
       read.query.cancelRequests.findFirst({
-        where: { serviceId },
+        where: { serviceId, withdrawnOn: { isNull: true } },
         orderBy: { id: "desc" },
         with: { service: { with: { product: ofProduct, customer: ofName } } },
       }),
@@ -1439,7 +1441,7 @@ const abouts = {
         where: { id },
       }),
     );
-    const { href: link } = yield* Site.staffFailuresPage;
+    const { href: link } = yield* Site.staffFailurePage(id);
     return {
       facts: (wording) => ({
         task: wording.messages.vocabulary.task[task],

@@ -140,23 +140,30 @@ that](integrations.md#what-services-use), which is every four hours.
 
 Mails, calls to panels and registrars, charges, and what [plugins](plugins.md#hearing-of-what-happens) do about what
 happens are jobs in the database. Each process of wsctl does them beside the requests. A job that fails is tried 8 times
-within about three hours. Then it is in **Operations → Status → Failed work**, and among [what waits](#what-waits) for those
-who may see it.
+within about three hours. Then it is on **Operations → Status → Health** under **Failed work**, and among [what
+waits](#what-waits) for those who may see it.
 
-Each entry says why it failed and what to look at, and leads there. **Operations → Records → Module calls** has the
-question and the answer. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line
-with `message="A job was given up"` and the ID of the entry as `failure`. Then
+Each entry has a page of its own: every time that it was tried, how long that took and why it failed, what was to be done,
+what the other system answered last, and the way to where that system is set up. **Operations → Records → Module calls** has
+all questions and answers. If something went wrong in wsctl itself, the cause is in [the log](#watching-it), in a line with
+`message="A job was given up"` and the ID of the entry as `failure`. Then
 
-- press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** after a system was
-  away for a while,
+- press **Try again** once the cause is gone, such as a full server or a wrong password, or **Try all again** in the list after
+  a system was away for a while. What was tried before stays with it, should it fail once more.
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
-A service that could not be set up says so on its own page as well, and in **Sales → Services** under **Set-up failed**:
+For a service that could not be set up, both ask a little more:
+
+- **Try again** shows how its invoice, its order and the server are now, and takes another server, domain, user name or
+  password. Without **Notify the customer by mail**, the mail about the new service stays away.
+- **Dismiss** leaves the service **Pending**. **Active** is for an account that you made at the panel by hand: say its user
+  name, its domain and until when it is paid. wsctl keeps with the service what the panel knows to be its account, and creates
+  none. If nothing is to come of the order, cancel it on its own page, which also pays back what was paid.
+
+Such a service says so on its own page as well, and in **Sales → Services** under **Set-up failed**:
 
 - **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
-- **Set up** tries it once more, with another server, user name or password if you change them there.
-- **Mark as set up** is for an account that you made at the panel by hand. wsctl keeps with the service what the panel knows
-  to be its account, and creates none. The customer gets the mail about the new service as usual.
+- **Set up** and **Mark as set up** are the same two forms.
 - **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
   done again together.
 
@@ -339,13 +346,23 @@ stands on:
 What others have to be asked for, which are the mail server and the DNS, is asked at most every five minutes, and only when
 somebody looks. wsctl cannot see whether your mails are signed with DKIM, as only a mail says where its key is.
 
-The page also has the versions of wsctl and PostgreSQL, how large the database and the attachments are, how much of the
-disk is free, when the daily work ended the last time, when wsctl made its last backup, or that it makes none, and when it was last
-[updated](#updates) and from which version. wsctl cannot know of the backups that you make [by hand](#backups-by-hand). Whoever may do everything also sees there when a
-[newer release](#updates) is out. **Copy as JSON** and **Download (JSON)** hand all of it on, for example to somebody who helps you.
-It has the names of your servers, your mail server, your domains, your notifications and the API keys that end in it, with those of their owners, but
-no secrets and nothing of your customers. It also
-tells where you are weak, such as how many administrators sign in with a password alone, so do not put it where everybody reads it.
+The page has three lists:
+
+- **Failed work** is what wsctl [has given up](#work-in-the-background).
+- **Connected systems** has every server and panel, registrar, payment provider and mail server, and whatever else wsctl
+  speaks to: how it is now, when it was heard of last and how long its answer took. The bars are the half hours of the last
+  day: black if it answered, red if it did not at least once, and grey if wsctl had nothing to ask it. Servers are asked
+  every minute, and the others whenever there is something to do there. **Check again** asks all of them at once.
+- **This installation** has what wsctl looks at in itself, what is wrong first, and then the versions of wsctl and PostgreSQL,
+  how large the database and the attachments are, how much of the disk is free, when the daily work ended the last time, when
+  wsctl made its last backup, and when it was last [updated](#updates) and from which version. wsctl cannot know of the backups
+  that you make [by hand](#backups-by-hand).
+
+Whoever may do everything also sees there when a [newer release](#updates) is out. **Copy as JSON** and **Download (JSON)**
+hand on what is found and measured, for example to somebody who helps you. It has the names of your servers, your mail server,
+your domains, your notifications and the API keys that end in it, with those of their owners, but no secrets and nothing of
+your customers. It also tells where you are weak, such as how many administrators sign in with a password alone, so do not put
+it where everybody reads it.
 
 **`/healthz`** answers 200 when the database can be reached and the tables are there, and 503 otherwise. It does not tell
 whether mails leave or panels answer.
@@ -544,7 +561,7 @@ Each kind of file has one home: this server or a bucket. New files go there at o
 the background, twenty at a time. Each is copied first, then its record says where it is, and only then is the old copy
 removed, so a move that breaks off loses nothing. The page counts for each kind what is still to move. A file that
 cannot be moved is tried again like all [work in the background](#work-in-the-background), and is then in **Operations →
-Status → Failed work**. **Move again** on the page, or the next daily work, goes on from where it stopped.
+Status → Health**. **Move again** on the page, or the next daily work, goes on from where it stopped.
 
 Let wsctl have the bucket, or at least its name prefix, to itself. The daily work removes what nobody refers to there
 after a day, among the names that wsctl gives, which look like `0190a9b8-6c1e-7f3a-9d2b-4e5f60718293`. Other names it
@@ -597,7 +614,7 @@ after the name prefix of the bucket, apart from the files of wsctl. That bucket 
 there.
 
 A backup that fails is tried again like all [work in the background](#work-in-the-background), and is then in
-**Operations → Status → Failed work**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the
+**Operations → Status → Health**. Until it is whole, it is called `wsctl-unfinished.tar` on an SFTP server. If the
 connection breaks off, that file can stay there, and the next backup replaces it. The old backups are removed after a
 new one is made. If that fails, it is tried again by itself, without another backup.
 

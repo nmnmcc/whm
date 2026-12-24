@@ -53,6 +53,7 @@ import {
   ExportId,
   DepartmentId,
   DisputeId,
+  FailureId,
   FieldId,
   DailyRunId,
   DomainId,
@@ -95,6 +96,7 @@ import {
   TicketId,
   TicketReplyId,
   TicketRuleId,
+  TransitionId,
   TodoId,
   TransactionId,
   UserId,
@@ -103,7 +105,7 @@ import {
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { Language } from "#domain/Language";
-import { ActivityFilter, FailureFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
+import { ActivityFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
 import { StaffMailFilter } from "#domain/Mail";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
@@ -116,7 +118,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
-import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
+import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, Section } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
@@ -126,8 +128,8 @@ import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
+import { TransitionFilter } from "#domain/Transitions";
 import { Step } from "#domain/Trend";
-import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
@@ -333,11 +335,10 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["fields", "handover", "suspend", "password", "end", "reading", "limit"]),
+        Schema.Literals(["fields", "handover", "suspend", "password", "end", "hand", "reading", "limit"]),
       ),
     },
   }),
-  CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
   ServiceChange: Route.make("/admin/services/:id/change", {
     params: { id: ServiceId },
@@ -357,7 +358,9 @@ export const StaffRoute = Route.union({
     },
   }),
   ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId } }),
-  Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
+  Changes: Route.make("/admin/changes", {
+    search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
+  }),
   Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
@@ -740,12 +743,17 @@ export const StaffRoute = Route.union({
   }),
   Board: Route.make("/admin/board", { search: { edit: editing(BoardNoteId) } }),
   Notebook: Route.make("/admin/notebook", { search: { of: Schema.optionalKey(AdminId) } }),
-  Health: Route.make("/admin/health"),
+  /** With the work that failed before the one that is named. */
+  Health: Route.make("/admin/health", { search: { before: Schema.optionalKey(FailureId) } }),
   /** With what is asked for in one of them, or for one way to pay, in front of it. */
   FirstSteps: Route.make("/admin/first-steps", {
     search: { step: Schema.optionalKey(RequiredStep), way: Schema.optionalKey(GatewayName) },
   }),
-  Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
+  /** With the form in front of it by which a service is set up again, or done without. */
+  Failure: Route.make("/admin/health/failures/:id", {
+    params: { id: FailureId },
+    search: { do: Schema.optionalKey(Schema.Literals(["retry", "dismiss"])) },
+  }),
   Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   /** What the daily work will do, with what is put off in front of it: what is chosen in the list, or one thing. */
   Automation: Route.make("/admin/automation", {
@@ -812,14 +820,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Services: "services",
   NewService: "services.change",
   Service: "services",
-  CancelRequests: "services",
   EditService: "services.change",
   ServiceChange: "services",
   PriceChanges: "services",
   NewPriceChange: "services.change",
   PriceChange: "services",
   ProductPrice: "services.change",
-  Upgrades: "services",
+  Changes: "services",
   Domains: "services",
   NewDomain: "services.change",
   Domain: "services",
@@ -965,7 +972,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Health: "logs",
   FirstSteps: "settings",
   IncomingMails: "logs",
-  Failures: "logs",
+  Failure: "logs",
   Automation: "logs",
   DailyWork: "logs",
   DailyRun: "logs",
