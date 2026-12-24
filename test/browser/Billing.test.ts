@@ -174,7 +174,8 @@ layer(services, {
       const page = yield* opened(context);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").last().click());
+      // For the last one somebody has announced a transfer before.
+      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").first().click());
       yield* asked(() => page.locator("main .head .menu > button").click());
       yield* asked(() => page.locator("a[href$='?form=objection']").click());
       const form = page.locator("dialog[open]");
