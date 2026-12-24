@@ -54,43 +54,8 @@ export const IssueSummaryInput = Schema.Struct({
 });
 export type IssueSummaryInput = typeof IssueSummaryInput.Type;
 
-/** How an issue stands. The last update has set it. */
-const course = {
-  /** Is missing as long as it is a draft. */
-  status: Schema.NullOr(IssueStatus),
-  endsAt: Schema.NullOr(Schema.DateTimeUtc),
-  nextAt: Schema.NullOr(Schema.DateTimeUtc),
-};
-
-export const NetworkIssueRecord = Schema.Struct({ id: NetworkIssueId, ...issue, ...course });
-export type NetworkIssueRecord = typeof NetworkIssueRecord.Type;
-
 /** Who wrote something, unless they are not there any more. */
 const author = Schema.NullOr(Schema.String);
-
-/** An issue with all that is told of it, for staff. */
-export const NetworkIssueDetail = Schema.Struct({
-  ...NetworkIssueRecord.fields,
-  /** The latest first. */
-  updates: Schema.Array(
-    Schema.Struct({
-      id: IssueUpdateId,
-      status: IssueStatus,
-      body: TranslatedBody,
-      postedAt: Schema.DateTimeUtc,
-      author,
-    }),
-  ),
-  summary: Schema.NullOr(
-    Schema.Struct({
-      body: TranslatedBody,
-      measures: Schema.Array(Measure),
-      publishedAt: Schema.NullOr(Schema.DateTimeUtc),
-      author,
-    }),
-  ),
-});
-export type NetworkIssueDetail = typeof NetworkIssueDetail.Type;
 
 /** Whether trouble is still ahead, is there now, or is over. */
 export const IssuePhase = Schema.Literals(["planned", "current", "over"]);

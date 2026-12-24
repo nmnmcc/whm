@@ -114,8 +114,6 @@ export const content: CustomerTexts["content"] = {
     next: "Prochaine information",
     duration: "Durée",
     services: "Services concernés",
-    availability: "Disponibilité sur 90 jours",
-    fine: "Aucune panne",
     affected: "Concerné",
     unaffected: "Non concerné",
     parts: "État du serveur",
@@ -126,7 +124,6 @@ export const content: CustomerTexts["content"] = {
     day: "Date",
     done: "Terminé",
     open: "À faire",
-    on: (state, days) => `${state} : ${days}`,
     silentFor: (duration) => `Indisponible pendant ${duration}`,
     troubles: (outages) =>
       plural(outages, {

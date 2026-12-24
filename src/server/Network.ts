@@ -3,7 +3,7 @@
  * servers are. The operator decides who sees it. What the services of a
  * customer suffer from is told to them in any case.
  */
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, count, eq, gt, isNotNull, isNull, lte, or, type SQLWrapper, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -11,8 +11,10 @@ import { daysShown } from "#domain/Availability";
 import * as CalendarDate from "#domain/CalendarDate";
 import { daysAhead } from "#domain/Following";
 import type { NetworkIssueId, ServerId } from "#domain/Ids";
+import type { IssueCounts, IssueStage, NetworkIssueDetail, NetworkIssueFilter } from "#domain/IssueRecords";
 import type { Language } from "#domain/Language";
 import {
+  type Disturbance,
   type IssueSummaryInput,
   type IssueUpdateInput,
   type NetworkIssueEdit,
@@ -20,19 +22,24 @@ import {
   phaseOf,
 } from "#domain/NetworkIssues";
 import { pageOf, size } from "#domain/Page";
+import { grants } from "#domain/Permission";
 import type { Translated } from "#domain/Translated";
 import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
+import { outcomeOf } from "./Campaigns.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
-import { issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
+import { emailLogs, issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
+import { given, inAnyLanguage, matching, naming, within } from "./database/Search.ts";
+import * as Failures from "./Failures.ts";
 import * as Following from "./Following.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
 import { ofService, serviceName } from "./Reference.ts";
 import { health, healthOf } from "./Servers.ts";
+import { self } from "./Staff.ts";
 
 const log = Effect.fnUntraced(function* (change: "RecordDeleted" | "RecordSaved", title: Translated) {
   const { translate } = yield* officeWording;
@@ -74,7 +81,9 @@ export const tell = Effect.fn("Network.tell")(function* (id: NetworkIssueId, inp
     .set({ status, endsAt, nextAt: isOver ? null : input.nextAt, updatedAt: now })
     .where(eq(networkIssues.id, id));
   yield* audit({ _tag: "IssueTold", issueId: id, name: translate(title), status });
-  if (input.isMailed) yield* Following.tellOf(issue, { _tag: "IssueTold", updateId: update.id });
+  if (!input.isMailed) return;
+  const mailed = yield* Following.tellOf(issue, { _tag: "IssueTold", updateId: update.id });
+  yield* writer.update(issueUpdates).set({ mailed }).where(eq(issueUpdates.id, update.id));
 });
 
 /** On which day something begins where the operator is. */
@@ -183,16 +192,68 @@ const from = (before: NetworkIssueId | undefined) =>
       };
 const latestFirst = { startsAt: "desc", id: "desc" } as const;
 
-/** All issues for staff, also those that nobody else sees yet. */
-export const issueRecords = Effect.fn("Network.issueRecords")(function* (before?: NetworkIssueId) {
+/** Where an issue stands, as `phaseOf` has it for those who read of it. */
+const stageOf = ({ endsAt, startsAt, status }: typeof networkIssues, now: DateTime.Utc) =>
+  sql<IssueStage>`case when ${isNull(status)} then 'draft'
+    when ${or(eq(status, "resolved"), and(eq(status, "scheduled"), lte(endsAt, now)))} then 'over'
+    when ${gt(startsAt, now)} then 'planned' else 'current' end`;
+
+/** How many were told of an issue by mail, by that of its updates which went to most of them. */
+const reachOf = (issueId: SQLWrapper) =>
+  sql`(select coalesce(max(${issueUpdates.mailed}), 0) from ${issueUpdates} where ${issueUpdates.issueId} = ${issueId})`.mapWith(
+    Number,
+  );
+
+/** The issues for staff, also those that nobody else sees yet. */
+export const issueRecords = Effect.fn("Network.issueRecords")(function* (filter: NetworkIssueFilter) {
   const { read } = yield* Database;
+  const { now, settings } = yield* Office;
+  const { before, kind, search, serverId, stage } = filter;
+  const zone = DateTime.zoneToString(settings.timeZone);
   const found = yield* read.query.networkIssues.findMany({
     limit: size + 1,
-    where: from(before),
+    where: {
+      ...(kind === undefined ? {} : { kind }),
+      ...(serverId === undefined ? {} : { serverId }),
+      AND: [
+        from(before),
+        {
+          RAW: (issue) =>
+            given(
+              and(
+                stage === undefined ? undefined : eq(stageOf(issue, now), stage),
+                matching(search, inAnyLanguage(issue.title)),
+                filter.from === undefined && filter.until === undefined
+                  ? undefined
+                  : within(issue.startsAt, { ...filter, zone }),
+              ),
+            ),
+        },
+      ],
+    },
+    extras: { stage: (issue) => stageOf(issue, now), mailed: (issue) => reachOf(issue.id) },
+    with: { server: { columns: { name: true } } },
     orderBy: latestFirst,
   });
-  return pageOf(found);
+  return pageOf(Array.map(found, ({ server, ...issue }) => ({ ...issue, server: server?.name ?? null })));
 });
+
+const noIssues: IssueCounts = { current: 0, planned: 0, over: 0, draft: 0 };
+
+/** How many issues there are in each stage. */
+export const issueCounts = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const stages = read
+    .$with("stages")
+    .as(read.select({ stage: stageOf(networkIssues, now).as("stage") }).from(networkIssues));
+  const counted = yield* read
+    .with(stages)
+    .select({ stage: stages.stage, number: count() })
+    .from(stages)
+    .groupBy(stages.stage);
+  return Array.reduce(counted, noIssues, (all, { number, stage }): IssueCounts => ({ ...all, [stage]: number }));
+}).pipe(Effect.withSpan("Network.issueCounts"));
 
 /** So many are told of on the page of a server. */
 const latest = 10;
@@ -222,17 +283,70 @@ const withAll = {
   summary: { with: byStaff },
 } as const;
 
-/** An issue with all that was told of it, for staff. */
+/** So many of the failures and of the tickets are named. */
+const shownBeside = 10;
+
+/** What else happened with the services on a server at a time, as far as whoever asks may know it. */
+const meanwhile = Effect.fnUntraced(function* (serverId: ServerId, begin: DateTime.Utc, end: DateTime.Utc | null) {
+  const { read } = yield* Database;
+  const { permissions } = yield* self;
+  const createdAt = { gte: begin, ...(Predicate.isNull(end) ? {} : { lte: end }) };
+  const opened = grants(permissions, "support")
+    ? yield* read.query.tickets.findMany({
+        columns: { id: true, number: true, subject: true },
+        with: { state: true },
+        where: { createdAt, service: { serverId } },
+        orderBy: { id: "desc" },
+        limit: shownBeside,
+      })
+    : [];
+  return {
+    failures: grants(permissions, "logs") ? yield* Failures.givenUpAt(serverId, createdAt, shownBeside) : [],
+    tickets: Array.map(opened, ({ state: status, ...ticket }) => ({ ...ticket, status })),
+  };
+});
+
+const noMails: NetworkIssueDetail["mails"] = { ordered: 0, sent: 0, returned: 0, failed: 0 };
+
+/** What became of the mails that name an issue or one of its updates, as far as they are kept. */
+const outcomes = Effect.fnUntraced(function* (names: ReadonlyArray<string>) {
+  const { read } = yield* Database;
+  const mails = read
+    .$with("mails")
+    .as(read.selectDistinct({ id: emailLogs.mailId }).from(emailLogs).where(naming(emailLogs.names, names)));
+  const states = read.$with("states").as(read.select({ state: (yield* outcomeOf(mails.id)).as("state") }).from(mails));
+  const counted = yield* read
+    .with(mails, states)
+    .select({ state: states.state, number: count() })
+    .from(states)
+    .groupBy(states.state);
+  return Array.reduce(counted, noMails, (all, { number, state }): typeof noMails => ({ ...all, [state]: number }));
+});
+
+/** An issue with all that was told of it, for staff, and with what else happened at that time. */
 export const issueRecord = Effect.fn("Network.issueRecord")(function* (id: NetworkIssueId) {
   const { read } = yield* Database;
-  const { summary, updates, ...issue } = yield* asked(
-    read.query.networkIssues.findFirst({ where: { id }, with: withAll }),
+  const { now } = yield* Office;
+  const { server, summary, updates, ...issue } = yield* asked(
+    read.query.networkIssues.findFirst({
+      where: { id },
+      extras: { stage: (one) => stageOf(one, now) },
+      with: {
+        ...withAll,
+        server: { columns: { id: true, name: true }, with: health },
+      },
+    }),
   );
   return {
     ...issue,
+    server: Predicate.isNull(server) ? null : { id: server.id, name: server.name, answers: healthOf(server).answers },
     updates: Array.map(updates, ({ admin, ...update }) => ({ ...update, author: admin?.name ?? null })),
     summary: Predicate.isNull(summary) ? null : { ...summary, author: summary.admin?.name ?? null },
-  };
+    mails: yield* outcomes([id, ...Array.map(updates, Struct.get("id"))]),
+    ...(Predicate.isNull(server)
+      ? { failures: [], tickets: [] }
+      : yield* meanwhile(server.id, issue.startsAt, issue.stage === "over" ? issue.endsAt : null)),
+  } satisfies NetworkIssueDetail;
 });
 
 const withServer = { server: { columns: { publicName: true } } } as const;
@@ -430,6 +544,36 @@ export const maintenance = Effect.fn("Network.maintenance")(function* (reader: R
   }));
 });
 
+/** What was told of a server in the last days, and what is still wrong with it. */
+const lately = (now: DateTime.Utc) => ({
+  columns: { kind: true, startsAt: true, endsAt: true, status: true } as const,
+  where: {
+    status: { isNotNull: true } as const,
+    startsAt: { lte: now },
+    OR: [
+      { status: { in: [...unresolved] } },
+      // The first of the days may have begun up to a day earlier where the reader is.
+      { endsAt: { gt: DateTime.subtract(now, { days: daysShown + 1 }) } },
+    ],
+  },
+  orderBy: { startsAt: "asc", id: "asc" } as const,
+});
+
+const disturbancesIn = (
+  issues: ReadonlyArray<Pick<Issue, "endsAt" | "kind" | "startsAt" | "status">>,
+  now: DateTime.Utc,
+): ReadonlyArray<Disturbance> =>
+  Array.filterMap(issues, ({ endsAt, kind, startsAt, status }) =>
+    Predicate.isNull(status)
+      ? Result.failVoid
+      : Result.succeed({
+          kind,
+          startsAt,
+          // Until it is over, an end is only what somebody expects.
+          endsAt: phaseOf({ endsAt, startsAt, status }, now) === "over" ? endsAt : null,
+        }),
+  );
+
 /** The servers that customers know by a name, how they are, and how they were in the last days. */
 export const serverList = Effect.fn("Network.serverList")(function* (reader: Reader) {
   yield* admit(reader);
@@ -439,22 +583,7 @@ export const serverList = Effect.fn("Network.serverList")(function* (reader: Rea
   const found = yield* read.query.servers.findMany({
     where: { publicName: { ne: "" } },
     columns: { id: true, publicName: true },
-    with: {
-      ...health,
-      issues: {
-        columns: { kind: true, startsAt: true, endsAt: true, status: true },
-        where: {
-          status: { isNotNull: true },
-          startsAt: { lte: now },
-          OR: [
-            { status: { in: [...unresolved] } },
-            // The first of the days may have begun up to a day earlier where the reader is.
-            { endsAt: { gt: DateTime.subtract(now, { days: daysShown + 1 }) } },
-          ],
-        },
-        orderBy: { startsAt: "asc", id: "asc" },
-      },
-    },
+    with: { ...health, issues: lately(now) },
     orderBy: { publicName: "asc", id: "asc" },
   });
   return Array.map(found, ({ id, issues, publicName, ...server }) => ({
@@ -462,18 +591,21 @@ export const serverList = Effect.fn("Network.serverList")(function* (reader: Rea
     name: publicName,
     ...healthOf(server),
     services: servicesOn(id),
-    disturbances: Array.filterMap(issues, ({ endsAt, kind, startsAt, status }) =>
-      Predicate.isNull(status)
-        ? Result.failVoid
-        : Result.succeed({
-            kind,
-            startsAt,
-            // Until it is over, an end is only what somebody expects.
-            endsAt: phaseOf({ endsAt, startsAt, status }, now) === "over" ? endsAt : null,
-          }),
-    ),
+    disturbances: disturbancesIn(issues, now),
   }));
 });
+
+/** How all servers were in the last days, for staff. */
+export const disturbedServers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.servers.findMany({
+    columns: { id: true, name: true },
+    with: { issues: lately(now) },
+    orderBy: { name: "asc", id: "asc" },
+  });
+  return Array.map(found, ({ issues, ...server }) => ({ ...server, disturbances: disturbancesIn(issues, now) }));
+}).pipe(Effect.withSpan("Network.disturbedServers"));
 
 /** How many days ahead every page tells of what is planned. */
 const daysNoticed = 7;

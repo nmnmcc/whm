@@ -1,0 +1,1 @@
+ALTER TABLE "issue_updates" ADD COLUMN "mailed" integer DEFAULT 0 NOT NULL;

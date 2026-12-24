@@ -24,6 +24,11 @@ export const shared: SharedMessages = {
     reinstallConsequence: "ディスク上のデータをすべて削除。アドレスは維持",
   },
   metering,
+  network: {
+    availability: "90 日間の稼働率",
+    fine: "障害なし",
+    on: (state, days) => `${state}：${days}`,
+  },
   objection,
   registry,
   rule,

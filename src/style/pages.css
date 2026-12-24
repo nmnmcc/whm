@@ -981,7 +981,7 @@
   background: var(--dim);
 }
 
-/* Customers: what was told of an outage, the latest first. */
+/* What was told of an outage, the latest first. */
 .updates > li {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -995,9 +995,9 @@
     color: var(--dim);
   }
   @media (width >= 840px) {
-    grid-template-columns: 11rem minmax(0, 1fr);
+    grid-template-columns: 12rem minmax(0, 1fr);
 
-    & > :last-child {
+    & > h3 ~ * {
       grid-column: 2;
     }
   }
