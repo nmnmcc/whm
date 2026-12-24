@@ -218,6 +218,22 @@ export const sales: StaffTexts["sales"] = {
     stops: "停止日または終了日",
   },
   service: {
+    /** One that its panel could not set up. */
+    failed: {
+      attempts: "試行",
+      all: (count: string) => `全 ${count} 件`,
+      last: "最終試行",
+      answer: "応答",
+      took: "所要時間",
+      next: "空きのある次のサーバー",
+      usernameHint: "空欄の場合は新しい名前を自動設定",
+      byHand: "開設済みにする",
+      byHandQuestion: (name: string) => `${name} を開設済みにする`,
+      byHandConsequence: "サーバーには変更なし",
+      test: "接続をテスト",
+      work: "サーバーで失敗した処理",
+      some: (count: string) => `${count} 件を再試行`,
+    },
     account: "アカウント",
     since: "利用開始日",
     options: "オプション",

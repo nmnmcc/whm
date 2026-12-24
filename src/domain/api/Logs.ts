@@ -27,6 +27,7 @@ import {
   MistakeFilter,
   ModuleLogEntry,
   ModuleLogFilter,
+  RetryInput,
   TimelineEntry,
   TimelineFilter,
 } from "../Logs.ts";
@@ -63,8 +64,11 @@ export class LogsApi extends HttpApiGroup.make("logs")
       NeedsOfStaff,
       "settings.change",
     ),
-    /** Does all jobs again that were given up. */
-    HttpApiEndpoint.post("retryAll", "/failures/retry", { error }).annotate(NeedsOfStaff, "settings.change"),
+    /** Does all jobs again that were given up, or those that are named. */
+    HttpApiEndpoint.post("retryAll", "/failures/retry", { payload: RetryInput, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
     /** Forgets a job that was given up, as it is not needed any more. */
     HttpApiEndpoint.delete("dismiss", "/failures/:id", { params: failure, error }).annotate(
       NeedsOfStaff,

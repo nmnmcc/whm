@@ -27,7 +27,7 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     timeline: ({ query }) => inquiry(Timeline.list(query)),
     failures: ({ query }) => inquiry(Failures.list(query)),
     retry: ({ params }) => operation(Failures.retry(params.id)),
-    retryAll: () => operation(Failures.retryAll),
+    retryAll: ({ payload }) => operation(Failures.retryAll(payload)),
     dismiss: ({ params }) => operation(Failures.dismiss(params.id)),
     dailyRuns: ({ query }) => inquiry(DailyHistory.runs(query)),
     dailyLatest: () => inquiry(DailyHistory.latest),

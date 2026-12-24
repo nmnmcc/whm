@@ -273,7 +273,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
       yield* World.setDay("2025-01-16");
       yield* World.tell(payment(invoice.id), disputed({ state: "lost" }));
       assert.lengthOf(yield* World.failures, 1);
-      yield* operation(Failures.retryAll);
+      yield* operation(Failures.retryAll({}));
       yield* World.work;
       assert.lengthOf(yield* World.failures, 0);
       World.isWith(yield* disputeOf(customerId), { state: "lost" });

@@ -220,6 +220,22 @@ export const sales = {
     stops: "Suspension or end",
   },
   service: {
+    /** One that its panel could not set up. */
+    failed: {
+      attempts: "Attempts",
+      all: (count: string) => `All ${count}`,
+      last: "Last attempt",
+      answer: "Answer",
+      took: "Duration",
+      next: "Next server with room",
+      usernameHint: "Without one, a new one is chosen",
+      byHand: "Mark as set up",
+      byHandQuestion: (name: string) => `Mark ${name} as set up`,
+      byHandConsequence: "Changes nothing on the server",
+      test: "Test connection",
+      work: "Failed work on the server",
+      some: (count: string) => `Try ${count} again`,
+    },
     account: "Account",
     since: "Since",
     options: "Options",

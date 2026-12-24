@@ -23,6 +23,7 @@ import {
   ServiceEdit,
   ServicePlaces,
   ServicesInFile,
+  SetupInput,
   SignInTo,
   StaffServiceEntry,
   StaffServiceFilter,
@@ -86,6 +87,22 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
 
     /** Has the panel do something with the service, such as set it up or suspend it. */
     HttpApiEndpoint.post("work", "/services/:id/work", { params, payload: PanelWork, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
+     * Tries once more to set up a service that is not, with another server, user name or password if need be. It is
+     * answered once the panel has made the account, or has refused.
+     */
+    HttpApiEndpoint.post("createAgain", "/services/:id/setup", { params, payload: SetupInput, error }).annotate(
+      NeedsOfStaff,
+      "services.commands",
+    ),
+    /**
+     * Takes a service that is not set up as set up, because somebody has made its account at the panel by hand. The
+     * customer gets the mail about it as usual.
+     */
+    HttpApiEndpoint.put("createdByHand", "/services/:id/setup", { params, error }).annotate(
       NeedsOfStaff,
       "services.commands",
     ),

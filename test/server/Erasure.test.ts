@@ -211,6 +211,7 @@ const lived = Effect.gen(function* () {
       request: "Zenobia Quill",
       response: "",
       failed: false,
+      took: 20,
     },
   );
   yield* logMail(id, email, { _tag: "Welcome" });
@@ -411,6 +412,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
           request: "Zenobia Quill",
           response: "",
           failed: false,
+          took: 20,
         },
       );
       assert.deepStrictEqual(yield* tablesWith(personal), inBooks);

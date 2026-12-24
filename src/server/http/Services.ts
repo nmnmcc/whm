@@ -107,6 +107,17 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
 
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.work(subject, payload))),
+    createAgain: ({ params: { id }, payload }) =>
+      explained(
+        Effect.gen(function* () {
+          const service = yield* readOwner(id, Services.serviceOf(id));
+          // Whose account it is at the panel is decided by them, as when they are changed in the record.
+          const isNamed = payload.username !== "" && payload.username !== service.username;
+          if (isNamed || payload.password !== undefined) yield* permitted("services.passwords");
+          yield* Provisioning.createAgain(service, payload);
+        }),
+      ),
+    createdByHand: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.createdByHand)),
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),

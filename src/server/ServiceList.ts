@@ -19,6 +19,7 @@ import { Database } from "./database/Database.ts";
 import type { relations } from "./database/relations.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, given, matching, searchable } from "./database/Search.ts";
+import { isSetup } from "./Failures.ts";
 import { suspendedAfter, unpaidFor } from "./LateServices.ts";
 import { Office } from "./Operation.ts";
 import { ofPayer, payerFrom } from "./Reference.ts";
@@ -28,9 +29,7 @@ import * as Taxes from "./Taxes.ts";
 const { customers, failures } = tables;
 
 /** The services that their panels could not set up. Nobody has tried it again or done without it since. */
-const unmade = (ids: SQLWrapper) =>
-  sql`exists (select from ${failures} where ${failures.matter} ->> 'id' = ${ids}::text
-    and ${failures.task} in ('"create"'::jsonb, '"createSilently"'::jsonb))`;
+const unmade = (ids: SQLWrapper) => sql`exists (select from ${failures} where ${isSetup(failures, ids)})`;
 
 /** What the database is asked of services. */
 type Condition = RelationsFilter<typeof relations.services, typeof relations>;

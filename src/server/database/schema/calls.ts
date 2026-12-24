@@ -1,6 +1,6 @@
 /** What modules were asked by wsctl, and what they answered. */
 import { sql } from "drizzle-orm";
-import { boolean, index, snakeCase, text, uuid } from "drizzle-orm/pg-core";
+import { boolean, integer, index, snakeCase, text, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
 import type { CustomerId, ModuleLogId } from "#domain/Ids";
@@ -30,6 +30,8 @@ export const moduleLogs = snakeCase.table(
     request: text().notNull(),
     response: text().notNull(),
     failed: boolean().notNull(),
+    /** How long the answer took, in milliseconds. What another system tells by itself took none. */
+    took: integer(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

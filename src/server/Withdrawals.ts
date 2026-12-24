@@ -13,6 +13,7 @@ import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as Failures from "./Failures.ts";
 import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
@@ -75,6 +76,7 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
       quantity: services.quantity,
       serverId: services.serverId,
     });
+  yield* Failures.settleSetup(Array.map(ended, Struct.get("id")));
   yield* Effect.forEach(ended, Services.endAddons, { discard: true });
   // An attempt to set it up may have left something at its server.
   const begun = Array.filter(ended, ({ serverId }) => Predicate.isNotNull(serverId));
