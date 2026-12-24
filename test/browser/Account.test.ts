@@ -6,7 +6,7 @@ import type { Page } from "playwright-core";
 import { open, password } from "#demo/Browser";
 import { signIn as enter } from "#demo/Browser";
 import { hanako, joao, lena, staffEmail, written } from "#demo/Sample";
-import { NetworkIssueInput } from "#domain/Content";
+import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { StaffReplyInput } from "#domain/Support";
 
 import { Installation } from "./installation.ts";
@@ -286,15 +286,20 @@ layer(services, {
       );
       const title = "No mails on this server";
       const begun = DateTime.subtract(yield* DateTime.now, { hours: 1 });
+      const update = {
+        status: "investigating",
+        body: { en: "We are looking for the cause." },
+        endsAt: null,
+        nextAt: null,
+      } as const;
       const issue = NetworkIssueInput.make({
         title: { en: title },
-        body: { en: "We are looking for the cause." },
         kind: "outage",
         serverId,
+        parts: ["mail"],
         priority: "high",
-        status: "investigating",
         startsAt: begun,
-        endsAt: null,
+        update,
       });
       const id = yield* staffContent.addNetworkIssue({ payload: issue });
 
@@ -329,12 +334,24 @@ layer(services, {
       assert.deepStrictEqual(yield* naming(concerned, theirs), []);
       const elsewhere = yield* visit(lena);
       assert.deepStrictEqual(yield* naming(elsewhere, pages), pages);
-      // It leads to the entry itself, though the page has to ask for that first.
+      // It leads to all that was told of it, and to the service that it is about.
       yield* asked(() => elsewhere.waitForLoadState("networkidle"));
       yield* asked(() => elsewhere.getByRole("link", { name: title }).click());
-      yield* asked(() => elsewhere.locator(`[id="${id}"]:focus`).waitFor());
+      yield* asked(() => elsewhere.waitForURL(at(`/status/${id}`)));
+      yield* asked(() => elsewhere.locator("main").getByText("We are looking for the cause.").waitFor());
+      yield* asked(() =>
+        elsewhere.locator("main dd").getByRole("link", { name: "toechter.example" }).first().waitFor(),
+      );
 
-      yield* staffContent.editNetworkIssue({ params: { id }, payload: { ...issue, status: "resolved" } });
+      // Whoever is not signed in gets there from the page about the network, and sees no services.
+      const guest = yield* opened(yield* visitor(browser, { baseURL: url, locale: "en" }));
+      yield* asked(() => guest.goto(at("/status"), { waitUntil: "networkidle" }));
+      yield* asked(() => guest.locator("main").getByRole("link", { name: title }).click());
+      yield* asked(() => guest.locator("main").getByText("We are looking for the cause.").waitFor());
+      assert.strictEqual(yield* asked(() => guest.getByText("toechter.example").count()), 0);
+      assert.deepStrictEqual(yield* obstacles(guest), []);
+
+      yield* staffContent.tellOfNetworkIssue({ params: { id }, payload: { ...update, status: "resolved" } });
       assert.deepStrictEqual(yield* naming(elsewhere, pages), []);
     }).pipe(Effect.scoped),
   );

@@ -8,21 +8,23 @@ import * as Action from "#components/Action";
 import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Moment, Pager } from "#components/Show";
 import { IssueBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { NetworkIssueInput } from "#domain/Content";
 import { NetworkIssueId } from "#domain/Ids";
-import { IssueKind, IssueStatus, Priority } from "#domain/Vocabulary";
+import { IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
+import { IssueKind, Priority, ServerPart } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListPictures, newestOf, picturesIn } from "./PictureForm.ts";
+import { IssueCourse, updateFields } from "./IssueCourse.ts";
+import { ListPictures, newestOf } from "./PictureForm.ts";
 
 class ListNetworkIssues extends UiHttpApi.QueryService<ListNetworkIssues>()("staff/ListNetworkIssues", {
   ...queries,
@@ -50,17 +52,19 @@ class RemoveNetworkIssue extends UiHttpApi.CommandService<RemoveNetworkIssue>()(
   endpoint: "removeNetworkIssue",
 }) {}
 
+/** Whoever writes one by hand tells of it at once. */
+const NewIssue = Schema.Struct({ issue: NetworkIssueEdit, update: IssueUpdateInput });
 const AddForm = Form.make("AddForm", {
-  input: NetworkIssueInput,
+  input: NewIssue,
   command: AddNetworkIssue,
-  args: (payload) => ({ payload }),
+  args: ({ issue, update }) => ({ payload: { ...issue, update } }),
 });
 const EditForm = Form.about("EditForm", NetworkIssueId, {
-  input: NetworkIssueInput,
+  input: NetworkIssueEdit,
   command: EditNetworkIssue,
   args: (payload, id) => ({ params: { id }, payload }),
 });
-const filled = Form.filled(NetworkIssueInput);
+const filled = Form.filled(NetworkIssueEdit);
 
 const RemoveButton = Action.make("RemoveButton", NetworkIssueId, {
   command: RemoveNetworkIssue,
@@ -91,41 +95,38 @@ export const NetworkIssues = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { common, vocabulary } = words.messages;
-      const { announcements, articles, networkIssues: own } = texts.content;
-      const { before, edit } = h.props.route.search;
+      const { announcements, networkIssues: own } = texts.content;
+      const { before, course, edit } = h.props.route.search;
+      const back = StaffRoute.NetworkIssues.href();
+      const pictures = newestOf(h.queries.pictures);
       const servers = Option.getOrElse(AsyncResult.value(h.queries.servers), Array.empty);
 
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof NetworkIssueInput.Encoded>) =>
-        fields.form(
-          fields.translated(fields.cell("title"), { label: announcements.title }),
-          fields.translated(fields.cell("body"), {
-            label: announcements.body,
-            hint: articles.bodyHint,
-            rows: 6,
-            markdown: picturesIn(texts, words, newestOf(h.queries.pictures)),
-          }),
-          fields.select(fields.cell("kind"), {
+      const inputs = <Whole extends object>(
+        fields: Fields.Fields<typeof Message.Type, Whole>,
+        issue: Form.Cell<typeof NetworkIssueEdit.Encoded, Whole>,
+      ) =>
+        [
+          fields.translated(Form.at(issue, "title"), { label: announcements.title }),
+          fields.select(Form.at(issue, "kind"), {
             label: own.kind,
             options: Array.map(IssueKind.literals, (value) => ({ value, label: vocabulary.issueKind[value] })),
           }),
-          fields.select(fields.cell("status"), {
-            label: own.status,
-            options: Array.map(IssueStatus.literals, (value) => ({ value, label: vocabulary.issueStatus[value] })),
-          }),
-          fields.select(fields.cell("priority"), {
+          fields.select(Form.at(issue, "priority"), {
             label: own.priority,
             options: Array.map(Priority.literals, (value) => ({ value, label: vocabulary.priority[value] })),
           }),
           Array.isReadonlyArrayNonEmpty(servers) &&
-            fields.optionalSelect(fields.cell("serverId"), {
+            fields.optionalSelect(Form.at(issue, "serverId"), {
               label: own.server,
               none: own.noServer,
               options: Array.map(servers, ({ id, name }) => ({ value: id, label: name })),
             }),
-          fields.moment(fields.cell("startsAt"), { label: own.startsAt }),
-          fields.optionalMoment(fields.cell("endsAt"), { label: own.endsAt }),
-          fields.finish(common.save, StaffRoute.NetworkIssues.href()),
-        );
+          fields.checks(Form.at(issue, "parts"), {
+            label: own.parts,
+            options: Array.map(ServerPart.literals, (value) => ({ value, label: vocabulary.serverPart[value] })),
+          }),
+          fields.moment(Form.at(issue, "startsAt"), { label: own.startsAt }),
+        ] as const;
 
       const add = {
         label: own.add,
@@ -146,18 +147,26 @@ export const NetworkIssues = Html.component({
                         props: {
                           subject: null,
                           initial: {
-                            title: {},
-                            body: {},
-                            kind: "outage",
-                            serverId: null,
-                            priority: "medium",
-                            status: "investigating",
-                            startsAt: words.openedAt,
-                            endsAt: null,
+                            issue: {
+                              title: {},
+                              kind: "outage",
+                              serverId: null,
+                              parts: [],
+                              priority: "medium",
+                              startsAt: words.openedAt,
+                            },
+                            update: { status: "investigating", body: {}, endsAt: null, nextAt: null },
                           },
                         },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: (form) => {
+                          const fields = Fields.of(h, words, form);
+                          return fields.form(
+                            ...inputs(fields, fields.cell("issue")),
+                            ...updateFields(h.reads, fields, fields.cell("update"), pictures),
+                            fields.finish(common.save, back),
+                          );
+                        },
                       }),
                   },
                   changing: {
@@ -166,8 +175,22 @@ export const NetworkIssues = Html.component({
                       EditForm(h, {
                         props: { subject: issue.id, initial: filled(issue) },
                         onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
+                        view: (form) => {
+                          const fields = Fields.of(h, words, form);
+                          return fields.form(...inputs(fields, form.whole), fields.finish(common.save, back));
+                        },
                       }),
+                  },
+                }),
+                Front(h, {
+                  props: { title: course === undefined ? null : own.course, name: "course" },
+                  slots: {
+                    form: h.div
+                      .key(course ?? "none")
+                      .children(
+                        course !== undefined &&
+                          IssueCourse(h, { props: { id: course }, onEmit: { Saved: () => Message.Saved() } }),
+                      ),
                   },
                 }),
                 Table(h, words, {
@@ -183,11 +206,21 @@ export const NetworkIssues = Html.component({
                           .children(words.translate(title)),
                     },
                     { name: own.kind, cell: ({ kind }) => vocabulary.issueKind[kind] },
-                    { name: own.status, cell: ({ status }) => IssueBadge(h, words, status) },
+                    {
+                      name: own.status,
+                      cell: ({ status }) => (status === null ? own.draft : IssueBadge(h, words, status)),
+                    },
                     { name: own.startsAt, cell: ({ startsAt }) => Moment(h, words, startsAt) },
                     {
                       name: own.endsAt,
                       cell: ({ endsAt }) => endsAt !== null && Moment(h, words, endsAt),
+                    },
+                    {
+                      name: null,
+                      cell: ({ id }) =>
+                        h.a
+                          .attr("href", StaffRoute.NetworkIssues.href({ search: { course: id } }))
+                          .children(own.course),
                     },
                     {
                       name: null,

@@ -38,7 +38,7 @@ const keyOfSystem = (what: What): string => {
 const named = (words: Wording, { health: { health: own } }: StaffTexts, what: What) => {
   if (what._tag !== "Server" && what._tag !== "Panel") return { name: nameOf(words, what), href: placeOf(what) };
   const part =
-    what._tag === "Server" ? words.messages.vocabulary.serverCheck[what.check] : moduleName(what.module, words.naming);
+    what._tag === "Server" ? words.messages.vocabulary.serverPart[what.check] : moduleName(what.module, words.naming);
   return { name: own.at(what.name, part), href: StaffRoute.Server.href({ params: { id: what.id } }) };
 };
 

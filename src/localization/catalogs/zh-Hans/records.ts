@@ -165,7 +165,7 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
-  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
+  list(Array.map(checks, (check) => vocabulary.serverPart[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `创建账单草稿，金额 ${format.money(total)}`,
@@ -466,6 +466,7 @@ export const activity: Messages["activity"] = (format) => ({
   TodoStepReopened: ({ step, todo }) => `将待办事项“${todo}”的步骤“${step}”标记为未完成`,
   TodoRemoved: ({ todo }) => `删除待办事项“${todo}”`,
   RecordSaved: ({ record, name }) => `保存${records[record]} ${name}`,
+  IssueTold: ({ name, status }) => `网络事件“${name}”：${vocabulary.issueStatus[status]}`,
   ServerSilent: ({ checks, name }) => `服务器 ${name} 无响应：${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `服务器 ${name} 恢复响应：${asked(format, checks)}`,
   ServerEntered: ({ name }) => `登录服务器 ${name} 的控制面板`,

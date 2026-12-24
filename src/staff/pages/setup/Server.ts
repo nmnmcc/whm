@@ -125,7 +125,7 @@ export const Server = Html.component({
                         answers,
                         (answer) =>
                           [
-                            vocabulary.serverCheck[answer.check],
+                            vocabulary.serverPart[answer.check],
                             h.div(
                               AnswerBadge(h, texts, answer),
                               h.span.class("faint small").children(` ${own.since(instant(answer.since))}`),

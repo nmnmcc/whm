@@ -55,7 +55,7 @@ const furnished = Effect.gen(function* () {
 
 /** The clock is set back first, as the database looks at it when it is made. */
 const past = Layer.effectDiscard(
-  Effect.flatMap(Clock.currentTimeMillis, (now) => Time.set(now - Duration.toMillis(Duration.days(Story.days)))),
+  Effect.flatMap(Clock.currentTimeMillis, (now) => Time.set(now - Duration.toMillis(Story.length))),
 );
 
 /** A world with an empty database. */

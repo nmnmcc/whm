@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   project_without_tasks: "项目没有任务",
   project_without_customer: "项目没有客户",
   fee_closed: "该提议已结束",
+  end_before_begin: "结束时间早于开始时间",
   agreed_limit: "超过客户接受的金额",
   ticket_without_customer: "工单没有客户",
   projects_disabled: "项目功能已关闭",

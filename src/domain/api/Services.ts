@@ -2,7 +2,6 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { ServiceIssue } from "../Content.ts";
 import { LinkToken } from "../Credentials.ts";
 import { DownloadEntry } from "../Downloads.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
@@ -10,6 +9,7 @@ import { ServiceId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { ServiceUse, UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
+import { NetworkIssueView } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
@@ -51,7 +51,7 @@ export class ServicesApi extends HttpApiGroup.make("services")
     /** What is wrong with the servers of services, or soon will be. */
     HttpApiEndpoint.get("issues", "/service-issues", {
       query: { language: Language },
-      success: Schema.Array(ServiceIssue),
+      success: Schema.Array(NetworkIssueView),
       error,
     }),
     /** The files that come with it as long as it is active. */

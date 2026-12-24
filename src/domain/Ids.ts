@@ -184,6 +184,9 @@ export type ModuleLogId = typeof ModuleLogId.Type;
 export const NetworkIssueId = id().pipe(Schema.brand("NetworkIssueId"));
 export type NetworkIssueId = typeof NetworkIssueId.Type;
 
+export const IssueUpdateId = id().pipe(Schema.brand("IssueUpdateId"));
+export type IssueUpdateId = typeof IssueUpdateId.Type;
+
 export const OptionGroupId = id().pipe(Schema.brand("OptionGroupId"));
 export type OptionGroupId = typeof OptionGroupId.Type;
 

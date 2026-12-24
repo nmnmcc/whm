@@ -2,6 +2,8 @@
 import { Schema } from "effect";
 import { Html, HtmlHead } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
+
 export const Feed = Html.component({
   name: "Feed",
   props: Schema.Struct({ href: Schema.String, label: Schema.String }),
@@ -11,5 +13,5 @@ export const Feed = Html.component({
   init: () => null,
   update: ($) => $.model,
   head: ({ props: { href } }) => [HtmlHead.link({ rel: "alternate", type: "application/atom+xml", href })],
-  view: (h) => h.a.attrs({ href: h.props.href, rel: "external" }).children(h.props.label),
+  view: (h) => LinkButton(h, { href: h.props.href, icon: "announce", label: h.props.label }).attr("rel", "external"),
 });

@@ -109,7 +109,10 @@ const Frame = Html.component({
     const above = [
       site.isClosed && h.div.class("notice notice-warn").children(Icon(h, "warning"), h.p(frame.closed.toOthers)),
       // The page about the network has all of it.
-      route._tag !== "Status" && CurrentIssues(h, { props: { closed: visit.closedIssues } }),
+      route._tag !== "Status" &&
+        CurrentIssues(h, {
+          props: { closed: visit.closedIssues, shown: route._tag === "NetworkIssue" ? route.params.id : null },
+        }),
       around(own.header),
     ] as const;
     const foot = h.footer.class("foot").children(

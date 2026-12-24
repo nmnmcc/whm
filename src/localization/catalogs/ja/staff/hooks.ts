@@ -196,6 +196,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoRemoved: "スタッフのタスクの削除",
     RecordSaved: "項目の保存",
     RecordDeleted: "項目の削除",
+    IssueTold: "ネットワーク障害情報の更新",
     ServerSilent: "サーバーの応答停止",
     ServerAnswering: "サーバーの応答再開",
     ServerEntered: "サーバーのコントロールパネルへのログイン",

@@ -153,7 +153,7 @@ const SetupStates = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { serverCheck } = words.messages.vocabulary;
+      const { serverPart } = words.messages.vocabulary;
       const order = Option.getOrNull(AsyncResult.value(h.queries.order));
       const server = Option.getOrNull(AsyncResult.value(h.queries.server));
       return h.section
@@ -175,7 +175,7 @@ const SetupStates = Html.component({
                   server.answers,
                   (answer) =>
                     [
-                      texts.health.health.at(server.name, serverCheck[answer.check]),
+                      texts.health.health.at(server.name, serverPart[answer.check]),
                       AnswerBadge(h, texts, answer),
                     ] as const,
                 )),
@@ -406,7 +406,7 @@ export const AtServer = Html.component({
     view: (h, { isTested, left }) => {
       const { texts, visit, words } = h.reads;
       const { failed } = texts.sales.service;
-      const { serverCheck } = words.messages.vocabulary;
+      const { serverPart } = words.messages.vocabulary;
       const { id } = h.props;
       return h.div.class("stack stack-l").children(
         visit.sees("Server") &&
@@ -425,7 +425,7 @@ export const AtServer = Html.component({
                     [texts.setup.servers.hostname, words.format.host(hostname)],
                     ...Array.map(
                       answers,
-                      (answer) => [serverCheck[answer.check], AnswerBadge(h, texts, answer)] as const,
+                      (answer) => [serverPart[answer.check], AnswerBadge(h, texts, answer)] as const,
                     ),
                   ]),
                   isTested && ServerConnection(h, { props: { id, hostname, fingerprint } }),

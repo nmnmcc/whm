@@ -2,16 +2,19 @@
 import { Array, DateTime, Effect, pipe, Stream, String } from "effect";
 import { Xml } from "effect/encoding";
 
+import type { NetworkIssueId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
+import { beginningOf } from "#domain/Markdown";
 import type { Found } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 
 import * as Content from "./Content.ts";
+import * as ICalendar from "./ICalendar.ts";
 import { drawn } from "./mail/Passage.ts";
 import * as Network from "./Network.ts";
 import { Office } from "./Operation.ts";
 import type { Reader } from "./Readers.ts";
-import { announcementPage, networkFeed, networkPage, newsFeed, newsPage } from "./Site.ts";
+import { announcementPage, issuePage, networkFeed, networkPage, newsFeed, newsPage } from "./Site.ts";
 
 interface Entry {
   readonly id: string;
@@ -128,24 +131,43 @@ export const network = Effect.fn("Feeds.network")(function* (reader: Reader) {
   const { language } = reader;
   const { settings } = yield* Office;
   const { feed, vocabulary } = catalogs[language];
-  const { entries } = yield* Network.issueList(reader);
-  const page = yield* networkPage;
   return yield* write({
     title: feed.network(settings.companyName),
     language,
-    page,
+    page: yield* networkPage,
     self: yield* networkFeed(language),
-    entries: yield* Effect.forEach(entries, ({ body, id, status, title, updatedAt }) =>
+    entries: yield* Effect.forEach(yield* Network.news(reader), ({ body, id, status, title, updatedAt }) =>
       Effect.gen(function* () {
         return {
           id,
           title: { ...title, text: feed.issue(title.text, vocabulary.issueStatus[status]) },
           body: { ...body, text: (yield* drawn(body.text, { isOwn: true })).html },
-          page,
+          page: yield* issuePage(id),
           publishedAt: null,
           updatedAt,
         };
       }),
     ),
   });
+});
+
+/** So much of a text finds room in a calendar. The page has the rest. */
+const longest = 500;
+
+/** The planned work for calendar programs, all of it or only one. */
+export const maintenance = Effect.fn("Feeds.maintenance")(function* (reader: Reader, only?: NetworkIssueId) {
+  const { settings } = yield* Office;
+  const found = yield* Network.maintenance(reader, only);
+  return yield* ICalendar.write(
+    catalogs[reader.language].feed.maintenance(settings.companyName),
+    yield* Effect.forEach(found, ({ body, server, title, ...event }) =>
+      Effect.map(issuePage(event.id), (page) => ({
+        ...event,
+        page,
+        title: title.text,
+        description: beginningOf(body, longest),
+        location: server,
+      })),
+    ),
+  );
 });
