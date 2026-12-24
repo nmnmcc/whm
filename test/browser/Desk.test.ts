@@ -16,6 +16,7 @@ import {
   narrow,
   obstacles,
   opened,
+  questionsFor,
   settled,
   signIn,
   visitor,
@@ -1423,10 +1424,12 @@ layer(services, {
 
       yield* asked(() => page.getByRole("link", { name: "Try again" }).click());
       yield* asked(() => page.getByLabel("User name").fill("taken"));
+      const questions = questionsFor(page, "/staff/failures");
       yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
       yield* asked(() => page.waitForURL(`**/admin/services/${id}`));
       yield* asked(() => page.getByText("Set-up failed").waitFor({ state: "detached" }));
       yield* asked(() => page.getByRole("main").getByText("Active", { exact: true }).first().waitFor());
+      assert.deepStrictEqual(questions, [], "what was given up is gone once it is tried again");
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

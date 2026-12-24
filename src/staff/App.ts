@@ -10,6 +10,7 @@ import * as Address from "#components/Address";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
 import { Telling } from "#components/Frame";
+import { GoingOn, GoOn } from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
 import { Leave } from "#components/Leave";
@@ -422,6 +423,7 @@ const Provided = Component.provide(Frame, [
   { provider: Visit, props: ({ visit }) => visit },
   Rights,
   Around,
+  GoingOn,
   Side,
   Answering.Answering,
   Address.layer,
@@ -430,6 +432,7 @@ const Provided = Component.provide(Frame, [
   CountTickets.layer,
   FindEverything.layer,
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
+  GoOn.layer,
 ]);
 
 /** The page as the installation is now. Whoever changes its name or a role sees that at once. */

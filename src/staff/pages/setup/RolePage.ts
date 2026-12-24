@@ -18,7 +18,7 @@ import { QueueKind } from "#domain/Vocabulary";
 import { needsOfWaiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { changesOf, permissionFields } from "../../Permissions.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -38,7 +38,7 @@ class EditRole extends UiHttpApi.CommandService<EditRole>()("staff/EditRole", {
   endpoint: "editRole",
 }) {}
 class RemoveRole extends UiHttpApi.CommandService<RemoveRole>()("staff/RemoveRole", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "removeRole",
 }) {}
@@ -55,6 +55,7 @@ const RemoveButton = Action.make("RemoveButton", RoleId, {
   command: RemoveRole,
   needs: "admins.delete",
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Roles.href(),
 });
 
 /** The fields of a role. Whoever changes one sees what is not saved yet. */
@@ -127,10 +128,9 @@ const inputs = <M>(
   );
 };
 
-const { Role: address, Roles: list } = Router.navigable(StaffRoute);
+const { Role: address } = Router.navigable(StaffRoute);
 
 const Addition = UiSchema.TaggedEnum({ Added: { id: RoleId } });
-const Removal = UiSchema.TaggedEnum({ Removed: {} });
 
 export const NewRole = Html.component({
   name: "NewRole",
@@ -162,13 +162,13 @@ export const Role = Html.component({
   name: "Role",
   props: Schema.Struct({ route: StaffRoute.subset(["Role"]) }),
   model: Schema.Null,
-  message: Removal,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { role: { query: GetRole, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { catalog, setup } = texts;
@@ -193,7 +193,6 @@ export const Role = Html.component({
                         label: common.remove,
                         doubt: { question: catalog.question(name), consequence: catalog.consequence },
                       },
-                      onEmit: { Done: () => Removal.Removed() },
                     }),
                 ],
               }),

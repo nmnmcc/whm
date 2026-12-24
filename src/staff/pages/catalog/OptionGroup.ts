@@ -1,6 +1,6 @@
 import { Array, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -10,7 +10,7 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { OptionGroupId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditForm, EditOptionGroup, filled, OptionGroupInputs } from "./OptionGroupForm.ts";
@@ -22,7 +22,7 @@ class GetOptionGroup extends UiHttpApi.QueryService<GetOptionGroup>()("staff/Get
   endpoint: "optionGroup",
 }) {}
 class RemoveOptionGroup extends UiHttpApi.CommandService<RemoveOptionGroup>()("staff/RemoveOptionGroup", {
-  ...commands,
+  ...removals,
   group: "catalog",
   endpoint: "removeOptionGroup",
 }) {}
@@ -31,11 +31,10 @@ const RemoveButton = Action.make("RemoveButton", OptionGroupId, {
   command: RemoveOptionGroup,
   needs: "catalog.delete",
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.OptionGroups.href(),
 });
 
-const { OptionGroups: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Removed: {}, Toggled: { id: Schema.String } });
+const Message = UiSchema.TaggedEnum({ Toggled: { id: Schema.String } });
 
 export const OptionGroup = Html.component({
   name: "OptionGroup",
@@ -55,7 +54,6 @@ export const OptionGroup = Html.component({
   .make({
     init: () => ({ open: [] }),
     update: {
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
       Toggled: ({ model: { open } }, { id }) => ({
         open: Array.contains(open, id) ? Array.filter(open, (other) => other !== id) : [...open, id],
       }),
@@ -81,7 +79,6 @@ export const OptionGroup = Html.component({
                       look: "bad",
                       doubt: { question: common.question(name), consequence: common.consequence },
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ],
               }),

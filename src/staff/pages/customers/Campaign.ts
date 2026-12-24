@@ -18,7 +18,7 @@ import { Words } from "#components/Words";
 import { CampaignStart, CampaignStep, ReceiptState, stepsFrom } from "#domain/Campaigns";
 import { CampaignId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetCampaign } from "./CampaignForm.ts";
@@ -50,7 +50,7 @@ class CopyCampaign extends UiHttpApi.CommandService<CopyCampaign>()("staff/CopyC
   endpoint: "copy",
 }) {}
 class RemoveCampaign extends UiHttpApi.CommandService<RemoveCampaign>()("staff/RemoveCampaign", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "remove",
 }) {}
@@ -69,11 +69,12 @@ const CopyButton = Action.make("CopyButton", CampaignId, { command: CopyCampaign
 const RemoveButton = Action.make("RemoveButton", CampaignId, {
   command: RemoveCampaign,
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Campaigns.href(),
 });
 
-const { Campaign: address, Campaigns: list } = Router.navigable(StaffRoute);
+const { Campaign: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Copied: { id: CampaignId }, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Copied: { id: CampaignId } });
 
 export const Campaign = Html.component({
   name: "Campaign",
@@ -94,7 +95,6 @@ export const Campaign = Html.component({
     init: () => null,
     update: {
       Copied: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, words } = h.reads;
@@ -146,7 +146,6 @@ export const Campaign = Html.component({
                   look: "bad",
                   doubt: { question: own.question(campaign.name), consequence: own.consequence },
                 },
-                onEmit: { Done: () => Message.Removed() },
               }),
           );
 

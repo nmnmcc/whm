@@ -35,6 +35,7 @@ import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
+import { GoingOn, goneTo, isRemoval, kept as stillThere } from "./GoingOn.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, Submission } from "./Submission.ts";
@@ -220,6 +221,11 @@ interface Options<A, Whole, Subject, Args, Sent, R> {
   readonly loses?: (values: Whole, subject: Subject) => Holding;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
+  /**
+   * Where to go on once the subject is gone, if the page is about it: the list of such things, or what has taken its
+   * place. The command is one of the `removals` then.
+   */
+  readonly backTo?: (subject: Subject, result: Sent) => string;
 }
 
 const anyhow = { disableChecks: true };
@@ -274,6 +280,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   {
+    backTo,
     command,
     forget = Function.identity,
     input,
@@ -297,7 +304,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     /** What goes along with the button, such as another choice than the one that the form shows. */
     Pressed: { along: Schema.NullOr(Changing) },
     Sent: { result: command.success, values: Values },
-    Failed: { failure: Failure },
+    /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
+    Failed: { failure: Failure, isLast: Schema.Boolean },
   });
   /** The form for the controls within it, which tell it what people change. */
   const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
@@ -412,15 +420,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             : Result.match(decode(values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
-                onSuccess: (decoded) =>
-                  $.set({ ...$.model, tried: false, submission: pending }).run(
-                    command.make(args(decoded, $.props.subject)).pipe(
+                onSuccess: (decoded) => {
+                  const issued = command.make(args(decoded, $.props.subject));
+                  return $.set({ ...$.model, tried: false, submission: pending }).run(
+                    issued.pipe(
                       Command.match({
                         onSuccess: (result) => Message.Sent({ result, values }),
-                        onFailure: (failure) => Message.Failed({ failure }),
+                        onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
                       }),
                     ),
-                  ),
+                  );
+                },
               });
         },
         Sent: ({ result, values: sent }) => {
@@ -435,9 +445,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             submission: done,
           }).emit(Events.Sent({ result, values: sent }));
           const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
-          return success === null ? next : next.send(ToastProvider, told(success));
+          const said = success === null ? next : next.send(ToastProvider, told(success));
+          return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
-        Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
+        Failed: ({ failure, isLast }) => {
+          const next = $.set({ ...$.model, submission: failed(failure) });
+          return isLast ? next.send(GoingOn, stillThere) : next;
+        },
       }),
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();

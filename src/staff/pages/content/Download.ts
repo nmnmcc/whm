@@ -1,6 +1,6 @@
 /** A file that customers can have, for those who offer it. */
 import { Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -13,7 +13,7 @@ import { Words } from "#components/Words";
 import { DownloadInput } from "#domain/Downloads";
 import { DownloadId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -36,7 +36,7 @@ class EditDownload extends UiHttpApi.CommandService<EditDownload>()("staff/EditD
   request: ({ files, input, params }) => ({ params, payload: pack(input, files) }),
 }) {}
 class RemoveDownload extends UiHttpApi.CommandService<RemoveDownload>()("staff/RemoveDownload", {
-  ...commands,
+  ...removals,
   group: "staffContent",
   endpoint: "removeDownload",
 }) {}
@@ -53,17 +53,14 @@ const filled = Form.filled(DownloadInput);
 const RemoveButton = Action.make("RemoveButton", DownloadId, {
   command: RemoveDownload,
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Downloads.href(),
 });
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
-
-const { Downloads: address } = Router.navigable(StaffRoute);
 
 export const Download = Html.component({
   name: "Download",
   props: Schema.Struct({ route: StaffRoute.subset(["Download"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     download: { query: GetDownload, args: ({ props }) => ({ params: props.route.params }) },
@@ -74,7 +71,7 @@ export const Download = Html.component({
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { articles, downloads: own } = texts.content;
@@ -126,7 +123,6 @@ export const Download = Html.component({
                       look: "bad",
                       doubt: { question: texts.catalog.question(name), consequence: texts.catalog.consequence },
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ),
               ),

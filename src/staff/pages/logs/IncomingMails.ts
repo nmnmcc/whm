@@ -118,6 +118,7 @@ export const IncomingMails = Html.component({
           h.section.class("stack stack-l").children(
             Head(h, { title: page.title(h.h1) }),
             Panes(h, {
+              isOffered: false,
               list: (isWide) =>
                 h.div.class("stack").children(
                   Filter(

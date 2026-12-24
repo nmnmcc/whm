@@ -1,6 +1,6 @@
 /** One piece of work that wsctl has given up: each time that it was tried, what it was to do, and what came back. */
 import { Array, Duration, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -20,14 +20,13 @@ import type { FailureView } from "#domain/Logs";
 import { Matter } from "#domain/Matter";
 import type { StaffServiceView } from "#domain/Services";
 
-import { commands, queries } from "../../Client.ts";
+import { queries, removals } from "../../Client.ts";
 import { connectionsOf, CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ByHand, SetupAgain } from "../sales/FailedSetup.ts";
 import { GetService } from "../sales/GetService.ts";
-import { RetryButton } from "./Retry.ts";
 import { objectName, TroubleText, workName } from "./TroubleText.ts";
 
 const group = "logs";
@@ -38,16 +37,25 @@ class GetFailure extends UiHttpApi.QueryService<GetFailure>()("staff/GetFailure"
   endpoint: "failure",
 }) {}
 class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/DismissFailure", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "dismiss",
 }) {}
 
-const DismissButton = Action.make("DismissButton", FailureId, {
-  command: DismissFailure,
+class RetryGivenUp extends UiHttpApi.CommandService<RetryGivenUp>()("staff/RetryGivenUp", {
+  ...removals,
+  group,
+  endpoint: "retry",
+}) {}
+
+/** Tried again or not wanted any more, it is no failure from then on. */
+const last = {
   needs: "settings.change",
-  args: (id) => ({ params: { id } }),
-});
+  args: (id: FailureId) => ({ params: { id } }),
+  backTo: () => StaffRoute.Health.href(),
+} as const;
+const DismissButton = Action.make("DismissButton", FailureId, { ...last, command: DismissFailure });
+const RetryButton = Action.make("RetryButton", FailureId, { ...last, command: RetryGivenUp });
 
 interface Place {
   readonly tag: "Backups" | "Connections" | "Files" | "Plugins" | "Servers";
@@ -127,29 +135,21 @@ const pageOf = Matter.match({
 const setupOf = ({ matter, task }: FailureView): ServiceId | null =>
   matter?._tag === "Service" && (task === "create" || task === "createSilently") ? matter.id : null;
 
-const { Health: health, Service: servicePage } = Router.navigable(StaffRoute);
-
 const Fate = Schema.Literals(["pending", "active"]);
-const Dismissed = UiSchema.TaggedEnum({ Chosen: { fate: Fate }, Dismissed: {}, Made: {} });
-const Settled = UiSchema.TaggedEnum({ Dismissed: {}, Made: {} });
+const Message = UiSchema.TaggedEnum({ Chosen: { fate: Fate } });
 
 /** Does without the setting up of a service: it goes on waiting, or somebody has done it by hand. */
 const DismissSetup = Html.component({
   name: "DismissSetup",
   props: Schema.Struct({ id: FailureId, serviceId: ServiceId }),
   model: Schema.Struct({ fate: Fate }),
-  message: Dismissed,
-  events: Settled,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { service: { query: GetService, args: ({ props: { serviceId } }) => ({ params: { id: serviceId } }) } },
 })
   .make({
     init: () => ({ fate: "pending" }),
-    update: {
-      Chosen: (_, { fate }) => ({ fate }),
-      Dismissed: ($) => $.emit(Settled.Dismissed()),
-      Made: ($) => $.emit(Settled.Made()),
-    },
+    update: { Chosen: (_, { fate }) => ({ fate }) },
     view: (h, { fate }) => {
       const { texts, visit, words } = h.reads;
       const { failures: own } = texts.logs;
@@ -157,16 +157,17 @@ const DismissSetup = Html.component({
       const { id } = h.props;
       const back = StaffRoute.Failure.href({ params: { id } });
 
-      const waiting = h.div.class("stack").children(
-        h.p.class("faint small").children(own.consequence),
-        h.div.class("row").children(
-          DismissButton(h, {
-            props: { subject: id, label: own.dismiss, look: "main" },
-            onEmit: { Done: () => Dismissed.Dismissed() },
-          }),
-          LinkButton(h, { label: common.cancel, href: back }),
-        ),
-      );
+      const waiting = h.div
+        .class("stack")
+        .children(
+          h.p.class("faint small").children(own.consequence),
+          h.div
+            .class("row")
+            .children(
+              DismissButton(h, { props: { subject: id, label: own.dismiss, look: "main" } }),
+              LinkButton(h, { label: common.cancel, href: back }),
+            ),
+        );
       /** An order is cancelled as a whole, where one sees all of it and what is paid back. */
       const cancelling = ({ order }: StaffServiceView) => {
         if (order === null || !visit.sees("Order") || !visit.may("orders.change")) return null;
@@ -183,64 +184,46 @@ const DismissSetup = Html.component({
             isRequired: true,
             value: fate,
             options: Array.map(Fate.literals, (value) => ({ value, label: vocabulary.serviceStatus[value] })),
-            onPick: (next) => Dismissed.Chosen({ fate: next }),
+            onPick: (next) => Message.Chosen({ fate: next }),
           }),
           cancelling(service),
-          fate === "pending"
-            ? waiting
-            : ByHand(h, { props: { service, back }, onEmit: { Finished: () => Dismissed.Made() } }),
+          fate === "pending" ? waiting : ByHand(h, { props: { service, back } }),
         ),
       );
     },
   })
   .pipe(Component.provide([GetService.layer, DismissFailure.layer]));
 
-const Again = UiSchema.TaggedEnum({ Finished: {} });
-
 /** The setting up of a service with what staff correct. */
 const RetrySetup = Html.component({
   name: "RetrySetup",
   props: Schema.Struct({ id: FailureId, serviceId: ServiceId }),
   model: Schema.Null,
-  message: Again,
-  events: Again,
+  message: Schema.Never,
   reads: { words: Words },
   queries: { service: { query: GetService, args: ({ props: { serviceId } }) => ({ params: { id: serviceId } }) } },
 })
   .make({
     init: () => null,
-    update: { Finished: ($) => $.emit(Again.Finished()) },
+    update: ($) => $.model,
     view: (h) =>
       Loaded(h, h.reads.words, h.queries.service, (service) =>
-        SetupAgain(h, {
-          props: { service, back: StaffRoute.Failure.href({ params: { id: h.props.id } }) },
-          onEmit: { Finished: () => Again.Finished() },
-        }),
+        SetupAgain(h, { props: { service, back: StaffRoute.Failure.href({ params: { id: h.props.id } }) } }),
       ),
   })
   .pipe(Component.provide([GetService.layer]));
-
-const Message = UiSchema.TaggedEnum({
-  /** It is not there any more: it is tried again, or nobody wants it. */
-  Gone: {},
-  /** The service is set up. */
-  Made: { id: ServiceId },
-});
 
 export const Failure = Html.component({
   name: "Failure",
   props: Schema.Struct({ route: StaffRoute.subset(["Failure"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { failure: { query: GetFailure, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: {
-      Gone: ($) => $.run(health.push({}).pipe(Command.asNoop)),
-      Made: ($, { id }) => $.run(servicePage.push({ params: { id } }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
@@ -333,7 +316,6 @@ export const Failure = Html.component({
               mayChange &&
                 RetryButton(h, {
                   props: { subject: id, label: messages.common.retry, look: "main", success: own.retried },
-                  onEmit: { Done: () => Message.Gone() },
                 }),
               mayChange &&
                 DismissButton(h, {
@@ -342,24 +324,13 @@ export const Failure = Html.component({
                     label: own.dismiss,
                     doubt: { question: own.question, consequence: own.consequence },
                   },
-                  onEmit: { Done: () => Message.Gone() },
                 }),
             ];
 
         const front = maySetUp ? search.do : undefined;
         const inFront = {
-          retry: () =>
-            serviceId !== null &&
-            RetrySetup(h, {
-              props: { id, serviceId },
-              onEmit: { Finished: () => Message.Made({ id: serviceId }) },
-            }),
-          dismiss: () =>
-            serviceId !== null &&
-            DismissSetup(h, {
-              props: { id, serviceId },
-              onEmit: { Dismissed: () => Message.Gone(), Made: () => Message.Made({ id: serviceId }) },
-            }),
+          retry: () => serviceId !== null && RetrySetup(h, { props: { id, serviceId } }),
+          dismiss: () => serviceId !== null && DismissSetup(h, { props: { id, serviceId } }),
         };
 
         return Page(h, {
@@ -402,4 +373,4 @@ export const Failure = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetFailure.layer, DismissFailure.layer]));
+  .pipe(Component.provide([GetFailure.layer, DismissFailure.layer, RetryGivenUp.layer]));
