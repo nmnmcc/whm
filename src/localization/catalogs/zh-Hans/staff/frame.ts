@@ -7,6 +7,7 @@ export const frame: StaffTexts["frame"] = {
     never: "不暂停",
     withdrawn: (number: string) => `账单 ${number} 作废`,
     reduced: (number: string) => `账单 ${number} 减少`,
+    bill: (customer: string) => `新账单，${customer}`,
   },
   related: "相关",
   areas: {

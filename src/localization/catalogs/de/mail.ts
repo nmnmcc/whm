@@ -320,6 +320,21 @@ export const mail: Messages["mail"] = {
         "Wenn Sie ihn wieder brauchen oder Fragen haben, schreiben Sie uns.",
       ),
     },
+    HoldingsGiven: {
+      subject: "An ein anderes Kundenkonto übertragen: {{holdings}}",
+      body: letter(
+        "wir haben Folgendes aus Ihrem Kundenkonto auf ein anderes übertragen: {{holdings}}.",
+        "Dafür berechnen wir Ihnen nichts mehr. Ihre Rechnungen bleiben in Ihrem Kundenkonto.",
+        "Wenn Sie davon nichts wissen, schreiben Sie uns.",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "Auf Ihr Kundenkonto übertragen: {{holdings}}",
+      body: letter(
+        "wir haben Folgendes auf Ihr Kundenkonto übertragen: {{holdings}}.",
+        "Ab jetzt berechnen wir es Ihnen. Alles dazu finden Sie hier:\n{{link}}",
+      ),
+    },
     DomainRegistered: {
       subject: "Domain {{domain}} registriert",
       body: letter(

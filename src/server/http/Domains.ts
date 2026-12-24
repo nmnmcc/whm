@@ -24,7 +24,6 @@ import * as Delegations from "../Delegations.ts";
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Findings from "../Findings.ts";
-import * as Holdings from "../Holdings.ts";
 import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
@@ -155,7 +154,6 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
       ),
     answerRegistry: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Management.answerRegistry(subject, payload.answers))),
-    handOver: ({ params, payload }) => operation(Holdings.giveDomain(params.id, payload.customerId)),
     removeRecord: ({ params }) => operation(Domains.withOwnerOf(params.id)(Domains.remove(params.id))),
     work: ({ params, payload }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Registration.run(subject, payload.work))),

@@ -408,15 +408,34 @@ export const waivedLines = Effect.fn("Services.waivedLines")(function* (id: Serv
   return Array.filter(yield* unpaidLines(id), ({ kind }) => kind !== "usage");
 });
 
-/** Takes what is unpaid for a service off its invoices. Should it be billed again, that resumes where it stopped. */
-export const unbill = Effect.fn("Services.unbill")(function* (service: Service) {
-  const { messages } = yield* accountWording;
-  const lines = yield* waivedLines(service.id);
-  yield* Invoices.unbill(lines, messages.invoice.serviceEnds);
-  yield* rebill(
-    service,
-    Array.filter(lines, ({ kind }) => kind === "service"),
+/**
+ * Takes what is unpaid for each of some services off the invoices, all at once, so that none of them gets more than one
+ * credit note. Should a service be billed again, that resumes where it stopped.
+ */
+const withdrawFor = Effect.fnUntraced(function* <E, R>(
+  services: ReadonlyArray<Service>,
+  linesOf: (service: Service) => Effect.Effect<ReadonlyArray<Invoices.Item>, E, R>,
+  reason: string,
+) {
+  const unpaid = yield* Effect.forEach(services, (service) =>
+    Effect.map(linesOf(service), (lines) => ({ service, lines })),
   );
+  yield* Invoices.unbill(Array.flatMap(unpaid, Struct.get("lines")), reason);
+  yield* Effect.forEach(
+    unpaid,
+    ({ lines, service }) =>
+      rebill(
+        service,
+        Array.filter(lines, ({ kind }) => kind === "service"),
+      ),
+    { discard: true },
+  );
+});
+
+/** Takes what is unpaid for services that end off their invoices. */
+export const unbill = Effect.fn("Services.unbill")(function* (services: ReadonlyArray<Service>) {
+  const { messages } = yield* accountWording;
+  yield* withdrawFor(services, ({ id }) => waivedLines(id), messages.invoice.serviceEnds);
 });
 
 /** What nobody has paid for yet that was ordered: its first period, and what it costs to set up. */
@@ -443,17 +462,14 @@ export const requirePaidOnce = Effect.fn("Services.requirePaidOnce")(function* (
  */
 export const pause = Effect.fn("Services.pause")(function* (service: Service) {
   const { messages } = yield* accountWording;
-  yield* Effect.forEach(
+  yield* withdrawFor(
     [service, ...(yield* addonsOf(service.id))],
-    Effect.fnUntraced(function* (each) {
-      const lines = Array.filter(yield* unpaidLines(each.id), ({ serviceId }) => serviceId === each.id);
-      yield* Invoices.unbill(lines, messages.invoice.paused);
-      yield* rebill(
-        each,
-        Array.filter(lines, ({ kind }) => kind === "service"),
-      );
-    }),
-    { discard: true },
+    ({ id }) =>
+      Effect.map(
+        unpaidLines(id),
+        Array.filter(({ serviceId }) => serviceId === id),
+      ),
+    messages.invoice.paused,
   );
 });
 
@@ -640,7 +656,7 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const { cancelRequests } = tables;
-  yield* unbill(service);
+  yield* unbill([service]);
   const closed = yield* writer
     .update(cancelRequests)
     .set({ done: true })

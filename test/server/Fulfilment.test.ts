@@ -8,7 +8,6 @@ import * as Ahead from "#server/Ahead";
 import * as Billing from "#server/Billing";
 import { Database } from "#server/database/Database";
 import * as DomainExtras from "#server/DomainExtras";
-import * as Holdings from "#server/Holdings";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Upgrades from "#server/Upgrades";
@@ -117,7 +116,7 @@ layer(World.layer, { buildPerTest: true })("When its payment turns out to be non
     Effect.gen(function* () {
       const { id } = yield* struckChange;
       const bob = yield* World.addCustomer("Bob");
-      assert.strictEqual(yield* answerOf(operation(Holdings.giveService(id, bob.id))), "first_invoice_unpaid");
+      assert.strictEqual(yield* answerOf(World.handOver(bob.id, { services: [id] })), "first_invoice_unpaid");
     }),
   );
 

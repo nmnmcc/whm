@@ -506,8 +506,10 @@ whose user it takes for a new service:
 - Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
   address there already, the service waits in **Operations → Status → Failed work** and is tried again, until the
   customer has opened the link in the mail with which wsctl asked them to confirm the address.
-- A service that is [given to another customer](billing.md#another-customer-takes-over) stays with the user of the one who
-  had it, as does one of an account whose address changes. Whoever shall not get in any more has to be removed there.
+- A service there cannot be [given to another customer](billing.md#another-customer-takes-over), who would get into
+  everything that the old one has there. Sell the new customer a service of their own, and move the content at the panel.
+- A service of an account whose address changes stays with the user that it has. Whoever shall not get in any more has to be
+  removed there.
 
 ### Options that change a setting
 

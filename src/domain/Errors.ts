@@ -155,6 +155,7 @@ export const ProgramRule = Schema.Literals([
   "gateway_currencies",
   "hook_not_encrypted",
   "handover_addon",
+  "handover_one_user",
   "handover_other_currency",
   "handover_to_owner",
   "first_invoice_unpaid",

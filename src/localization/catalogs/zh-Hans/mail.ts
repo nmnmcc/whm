@@ -306,6 +306,18 @@ export const mail: Messages["mail"] = {
       subject: `服务已终止：${service}`,
       body: letter(`您的服务 ${service} 已终止，不会再产生费用。`, "如需再次使用或有任何疑问，请联系我们。"),
     },
+    HoldingsGiven: {
+      subject: "已转移给其他客户：{{holdings}}",
+      body: letter(
+        "我们已将以下内容从您的账户转移给其他客户：{{holdings}}。",
+        "今后不再向您收费。您的账单仍保留在您的账户中。",
+        "如果您不知道此事，请联系我们。",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "已转移到您的账户：{{holdings}}",
+      body: letter("我们已将以下内容转移到您的账户：{{holdings}}。", "今后由您付费。您可以在此查看详情：\n{{link}}"),
+    },
     DomainRegistered: {
       subject: "域名 {{domain}} 已注册",
       body: letter(

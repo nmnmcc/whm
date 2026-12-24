@@ -441,6 +441,7 @@ export const vocabulary: Messages["vocabulary"] = {
     suspendLimit: "暫停用量費用已達上限的服務",
     unsuspendLimit: "恢復因用量上限而暫停的服務",
     unsuspendOnDay: "在設定的日期恢復服務",
+    rekey: "為轉移的服務更換密碼",
     links: "在服務的控制面板中設定連結",
     register: "註冊網域",
     transfer: "轉入網域",

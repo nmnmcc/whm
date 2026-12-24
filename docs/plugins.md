@@ -341,7 +341,9 @@ not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` 
 
 `Panel.make` says what can be known of a panel before it is asked anything: the `settings` that a product has for it, with
 which `access` it lets wsctl in (the name and secret of a `user`, a `key`, or either), how long the name of an account may
-be, which of the settings names the `plan`, and what `options` of a product may set besides. The `driver` does the rest:
+be, which of the settings names the `plan`, and what `options` of a product may set besides. If a customer is one user at
+the panel, who gets into all that is theirs, it says `oneUser: true`, and wsctl gives no service there to another
+customer. The `driver` does the rest:
 
 | Function                                           | What it does                                                                                                                                                                                                            |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

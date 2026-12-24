@@ -220,6 +220,7 @@ export const pterodactyl = Panel.make({
   settings: Settings,
   access: ["key"],
   usernameLength: 191,
+  oneUser: true,
   options: [
     "eggId",
     "dockerImage",

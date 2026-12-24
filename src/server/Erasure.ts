@@ -49,6 +49,7 @@ import {
   type Customer,
   first,
   known,
+  lockAccounts,
   Office,
   present,
 } from "./Operation.ts";
@@ -480,17 +481,11 @@ const forgetPayMethods = Effect.fnUntraced(function* (customerId: CustomerId) {
  * Makes two accounts one, which cannot be undone. Everything of the account
  * that is merged becomes that of the one that remains, as it is, and the first
  * account is no more. Amounts are not converted: the database moves the books
- * only to an account of the same currency. Both accounts are locked, in the
- * same order whoever merges them.
+ * only to an account of the same currency.
  */
 export const merge = Effect.fn("Erasure.merge")(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const locked = yield* writer
-    .select()
-    .from(customers)
-    .where(inArray(customers.id, [mergedId, remainingId]))
-    .orderBy(customers.id)
-    .for("update");
+  const locked = yield* lockAccounts([mergedId, remainingId]);
   const lockedOf = (id: CustomerId) =>
     asked(Effect.succeed(Option.getOrUndefined(Array.findFirst(locked, (found) => found.id === id)))).pipe(
       Effect.flatMap(present),

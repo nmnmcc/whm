@@ -58,6 +58,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "Pagamento em atraso",
   neverPaid: "Não paga",
   serviceEnds: "Serviço não continuado",
+  handedOver: "Transferido para outro cliente",
   paused: "Não cobrado durante uma suspensão",
   notRenewed: "Domínio não renovado",
   extraEnds: "Adicional do domínio encerrado",

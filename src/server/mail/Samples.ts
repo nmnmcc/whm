@@ -67,6 +67,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     heldBack: `${messages.vocabulary.dailyTask.suspend}: ${format.number(12)}`,
     // Fields are the operator's own, so made-up ones would not fit any template.
     fields: {},
+    holdings: format.list([product, domain]),
     included: format.quantity(Quantity.make(100_000)),
     invoice,
     invoices: [{ invoice, balance, dueOn, link }],

@@ -773,6 +773,7 @@ export const setup: StaffTexts["setup"] = {
       heldBack: "等待確認",
       fields: "自訂欄位",
       greeting: "稱呼",
+      holdings: "服務和網域",
       included: "包含用量",
       invoice: "帳單編號",
       invoices: "未付帳單",

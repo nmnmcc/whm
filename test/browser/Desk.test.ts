@@ -915,6 +915,63 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff give a service to another customer who can take it, and say before what comes of it", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator('main form [name="address.isKnown"]').uncheck());
+      yield* send(page, { name: "Nora Blau", email: "nora@example.com" }, /\/[\da-f-]{36}$/u);
+
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const plan = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => plan.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      const head = page.locator("main .head");
+      const form = page.locator("dialog[open]");
+      const who = form.getByRole("combobox", { name: /^New customer/u });
+      const give = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => head.getByRole("button", { name: "More" }).click());
+        yield* asked(() => page.getByRole("link", { name: "Move to another customer", exact: true }).click());
+        yield* asked(() => form.waitFor());
+        yield* asked(() => who.fill("example.com"));
+        yield* asked(() => form.getByRole("option", { name }).waitFor());
+      });
+      const move = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => form.getByRole("option", { name }).click());
+        yield* asked(() => form.getByRole("button", { name: "Move", exact: true }).click());
+        yield* asked(() => form.waitFor({ state: "detached" }));
+        yield* asked(() => page.locator("main").getByRole("link", { name, exact: true }).first().waitFor());
+      });
+
+      yield* give("Nora Blau");
+      // Whoever has it, and whoever pays in another currency, stands there and cannot be taken.
+      const off = form.getByRole("option", { disabled: true });
+      const said = Array.join(yield* asked(() => off.allInnerTexts()), " ");
+      assert.include(said, "Lena Schmidt");
+      assert.include(said, "USD");
+      assert.notInclude(said, "Nora Blau");
+      yield* asked(() => form.getByRole("option", { name: "Nora Blau" }).click());
+      yield* asked(() => form.getByRole("heading", { name: "Effects" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      const all = form.getByRole("table").getByRole("checkbox").first();
+      yield* asked(() => all.uncheck());
+      yield* asked(() => form.getByRole("button", { name: "Move", exact: true }).click());
+      yield* asked(() => form.getByRole("group", { name: "What moves" }).getByText("Required").waitFor());
+      yield* asked(() => all.check());
+      yield* asked(() => who.fill("nora"));
+      yield* move("Nora Blau");
+
+      yield* give("Lena Schmidt");
+      yield* move("Lena Schmidt");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see all products of a customer in one list, and what they cost together", () =>
     Effect.gen(function* () {
       const office = yield* Office;
