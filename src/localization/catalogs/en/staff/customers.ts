@@ -210,8 +210,9 @@ export const customers = {
     sendReset: "Send link for new password",
     resetSent: "Link sent",
     removeSteps: "Remove two-step sign-in",
-    removeStepsQuestion: (name: string) => `Remove two-step sign-in for ${name}`,
-    removeStepsConsequence: "The password alone is enough from then on",
+    removalReason: "Reason",
+    removalWaits: "Without the right PIN, it ends 24 hours later",
+    stepsEndAt: (at: string) => `Two-step sign-in ends ${at}`,
   },
   people: {
     search: "Name or e-mail address",

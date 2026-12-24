@@ -502,6 +502,12 @@ export const Activity = Schema.TaggedUnion({
   RecoveryCodeUsed: {},
   /** Staff let someone in who has lost everything that they could show besides the password. */
   SecondStepsRemoved: {},
+  /** A browser that had not shown the second step was let in, by its owner elsewhere or by a colleague. */
+  LetIn: { device: Device },
+  LetInRefused: { device: Device },
+  /** Staff take the second steps of someone away: at once, or in a day unless they are kept until then. */
+  SecondStepsEnding: { reason: Text },
+  SecondStepsKept: {},
   SignedIn: { device: Device },
   SignInFailed: { device: Device },
   /** Somebody was signed out elsewhere, by themselves or by a colleague. */

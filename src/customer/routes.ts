@@ -138,6 +138,12 @@ export const CustomerRoute = Route.union({
   SignInCode: Route.make("/login/code", {
     search: { next: text, for: Schema.optionalKey(Schema.Literal("password")) },
   }),
+  /** What helps whoever has lost the second step. Another device of theirs is first, as it takes no longer than a minute. */
+  Recover: Route.make("/login/recover", {
+    search: { next: text, way: Schema.optionalKey(Schema.Literals(["code", "staff"])) },
+  }),
+  /** Where somebody keeps the second step that staff were asked to take away. */
+  KeepSecondStep: Route.make("/login/keep/:token", { params: { token: Schema.String } }),
   /** Whoever comes back from another service with which they sign in may make an account with it. */
   Register: Route.make("/register", {
     search: {
@@ -326,6 +332,8 @@ const open: ReadonlyArray<Name> = [
   "Register",
   "SignInWith",
   "SignInCode",
+  "Recover",
+  "KeepSecondStep",
   "ChoosePassword",
   "ServicePassword",
   "Invitation",
@@ -365,6 +373,7 @@ export const secret = [
   "ConfirmFollowing",
   "Enter",
   "Invitation",
+  "KeepSecondStep",
   "ServicePassword",
   "SharedPayment",
   "SharedTransfer",
@@ -384,5 +393,5 @@ export const needsChoice = (route: CustomerRoute): boolean =>
   !hasKey(route) && (Array.contains(either, route._tag) || !(isOpen(route) || isPersonal(route)));
 
 /** The pages that make no sense to someone who is signed in. */
-const entrances: ReadonlyArray<Name> = ["SignIn", "SignInCode", "Register"];
+const entrances: ReadonlyArray<Name> = ["SignIn", "SignInCode", "Recover", "Register"];
 export const isEntrance = ({ _tag }: CustomerRoute): boolean => Array.contains(entrances, _tag);

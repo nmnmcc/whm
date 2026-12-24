@@ -50,8 +50,8 @@ Mails about signing in, such as a link for a new password, go to the person and 
 the address of the account and its contacts.
 
 In **Customers → People** staff see everyone who can sign in: with or without two-step sign-in, when and from where they last
-did, and which accounts they get into. There they also send links for a new password and remove two-step sign-in from whoever
-has lost what it asks for. Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
+did, and which accounts they get into. There they also send links for a new password and take two-step sign-in away from
+whoever [has lost what it asks for](#a-second-step-that-is-lost). Somebody who is in no account can be deleted there or delete themselves, and is forgotten anyway
 after 90 days.
 
 ### Who can make an account
@@ -182,11 +182,34 @@ none then sets one up before anything else, also if they were signed in already,
 keys go on as before, because programs have nothing to show. Without the demand, look in **Settings → Administrators**
 who has it.
 
-Staff can remove two-step sign-in from somebody who has lost everything. Whoever does that has to be sure whom they are
-talking to.
+A **mail** goes to the person whenever their password or their second step was changed, when a recovery code was used, and
+when a browser was let in without the second step, so that they notice if it was somebody else.
 
-A **mail** goes to the person whenever their password or their second step was changed, and when a recovery code was used, so
-that they notice if it was somebody else.
+### A second step that is lost
+
+Whoever has shown the first step and cannot show the second finds **Recover sign-in** there. All that it offers is worth
+nothing without the first step, and is over once the password is changed.
+
+**Customers** are let in by another device of theirs that is signed in. The browser that asks shows a number. On the other
+device the pages say from which browser and which network address somebody wants to get in, and show three numbers. The right one
+lets that browser in, once and within two minutes. A wrong one refuses it, and so does **Refuse**, and then the password has to be
+shown again. A browser waits for five minutes, and somebody can ask five times in an hour, so that nobody presses something in
+the end only to have quiet. Whoever was let in like that can use everything, but is still asked for the second step
+[before what weighs much](#before-what-weighs-much), and cannot let in anybody else. Neither can who came in by a link, or
+staff who act for a customer.
+
+If no device is left, **staff** take the second step away, in **Customers → People**, with a reason for the log:
+
+- With the right [PIN for the phone](#on-the-phone), it is gone at once.
+- Otherwise it is gone **24 hours later**. The person gets a mail about that with a link to keep it. It also stays if they
+  sign in with it until then, or press **Keep second step**, which stands above every page where they are signed in. Reading their mail is not enough to have
+  it go at once: whoever has the mailbox can choose a new password already, and would have both.
+
+In both cases the person is signed out everywhere.
+
+**Staff** ask a colleague who may change administrators and may do all that they may, and who takes the second step away in
+**Settings → Administrators**. Whoever does that has to be sure whom they are talking to. If there is no such colleague, use
+the [command line](operating.md#locked-out).
 
 ### Before what weighs much
 
@@ -387,6 +410,7 @@ customer, and that is also what the API says.
 | Codes to sign in, by mail                     | 5 in an hour and 20 in a day for an address                     |
 | Tries for each of these codes                 | 5                                                               |
 | Codes of an authenticator, and recovery codes | 10 in an hour for a person                                      |
+| Asking to be let in without the second step   | 5 in an hour for a person                                       |
 | Links for a new password, for staff           | 5 in an hour for an address                                     |
 | New accounts                                  | 10 in an hour for a visitor, and for a person who is signed in  |
 | Invitations                                   | 20 in an hour for an account                                    |

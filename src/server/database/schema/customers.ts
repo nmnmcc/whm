@@ -38,6 +38,7 @@ import type {
   EmailLogId,
   FormerPasswordId,
   IdentityProviderId,
+  LetInId,
   MailId,
   PasskeyId,
   PayMethodId,
@@ -94,6 +95,8 @@ export const users = snakeCase.table(
     passwordHash: text(),
     totpSecret: bytes(),
     totpSince: instant(),
+    /** When their second steps are taken away, as staff have seen to that. */
+    secondStepsEndAt: instant(),
     /** When they showed that the address is theirs. */
     verifiedAt: instant(),
     /** What they say on the phone to show who they are. It is sealed, as they see it in their account. */
@@ -632,8 +635,10 @@ export const sessions = snakeCase.table(
     createdAt: instant().notNull(),
     /** When it was last used, to a few minutes. */
     seenAt: instant().notNull(),
-    /** When whoever has it has last shown who they are. Somebody who came in by a link never has. */
+    /** When whoever has it has last shown all that says who they are. Not everybody has, who was let in. */
     confirmedAt: instant(),
+    /** Whether they have shown nothing but a link, so that they are in one account and nobody in person. */
+    isByLink: boolean().notNull().default(false),
     expiresAt: instant().notNull(),
   },
   (t) => [
@@ -711,6 +716,29 @@ export const signIns = snakeCase.table(
     ),
     check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
   ],
+);
+
+/** A browser that waits to be let in without the second step. */
+export const letIns = snakeCase.table(
+  "let_ins",
+  {
+    id: id<LetInId>(),
+    /** The sign-in that it goes on with. It waits no longer than that is under way. */
+    signIn: bytes()
+      .notNull()
+      .unique()
+      .references(() => signIns.digest, { onDelete: "cascade" }),
+    /** What the browser shows. */
+    number: integer().notNull(),
+    /** What those see who may let it in. */
+    numbers: json(Schema.Array(Schema.Int)).notNull(),
+    isLetIn: boolean().notNull().default(false),
+    ip: text().notNull(),
+    device: jsonb().$type<Device>().notNull(),
+    createdAt: instant().notNull(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [check("let_ins_number", sql`${t.numbers} @> to_jsonb(${t.number})`)],
 );
 
 /** How many wrong passwords were tried lately. Once there are too many, none can be tried until then. */

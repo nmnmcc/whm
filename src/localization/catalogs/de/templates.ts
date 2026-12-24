@@ -8,6 +8,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     ResetPassword: "Passwort zurücksetzen",
     SignInCode: "Code zur Anmeldung",
     PasswordLocked: "Passwort nach Fehlversuchen gesperrt",
+    SecondStepsEnding: "Zweiter Schritt der Anmeldung endet",
     Invitation: "Einladung zu einem Konto",
     EmailChanged: "Adresse für die Anmeldung geändert",
     SignInChanged: "Anmeldung geändert",

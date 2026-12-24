@@ -35,6 +35,8 @@ export interface Login {
   /** The names that their devices know their passkeys by. */
   readonly passkeys: ReadonlyArray<Uint8Array>;
   readonly verifiedAt: DateTime.Utc | null;
+  /** When their second steps are taken away, if staff have seen to that. */
+  readonly secondStepsEndAt: DateTime.Utc | null;
   /** Whether they may sign in at all. */
   readonly isOpen: boolean;
 }
@@ -100,13 +102,18 @@ export const adminBy = Effect.fnUntraced(function* (where: Key<AdminId>) {
     person: { _tag: "Admin", id },
     passkeys: credentialsOf(passkeys),
     verifiedAt: null,
+    secondStepsEndAt: null,
     isOpen: !disabled,
   }));
 });
 
 export const userBy = Effect.fnUntraced(function* (where: Key<UserId>) {
   const { read } = yield* Database;
-  const found = yield* read.query.users.findFirst({ where, columns: { ...columns, verifiedAt: true }, with: devices });
+  const found = yield* read.query.users.findFirst({
+    where,
+    columns: { ...columns, verifiedAt: true, secondStepsEndAt: true },
+    with: devices,
+  });
   return Option.map(Option.fromUndefinedOr(found), ({ id, passkeys, ...rest }): Login => ({
     ...rest,
     person: { _tag: "User", id },

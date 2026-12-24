@@ -222,8 +222,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "Envoyer un lien de nouveau mot de passe",
     resetSent: "Lien envoyé",
     removeSteps: "Retirer la connexion en deux étapes",
-    removeStepsQuestion: (name: string) => `Retirer la connexion en deux étapes pour ${name}`,
-    removeStepsConsequence: "Le mot de passe seul suffit ensuite",
+    removalReason: "Motif",
+    removalWaits: "Sans le bon code, fin 24 heures plus tard",
+    stepsEndAt: (at: string) => `Fin de la connexion en deux étapes le ${at}`,
   },
   people: {
     search: "Nom ou adresse e-mail",

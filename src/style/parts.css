@@ -170,6 +170,39 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   overflow-wrap: anywhere;
 }
 
+/* The number that a browser shows until it is let in, large enough to read it out. */
+.waiting {
+  display: grid;
+  gap: var(--gap-m);
+}
+.waiting-number {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (width >= 840px) {
+  .waiting {
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: var(--gap-l);
+  }
+}
+
+/* The numbers of which one is right, as large as the one that it has to be. */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap-m);
+
+  & .button {
+    inline-size: 100%;
+    block-size: auto;
+    padding-block: var(--gap-m);
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
 :is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts) .button-text {
   min-block-size: 0;

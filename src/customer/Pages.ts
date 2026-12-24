@@ -30,6 +30,10 @@ export const pages = {
   SignInCode: Component.lazy("SignInCode", () =>
     import("./pages/entrance/SignInCode.ts").then((file) => file.SignInCode),
   ),
+  Recover: Component.lazy("Recover", () => import("./pages/entrance/Recover.ts").then((file) => file.Recover)),
+  KeepSecondStep: Component.lazy("KeepSecondStep", () =>
+    import("./pages/entrance/KeepSecondStep.ts").then((file) => file.KeepSecondStep),
+  ),
   ChoosePassword: Component.lazy("ChoosePassword", () =>
     import("./pages/entrance/ChoosePassword.ts").then((file) => file.ChoosePassword),
   ),
@@ -133,6 +137,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Register: (route) => pages.Register(h, of(route)),
     SignInWith: (route) => pages.SignInWith(h, of(route)),
     SignInCode: (route) => pages.SignInCode(h, of(route)),
+    Recover: (route) => pages.Recover(h, of(route)),
+    KeepSecondStep: (route) => pages.KeepSecondStep(h, of(route)),
     ChoosePassword: (route) => pages.ChoosePassword(h, of(route)),
     VerifyEmail: (route) => pages.VerifyEmail(h, of(route)),
     ServicePassword: (route) => pages.ServicePassword(h, of(route)),

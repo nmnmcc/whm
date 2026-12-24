@@ -10,6 +10,7 @@ import type { SignInAnswer } from "#domain/Credentials";
 
 import * as Accounts from "../Accounts.ts";
 import * as Arrivals from "../Arrivals.ts";
+import * as Credentials from "../Credentials.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Entrance from "../Entrance.ts";
 import * as EntryLinks from "../EntryLinks.ts";
@@ -123,6 +124,17 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       ),
     requestSecondPasskey: ({ params: { realm } }) =>
       Effect.flatMap(underWay, (token) => asStranger(Entrance.requestSecondPasskey(realm, token))),
+    // Whether it was let in, and who could do that, changes while the browser waits.
+    recovery: ({ params: { realm } }) =>
+      Effect.flatMap(underWay, (token) => Effect.andThen(beyond, inquiry(Entrance.recovery(realm, token)))),
+    askToBeLetIn: ({ params: { realm } }) =>
+      Effect.flatMap(underWay, (token) =>
+        Effect.andThen(asStranger(Entrance.askToBeLetIn(realm, token)), keepUnderWay(token)),
+      ),
+    enterLetIn: ({ params: { realm } }) =>
+      Effect.flatMap(underWay, (token) =>
+        Effect.flatMap(asStranger(Entrance.enterLetIn(realm, token)), (session) => enter(realm, session)),
+      ),
     requestPasskey: ({ params: { realm } }) => asStranger(Entrance.requestPasskey(realm)),
     signInWithPasskey: ({ params: { realm }, payload }) =>
       Effect.flatMap(asStranger(Entrance.signInWithPasskey(realm, payload)), (token) => enter(realm, token)),
@@ -138,6 +150,8 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
         const { realm, ...outcome } = yield* asStranger(Entrance.resetPassword(payload, yield* underWay));
         return { realm, answer: yield* goOn(realm, outcome) };
       }),
+    keepLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Credentials.keepLink(token))),
+    keepSecondStep: ({ payload: { token } }) => asStranger(operation(Credentials.keepByLink(token))),
     enter: ({ payload }) =>
       Effect.flatMap(asStranger(operation(EntryLinks.follow(payload.token))), (token) => enter("customer", token)),
     isInstallable: ({ query }) => Installations.isOpenTo(query.token),

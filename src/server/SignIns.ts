@@ -114,6 +114,20 @@ export const tryCode = Effect.fn("SignIns.tryCode")(function* (token: Redacted.R
   return { _tag: "Right", email, isForPassword } as const;
 });
 
+/** Gives a sign-in more time, as somebody else has to help with it. Answers by what it is known. */
+export const prolong = Effect.fn("SignIns.prolong")(function* (token: Redacted.Redacted, stage: SignInStage) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const found = yield* first(
+    writer
+      .update(signIns)
+      .set({ expiresAt: DateTime.addDuration(now, patience) })
+      .where(yield* isUnderWay(token, stage))
+      .returning({ digest: signIns.digest }),
+  );
+  return found === undefined ? yield* refuse("sign_in_expired") : found.digest;
+});
+
 /** Ends a sign-in that goes on to something else. Nobody can go on with it a second time. */
 export const take = Effect.fn("SignIns.take")(function* (token: Redacted.Redacted, stage: SignInStage) {
   const writer = yield* Writer;

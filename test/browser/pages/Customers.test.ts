@@ -43,6 +43,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/"),
           at("/cart"),
           at("/login/code"),
+          at("/login/recover"),
+          at("/login/keep/token"),
           at("/password/token"),
           at("/invitation/token"),
           at("/service-password/token"),

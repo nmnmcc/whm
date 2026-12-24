@@ -19,6 +19,7 @@ import * as Backups from "./Backups.ts";
 import * as Campaigns from "./Campaigns.ts";
 import * as Collecting from "./Collecting.ts";
 import * as Comparison from "./Comparison.ts";
+import * as Credentials from "./Credentials.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
@@ -318,6 +319,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Watching.run, "wsctl was not looked over");
     yield* everyMinute(Products.retireDue, "The sale of no product was ended");
     yield* everyMinute(Products.orderPublications, "No change of a product was ordered to be published");
+    yield* everyMinute(Credentials.endDue, "Nobody lost the second steps that they have lost");
     yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),

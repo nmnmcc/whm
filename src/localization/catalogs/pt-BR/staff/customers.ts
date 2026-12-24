@@ -222,8 +222,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "Enviar link para nova senha",
     resetSent: "Link enviado",
     removeSteps: "Remover acesso em duas etapas",
-    removeStepsQuestion: (name: string) => `Remover acesso em duas etapas de ${name}`,
-    removeStepsConsequence: "Depois disso, só a senha basta",
+    removalReason: "Motivo",
+    removalWaits: "Sem o PIN correto, termina 24 horas depois",
+    stepsEndAt: (at: string) => `O acesso em duas etapas termina em ${at}`,
   },
   people: {
     search: "Nome ou e-mail",

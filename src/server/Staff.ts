@@ -3,15 +3,15 @@
  * them. Whoever manages the staff cannot give out, take over or change more
  * permissions than they have themselves.
  */
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, max, ne, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Predicate, type Redacted, Struct } from "effect";
 import type { IpNetwork } from "effect/net";
 
 import type { StaffSession } from "#domain/Access";
 import { Forbidden, NotFound, Unauthorized } from "#domain/Errors";
-import type { AdminId, ApiKeyId, DepartmentId, RoleId, SessionId } from "#domain/Ids";
+import type { AdminId, ApiKeyId, DepartmentId, LetInId, RoleId, SessionId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
-import { common, covers, type Permission } from "#domain/Permission";
+import { common, covers, grants, type Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { type AdminInput, type ApiKeyInput, keyStateAt, type OwnProfile, type RoleInput } from "#domain/Staff";
 
@@ -21,14 +21,15 @@ import * as Credentials from "./Credentials.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
-import { isTwoStep } from "./Logins.ts";
+import * as LettingIn from "./LettingIn.ts";
+import * as Logins from "./Logins.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
 import * as Sessions from "./Sessions.ts";
 
-const { adminDepartments, admins, apiKeys, roles } = tables;
+const { activities, adminDepartments, admins, apiKeys, roles } = tables;
 
 const personOf = (id: AdminId): Person => ({ _tag: "Admin", id });
 
@@ -191,6 +192,60 @@ export const removeSecondSteps = Effect.fn("Staff.removeSecondSteps")(function* 
   yield* SecondSteps.removeAll(personOf(id));
 });
 
+/** The colleagues of somebody who are there and may let them in, whoever was there last first. */
+export const helpersOf = Effect.fn("Staff.helpersOf")(function* (id: AdminId) {
+  const { read } = yield* Database;
+  const since = yield* Sessions.lately;
+  const { role } = yield* asked(adminWith(id));
+  const present = yield* read
+    .select({ name: admins.name, permissions: roles.permissions, seenAt: max(tables.sessions.seenAt) })
+    .from(admins)
+    .innerJoin(roles, eq(roles.id, admins.roleId))
+    .innerJoin(
+      tables.sessions,
+      and(eq(tables.sessions.adminId, admins.id), isNull(tables.sessions.keyId), gt(tables.sessions.seenAt, since)),
+    )
+    .where(and(ne(admins.id, id), eq(admins.disabled, false)))
+    .groupBy(admins.id, roles.id)
+    .orderBy(desc(max(tables.sessions.seenAt)), admins.name);
+  return Array.flatMap(present, ({ name, permissions, seenAt }) =>
+    seenAt !== null && grants(permissions, "admins.change") && covers(permissions, role.permissions)
+      ? [{ name, seenAt }]
+      : [],
+  );
+});
+
+/** The browsers that wait to be let in as a colleague, with what tells whether it is them. */
+export const letIns = Effect.fn("Staff.letIns")(function* (id: AdminId) {
+  const { read } = yield* Database;
+  yield* managed(id);
+  const person = personOf(id);
+  const waiting = yield* LettingIn.list(person);
+  const { passkeys, totpSecret } = yield* Logins.byPerson(person);
+  const { createdAt, ip } = activities;
+  const before = yield* first(
+    read
+      .select({ device: sql`${activities.activity} -> 'device'`.mapWith(tables.sessions.device), ip, createdAt })
+      .from(activities)
+      .where(and(eq(activities.actorId, id), sql`${activities.activity} ->> '_tag' = 'SignedIn'`))
+      .orderBy(desc(activities.id))
+      .limit(1),
+  );
+  const { length } = yield* Sessions.list(person, null);
+  return Array.map(waiting, (one) => ({
+    ...one,
+    before: before ?? null,
+    secondSteps: passkeys.length + (Predicate.isNull(totpSecret) ? 0 : 1),
+    sessions: length,
+  }));
+});
+
+/** Lets a colleague in whose browser shows a number, or refuses it. Answers whether they were let in. */
+export const letIn = Effect.fn("Staff.letIn")(function* (id: AdminId, letInId: LetInId, number: number | null) {
+  yield* managed(id);
+  return yield* LettingIn.answer(personOf(id), letInId, number);
+});
+
 export const list = Effect.gen(function* () {
   const { read } = yield* Database;
   const found = yield* read.query.admins.findMany({
@@ -208,7 +263,7 @@ export const list = Effect.gen(function* () {
     role: role.name,
     departments: Array.map(departments, ({ id }) => id),
     hasPassword: Predicate.isNotNull(passwordHash),
-    isTwoStep: isTwoStep({ passkeys, totpSecret }),
+    isTwoStep: Logins.isTwoStep({ passkeys, totpSecret }),
   }));
 }).pipe(Effect.withSpan("Staff.list"));
 

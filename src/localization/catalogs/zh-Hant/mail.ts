@@ -43,6 +43,14 @@ export const mail: Messages["mail"] = {
         "如果不是您本人的操作，則無需處理。沒有人登入成功。",
       ),
     },
+    SecondStepsEnding: {
+      subject: "您的 {{company}} 兩步驟驗證將於 {{until}} 取消",
+      body: letter(
+        "有人以裝置遺失為由，請我們的員工取消您在 {{company}} 登入時的第二步驗證。它將於 {{until}} 取消，此後僅憑密碼即可登入。",
+        "如果不是您本人的操作，則可能有人知道您的密碼。請在此保留第二步驗證，然後更換密碼：\n{{link}}",
+        "如果您在此之前使用第二步驗證登入，它也會保留。",
+      ),
+    },
     Invitation: {
       subject: "您的 {{company}} 帳戶",
       body: letter(
@@ -785,6 +793,7 @@ export const mail: Messages["mail"] = {
     answer: "回覆",
     check_details: "核對資料",
     choose_password: "設定密碼",
+    keep_second_step: "保留兩步驟驗證",
     see_password: "查看密碼",
     confirm_address: "確認電子郵件",
     open: "開啟",
@@ -862,6 +871,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "已產生新的復原碼，舊的復原碼不再有效",
     recovery_code_used: "有人使用您的一個復原碼登入",
     second_steps_removed: "您的兩步驟驗證已被取消，現在僅憑密碼即可登入",
+    let_in: "您的另一台裝置放行了一個瀏覽器，未經第二步驗證",
   },
   disputeOutcome: {
     won: "爭議已勝訴，款項歸您所有。",

@@ -14,6 +14,8 @@ export const titles: CustomerTexts["titles"] = {
   Register: "アカウント作成",
   SignInWith: "ログイン",
   SignInCode: "メール認証コード",
+  Recover: "ログインの復旧",
+  KeepSecondStep: "2 段階認証の維持",
   ChoosePassword: "新しいパスワード",
   ServicePassword: "新しいパスワード",
   VerifyEmail: "メールアドレスの確認",
