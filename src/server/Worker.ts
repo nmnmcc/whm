@@ -43,6 +43,7 @@ import * as Services from "./Services.ts";
 import * as Stores from "./stores/Stores.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as TaxRules from "./TaxRules.ts";
+import * as Trials from "./Trials.ts";
 import { troubleOf } from "./Trouble.ts";
 import * as Usage from "./Usage.ts";
 import * as Watching from "./Watching.ts";
@@ -99,6 +100,7 @@ const perform = Job.match({
   Mailbox: ({ accountId }) => Collecting.collect(accountId),
   File: Collecting.file,
   Usage: ({ serverId }) => Usage.readServer(serverId),
+  EndTrial: ({ trialId }) => Trials.end(trialId),
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -173,6 +175,7 @@ const subjectOf = Job.match({
       inquiry,
       Effect.map(({ name }) => name),
     ),
+  EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
@@ -283,6 +286,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");
     yield* everyMinute(Watching.run, "wsctl was not looked over");
+    yield* everyMinute(Trials.orderEnds, "No account of a trial was ordered to be deleted");
     yield* everyMinute(yield* Usage.orderReadings, "No server was ordered to be asked what services use");
   }),
 );

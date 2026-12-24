@@ -111,6 +111,7 @@ export const titles: StaffTexts["titles"] = {
   ProductContent: "產品的內容",
   ProductPrices: "產品的價格",
   ProductDelivery: "產品的開通",
+  ProductTrial: "試開通",
   ProductMatch: "產品的附加服務",
   ProductGroups: "產品群組",
   Addons: "附加服務",

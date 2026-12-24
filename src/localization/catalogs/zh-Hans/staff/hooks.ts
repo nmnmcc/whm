@@ -289,6 +289,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinCompared: "员工已核对电话 PIN 码",
     MailReturned: "邮件被退回",
     VisitorBlocked: "登录失败后已封锁网络",
+    ProductTried: "已试开通产品",
     PricesAdopted: "已从注册商采用域名后缀价格",
     PromotionCodesMade: "已批量创建优惠码",
     ExtensionsChanged: "已同时修改多个域名后缀",

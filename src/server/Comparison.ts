@@ -50,6 +50,7 @@ import * as Products from "./Products.ts";
 import * as Provisioning from "./Provisioning.ts";
 import { itemName, ofName, ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
+import * as Trials from "./Trials.ts";
 
 /** What the server and its services are, as far as they are compared. */
 const recordsOf = Effect.fnUntraced(function* (id: ServerId) {
@@ -297,9 +298,16 @@ const compare = Effect.fnUntraced(function* (records: Records, accounts: Readonl
   } satisfies Compared;
 });
 
+/** The accounts of a server. Those of trials are no customer's, and end by themselves. */
+const accountsOf = Effect.fnUntraced(function* (id: ServerId) {
+  const accounts = yield* Provisioning.accounts(id);
+  const tried = yield* inquiry(Trials.accountsAt(id));
+  return Array.filter(accounts, ({ username }) => !Array.contains(tried, username));
+});
+
 /** What a server has besides its services, and where the two differ. */
 export const view = Effect.fn("Comparison.view")(function* (id: ServerId) {
-  return yield* Provisioning.accounts(id).pipe(
+  return yield* accountsOf(id).pipe(
     Effect.flatMap((accounts) => inquiry(Effect.flatMap(recordsOf(id), (records) => compare(records, accounts)))),
     Effect.catchTag("ModuleError", (failure) =>
       Effect.map(
@@ -316,7 +324,7 @@ const anew = <A, E, R>(
   act: (records: Records, accounts: ReadonlyArray<Listed>) => Effect.Effect<A, E, R>,
 ) =>
   Effect.gen(function* () {
-    const accounts = yield* Provisioning.accounts(id);
+    const accounts = yield* accountsOf(id);
     const records = yield* inquiry(recordsOf(id));
     return yield* act(records, accounts);
   }).pipe(exclusively(`server:${id}`));

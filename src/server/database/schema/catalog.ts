@@ -40,6 +40,7 @@ import type {
   TldPriceId,
   TemplateId,
   TraitId,
+  TrialId,
 } from "#domain/Ids";
 import type { Quantity, Scheme, UnitPrice } from "#domain/Metering";
 import type { PanelName, RegistrarName } from "#domain/Modules";
@@ -53,6 +54,7 @@ import { Filling, type Fingerprint } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
+import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
   ExtensionLabel,
   type Hue,
@@ -379,6 +381,49 @@ export const productVersions = snakeCase.table(
     publishedAt: instant().notNull(),
   },
   (t) => [primaryKey({ columns: [t.productId, t.number] }), index().on(t.adminId)],
+);
+
+/** Accounts that were set up to try a product. The records of the last ones stay when the accounts are gone. */
+export const productTrials = snakeCase.table(
+  "product_trials",
+  {
+    id: id<TrialId>(),
+    productId: uuid()
+      .$type<ProductId>()
+      .notNull()
+      .references(() => products.id),
+    /** Neither the product nor the server is deleted while an account may be there. */
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** What the product said to the panel then, so that the account can be deleted whatever it says now. */
+    moduleSettings: json(Schema.Json).notNull(),
+    options: json(Schema.Record(Schema.String, Schema.String)).notNull(),
+    domain: text().$type<HostName>().notNull(),
+    username: text().notNull(),
+    /** Sealed, and forgotten together with the account. */
+    password: bytes(),
+    moduleData: json(Schema.Record(Schema.String, Schema.String)).notNull().default({}),
+    steps: json(Schema.Array(StepTaken)).notNull().default([]),
+    startedAt: instant().notNull(),
+    result: text().$type<TrialResult>(),
+    /** When the account is to be deleted, until that is ordered. */
+    endsAt: instant(),
+    /** Since when nothing is left at the server. */
+    goneAt: instant(),
+  },
+  (t) => [
+    index().on(t.productId, t.startedAt),
+    index().on(t.serverId),
+    index().on(t.adminId),
+    index()
+      .on(t.endsAt)
+      .where(sql`${t.endsAt} is not null`),
+  ],
 );
 
 /** The products a product may be exchanged for. */

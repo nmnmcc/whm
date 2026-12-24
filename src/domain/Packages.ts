@@ -2,7 +2,6 @@
 import { Array, Schema, SchemaIssue } from "effect";
 
 import { Price } from "./Amount.ts";
-import { ServerId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { Shelf } from "./Products.ts";
@@ -38,10 +37,6 @@ export const PackageView = Schema.Struct({
   products: Schema.Array(ProductName),
 });
 export type PackageView = typeof PackageView.Type;
-
-/** A server whose panel tells which packages it has. */
-export const PackageServer = Schema.Struct({ id: ServerId, name: Schema.String, module: PanelName });
-export type PackageServer = typeof PackageServer.Type;
 
 const server = Schema.Struct({ name: Schema.String, module: PanelName, hostname: HostName });
 

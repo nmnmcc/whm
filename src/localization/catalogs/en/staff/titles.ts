@@ -110,6 +110,7 @@ export const titles = {
   ProductContent: "Content of a product",
   ProductPrices: "Prices of a product",
   ProductDelivery: "Setup of a product",
+  ProductTrial: "Setup test",
   ProductMatch: "Extras of a product",
   ProductGroups: "Product groups",
   Addons: "Add-ons",

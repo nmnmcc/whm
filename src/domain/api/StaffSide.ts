@@ -43,6 +43,7 @@ import { StaffServicesApi } from "./StaffServices.ts";
 import { DeskApi, StaffTicketsApi } from "./StaffTickets.ts";
 import { StaffStatementsApi } from "./Statements.ts";
 import { StoresApi } from "./Stores.ts";
+import { TrialsApi } from "./Trials.ts";
 import { UsersApi } from "./Users.ts";
 
 /** Describes everything that programs can call, for those who write them. */
@@ -80,6 +81,7 @@ const staff = HttpApi.make("staff")
     LookApi,
     ComparisonApi,
     PackagesApi,
+    TrialsApi,
   )
   .add(PriceChangesApi, SellingApi, HoldingsApi, ConnectionsApi)
   .add(StaffStatementsApi, CustomerDataApi, IdentityProvidersApi, ApplicationsApi, StoresApi, BackupsApi, ReleasesApi)

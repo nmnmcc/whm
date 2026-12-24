@@ -111,6 +111,7 @@ export const titles: StaffTexts["titles"] = {
   ProductContent: "Contenu d’un produit",
   ProductPrices: "Prix d’un produit",
   ProductDelivery: "Mise en service d’un produit",
+  ProductTrial: "Test de mise en service",
   ProductMatch: "Options d’un produit",
   ProductGroups: "Groupes de produits",
   Addons: "Options supplémentaires",

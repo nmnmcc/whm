@@ -3,7 +3,19 @@
  * it.
  */
 import { NodeServices } from "@effect/platform-node";
-import { Cause, Config, Context, Effect, FileSystem, Layer, Redacted, Schedule, type Scope, Stream } from "effect";
+import {
+  Array,
+  Cause,
+  Config,
+  Context,
+  Effect,
+  FileSystem,
+  Layer,
+  Redacted,
+  Schedule,
+  type Scope,
+  Stream,
+} from "effect";
 import { FetchHttpClient, HttpClient } from "effect/http";
 import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
@@ -95,6 +107,19 @@ const answered = Effect.fnUntraced(function* ({ staff: { setup } }: Browser, pla
   );
 });
 
+/** Has the setup of a product been tried, now that a panel answers. */
+const tried = Effect.fnUntraced(function* ({ staff: { catalog, trials } }: Browser) {
+  const products = yield* catalog.products();
+  yield* Effect.forEach(
+    Array.filter(products, ({ place }) => place?.slug === "starter"),
+    ({ id }) =>
+      trials.tryProduct({
+        params: { id },
+        payload: { domain: HostName.make("trial.aoi.example"), serverId: null },
+      }),
+  );
+});
+
 /** Does something with the database of the installation, which has its name only once it is made. */
 const within = Effect.fnUntraced(function* <A, E, R>(name: string, effect: Effect.Effect<A, E, R>) {
   return yield* Effect.provideContext(effect, yield* Layer.build(TestDatabase.layerOf(name)));
@@ -174,6 +199,7 @@ export class Installation extends Context.Service<
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);
       yield* placeHosting(office);
+      yield* tried(office);
       const encoder = new TextEncoder();
       yield* Effect.forEach(letters, (letter) =>
         finished(program(directory, ["receive"], env, { stdin: Stream.succeed(encoder.encode(letter)) })),

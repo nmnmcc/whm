@@ -289,6 +289,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinCompared: "スタッフによる電話用 PIN の確認",
     MailReturned: "メールの不達",
     VisitorBlocked: "ログイン失敗によるネットワークのブロック",
+    ProductTried: "商品の開設のテスト",
     PricesAdopted: "レジストラからのドメイン拡張子の価格の取り込み",
     PromotionCodesMade: "プロモーションコードの一括作成",
     ExtensionsChanged: "複数のドメイン拡張子の一括変更",

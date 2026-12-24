@@ -14,8 +14,9 @@ import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import type { CatalogChoices, ServerChoice } from "#domain/Catalog";
 import { ServerId } from "#domain/Ids";
-import { PackageImport, type PackageServer, type PackageView } from "#domain/Packages";
+import { PackageImport, type PackageView } from "#domain/Packages";
 
 import { commands, outside } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -56,8 +57,14 @@ const Message = UiSchema.TaggedEnum({ Picked: { server: Schema.String }, Importe
 
 const { Products: list } = Router.navigable(StaffRoute);
 
+/** The servers that can tell which packages they have. */
+const telling = ({ panels, servers }: CatalogChoices) =>
+  Array.filter(servers, ({ module }) =>
+    Array.some(panels, ({ name, tellsPackages }) => tellsPackages && name === module),
+  );
+
 /** The server that is meant: the one in the address, or else the first. */
-const meant = (servers: ReadonlyArray<PackageServer>, wanted: ServerId | undefined) =>
+const meant = (servers: ReadonlyArray<ServerChoice>, wanted: ServerId | undefined) =>
   Option.getOrUndefined(
     Option.orElse(
       Array.findFirst(servers, ({ id }) => id === wanted),
@@ -77,7 +84,7 @@ export const ImportPackages = Html.component({
     packages: {
       query: GetPackages,
       args: ({ props: { route }, queries: { choices } }) => {
-        const servers = Option.map(AsyncResult.value(choices), Struct.get("packageServers"));
+        const servers = Option.map(AsyncResult.value(choices), telling);
         const server = meant(
           Option.getOrElse(servers, () => []),
           route.search.server,
@@ -196,8 +203,9 @@ export const ImportPackages = Html.component({
               h,
               words,
               AsyncResult.all({ choices: h.queries.choices, groups: h.queries.groups }),
-              ({ choices: { packageServers, panels }, groups }) => {
-                const server = meant(packageServers, h.props.route.search.server);
+              ({ choices, groups }) => {
+                const servers = telling(choices);
+                const server = meant(servers, h.props.route.search.server);
                 if (server === undefined || !Array.isReadonlyArrayNonEmpty(currencies)) {
                   return Empty(h, {
                     text: own.noServer,
@@ -206,9 +214,9 @@ export const ImportPackages = Html.component({
                       : null,
                   });
                 }
-                const panelOf = ({ module }: PackageServer) =>
+                const panelOf = ({ module }: ServerChoice) =>
                   Option.match(
-                    Array.findFirst(panels, ({ name }) => name === module),
+                    Array.findFirst(choices.panels, ({ name }) => name === module),
                     { onNone: () => module, onSome: ({ label }) => words.translate(label) },
                   );
                 return ImportForm(h, {
@@ -230,7 +238,7 @@ export const ImportPackages = Html.component({
                           label: own.server,
                           name: "server",
                           isRequired: true,
-                          options: Array.map(packageServers, (one) => ({
+                          options: Array.map(servers, (one) => ({
                             value: one.id,
                             label: `${one.name}, ${panelOf(one)}`,
                           })),

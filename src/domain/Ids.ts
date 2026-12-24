@@ -333,3 +333,6 @@ export type VersionId = typeof VersionId.Type;
 /** What a customer pays at once: an invoice, or several of them together. */
 export const PayableId = Schema.Union([InvoiceId, JointPaymentId]);
 export type PayableId = typeof PayableId.Type;
+
+export const TrialId = id().pipe(Schema.brand("TrialId"));
+export type TrialId = typeof TrialId.Type;

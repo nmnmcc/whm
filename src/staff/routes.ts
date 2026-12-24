@@ -94,6 +94,7 @@ import {
   TodoId,
   TransactionId,
   UserId,
+  TrialId,
 } from "#domain/Ids";
 import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
@@ -537,7 +538,14 @@ export const StaffRoute = Route.union({
   }),
   ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
   ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
-  ProductDelivery: Route.make("/admin/products/:id/delivery", { params: { id: ProductId } }),
+  ProductDelivery: Route.make("/admin/products/:id/delivery", {
+    params: { id: ProductId },
+    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+  }),
+  ProductTrial: Route.make("/admin/products/:id/trials/:trial", {
+    params: { id: ProductId, trial: TrialId },
+    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+  }),
   ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
@@ -855,6 +863,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProductContent: "catalog",
   ProductPrices: "catalog",
   ProductDelivery: "catalog",
+  ProductTrial: "catalog",
   ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",

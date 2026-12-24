@@ -1,6 +1,6 @@
 /** What the parts of the catalogue have in common: their order, their prices and their traces in the log. */
 import { type AnyColumn, asc, eq, getColumnTable, inArray, like, ne, or, sql } from "drizzle-orm";
-import { Array, Effect, HashSet, Option, pipe, String, Struct } from "effect";
+import { Array, Effect, HashSet, Option, pipe, Result, String, Struct } from "effect";
 
 import type { RecordKind } from "#domain/Activity";
 import type { CatalogChoices } from "#domain/Catalog";
@@ -99,7 +99,6 @@ export const choices = Effect.gen(function* () {
   const { read } = yield* Database;
   const { servers } = tables;
   const panels = yield* Modules.panelList;
-  const telling = Array.filter(panels, ({ enabled, tellsPackages }) => enabled && tellsPackages);
   return {
     serverGroups: yield* read
       .selectDistinct({ name: servers.groupName, module: servers.module })
@@ -111,9 +110,14 @@ export const choices = Effect.gen(function* () {
       yield* read.selectDistinct({ module: servers.module }).from(servers).orderBy(asc(servers.module)),
       Struct.get("module"),
     ),
-    packageServers: yield* read.query.servers.findMany({
+    servers: yield* read.query.servers.findMany({
       columns: { id: true, name: true, module: true },
-      where: { module: { in: Array.map(telling, Struct.get("name")) }, disabled: false },
+      where: {
+        module: {
+          in: Array.filterMap(panels, ({ enabled, name }) => (enabled ? Result.succeed(name) : Result.failVoid)),
+        },
+        disabled: false,
+      },
       orderBy: { name: "asc", id: "asc" },
     }),
     welcomeTemplates: Array.map(yield* Templates.own("Service"), Struct.pick(["id", "name"])),

@@ -108,6 +108,30 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
+  it.effect("are tried at the panel, which says what is wrong with their settings", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* go(page, "/admin/products");
+      yield* follow(page, "Business");
+      yield* follow(page, "Setup");
+      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("busines"));
+      yield* press(page, "Save");
+      yield* follow(page, "Test setup");
+      yield* fill(page, "domain", "try.example");
+      yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Test setup", exact: true }).click());
+      yield* seen(page, "The package “busines” does not exist.");
+      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("business"));
+      yield* press(page, "Save and test again");
+      yield* press(page, "Delete account now");
+      yield* seen(page, "Account deleted");
+      yield* seen(page, "Delete account");
+      assert.strictEqual(yield* asked(() => page.getByRole("table").last().getByRole("row").count()), 3);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("cost something by how much is used, which the page of the service tells, and may have a limit", () =>
     Effect.gen(function* () {
       const office = yield* Office;

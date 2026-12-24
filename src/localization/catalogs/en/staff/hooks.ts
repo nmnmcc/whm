@@ -288,6 +288,7 @@ export const hooks = {
     PhonePinCompared: "PIN for the phone checked by staff",
     MailReturned: "Mail came back",
     VisitorBlocked: "Network blocked after failed sign-ins",
+    ProductTried: "Setup of a product tested",
     PricesAdopted: "Prices of extensions taken from a registrar",
     PromotionCodesMade: "Many promotion codes made at once",
     ExtensionsChanged: "Several extensions changed at once",

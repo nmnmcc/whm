@@ -426,6 +426,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "讀取信箱",
     file: "接收郵件",
     usage: "讀取服務用量",
+    endTrial: "刪除試開通的帳戶",
     daily: "每日工作",
     move: "移動檔案",
     backup: "建立備份",

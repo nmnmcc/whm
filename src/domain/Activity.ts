@@ -21,6 +21,7 @@ import {
   ServiceId,
   TicketId,
   TodoId,
+  ProductId,
 } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { Language } from "./Language.ts";
@@ -514,6 +515,8 @@ export const Activity = Schema.TaggedUnion({
   /** Staff made many codes for promotions at once. */
   PromotionCodesMade: { prefix: Text, count: Schema.Int },
   /** Staff made the prices of extensions from what a registrar asks for them. */
+  /** Staff had the panel of a server set up an account as a product says, for nobody. */
+  ProductTried: { productId: ProductId, name: Text, server: Text },
   PricesAdopted: { registrar: Text, extensions: Schema.Int },
   /** Staff changed the same of several extensions at once. */
   ExtensionsChanged: { extensions: Schema.Int },

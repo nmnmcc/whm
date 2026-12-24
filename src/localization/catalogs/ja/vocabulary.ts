@@ -426,6 +426,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "メールボックスの読み込み",
     file: "メールの取り込み",
     usage: "サービスの使用状況の取得",
+    endTrial: "開設テストのアカウントの削除",
     daily: "日次処理",
     move: "ファイルを移動",
     backup: "バックアップを作成",

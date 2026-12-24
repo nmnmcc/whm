@@ -36,6 +36,7 @@ import {
   productAddons,
   products,
   productTraits,
+  productTrials,
   productUpgrades,
   recommendations,
   services,
@@ -522,6 +523,8 @@ export const duplicate = Effect.fn("Products.duplicate")(function* (id: ProductI
 /** Deletes a product that nobody has ever ordered. */
 export const remove = Effect.fn("Products.remove")(function* (id: ProductId) {
   const writer = yield* Writer;
+  // The account of a trial that is still there keeps the product, as its server is still to be told to delete it.
+  yield* writer.delete(productTrials).where(and(eq(productTrials.productId, id), isNotNull(productTrials.goneAt)));
   const { name } = yield* asked(
     first(writer.delete(products).where(eq(products.id, id)).returning({ name: products.name })),
   );

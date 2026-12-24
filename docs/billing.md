@@ -1279,6 +1279,27 @@ payment pay, with their discounts, for a month and in the default currency. Who 
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
 `POST /products/{id}/publications` [publishes](api.md) what waits.
 
+### Testing the setup of a product
+
+If a panel sets the product up, **Test setup** on its page **Setup** has the panel do that once, as for the next order: on the
+server that would get it, or the one that you choose, and with what is still **Unpublished**. There is no customer, no
+service and no invoice.
+
+1. Enter a domain that you do not use, or a host name for a virtual machine. It need not lead anywhere.
+2. wsctl creates the account, asks what it uses, and has the panel make a link to sign in, as far as the panel can do each of
+   that. The page of the test shows how long each step took.
+3. After an hour wsctl deletes the account, or at once with **Delete account now**. Until then you can look at it in the panel.
+   If the server does not answer then, wsctl [tries again](integrations.md#when-another-system-does-not-answer) like with any other work.
+
+If the panel refuses something, the test says at which step, with the answer of the panel in its own words. If it did not
+create the account, the settings are on the same page: change them, and **Save and test again** does both. What you save
+there waits to be published, like any other change of the product.
+
+- A test ends the one before it, so that the same domain can be used again. The last 20 tests of a product are kept.
+- A panel that asks money for an account asks it for this one too, such as a cloud that bills by the hour.
+- The [comparison with a server](integrations.md#accounts-that-wsctl-did-not-make) leaves these accounts out.
+- Neither the product nor the server can be deleted while the account is there.
+
 ## Changing a plan
 
 On the page **Plan** of a service, customers can switch to the products listed under **Possible changes**, to another cycle,

@@ -289,6 +289,7 @@ export const hooks: StaffTexts["hooks"] = {
     PhonePinCompared: "Code pour le téléphone vérifié par l’équipe",
     MailReturned: "E-mail retourné",
     VisitorBlocked: "Réseau bloqué après des échecs de connexion",
+    ProductTried: "Mise en service d’un produit testée",
     PricesAdopted: "Prix des extensions de domaine repris d’un bureau d’enregistrement",
     PromotionCodesMade: "Codes promotionnels créés en série",
     ExtensionsChanged: "Plusieurs extensions de domaine modifiées à la fois",

@@ -470,6 +470,7 @@ export const activity: Messages["activity"] = (format) => ({
   TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
+  ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,
   PricesAdopted: ({ registrar, extensions }) =>
     `${registrar} から ${format.number(extensions)} 件の拡張子の料金を取り込み`,
   ExtensionsChanged: ({ extensions }) => `${format.number(extensions)} 件のドメイン拡張子を一括変更`,

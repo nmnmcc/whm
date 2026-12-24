@@ -110,6 +110,7 @@ const outside: Readonly<Record<Task, Outside>> = {
   mailbox: "mailbox",
   file: "file",
   usage: "panel",
+  endTrial: "panel",
   look: "wsctl",
   daily: "wsctl",
   move: "store",

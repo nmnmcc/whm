@@ -113,7 +113,10 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
      is right for most. With **When ordered**, people get the account before you have their money.
    - **Domain required**. Panels of hosting accounts cannot make one without it.
 
-   If a panel of yours has the packages already, [**Import packages**](integrations.md#panels-for-hosting-and-servers) makes drafts of many at once.
+   **Test setup**, on the page **Setup**, [has the panel set up an account](billing.md#testing-the-setup-of-a-product) as the
+   product says, before a customer orders one.
+
+   If a panel of yours has the packages already, [**Import packages**](integrations.md#panels) makes drafts of many at once.
 
 3. In **Products → Products → Product groups**, under **Compared features**, you say what tells the products of a group
    apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
@@ -126,7 +129,7 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    add-on has an account of its own or changes that of the service.
 
 With **Hide in the store**, in the menu of the product, the store no longer shows it. Whoever knows its address can still
-order it, which is how you try one out.
+order it.
 
 ## 8. Domains
 

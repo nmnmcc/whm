@@ -442,6 +442,7 @@ export const vocabulary: Messages["vocabulary"] = {
     mailbox: "Ler uma caixa de correio",
     file: "Receber um e-mail",
     usage: "Ler o uso dos serviços",
+    endTrial: "Excluir a conta de um teste de ativação",
     daily: "Tarefas diárias",
     move: "Mover arquivos",
     backup: "Fazer backup",

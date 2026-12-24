@@ -103,6 +103,9 @@ export const pages = {
   ImportPackages: Component.lazy("ImportPackages", () =>
     import("./pages/catalog/ImportPackages.ts").then((file) => file.ImportPackages),
   ),
+  ProductTrial: Component.lazy("ProductTrial", () =>
+    import("./pages/catalog/ProductTrial.ts").then((file) => file.ProductTrial),
+  ),
   NewPriceChange: Component.lazy("NewPriceChange", () =>
     import("./pages/catalog/NewPriceChange.ts").then((file) => file.NewPriceChange),
   ),
@@ -497,6 +500,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     ProductContent: (route) => pages.ProductTab(h, of(route)),
     ProductPrices: (route) => pages.ProductTab(h, of(route)),
     ProductDelivery: (route) => pages.ProductTab(h, of(route)),
+    ProductTrial: (route) => pages.ProductTrial(h, of(route)),
     ProductMatch: (route) => pages.ProductTab(h, of(route)),
     ProductGroups: (route) => pages.ProductGroups(h, of(route)),
     Addons: (route) => pages.Addons(h, of(route)),

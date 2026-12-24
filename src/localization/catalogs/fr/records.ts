@@ -520,6 +520,7 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `Modification de l’ordre : ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Création de ${plural(format.count(count), { one: `${format.number(count)} code promotionnel`, many: `${format.number(count)} de codes promotionnels`, other: `${format.number(count)} codes promotionnels` })} au préfixe ${prefix}`,
+  ProductTried: ({ name, server }) => `Test de la mise en service de ${name} sur ${server}`,
   PricesAdopted: ({ registrar, extensions }) =>
     `Reprise des prix de ${registrar} pour ${plural(format.count(extensions), { one: `${format.number(extensions)} extension`, many: `${format.number(extensions)} d’extensions`, other: `${format.number(extensions)} extensions` })}`,
   ExtensionsChanged: ({ extensions }) =>

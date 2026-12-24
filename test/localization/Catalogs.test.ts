@@ -116,6 +116,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   rules: [1, 31],
   secret: ["API key"],
   sender: ["bo@example.net"],
+  server: ["One"],
   sessions: [1, 3],
   service: ["example.org"],
   services: [1, 75],
