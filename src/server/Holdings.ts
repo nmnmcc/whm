@@ -39,7 +39,7 @@ import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import { colleague, seenBy } from "./Support.ts";
 
-const { services, tickets } = tables;
+const { projects, services, tickets } = tables;
 
 /** Who gave something, and to whom, as the log has it. */
 interface Names {
@@ -97,6 +97,7 @@ const giveService = Effect.fnUntraced(function* (
     .update(tickets)
     .set({ serviceId: null })
     .where(and(inArray(tickets.serviceId, ids), eq(tickets.customerId, service.customerId)));
+  yield* writer.update(projects).set({ serviceId: null }).where(inArray(projects.serviceId, ids));
   yield* writer.update(services).set({ orderId: null, gateway: null }).where(own);
   // Its add-ons follow.
   yield* Services.update(id, { customerId: to });

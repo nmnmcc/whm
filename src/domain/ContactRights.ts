@@ -19,6 +19,7 @@ const areas: Readonly<Record<ContactPermission, PermissionArea>> = {
   "domains.transfer": "holdings",
   support: "help",
   projects: "help",
+  "projects.change": "help",
 };
 
 export const permissionsOf = (area: PermissionArea): ReadonlyArray<ContactPermission> =>

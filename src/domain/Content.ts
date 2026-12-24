@@ -29,6 +29,15 @@ export const AnnouncementView = Schema.Struct({
   publishedAt: Schema.DateTimeUtc,
 });
 
+/** An announcement as its page has it, with what else is to be read. */
+export const AnnouncementPage = Schema.Struct({
+  ...AnnouncementView.fields,
+  /** Who of the staff has written it, as long as they have an account. */
+  author: Schema.NullOr(Schema.String),
+  /** Two that came after it at most, and those before it, the latest first. */
+  others: Schema.Array(Schema.Struct({ id: AnnouncementId, title: FoundText, publishedAt: Schema.DateTimeUtc })),
+});
+
 /** A month on the clocks of the operator, such as `2026-01`. */
 export const NewsMonth = Schema.String.check(Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/));
 

@@ -489,6 +489,28 @@ export const mail: Messages["mail"] = {
         "您可以在此查看報價單並回覆：\n{{link}}",
       ),
     },
+    ProjectMessage: {
+      subject: "{{project}}：{{actor}} 的訊息",
+      body: letter("{{actor}} 就專案「{{project}}」給您留言：", "{{message}}", "您可以在此查看專案並回覆：\n{{link}}"),
+    },
+    TaskWaiting: {
+      subject: "{{project}}（待確認：{{task}}）",
+      body: letter(
+        "專案「{{project}}」中的以下任務等待您確認：{{task}}",
+        given("dueOn", "截止日期為 {{dueOn}}。"),
+        "您可以在此確認或退回：\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}}（{{event}}：{{task}}）",
+      body: letter(
+        "以下是對專案「{{project}}」中任務「{{task}}」的答覆。",
+        "答覆：{{event}}",
+        given("details", "{{details}}"),
+        given("message", "備註：{{message}}"),
+        "您可以在此查看專案：\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我們已將推廣佣金 {{amount}} 計入您的帳戶餘額。感謝您的推薦。"),

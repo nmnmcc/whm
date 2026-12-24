@@ -1,0 +1,581 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "dab82185-c401-4239-ab40-69c909bd6c77",
+  "prevIds": [
+    "fe229806-e0df-4afd-83d7-2a4a581675dd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_files",
+        "is_staff"
+      ],
+      "writes": [
+        "s|col|public.project_files.is_staff",
+        "n|col|public.project_files.is_staff",
+        "e|col|public.project_files.is_staff"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_files",
+        "contact_id"
+      ],
+      "writes": [
+        "s|col|public.project_files.contact_id",
+        "n|col|public.project_files.contact_id",
+        "e|col|public.project_files.contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_messages",
+        "is_staff"
+      ],
+      "writes": [
+        "s|col|public.project_messages.is_staff",
+        "n|col|public.project_messages.is_staff",
+        "e|col|public.project_messages.is_staff"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_messages",
+        "contact_id"
+      ],
+      "writes": [
+        "s|col|public.project_messages.contact_id",
+        "n|col|public.project_messages.contact_id",
+        "e|col|public.project_messages.contact_id"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_messages",
+        "answer"
+      ],
+      "writes": [
+        "s|col|public.project_messages.answer",
+        "n|col|public.project_messages.answer",
+        "e|col|public.project_messages.answer"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_tasks",
+        "is_for_customer"
+      ],
+      "writes": [
+        "s|col|public.project_tasks.is_for_customer",
+        "n|col|public.project_tasks.is_for_customer",
+        "e|col|public.project_tasks.is_for_customer"
+      ],
+      "reads": [
+        "n|tbl|public.project_tasks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "project_tasks",
+        "checklist"
+      ],
+      "writes": [
+        "s|col|public.project_tasks.checklist",
+        "n|col|public.project_tasks.checklist",
+        "e|col|public.project_tasks.checklist"
+      ],
+      "reads": [
+        "n|tbl|public.project_tasks",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "service_id"
+      ],
+      "writes": [
+        "s|col|public.projects.service_id",
+        "n|col|public.projects.service_id",
+        "e|col|public.projects.service_id"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "draft"
+      ],
+      "writes": [
+        "s|col|public.projects.draft",
+        "n|col|public.projects.draft",
+        "e|col|public.projects.draft"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "projects",
+        "projects_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.projects_service_id_index",
+        "n|idx|public.projects_service_id_index",
+        "e|idx|public.projects_service_id_index",
+        "n|rel|public.projects_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.projects.service_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_files"
+      ],
+      "writes": [
+        "s|fk|public.project_files.project_files_contact_id_contacts_id_fkey",
+        "n|fk|public.project_files.project_files_contact_id_contacts_id_fkey",
+        "e|fk|public.project_files.project_files_contact_id_contacts_id_fkey",
+        "n|con|public.project_files.project_files_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project_files",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.project_files.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_messages"
+      ],
+      "writes": [
+        "s|fk|public.project_messages.project_messages_contact_id_contacts_id_fkey",
+        "n|fk|public.project_messages.project_messages_contact_id_contacts_id_fkey",
+        "e|fk|public.project_messages.project_messages_contact_id_contacts_id_fkey",
+        "n|con|public.project_messages.project_messages_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.project_messages.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|fk|public.projects.projects_service_id_services_id_fkey",
+        "n|fk|public.projects.projects_service_id_services_id_fkey",
+        "e|fk|public.projects.projects_service_id_services_id_fkey",
+        "n|con|public.projects.projects_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.projects.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_messages"
+      ],
+      "writes": [
+        "s|ck|public.project_messages.project_messages_author",
+        "n|ck|public.project_messages.project_messages_author",
+        "e|ck|public.project_messages.project_messages_author",
+        "n|con|public.project_messages.project_messages_author"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public",
+        "n|col|public.project_messages.is_staff",
+        "n|col|public.project_messages.to_customer"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_messages"
+      ],
+      "writes": [
+        "s|ck|public.project_messages.project_messages_answer",
+        "n|ck|public.project_messages.project_messages_answer",
+        "e|ck|public.project_messages.project_messages_answer",
+        "n|con|public.project_messages.project_messages_answer"
+      ],
+      "reads": [
+        "n|tbl|public.project_messages",
+        "n|sch|public",
+        "n|col|public.project_messages.answer",
+        "n|col|public.project_messages.is_staff"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "project_tasks"
+      ],
+      "writes": [
+        "s|ck|public.project_tasks.project_tasks_holder",
+        "n|ck|public.project_tasks.project_tasks_holder",
+        "e|ck|public.project_tasks.project_tasks_holder",
+        "n|con|public.project_tasks.project_tasks_holder"
+      ],
+      "reads": [
+        "n|tbl|public.project_tasks",
+        "n|sch|public",
+        "n|col|public.project_tasks.is_for_customer",
+        "n|col|public.project_tasks.assignee_id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "is_staff",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "is_staff",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "answer",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_tasks",
+        "name": "is_for_customer",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_tasks",
+        "name": "checklist",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "draft",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_files",
+        "name": "project_files_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "project_messages_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "project_messages_author",
+        "value": "\"is_staff\" or \"to_customer\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_messages",
+        "name": "project_messages_answer",
+        "value": "\"answer\" is null or not \"is_staff\"",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "project_tasks",
+        "name": "project_tasks_holder",
+        "value": "not \"is_for_customer\" or \"assignee_id\" is null",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

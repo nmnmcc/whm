@@ -8,6 +8,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "Domains",
     billing: "Invoices, quotes and payments",
     support: "Tickets",
+    projects: "Projects",
     mails: "Mails",
     activity: "Activity log",
   },
@@ -51,6 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "domains.transfer": "Domains: registrant, transfer code, deletion",
     support: "Support",
     projects: "Projects",
+    "projects.change": "Projects: messages, files, answers to tasks",
     affiliate: "Affiliate programme",
   },
   permissionArea: {
@@ -308,7 +310,18 @@ export const vocabulary: Messages["vocabulary"] = {
   projectStatus: { open: "Open", done: "Done" },
   projectMeaning: { open: "In progress", done: "Done" },
   projectPart: { tasks: "Tasks", time: "Time worked", files: "Files", messages: "Messages to the customer" },
-  projectField: { title: "Title", customer: "Customer", status: "Status", assignee: "Assigned to", dueOn: "Due" },
+  /** How a task of a project stands. */
+  taskState: { open: "Not started", begun: "In progress", waiting: "To be confirmed", done: "Done" },
+  taskAnswer: { confirmed: "Confirmed", returned: "Given back", wishedFor: "Preferred time" },
+  projectField: {
+    title: "Title",
+    customer: "Customer",
+    status: "Status",
+    assignee: "Assigned to",
+    dueOn: "Due",
+    service: "Related product",
+    draft: "Draft",
+  },
   planLimit: {
     always: "Always",
     until_reply: "Unless the customer replies first",

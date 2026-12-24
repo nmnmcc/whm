@@ -1,5 +1,5 @@
 /** The tasks of a project in their order: who does them until when, how long was worked on them, and which are done. */
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -12,10 +12,11 @@ import { Opening } from "#components/Opening";
 import { worked } from "#components/Projects";
 import { Part } from "#components/Record";
 import { Status, Day } from "#components/Show";
+import { TaskBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { ProjectId, ProjectTaskId } from "#domain/Ids";
-import { TaskInput, type TaskView, ProjectView } from "#domain/Projects";
+import { ProjectView, stateOfTask, TaskInput, type TaskView } from "#domain/Projects";
 import { Colleague } from "#domain/Support";
 
 import { commands } from "../../Client.ts";
@@ -127,14 +128,20 @@ export const ProjectTasks = Html.component({
 
       const inputs = (form: Fields.Parts<typeof TaskInput.Encoded>) => {
         const fields = Fields.of(h, words, form);
+        const holder = fields.cell("assigneeId");
         return fields.form(
           fields.text(fields.cell("title"), { label: own.title }),
-          fields.optionalSelect(fields.cell("assigneeId"), {
+          fields.optionalSelect(holder, {
             label: own.assignee,
             none: own.nobody,
-            options: workersIn(workers, visit.session),
+            options: [
+              ...(project.asksCustomer ? [{ value: "customer" as const, label: texts.projects.project.customer }] : []),
+              ...workersIn(workers, visit.session),
+            ],
           }),
           fields.optionalDay(fields.cell("dueOn"), { label: shown.dueOn }),
+          holder.value === "customer" &&
+            fields.lines(fields.cell("checklist"), { label: shown.checklist, hint: own.checklistHint, rows: 4 }),
           fields.finish(common.save, back),
         );
       };
@@ -165,8 +172,8 @@ export const ProjectTasks = Html.component({
                   h.div
                     .class("row faint small")
                     .children(
-                      task.doneAt !== null && Status(h, "quiet", shown.done),
-                      task.assignee?.name ?? own.nobody,
+                      TaskBadge(h, words, stateOfTask(task)),
+                      task.isForCustomer ? texts.projects.project.customer : (task.assignee?.name ?? own.nobody),
                       task.dueOn !== null && Day(h, words, task.dueOn),
                       Option.exists(running, (entry) => entry.taskId === task.id) && Status(h, "warn", own.running),
                     ),
@@ -235,7 +242,10 @@ export const ProjectTasks = Html.component({
             title: own.add,
             form: () =>
               AddForm(h, {
-                props: { subject: id, initial: { title: "", assigneeId: visit.session?.id ?? null, dueOn: null } },
+                props: {
+                  subject: id,
+                  initial: { title: "", assigneeId: visit.session?.id ?? null, dueOn: null, checklist: [] },
+                },
                 onEmit: { Sent: () => Message.Saved() },
                 view: inputs,
               }),
@@ -246,7 +256,10 @@ export const ProjectTasks = Html.component({
               EditForm(h, {
                 props: {
                   subject: { id, taskId: task.id },
-                  initial: filled({ title: task.title, assigneeId: task.assignee?.id ?? null, dueOn: task.dueOn }),
+                  initial: filled({
+                    ...Struct.pick(task, ["title", "dueOn", "checklist"]),
+                    assigneeId: task.isForCustomer ? "customer" : (task.assignee?.id ?? null),
+                  }),
                 },
                 onEmit: { Sent: () => Message.Saved() },
                 view: inputs,

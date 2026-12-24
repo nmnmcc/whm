@@ -97,6 +97,7 @@ import type {
   UsualProjectStatus,
   UsualTicketStatus,
   LockableField,
+  TaskState,
 } from "#domain/Vocabulary";
 
 import type { Common } from "./catalogs/en/common.ts";
@@ -340,6 +341,9 @@ export interface Vocabulary {
   /** What customers can see of their projects. */
   readonly projectPart: Names<ProjectPart>;
   /** What staff can change about a project. */
+  readonly taskState: Names<TaskState>;
+  /** How a customer answers a task of theirs, and when they would like it to happen. */
+  readonly taskAnswer: Names<"confirmed" | "returned" | "wishedFor">;
   readonly projectField: Names<ProjectField>;
   readonly planLimit: Names<PlanLimit>;
   readonly planState: Names<PlanState>;

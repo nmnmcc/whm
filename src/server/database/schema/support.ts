@@ -727,6 +727,10 @@ export const announcements = snakeCase.table("announcements", {
   id: id<AnnouncementId>(),
   title: json(TranslatedLine).notNull(),
   body: json(TranslatedBody).notNull(),
+  /** Who has written it. */
+  adminId: uuid()
+    .$type<AdminId>()
+    .references(() => admins.id, { onDelete: "set null" }),
   published: boolean().notNull().default(false),
   publishedAt: instant()
     .notNull()

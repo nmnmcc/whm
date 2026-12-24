@@ -50,6 +50,7 @@ export const projects = {
     title: "Task",
     assignee: "Assigned to",
     nobody: "Nobody",
+    checklistHint: "One line each; the customer ticks them",
     add: "Add task",
     edit: "Edit task",
     empty: "No tasks",

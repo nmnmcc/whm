@@ -38,6 +38,11 @@ class ListOrders extends UiHttpApi.QueryService<ListOrders>()("customer/home/Lis
   group: "orders",
   endpoint: "list",
 }) {}
+class ListProjects extends UiHttpApi.QueryService<ListProjects>()("customer/home/ListProjects", {
+  ...queries,
+  group: "ownProjects",
+  endpoint: "list",
+}) {}
 class ListQuotes extends UiHttpApi.QueryService<ListQuotes>()("customer/home/ListQuotes", {
   ...queries,
   group: "quotes",
@@ -72,6 +77,13 @@ export const Overview = Html.component({
       query: ListOrders,
       args: ({ reads: { visit } }) => permitted(visit.session, "orders", { query: { part: "open" } as const }),
     },
+    projects: {
+      query: ListProjects,
+      args: ({ reads: { visit } }) =>
+        visit.session?.hasProjects === true
+          ? permitted(visit.session, "projects.change", { query: { state: "open" } as const })
+          : undefined,
+    },
     quotes: {
       query: ListQuotes,
       args: ({ reads: { visit } }) => permitted(visit.session, "quotes", { query: { state: "open" } as const }),
@@ -86,7 +98,7 @@ export const Overview = Html.component({
       const { document } = words.messages;
       const { home: own, titles } = texts;
       const { session } = visit;
-      const { orders, outlook, owed, quotes, services, tickets } = h.queries;
+      const { orders, outlook, owed, projects, quotes, services, tickets } = h.queries;
       if (session === null) return h.div.attr("hidden", "");
       const may = (needed: ContactPermission): boolean => mayAccess(session, needed);
 
@@ -230,6 +242,40 @@ export const Overview = Html.component({
         },
       });
 
+      const confirmed = Option.match(AsyncResult.value(projects), {
+        onNone: () => null,
+        onSome: ({ entries }) => {
+          const waiting = Array.flatMap(entries, ({ id, title, waiting: tasks }) =>
+            Array.map(tasks, (task) => ({ ...task, project: { id, title } })),
+          );
+          return Array.isReadonlyArrayNonEmpty(waiting)
+            ? Part(
+                h,
+                { title: titles.Projects, more: all(CustomerRoute.Projects.href(), titles.Projects) },
+                Table(h, words, {
+                  rows: Array.take(waiting, most),
+                  key: ({ id }) => id,
+                  empty: { add: null },
+                  columns: [
+                    {
+                      name: words.messages.vocabulary.taskState.waiting,
+                      cell: ({ id: task, project: { id }, title }) =>
+                        h.a
+                          .attr("href", CustomerRoute.Project.href({ params: { id }, search: { do: "accept", task } }))
+                          .children(title),
+                    },
+                    { name: texts.projects.title, cell: ({ project }) => project.title },
+                    {
+                      name: words.messages.common.project.dueOn,
+                      cell: ({ dueOn }) => dueOn !== null && Day(h, words, dueOn),
+                    },
+                  ],
+                }),
+              )
+            : null;
+        },
+      });
+
       const beside = isLate
         ? [pending, may("support") && asked()]
         : [may("billing") && unpaid(), may("support") && asked()];
@@ -254,7 +300,7 @@ export const Overview = Html.component({
             may("services") && ownServices(),
             h.div.class("columns columns-l").children(...beside),
             renewals(),
-            h.div.class("columns columns-l").children(!isLate && pending, offered),
+            h.div.class("columns columns-l").children(!isLate && pending, confirmed, offered),
           ),
       });
     },
@@ -266,6 +312,7 @@ export const Overview = Html.component({
       ListTickets.layer,
       GetOutlook.layer,
       ListOrders.layer,
+      ListProjects.layer,
       ListQuotes.layer,
     ]),
   );

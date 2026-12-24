@@ -516,6 +516,32 @@ export const mail: Messages["mail"] = {
         "見積書の確認と返信はこちらから行えます。\n{{link}}",
       ),
     },
+    ProjectMessage: {
+      subject: "{{project}}：{{actor}} からのメッセージ",
+      body: letter(
+        "プロジェクト「{{project}}」について、{{actor}} からメッセージが届いています。",
+        "{{message}}",
+        "プロジェクトの確認と返信はこちらから行えます。\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}}（確認のお願い：{{task}}）",
+      body: letter(
+        "プロジェクト「{{project}}」で、次のタスクがお客様の確認をお待ちしています：{{task}}",
+        given("dueOn", "期限は {{dueOn}} です。"),
+        "確認または差し戻しはこちらから行えます。\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}}（{{event}}：{{task}}）",
+      body: letter(
+        "プロジェクト「{{project}}」のタスク「{{task}}」への回答をお知らせします。",
+        "回答：{{event}}",
+        given("details", "{{details}}"),
+        given("message", "備考：{{message}}"),
+        "プロジェクトはこちらからご確認いただけます。\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "アフィリエイト報酬：{{amount}}",
       body: letter(
