@@ -18,7 +18,7 @@ import { Words } from "#components/Words";
 import { CampaignStart, CampaignStep, ReceiptState, stepsFrom } from "#domain/Campaigns";
 import { CampaignId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { GetCampaign } from "./CampaignForm.ts";
@@ -50,7 +50,7 @@ class CopyCampaign extends UiHttpApi.CommandService<CopyCampaign>()("staff/CopyC
   endpoint: "copy",
 }) {}
 class RemoveCampaign extends UiHttpApi.CommandService<RemoveCampaign>()("staff/RemoveCampaign", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

@@ -8,12 +8,12 @@ import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
 import { Locator, TestHost } from "effect/ui/testing";
 
 import * as Action from "#components/Action";
-import { Everything } from "#components/Everything";
+import { changing, known } from "#components/Everything";
 import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
-import { GoingOn, GoOn, Removal } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import * as More from "#components/More";
 import { Panes } from "#components/Panes";
 import { Around } from "#components/Place";
@@ -49,13 +49,20 @@ class Server extends Context.Service<
   );
 }
 
-const common = { success: Schema.String, tags: [Everything], staleTime: "10 seconds" } as const;
+const common = { success: Schema.String, ...known } as const;
 class GetThing extends Query.Service<GetThing>()("test/GetThing", common) {}
 class ListThings extends Query.Service<ListThings>()("test/ListThings", common) {}
 class Remove extends Command.Service<Remove>()("test/Remove", {
   success: Schema.Void,
   error: Failure,
-  invalidates: () => [Removal],
+  ...changing,
+}) {}
+
+/** Changes something of the thing, which is still there afterwards. */
+class Move extends Command.Service<Move>()("test/Move", {
+  success: Schema.Void,
+  error: Failure,
+  ...changing,
 }) {}
 
 const answer = (question: string) =>
@@ -66,11 +73,27 @@ const answer = (question: string) =>
         Effect.as(Ref.update(questions, Array.append(question)), question),
   );
 
+const { Tickets: address } = Router.navigable(StaffRoute);
 const list = () => StaffRoute.Tickets.href();
 const removal = { command: Remove, args: () => ({}), backTo: list };
 const RemoveButton = Action.make("RemoveButton", Schema.Null, removal);
 const Menu = More.make("Menu", Schema.Null, { remove: More.doing(removal) });
 const RemoveForm = Form.about("RemoveForm", Schema.Null, { ...removal, input: Schema.Struct({ reason: Line }) });
+
+const MoveButton = Action.make("MoveButton", Schema.Null, { command: Move, args: () => ({}) });
+const Moved = UiSchema.TaggedEnum({ Moved: {} });
+
+/** Leads elsewhere by itself once it is done, as pages do that have nothing taken away. */
+const Moving = Html.component({
+  name: "Moving",
+  props: Schema.Struct({ label: Schema.String, leads: Schema.Boolean }),
+  model: Schema.Null,
+  message: Moved,
+}).make({
+  init: () => null,
+  update: { Moved: ($) => ($.props.leads ? $.run(address.push({ search: {} }).pipe(Command.asNoop)) : null) },
+  view: (h) => MoveButton(h, { props: { subject: null, label: h.props.label }, onEmit: { Done: () => Moved.Moved() } }),
+});
 
 /** The page of a thing, on which it can be taken away in three ways. */
 const Thing = Html.component({
@@ -85,6 +108,8 @@ const Thing = Html.component({
   view: (h) =>
     h.div(
       RemoveButton(h, { props: { subject: null, label: "Knopf" } }),
+      Moving(h, { key: "leads", props: { label: "Umzug", leads: true } }),
+      Moving(h, { key: "stays", props: { label: "Umbau", leads: false } }),
       Menu(h, { props: { subject: null, shown: 1, entries: [{ name: "remove", label: "Eintrag", icon: "delete" }] } }),
       RemoveForm(h, {
         props: { subject: null, initial: { reason: "Alt" } },
@@ -113,7 +138,7 @@ const Site = Component.provide(
     view: (h, { route }) =>
       Telling(h, h.reads.words, () => h.main(route._tag === "OrderLabels" ? Thing(h, {}) : h.p("Liste"))),
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
 );
 
 class ListQueue extends Query.Service<ListQueue>()("test/ListQueue", { ...common, success: Schema.Array(RecordId) }) {}
@@ -122,7 +147,7 @@ class RemoveEntry extends Command.Service<RemoveEntry>()("test/RemoveEntry", {
   args: { id: RecordId },
   success: Schema.Void,
   error: Failure,
-  invalidates: () => [Removal],
+  ...changing,
 }) {}
 const EntryMenu = More.make("EntryMenu", RecordId, {
   remove: More.doing({ command: RemoveEntry, args: (id: RecordId) => ({ id }), backTo: list }),
@@ -185,7 +210,7 @@ const Desk = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn.layer],
 );
 
 const services = Layer.mergeAll(
@@ -199,6 +224,8 @@ const services = Layer.mergeAll(
           Effect.flatMap(Ref.get(isWilling), (willing) => (willing ? Effect.void : Effect.fail(new NotFound()))),
     ),
   ),
+  Move.toLayer(() => Effect.void),
+  Router.Push.layer.pipe(Layer.provide(router)),
   ListQueue.toLayer(
     Effect.map(
       Server,
@@ -267,6 +294,43 @@ for (const flush of ["first", "queued", "last"] as const) {
           }),
         );
       }
+
+      effect("leaves before anything is asked again, although the thing is still there", () =>
+        Effect.gen(function* () {
+          const play = yield* begin;
+          yield* play.click(button("Umzug"));
+          assert.strictEqual(yield* here, list());
+          assert.deepStrictEqual(yield* Ref.get((yield* Server).questions), ["list"]);
+        }),
+      );
+
+      effect("asks for all of it once if the page stays", () =>
+        Effect.gen(function* () {
+          const play = yield* begin;
+          yield* play.click(button("Umbau"));
+          assert.deepStrictEqual(Array.sort(yield* Ref.get((yield* Server).questions), Order.String), [
+            "list",
+            "thing",
+          ]);
+        }),
+      );
+
+      effect("asks for nothing before somebody has said whether to stay for what is not saved", () =>
+        Effect.gen(function* () {
+          const { questions } = yield* Server;
+          const play = yield* begin;
+          yield* play.type(HtmlLocator.role("textbox", { name: "Grund" }), "Neu");
+          yield* play.click(button("Umzug"));
+          assert.deepStrictEqual(yield* Ref.get(questions), []);
+          yield* play.click(button(shared.common.cancel));
+          assert.deepStrictEqual(Array.sort(yield* Ref.getAndSet(questions, []), Order.String), ["list", "thing"]);
+          yield* play.click(button("Umzug"));
+          assert.deepStrictEqual(yield* Ref.get(questions), []);
+          yield* play.click(button(shared.common.discarding.label));
+          assert.strictEqual(yield* here, list());
+          assert.deepStrictEqual(yield* Ref.get(questions), ["list"]);
+        }),
+      );
 
       effect("goes on with the next one beside a list, and offers nothing once the last one is gone", () =>
         Effect.gen(function* () {

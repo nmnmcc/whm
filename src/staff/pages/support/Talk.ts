@@ -13,7 +13,7 @@ import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
-import { GoingOn, goneTo, kept } from "#components/GoingOn";
+import { GoingOn, goneTo } from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
@@ -41,7 +41,7 @@ import {
 import { activityText } from "#localization/ActivityText";
 
 import * as Answering from "../../Answering.ts";
-import { addresses, commands, removals } from "../../Client.ts";
+import { addresses, commands } from "../../Client.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -69,13 +69,6 @@ class FindWaiting extends UiHttpApi.CommandService<FindWaiting>()("staff/FindWai
   invalidates: () => [],
   group: "staffTickets",
   endpoint: "nextWaiting",
-}) {}
-
-/** A change after which they do not see the ticket any more. */
-class GiveTicketAway extends UiHttpApi.CommandService<GiveTicketAway>()("staff/GiveTicketAway", {
-  ...removals,
-  group: "staffTickets",
-  endpoint: "edit",
 }) {}
 
 const Message = UiSchema.TaggedEnum({
@@ -179,20 +172,20 @@ export const Talk = Html.component({
         );
       const file = (filing: TicketEdit, before: TicketEdit | null) => {
         const change = { params: { id }, payload: { ...filing, seen: latestOf(ticket) } };
-        const outcome = {
-          onSuccess: () => Message.Filed(),
-          onFailure: (failure: Failure) => Message.Failed({ filing, failure }),
-        };
-        const next = $.set({
+        return $.set({
           ...model,
           asked: null,
           before,
           changed: { ...model.changed, ...filing },
           underway: model.underway + 1,
-        });
-        return isAway({ ...filed, ...filing })
-          ? next.run(GiveTicketAway.make(change).pipe(Command.match(outcome)))
-          : next.run(EditTicket.make(change).pipe(Command.match(outcome)));
+        }).run(
+          EditTicket.make(change).pipe(
+            Command.match({
+              onSuccess: () => Message.Filed(),
+              onFailure: (failure) => Message.Failed({ filing, failure }),
+            }),
+          ),
+        );
       };
       const landed = { ...model, underway: model.underway - 1 };
 
@@ -212,13 +205,11 @@ export const Talk = Html.component({
                 ToastProvider,
                 model.before === null ? told(words.messages.common.undone) : undoable(words, id),
               ),
-        Failed: ({ failure, filing }) => {
-          const next = $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
+        Failed: ({ failure, filing }) =>
+          $.set({ ...landed, before: null, changed: Struct.omit(model.changed, keysOf(filing)) }).send(
             ToastProvider,
             told(explain(failure, words)),
-          );
-          return isAway(filed) ? next.send(GoingOn, kept) : next;
-        },
+          ),
         TookBack: () => (model.before === null ? model : file(model.before, null)),
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
@@ -612,4 +603,4 @@ export const Talk = Html.component({
       });
     },
   })
-  .pipe(Component.provide([choicesLayer, EditTicket.layer, GiveTicketAway.layer, FindWaiting.layer]));
+  .pipe(Component.provide([choicesLayer, EditTicket.layer, FindWaiting.layer]));

@@ -1338,6 +1338,10 @@ layer(services, {
       const office = yield* Office;
       const page = yield* opened(office);
       const problems = listenTo(page);
+      const quotes = Array.empty<string>();
+      page.on("request", (request) => {
+        if (String.endsWith("/due-day/quotes")(request.url())) quotes.push(request.url());
+      });
       yield* asked(() => page.setViewportSize(wide));
       const list = at("/admin/services?search=toechter.example&status=active");
       yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
@@ -1360,9 +1364,13 @@ layer(services, {
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
       yield* asked(() => page.locator("label.check", { hasText: "No charge" }).click());
+      // What it costs has no answer once it was done. The page is on its way then, and does not ask any more.
+      const before = quotes.length;
+      assert.isAbove(before, 0);
       yield* asked(() => page.getByRole("button", { name: "Move due date" }).click());
       yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
       yield* asked(() => page.locator("main .figures").getByText(/28/u).first().waitFor());
+      assert.lengthOf(quotes, before);
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

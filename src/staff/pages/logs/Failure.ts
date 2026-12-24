@@ -20,7 +20,7 @@ import type { FailureView } from "#domain/Logs";
 import { Matter } from "#domain/Matter";
 import type { StaffServiceView } from "#domain/Services";
 
-import { queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { connectionsOf, CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -37,13 +37,13 @@ class GetFailure extends UiHttpApi.QueryService<GetFailure>()("staff/GetFailure"
   endpoint: "failure",
 }) {}
 class DismissFailure extends UiHttpApi.CommandService<DismissFailure>()("staff/DismissFailure", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "dismiss",
 }) {}
 
 class RetryGivenUp extends UiHttpApi.CommandService<RetryGivenUp>()("staff/RetryGivenUp", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "retry",
 }) {}

@@ -14,7 +14,7 @@ import { Words } from "#components/Words";
 import { ProviderEdit, type ProviderView } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
@@ -33,7 +33,7 @@ class EditProvider extends UiHttpApi.CommandService<EditProvider>()("staff/EditP
   endpoint: "edit",
 }) {}
 class RemoveProvider extends UiHttpApi.CommandService<RemoveProvider>()("staff/RemoveProvider", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

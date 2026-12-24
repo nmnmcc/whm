@@ -1,25 +1,17 @@
-/** Leads on from a page after the thing that it was about is gone, such as one that was deleted there. */
-import { Array, Effect, Schema, Stream } from "effect";
-import { Command, Component, Query, Router, UiSchema } from "effect/ui";
+/** Leads on from a page after the thing that it was about is gone, and asks for everything again after a change. */
+import { Effect, Layer, Option, Schema, Stream } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Command, Component, Router, UiSchema } from "effect/ui";
+import { Html } from "effect/ui/html";
 
-import { Everything } from "./Everything.ts";
+import { Changes, Renew } from "./Everything.ts";
+import { Unsaved } from "./Unsaved.ts";
 
-/** What the `removals` of a side make old. No page asks for anything of that name, but whatever sends one knows it by that. */
-export const Removal = Query.Tag("removal");
-
-/** Whether a command takes away the thing of its page, so that it has not made anything old whether it was done or not. */
-export const isRemoval = ({ invalidates }: Command.Declared): boolean => Array.contains(invalidates, Removal);
-
-/** Leads to another page, and makes everything old once that is there. */
-export class GoOn extends Command.Service<GoOn>()("GoOn", {
-  /** Where to, or null if the page stays. */
-  args: { href: Schema.NullOr(Schema.String) },
-  invalidates: () => [Everything],
-}) {
+/** Leads to another page, and ends once that is there. */
+class GoOn extends Command.Service<GoOn>()("GoOn", { args: { href: Schema.String } }) {
   static readonly layer = this.toLayer(
     Effect.map(Router.Router, (router) =>
-      Effect.fnUntraced(function* ({ href }: { readonly href: string | null }) {
-        if (href === null) return;
+      Effect.fnUntraced(function* ({ href }: { readonly href: string }) {
         const { seq } = router.location();
         const outcome = yield* router.navigate(href, { replace: true });
         // Whoever is there already stays, and sees what has become of it.
@@ -34,37 +26,114 @@ export class GoOn extends Command.Service<GoOn>()("GoOn", {
   );
 }
 
+/** Ends once the page is there to which somebody is on the way. */
+class Arrive extends Command.Service<Arrive>()("Arrive", {}) {
+  static readonly layer = this.toLayer(
+    Effect.map(Router.Router, (router) => {
+      // Nobody is on the way to where they began, and the router need not tell of that either.
+      const begun = router.location().seq;
+      return () =>
+        Effect.suspend(() => {
+          const { seq } = router.location();
+          return seq === begun
+            ? Effect.void
+            : router.settled.pipe(
+                Stream.filter(({ location }) => location.seq >= seq),
+                Stream.runHead,
+              );
+        });
+    }),
+  );
+}
+
 const Message = UiSchema.TaggedEnum({
   /** The thing of the page is gone. */
   Gone: { href: Schema.String },
-  /** It was not to be, and nobody has asked since whether the thing is as it was. */
-  Kept: {},
-  /** The page has gone, and all that the others know is asked for anew. */
-  Arrived: {},
+  /** The page has gone as well. */
+  Left: {},
+  /** All that the others know is asked for anew. */
+  Renewed: {},
 });
 
+/** Whether the page of something that is gone is still there, or has just been left. */
+const Leaving = Schema.Literals(["nothing", "underway", "left"]);
+
 /**
- * Belongs to the frame, and leads on from a page whose thing is gone. A command that makes everything old would have the
- * page ask once more for that thing, and be told that it is not there, for as long as the page is. So what takes away the
- * thing of a page is one of the `removals` of its side, which make nothing old by themselves, and this does so once the
- * page has gone. The page itself cannot, as whatever it does ends with it, and a moment too early.
+ * Stands around all pages, and leads on from one whose thing is gone. The page itself cannot, as whatever it does ends
+ * with it.
  *
- * Between the two a list still has the thing. What shows something of a list by itself waits for as long.
+ * Until the others are asked again, a list still has that thing. What shows something of a list by itself waits for as
+ * long.
  */
 export const GoingOn = Component.define({
   name: "GoingOn",
-  model: Schema.Struct({ isUnderway: Schema.Boolean }),
+  model: Schema.Struct({ leaving: Leaving }),
   message: Message,
-  shares: { value: ({ model }) => model, receives: ["Gone", "Kept"] },
+  shares: { value: ({ model }) => model, receives: ["Gone", "Renewed"] },
 }).make({
-  init: () => ({ isUnderway: false }),
+  init: () => ({ leaving: "nothing" }),
   update: {
-    Gone: ($, { href }) => $.set({ isUnderway: true }).run(GoOn.make({ href }).pipe(Command.as(Message.Arrived()))),
-    Kept: ($) => $.run(GoOn.make({ href: null }).pipe(Command.asNoop)),
-    Arrived: () => ({ isUnderway: false }),
+    Gone: ($, { href }) => $.set({ leaving: "underway" }).run(GoOn.make({ href }).pipe(Command.as(Message.Left()))),
+    Left: () => ({ leaving: "left" }),
+    Renewed: ($) => ($.model.leaving === "left" ? { leaving: "nothing" } : $.model),
   },
 });
 
-/** What a page tells `GoingOn` once its thing is gone, and what if that was refused. */
+/** What a page tells `GoingOn` once its thing is gone. */
 export const goneTo = (href: string) => Message.Gone({ href });
-export const kept = Message.Kept();
+
+const Turn = UiSchema.TaggedEnum({ Arrived: {}, Renewed: {} });
+const Renewed = UiSchema.TaggedEnum({ Renewed: {} });
+
+/** Makes all that the pages know old, once nobody is on the way any more. */
+const Renewing = Html.component({
+  name: "Renewing",
+  model: Schema.Null,
+  message: Turn,
+  events: Renewed,
+}).make({
+  init: ($) => $.set(null).run(Arrive.make({}).pipe(Command.as(Turn.Arrived()))),
+  update: {
+    Arrived: ($) => $.run(Renew.make({}).pipe(Command.as(Turn.Renewed()))),
+    Renewed: ($) => $.emit(Renewed.Renewed()),
+  },
+  view: (h) => h.span,
+});
+
+const Renewals = UiSchema.TaggedEnum({ Renewed: { count: Schema.Int } });
+
+/**
+ * Has all that the pages know asked for again after a change. Not as long as somebody is on the way to another page or is
+ * asked whether to go there, and not before they have left a page whose thing is gone.
+ *
+ * It is a part of the page, although nobody sees it: a step to which a command leads begins with the next drawing, so
+ * whoever wants to leave is on the way once this is drawn.
+ */
+export const Renewal = Html.component({
+  name: "Renewal",
+  model: Schema.Struct({
+    /** How many changes there were when all was made old the last time. */
+    count: Schema.Int,
+  }),
+  message: Renewals,
+  reads: { going: GoingOn, unsaved: Unsaved },
+  queries: { changes: { query: Changes, args: () => ({}) } },
+}).make({
+  init: () => ({ count: 0 }),
+  update: { Renewed: ($, { count }) => $.set({ count }).send(GoingOn, Message.Renewed()) },
+  view: (h, { count: before }) => {
+    const { going, unsaved } = h.reads;
+    const count = Option.getOrElse(AsyncResult.value(h.queries.changes), () => 0);
+    const isDue = going.leaving === "left" || (going.leaving === "nothing" && count > before);
+    return h.span.attr("hidden", "").children(
+      isDue &&
+        unsaved.asksFor === "nothing" &&
+        Renewing(h, {
+          key: `${count}`,
+          onEmit: { Renewed: () => Renewals.Renewed({ count }) },
+        }),
+    );
+  },
+});
+
+export const layer = Layer.mergeAll(GoOn.layer, Arrive.layer, Changes.layer, Renew.layer);

@@ -39,7 +39,7 @@ import type { Need } from "#domain/Permission";
 import * as Problem from "#domain/Problem";
 
 import { Failure } from "./Failure.ts";
-import { GoingOn, goneTo, isRemoval, kept as stillThere } from "./GoingOn.ts";
+import { GoingOn, goneTo } from "./GoingOn.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
@@ -229,7 +229,7 @@ interface Options<A, Whole, Subject, Args, Sent, R> {
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
   /**
    * Where to go on once the subject is gone, if the page is about it: the list of such things, or what has taken its
-   * place. The command is one of the `removals` then.
+   * place.
    */
   readonly backTo?: (subject: Subject, result: Sent) => string;
 }
@@ -314,7 +314,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Pressed: { along: Schema.NullOr(Changing) },
     Sent: { result: command.success, values: Values },
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
-    Failed: { failure: Failure, isLast: Schema.Boolean },
+    Failed: { failure: Failure },
     Rested: {},
   });
   /** The form for the controls within it, which tell it what people change. */
@@ -454,17 +454,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             : Result.match(decode(values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
-                onSuccess: (decoded) => {
-                  const issued = command.make(args(decoded, $.props.subject));
-                  return $.set({ ...$.model, tried: false, submission: pending }).run(
-                    issued.pipe(
+                onSuccess: (decoded) =>
+                  $.set({ ...$.model, tried: false, submission: pending }).run(
+                    command.make(args(decoded, $.props.subject)).pipe(
                       Command.match({
                         onSuccess: (result) => Message.Sent({ result, values }),
-                        onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
+                        onFailure: (failure) => Message.Failed({ failure }),
                       }),
                     ),
-                  );
-                },
+                  ),
               });
         },
         Sent: ({ result, values: sent }) => {
@@ -482,12 +480,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           const said = success === null ? next : next.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
-        Failed: ({ failure, isLast }) => {
+        Failed: ({ failure }) => {
           const { values } = $.model;
           const submission = failed(failure);
           const set = $.set({ ...$.model, values: withoutBlamed(submission, values), submission });
-          const next = blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
-          return isLast ? next.send(GoingOn, stillThere) : next;
+          return blamedIn(submission, values) === null ? set : set.run(FormFocusInvalid.make({ ref: Root }));
         },
         Rested: () => ({ ...$.model, submission: idle }),
       }),
