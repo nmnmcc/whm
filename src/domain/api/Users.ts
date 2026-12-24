@@ -7,7 +7,8 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { EmailChange, LinkToken } from "../Credentials.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { CustomerId, SessionId, UserId } from "../Ids.ts";
+import { CustomerId, LetInId, SessionId, UserId } from "../Ids.ts";
+import { LetIn, LetInAnswer, LetInVerdict, SecondStepsRemoval } from "../LettingIn.ts";
 import { Page } from "../Page.ts";
 import { SessionView } from "../Sessions.ts";
 import {
@@ -44,6 +45,20 @@ const account = { id: CustomerId };
 export class SelfApi extends HttpApiGroup.make("self")
   .add(
     ...signInEndpoints,
+    /**
+     * The browsers that wait to be let in without the second step. Whoever came in that way themselves sees none, and
+     * neither does who came in by a link.
+     */
+    HttpApiEndpoint.get("letIns", "/sign-in/requests", { success: Schema.Array(LetIn), error }),
+    /** Lets such a browser in with the number that it shows, or refuses it. */
+    HttpApiEndpoint.post("letIn", "/sign-in/requests/:id", {
+      params: { id: LetInId },
+      payload: LetInAnswer,
+      success: LetInVerdict,
+      error,
+    }),
+    /** Keeps the second step, which staff were asked to take away. */
+    HttpApiEndpoint.delete("keepSecondStep", "/sign-in/second-step/removal", { error }),
     /** Who somebody is that is signed in, whatever accounts they get into. */
     HttpApiEndpoint.get("get", "/self", { success: UserProfile, error }),
     /** Changes who somebody is and how they read. */
@@ -142,8 +157,16 @@ export class UsersApi extends HttpApiGroup.make("users")
       success: PinVerdict,
       error: limited,
     }).annotate(NeedsOfStaff, "customers.access"),
-    /** Takes the authenticator and the passkeys of somebody away who has lost them. */
-    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", { params, error })
+    /**
+     * Takes the authenticator and the passkeys of somebody away who has lost them, and signs them out everywhere. With
+     * the right PIN for the phone, that is done at once. Without one it is done 24 hours later, and until then a mail
+     * tells them how to keep them.
+     */
+    HttpApiEndpoint.post("removeSecondSteps", "/users/:id/second-steps/removal", {
+      params,
+      payload: SecondStepsRemoval,
+      error: limited,
+    })
       .annotate(NeedsOfStaff, "customers.access")
       .middleware(Confirmed),
   )

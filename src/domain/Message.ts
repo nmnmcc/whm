@@ -103,6 +103,8 @@ export const Message = Schema.TaggedUnion({
   SignInCode: { code: Schema.RedactedFromValue(Schema.String), device: Device, ip: Schema.String },
   /** Somebody has tried too many wrong passwords for their address. */
   PasswordLocked: { until: Schema.DateTimeUtc, device: Device, ip: Schema.String },
+  /** Staff take the second step away, and with the link they keep it. */
+  SecondStepsEnding: { until: Schema.DateTimeUtc, link: Link },
   /** Someone else made an account for them; the link lets them choose a password. */
   Invitation: { link: Link },
   /** The owner of an account asks a contact to come in. */
@@ -353,6 +355,7 @@ export const kinds: Record<Purpose, MailKind> = {
   ResetPassword: "general",
   SignInCode: "general",
   PasswordLocked: "general",
+  SecondStepsEnding: "general",
   Invitation: "general",
   AccountInvitation: "general",
   EmailChanged: "general",

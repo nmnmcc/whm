@@ -11,24 +11,17 @@ import { failed, idle, Outcome, pending, Submission } from "#components/Submissi
 import { Words } from "#components/Words";
 import { Realm } from "#domain/Access";
 import { BegunSignIn } from "#domain/Credentials";
-import { RecoveryCode, TotpCode } from "#domain/Password";
+import { TotpCode } from "#domain/Password";
 
 import { ShowSecondStep } from "./Begun.ts";
 import { Or } from "./Or.ts";
 import { ProveWithPasskey } from "./Passkeys.ts";
+import { RecoveryCode } from "./RecoveryCode.ts";
 import { Step } from "./Step.ts";
 import { Whose } from "./Whose.ts";
 
 const AuthenticatorForm = Form.about("AuthenticatorForm", Realm, {
   input: Schema.Struct({ code: TotpCode }),
-  command: ShowSecondStep,
-  args: (payload, realm) => ({ params: { realm }, payload }),
-  isFleeting: true,
-  blames: (failure, whole) => (isRefusal(failure, "totp_wrong") ? Form.at(whole, "code") : null),
-});
-
-const RecoveryForm = Form.about("RecoveryForm", Realm, {
-  input: Schema.Struct({ code: RecoveryCode }),
   command: ShowSecondStep,
   args: (payload, realm) => ({ params: { realm }, payload }),
   isFleeting: true,
@@ -53,6 +46,8 @@ export const SecondStep = Html.component({
     asked: Schema.toType(BegunSignIn.cases.SecondStep),
     /** Where the way back leads if it stands in front of a page. */
     back: Schema.NullOr(Schema.String),
+    /** Where somebody finds help who has lost all of it, if there is a page for that. */
+    lost: Schema.NullOr(Schema.String),
   }),
   model: Schema.Struct({
     /** Whether they type a recovery code, as they have nothing else at hand. */
@@ -86,27 +81,16 @@ export const SecondStep = Html.component({
       }),
     view: (h, { isRecovering, passkey }) => {
       const { words } = h.reads;
-      const { asked, back, realm } = h.props;
+      const { asked, back, lost, realm } = h.props;
       const { hasAuthenticator, hasPasskeys } = asked;
-      const { second, signIn } = words.messages.entrance;
+      const { recover, second, signIn } = words.messages.entrance;
       const label = words.messages.common.signIn;
 
       const end = <M, Whole extends object>({ finish, submit }: Fields.Fields<M, Whole>) =>
         back === null ? submit(label) : finish(label, back);
 
       const form = isRecovering
-        ? RecoveryForm(h, {
-            key: "recovery",
-            props: { success: null, subject: realm, initial: { code: none } },
-            onEmit: { Sent: () => Message.Entered() },
-            view: (parts) => {
-              const fields = Fields.of(h, words, parts);
-              return fields.form(
-                fields.password(fields.cell("code"), { label: second.recoveryCode, autocomplete: "off" }),
-                end(fields),
-              );
-            },
-          })
+        ? RecoveryCode(h, { key: "recovery", props: { realm, back }, onEmit: { Entered: () => Message.Entered() } })
         : hasAuthenticator &&
           AuthenticatorForm(h, {
             key: "authenticator",
@@ -138,6 +122,7 @@ export const SecondStep = Html.component({
               ? Button(h, { label: second.recoveryCode, icon: "note", onPress: Message.Turned() })
               : hasAuthenticator &&
                   Button(h, { label: second.authenticator, icon: "phone", onPress: Message.Turned() }),
+            lost !== null && h.p(h.a.attr("href", lost).children(recover.title)),
           ),
         },
       });

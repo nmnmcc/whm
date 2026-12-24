@@ -35,12 +35,14 @@ interface Way<M> {
   readonly isForPassword: boolean;
   /** Where the way back leads if it stands in front of a page. */
   readonly back: string | null;
+  /** Where somebody finds help who has lost what they show besides. */
+  readonly lost: string;
   /** They are known from now on, which only a page learns that is loaded anew. */
   readonly entered: M;
 }
 
 /** Customers go on with a code from a mail, whether they sign in with it or choose a new password. */
-export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, isForPassword }: Way<M>) => {
+export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, isForPassword, lost }: Way<M>) => {
   const asking = () => AddressStep(h, { props: { isForPassword, back } });
   return isOther(begun, isForPassword)
     ? asking()
@@ -48,7 +50,7 @@ export const Steps = <M>(h: Html.H<M>, begun: BegunSignIn, { back, entered, isFo
         Nothing: asking,
         Code: (sent) => CodeStep(h, { props: { sent, back }, onEmit: { Entered: () => entered } }),
         SecondStep: (asked) =>
-          SecondStep(h, { props: { realm: "customer", asked, back }, onEmit: { Entered: () => entered } }),
+          SecondStep(h, { props: { realm: "customer", asked, back, lost }, onEmit: { Entered: () => entered } }),
         NewPassword: (choice) =>
           NewPassword(h, {
             props: { choice, token: null, back },

@@ -18,13 +18,14 @@
   font: 700 var(--size-16) var(--face);
 }
 /* The short fields of a long form stand beside each other. What needs the width has it. */
-.form-pairs :is(fieldset.field, .stack):has(> .field > .box) {
+.form-pairs :is(fieldset.field, .stack):has(> .field > .box, > .as-is > .field > .box) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--gap-l);
   align-items: start;
 
-  & > :not(.field:has(> .box)) {
+  & > :not(.field:has(> .box)),
+  & > .as-is > :not(.field:has(> .box)) {
     grid-column: 1 / -1;
   }
 }
@@ -167,6 +168,39 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   gap: var(--gap-xs) var(--gap-m);
   margin-block: -0.5rem 0.5rem;
   overflow-wrap: anywhere;
+}
+
+/* The number that a browser shows until it is let in, large enough to read it out. */
+.waiting {
+  display: grid;
+  gap: var(--gap-m);
+}
+.waiting-number {
+  font-size: 4rem;
+  font-weight: 700;
+  line-height: 1;
+}
+@media (width >= 840px) {
+  .waiting {
+    grid-template-columns: 7rem 1fr;
+    align-items: center;
+    gap: var(--gap-l);
+  }
+}
+
+/* The numbers of which one is right, as large as the one that it has to be. */
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap-m);
+
+  & .button {
+    inline-size: 100%;
+    block-size: auto;
+    padding-block: var(--gap-m);
+    font-size: 3rem;
+    line-height: 1;
+  }
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */

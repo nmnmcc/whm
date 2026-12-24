@@ -583,6 +583,7 @@ export interface SharedMessages extends Pick<
   | "activity"
   | "credit"
   | "denial"
+  | "device"
   | "document"
   | "invoice"
   | "objection"

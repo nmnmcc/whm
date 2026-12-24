@@ -495,6 +495,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Neue Wiederherstellungscodes erzeugt",
   RecoveryCodeUsed: () => "Wiederherstellungscode verwendet",
   SecondStepsRemoved: () => "Anmeldung in zwei Schritten aufgehoben",
+  LetIn: ({ device: from }) => `Von einem anderen Gerät zugelassen: ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Zulassung abgelehnt: ${device(from)}`,
+  SecondStepsEnding: ({ reason }) => `Anmeldung in zwei Schritten soll enden: ${reason}`,
+  SecondStepsKept: () => "Anmeldung in zwei Schritten beibehalten",
   SignedIn: ({ device: from }) => `Angemeldet: ${device(from)}`,
   SignInFailed: ({ device: from }) => `Anmeldung fehlgeschlagen: ${device(from)}`,
   SessionsEnded: ({ name, sessions }) =>

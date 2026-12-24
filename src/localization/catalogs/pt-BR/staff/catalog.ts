@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "Pacote",
     packages: "Pacotes",
+    called: (name) => `Pacote ${name}`,
+    again: "Ler de novo",
+    read: "Pacotes lidos",
+    unchosen: "Nenhum pacote escolhido",
+    unread: "Ainda não lido dos servidores",
+    nowhere: "Em nenhum destes servidores",
+    missing: "Pacote ausente",
+    silent: "Nenhum limite conhecido",
     source: "Servidor e lista de preços",
     server: "Servidor",
     accounts: "Contas",
@@ -155,6 +163,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "Encerramento",
     left: "Unidades restantes",
     stockHint: "Vale na hora; cada pedido retira uma unidade",
+    changeStock: "Alterar estoque",
     usage: {
       hint: "Além do preço, por mês civil; as alterações valem a partir do mês seguinte",
       scheme: "Cálculo",

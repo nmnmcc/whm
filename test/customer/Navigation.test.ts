@@ -19,6 +19,7 @@ const person = (accounts: number): UserSession => ({
   email,
   language: "de",
   isVerified: true,
+  secondStepsEndAt: null,
   accounts,
   needsSecondStep: false,
 });

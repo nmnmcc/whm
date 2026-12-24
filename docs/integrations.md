@@ -127,6 +127,11 @@ year, and choose the product group. Each package becomes a [draft](billing.md#ch
 the servers of the same group. If you choose a new product group, the store compares its products by [what the packages
 limit](customizing.md#plans-side-by-side). Nothing changes at the panel.
 
+**The package of a product is a choice** among those that its servers have. wsctl reads them every night, and at once with
+**Read again** on the page **Setup** of a product. Beside the form stands what the chosen package holds, and which servers can
+have the product, with how many services each has. **Package missing** marks a server that does not have it: a service that gets
+there cannot be set up. Until a server of a panel has told its packages, and at all other panels, you type the name.
+
 If a server has a certificate that it made itself, switch off **Check certificate** for it. wsctl then speaks to it only
 through the one certificate that you trust. Until there is one, the page of the server shows the SHA-256 fingerprint of
 the certificate that the server shows, and **Trust certificate** takes it. Compare it first with what the server itself

@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "Paket",
     packages: "Pakete",
+    called: (name) => `Paket ${name}`,
+    again: "Neu einlesen",
+    read: "Pakete eingelesen",
+    unchosen: "Kein Paket gewählt",
+    unread: "Noch nicht von den Servern eingelesen",
+    nowhere: "Auf keinem dieser Server",
+    missing: "Paket fehlt",
+    silent: "Keine Grenzen bekannt",
     source: "Server und Preisliste",
     server: "Server",
     accounts: "Konten",
@@ -145,6 +153,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "Ende",
     left: "Noch verfügbar",
     stockHint: "Gilt sofort; jede Bestellung verringert den Vorrat",
+    changeStock: "Vorrat ändern",
     usage: {
       hint: "Zusätzlich zum Preis, je Kalendermonat; Änderungen gelten ab dem nächsten Monat",
       scheme: "Berechnung",

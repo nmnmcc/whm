@@ -14,6 +14,7 @@ import { type DateTime, Effect, Option, Predicate, type Redacted } from "effect"
 import type { Realm } from "#domain/Access";
 import type { BegunSignIn, Confirmation, PasswordReset, SecondStep, SignIn } from "#domain/Credentials";
 import { Refused, Unauthorized } from "#domain/Errors";
+import type { Recovery } from "#domain/LettingIn";
 import type { PasskeyProof } from "#domain/Passkeys";
 import type { Email } from "#domain/Text";
 
@@ -25,6 +26,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
+import * as LettingIn from "./LettingIn.ts";
 import * as Limits from "./Limits.ts";
 import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
@@ -36,6 +38,7 @@ import * as SecondSteps from "./SecondSteps.ts";
 import { Passwords } from "./security/Passwords.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
+import * as Staff from "./Staff.ts";
 
 const { sessions } = tables;
 
@@ -268,6 +271,56 @@ export const showSecondStep = Effect.fn("Entrance.showSecondStep")(function* (
   return yield* entered.pipe(asThemselves(person, ip));
 });
 
+/** What somebody can do who has shown the first thing and has lost the second. */
+export const recovery = Effect.fn("Entrance.recovery")(
+  function* (realm: Realm, token: Redacted.Redacted) {
+    const { email, person, secondStepsEndAt } = yield* holderOf(realm, token, "second_step");
+    const answer: Recovery = {
+      email,
+      waiting: yield* LettingIn.waiting(token),
+      devices: person._tag === "User" ? yield* Sessions.devicesOf(person) : [],
+      colleagues: person._tag === "Admin" ? yield* Staff.helpersOf(person.id) : [],
+      secondStepsEndAt,
+    };
+    return answer;
+  },
+  Effect.catchTag("Refused", () => Effect.succeed(null)),
+);
+
+/** Has the browser of somebody wait until they are let in, who has shown the first thing. */
+export const askToBeLetIn = Effect.fn("Entrance.askToBeLetIn")(function* (realm: Realm, token: Redacted.Redacted) {
+  const ip = yield* welcome(realm);
+  const { isOpen, person } = yield* inquiry(holderOf(realm, token, "second_step"));
+  return yield* isOpen ? LettingIn.ask(person, token).pipe(asThemselves(person, ip)) : refuse("account_closed");
+});
+
+/**
+ * Signs in somebody whom their own device or a colleague has let in. Answers
+ * the token of the session. On the side of customers, that is asked for the
+ * second step before anything that matters. An administrator is known to a
+ * colleague, and begins anew with what they set up next.
+ */
+export const enterLetIn = Effect.fn("Entrance.enterLetIn")(function* (realm: Realm, token: Redacted.Redacted) {
+  const ip = yield* welcome(realm);
+  const login = yield* inquiry(holderOf(realm, token, "second_step"));
+  const { isOpen, person } = login;
+  if (!isOpen) return yield* refuse("account_closed");
+  const entered = operation(
+    Effect.gen(function* () {
+      yield* LettingIn.goOn(token);
+      yield* PasswordLocks.clear(yield* PasswordLocks.of(realm, login.email, Option.some(login)));
+      if (person._tag === "User") {
+        yield* SecondSteps.tell(person, "let_in");
+        return yield* Sessions.begin(person, "first");
+      }
+      yield* SecondSteps.removeAll(person);
+      yield* Sessions.endAll(person);
+      return yield* Sessions.begin(person);
+    }),
+  );
+  return yield* entered.pipe(asThemselves(person, ip));
+});
+
 /** With what somebody may choose a password, and what they see of whose it is. */
 const choiceOf = Effect.fnUntraced(function* ({ email, person }: Login, expiresAt: DateTime.Utc) {
   const { read } = yield* Database;
@@ -307,7 +360,7 @@ export const begun = Effect.fn("Entrance.begun")(function* (realm: Realm, token:
 
 /** Whose password the link from a mail lets somebody choose, if it is still good. */
 export const passwordLink = Effect.fn("Entrance.passwordLink")((token: Redacted.Redacted) =>
-  Credentials.linkOf(token).pipe(
+  Credentials.linkOf(token, "reset").pipe(
     Effect.flatMap(({ expiresAt, login }) => choiceOf(login, expiresAt)),
     Effect.catchTag("Refused", () => Effect.succeed(null)),
   ),
@@ -325,7 +378,7 @@ export const resetPassword = Effect.fn("Entrance.resetPassword")(function* (
   const login = yield* inquiry(
     token === null
       ? holderOf("customer", begunHere, "new_password")
-      : Effect.map(Credentials.linkOf(token), (link) => link.login),
+      : Effect.map(Credentials.linkOf(token, "reset"), (link) => link.login),
   );
   const { person, verifiedAt } = login;
   const realm = Logins.realmOf(person);

@@ -1,13 +1,15 @@
 /** What the packages hold that products are set up with, as the panels of the servers last told. */
-import { eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { Array, Effect, Option, pipe, Predicate, Record, Schema, Struct } from "effect";
 
 import type { ProductGroupId, ProductId, ServerId } from "#domain/Ids";
-import type { PackageLimits, PanelPackage } from "#domain/Packages";
+import { leastOf, type PackageLimits, type PackageServer, type PanelPackage } from "#domain/Packages";
+import { OpenServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
-import { serverPackages } from "./database/schema/index.ts";
+import { serverPackages, services } from "./database/schema/index.ts";
 import { askAccounts } from "./Jobs.ts";
+import * as Modules from "./Modules.ts";
 import { panelOf } from "./plugins/Registry.ts";
 
 const Stored = Schema.Record(Schema.String, Schema.Unknown);
@@ -34,6 +36,23 @@ export const keep = Effect.fn("PanelPackages.keep")(function* (
     yield* writer.insert(serverPackages).values(Array.map(packages, (one) => ({ serverId, ...one })));
   }
 });
+
+/** The servers on which something can be set up, each with how full it is and what it last told of its packages. */
+export const all = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const panels = Array.filter(yield* Modules.panelList, Struct.get("enabled"));
+  const found = yield* read.query.servers.findMany({
+    where: { module: { in: Array.map(panels, Struct.get("name")) }, disabled: false },
+    columns: { id: true, name: true, module: true, groupName: true, maxAccounts: true },
+    extras: {
+      accounts: ({ id }) =>
+        read.$count(services, and(eq(services.serverId, id), inArray(services.status, OpenServiceStatus.literals))),
+    },
+    with: { packages: { columns: { name: true, limits: true }, orderBy: { name: "asc" } } },
+    orderBy: { name: "asc", id: "asc" },
+  });
+  return found satisfies ReadonlyArray<PackageServer>;
+}).pipe(Effect.withSpan("PanelPackages.all"));
 
 /** The products of some sections that are set up with a package, each with its name and the servers that can have it. */
 const setUp = Effect.fnUntraced(function* (groupIds: ReadonlyArray<ProductGroupId>) {
@@ -73,26 +92,6 @@ const setUp = Effect.fnUntraced(function* (groupIds: ReadonlyArray<ProductGroupI
   });
 });
 
-/** Nothing is known of one limit, and null is none. */
-type Most = number | null | undefined;
-
-const smaller = (one: Most, other: Most): Most =>
-  one === undefined || other === undefined
-    ? undefined
-    : one === null
-      ? other
-      : other === null
-        ? one
-        : Math.min(one, other);
-
-const least = (one: PackageLimits, other: PackageLimits): PackageLimits => ({
-  disk: smaller(one.disk, other.disk),
-  traffic: smaller(one.traffic, other.traffic),
-  websites: smaller(one.websites, other.websites),
-  mailboxes: smaller(one.mailboxes, other.mailboxes),
-  databases: smaller(one.databases, other.databases),
-});
-
 /**
  * What the packages of the products of some sections hold, as far as it is known. Where servers have different packages of
  * one name, it is the least that a customer can get.
@@ -110,9 +109,7 @@ export const inGroups = Effect.fn("PanelPackages.inGroups")(function* (groupIds:
         Array.filter((one) => one.name === name && Array.contains(servers, one.serverId)),
         Array.map(Struct.get("limits")),
       );
-      return Array.isReadonlyArrayNonEmpty(limits)
-        ? [[id, Array.reduce(Array.tailNonEmpty(limits), limits[0], least)] as const]
-        : [];
+      return Array.isReadonlyArrayNonEmpty(limits) ? [[id, leastOf(limits)] as const] : [];
     }),
   ) satisfies Record<ProductId, PackageLimits>;
 });

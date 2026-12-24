@@ -43,6 +43,14 @@ export const mail: Messages["mail"] = {
         "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
       ),
     },
+    SecondStepsEnding: {
+      subject: "O acesso em duas etapas na {{company}} termina em {{until}}",
+      body: letter(
+        "Foi pedido à nossa equipe que removesse a segunda etapa do seu acesso na {{company}}, como se tivesse sido perdida. Ela termina em {{until}}. Depois disso, só a sua senha é suficiente.",
+        "Se não foi você, talvez outra pessoa saiba a sua senha. Mantenha a segunda etapa aqui e depois escolha outra senha:\n{{link}}",
+        "Ela também continua se você entrar com a segunda etapa até lá.",
+      ),
+    },
     Invitation: {
       subject: "Sua conta na {{company}}",
       body: letter(
@@ -833,6 +841,7 @@ export const mail: Messages["mail"] = {
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
+    keep_second_step: "Manter a segunda etapa",
     see_password: "Mostrar a senha",
     confirm_address: "Confirmar endereço",
     open: "Abrir",
@@ -914,6 +923,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "Novos códigos de recuperação foram criados. Os anteriores não funcionam mais.",
     recovery_code_used: "Alguém entrou com um dos seus códigos de recuperação",
     second_steps_removed: "O acesso em duas etapas foi removido para você. Agora só a sua senha é suficiente.",
+    let_in: "Um navegador foi autorizado por outro dos seus dispositivos, sem a segunda etapa",
   },
   disputeOutcome: {
     won: "A disputa foi ganha. O dinheiro fica com você.",

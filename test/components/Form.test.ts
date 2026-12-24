@@ -15,6 +15,7 @@ import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
+import type { Permission } from "#domain/Permission";
 import { expects, noNumber, unreadableNumber } from "#domain/Problem";
 import { Line, OptionalLine } from "#domain/Text";
 import { TranslatedBody, TranslatedLine } from "#domain/Translated";
@@ -95,33 +96,43 @@ class SetPort extends Command.Service<SetPort>()("test/SetPort", {
 
 const PortForm = Form.about("PortForm", Schema.Null, { input: Port, command: SetPort, args: (port) => port });
 
-const PortPage = Component.provide(
-  Html.component({
-    name: "PortPage",
-    props: Schema.Struct({}),
-    model: Schema.Struct({}),
-    message: Schema.Never,
-    reads: { words: Words },
-  }).make({
-    init: () => ({}),
-    update: ($) => $.model,
-    view: (h) => {
-      const { words } = h.reads;
-      return Telling(h, words, () =>
-        h.main(
-          PortForm(h, {
-            props: { subject: null, initial: { port: 65_535 } },
-            view: (form) => {
-              const fields = Fields.of(h, words, form);
-              return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.save());
-            },
-          }),
-        ),
-      );
-    },
-  }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
-);
+/** The form as whoever has some permissions sees it. Without any said, they may do everything. */
+const portPage = (granted?: ReadonlyArray<Permission>) =>
+  Component.provide(
+    Html.component({
+      name: "PortPage",
+      props: Schema.Struct({}),
+      model: Schema.Struct({}),
+      message: Schema.Never,
+      reads: { words: Words },
+    }).make({
+      init: () => ({}),
+      update: ($) => $.model,
+      view: (h) => {
+        const { words } = h.reads;
+        return Telling(h, words, () =>
+          h.main(
+            PortForm(h, {
+              props: { subject: null, initial: { port: 65_535 } },
+              view: (form) => {
+                const fields = Fields.of(h, words, form);
+                return fields.form(fields.integer(fields.cell("port"), { label: "Port" }), fields.save());
+              },
+            }),
+          ),
+        );
+      },
+    }),
+    [
+      { provider: Words, props: () => reader },
+      {
+        provider: Rights,
+        props: () => ({ usual: "catalog.change" as const, ...(granted === undefined ? {} : { granted }) }),
+      },
+      GoingOn,
+      GoOn.layer,
+    ],
+  );
 
 const Wait = Schema.TaggedUnion({ None: {}, Days: { days: Schema.Int } });
 const noWait: typeof Wait.Encoded = { _tag: "None" };
@@ -397,14 +408,14 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
 
   effect("writes a whole number as it is typed, without separators of thousands", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(PortPage, {});
+      const play = yield* HtmlPlay.make(portPage(), {});
       yield* play.expect(HtmlLocator.role("textbox", { name: "Port" })).toHaveValue("65535");
     }),
   );
 
   effect("says how much is not saved yet, and takes it back", () =>
     Effect.gen(function* () {
-      const play = yield* HtmlPlay.make(PortPage, {});
+      const play = yield* HtmlPlay.make(portPage(), {});
       const port = HtmlLocator.role("textbox", { name: "Port" });
       const undo = HtmlLocator.role("button", { name: shared.common.undo });
       yield* play.expect(undo).toBeAbsent();
@@ -413,6 +424,17 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       yield* play.click(undo);
       yield* play.expect(port).toHaveValue("65535");
       yield* play.expect(undo).toBeAbsent();
+    }),
+  );
+
+  effect("shows a record to those who may not change it, and offers them no way to do so", () =>
+    Effect.gen(function* () {
+      const port = HtmlLocator.role("textbox", { name: "Port" });
+      const changing = yield* HtmlPlay.make(portPage(["catalog", "catalog.change"]), {});
+      yield* changing.expect(HtmlLocator.role("button")).toHaveCount(1);
+      const reading = yield* HtmlPlay.make(portPage(["catalog"]), {});
+      yield* reading.expect(port).toHaveValue("65535");
+      yield* reading.expect(HtmlLocator.role("button")).toHaveCount(0);
     }),
   );
 

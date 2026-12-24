@@ -11,6 +11,7 @@ import { type Wording, Words } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
+import type { PackageServer } from "#domain/Packages";
 import { PaidCycle } from "#domain/Prices";
 import { noNumber } from "#domain/Problem";
 import { ProductStart } from "#domain/Products";
@@ -31,6 +32,7 @@ import {
   ShelfFields,
   type Shelves,
 } from "./Parts.ts";
+import { choosingPackage, ListPackageServers, serversOf } from "./ServerPackages.ts";
 
 class StartProduct extends UiHttpApi.CommandService<StartProduct>()("staff/StartProduct", {
   ...commands,
@@ -76,8 +78,10 @@ const StartInputs = <M>(
     back,
     currencies: [currency, ...others],
     panels: known,
+    servers,
     shelves,
   }: {
+    readonly servers: ReadonlyArray<PackageServer>;
     readonly shelves: Shelves;
     readonly panels: CatalogChoices["panels"];
     /** The default one first. */
@@ -96,11 +100,13 @@ const StartInputs = <M>(
 
   /** What the plan is called at the panel. A panel without plans asks for all that it has to know. */
   const planOf = (chosen: NonNullable<Values["plan"]>) => {
-    const inputs = Array.flatMap(known, ({ fields: all, name, plan: named }) =>
-      name === chosen.name
-        ? brought(words, named === null ? all : Array.filter(all, (field) => field.name === named))
-        : [],
-    );
+    const inputs = Array.flatMap(known, (panel) => {
+      const { fields: all, name, plan: named } = panel;
+      const asked = named === null ? all : Array.filter(all, (field) => field.name === named);
+      return name === chosen.name
+        ? choosingPackage(brought(words, asked), panel, chosen, serversOf(servers, { plan: chosen, serverGroup: "" }))
+        : [];
+    });
     return ModuleFields(h, fields, Form.at({ ...cell("plan"), value: chosen }, "settings"), { inputs });
   };
 
@@ -184,6 +190,7 @@ export const NewProduct = Html.component({
     groups: { query: ListProductGroups, args: () => ({}) },
     products: { query: ListProducts, args: () => ({}) },
     others: { query: GetCatalogChoices, args: () => ({}) },
+    servers: { query: ListPackageServers, args: () => ({}) },
   },
 })
   .make({
@@ -194,14 +201,14 @@ export const NewProduct = Html.component({
       const { currencies } = visit.site;
       const { catalog } = texts;
       const { back, status } = h.props;
-      const { groups, others, products } = h.queries;
+      const { groups, others, products, servers } = h.queries;
       return h.div.children(
         Array.isReadonlyArrayNonEmpty(currencies) &&
           Loaded(
             h,
             words,
-            AsyncResult.all({ shelves: AsyncResult.all({ groups, products }), others }),
-            ({ others: { panels, served }, shelves }) =>
+            AsyncResult.all({ shelves: AsyncResult.all({ groups, products }), others, servers }),
+            ({ others: { panels, served }, servers: all, shelves }) =>
               StartForm(h, {
                 props: {
                   subject: null,
@@ -213,6 +220,7 @@ export const NewProduct = Html.component({
                   StartInputs(h, words, texts, form, {
                     shelves,
                     panels: Array.filter(panels, ({ enabled, name }) => enabled && Array.contains(served, name)),
+                    servers: all,
                     currencies,
                     back,
                   }),
@@ -221,4 +229,12 @@ export const NewProduct = Html.component({
       );
     },
   })
-  .pipe(Component.provide([ListProductGroups.layer, ListProducts.layer, GetCatalogChoices.layer, StartProduct.layer]));
+  .pipe(
+    Component.provide([
+      ListProductGroups.layer,
+      ListProducts.layer,
+      GetCatalogChoices.layer,
+      ListPackageServers.layer,
+      StartProduct.layer,
+    ]),
+  );

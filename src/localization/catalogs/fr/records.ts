@@ -501,6 +501,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Création de nouveaux codes de récupération",
   RecoveryCodeUsed: () => "Utilisation d’un code de récupération",
   SecondStepsRemoved: () => "Retrait de la connexion en deux étapes",
+  LetIn: ({ device: from }) => `Connexion autorisée depuis un autre appareil : ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Autorisation refusée : ${device(from)}`,
+  SecondStepsEnding: ({ reason }) => `Fin demandée de la connexion en deux étapes : ${reason}`,
+  SecondStepsKept: () => "Maintien de la connexion en deux étapes",
   SignedIn: ({ device: from }) => `Connexion : ${device(from)}`,
   SignInFailed: ({ device: from }) => `Échec de la connexion : ${device(from)}`,
   SessionsEnded: ({ name, sessions }) =>

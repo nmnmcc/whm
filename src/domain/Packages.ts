@@ -2,6 +2,7 @@
 import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
+import { ServerId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
 import { expects } from "./Problem.ts";
 import { Shelf } from "./Products.ts";
@@ -25,6 +26,28 @@ export const PackageLimits = Schema.Struct({
 });
 export type PackageLimits = typeof PackageLimits.Type;
 
+/** Nothing is known of one limit, and null is none. */
+type Limit = number | null | undefined;
+
+const smaller = (one: Limit, other: Limit): Limit =>
+  one === undefined || other === undefined
+    ? undefined
+    : one === null
+      ? other
+      : other === null
+        ? one
+        : Math.min(one, other);
+
+/** The least that a customer can get, where servers have different packages of one name. */
+export const leastOf = ([first, ...others]: Array.NonEmptyReadonlyArray<PackageLimits>): PackageLimits =>
+  Array.reduce(others, first, (one, other) => ({
+    disk: smaller(one.disk, other.disk),
+    traffic: smaller(one.traffic, other.traffic),
+    websites: smaller(one.websites, other.websites),
+    mailboxes: smaller(one.mailboxes, other.mailboxes),
+    databases: smaller(one.databases, other.databases),
+  }));
+
 /** One of these limits. The products of a section can be compared by it. */
 export const Measure = Schema.Literals(Struct.keys(PackageLimits.fields));
 export type Measure = typeof Measure.Type;
@@ -32,6 +55,24 @@ export type Measure = typeof Measure.Type;
 /** A package as its panel has it. */
 export const PanelPackage = Schema.Struct({ name: Schema.NonEmptyString, limits: PackageLimits });
 export type PanelPackage = typeof PanelPackage.Type;
+
+/** A server on which products can be set up, with what it last told of its packages. */
+export const PackageServer = Schema.Struct({
+  id: ServerId,
+  name: Schema.String,
+  module: PanelName,
+  /** The group of servers that it is in, or an empty text. */
+  groupName: Schema.String,
+  /** How many services it has now, and how many it may have. */
+  accounts: Schema.Int,
+  maxAccounts: Schema.NullOr(Schema.Int),
+  /** None if it has none, or has not been asked yet. */
+  packages: Schema.Array(PanelPackage),
+});
+export type PackageServer = typeof PackageServer.Type;
+
+/** The servers of a panel, which are asked for their packages. */
+export const PackageReading = Schema.Struct({ panel: PanelName });
 
 export const PackageView = Schema.Struct({
   ...PanelPackage.fields,

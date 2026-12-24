@@ -46,6 +46,14 @@ export const mail: Messages["mail"] = {
         "お心当たりがない場合も、お手続きは必要ありません。ログインは行われていません。",
       ),
     },
+    SecondStepsEnding: {
+      subject: "{{company}} の 2 段階認証は {{until}} に解除されます",
+      body: letter(
+        "{{company}} でのログインの 2 段階目を紛失したとして、解除の依頼がスタッフに寄せられました。{{until}} に解除されます。その後は、パスワードだけでログインできるようになります。",
+        "お心当たりがない場合は、ほかの人がパスワードを知っている可能性があります。こちらで 2 段階認証を維持し、その後パスワードを変更してください。\n{{link}}",
+        "それまでに 2 段階認証でログインされた場合も、解除は取り消されます。",
+      ),
+    },
     Invitation: {
       subject: "{{company}} のアカウントのご案内",
       body: letter(
@@ -853,6 +861,7 @@ export const mail: Messages["mail"] = {
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",
+    keep_second_step: "2 段階認証を維持",
     see_password: "パスワードを表示",
     confirm_address: "メールアドレスを確認",
     open: "開く",
@@ -935,6 +944,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "新しいリカバリーコードが作成されました。以前のコードは使えません。",
     recovery_code_used: "リカバリーコードを使ったログインがありました",
     second_steps_removed: "2 段階認証が解除され、パスワードだけでログインできるようになりました",
+    let_in: "お客様の別の端末から、2 段階目の認証なしでブラウザーのログインが許可されました",
   },
   disputeOutcome: {
     won: "異議申し立てに勝訴しました。代金はそのまま受け取れます。",

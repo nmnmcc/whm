@@ -2,14 +2,16 @@
  * With what people come in, and what they change about that: their password,
  * their address, and the links that are sent to them.
  */
-import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
+import type { SecondStepsRemoval } from "#domain/LettingIn";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 
+import { Actor, system } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as GuestTickets from "./GuestTickets.ts";
@@ -21,11 +23,14 @@ import * as Logins from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
+import * as PhonePins from "./PhonePins.ts";
 import * as SecondSteps from "./SecondSteps.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
 import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
+
+type UserPerson = Extract<Person, { readonly _tag: "User" }>;
 
 const { consents, contacts, customers, identities, tokens, users } = tables;
 
@@ -73,7 +78,7 @@ export const changePassword = Effect.fn("Credentials.changePassword")(function* 
   );
 });
 
-type Purpose = "invite" | "reset" | "verify";
+type Purpose = "invite" | "keep" | "reset" | "verify";
 
 /** A link that is valid once, for as long as its token is kept. */
 const linkWith = Effect.fnUntraced(function* (
@@ -91,7 +96,7 @@ const linkWith = Effect.fnUntraced(function* (
 /** Makes a link for someone. It replaces the one made before. */
 const makeLink = Effect.fnUntraced(function* (
   person: Person,
-  purpose: "reset" | "verify",
+  purpose: "keep" | "reset" | "verify",
   validFor: Duration.Duration,
 ) {
   const writer = yield* Writer;
@@ -148,8 +153,8 @@ const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "us
   return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
 });
 
-/** Whose link it is with which someone chooses a password, and until when it is good. */
-export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted.Redacted) {
+/** Whose link it is that was sent by mail, and until when it is good. */
+export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted.Redacted, purpose: "keep" | "reset") {
   const { read } = yield* Database;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
@@ -157,14 +162,14 @@ export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted
     read
       .select()
       .from(tokens)
-      .where(isValid(digest, "reset", now)),
+      .where(isValid(digest, purpose, now)),
   );
   if (link === undefined) return yield* refuse("link_expired");
   return { login: yield* holderOf(link), expiresAt: link.expiresAt };
 });
 
 /** Uses up the token of a link. Answers whose it is. */
-const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "reset" | "verify") {
+const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "keep" | "reset" | "verify") {
   const writer = yield* Writer;
   const { now } = yield* Office;
   const digest = yield* Tokens.digestOf(token);
@@ -285,6 +290,87 @@ export const moveUser = Effect.fn("Credentials.moveUser")(function* (id: UserId,
 export const changeEmail = Effect.fn("Credentials.changeEmail")(function* (id: UserId, email: Email) {
   yield* MailDomains.admit(email);
   yield* operation(moveUser(id, email));
+});
+
+/** For how long somebody can keep their second steps after staff were asked to take them away. */
+const grace = Duration.hours(24);
+
+/** Tells someone that their second steps end, and how they keep them. */
+const endSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const until = DateTime.addDuration(now, grace);
+  yield* writer.update(users).set({ secondStepsEndAt: until }).where(eq(users.id, person.id));
+  const link = yield* makeLink(person, "keep", grace);
+  yield* mail({ _tag: "Person", person }, { _tag: "SecondStepsEnding", until, link });
+});
+
+/** Takes them away. Whoever is signed in may not be who has asked for that, and is signed out. */
+const dropSecondSteps = Effect.fnUntraced(function* (person: UserPerson) {
+  yield* SecondSteps.removeAll(person);
+  yield* Sessions.endAll(person);
+});
+
+const isDue = (now: DateTime.Utc) => lte(users.secondStepsEndAt, now);
+
+/** Takes the second steps away of all whose day is over. */
+export const endDue = Effect.gen(function* () {
+  const due = yield* inquiry(
+    Effect.gen(function* () {
+      const { read } = yield* Database;
+      const { now } = yield* Office;
+      return yield* read.select({ id: users.id }).from(users).where(isDue(now));
+    }),
+  );
+  const end = Effect.fnUntraced(function* (id: UserId) {
+    const writer = yield* Writer;
+    const { now } = yield* Office;
+    const taken = yield* first(
+      writer
+        .update(users)
+        .set({ secondStepsEndAt: null })
+        .where(and(eq(users.id, id), isDue(now)))
+        .returning({ id: users.id }),
+    );
+    // They may have kept them in the meantime.
+    if (taken !== undefined) yield* dropSecondSteps({ _tag: "User", id });
+  });
+  yield* Effect.forEach(due, ({ id }) => operation(end(id)), { discard: true });
+}).pipe(Effect.provideService(Actor, system), Effect.withSpan("Credentials.endDue"));
+
+/** Whose second steps the link from a mail keeps, if they still can be kept. */
+export const keepLink = Effect.fn("Credentials.keepLink")((token: Redacted.Redacted) =>
+  linkOf(token, "keep").pipe(
+    Effect.map(({ expiresAt: endsAt, login: { email } }) => ({ email, endsAt })),
+    Effect.catchTag("Refused", () => Effect.succeed(null)),
+  ),
+);
+
+/** Keeps them. */
+export const keepByLink = Effect.fn("Credentials.keepByLink")(function* (token: Redacted.Redacted) {
+  const { person } = yield* take(token, "keep");
+  yield* SecondSteps.keep(person);
+});
+
+/**
+ * Takes the second steps of someone away who says that they have lost them.
+ * Whoever knows the PIN for the phone has seen it in the account, so that it is
+ * done at once. Anybody else may only pretend to be them. It is done a day
+ * later then, and they are told how to keep them until then.
+ */
+export const removeSecondSteps = Effect.fn("Credentials.removeSecondSteps")(function* (
+  person: UserPerson,
+  { pin, reason }: SecondStepsRemoval,
+) {
+  // That it was compared stays in the log, whether or not it is right.
+  if (pin !== null && !(yield* operation(PhonePins.compare(person.id, pin)))) return yield* refuse("phone_pin_wrong");
+  return yield* operation(
+    Effect.gen(function* () {
+      if (!Logins.isTwoStep(yield* Logins.byPerson(person))) return yield* refuse("second_step_missing");
+      yield* auditPerson(person, { _tag: "SecondStepsEnding", reason });
+      return yield* pin === null ? endSecondSteps(person) : dropSecondSteps(person);
+    }),
+  );
 });
 
 /**

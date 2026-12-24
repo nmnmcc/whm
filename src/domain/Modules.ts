@@ -187,10 +187,14 @@ const inputOf = (ast: SchemaAST.AST): Input => {
 };
 
 /**
- * On which occasion a setting is asked for: when another one, a choice, has
- * this value. Then it may also have to be filled in.
+ * On which occasion a setting is asked for: when another one, a choice or a
+ * flag, has this value. Then it may also have to be filled in.
  */
-export const Occasion = Schema.Struct({ setting: Schema.String, is: Schema.String, isDemanded: Schema.Boolean });
+export const Occasion = Schema.Struct({
+  setting: Schema.String,
+  is: Schema.Union([Schema.String, Schema.Boolean]),
+  isDemanded: Schema.Boolean,
+});
 export type Occasion = typeof Occasion.Type;
 
 /** Marks a setting that is asked for on an occasion only. */

@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { AdminId } from "#domain/Ids";
 
 import { withFiles } from "../Attachments.ts";
+import { beyond } from "../database/Changes.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Portraits from "../Portraits.ts";
 import * as Staff from "../Staff.ts";
@@ -52,6 +53,9 @@ export const AdminsLive = HttpApiBuilder.group(Api, "admins", (handlers) =>
       Effect.flatMap(CurrentStaff, ({ token }) => operation(Staff.endSessions(params.id, token))),
     endSession: ({ params }) => operation(Staff.endSession(params.id, params.sessionId)),
     removeSecondSteps: ({ params }) => operation(Staff.removeSecondSteps(params.id)),
+    letIns: ({ params }) => Effect.andThen(beyond, inquiry(Staff.letIns(params.id))),
+    letIn: ({ params, payload }) =>
+      Effect.map(operation(Staff.letIn(params.id, params.request, payload.number)), (isLetIn) => ({ isLetIn })),
     roles: () => inquiry(Staff.roleList),
     role: ({ params }) => inquiry(Staff.roleBy(params.id)),
     addRole: ({ payload }) => operation(Staff.addRole(payload)),

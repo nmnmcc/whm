@@ -1,15 +1,17 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Record, Ref, Struct } from "effect";
+import { Array, Effect, HashMap, Record, Ref, Schema, Struct } from "effect";
 
 import { Price } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
-import { Measure, type PackageChoice } from "#domain/Packages";
+import { Measure, type PackageChoice, PackageServer } from "#domain/Packages";
 import { CurrencyCode, Slug } from "#domain/Text";
 import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Packages from "#server/Packages";
+import * as PanelPackages from "#server/PanelPackages";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Traits from "#server/Traits";
@@ -237,6 +239,26 @@ layer(World.layer)("Packages", (it) => {
       const { read } = yield* Database;
       const { id: other } = yield* known(read.query.servers.findFirst({ where: { module: "proxmox" } }));
       World.isWith(yield* Effect.flip(Packages.view(other)), { _tag: "Refused", rule: "module_unavailable" });
+    }),
+  );
+
+  it.effect("are read again from every server of a panel, and what is known stays when one does not answer", () =>
+    Effect.gen(function* () {
+      const { packages, trouble } = yield* World.Outside;
+      const names = Effect.map(inquiry(PanelPackages.all), (servers) => {
+        assert.isTrue(Schema.is(Schema.Array(PackageServer))(servers));
+        const asked = Array.filter(servers, ({ module }) => module === "cpanel");
+        return Array.map(asked, (server) => Array.map(server.packages, Struct.get("name")));
+      });
+      yield* Ref.set(packages, [starter, business, { ...starter, name: "agency" }]);
+      yield* Packages.readAgain("cpanel");
+      assert.deepStrictEqual(yield* names, [["agency", "business", "starter"]]);
+
+      yield* Ref.set(trouble, new ModuleError({ reason: "Unreachable", detail: "No route to host" }));
+      const failure = yield* Effect.flip(Packages.readAgain("cpanel"));
+      World.isWith(failure, { _tag: "ModuleError", reason: "Unreachable" });
+      assert.match(failure._tag === "ModuleError" ? failure.detail : "", /^.+: No route to host$/u);
+      assert.deepStrictEqual(yield* names, [["agency", "business", "starter"]]);
     }),
   );
 });

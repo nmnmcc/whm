@@ -7,6 +7,7 @@ import { Measure, type PackageChoice, type PackageImport, type Packages, type Pa
 
 import { Database } from "./database/Database.ts";
 import { refuse } from "./Ledger.ts";
+import { ModuleError } from "./modules/ModuleError.ts";
 import { asked, inquiry, Office, operation } from "./Operation.ts";
 import * as PanelPackages from "./PanelPackages.ts";
 import { panelOf } from "./plugins/Registry.ts";
@@ -53,6 +54,32 @@ export const view = Effect.fn("Packages.view")(function* (id: ServerId) {
       Effect.succeed<Packages>({ _tag: "Unanswered", server, trouble: Provisioning.troubleOf(failure) }),
     ),
   );
+});
+
+/** Asks the servers of a panel for their packages. What one tells is kept, even if another does not answer. */
+export const readAgain = Effect.fn("Packages.readAgain")(function* (panel: PanelName) {
+  const servers = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.servers.findMany({
+        where: { module: panel, disabled: false },
+        columns: { id: true, name: true },
+        orderBy: { name: "asc", id: "asc" },
+      }),
+    ),
+  );
+  const answers = yield* Effect.forEach(
+    servers,
+    ({ id, name }) =>
+      Provisioning.packages(id).pipe(
+        Effect.catchTag("ModuleError", ({ detail, reason }) =>
+          Effect.fail(new ModuleError({ reason, detail: `${name}: ${detail}` })),
+        ),
+        Effect.flatMap((there) => operation(PanelPackages.keep(id, there))),
+        Effect.result,
+      ),
+    { concurrency: 5 },
+  );
+  yield* Effect.forEach(answers, Effect.fromResult, { discard: true });
 });
 
 const pricesOf = ({ annually, monthly }: PackageChoice) => [

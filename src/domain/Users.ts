@@ -78,6 +78,8 @@ export const UserView = Schema.Struct({
   accounts: Schema.Array(Membership),
   /** The services with which they sign in. */
   signInWith: Schema.Array(Schema.String),
+  /** When the password alone will be enough, if staff have seen to that. */
+  secondStepsEndAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type UserView = typeof UserView.Type;
 

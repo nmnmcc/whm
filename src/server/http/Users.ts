@@ -1,12 +1,14 @@
 import { Effect, Option } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentUser } from "#domain/api/Access";
+import { CurrentPerson, CurrentUser } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { UserId } from "#domain/Ids";
 
 import * as Accounts from "../Accounts.ts";
 import * as Credentials from "../Credentials.ts";
+import { beyond } from "../database/Changes.ts";
+import * as LettingIn from "../LettingIn.ts";
 import { asked, inquiry, operation } from "../Operation.ts";
 import * as PhonePins from "../PhonePins.ts";
 import * as SecondSteps from "../SecondSteps.ts";
@@ -22,6 +24,18 @@ const own = <A, E, R>(run: (id: UserId) => Effect.Effect<A, E, R>) =>
 export const SelfLive = HttpApiBuilder.group(Api, "self", (handlers) =>
   handlers.handleAll({
     ...signIn,
+    // What waits is over after some minutes.
+    letIns: () =>
+      Effect.flatMap(CurrentPerson, ({ person, token }) =>
+        Effect.andThen(beyond, inquiry(LettingIn.listOwn(person, token))),
+      ),
+    letIn: ({ params, payload }) =>
+      Effect.flatMap(CurrentPerson, ({ person, token }) =>
+        Effect.map(operation(LettingIn.answerOwn(person, token, params.id, payload.number)), (isLetIn) => ({
+          isLetIn,
+        })),
+      ),
+    keepSecondStep: () => own((id) => operation(SecondSteps.keep({ _tag: "User", id }))),
     get: () => Effect.map(CurrentUser, ({ session: { language, name } }) => ({ language, name })),
     edit: ({ payload }) => own((id) => operation(Users.changeProfile(id, payload))),
     changeEmail: ({ payload }) => own((id) => Credentials.changeEmail(id, payload.email)),
@@ -67,6 +81,7 @@ export const UsersLive = HttpApiBuilder.group(Api, "users", (handlers) =>
       operation(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.endOthers(person, null))),
     endSession: ({ params }) =>
       operation(Effect.flatMap(Users.personOf(params.id), (person) => Sessions.endOne(person, params.sessionId))),
-    removeSecondSteps: ({ params }) => operation(Effect.flatMap(Users.personOf(params.id), SecondSteps.removeAll)),
+    removeSecondSteps: ({ params, payload }) =>
+      Effect.flatMap(inquiry(Users.personOf(params.id)), (person) => Credentials.removeSecondSteps(person, payload)),
   }),
 );
