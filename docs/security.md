@@ -311,6 +311,10 @@ address has to be in the list when you save it. If your networks change and nobo
 invitation or to take the change of an address back. A link from a portal works for five minutes. Whoever opens it once more sees
 when and with what it was used, until the next night.
 
+Neither the log of wsctl nor its traces have what lets somebody in with such an address, or what stands behind its question
+mark: there it says `<redacted>`. The web server in front of wsctl may keep whole addresses in a log of its own, so look at who can
+read that.
+
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
 administrator for all that is done that way. It ends when they sign out as staff.
 
