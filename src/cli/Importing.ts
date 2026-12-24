@@ -3,24 +3,24 @@
  * is what is worked on: the plan lies in it as well, and what was refused is written into another one, from which the
  * import can go on.
  */
-import { Array, Config, Console, Effect, FileSystem, Match, Option, Path, Record, Schema } from "effect";
+import { Array, Config, Console, Effect, FileSystem, Option, Path, Record, Schema } from "effect";
 import { Argument, Command, Flag } from "effect/cli";
 
 import {
   type ImportEntry,
   type ImportFault,
   ImportFile,
-  type ImportKind,
   type ImportMode,
   ImportPlan,
   type ImportProblem,
   type ImportRemark,
   ImportReport,
 } from "#domain/Imports";
-import type { Money } from "#domain/Money";
 import { catalogs } from "#localization/Catalogs";
 import { common } from "#localization/catalogs/en/common";
+import { imports } from "#localization/catalogs/en/staff/imports";
 import type { Format } from "#localization/Format";
+import { importFaultText, importRemarkText } from "#localization/ImportReports";
 import * as Csv from "#server/Csv";
 import { explained } from "#server/http/Elsewhere";
 import * as Imports from "#server/Imports";
@@ -36,52 +36,10 @@ import { codes, Ended } from "./Ending.ts";
 const planName = "import.json";
 const nameOf = (file: ImportFile) => `${file}.csv`;
 
-/** What one record of each kind is called. */
-const nouns: Readonly<Record<ImportKind, string>> = {
-  customers: "customer",
-  contacts: "contact",
-  services: "service",
-  domains: "domain",
-  invoices: "invoice",
-  payments: "payment",
-  tickets: "ticket",
-  messages: "message",
-};
+const faultText = (fault: ImportFault, words: Format): string =>
+  importFaultText(fault, { format: words, messages: { common, rule: catalogs.en.rule } }, imports);
 
-const faultText = (fault: ImportFault, words: Format): string => {
-  const money = (amount: Money) => words.money(amount);
-  return Match.valueTags(fault, {
-    NotUtf8: () => "The file is not in UTF-8. Save it as “CSV UTF-8”.",
-    Unreadable: () => "The file cannot be read from here on. Look at the quotes and at how many fields the line has.",
-    NoColumn: () => "The file lacks this column. The plan can say what it is called there.",
-    TwoColumns: () => "Two columns have this name.",
-    Field: ({ problem }) => Match.valueTags(problem, common.problem(words)),
-    Unassigned: ({ value }) =>
-      `There is no “${value}” here. Set it up first, or say in ${planName} what stands for it here.`,
-    Twice: ({ value }) => `Another line has “${value}” as well.`,
-    Taken: ({ value }) => `“${value}” is there already, and did not come from that system.`,
-    NoRecord: ({ id, kind }) => `The ${nouns[kind]} ${id} is not in the files and was not taken over before.`,
-    Dependent: ({ id, kind }) => `The ${nouns[kind]} ${id}, to which it belongs, is refused.`,
-    Gone: ({ id }) => `The record ${id}, to which it belongs, was deleted here.`,
-    OfAnother: ({ id, kind }) => `The ${nouns[kind]} ${id} is of another customer.`,
-    Sum: ({ expected, found }) => `It should come to ${money(expected)}, but comes to ${money(found)}.`,
-    Settled: () => "It is not paid, though nothing is left to pay for it.",
-    Silent: () => "The ticket has no message that its customer sees.",
-    NoRegistrant: () => "The customer has no address or no telephone number, without which nobody can have a domain.",
-    Rule: ({ rule }) => catalogs.en.rule[rule],
-  });
-};
-
-const remarkText = (remark: ImportRemark, words: Format): string =>
-  Match.valueTags(remark, {
-    LeftOut: ({ column }) => `What stands in “${column}” means nothing here, and is left out.`,
-    NoAddress: () => "The address lacks its country or its first line, and is left out.",
-    Unexplained: ({ amount }) => `${words.money(amount)} of it was paid in a way of which the files say nothing.`,
-    Unallotted: ({ amount }) => `${words.money(amount)} of it goes to no invoice.`,
-    NoLines: () => "It has no lines, so it gets one with its total.",
-    Unbilled: ({ since }) =>
-      `It is paid until ${words.day(since)} and has no unpaid invoice. The next daily work will invoice it.`,
-  });
+const remarkText = (remark: ImportRemark, words: Format): string => importRemarkText(remark, words, imports);
 
 const placeOf = ({ column, file, line }: ImportProblem): string =>
   `${nameOf(file)}:${line}${column === null ? "" : ` ${column}`}`;
@@ -124,7 +82,7 @@ const reportText = Effect.fnUntraced(function* (report: ImportReport) {
   const { counts, entries, faults, ignored, numbers, sums } = report;
   const problems = [...faults, ...Array.flatMap(entries, (entry) => entry.problems)];
   const remarks = Array.flatMap(entries, ({ id, kind, remarks: all }) =>
-    Array.map(all, (remark) => `! ${nouns[kind]} ${id}: ${remarkText(remark, words)}`),
+    Array.map(all, (remark) => `! ${imports.one[kind](id)}: ${remarkText(remark, words)}`),
   );
   const counted = Array.flatMap(counts, ({ added, changed, known, kind, refused }) => {
     const text = some(

@@ -220,7 +220,9 @@ export const read = Effect.fn("Reading.read")(function* (files: Files, plan: Imp
     const lacking = Array.isReadonlyArrayEmpty(sheet.columns) ? [] : Array.difference(needed, sheet.columns);
     const rows = Array.map(sheet.lines, ({ cells, line }): Row<File> => {
       const meant = Record.filter(
-        Record.map(cells, (cell, column) => saidOf(meanings, column)[String.trim(cell)] ?? cell),
+        Record.map(cells, (cell, column) =>
+          Option.getOrElse(Record.get(saidOf(meanings, column), String.trim(cell)), () => cell),
+        ),
         String.isNonEmpty,
       );
       return {

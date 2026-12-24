@@ -95,7 +95,7 @@ export const movedSuspensions = Effect.fn("Simulation.movedSuspensions")(functio
 /** Everything that is done about an unpaid invoice, by the rules that hold and by those of the draft. */
 export const simulateInvoice = Effect.fn("Simulation.simulateInvoice")(function* (id: InvoiceId) {
   const { read } = yield* Database;
-  const { drafted, now } = yield* both;
+  const { drafted, now, today } = yield* both;
   const [found] = yield* Ahead.find({ id: { in: [id] } });
   const named = yield* asked(
     read.query.invoices.findFirst({ ...ofInvoice, where: { id, status: "unpaid" }, with: { customer: ofCustomer } }),
@@ -110,7 +110,7 @@ export const simulateInvoice = Effect.fn("Simulation.simulateInvoice")(function*
     services: (yield* servicesOf([unpaid]))(unpaid),
     dueOn: unpaid.dueOn,
     balance: { amount: Ledger.balanceOf(unpaid), currency },
-    now: Ahead.plan(unpaid, isCharged, now),
-    drafted: Ahead.plan(unpaid, isCharged, drafted),
+    now: Ahead.plan(unpaid, isCharged, now, today),
+    drafted: Ahead.plan(unpaid, isCharged, drafted, today),
   } satisfies InvoiceSimulation;
 });

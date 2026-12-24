@@ -132,6 +132,8 @@ export const titles: StaffTexts["titles"] = {
   Currencies: "通貨",
   Files: "ファイルの保存先",
   Backups: "バックアップ",
+  Imports: "データの引き継ぎ",
+  NewImport: "新しいデータの引き継ぎ",
   TaxRules: "税率ルール",
   Blocks: "ブロックしたネットワーク",
   MailDomains: "ブロックしたメールドメイン",

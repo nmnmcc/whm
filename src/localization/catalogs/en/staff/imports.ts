@@ -1,0 +1,113 @@
+import type { ImportFault, ImportKind, ImportRemark } from "#domain/Imports";
+
+import type { Format } from "../../../Format.ts";
+import type { Cases } from "../../../Messages.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
+
+const plural = pluralOf("en");
+
+/** A record by the ID that it has in the other system. */
+const one: Readonly<Record<ImportKind, (id: string) => string>> = {
+  customers: (id) => `Customer ${id}`,
+  contacts: (id) => `Contact ${id}`,
+  services: (id) => `Service ${id}`,
+  domains: (id) => `Domain ${id}`,
+  invoices: (id) => `Invoice ${id}`,
+  payments: (id) => `Payment ${id}`,
+  tickets: (id) => `Ticket ${id}`,
+  messages: (id) => `Message ${id}`,
+};
+
+/** What comes from another system. */
+export const imports = {
+  none: "No imports",
+  add: "New import",
+  by: "By",
+  commandLine: "Command line",
+  added: "New records",
+  sums: "Sums",
+  equal: "Equal",
+  unequal: "Different",
+  files: "Files",
+  name: "File",
+  contents: "Contents",
+  file: {
+    customers: "Customers",
+    contacts: "Contacts",
+    services: "Services",
+    domains: "Domains",
+    invoices: "Invoices",
+    lines: "Invoice lines",
+    payments: "Payments",
+    tickets: "Tickets",
+    messages: "Messages",
+  },
+  plan: "Plan",
+  planWrong: "Not an import plan",
+  writing: "Format",
+  source: "Source",
+  sourceHint: "Small letters, digits and hyphens",
+  days: "Dates",
+  decimal: "Amounts",
+  companyZone: "Of the company",
+  columns: "Columns",
+  values: "Values",
+  there: "In the file",
+  here: "In wsctl",
+  unread: "Not read",
+  unassigned: "Not assigned",
+  tryIt: "Try",
+  trial: "Trial",
+  state: {
+    ready: "Nothing refused",
+    refusing: "Some refused",
+    unreadable: "Files not readable",
+    nothing: "Nothing new",
+  },
+  run: "Import",
+  runRest: "Import the rest",
+  done: "Imported",
+  question: (records: Count) =>
+    plural(records, { one: `Import ${records.text} record`, other: `Import ${records.text} records` }),
+  undone: "Cannot be undone",
+  rest: "What is refused stays out, with all that belongs to it; cannot be undone",
+  outcome: { added: "New", known: "As before", changed: "Different there", refused: "Refused" },
+  sum: { invoiced: "Invoiced", paid: "Paid", open: "Open", credit: "Credit" },
+  amount: "Amount",
+  thereSum: "There",
+  hereSum: "Here",
+  problems: "Problems",
+  remarks: "Remarks",
+  record: "Record",
+  line: "Line",
+  column: "Column",
+  problem: "Problem",
+  more: (count: string) => `${count} more`,
+  one,
+  /** What is wrong, apart from what a rule or the check of a field says. */
+  fault: (format: Format): Cases<Exclude<ImportFault, { readonly _tag: "Field" | "Rule" }>> => ({
+    NotUtf8: () => "Not in UTF-8",
+    Unreadable: () => "Not readable from this line on",
+    NoColumn: () => "Column missing",
+    TwoColumns: () => "Column there twice",
+    Unassigned: ({ value }) => `No “${value}” here`,
+    Twice: ({ value }) => `“${value}” on another line as well`,
+    Taken: ({ value }) => `“${value}” already here, from elsewhere`,
+    NoRecord: ({ id, kind }) => `${one[kind](id)} neither in the files nor imported before`,
+    Dependent: ({ id, kind }) => `${one[kind](id)} refused`,
+    Gone: ({ id }) => `${id} deleted here`,
+    OfAnother: ({ id, kind }) => `${one[kind](id)} of another customer`,
+    Sum: ({ expected, found }) => `${format.money(expected)} expected, ${format.money(found)} found`,
+    Settled: () => "Unpaid, with nothing left to pay",
+    Silent: () => "No message that the customer sees",
+    NoRegistrant: () => "Customer without address or telephone number",
+  }),
+  remark: (format: Format): Cases<ImportRemark> => ({
+    LeftOut: ({ column }) => `“${column}” left out`,
+    NoAddress: () => "Address without country or first line left out",
+    Unexplained: ({ amount }) => `${format.money(amount)} paid without a payment in the files`,
+    Unallotted: ({ amount }) => `${format.money(amount)} on no invoice`,
+    NoLines: () => "One line made from the total",
+    Unbilled: ({ since }) => `Paid until ${format.day(since)}, then invoiced by the daily work`,
+  }),
+};

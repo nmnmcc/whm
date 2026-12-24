@@ -8,8 +8,9 @@ An import brings what another system knows: customers with their contacts, their
 past with their numbers, what was paid, the tickets, and the passwords with which people sign in. The IDs of the other
 system stay known, so an import can be done again later and brings only what is new since.
 
-It works from a folder with a CSV file for each kind of record. You write these files yourself, from what the other system
-exports, or wsctl writes them for you from [the API of a WHMCS](#from-a-whmcs).
+It works from a CSV file for each kind of record. You write these files yourself, from what the other system exports, or
+wsctl writes them for you from [the API of a WHMCS](#from-a-whmcs). They are taken over [on a page](#on-the-page) or [at the
+command line](#at-the-command-line), which do the same.
 
 An import
 
@@ -26,28 +27,49 @@ An import
 1. **Set wsctl up** as if it were new: the [company, the taxes and the numbers](first-steps.md), the products, the servers with
    their panels, the registrars, the domain extensions, the departments and the administrators. An import brings
    none of these. It only looks for them by their names.
-2. **Write the files** into a folder. `wsctl import sample moving` makes a folder `moving` with a file of each kind, with every
-   column that it can have and a line or two that show what belongs there.
-3. **Try it**, correct what is refused, and try it again until nothing is:
-
-   ```bash
-   wsctl import try moving --report tried
-   ```
-
-4. Make a [backup](operating.md#backups), and **take it over**:
-
-   ```bash
-   wsctl import run moving
-   ```
-
-   Both take less than a minute for a hundred thousand records.
-
+2. **Write the files.** `wsctl import sample moving` makes a folder `moving` with a file of each kind, with every column that it
+   can have and a line or two that show what belongs there.
+3. **Try it**, correct what is refused, and try it again until nothing is.
+4. Make a [backup](operating.md#backups), and **take it over**. That takes less than a minute for a hundred thousand records, as
+   a trial does.
 5. Look at what the next daily work would do with it, before it does. `wsctl work --dry-run` [lists all of
    it](operating.md#the-daily-work-by-hand) and does nothing.
 6. When you leave the other system for good, stop its daily work, export once more and run the import again. What came
    before is known, and what is new since comes too, also a payment for an invoice that was still unpaid.
 
 Do not let both systems work on the same customers. Both would write invoices and suspend services.
+
+### On the page
+
+**Settings → Imports → New import** takes the files, and says what is in each by its name. For one with another name you choose
+its **Contents**. If there is a [plan](#the-plan), add it with them. Then say how the files are written:
+
+- **Source** is a name for the other system. Keep it when you import again.
+- **Dates**, **Amounts** and **Time zone** are how the files write days and numbers, and where the clock was that their times are
+  of.
+
+**Try** does all of the work and takes it back. Below it stands what would come: how many records of each kind are new, as before,
+different there now, or refused, then what is wrong with its file, line and column, what is worth knowing, and the sums of both
+sides. What nobody here knows gets a line above it, and you choose what it means:
+
+- under **Columns** each column of the files that has no meaning here, such as “VAT number” for `taxId`,
+- under **Values** each product, server, status, country or the like that is not here by that name. “Basic 5 GB” there may be the
+  product “Starter” here.
+
+Try it again until nothing is refused. **Import** then does what was tried last. **Import the rest** leaves out [what is
+refused](#what-it-says). Only an administrator who may do everything sees these pages, as an import brings passwords and money.
+
+All files together can have 256 MiB, if the [web server in front](installation.md#nginx) lets as much through. The command line
+has no such limit.
+
+### At the command line
+
+The files lie in a folder, with the plan beside them:
+
+```bash
+wsctl import try moving --report tried
+wsctl import run moving
+```
 
 ## The files
 
@@ -153,7 +175,8 @@ attached do not come along.
 
 ## The plan
 
-The folder also has `import.json`, which says where the files come from and how they are written:
+The page keeps in its form where the files come from and how they are written. At the command line, `import.json` in the folder
+says it, and the page reads that as well:
 
 ```json
 {
@@ -281,13 +304,9 @@ curl "$WSCTL/api/staff/imports" --header "Authorization: Bearer $KEY" \
   --form 'customers=@moving/customers.csv' --form 'services=@moving/services.csv'
 ```
 
-`GET /api/staff/imports` lists the imports that were done, and `GET /api/staff/imports/origins` says which record of the other system
-each one here was. The [key](api.md#a-key) needs all permissions, as an import can bring anything.
-
-All files together can have 256 MiB, if the [web server in front](installation.md#nginx) lets as much through. The command line
-has no such limit.
-
-There is no page for it yet.
+`GET /api/staff/imports` lists the imports that were done, `GET /api/staff/imports/names` what the files can name here, and
+`GET /api/staff/imports/origins` says which record of the other system each one here was. The [key](api.md#a-key) needs all
+permissions, as an import can bring anything.
 
 ## What it does not do
 

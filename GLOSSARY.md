@@ -102,6 +102,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | campaign                                         | Kampagne                   | campagne                            | campanha                   | キャンペーン                | 邮件活动                | 郵件活動                |
 | follow-up (a mail)                               | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
 | take over (records of another system)            | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
+| import (of such records)                         | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
 | earlier system                                   | früheres System            | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                | 原有系統                |
 
 ## What happens to a service
