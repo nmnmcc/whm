@@ -94,6 +94,7 @@ import {
   TicketId,
   TicketReplyId,
   TicketRuleId,
+  TransitionId,
   TodoId,
   TransactionId,
   UserId,
@@ -115,7 +116,7 @@ import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
 import { SearchFilter } from "#domain/Search";
-import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
+import { StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, Section } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
 import { SpanFilter } from "#domain/Spans";
@@ -125,8 +126,8 @@ import { needOfTemplate, TemplateName } from "#domain/Templates";
 import { CurrencyCode, Extension } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
+import { TransitionFilter } from "#domain/Transitions";
 import { Step } from "#domain/Trend";
-import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
@@ -336,7 +337,6 @@ export const StaffRoute = Route.union({
       ),
     },
   }),
-  CancelRequests: Route.make("/admin/cancellations", { search: CancelRequestFilter.fields }),
   EditService: Route.make("/admin/services/:id/edit", { params: { id: ServiceId } }),
   ServiceChange: Route.make("/admin/services/:id/change", {
     params: { id: ServiceId },
@@ -356,7 +356,9 @@ export const StaffRoute = Route.union({
     },
   }),
   ProductPrice: Route.make("/admin/products/:id/reprice", { params: { id: ProductId } }),
-  Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
+  Changes: Route.make("/admin/changes", {
+    search: { ...TransitionFilter.fields, open: Schema.optionalKey(TransitionId), saving },
+  }),
   Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
@@ -804,14 +806,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Services: "services",
   NewService: "services.change",
   Service: "services",
-  CancelRequests: "services",
   EditService: "services.change",
   ServiceChange: "services",
   PriceChanges: "services",
   NewPriceChange: "services.change",
   PriceChange: "services",
   ProductPrice: "services.change",
-  Upgrades: "services",
+  Changes: "services",
   Domains: "services",
   NewDomain: "services.change",
   Domain: "services",

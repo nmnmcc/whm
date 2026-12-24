@@ -986,6 +986,56 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show what becomes of services, with all that ends with one, and keep in the list what is taken back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const service = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => service.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      const id = String.replace(/^.*\//u, "")(new URL(page.url()).pathname);
+      const data = {
+        endsOn: "2099-12-31",
+        cause: "wish",
+        reason: "The shop closes",
+        isRefunded: false,
+        stopDomain: false,
+        isMailed: false,
+      };
+      const answer = yield* asked(() =>
+        office.request.post(at(`/api/staff/services/${id}/cancellation`), {
+          headers: { "sec-fetch-site": "same-origin" },
+          data,
+        }),
+      );
+      assert.isTrue(answer.ok(), yield* asked(() => answer.text()));
+
+      yield* asked(() => page.goto(at("/admin/changes"), { waitUntil: "networkidle" }));
+      // The first one is open without being asked for, and has an address of its own.
+      yield* asked(() => page.waitForURL(/open=/u));
+      yield* asked(() => page.getByRole("heading", { name: "Cancel Starter" }).waitFor());
+      yield* asked(() => page.getByText("The shop closes").waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Ends with it" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.locator("main article").getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Keep service" }).click());
+      yield* asked(() => page.locator("main article .head").getByText("Withdrawn").waitFor());
+
+      yield* asked(() => page.getByRole("link", { name: /^Cancellations/u }).click());
+      yield* asked(() => page.waitForURL(/kind=cancellation/u));
+      const row = page.locator("main tbody tr").filter({ hasText: "toechter.example" }).first();
+      yield* asked(() => row.getByText("Withdrawn").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("move services of a customer to one due day, and say what the days until then cost", () =>
     Effect.gen(function* () {
       const office = yield* Office;

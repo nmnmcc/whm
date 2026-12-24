@@ -10,6 +10,7 @@ import { StaffServiceFilter } from "./Services.ts";
 import { TicketFilter } from "./Support.ts";
 import { Line } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
+import { TransitionFilter } from "./Transitions.ts";
 import { ListedKind, QueueFilter } from "./Workbench.ts";
 
 /** The filter of a list, but for the place where a part of it begins. A search for nothing is no condition. */
@@ -27,6 +28,7 @@ export const ViewConditions = Schema.TaggedUnion({
   Customers: { filter: Schema.Struct(asking(CustomerFilter.fields)) },
   Orders: { filter: Schema.Struct(asking(StaffOrderFilter.fields)) },
   Services: { filter: Schema.Struct(asking(StaffServiceFilter.fields)) },
+  Changes: { filter: Schema.Struct(asking(TransitionFilter.fields)) },
   Invoices: { filter: Schema.Struct(asking(StaffInvoiceFilter.fields)) },
   Tickets: {
     filter: Schema.Struct({
@@ -46,6 +48,7 @@ export const needsOfView: Readonly<Record<ViewedList, Permission | "any">> = {
   Customers: "customers",
   Orders: "orders",
   Services: "services",
+  Changes: "services",
   Invoices: "billing",
   Tickets: "support",
 };

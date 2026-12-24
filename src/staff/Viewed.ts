@@ -1,9 +1,10 @@
 /** Where a saved view is found: the address of its list, narrowed down as the view has it. */
-import { Struct } from "effect";
+import { Array, Struct } from "effect";
 
 import type { SavedViewId } from "#domain/Ids";
 import { ViewConditions } from "#domain/SavedViews";
 import type { TicketFilter } from "#domain/Support";
+import type { TransitionFilter } from "#domain/Transitions";
 import type { WhoseWork } from "#domain/Workbench";
 
 import { StaffRoute } from "./routes.ts";
@@ -20,6 +21,7 @@ export const addressOf = (conditions: ViewConditions, form: { readonly saving?: 
     Customers: ({ filter }) => StaffRoute.Customers.href({ search: { ...filter, ...form } }),
     Orders: ({ filter }) => StaffRoute.Orders.href({ search: { ...filter, ...form } }),
     Services: ({ filter }) => StaffRoute.Services.href({ search: { ...filter, ...form } }),
+    Changes: ({ filter }) => StaffRoute.Changes.href({ search: { ...filter, ...form } }),
     Invoices: ({ filter }) => StaffRoute.Invoices.href({ search: { ...filter, ...form } }),
     Tickets: ({ filter }) => StaffRoute.Tickets.href({ search: { status: "any", ...filter, ...form } }),
   });
@@ -33,4 +35,10 @@ export const ticketsAsked = ({ status, ...shown }: Shown<"Tickets">): TicketFilt
   if (status !== undefined) return { ...search, status };
   const isSought = search.search !== undefined || search.customerId !== undefined || search.conditions !== undefined;
   return isSought ? search : { ...search, status: "pending" };
+};
+
+/** What the list of changes and cancellations is asked. Without anything it has what is still to come. */
+export const changesAsked = (shown: Shown<"Changes">): TransitionFilter => {
+  const asked = Struct.omit(shown, ["open", "saving"]);
+  return Array.isReadonlyArrayEmpty(Struct.keys(Struct.omit(asked, ["before"]))) ? { ...asked, state: "open" } : asked;
 };

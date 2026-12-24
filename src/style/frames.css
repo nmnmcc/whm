@@ -973,6 +973,9 @@
 .pane-none {
   display: none;
 }
+.pane-entry .head-title > h2 {
+  font: 700 var(--size-24) var(--face);
+}
 @media (width < 840px) {
   .panes-early.panes-open > .pane-list {
     display: none;
