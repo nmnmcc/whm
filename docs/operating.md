@@ -785,6 +785,6 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 | Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                            |
 | No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**              |
 | Messages to the support address make no tickets       | **Settings → Mail accounts** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Sales → Services → Set-up failed**, and the page of the service. Is the product set up **When paid**?                       |
+| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?                  |
 | A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)              |
 | A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?                    |
