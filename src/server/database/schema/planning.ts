@@ -28,7 +28,7 @@ import type {
   TodoId,
   TodoStepId,
 } from "#domain/Ids";
-import { Related } from "#domain/Matter";
+import { Related, Watchable } from "#domain/Matter";
 import { HandWork } from "#domain/Todos";
 import { type Hue, QueueKind } from "#domain/Vocabulary";
 
@@ -174,6 +174,23 @@ export const boardNoteRoles = snakeCase.table(
   (t) => [primaryKey({ columns: [t.noteId, t.roleId, t.mayChange] })],
 );
 
+/** Who is told of what others do to a record. Whoever watches a ticket or a project stands in a table beside those. */
+export const watches = snakeCase.table(
+  "watches",
+  {
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    about: json(Watchable).notNull(),
+    /** What was done before that is no news. */
+    since: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [uniqueIndex("watches_once").on(t.adminId, sql`(${t.about} ->> 'id')`)],
+);
+
 /** An administrator whom somebody has named with an @: in a note of a ticket, a message of a project, or a note about a customer. */
 export const mentions = snakeCase.table(
   "mentions",
@@ -192,15 +209,11 @@ export const mentions = snakeCase.table(
     noteId: uuid()
       .$type<CustomerNoteId>()
       .references(() => customerNotes.id, { onDelete: "cascade" }),
-    /** Whether they have dealt with it. */
-    done: boolean().notNull().default(false),
   },
   (t) => [
     check("mentions_one_place", sql`num_nonnulls(${t.replyId}, ${t.messageId}, ${t.noteId}) = 1`),
     unique("mentions_once").on(t.replyId, t.messageId, t.noteId, t.adminId).nullsNotDistinct(),
-    index("mentions_open")
-      .on(t.adminId, t.id)
-      .where(sql`not ${t.done}`),
+    index().on(t.adminId, t.id),
     index().on(t.messageId),
     index().on(t.noteId),
   ],

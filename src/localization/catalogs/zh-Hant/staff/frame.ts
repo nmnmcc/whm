@@ -41,6 +41,7 @@ export const frame: StaffTexts["frame"] = {
     tick: "勾選",
     ends: "首列、末列",
     send: "儲存、傳送",
+    control: "Ctrl",
   },
   /** The button that leads to whatever staff make every day. */
   create: "新增",

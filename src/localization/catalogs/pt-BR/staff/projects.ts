@@ -112,8 +112,6 @@ export const projects: StaffTexts["projects"] = {
     linkInvoice: "Vincular fatura",
   },
   menu: {
-    watch: "Acompanhar",
-    unwatch: "Deixar de acompanhar",
     takeList: "Adicionar tarefas de lista",
     keepList: "Salvar tarefas como lista",
     link: "Vincular chamado ou fatura",

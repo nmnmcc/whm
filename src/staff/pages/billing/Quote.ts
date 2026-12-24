@@ -31,6 +31,7 @@ import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
 import { QuoteFields } from "./QuoteFields.ts";
 
 class GetQuote extends UiHttpApi.QueryService<GetQuote>()("staff/GetQuote", {
@@ -73,6 +74,7 @@ const args = (id: QuoteId) => ({ params: { id } });
 const setBack = (stage: QuoteSetback["stage"]) =>
   More.doing({ command: SetQuoteBack, args: (id: QuoteId) => ({ params: { id }, payload: { stage } }) });
 const Deeds = More.make("QuoteDeeds", QuoteId, {
+  ...watching((id: QuoteId) => ({ _tag: "Quote", id })),
   send: More.doing({ command: SendQuote, args }),
   on_hold: setBack("on_hold"),
   lost: setBack("lost"),
@@ -124,7 +126,10 @@ export const Quote = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { quote: { query: GetQuote, args: ({ props: { route } }) => ({ params: route.params }) } },
+  queries: {
+    quote: { query: GetQuote, args: ({ props: { route } }) => ({ params: route.params }) },
+    watched: { query: ListWatched, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -176,6 +181,7 @@ export const Quote = Html.component({
                 href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
               },
               { name: "duplicate", label: own.duplicate, icon: "copy" },
+              watchEntryOf(texts, h.queries.watched, id),
               stage === "delivered" && { name: "on_hold", label: own.putOnHold, icon: "schedule" },
               isOut && { name: "lost", label: own.giveUp, icon: "close" },
               isOut && { name: "withdrawn", label: own.withdraw, icon: "undo" },
@@ -325,6 +331,8 @@ export const Quote = Html.component({
       customerQueries,
       ListProductOffers.layer,
       GetQuote.layer,
+      ListWatched.layer,
+      WatchRecord.layer,
       EditQuote.layer,
       SendQuote.layer,
       AcceptQuote.layer,

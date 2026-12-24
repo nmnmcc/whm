@@ -909,7 +909,7 @@
     order: 1;
     flex-basis: 100%;
     max-inline-size: none;
-    padding-inline-start: 2rem;
+    padding-inline-start: 2.25rem;
     text-align: start;
 
     &:empty {
@@ -1071,6 +1071,45 @@
     inset-block-start: 0;
     inset-inline-start: 1.375rem;
     pointer-events: none;
+  }
+}
+.news {
+  & > li + li {
+    border-block-start: 1px solid var(--line);
+  }
+}
+.news-entry {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0 0.875rem;
+  padding-block: 1rem;
+
+  & a {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+  & p {
+    overflow-wrap: anywhere;
+  }
+}
+.news-time {
+  display: flex;
+  align-items: center;
+  align-self: center;
+  gap: 0.5rem;
+  color: var(--dim);
+  font: 400 var(--size-14) var(--face);
+}
+.news-mark {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--red);
+}
+@media (width < 600px) {
+  /* The text needs the line for itself. */
+  .news-time {
+    grid-column: 2 / -1;
+    margin-block-start: 0.25rem;
   }
 }
 .cart {

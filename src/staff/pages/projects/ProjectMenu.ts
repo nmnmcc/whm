@@ -11,6 +11,7 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { watchEntry } from "../../Watch.ts";
 
 class WatchProject extends UiHttpApi.CommandService<WatchProject>()("staff/WatchProject", {
   ...commands,
@@ -61,9 +62,7 @@ export const ProjectMenu = Html.component({
         props: {
           subject: id,
           entries: [
-            isWatched
-              ? { name: "unwatch", label: own.unwatch, icon: "bell" }
-              : { name: "watch", label: own.watch, icon: "bell" },
+            watchEntry(texts, isWatched),
             visit.may("projects.change") && {
               label: own.takeList,
               icon: "add",

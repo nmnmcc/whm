@@ -37,7 +37,7 @@ import { neededName } from "./Permissions.ts";
 import { needsOf, StaffRoute, usualOn } from "./routes.ts";
 import { FindEverything, SearchField } from "./Search.ts";
 import { SetupColumn } from "./SetupColumn.ts";
-import { caps, KeyList, leadingFor } from "./Shortcuts.ts";
+import { caps, KeyList, leadingFor, withCommand } from "./Shortcuts.ts";
 import { Texts } from "./Texts.ts";
 import { Visit } from "./Visit.ts";
 import { CountQueue, CountTickets, GetCounts, waitingOf } from "./Waiting.ts";
@@ -329,7 +329,7 @@ const Frame = Html.component({
                     menu: h.id("account"),
                     label: frame.keys.title,
                     icon: "board",
-                    end: "⌘ /",
+                    end: withCommand(texts, session.system, "/"),
                     onPress: Message.ToggledKeys({ isOpen: true }),
                   }),
                   Navigation.maySee(session, "Health") &&

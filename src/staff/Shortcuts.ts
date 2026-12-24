@@ -4,6 +4,8 @@ import type { Html } from "effect/ui/html";
 
 import { IconButton } from "#components/Button";
 import type { Wording } from "#components/Words";
+import type { StaffSession } from "#domain/Access";
+import { hasCommandKey, type System } from "#domain/Sessions";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import * as Navigation from "./Navigation.ts";
@@ -20,6 +22,10 @@ export const leadingFor = (session: Navigation.Session, route: StaffRoute) => {
 /** How a key is written on the keyboard. */
 export const caps = (keys: ReadonlyArray<string> = []): string => Array.join(Array.map(keys, String.toUpperCase), " ");
 
+/** How a key is written that is pressed together with the one for commands. wsctl hears both, whatever the keyboard has. */
+export const withCommand = (texts: StaffTexts, system: System | null, key: string): string =>
+  `${hasCommandKey(system) ? "⌘" : texts.frame.keys.control} ${key}`;
+
 const Row = <M>(h: Html.H<M>, name: string, ...keys: ReadonlyArray<string>) =>
   h.div.key(name).children(h.dt(name), h.dd.children(...Array.map(keys, (key) => h.kbd.key(key).children(key))));
 
@@ -27,7 +33,7 @@ export const KeyList = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   texts: StaffTexts,
-  { route, session }: { readonly route: StaffRoute; readonly session: Navigation.Session },
+  { route, session }: { readonly route: StaffRoute; readonly session: StaffSession },
   { isOpen, onClosed }: { readonly isOpen: boolean; readonly onClosed: M },
 ) => {
   const { keys } = texts.frame;
@@ -64,11 +70,11 @@ export const KeyList = <M>(
           h.section.children(
             h.h3(keys.everywhere),
             h.dl.children(
-              Row(h, texts.search.label, "⌘ K", "/"),
-              Row(h, keys.send, "⌘ Enter"),
+              Row(h, texts.search.label, withCommand(texts, session.system, "K"), "/"),
+              Row(h, keys.send, withCommand(texts, session.system, "Enter")),
               Row(h, common.close, "Esc"),
               ...leading([...made, ...entered]),
-              Row(h, keys.title, "⌘ /"),
+              Row(h, keys.title, withCommand(texts, session.system, "/")),
             ),
           ),
           h.section.children(h.h3(keys.jumps), h.dl.children(...leading(Navigation.jumpsFor(session)))),

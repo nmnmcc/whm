@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, String } from "effect";
 
-import { type Device, deviceOf } from "#domain/Sessions";
+import { type Device, deviceOf, hasCommandKey, System } from "#domain/Sessions";
 
 const cases: ReadonlyArray<readonly [string, Device]> = [
   [
@@ -32,6 +32,11 @@ const cases: ReadonlyArray<readonly [string, Device]> = [
 describe("A device", () => {
   it("is known by what a browser says of itself", () => {
     Array.forEach(cases, ([text, device]) => assert.deepStrictEqual(deviceOf(text), device, text));
+  });
+
+  it("has the key ⌘ only if Apple made it", () => {
+    assert.deepStrictEqual(Array.filter(System.literals, hasCommandKey), ["iOS", "macOS"]);
+    assert.isFalse(hasCommandKey(null));
   });
 
   it("is not looked for at the end of a text without an end", () => {

@@ -112,8 +112,6 @@ export const projects: StaffTexts["projects"] = {
     linkInvoice: "Rechnung verknüpfen",
   },
   menu: {
-    watch: "Beobachten",
-    unwatch: "Nicht mehr beobachten",
     takeList: "Aufgaben aus Liste hinzufügen",
     keepList: "Aufgaben als Liste speichern",
     link: "Anfrage oder Rechnung verknüpfen",

@@ -181,6 +181,23 @@ export const runs = Effect.fn("DailyHistory.runs")(function* ({ before }: DailyF
   return pageOf(Array.map(found, (one) => runOf(one, countsOf(tallies, one.id))));
 });
 
+/** Each time that all of the work was done since a moment, the latest first, and how long it took. */
+export const ended = Effect.fn("DailyHistory.ended")(function* (since: DateTime.Utc) {
+  const { read } = yield* Database;
+  const found = yield* read.query.dailyRuns.findMany({
+    ...ofRun,
+    where: { tasks: { isNull: true }, endedAt: { gt: since } },
+    orderBy: { id: "desc" },
+    limit: size,
+  });
+  const tallies = yield* tallied(Array.map(found, Struct.get("id")));
+  return Array.flatMap(found, (run) => {
+    const counts = countsOf(tallies, run.id);
+    const took = Array.reduce(counts, Duration.zero, (all, one) => Duration.sum(all, one.took));
+    return run.endedAt === null ? [] : [{ run: runOf(run, counts), took, endedAt: run.endedAt }];
+  });
+});
+
 /** One time in numbers. */
 export const summary = Effect.fn("DailyHistory.summary")(function* (id: DailyRunId) {
   const { read } = yield* Database;

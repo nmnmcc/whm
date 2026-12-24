@@ -3,7 +3,7 @@ import { and, inArray, or, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect } from "effect";
 
 import { EventName, isOf } from "#domain/Hooks";
-import type { CustomerId } from "#domain/Ids";
+import type { ActivityId, CustomerId } from "#domain/Ids";
 import type {
   ActivityEntry,
   ActivityFilter,
@@ -102,6 +102,12 @@ export const activities = Effect.fn("Logs.activities")(function* (
     limit: size + 1,
   });
   return pageOf(Array.map(found, entryOf));
+});
+
+/** Some entries by their IDs, the latest first. */
+export const some = Effect.fn("Logs.some")(function* (ids: ReadonlyArray<ActivityId>) {
+  const { read } = yield* Database;
+  return Array.map(yield* read.query.activities.findMany({ ...entry, where: { id: { in: [...ids] } } }), entryOf);
 });
 
 /** When a customer has asked for news and offers and when they ended them, the latest first. */

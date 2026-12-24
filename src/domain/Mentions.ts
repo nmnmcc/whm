@@ -1,7 +1,7 @@
 /** Names with an @ in what staff write to each other. */
 import { Array, Order, pipe, RegExp, Schema, String } from "effect";
 
-import { MentionId, ProjectId, TicketId } from "./Ids.ts";
+import { ProjectId, TicketId } from "./Ids.ts";
 import { CustomerName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
 
@@ -47,19 +47,3 @@ export const MentionPlace = Schema.TaggedUnion({
   Customer: { customer: CustomerName },
 });
 export type MentionPlace = typeof MentionPlace.Type;
-
-export const MentionView = Schema.Struct({
-  id: MentionId,
-  place: MentionPlace,
-  /** Who wrote it. Missing if a rule did, or somebody who is not there any more. */
-  author: Schema.NullOr(Schema.String),
-  /** How it begins, without the marks of Markdown. */
-  text: Schema.String,
-  createdAt: Schema.DateTimeUtc,
-});
-export type MentionView = typeof MentionView.Type;
-
-export const MentionHandling = Schema.Struct({
-  /** Whether whoever was named has dealt with it. */
-  done: Schema.Boolean,
-});

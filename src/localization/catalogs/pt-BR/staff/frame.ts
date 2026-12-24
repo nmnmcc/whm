@@ -41,6 +41,7 @@ export const frame: StaffTexts["frame"] = {
     tick: "Selecionar",
     ends: "Primeira, última linha",
     send: "Salvar, enviar",
+    control: "Ctrl",
   },
   /** The button that leads to whatever staff make every day. */
   create: "Novo",
