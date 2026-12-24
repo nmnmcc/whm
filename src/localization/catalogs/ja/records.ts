@@ -165,7 +165,7 @@ const dailyTasks = ({ list }: Format, tasks: ReadonlyArray<DailyTask>): string =
 
 /** Where a server is asked whether it works. */
 const asked = ({ list }: Format, checks: ReadonlyArray<ServerCheck>): string =>
-  list(Array.map(checks, (check) => vocabulary.serverCheck[check]));
+  list(Array.map(checks, (check) => vocabulary.serverPart[check]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `${format.money(total)} の請求書の下書きを作成`,
@@ -476,6 +476,7 @@ export const activity: Messages["activity"] = (format) => ({
   TodoStepReopened: ({ step, todo }) => `タスク「${todo}」の手順「${step}」を未完了に変更`,
   TodoRemoved: ({ todo }) => `タスク「${todo}」を削除`,
   RecordSaved: ({ record, name }) => `${records[record]}「${name}」を保存`,
+  IssueTold: ({ name, status }) => `ネットワーク障害情報「${name}」：${vocabulary.issueStatus[status]}`,
   ServerSilent: ({ checks, name }) => `サーバー「${name}」が応答なし：${asked(format, checks)}`,
   ServerAnswering: ({ checks, name }) => `サーバー「${name}」が応答を再開：${asked(format, checks)}`,
   ServerEntered: ({ name }) => `サーバー「${name}」のコントロールパネルにログイン`,

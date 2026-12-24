@@ -2,9 +2,9 @@
 import { DateTime, Schema, Struct } from "effect";
 
 import { ConnectionState, ConnectionView } from "./Connections.ts";
-import { IssuePhase, NetworkIssueRecord } from "./Content.ts";
 import { ServerId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
+import { IssuePhase, NetworkIssueRecord } from "./NetworkIssues.ts";
 import { ServerCheck } from "./Vocabulary.ts";
 
 /** The day in halves of an hour, of which the last one is not over. */

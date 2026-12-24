@@ -196,6 +196,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoRemoved: "Tâche de l’équipe supprimée",
     RecordSaved: "Fiche enregistrée",
     RecordDeleted: "Fiche supprimée",
+    IssueTold: "Incident réseau mis à jour",
     ServerSilent: "Serveur devenu indisponible",
     ServerAnswering: "Serveur de nouveau disponible",
     ServerEntered: "Connexion au panneau d’un serveur",

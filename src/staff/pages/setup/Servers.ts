@@ -85,7 +85,7 @@ export const Servers = Html.component({
       const own = setup.servers;
       const { format, messages } = words;
       const { number } = format;
-      const { serverCheck, serviceStatus } = messages.vocabulary;
+      const { serverPart, serviceStatus } = messages.vocabulary;
       const add = { label: titles.NewServer, href: StaffRoute.NewServer.href() };
       const [currency] = visit.site.currencies;
       const counted = (countOf: (counts: Counts) => number) => (counts: Counts) =>
@@ -127,7 +127,7 @@ export const Servers = Html.component({
                             ServerState(h, texts, server),
                             h.div
                               .class("faint small")
-                              .children(format.list(Array.map(silentAt(server), ({ check }) => serverCheck[check]))),
+                              .children(format.list(Array.map(silentAt(server), ({ check }) => serverPart[check]))),
                           ),
                       },
                       { name: own.load, isNumber: true, cell: ({ vitals }) => vitals && number(vitals.load) },

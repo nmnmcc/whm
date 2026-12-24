@@ -1,15 +1,13 @@
-/** What the operator publishes: announcements, the knowledge base, and the state of the network. */
-import { DateTime, Predicate, Schema, Struct } from "effect";
+/** What the operator publishes to be read: announcements and the knowledge base. */
+import { Schema, Struct } from "effect";
 
 import { DownloadEntry } from "./Downloads.ts";
-import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId, ServiceId } from "./Ids.ts";
+import { AnnouncementId, ArticleId, CategoryId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { fitting } from "./Problem.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
-import { ServerHealth } from "./Servers.ts";
-import { Line, OptionalLine, Tag, Tags } from "./Text.ts";
+import { OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
-import { IssueKind, IssueStatus, Priority, Readers } from "./Vocabulary.ts";
+import { Readers } from "./Vocabulary.ts";
 
 const text = { title: TranslatedLine, body: TranslatedBody };
 /** The same for a reader, in their language if there is one for it. */
@@ -170,67 +168,3 @@ export const MissedSearch = Schema.Struct({
   lastAt: Schema.DateTimeUtc,
 });
 export type MissedSearch = typeof MissedSearch.Type;
-
-/** Tells about an outage or maintenance. */
-export const NetworkIssueInput = Schema.Struct({
-  ...text,
-  kind: IssueKind,
-  serverId: Schema.NullOr(ServerId),
-  priority: Priority,
-  status: IssueStatus,
-  startsAt: Schema.DateTimeUtc,
-  endsAt: Schema.NullOr(Schema.DateTimeUtc),
-}).check(
-  fitting(
-    "endsAt",
-    "end_after_start",
-    ({ endsAt, startsAt }) => Predicate.isNull(endsAt) || DateTime.isGreaterThanOrEqualTo(endsAt, startsAt),
-  ),
-);
-export type NetworkIssueInput = typeof NetworkIssueInput.Type;
-
-export const NetworkIssueRecord = Schema.Struct({ ...NetworkIssueInput.fields, id: NetworkIssueId });
-
-/** Whether trouble is still ahead, is there now, or is over. */
-export const IssuePhase = Schema.Literals(["planned", "current", "over"]);
-export type IssuePhase = typeof IssuePhase.Type;
-
-/** Work that was planned is over at its end, whether or not somebody says so. All else lasts until it is resolved. */
-export const phaseOf = (
-  { endsAt, startsAt, status }: Pick<NetworkIssueInput, "endsAt" | "startsAt" | "status">,
-  now: DateTime.Utc,
-): IssuePhase =>
-  status === "resolved" ||
-  (status === "scheduled" && Predicate.isNotNull(endsAt) && DateTime.isLessThanOrEqualTo(endsAt, now))
-    ? "over"
-    : DateTime.isGreaterThan(startsAt, now)
-      ? "planned"
-      : "current";
-
-export const NetworkIssueView = Schema.Struct({
-  ...foundText,
-  id: NetworkIssueId,
-  kind: IssueKind,
-  phase: IssuePhase,
-  /** The public name of the server that it is about, if it has one. */
-  server: Schema.NullOr(Line),
-  priority: Priority,
-  status: IssueStatus,
-  startsAt: Schema.DateTimeUtc,
-  endsAt: Schema.NullOr(Schema.DateTimeUtc),
-});
-export type NetworkIssueView = typeof NetworkIssueView.Type;
-
-/** What is wrong, or soon will be, with the server of some services of a customer. */
-export const ServiceIssue = Schema.Struct({ ...NetworkIssueView.fields, services: Schema.Array(ServiceId) });
-export type ServiceIssue = typeof ServiceIssue.Type;
-
-/** The same in short, as every page tells of it, with the services of the reader that it concerns. */
-export const IssueNotice = Schema.Struct(
-  Struct.pick(ServiceIssue.fields, ["id", "title", "kind", "phase", "startsAt", "services"]),
-);
-export type IssueNotice = typeof IssueNotice.Type;
-
-/** A server as the page with the state of the network shows it. */
-export const NetworkServer = Schema.Struct({ id: ServerId, name: Line, ...ServerHealth.fields });
-export type NetworkServer = typeof NetworkServer.Type;

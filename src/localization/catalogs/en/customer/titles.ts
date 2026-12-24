@@ -65,4 +65,5 @@ export const titles = {
   News: "News",
   Announcement: "News",
   Status: "Network status",
+  NetworkIssue: "Network issue",
 };

@@ -281,6 +281,7 @@ export const CustomerRoute = Route.union({
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
   Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
+  NetworkIssue: Route.make("/status/:id", { params: { id: NetworkIssueId } }),
 
   NotFound: Route.make("/*"),
 });
@@ -317,6 +318,7 @@ const open: ReadonlyArray<Name> = [
   "News",
   "Announcement",
   "Status",
+  "NetworkIssue",
   "NotFound",
 ];
 /** Whether a page is there for visitors. */

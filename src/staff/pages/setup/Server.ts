@@ -253,7 +253,7 @@ export const Server = Html.component({
                           cell: (issue) =>
                             visit.sees("NetworkIssues")
                               ? h.a
-                                  .attr("href", StaffRoute.NetworkIssues.href({ search: { edit: issue.id } }))
+                                  .attr("href", StaffRoute.NetworkIssues.href({ search: { course: issue.id } }))
                                   .children(translate(issue.title))
                               : translate(issue.title),
                         },
@@ -266,11 +266,11 @@ export const Server = Html.component({
                           name: own.lasted,
                           isNumber: true,
                           cell: ({ endsAt, phase, startsAt }) =>
-                            endsAt !== null
-                              ? format.duration(DateTime.distance(startsAt, endsAt))
-                              : phase === "current"
-                                ? own.ongoing
-                                : "–",
+                            phase === "current"
+                              ? own.ongoing
+                              : endsAt === null
+                                ? "–"
+                                : format.duration(DateTime.distance(startsAt, endsAt)),
                         },
                       ],
                     }),

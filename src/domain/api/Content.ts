@@ -8,9 +8,6 @@ import {
   AnnouncementView,
   ArticleView,
   Findings,
-  IssueNotice,
-  NetworkIssueView,
-  NetworkServer,
   Section,
   SectionView,
   Wanted,
@@ -19,12 +16,14 @@ import { NotFound, Refused, Unauthorized } from "../Errors.ts";
 import { StartView } from "../Front.ts";
 import { AnnouncementId, ArticleId, CategoryId, DownloadId, NetworkIssueId, PictureId } from "../Ids.ts";
 import { Language } from "../Language.ts";
+import { IssueNotice, NetworkIssuePage, NetworkIssueView, NetworkServer } from "../NetworkIssues.ts";
 import { Page } from "../Page.ts";
 import { VisitorAccess } from "./Access.ts";
 import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const Feed = Schema.String.pipe(HttpApiSchema.asText({ contentType: "application/atom+xml" }));
+const Calendar = Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/calendar; charset=utf-8" }));
 /** Some of it is only for whoever is signed in. */
 const guarded = [...error, Unauthorized];
 const query = { language: Language };
@@ -88,10 +87,26 @@ export class ContentApi extends HttpApiGroup.make("content")
     }),
     /** A picture that stands in an announcement or an article. */
     HttpApiEndpoint.get("picture", "/pictures/:id", { params: { id: PictureId }, success: Download, error }),
-    /** What disturbs the operation or will, and what did. */
+    /** What disturbs the operation, and what will. What begins first comes first. */
     HttpApiEndpoint.get("networkIssues", "/network-issues", {
+      query,
+      success: Schema.Array(NetworkIssueView),
+      error: guarded,
+    }),
+    /** What disturbed the operation and is over, ten at a time. What began last comes first. */
+    HttpApiEndpoint.get("pastNetworkIssues", "/past-network-issues", {
       query: { ...query, before: Schema.optionalKey(NetworkIssueId) },
       success: Page(NetworkIssueView),
+      error: guarded,
+    }),
+    /**
+     * An outage or planned work with all that was told of it. Whoever has a service on the server that it is about sees
+     * it, even if the state of the network is not for them.
+     */
+    HttpApiEndpoint.get("networkIssue", "/network-issues/:id", {
+      params: { id: NetworkIssueId },
+      query,
+      success: NetworkIssuePage,
       error: guarded,
     }),
     /**
@@ -99,12 +114,18 @@ export class ContentApi extends HttpApiGroup.make("content")
      * with what has no server. Visitors learn of all of it, if the state of the network is for them.
      */
     HttpApiEndpoint.get("issueNotices", "/issue-notices", { query, success: Schema.Array(IssueNotice), error }),
-    /** The servers that have a public name, and how they are. */
+    /** The servers that have a public name, how they are, and what was told of them in the last 90 days. */
     HttpApiEndpoint.get("networkServers", "/network-servers", {
       success: Schema.Array(NetworkServer),
       error: guarded,
     }),
     /** The latest outages and maintenance for feed readers, as Atom. */
     HttpApiEndpoint.get("networkFeed", "/feeds/network", { query, success: Feed, error: guarded }),
+    /** The planned work for calendar programs, as iCalendar: all of it, or only the one that is named. */
+    HttpApiEndpoint.get("maintenanceCalendar", "/calendars/maintenance", {
+      query: { ...query, issue: Schema.optionalKey(NetworkIssueId) },
+      success: Calendar,
+      error: guarded,
+    }),
   )
   .middleware(VisitorAccess) {}

@@ -27,7 +27,7 @@ export const ServerDay = <M>(h: Html.H<M>, words: Wording, texts: StaffTexts, sy
           name: health.part,
           cell: ({ what }) =>
             what._tag === "Server"
-              ? words.messages.vocabulary.serverCheck[what.check]
+              ? words.messages.vocabulary.serverPart[what.check]
               : what._tag === "Panel"
                 ? moduleName(what.module, words.naming)
                 : null,

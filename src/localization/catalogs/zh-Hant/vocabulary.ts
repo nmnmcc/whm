@@ -324,10 +324,14 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "已登入的客戶",
     nobody: "僅員工",
   },
-  serverCheck: {
+  serverPart: {
     web: "網站",
     mail: "郵件",
     ftp: "FTP",
+    panel: "控制面板",
+    dns: "DNS",
+    network: "網路",
+    backups: "備份",
   },
   issueKind: {
     outage: "故障",
@@ -337,6 +341,7 @@ export const vocabulary: Messages["vocabulary"] = {
   issueStatus: {
     reported: "已通報",
     investigating: "調查中",
+    identified: "原因已確認",
     in_progress: "處理中",
     scheduled: "已排定",
     resolved: "已解決",

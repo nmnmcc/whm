@@ -196,6 +196,7 @@ export const hooks: StaffTexts["hooks"] = {
     TodoRemoved: "待办事项已删除",
     RecordSaved: "记录已保存",
     RecordDeleted: "记录已删除",
+    IssueTold: "网络事件有新进展",
     ServerSilent: "服务器不再响应",
     ServerAnswering: "服务器已恢复响应",
     ServerEntered: "已登录服务器的控制面板",

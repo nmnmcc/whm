@@ -195,7 +195,7 @@ const PlaceFields = <M, Whole extends object>(
       fields.checks(Form.at(cell, "checks"), {
         label: own.checks,
         hint: own.checksHint,
-        options: Array.map(ServerCheck.literals, (value) => ({ value, label: vocabulary.serverCheck[value] })),
+        options: Array.map(ServerCheck.literals, (value) => ({ value, label: vocabulary.serverPart[value] })),
       }),
     ),
   ] as const;

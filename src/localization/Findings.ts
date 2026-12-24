@@ -18,7 +18,7 @@ export const findingText = (
     ServerSilent: ({ checks, name, since }) =>
       own.ServerSilent(
         name,
-        format.list(Array.map(checks, (check) => vocabulary.serverCheck[check])),
+        format.list(Array.map(checks, (check) => vocabulary.serverPart[check])),
         format.instant(since),
       ),
     DailyWorkLate: ({ endedAt }) =>

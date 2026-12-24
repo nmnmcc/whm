@@ -330,10 +330,14 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "ログイン中の顧客",
     nobody: "スタッフのみ",
   },
-  serverCheck: {
+  serverPart: {
     web: "Web",
     mail: "メール",
     ftp: "FTP",
+    panel: "コントロールパネル",
+    dns: "DNS",
+    network: "ネットワーク",
+    backups: "バックアップ",
   },
   issueKind: {
     outage: "障害",
@@ -343,6 +347,7 @@ export const vocabulary: Messages["vocabulary"] = {
   issueStatus: {
     reported: "報告あり",
     investigating: "調査中",
+    identified: "原因特定済み",
     in_progress: "対応中",
     scheduled: "予定",
     resolved: "解決済み",

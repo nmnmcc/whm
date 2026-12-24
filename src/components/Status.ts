@@ -191,6 +191,7 @@ export const CertificateBadge = badge<CertificateState>((names) => names.certifi
 export const IssueBadge = badge<IssueStatus>((names) => names.issueStatus, {
   reported: "bad",
   investigating: "bad",
+  identified: "warn",
   in_progress: "warn",
   scheduled: "quiet",
   resolved: "good",

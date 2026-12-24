@@ -15,7 +15,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
 import { ClockTime } from "#domain/ClockTime";
 import { anyCustomer, anyService } from "#domain/Conditions";
-import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
+import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
 import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
@@ -35,6 +35,7 @@ import { MailDomainInput } from "#domain/MailDomains";
 import { mailSettings } from "#domain/Markdown";
 import { UsagePrices } from "#domain/Metering";
 import { AccountInput } from "#domain/Modules";
+import { NetworkIssueInput } from "#domain/NetworkIssues";
 import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
@@ -1025,7 +1026,7 @@ const articles = [
 ] as const;
 
 const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser) {
-  const { desk, staffContent } = staff;
+  const { desk, setup, staffContent } = staff;
   yield* staffContent.addAnnouncement({
     payload: yield* given(AnnouncementInput, {
       title: { en: "A second data centre", de: "Ein zweites Rechenzentrum", ja: "新しいデータセンターのお知らせ" },
@@ -1157,28 +1158,37 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
   });
   // Two in the morning in Tokyo.
   const night = DateTime.add(DateTime.startOf(yield* DateTime.now, "day"), { hours: 17 });
+  const [server] = yield* setup.servers();
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Mails arrive late", de: "E-Mails kommen verspätet an" },
-      body: { en: "A queue was full. All mails that waited in it have arrived since." },
       kind: "outage",
-      serverId: null,
+      serverId: server?.id ?? null,
+      parts: ["mail"],
       priority: "medium",
-      status: "resolved",
       startsAt: DateTime.subtract(night, { days: 9, hours: 4 }),
-      endsAt: DateTime.subtract(night, { days: 9, hours: 1 }),
+      update: {
+        status: "resolved",
+        body: { en: "A queue was full. All mails that waited in it have arrived since." },
+        endsAt: DateTime.subtract(night, { days: 9, hours: 1 }),
+        nextAt: null,
+      },
     }),
   });
   yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
-      body: { en: "Sites may be slow for some minutes." },
       kind: "maintenance",
       serverId: null,
+      parts: [],
       priority: "medium",
-      status: "scheduled",
       startsAt: DateTime.add(night, { days: 5 }),
-      endsAt: DateTime.add(night, { days: 5, hours: 2 }),
+      update: {
+        status: "scheduled",
+        body: { en: "Sites may be slow for some minutes." },
+        endsAt: DateTime.add(night, { days: 5, hours: 2 }),
+        nextAt: null,
+      },
     }),
   });
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });

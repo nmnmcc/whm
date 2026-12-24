@@ -18,9 +18,9 @@ export interface Page<A> {
 }
 
 /** Makes a part of what a query has found that asked for one entry more than fits. */
-export const pageOf = <A>(found: ReadonlyArray<A>): Page<A> => ({
-  entries: found.slice(0, size),
-  isLast: found.length <= size,
+export const pageOf = <A>(found: ReadonlyArray<A>, fitting = size): Page<A> => ({
+  entries: found.slice(0, fitting),
+  isLast: found.length <= fitting,
 });
 
 /** What an entry can be put in order by: a text, a number, or its age, which its ID tells. */

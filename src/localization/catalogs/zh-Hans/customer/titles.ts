@@ -66,4 +66,5 @@ export const titles: CustomerTexts["titles"] = {
   News: "新闻",
   Announcement: "新闻",
   Status: "网络状态",
+  NetworkIssue: "网络事件",
 };

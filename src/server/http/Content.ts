@@ -57,11 +57,16 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
         }),
       ),
     picture: ({ params }) => Effect.map(inquiry(Pictures.sending(params.id)), (shown) => picture(shown, true)),
-    networkIssues: ({ query }) =>
-      forReader(query.language, (reader) => inquiry(Network.issueList(reader, query.before))),
+    networkIssues: ({ query }) => forReader(query.language, (reader) => inquiry(Network.openIssues(reader))),
+    pastNetworkIssues: ({ query }) =>
+      forReader(query.language, (reader) => inquiry(Network.pastIssues(reader, query.before))),
+    networkIssue: ({ params, query }) =>
+      forReader(query.language, (reader) => inquiry(Network.issue(params.id, reader))),
     issueNotices: ({ query }) => forReader(query.language, (reader) => inquiry(Network.notices(reader))),
     networkServers: () => forAnyone((reader) => inquiry(Network.serverList(reader))),
     networkFeed: ({ query }) => forReader(query.language, (reader) => inquiry(Feeds.network(reader))),
+    maintenanceCalendar: ({ query }) =>
+      forReader(query.language, (reader) => inquiry(Feeds.maintenance(reader, query.issue))),
   }),
 );
 
@@ -97,6 +102,9 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     removePicture: ({ params }) => operation(Pictures.remove(params.id)),
     networkIssues: ({ query }) => inquiry(Network.issueRecords(query.before)),
     addNetworkIssue: ({ payload }) => operation(Network.addIssue(payload)),
+    networkIssue: ({ params }) => inquiry(Network.issueRecord(params.id)),
+    tellOfNetworkIssue: ({ params, payload }) => operation(Network.tell(params.id, payload)),
+    summarizeNetworkIssue: ({ params, payload }) => operation(Network.summarize(params.id, payload)),
     editNetworkIssue: ({ params, payload }) => operation(Network.editIssue(params.id, payload)),
     removeNetworkIssue: ({ params }) => operation(Network.removeIssue(params.id)),
   }),
