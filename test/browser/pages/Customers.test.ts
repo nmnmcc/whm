@@ -42,6 +42,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         const strangers = yield* walk(abroad, CustomerRoute, [
           at("/"),
           at("/cart"),
+          at("/login/code"),
           at("/password/token"),
           at("/invitation/token"),
           at("/service-password/token"),

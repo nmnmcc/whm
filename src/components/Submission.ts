@@ -1,5 +1,5 @@
 /** How far something is that was sent to the server. */
-import { Schema } from "effect";
+import { type DateTime, Schema } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
@@ -22,6 +22,10 @@ export const pending: Submission = { _tag: "Pending" };
 export const done: Submission = { _tag: "Done" };
 export const failed = (failure: Failure): Submission => ({ _tag: "Failed", failure });
 
+/** Until when it was tried too often. Only then can the same be sent again. */
+export const restsUntil = (submission: Submission): DateTime.Utc | null =>
+  submission._tag === "Failed" && submission.failure._tag === "TooMany" ? submission.failure.until : null;
+
 /** What went wrong, where it was asked for. It stays there until it is tried again. */
 export const Wrong = <M>(h: Html.H<M>, text: string) =>
   h.p.class("notice notice-bad").attr("role", "alert").children(Icon(h, "warning"), h.span(text));
@@ -32,7 +36,13 @@ export const Outcome = <M>(h: Html.H<M>, words: Wording, submission: Submission)
 
 /** The button that sends a form. It stands out less where the way on is another one. */
 export const Submit = <M>(h: Html.H<M>, label: string, submission: Submission, look: Look = "main") =>
-  Button(h, { label, look, type: "submit", isBusy: submission._tag === "Pending" });
+  Button(h, {
+    label,
+    look,
+    type: "submit",
+    isBusy: submission._tag === "Pending",
+    isOff: restsUntil(submission) !== null,
+  });
 
 /** The end of what stands in front of a page: the way on if there is one, with what that says, the way back, and other ways. */
 export const Finish = <M, C extends View.Content<M, any> | null, More extends View.Children<M> = []>(

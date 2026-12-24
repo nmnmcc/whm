@@ -822,6 +822,7 @@ export const setup: StaffTexts["setup"] = {
       balance: "待付金额",
       change: "变更内容",
       changes: "变更列表",
+      code: "验证码",
       closing: "期末应付",
       company: "公司名称",
       count: "数量",

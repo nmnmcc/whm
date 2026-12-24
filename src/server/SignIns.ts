@@ -1,0 +1,137 @@
+/**
+ * Sign-ins that are under way. Between the first thing that somebody shows and
+ * the session there may be a code from a mail, a second step or a new password.
+ * How far a browser has come is kept here. It has only a random token, so that
+ * nobody goes on with what somebody else has begun: a code from a mail is worth
+ * nothing without the token, and neither is what a copy of the database holds.
+ */
+import { and, eq, gt, sql } from "drizzle-orm";
+import { DateTime, Duration, Effect, Predicate, Redacted } from "effect";
+
+import { codeTries } from "#domain/Credentials";
+import type { Person } from "#domain/Person";
+import type { Email } from "#domain/Text";
+import type { SignInStage } from "#domain/Vocabulary";
+
+import { Database, Writer } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import { refuse } from "./Ledger.ts";
+import * as Logins from "./Logins.ts";
+import { first, Office } from "./Operation.ts";
+import { isSame } from "./security/Sameness.ts";
+import * as Tokens from "./security/Tokens.ts";
+
+const { signIns } = tables;
+
+export type SignIn = typeof signIns.$inferSelect;
+
+/** How long a code from a mail is good, and how long somebody may take for what comes after the first step. */
+const lifeOfCode = Duration.minutes(10);
+const patience = Duration.minutes(15);
+
+const digestOf = (token: Redacted.Redacted, code: string) =>
+  Tokens.digestOf(Redacted.make(`${Redacted.value(token)} ${code}`));
+
+/** Those with a token that are not over. */
+const isUnderWay = Effect.fnUntraced(function* (token: Redacted.Redacted, stage: SignInStage) {
+  const { now } = yield* Office;
+  return and(eq(signIns.digest, yield* Tokens.digestOf(token)), eq(signIns.stage, stage), gt(signIns.expiresAt, now));
+});
+
+/** Begins with a code for an address, whether or not it is anybody's. Answers the code and the token for the browser. */
+export const beginWithCode = Effect.fn("SignIns.beginWithCode")(function* (email: Email, isForPassword: boolean) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { digest, token } = yield* Tokens.make;
+  const code = yield* Tokens.text(6, "0123456789");
+  yield* writer.insert(signIns).values({
+    digest,
+    stage: "code",
+    email,
+    isForPassword,
+    codeDigest: yield* digestOf(token, code),
+    triesLeft: codeTries,
+    sentAt: now,
+    expiresAt: DateTime.addDuration(now, lifeOfCode),
+  });
+  return { token, code: Redacted.make(code) };
+});
+
+/** Notes that somebody has shown the first thing, and what comes next. Answers the token for the browser. */
+export const goOn = Effect.fn("SignIns.goOn")(function* (person: Person, stage: Exclude<SignInStage, "code">) {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const { digest, token } = yield* Tokens.make;
+  const expiresAt = DateTime.addDuration(now, patience);
+  yield* writer.insert(signIns).values({ digest, stage, ...Logins.subjectOf(person), expiresAt });
+  return token;
+});
+
+/** What a browser has begun, if that is not over. */
+export const find = Effect.fn("SignIns.find")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const digest = yield* Tokens.digestOf(token);
+  return yield* first(
+    read
+      .select()
+      .from(signIns)
+      .where(and(eq(signIns.digest, digest), gt(signIns.expiresAt, now))),
+  );
+});
+
+/** Whose sign-in it is, which only that with a code does not know yet. */
+export const personOf = ({ adminId, userId }: Pick<SignIn, "adminId" | "userId">): Person | null =>
+  Predicate.isNotNull(adminId)
+    ? { _tag: "Admin", id: adminId }
+    : Predicate.isNotNull(userId)
+      ? { _tag: "User", id: userId }
+      : null;
+
+/**
+ * Tries a code. The try is taken off before the code is looked at, so that
+ * nobody gets more of them by trying several at once. Answers how many are left
+ * if it is wrong, and what was begun if it is right. That is over then.
+ */
+export const tryCode = Effect.fn("SignIns.tryCode")(function* (token: Redacted.Redacted, code: Redacted.Redacted) {
+  const writer = yield* Writer;
+  const its = yield* isUnderWay(token, "code");
+  const tried = yield* first(
+    writer
+      .update(signIns)
+      .set({ triesLeft: sql`${signIns.triesLeft} - 1` })
+      .where(and(its, gt(signIns.triesLeft, 0)))
+      .returning(),
+  );
+  if (tried === undefined || Predicate.isNull(tried.codeDigest) || Predicate.isNull(tried.email)) {
+    return yield* refuse("sign_in_expired");
+  }
+  const { codeDigest, email, isForPassword, triesLeft } = tried;
+  if (!isSame(yield* digestOf(token, Redacted.value(code)), codeDigest)) {
+    return { _tag: "Wrong", triesLeft: triesLeft ?? 0 } as const;
+  }
+  yield* writer.delete(signIns).where(its);
+  return { _tag: "Right", email, isForPassword } as const;
+});
+
+/** Ends a sign-in that goes on to something else. Nobody can go on with it a second time. */
+export const take = Effect.fn("SignIns.take")(function* (token: Redacted.Redacted, stage: SignInStage) {
+  const writer = yield* Writer;
+  const taken = yield* first(
+    writer
+      .delete(signIns)
+      .where(yield* isUnderWay(token, stage))
+      .returning({ digest: signIns.digest }),
+  );
+  return taken === undefined ? yield* refuse("sign_in_expired") : undefined;
+});
+
+/** Ends what a browser has begun, however far it has come. */
+export const end = Effect.fn("SignIns.end")(function* (token: Redacted.Redacted) {
+  const writer = yield* Writer;
+  yield* writer.delete(signIns).where(eq(signIns.digest, yield* Tokens.digestOf(token)));
+});
+
+/** Ends all that somebody has begun, because the first thing that they have shown does not count any more. */
+export const endAll = (person: Person) =>
+  Writer.use((writer) => writer.delete(signIns).where(Logins.isOf(signIns, person)));

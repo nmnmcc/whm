@@ -1,30 +1,66 @@
 /** What people type to sign in and to change how they do. */
 import { Schema } from "effect";
 
+import { Realm } from "./Access.ts";
 import { PasskeyProof, PasskeyRequest, PasskeyView } from "./Passkeys.ts";
 import { NewPassword, Password, SecondCode, TotpCode } from "./Password.ts";
 import { expects, secretly } from "./Problem.ts";
 import { Email } from "./Text.ts";
 
-export const SignIn = Schema.Struct({
-  email: Email,
-  password: Password,
-  /** One of these two is asked for once the password was right, if the person has set up a second step. */
-  code: Schema.NullOr(SecondCode),
-  passkey: Schema.optionalKey(PasskeyProof),
-});
+export const SignIn = Schema.Struct({ email: Email, password: Password });
 export type SignIn = typeof SignIn.Type;
 
-/** Whether someone who knew the password is signed in, or what they still have to show. */
+/** For whom a code is, and whether they want to choose a new password with it instead of only signing in. */
+export const CodeRequest = Schema.Struct({ email: Email, isForPassword: Schema.Boolean });
+export type CodeRequest = typeof CodeRequest.Type;
+
+/** How often a code from a mail can be tried. */
+export const codeTries = 5;
+
+/** The six digits from a mail. */
+export const CodeEntry = Schema.Struct({ code: TotpCode });
+
+/** What somebody shows besides the first thing: a code of the authenticator or a recovery code, or a passkey. */
+export const SecondStep = Schema.Union([Schema.Struct({ code: SecondCode }), Schema.Struct({ passkey: PasskeyProof })]);
+export type SecondStep = typeof SecondStep.Type;
+
+/** Who has shown the first thing, and what they have set up for the second step besides recovery codes. */
+const asked = { email: Email, hasAuthenticator: Schema.Boolean, hasPasskeys: Schema.Boolean };
+
+/** How far somebody has come who signs in. The browser keeps what it needs to go on. */
 export const SignInAnswer = Schema.TaggedUnion({
   Entered: {},
-  SecondStep: {
-    hasAuthenticator: Schema.Boolean,
-    /** With which a browser asks for one of their passkeys, if they have any. */
-    passkey: Schema.NullOr(PasskeyRequest),
-  },
+  SecondStep: asked,
+  /** They wanted to choose a new password, or have to, as nobody had shown before that the address is theirs. */
+  NewPassword: { email: Email },
 });
 export type SignInAnswer = typeof SignInAnswer.Type;
+
+/** Whose password can be chosen, until when, and where they are signed in now. */
+export const PasswordChoice = Schema.Struct({
+  email: Email,
+  expiresAt: Schema.DateTimeUtc,
+  /** On how many devices. */
+  devices: Schema.Int,
+});
+export type PasswordChoice = typeof PasswordChoice.Type;
+
+/** What a browser has begun, so that it can go on with that after the page was loaded again. */
+export const BegunSignIn = Schema.TaggedUnion({
+  /** Nothing, or it is over. */
+  Nothing: {},
+  /** A code was sent, if the address belongs to somebody. */
+  Code: {
+    ...CodeRequest.fields,
+    /** From where it comes, if wsctl sends mails. */
+    sender: Schema.NullOr(Email),
+    sentAt: Schema.DateTimeUtc,
+    expiresAt: Schema.DateTimeUtc,
+  },
+  SecondStep: asked,
+  NewPassword: PasswordChoice.fields,
+});
+export type BegunSignIn = typeof BegunSignIn.Type;
 
 /** What someone who is signed in shows again. What is asked for is said by the answer to one that shows nothing. */
 export const Confirmation = Schema.Struct({
@@ -38,7 +74,11 @@ export type Confirmation = typeof Confirmation.Type;
 export const ConfirmationAnswer = Schema.TaggedUnion({
   Confirmed: {},
   Password: {},
-  SecondStep: SignInAnswer.cases.SecondStep.fields,
+  SecondStep: {
+    hasAuthenticator: Schema.Boolean,
+    /** With which a browser asks for one of their passkeys, if they have any. */
+    passkey: Schema.NullOr(PasskeyRequest),
+  },
   /** Who came in another way has nothing to show here, and signs in again. */
   Nothing: {},
 });
@@ -68,8 +108,18 @@ export const LinkToken = Schema.Redacted(Schema.String.check(Schema.isMaxLength(
 
 export const ResetRequest = Schema.Struct({ email: Email });
 
-export const PasswordReset = Schema.Struct({ token: LinkToken, password: NewPassword });
+export const PasswordReset = Schema.Struct({
+  /** That of the link from a mail. Without one, the browser has just shown a code. */
+  token: Schema.NullOr(LinkToken),
+  password: NewPassword,
+  /** Whether they are signed out wherever else they are signed in. */
+  endsOthers: Schema.Boolean,
+});
 export type PasswordReset = typeof PasswordReset.Type;
+
+/** Where somebody signs in who has chosen a password, and how far they are with that. */
+export const ResetAnswer = Schema.Struct({ realm: Realm, answer: SignInAnswer });
+export type ResetAnswer = typeof ResetAnswer.Type;
 
 export const PasswordChange = Schema.Struct({ password: NewPassword });
 

@@ -619,6 +619,28 @@
   inline-size: 12rem;
   background: #fff;
 }
+/* What an authenticator scans, with the same to type beside it. */
+.scanned {
+  display: grid;
+  gap: var(--gap-m) var(--gap-l);
+  align-items: start;
+
+  & h3 {
+    font-weight: 700;
+  }
+  & code {
+    padding: var(--gap-m);
+    background: var(--line);
+  }
+  & .only-narrow > .button {
+    inline-size: 100%;
+  }
+}
+@media (width >= 840px) {
+  .scanned {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+}
 /* What is written on a transfer: each part large, with the button that copies it at the end of its line. */
 .payee {
   display: grid;

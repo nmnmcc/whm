@@ -59,6 +59,7 @@ const shape: Readonly<Record<Shape, string>> = {
   promotion_code: "仅限字母、数字、连字符和下划线",
   readable: "含有无法识别的字符",
   return_address: "https://… 或 http://localhost…，不含 #",
+  recovery_code: "16 位字母和数字",
   second_code: "六位数字，或 16 个字符的恢复码",
   same_length: "与其他科目的位数不同",
   share: "0 至 100%",

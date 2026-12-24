@@ -557,6 +557,10 @@ export interface Messages {
     readonly forbidden: Readonly<Record<Obstacle, string>>;
     /** When there is another try. */
     readonly tooMany: (time: string) => string;
+    /** The same for a password. Other ways in stay open. */
+    readonly locked: (time: string) => string;
+    /** What was wrong, and how often it can be tried again. */
+    readonly triesLeft: (what: string, left: Count) => string;
     readonly unproven: string;
     readonly unconfirmed: string;
     /** Something went wrong within wsctl. The log has it under the code. */

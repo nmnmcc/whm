@@ -36,7 +36,6 @@ layer(world, { timeout: "1 minute", excludeTestServices: true })("The world of t
       const payload = yield* Browser.given(SignIn, {
         email: "ada@example.com",
         password: Redacted.make(Browser.password),
-        code: null,
       });
       const error = yield* Effect.flip(entrance.signIn({ params: { realm: "staff" }, payload }));
       const isPuzzle = Schema.is(Unproven)(error) && error.puzzle._tag === "Work";

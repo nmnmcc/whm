@@ -13,7 +13,7 @@ export const titles: CustomerTexts["titles"] = {
   SignIn: "登入",
   Register: "建立帳戶",
   SignInWith: "登入",
-  ForgotPassword: "忘記密碼",
+  SignInCode: "電子郵件驗證碼",
   ChoosePassword: "新密碼",
   ServicePassword: "新密碼",
   VerifyEmail: "驗證電子郵件地址",

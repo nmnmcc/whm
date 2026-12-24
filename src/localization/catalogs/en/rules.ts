@@ -1,4 +1,5 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
 
 export const rule: Messages["rule"] = {
   users_email_taken: "E-mail address already used to sign in",
@@ -118,6 +119,7 @@ export const rule: Messages["rule"] = {
   books_rate_without_account: "Tax rate of an invoice in this period without a revenue account",
   cancellation_not_offered: "Cancellation only by staff",
   certificate_checked: "Only a valid certificate for this server",
+  code_wrong: "Code wrong",
   credentials_wrong: "Address or password wrong",
   credit_above_maximum: "Amount above the maximum credit",
   credit_below_minimum: "Amount below the minimum top-up",
@@ -177,7 +179,7 @@ export const rule: Messages["rule"] = {
   nothing_to_invoice: "Nothing to invoice",
   link_expired: "Link expired or already used",
   entry_links_off: "Sign-in links switched off for this account",
-  elsewhere_expired: "Sign-in expired or started in another browser",
+  sign_in_expired: "Sign-in expired or started in another browser",
   elsewhere_failed: "Identity not confirmed by the service",
   captcha_incomplete: "Site key or secret key missing",
   application_unknown: "Application not set up here, or return address not registered",
@@ -268,7 +270,6 @@ export const rule: Messages["rule"] = {
   second_step_missing: "Two-step sign-in not set up",
   service_not_active: "Service not active",
   service_not_in_state: "Not possible in the state of the service",
-  sign_in_blocked: "Too many failed attempts from this network; sign-in blocked for now",
   sign_in_elsewhere: "Sign-in for staff only from certain networks",
   staff_networks_without_own: "Own address in none of these networks",
   template_unreadable: "Template with a tag that is not opened or not closed",
@@ -339,6 +340,9 @@ export const denial: Messages["denial"] = {
     other_site: "Sent by another website; nothing changed",
   },
   tooMany: (time) => `Too many attempts; possible again at ${time}`,
+  locked: (time) => `Password locked until ${time}`,
+  triesLeft: (what, left) =>
+    `${what}; ${left.value === 0 ? "no attempts left" : pluralOf("en")(left, { one: "1 attempt left", other: `${left.text} attempts left` })}`,
   unproven: "Not confirmed that a person sent this",
   unconfirmed: "Identity not confirmed; nothing changed",
   broken: (code) => `Internal error; code ${code}`,

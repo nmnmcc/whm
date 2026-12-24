@@ -134,8 +134,43 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   margin-block-end: -0.25rem;
 }
 
+/* Between one way to do something and the others. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-m);
+  color: var(--dim);
+
+  &::before,
+  &::after {
+    content: "";
+    flex: 1;
+    border-block-start: 1px solid var(--line);
+  }
+}
+/* Buttons that are worth the same are as wide as each other. Those with a picture need more room. */
+.even {
+  --least: 6.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--least)), 1fr));
+  gap: var(--gap-s);
+
+  &:has(.icon) {
+    --least: 11rem;
+  }
+}
+/* Whom a form is about, right below the heading. */
+.whose {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--gap-xs) var(--gap-m);
+  margin-block: -0.5rem 0.5rem;
+  overflow-wrap: anywhere;
+}
+
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, section > .row-apart) .button-text {
+:is(tbody, .lines-end, section > .row-apart, .whose, .facts) .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;

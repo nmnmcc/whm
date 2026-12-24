@@ -63,6 +63,7 @@ import {
   CustomerStatus,
   type MailKind,
   ProviderKind,
+  SignInStage,
   TokenPurpose,
 } from "#domain/Vocabulary";
 
@@ -76,6 +77,7 @@ import { admins, apiKeys, storeOf } from "./system.ts";
 export const actorKind = pgEnum("actor_kind", ActorKind.literals);
 /** An account that was erased keeps what the books need of it, and nothing of its customer. */
 export const customerStatus = pgEnum("customer_status", [...CustomerStatus.literals, "erased"]);
+export const signInStage = pgEnum("sign_in_stage", SignInStage.literals);
 export const tokenPurpose = pgEnum("token_purpose", TokenPurpose.literals);
 export const providerKind = pgEnum("provider_kind", ProviderKind.literals);
 
@@ -673,6 +675,51 @@ export const tokens = snakeCase.table(
     check("tokens_subject", sql`num_nonnulls(${t.adminId}, ${t.userId}, ${t.contactId}) = 1`),
   ],
 );
+
+/** A sign-in that is under way in a browser, which has shown the first thing or is to show a code from a mail. */
+export const signIns = snakeCase.table(
+  "sign_ins",
+  {
+    /** Of the token that the browser keeps. */
+    digest: bytes().primaryKey(),
+    stage: signInStage().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Where the code went, or would have gone. Whether it is somebody's is found out only once the code is right. */
+    email: text().$type<Email>(),
+    /** Whether they want to choose a new password with the code. */
+    isForPassword: boolean().notNull().default(false),
+    /** Of the token and the code together. */
+    codeDigest: bytes(),
+    triesLeft: integer(),
+    sentAt: instant(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [
+    index().on(t.expiresAt),
+    index().on(t.adminId),
+    index().on(t.userId),
+    check(
+      "sign_ins_stage",
+      sql`case when ${t.stage} = 'code'
+        then num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 4 and num_nonnulls(${t.adminId}, ${t.userId}) = 0
+        else num_nonnulls(${t.email}, ${t.codeDigest}, ${t.triesLeft}, ${t.sentAt}) = 0 and num_nonnulls(${t.adminId}, ${t.userId}) = 1 end`,
+    ),
+    check("sign_ins_tries", sql`${t.triesLeft} >= 0`),
+  ],
+);
+
+/** How many wrong passwords were tried lately. Once there are too many, none can be tried until then. */
+export const wrongPasswords = snakeCase.table("wrong_passwords", {
+  /** A digest of for whom and by whom, as that has the address of a person. */
+  subject: bytes().primaryKey(),
+  tries: integer().notNull(),
+  until: instant().notNull(),
+});
 
 /** An entry of the audit log. */
 export const activities = snakeCase.table(

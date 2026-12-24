@@ -19,6 +19,7 @@ export const Variable = Schema.Literals([
   "change",
   "changes",
   "closing",
+  "code",
   "company",
   "count",
   "customer",
@@ -161,6 +162,7 @@ export const figures = [
 
 /** The variables with which someone gets in somewhere. A mail shows them such that they are easy to copy. */
 export const accesses = [
+  "code",
   "ip",
   "nameservers",
   "password",
@@ -191,6 +193,8 @@ const ofMessages = {
   Welcome: ["email", "link"],
   VerifyEmail: ["link"],
   ResetPassword: ["link"],
+  SignInCode: ["code", "device", "origin"],
+  PasswordLocked: ["until", "device", "origin"],
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
@@ -308,16 +312,26 @@ export type TemplateName = typeof TemplateName.Type;
 const isMessage = Schema.is(TemplateName);
 
 /** The messages that tell people if somebody else gets in as them. */
-const warnings: ReadonlyArray<TemplateName> = ["EmailChanged", "NewSignIn", "OwnerChanged", "SignInChanged"];
+const warnings: ReadonlyArray<TemplateName> = [
+  "EmailChanged",
+  "NewSignIn",
+  "OwnerChanged",
+  "PasswordLocked",
+  "SignInChanged",
+];
+
+/** Those that let their reader in. */
+const letsIn = (template: TemplateName) => {
+  const { fields } = Message.cases[template];
+  return "link" in fields || "code" in fields;
+};
 
 /**
- * What administrators need to change how a message is sent. Whoever writes the words around a link that lets people in
- * could have it sent to them, and whoever switches off a warning would not be noticed.
+ * What administrators need to change how a message is sent. Whoever writes the words around a link or a code that lets
+ * people in could have it sent to them, and whoever switches off a warning would not be noticed.
  */
 export const needOfTemplate = (template: string): Permission =>
-  isMessage(template) && ("link" in Message.cases[template].fields || Array.contains(warnings, template))
-    ? "all"
-    : "settings.change";
+  isMessage(template) && (letsIn(template) || Array.contains(warnings, template)) ? "all" : "settings.change";
 
 /** What words can say besides, by what they are for. */
 export const facts = {

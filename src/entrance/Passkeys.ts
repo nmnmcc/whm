@@ -3,14 +3,13 @@
  * show one. Nobody can tell whether someone has no passkey, has changed their
  * mind, or has a browser that knows of none, so that all of it is the same.
  */
-import { Effect, Schema } from "effect";
+import { Effect, Option, Schema, Semaphore } from "effect";
 import { HttpApiClientError } from "effect/http-api";
 import { Command } from "effect/ui";
 
 import { Failure } from "#components/Failure";
 import { SharedClient } from "#components/SharedClient";
 import { Realm } from "#domain/Access";
-import { SignIn, SignInAnswer } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import {
   type NewPasskey,
@@ -19,7 +18,7 @@ import {
   PasskeyInput,
   type PasskeyOffer,
   type PasskeyProof,
-  PasskeyRequest,
+  type PasskeyRequest,
 } from "#domain/Passkeys";
 import { RecoveryCodes } from "#domain/Password";
 
@@ -56,10 +55,17 @@ const made = Effect.fnUntraced(function* (offer: PasskeyOffer) {
   return created;
 });
 
-/** Has a device show a passkey. */
-export const showPasskey = Effect.fnUntraced(function* (request: PasskeyRequest) {
-  const credential = yield* asking((signal) =>
-    navigator.credentials.get({ signal, publicKey: PublicKeyCredential.parseRequestOptionsFromJSON(request) }),
+/** A browser asks for one passkey at a time. Whoever presses the button does not wait for what is only offered. */
+const turn = Semaphore.makeUnsafe(1);
+
+/** Has a device show a passkey, or offers those that there are with what the browser fills in. */
+export const showPasskey = Effect.fnUntraced(function* (
+  request: PasskeyRequest,
+  mediation: "conditional" | "optional" = "optional",
+) {
+  const publicKey = PublicKeyCredential.parseRequestOptionsFromJSON(request);
+  const credential = yield* turn.withPermit(
+    asking((signal) => navigator.credentials.get({ signal, mediation, publicKey })),
   );
   if (!(credential instanceof PublicKeyCredential)) return yield* missing;
   const { rawId, response } = credential;
@@ -93,47 +99,7 @@ export const adding =
 /** What the command of each side for this has in common. */
 export const addition = { args: { input: Schema.toType(PasskeyInput) }, success: RecoveryCodes, error: Failure };
 
-/** What the server said to someone, and with what they tried to sign in. That is needed again for a second step. */
-export const Answer = Schema.Struct({ answer: Schema.toType(SignInAnswer), credentials: Schema.toType(SignIn) });
-
-/** Signs in with the password, and with a code if one was typed. */
-export class Enter extends Command.Service<Enter>()("entrance/Enter", {
-  args: { realm: Realm, credentials: Schema.toType(SignIn) },
-  success: Answer,
-  error: Failure,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const { entrance } = yield* SharedClient;
-      return ({ credentials, realm }) =>
-        Effect.map(entrance.signIn({ params: { realm }, payload: credentials }), (answer) => ({
-          answer,
-          credentials,
-        })).pipe(HttpApiClientError.wrap);
-    }),
-  );
-}
-
-/** Signs in with a passkey besides the password. */
-export class ShowPasskey extends Command.Service<ShowPasskey>()("entrance/ShowPasskey", {
-  args: { realm: Realm, credentials: Schema.toType(SignIn), request: PasskeyRequest },
-  success: Answer,
-  error: Failure,
-}) {
-  static readonly layer = this.toLayer(
-    Effect.gen(function* () {
-      const { entrance } = yield* SharedClient;
-      return ({ credentials, realm, request }) =>
-        Effect.gen(function* () {
-          const passkey = yield* showPasskey(request);
-          const answer = yield* entrance.signIn({ params: { realm }, payload: { ...credentials, passkey } });
-          return { answer, credentials };
-        }).pipe(HttpApiClientError.wrap);
-    }),
-  );
-}
-
-/** Signs in with a passkey alone. */
+/** Signs in with a passkey alone, which the button for it asks for. */
 export class EnterWithPasskey extends Command.Service<EnterWithPasskey>()("entrance/EnterWithPasskey", {
   args: { realm: Realm },
   success: Schema.Void,
@@ -151,3 +117,51 @@ export class EnterWithPasskey extends Command.Service<EnterWithPasskey>()("entra
     }),
   );
 }
+
+/** Signs in with a passkey as the second step. */
+export class ProveWithPasskey extends Command.Service<ProveWithPasskey>()("entrance/ProveWithPasskey", {
+  args: { realm: Realm },
+  success: Schema.Void,
+  error: Failure,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.gen(function* () {
+      const { entrance } = yield* SharedClient;
+      return ({ realm }) =>
+        Effect.gen(function* () {
+          const params = { realm };
+          const request = yield* entrance.requestSecondPasskey({ params });
+          yield* entrance.showSecondStep({ params, payload: { passkey: yield* showPasskey(request) } });
+        }).pipe(HttpApiClientError.wrap);
+    }),
+  );
+}
+
+const canOffer = Effect.suspend(() =>
+  "PublicKeyCredential" in window
+    ? Effect.promise(() => PublicKeyCredential.isConditionalMediationAvailable())
+    : Effect.succeed(false),
+);
+
+/** What the browser asks with is good for five minutes, while the page may wait for longer. */
+const patience = "4 minutes";
+
+/**
+ * Offers the passkeys of a device among what the browser fills in for the
+ * address, for as long as somebody lets it. Nobody has asked for that, so that
+ * nothing is said if there are none. Ends once somebody has signed in with one.
+ */
+export const enterWithOffered = Effect.fn("Passkeys.enterWithOffered")(function* (realm: Realm) {
+  if (!(yield* canOffer)) return yield* Effect.never;
+  const { entrance } = yield* SharedClient;
+  const params = { realm };
+  const shown = yield* entrance.requestPasskey({ params }).pipe(
+    Effect.flatMap((request) => Effect.timeoutOption(showPasskey(request, "conditional"), patience)),
+    Effect.repeat({ until: Option.isSome }),
+    Effect.catch(() => Effect.never),
+  );
+  return yield* Option.match(shown, {
+    onNone: () => Effect.never,
+    onSome: (payload) => HttpApiClientError.wrap(entrance.signInWithPasskey({ params, payload })),
+  });
+});

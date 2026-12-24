@@ -6,12 +6,9 @@
 import { Schema, SchemaIssue, Struct } from "effect";
 
 import { FirstAccount, Registration } from "./Accounts.ts";
-import { SignInAnswer } from "./Credentials.ts";
 import { IdentityProviderId } from "./Ids.ts";
 import { Secret } from "./Modules.ts";
 import { Placement } from "./Orders.ts";
-import { PasskeyProof } from "./Passkeys.ts";
-import { SecondCode } from "./Password.ts";
 import { reachable } from "./Phone.ts";
 import { expects } from "./Problem.ts";
 import { Email, Line, Slug, WebAddress } from "./Text.ts";
@@ -85,15 +82,12 @@ export const Return = Schema.Struct({
 });
 export type Return = typeof Return.Type;
 
-/** What someone still has to show who came back from the service, if they have a second step. */
-export const ProvenStep = Schema.Struct({ code: Schema.NullOr(SecondCode), passkey: Schema.optionalKey(PasskeyProof) });
-export type ProvenStep = typeof ProvenStep.Type;
-
 /** What came of coming back from the service. */
 export const ReturnAnswer = Schema.TaggedUnion({
   /** Signed in, or connected, and on the way to where they wanted to go. */
   Entered: { next: Schema.String },
-  SecondStep: SignInAnswer.cases.SecondStep.fields,
+  /** They have a second step here, which comes next. */
+  SecondStep: { next: Schema.String },
   /** Nobody has connected that account yet, and they can make one here with it, on the way to where they wanted to go. */
   Unknown: { next: Schema.String },
 });

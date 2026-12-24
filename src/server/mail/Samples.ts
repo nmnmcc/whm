@@ -40,6 +40,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     at: format.instantWithZone(now),
     balance,
     closing: money(-8),
+    code: "407118",
     actor: sample.customer,
     change: messages.mail.signInChange.password,
     changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),

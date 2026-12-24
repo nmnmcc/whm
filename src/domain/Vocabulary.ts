@@ -488,5 +488,9 @@ export type SignInChange = typeof SignInChange.Type;
 export const ActorKind = Schema.Literals(["system", "admin", "customer", "gateway", "mail"]);
 export type ActorKind = typeof ActorKind.Type;
 
+/** What comes next in a sign-in that is under way. */
+export const SignInStage = Schema.Literals(["code", "second_step", "new_password"]);
+export type SignInStage = typeof SignInStage.Type;
+
 export const TokenPurpose = Schema.Literals(["reset", "verify", "invite", "enter", "totp", "passkey"]);
 export type TokenPurpose = typeof TokenPurpose.Type;

@@ -19,7 +19,8 @@ what the mail server says if it does not take it.
 
 Switch off **Send mails** there to stop all of them, for example while you move your customers to wsctl. It acts at
 once. Until you switch it on again, mails are only written down in **Operations → Records → Sent mails**, as **Held
-back**. They are not sent later. The links to reset a password are held back as well. Only the test still arrives.
+back**. They are not sent later. The codes to sign in and the links to choose a password are held back as well. Only the
+test still arrives.
 
 ## What is sent, and to whom
 
@@ -31,6 +32,8 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Confirm the e-mail address, Reset the password                            | As the names say                                                                                                             |
 | Address for signing in changed                                            | As the name says. It goes to the old address                                                                                 |
 | Sign-in changed                                                           | A password or a second step was changed, or a recovery code used                                                             |
+| Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |
+| Password locked after wrong tries                                         | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |
 | Address of the account changed, New owner of the account                  | As the names say                                                                                                             |
 | Order confirmation                                                        | An order was placed                                                                                                          |
@@ -125,7 +128,7 @@ invoice that was paid a minute ago.
 **Settings → Mail templates** lists every mail. Each has a text for each language, and beside it stands what the mail
 looks like, with made-up names and numbers. Until you change a text, it is the one that comes with wsctl. **Send test
 mail** sends what is in the form to your own address. The menu at the top has **Restore default text**, and **Switch
-off**, which stops a mail for everyone, so think twice about the one that resets passwords. The mails with a link that
+off**, which stops a mail for everyone, so think twice about those with a code to sign in or a link to choose a password. The mails with a link that
 lets somebody in, and those that warn of a changed sign-in, address or owner, are changed only by a role with
 **Everything**.
 

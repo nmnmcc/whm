@@ -9,6 +9,8 @@
  */
 import {
   Array,
+  Clock,
+  DateTime,
   Effect,
   Equal,
   Function,
@@ -18,14 +20,16 @@ import {
   pipe,
   Predicate,
   Record,
+  Redacted,
   Result,
   Schema,
   SchemaGetter,
   SchemaParser,
   type Scope,
+  Stream,
   String,
 } from "effect";
-import { Command, Component, Mount, UiSchema, type View } from "effect/ui";
+import { Command, Component, Mount, Subscription, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 import { FormFocusInvalid } from "effect/ui/kit";
@@ -36,7 +40,7 @@ import * as Problem from "#domain/Problem";
 import { Failure } from "./Failure.ts";
 import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
-import { done, failed, idle, pending, Submission } from "./Submission.ts";
+import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
 import { Unsaved } from "./Unsaved.ts";
 import { Kept, type Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
@@ -215,11 +219,15 @@ interface Options<A, Whole, Args, Sent, R> {
   readonly forget?: (values: Whole) => Whole;
   /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
   readonly isFleeting?: boolean;
+  /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
+  readonly blames?: (failure: Failure, whole: Cell<Whole, Whole>) => Cell<Redacted.Redacted, Whole> | null;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
   readonly keeps?: (whole: Cell<Whole, Whole>) => ReadonlyArray<Cell<string, Whole>>;
 }
 
 const anyhow = { disableChecks: true };
+
+const noSecret = Redacted.make("");
 
 /** JSON has no word for what stands for a number that was not written yet, so its name stands there under this one. */
 const unwritten = "~number";
@@ -271,6 +279,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   name: string,
   subject: Schema.Codec<Subject, SubjectCode>,
   {
+    blames = Function.constNull,
     command,
     forget = Function.identity,
     input,
@@ -292,6 +301,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Pressed: {},
     Sent: { result: command.success, values: Values },
     Failed: { failure: Failure },
+    Rested: {},
   });
   /** The form for the controls within it, which tell it what people change. */
   const Within = Component.sharedKey({ name, schema: Schema.Null, message: Message, receives: ["Changed"] });
@@ -317,6 +327,11 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     Result.match(decode(values), { onFailure: ({ issue }) => Problem.ofIssue(issue), onSuccess: () => new Map() });
 
   const wholeOf = (value: Whole): Cell<Whole, Whole> => ({ path: "", value, set: Function.identity });
+  const blamedIn = (submission: Submission, values: Whole) =>
+    submission._tag === "Failed" ? blames(submission.failure, wholeOf(values)) : null;
+  /** What was sent, without what is typed anew. */
+  const withoutBlamed = (submission: Submission, values: Whole): Whole =>
+    blamedIn(submission, values)?.set(noSecret) ?? values;
   const textsOf = (values: Whole): Texts =>
     Record.fromIterableWith(keeps(wholeOf(values)), ({ path, value }) => [path, value]);
   /** What it holds once somebody comes back to it. */
@@ -379,6 +394,17 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       Equal.equals(initial, previous.initial) && Equal.equals(kept, previous.kept)
         ? undefined
         : Message.Refreshed({ values: initial }),
+    subscriptions: ({ model: { submission } }) => {
+      const until = restsUntil(submission);
+      return [
+        until !== null &&
+          Subscription.make("resting", DateTime.toEpochMillis(until), (moment) =>
+            Stream.fromEffect(
+              Effect.flatMap(Clock.currentTimeMillis, (now) => Effect.sleep(Math.max(moment - now, 0))),
+            ).pipe(Stream.map(() => Message.Rested())),
+          ),
+      ];
+    },
     update: ($, message) =>
       Message.match(message, {
         Changed: ({ from, to }) => {
@@ -386,7 +412,15 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           const { kept } = $.props;
           const now = changed(from, to, { values, drafts });
           const held = isHeld(now) ? now : to;
-          const next = $.set({ ...$.model, ...held, submission: submission._tag === "Done" ? idle : submission });
+          // What was tried too often does not keep anybody from trying something else.
+          const isElse =
+            restsUntil(submission) !== null &&
+            !Equal.equals(withoutBlamed(submission, values), withoutBlamed(submission, held.values));
+          const next = $.set({
+            ...$.model,
+            ...held,
+            submission: submission._tag === "Done" || isElse ? idle : submission,
+          });
           return Predicate.isNullish(kept) ? next : next.send(Unsent, unsentIn(kept, held.values, known));
         },
         // What the form is about has changed elsewhere. Only what someone has typed here stays.
@@ -425,7 +459,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           const next = Predicate.isNullish(kept) ? step : step.send(Unsent, unsentIn(kept, held.values, held.known));
           return success === null ? next : next.send(ToastProvider, told(success));
         },
-        Failed: ({ failure }) => ({ ...$.model, submission: failed(failure) }),
+        Failed: ({ failure }) => {
+          const { values } = $.model;
+          const submission = failed(failure);
+          const next = { ...$.model, values: withoutBlamed(submission, values), submission };
+          return blamedIn(submission, values) === null ? next : $.set(next).run(FormFocusInvalid.make({ ref: Root }));
+        },
+        Rested: () => ({ ...$.model, submission: idle }),
       }),
     parts: (p, { drafts, known, submission, tried, values }) => {
       const problems = tried ? problemsOf(values) : new Map<string, Problem.Problem>();
@@ -435,6 +475,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       return {
         whole,
         submission,
+        /** The path of what was wrong, if the server has said that it was that. */
+        blamed: blamedIn(submission, values)?.path ?? null,
         /** What it held at first, or when it was sent, and how many parts of it are different now. */
         known,
         unsaved: differences(known, values),

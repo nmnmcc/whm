@@ -94,7 +94,7 @@ export const signIn = (context: BrowserContext, url: string, realm: Realm, email
     asked(() =>
       context.request.post(`${url}/api/sessions/${realm}`, {
         headers: { "sec-fetch-site": "same-origin", ...headers },
-        data: { email, password, code: null },
+        data: { email, password },
       }),
     );
   return Effect.filterOrFail(

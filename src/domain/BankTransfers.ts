@@ -7,6 +7,7 @@ import { PayableId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { WayToPay } from "./Payments.ts";
 import { InvoiceName } from "./Reference.ts";
+import { inFours } from "./Text.ts";
 import { TranslatedNotes } from "./Translated.ts";
 
 /** The account of a bank that the money is sent to. */
@@ -52,8 +53,7 @@ export const isWrongIban = (number: string): boolean =>
 export const hasIban = ({ number }: Pick<Payee, "number">): boolean => isIban(compact(number));
 
 /** An IBAN in groups of four, as people read it. Any other number stays as it was written. */
-export const grouped = (number: string): string =>
-  hasIban({ number }) ? String.trim(String.replace(/.{4}/gu, "$& ")(compact(number))) : number;
+export const grouped = (number: string): string => (hasIban({ number }) ? inFours(compact(number)) : number);
 
 /** The number of an account as a bank takes it from the clipboard. */
 export const copied = (number: string): string => (hasIban({ number }) ? compact(number) : number);

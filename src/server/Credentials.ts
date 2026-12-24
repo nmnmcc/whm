@@ -1,20 +1,15 @@
 /**
- * How people come in, and what they change about that: their password, their
- * address, and the links that are sent to them.
+ * With what people come in, and what they change about that: their password,
+ * their address, and the links that are sent to them.
  */
 import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { DateTime, Duration, Effect, Option, Predicate, Redacted } from "effect";
 
-import type { Realm } from "#domain/Access";
-import type { Confirmation, PasswordReset, SignIn } from "#domain/Credentials";
-import { NotFound, Unauthorized } from "#domain/Errors";
+import { NotFound } from "#domain/Errors";
 import type { ContactId, UserId } from "#domain/Ids";
-import type { PasskeyProof } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
 import type { Email } from "#domain/Text";
 
-import { Actor, asThemselves, columns } from "./Actor.ts";
-import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as GuestTickets from "./GuestTickets.ts";
@@ -25,11 +20,11 @@ import type { Login } from "./Logins.ts";
 import * as Logins from "./Logins.ts";
 import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
-import { audit, auditPerson, first, inquiry, Office, office, operation } from "./Operation.ts";
+import { audit, auditPerson, first, inquiry, Office, operation } from "./Operation.ts";
 import * as SecondSteps from "./SecondSteps.ts";
-import { Passwords } from "./security/Passwords.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Sessions from "./Sessions.ts";
+import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
 
 const { consents, contacts, customers, identities, tokens, users } = tables;
@@ -46,134 +41,11 @@ export const view = (person: Person) =>
     };
   });
 
-/** Refuses strangers who may not sign in from where they are. */
-const refuseBlocked = Effect.fnUntraced(function* (realm: Realm, ip: string) {
-  if (realm === "customer") return undefined;
-  if (!(yield* Blocks.isStaffPlace(ip))) return yield* refuse("sign_in_elsewhere");
-  return (yield* Blocks.isKeptOut(ip, "signing in")) ? yield* refuse("sign_in_blocked") : undefined;
-});
-
-const guesses: Limits.Limit = { limit: 10, window: "15 minutes" };
-const requests: Limits.Limit = { limit: 5, window: "1 hour" };
-/** Many people may share the address of an office or a mobile network. */
-const visits: Limits.Limit = { limit: 100, window: "15 minutes" };
-
-/** Goes on in the name of someone who has shown who they are, and writes down what that took. */
-const enter = <E, R>({ isOpen, person }: Login, settle: Effect.Effect<unknown, E, R>) =>
-  isOpen ? operation(Effect.andThen(settle, Sessions.begin(person))) : refuse("account_closed");
-
-/**
- * Signs someone in who knows the password, and has shown what else is asked
- * of them. Answers the token of the session, or what they still have to show.
- * Neither the answer nor the time it takes tells whether an address belongs
- * to someone.
- */
-export const signIn = Effect.fn("Credentials.signIn")(function* (realm: Realm, { email, password, ...shown }: SignIn) {
-  const passwords = yield* Passwords;
-  const { ip } = columns(yield* Actor);
-  const visitor = Limits.visitorOf(ip);
-  yield* refuseBlocked(realm, ip);
-  yield* Limits.allow(["sign-in", visitor], visits);
-  yield* Limits.allow(["sign-in", visitor, realm, email], guesses);
-  const found = yield* inquiry(Logins.byEmail(realm, email));
-  const isRight = yield* passwords.verify(
-    password,
-    Option.flatMap(found, ({ passwordHash }) => Option.fromNullOr(passwordHash)),
-  );
-  if (Option.isNone(found)) return yield* refuse("credentials_wrong");
-  const login = found.value;
-  const { person } = login;
-  const attempt = Effect.gen(function* () {
-    if (!isRight) {
-      yield* operation(Blocks.noteFailure(login));
-      return yield* refuse("credentials_wrong");
-    }
-    if (!login.isOpen) return yield* refuse("account_closed");
-    const answer = yield* SecondSteps.check(login, shown);
-    if (answer._tag === "SecondStep") return answer;
-    const isOutdated = Predicate.isNotNull(login.passwordHash) && (yield* passwords.isOutdated(login.passwordHash));
-    const passwordHash = isOutdated ? yield* passwords.hash(password) : (login.passwordHash ?? undefined);
-    const token = yield* enter(
-      login,
-      Effect.gen(function* () {
-        yield* answer.settle;
-        return (yield* Logins.change(login, { passwordHash })) ? undefined : yield* refuse("credentials_wrong");
-      }),
-    );
-    return { _tag: "Entered", token } as const;
-  });
-  return yield* attempt.pipe(asThemselves(person, ip));
-});
-
-/** Has a browser ask for a passkey, with which someone signs in without telling who they are before. */
-export const requestPasskey = Effect.fn("Credentials.requestPasskey")(function* (realm: Realm) {
-  const { ip } = columns(yield* Actor);
-  yield* refuseBlocked(realm, ip);
-  yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
-  return yield* SecondSteps.requestPasskey(realm);
-});
-
-/** Signs in whoever has shown a passkey. Answers the token of the session. */
-export const signInWithPasskey = Effect.fn("Credentials.signInWithPasskey")(function* (
-  realm: Realm,
-  proof: PasskeyProof,
-) {
-  const { ip } = columns(yield* Actor);
-  yield* refuseBlocked(realm, ip);
-  yield* Limits.allow(["sign-in", Limits.visitorOf(ip)], visits);
-  const { login, settle } = yield* SecondSteps.ownerOfPasskey(realm, proof);
-  return yield* enter(login, settle).pipe(asThemselves(login.person, ip));
-});
-
-/**
- * Has whoever has a session show again that they are not just passing by an
- * unattended screen: with a second step if they have one, or else with the
- * password. Answers what they still have to show.
- */
-export const confirm = Effect.fn("Credentials.confirm")(function* (
-  realm: Realm,
-  token: Redacted.Redacted,
-  { code, passkey, password }: Confirmation,
-) {
-  const passwords = yield* Passwords;
-  const { ip } = columns(yield* Actor);
-  yield* refuseBlocked(realm, ip);
-  const holder = yield* inquiry(Sessions.holderOf(token));
-  if (Option.isNone(holder)) return yield* new Unauthorized();
-  if (yield* Sessions.isConfirmed(token)) return { _tag: "Confirmed" } as const;
-  const person = holder.value;
-  const shown = Effect.gen(function* () {
-    const login = yield* inquiry(Logins.byPerson(person));
-    if (!Logins.isTwoStep(login)) {
-      if (Predicate.isNull(login.passwordHash)) return { _tag: "Nothing" } as const;
-      if (password === undefined) return { _tag: "Password" } as const;
-      yield* Limits.allow(["password", person.id], guesses);
-      if (!(yield* passwords.verify(password, Option.some(login.passwordHash)))) {
-        yield* operation(Blocks.noteFailure(login));
-        return yield* refuse("password_wrong");
-      }
-    }
-    const answer = yield* SecondSteps.check(login, {
-      code: code ?? null,
-      ...(passkey === undefined ? {} : { passkey }),
-    });
-    if (answer._tag === "SecondStep") return answer;
-    yield* operation(
-      Effect.gen(function* () {
-        yield* answer.settle;
-        yield* Sessions.confirm(token);
-        return yield* auditPerson(person, { _tag: "PersonConfirmed" });
-      }),
-    );
-    return { _tag: "Confirmed" } as const;
-  });
-  return yield* shown.pipe(asThemselves(person, ip));
-});
-
-/** Voids the links that were sent to someone. */
-const voidLinks = Effect.fnUntraced(function* (person: Person) {
+/** Voids the links that were sent to someone, and what they have begun to sign in. */
+export const voidLinks = Effect.fnUntraced(function* (person: Person) {
   const writer = yield* Writer;
   yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), inArray(tokens.purpose, ["reset", "verify"])));
+  yield* SignIns.endAll(person);
 });
 
 /** Shuts someone out: ends their sessions and voids the links that would let them in again. */
@@ -258,27 +130,12 @@ export const sendReset = Effect.fn("Credentials.sendReset")(function* (person: P
   yield* auditPerson(person, { _tag: "PasswordResetRequested" });
 });
 
-/** Sends a link to whoever has forgotten the password. The answer does not tell whether there is an account. */
-export const requestReset = Effect.fn("Credentials.requestReset")(function* (realm: Realm, email: Email) {
-  const { ip } = columns(yield* Actor);
-  const { settings } = yield* office;
-  if (realm === "staff" && !settings.staffReset) return yield* refuse("reset_closed");
-  yield* Limits.allow(["reset", Limits.visitorOf(ip)], visits);
-  yield* Limits.allow(["reset", realm, email], requests);
-  return yield* operation(
-    Effect.gen(function* () {
-      const found = yield* Logins.byEmail(realm, email);
-      if (Option.isSome(found) && found.value.isOpen) yield* sendReset(found.value.person);
-    }),
-  );
-});
-
 type Token = typeof tokens.$inferSelect;
 
 const isValid = (digest: Uint8Array, purpose: Token["purpose"], now: DateTime.Utc) =>
   and(eq(tokens.digest, digest), eq(tokens.purpose, purpose), gt(tokens.expiresAt, now));
 
-/** Whose a link is. */
+/** Whose a token is. */
 const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "userId"> | undefined) {
   const found =
     token === undefined
@@ -289,6 +146,21 @@ const holderOf = Effect.fnUntraced(function* (token: Pick<Token, "adminId" | "us
           ? yield* Logins.userBy({ id: token.userId })
           : Option.none();
   return yield* Option.match(found, { onNone: () => refuse("link_expired"), onSome: Effect.succeed });
+});
+
+/** Whose link it is with which someone chooses a password, and until when it is good. */
+export const linkOf = Effect.fn("Credentials.linkOf")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const digest = yield* Tokens.digestOf(token);
+  const link = yield* first(
+    read
+      .select()
+      .from(tokens)
+      .where(isValid(digest, "reset", now)),
+  );
+  if (link === undefined) return yield* refuse("link_expired");
+  return { login: yield* holderOf(link), expiresAt: link.expiresAt };
 });
 
 /** Uses up the token of a link. Answers whose it is. */
@@ -303,7 +175,11 @@ const take = Effect.fnUntraced(function* (token: Redacted.Redacted, purpose: "re
   return yield* holderOf(yield* first(taken));
 });
 
-const markVerified = Effect.fnUntraced(function* (id: UserId) {
+/** Uses up a link with which someone chooses a password. */
+export const takeLink = (token: Redacted.Redacted) => Effect.asVoid(take(token, "reset"));
+
+/** Notes that the address of someone is theirs. */
+export const markVerified = Effect.fnUntraced(function* (id: UserId) {
   const writer = yield* Writer;
   const { now } = yield* Office;
   yield* writer
@@ -314,54 +190,19 @@ const markVerified = Effect.fnUntraced(function* (id: UserId) {
 });
 
 /**
- * Makes an address that of whoever has just chosen a password with a link that
- * was sent there. Whoever signed up with it before may be somebody else, so
+ * Makes an address that of whoever has just chosen a password with a link or a
+ * code that was sent there. Whoever signed up with it before may be somebody else, so
  * nothing else that they set up lets anybody in any more. A second step cannot
  * be taken away with a link alone. Who has one may still be somebody else, and
  * shows that the address is theirs once they are signed in.
  */
-const claim = Effect.fnUntraced(function* (login: Login) {
+export const claim = Effect.fnUntraced(function* (login: Login) {
   const { person, verifiedAt } = login;
   if (person._tag === "Admin" || Predicate.isNotNull(verifiedAt) || Logins.isTwoStep(login)) return;
   const writer = yield* Writer;
   yield* writer.delete(identities).where(eq(identities.userId, person.id));
   yield* writer.delete(consents).where(eq(consents.userId, person.id));
   yield* markVerified(person.id);
-});
-
-/** Sets the password of whoever got the link. Answers where they can sign in with it. */
-export const resetPassword = Effect.fn("Credentials.resetPassword")(function* ({ password, token }: PasswordReset) {
-  const { read } = yield* Database;
-  const { ip } = columns(yield* Actor);
-  const digest = yield* Tokens.digestOf(token);
-  // Strangers do not make wsctl hash passwords without a link.
-  const holder = yield* inquiry(
-    Effect.gen(function* () {
-      const { now } = yield* Office;
-      return yield* holderOf(
-        yield* first(
-          read
-            .select()
-            .from(tokens)
-            .where(isValid(digest, "reset", now)),
-        ),
-      );
-    }),
-  );
-  const passwordHash = yield* NewPasswords.hash(password, Option.some(holder));
-  return yield* operation(
-    Effect.gen(function* () {
-      const login = yield* take(token, "reset");
-      const { person } = login;
-      if (!(yield* NewPasswords.replace(login, passwordHash))) return yield* refuse("link_expired");
-      yield* claim(login);
-      yield* shutOut(person);
-      yield* auditPerson(person, { _tag: "PasswordChanged" }).pipe(asThemselves(person, ip));
-      // Who chooses the first one was asked to by a mail just before.
-      if (Predicate.isNotNull(login.passwordHash)) yield* SecondSteps.tell(person, "password");
-      return Logins.realmOf(person);
-    }),
-  );
 });
 
 /** Asks someone to show that the address is theirs. */
@@ -373,6 +214,8 @@ export const sendVerification = Effect.fn("Credentials.sendVerification")(functi
 /** Whether someone has shown that the address is theirs with which they sign in. */
 export const isVerified = (id: UserId) =>
   Effect.map(Logins.byPerson({ _tag: "User", id }), ({ verifiedAt }) => Predicate.isNotNull(verifiedAt));
+
+const requests: Limits.Limit = { limit: 5, window: "1 hour" };
 
 /** Sends someone another link to verify the address. */
 export const requestVerification = Effect.fn("Credentials.requestVerification")(function* (person: Person) {

@@ -1,4 +1,5 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
 
 export const rule: Messages["rule"] = {
   users_email_taken: "Endereço de e-mail já usado para entrar",
@@ -118,6 +119,7 @@ export const rule: Messages["rule"] = {
   books_rate_without_account: "Alíquota de uma fatura deste período sem conta de receita",
   cancellation_not_offered: "Cancelamento só pela equipe",
   certificate_checked: "Só certificado válido aceito para este servidor",
+  code_wrong: "Código incorreto",
   credentials_wrong: "Endereço ou senha incorretos",
   credit_above_maximum: "Valor acima do crédito máximo",
   credit_below_minimum: "Valor abaixo da recarga mínima",
@@ -177,7 +179,7 @@ export const rule: Messages["rule"] = {
   nothing_to_invoice: "Nada a faturar",
   link_expired: "Link expirado ou já usado",
   entry_links_off: "Links de acesso desativados para esta conta",
-  elsewhere_expired: "Acesso expirado ou iniciado em outro navegador",
+  sign_in_expired: "Acesso expirado ou iniciado em outro navegador",
   elsewhere_failed: "Identidade não confirmada pelo serviço",
   captcha_incomplete: "Falta a chave do site ou a chave secreta",
   application_unknown: "Aplicativo não configurado aqui ou endereço de retorno não registrado",
@@ -268,7 +270,6 @@ export const rule: Messages["rule"] = {
   second_step_missing: "Acesso em duas etapas não configurado",
   service_not_active: "Serviço não ativo",
   service_not_in_state: "Não permitido na situação do serviço",
-  sign_in_blocked: "Tentativas demais sem sucesso nesta rede; acesso bloqueado por enquanto",
   sign_in_elsewhere: "Acesso da equipe apenas a partir de certas redes",
   staff_networks_without_own: "Endereço atual fora de todas estas redes",
   template_unreadable: "Modelo com uma marcação não aberta ou não fechada",
@@ -339,6 +340,9 @@ export const denial: Messages["denial"] = {
     other_site: "Enviado por outro site; nada alterado",
   },
   tooMany: (time) => `Tentativas demais; possível de novo às ${time}`,
+  locked: (time) => `Senha bloqueada até ${time}`,
+  triesLeft: (what, left) =>
+    `${what}; ${left.value === 0 ? "nenhuma tentativa restante" : pluralOf("pt-BR")(left, { one: "1 tentativa restante", many: `${left.text} de tentativas restantes`, other: `${left.text} tentativas restantes` })}`,
   unproven: "Envio por uma pessoa não confirmado",
   unconfirmed: "Identidade não confirmada; nada alterado",
   broken: (code) => `Erro interno; código ${code}`,

@@ -11,7 +11,7 @@ import { Base64Url } from "effect/encoding";
 
 import { CustomerRoute } from "#customer/routes";
 import { NotFound } from "#domain/Errors";
-import type { NewcomerRegistration, ProviderEdit, ProviderInput, ProvenStep, Return } from "#domain/Identities";
+import type { NewcomerRegistration, ProviderEdit, ProviderInput, Return } from "#domain/Identities";
 import { IdentityProviderId, UserId } from "#domain/Ids";
 import type { Person } from "#domain/Person";
 import { Email, Slug } from "#domain/Text";
@@ -21,6 +21,7 @@ import { Actor, asThemselves, columns } from "./Actor.ts";
 import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Entrance from "./Entrance.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
@@ -30,6 +31,7 @@ import { changedSecret } from "./security/Kept.ts";
 import { OpenId } from "./security/OpenId.ts";
 import { Vault } from "./security/Vault.ts";
 import * as Sessions from "./Sessions.ts";
+import * as SignIns from "./SignIns.ts";
 import * as Site from "./Site.ts";
 
 const { identities, identityProviders } = tables;
@@ -37,7 +39,7 @@ const { identities, identityProviders } = tables;
 /** Long enough to sign in at the service, and short enough that a forgotten note is of no use. */
 const journey = Duration.minutes(15);
 
-/** Where someone is on the way: at the service, or back from it with what it told. */
+/** Where someone is on the way: at the service, or back from it with what it told, and new here. */
 const Stage = Schema.TaggedUnion({
   Away: {
     slug: Slug,
@@ -58,8 +60,6 @@ const Stage = Schema.TaggedUnion({
     email: Schema.NullOr(Email),
     isVerified: Schema.Boolean,
     next: Schema.String,
-    /** Who still has to show the second step. Nobody, if they are new here. */
-    userId: Schema.NullOr(UserId),
     until: Schema.Int,
   },
 });
@@ -84,7 +84,7 @@ const open = Effect.fnUntraced(function* (note: string | null) {
   return yield* Option.match(
     Option.filter(stage, ({ until }) => until > now.epochMilliseconds),
     {
-      onNone: () => refuse("elsewhere_expired"),
+      onNone: () => refuse("sign_in_expired"),
       onSome: Effect.succeed,
     },
   );
@@ -231,29 +231,19 @@ export const setOutToConnect = Effect.fn("Identities.setOutToConnect")((userId: 
   inquiry(depart(slug, CustomerRoute.Security.href(), userId)),
 );
 
-type Back = Omit<Extract<Stage, { readonly _tag: "Back" }>, "_tag" | "userId" | "until">;
-
-const steps: Limits.Limit = { limit: 10, window: "15 minutes" };
+type Back = Omit<Extract<Stage, { readonly _tag: "Back" }>, "_tag" | "until">;
 
 /**
  * Signs in someone who has shown who they are at the service, unless they
- * still have to show their second step. Answers what came of it, the note
- * that the browser keeps until then, and the token of the session.
+ * still have to show their second step.
  */
-const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back, shown: ProvenStep, validUntil: number) {
+const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back) {
   const { ip } = columns(yield* Actor);
   const person: Person = { _tag: "User", id: userId };
-  const login = yield* inquiry(Logins.byPerson(person));
-  const answer = yield* SecondSteps.check(login, shown).pipe(asThemselves(person, ip));
-  if (answer._tag === "SecondStep") {
-    const note = yield* seal({ _tag: "Back", ...back, userId, until: validUntil });
-    return { answer, note, token: null };
-  }
-  const token = yield* operation(
+  return yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { now } = yield* Office;
-      yield* answer.settle;
       const used = yield* first(
         writer
           .update(identities)
@@ -268,11 +258,12 @@ const proceed = Effect.fnUntraced(function* (userId: UserId, back: Back, shown: 
           )
           .returning(),
       );
-      // It may have been disconnected since the service has told of it.
-      return used === undefined ? yield* refuse("elsewhere_expired") : yield* Sessions.begin(person);
+      // It may have been disconnected since it was looked up.
+      return used === undefined
+        ? yield* refuse("sign_in_expired")
+        : yield* Entrance.pass(yield* Logins.byPerson(person));
     }),
   ).pipe(asThemselves(person, ip));
-  return { answer: { _tag: "Entered", next: back.next } as const, note: null, token };
 });
 
 /** Connects an account at the service to someone. */
@@ -282,7 +273,10 @@ const connect = Effect.fnUntraced(function* (userId: UserId, { email, issuer, pr
   yield* auditPerson({ _tag: "User", id: userId }, { _tag: "IdentityConnected", name: provider });
 });
 
-/** Takes what the service tells of whoever comes back from it. */
+/**
+ * Takes what the service tells of whoever comes back from it. Answers what came of it, the note that the browser keeps
+ * if they are new here, and how far they are with signing in if they are not.
+ */
 export const arrive = Effect.fn("Identities.arrive")(function* (
   note: string | null,
   slug: Slug,
@@ -292,19 +286,19 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
   const { read } = yield* Database;
   const { ip } = columns(yield* Actor);
   const away = yield* inquiry(open(note));
-  if (away._tag !== "Away" || away.slug !== slug || away.state !== state) return yield* refuse("elsewhere_expired");
+  if (away._tag !== "Away" || away.slug !== slug || away.state !== state) return yield* refuse("sign_in_expired");
   const service = yield* inquiry(providerBy({ slug }));
   const returnUrl = yield* returnUrlOf(slug);
   const account = yield* OpenId.use((openId) => openId.redeem(service, returnUrl, away, code));
   const back: Back = { providerId: service.id, provider: service.name, ...account, next: away.next };
   if (Predicate.isNotNull(away.userId)) {
     // What one person set out for, nobody else connects to themselves.
-    if (signedIn !== away.userId) return yield* refuse("elsewhere_expired");
+    if (signedIn !== away.userId) return yield* refuse("sign_in_expired");
     const person: Person = { _tag: "User", id: away.userId };
     yield* operation(Effect.andThen(connect(away.userId, back), SecondSteps.tell(person, "identity_added"))).pipe(
       asThemselves(person, ip),
     );
-    return { answer: { _tag: "Entered", next: away.next } as const, note: null, token: null };
+    return { answer: { _tag: "Entered", next: away.next } as const, note: null, passed: null };
   }
   const known = yield* inquiry(
     read.query.identities.findFirst({
@@ -312,25 +306,17 @@ export const arrive = Effect.fn("Identities.arrive")(function* (
     }),
   );
   if (known === undefined) {
-    const newcomer = yield* seal({ _tag: "Back", ...back, userId: null, until: yield* until });
-    return { answer: { _tag: "Unknown", next: back.next } as const, note: newcomer, token: null };
+    const newcomer = yield* seal({ _tag: "Back", ...back, until: yield* until });
+    return { answer: { _tag: "Unknown", next: back.next } as const, note: newcomer, passed: null };
   }
-  return yield* proceed(known.userId, back, { code: null }, yield* until);
-});
-
-/** Signs in someone who is back from the service, with their second step. */
-export const prove = Effect.fn("Identities.prove")(function* (note: string | null, shown: ProvenStep) {
-  const back = yield* inquiry(open(note));
-  if (back._tag !== "Back" || Predicate.isNull(back.userId)) return yield* refuse("elsewhere_expired");
-  yield* Limits.allow(["elsewhere step", back.userId], steps);
-  const { _tag: _, until: validUntil, userId, ...told } = back;
-  return yield* proceed(userId, told, shown, validUntil);
+  const passed = yield* proceed(known.userId, back);
+  return { answer: { _tag: passed.answer._tag, next: back.next }, note: null, passed };
 });
 
 /** Whoever has come back from the service and is new here, as the note of their browser says it. */
 export const newHere = Effect.fn("Identities.newHere")(function* (note: string | null) {
   const back = yield* open(note);
-  return back._tag === "Back" && Predicate.isNull(back.userId) ? back : yield* refuse("elsewhere_expired");
+  return back._tag === "Back" ? back : yield* refuse("sign_in_expired");
 });
 
 /** What the service has told of them, as they make an account with it. */
@@ -394,6 +380,7 @@ export const disconnect = Effect.fn("Identities.disconnect")(function* (userId: 
         .returning(),
     ),
   );
+  yield* SignIns.endAll(person);
   yield* auditPerson(person, { _tag: "IdentityDisconnected", name: provider.name });
   yield* SecondSteps.tell(person, "identity_removed");
 });
