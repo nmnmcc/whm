@@ -4,6 +4,7 @@ import { Array, Effect, HashMap, HashSet, Number, Option, Order, pipe, String, S
 
 import * as CalendarDate from "#domain/CalendarDate";
 import {
+  isRegardless,
   isSkippable,
   needOf,
   partsOf,
@@ -195,6 +196,7 @@ const unlessPaid = Effect.fnUntraced(function* (
     ),
   );
   return ({ day, subject, task }: Daily.Foreseen): boolean => {
+    if (isRegardless(task)) return true;
     const invoice = Option.map(invoiceOf(subject), Struct.get("id"));
     if (task === "charge") return Option.exists(invoice, (id) => HashSet.has(all, id));
     const paid = Option.flatMap(

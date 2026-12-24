@@ -49,6 +49,7 @@ export const rule: Messages["rule"] = {
   hooks_name_taken: "名稱已被其他通知使用",
   todos_one_open: "相同的待辦事項尚未完成",
   cancel_requests_one_open: "已提出取消申請",
+  change_billed: "下一週期已按另一方案出帳",
   affiliates_one_per_customer: "帳戶已在推廣計畫中",
   affiliates_code_taken: "代碼已被使用",
   invoice_items_funds: "儲值金額為零或計稅",

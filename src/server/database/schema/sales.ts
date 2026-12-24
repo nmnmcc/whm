@@ -96,6 +96,7 @@ import {
 import { TranslatedNotes } from "#domain/Translated";
 import { Trouble } from "#domain/Trouble";
 import {
+  ChangeStart,
   EndCause,
   type CorrectionKind,
   DomainExtra,
@@ -121,6 +122,7 @@ import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
 
 export const endCause = pgEnum("end_cause", EndCause.literals);
+export const changeStart = pgEnum("change_start", ChangeStart.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
 export const domainKind = pgEnum("domain_kind", DomainKind.literals);
 export const domainStatus = pgEnum("domain_status", DomainStatus.literals);
@@ -603,13 +605,26 @@ export const upgrades = snakeCase.table(
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */
     anchorDay: integer().notNull(),
-    /** The day on which it was made. Until its invoice is paid there is none. */
+    starts: changeStart().notNull().default("paid"),
+    /** The first day that is billed for it, if it comes with a renewal. */
+    startsOn: day(),
+    /** The day on which it was made. Until its invoice is paid or its day has come there is none. */
     appliedOn: day(),
+    /** The day on which one that was to come with a renewal was taken back. */
+    withdrawnOn: day(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.serviceId)],
+  (t) => [
+    index().on(t.serviceId),
+    check("upgrades_starts_on", sql`(${t.starts} = 'renewal') = (${t.startsOn} is not null)`),
+    check("upgrades_withdrawn", sql`${t.withdrawnOn} is null or (${t.starts} = 'renewal' and ${t.appliedOn} is null)`),
+    // A renewal can bring one change only.
+    uniqueIndex("upgrades_planned")
+      .on(t.serviceId)
+      .where(sql`${t.starts} = 'renewal' and ${t.appliedOn} is null and ${t.withdrawnOn} is null`),
+  ],
 );
 
 /** Asks for the end of a service. */

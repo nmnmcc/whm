@@ -40,7 +40,8 @@ const AllChosen = <M, A>(
   const elsewhere = Array.difference(chosen, rows);
   const here = Array.intersection(chosen, rows);
   const open = Array.filter(rows, (row) => !isOff(row));
-  const isAll = open.length > 0 && here.length === open.length;
+  // One that nobody can choose may be chosen already, and stays so.
+  const isAll = here.length > 0 && Array.isReadonlyArrayEmpty(Array.difference(open, here));
   return BareCheck(h, {
     label: isAll ? several.none : several.all,
     isChecked: isAll,

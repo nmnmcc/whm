@@ -139,6 +139,8 @@ export const hooks = {
     UsageLimitSet: "Limit of use set or lifted",
     UsageReported: "Use of a service reported",
     UpgradeApplied: "Plan of a service changed",
+    ChangePlanned: "Plan change scheduled for a renewal",
+    ChangeWithdrawn: "Plan change withdrawn",
     DomainActed: "Domain changed at its registrar",
     ZoneChanged: "DNS records of a domain changed",
     DomainEdited: "Domain edited by staff",

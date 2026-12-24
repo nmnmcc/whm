@@ -320,15 +320,13 @@ export const common: Common = {
     kept: "Rascunho mantido neste navegador",
   },
   change: {
+    /** What a service becomes with a renewal, if that is planned. */
+    coming: (plan: string) => `Muda para ${plan}`,
     cycle: "Cobrança",
     dueNow: "A pagar agora",
-    plans: "Planos e períodos",
     plan: "Plano",
     after: "Preço depois",
     none: "Nenhum outro plano ou prazo",
-    choose: "Mudar",
-    question: (plan: string, cycle: string) => `Mudar para ${plan}, ${cycle}`,
-    atOnce: "Imediato, nada a pagar agora",
     options: "Opções",
     priced: (name: string, price: string) => `${name} (${price})`,
     each: (price: string) => `${price} cada`,

@@ -206,7 +206,7 @@ export const EditService = Html.component({
                 ),
               ),
               h.div
-                .class("columns columns-l parts")
+                .class("parts")
                 .children(
                   Part(
                     h,

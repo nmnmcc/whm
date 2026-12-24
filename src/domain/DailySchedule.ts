@@ -14,6 +14,7 @@ import { Notes } from "./Text.ts";
 
 /** What is done for one record after the other on a day that is known before. What is done every day for all is not. */
 export const ScheduledTask = DailyTask.pick([
+  "change_plan",
   "invoice",
   "lapse",
   "charge",
@@ -52,6 +53,9 @@ export const isGrave = Schema.is(
     "erase",
   ]),
 );
+
+/** What happens to a service or a domain on its day whether its invoices are paid or not. */
+export const isRegardless = Schema.is(ScheduledTask.pick(["change_plan", "end", "last_day", "extra_end"]));
 
 /**
  * What staff can put off to a later day. Everything else has a day that a customer was told or that somebody else has

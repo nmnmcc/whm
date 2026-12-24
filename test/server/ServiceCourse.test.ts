@@ -11,6 +11,7 @@ import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as ServiceCourse from "#server/ServiceCourse";
 import * as Services from "#server/Services";
+import * as Upgrades from "#server/Upgrades";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
@@ -130,6 +131,26 @@ layer(Post.layer, { buildPerTest: true })("The course of a service", (test) => {
         ["charge 2025-02-15 1560"],
       );
     }),
+  );
+
+  test.effect(
+    "costs what its plan costs now, while the invoice ahead is for the plan that comes with the renewal",
+    () =>
+      Effect.gen(function* () {
+        const { id: customerId } = yield* World.addCustomer();
+        const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const big = yield* World.addProduct({ prices: { monthly: 3000 } });
+        yield* World.makeExchangeable(small, big);
+        const { id } = yield* World.running(customerId, small);
+        const wanted = { productId: big, cycle: "monthly", quantity: 1, choices: [], starts: "renewal" } as const;
+        yield* World.onAccount(customerId, Upgrades.decide(id, wanted));
+        const { cost, steps } = yield* courseOf(id);
+        assert.strictEqual(cost?.total.amount, 1000);
+        assert.strictEqual(
+          Array.findFirst(steps, ({ kind }) => kind === "due").pipe(Option.getOrThrow).amount?.amount,
+          3000,
+        );
+      }),
   );
 
   test.effect("knows who has suspended it", () =>

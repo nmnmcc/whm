@@ -950,6 +950,76 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("work out what another plan costs, or have it come with the renewal, until that is taken back", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const service = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => service.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      yield* asked(() => page.getByRole("link", { name: "Change plan or options" }).click());
+      yield* asked(() => page.waitForURL("**/admin/services/*/change"));
+
+      yield* asked(() => page.locator("label.check-row", { hasText: "Business" }).click());
+      yield* asked(() =>
+        page
+          .getByText(/ × \d+ \/ \d+ days$/u)
+          .first()
+          .waitFor(),
+      );
+      yield* asked(() => page.getByRole("button", { name: /^Issue invoice for /u }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.locator("label.check", { hasText: "With the renewal" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Change with the renewal" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
+      const coming = page.getByRole("heading", { name: "Changes to Business" });
+      yield* asked(() => coming.waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Keep current plan" }).click());
+      yield* asked(() => coming.waitFor({ state: "detached" }));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("move services of a customer to one due day, and say what the days until then cost", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const service = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => service.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Move due date" }).click());
+      yield* asked(() => page.waitForURL("**/admin/services/*/change?kind=day"));
+
+      // The next such day is meant, which is within the cycle whatever today is.
+      yield* asked(() => page.getByLabel("Due day").selectOption({ label: "Day 28 of the month" }));
+      yield* asked(() =>
+        page
+          .getByText(/ × \d+ \/ \d+ days$/u)
+          .first()
+          .waitFor(),
+      );
+      yield* asked(() => page.getByRole("button", { name: /^Issue invoice for /u }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.locator("label.check", { hasText: "No charge" }).click());
+      yield* asked(() => page.getByRole("button", { name: "Move due date" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
+      yield* asked(() => page.locator("main .figures").getByText(/28/u).first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff give a service to another customer who can take it, and say before what comes of it", () =>
     Effect.gen(function* () {
       const office = yield* Office;
