@@ -33,6 +33,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { HoldingsActions } from "./ManyHoldings.ts";
 import { Recurring } from "./Recurring.ts";
+import { ListPlaces } from "./ServiceFields.ts";
 
 class ListServices extends UiHttpApi.QueryService<ListServices>()("staff/ListServices", {
   ...queries,
@@ -43,11 +44,6 @@ class CountServices extends UiHttpApi.QueryService<CountServices>()("staff/Count
   ...queries,
   group: "staffServices",
   endpoint: "counts",
-}) {}
-class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListServicePlaces", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "places",
 }) {}
 
 type Search = Extract<StaffRoute, { readonly _tag: "Services" }>["search"];

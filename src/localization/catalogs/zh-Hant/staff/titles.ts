@@ -43,6 +43,8 @@ export const titles: StaffTexts["titles"] = {
   Order: "訂單",
   Services: "服務",
   Service: "服務",
+  EditService: "編輯服務",
+  EditDomain: "編輯網域",
   ServiceChange: "變更服務",
   CancelRequests: "取消申請",
   Upgrades: "服務變更",

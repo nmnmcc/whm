@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { CalendarDate } from "../CalendarDate.ts";
+import { KnownAccount } from "../Comparison.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
@@ -123,6 +124,10 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.commands",
     ),
+    /**
+     * What the panel has as the account of the service, beside which staff put the record right. It changes nothing.
+     */
+    HttpApiEndpoint.get("account", "/services/:id/account", { params, success: KnownAccount, error }),
     /** How much of the service is used. */
     HttpApiEndpoint.get("usage", "/services/:id/usage", { params, success: Usage, error }),
     /** What it used on each of the last 30 days on which its panel was asked. */

@@ -100,9 +100,9 @@ export const NewDomain = Html.component({
                 fields,
                 { ...own.groups, where: own.groups.managed },
                 {
-                  what: [fields.text(fields.cell("name"), { label: titles.Domain }), ...shared.what],
+                  what: [fields.text(fields.cell("name"), { label: titles.Domain }), shared.status, shared.language],
                   where: [
-                    ...shared.where,
+                    shared.registrar,
                     fields.lines(fields.cell("nameservers"), {
                       label: sales.domain.nameservers,
                       hint: sales.domain.nameserversHint,
@@ -110,11 +110,16 @@ export const NewDomain = Html.component({
                     }),
                   ],
                   money: [
+                    shared.years,
                     ...shared.money,
                     fields.amount(fields.cell("firstAmount"), currency, { label: sales.first }),
                     fields.checkbox(fields.cell("isInvoiced"), { label: own.isInvoiced, hint: own.isInvoicedHint }),
                   ],
-                  dates: [fields.day(fields.cell("registeredOn"), { label: own.registeredOn }), ...shared.dates],
+                  dates: [
+                    fields.day(fields.cell("registeredOn"), { label: own.registeredOn }),
+                    shared.expiresOn,
+                    shared.nextDue,
+                  ],
                 },
               ),
               shared.registrant,

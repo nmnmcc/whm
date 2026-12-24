@@ -29,7 +29,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListLabels } from "./Labels.ts";
 import { domainFate, serviceFate } from "./OrderParts.ts";
-import { ListPlaces } from "./ServiceForms.ts";
+import { ListPlaces } from "./ServiceFields.ts";
 
 export class AcceptOrder extends UiHttpApi.CommandService<AcceptOrder>()("staff/AcceptOrder", {
   ...commands,

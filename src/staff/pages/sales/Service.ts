@@ -164,9 +164,8 @@ export const Service = Html.component({
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
         const none = h.span.class("faint").children("–");
-        const editing = (which: "edit" | "fields") =>
-          mayChange &&
-          h.a.attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } })).children(common.edit);
+        const editing =
+          mayChange && h.a.attr("href", StaffRoute.EditService.href({ params: { id } })).children(common.edit);
 
         const whose = [titles.Customer, CustomerLink(h, words, visit, customer)] as const;
         const where = [
@@ -242,7 +241,7 @@ export const Service = Html.component({
 
         const agreed = Part(
           h,
-          { title: frame.areas.billing, more: editing("edit") },
+          { title: frame.areas.billing, more: editing },
           Facts(h, [
             [own.cycle, vocabulary.cycle[service.cycle]],
             [own.paidUntil, dayOf(paidUntil) ?? none],
@@ -393,7 +392,7 @@ export const Service = Html.component({
                       Part(h, { title: frame.related }, Facts(h, related)),
                     Part(
                       h,
-                      { title: sales.notes, more: editing("edit") },
+                      { title: sales.notes, more: editing },
                       service.notes === "" ? h.p(none) : h.p.class("written").children(service.notes),
                     ),
                     CustomerBeside(h, { props: { customer } }),
@@ -411,7 +410,14 @@ export const Service = Html.component({
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
                   Part(
                     h,
-                    { title: titles.CustomFields, more: editing("fields") },
+                    {
+                      title: titles.CustomFields,
+                      more:
+                        mayChange &&
+                        h.a
+                          .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: "fields" } }))
+                          .children(common.edit),
+                    },
                     Facts(
                       h,
                       withGaps(
