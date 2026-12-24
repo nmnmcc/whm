@@ -23,11 +23,12 @@ import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
 import * as Colleagues from "./Colleagues.ts";
+import { foreseen } from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
 import {
@@ -248,6 +249,20 @@ export const move = Effect.fn("Filing.move")(function* (
       );
     }),
   );
+});
+
+/** The customer who has asked, if a ticket is of one. */
+const holderOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { customerId } = yield* asked(read.query.tickets.findFirst({ where: { id }, columns: { customerId: true } }));
+  return customerId;
+});
+
+/** What would come of giving a ticket to a customer. */
+export const foreseeMove = Effect.fn("Filing.foreseeMove")(function* (id: TicketId, owner: TicketOwner) {
+  const holder = yield* inquiry(holderOf(id));
+  const both = Predicate.isNull(holder) ? [owner.customerId] : [holder, owner.customerId];
+  return yield* foreseen(both, move(id, owner));
 });
 
 /** Deletes a ticket with all that was said in it. */

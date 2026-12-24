@@ -8,6 +8,7 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `帳單 ${number} 作廢`,
     reduced: (number: string) => `帳單 ${number} 減少`,
     bill: (customer: string) => `新帳單，${customer}`,
+    proposals: "已提出的收費工作將刪除",
   },
   related: "相關",
   areas: {

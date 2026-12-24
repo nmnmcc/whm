@@ -215,7 +215,14 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       const { fees } = yield* Desk.view(id, ticket.number);
       assert.deepStrictEqual(Array.map(fees, Struct.get("id")), [fee]);
       const { id: merged } = yield* Desk.staffView(ada, other.id);
-      yield* operation(Filing.move(merged, { customerId: stranger, contactId: null })).pipe(Desk.asAdmin(ada));
+      const owner = { customerId: stranger, contactId: null };
+      // Staff read that before they give the ticket away. To another contact it stays.
+      const foreseen = (to: typeof stranger) =>
+        Filing.foreseeMove(merged, { ...owner, customerId: to }).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* foreseen(stranger), [{ _tag: "Proposals", count: 1 }]);
+      assert.deepStrictEqual(yield* foreseen(id), []);
+      assert.lengthOf((yield* Desk.staffView(ada, merged)).fees, 1);
+      yield* operation(Filing.move(merged, owner)).pipe(Desk.asAdmin(ada));
       assert.deepStrictEqual((yield* Desk.staffView(ada, merged)).fees, []);
     }),
   );

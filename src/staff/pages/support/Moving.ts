@@ -12,6 +12,7 @@ import { CustomerId, TicketId } from "#domain/Ids";
 import { Requester, TicketOwner } from "#domain/Support";
 
 import { commands, queries } from "../../Client.ts";
+import { Consequences } from "../../Consequences.ts";
 import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -25,6 +26,12 @@ class MoveTicket extends UiHttpApi.CommandService<MoveTicket>()("staff/MoveTicke
   ...commands,
   group: "staffTickets",
   endpoint: "move",
+}) {}
+
+class ForeseeMove extends UiHttpApi.QueryService<ForeseeMove>()("staff/ForeseeMove", {
+  ...queries,
+  group: "staffTickets",
+  endpoint: "foreseeMove",
 }) {}
 
 const OwnerForm = Form.about("OwnerForm", TicketId, {
@@ -52,6 +59,28 @@ const ContactsOf = Html.component({
   update: ($) => $.model,
   parts: (p) => ({ contacts: Option.getOrElse(AsyncResult.value(p.queries.contacts), () => []) }),
 });
+
+const MoveEffects = Html.component({
+  name: "MoveEffects",
+  props: Schema.Struct({ ticketId: TicketId, owner: TicketOwner }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: {
+    found: {
+      query: ForeseeMove,
+      args: ({ props: { owner, ticketId } }) => ({ params: { id: ticketId }, payload: owner }),
+    },
+  },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => h.div.attr("role", "status").children(Consequences(h, h.reads.words, h.reads.texts, h.queries.found)),
+  })
+  .pipe(Component.provide(ForeseeMove.layer));
+
+const decodeOwner = Schema.decodeUnknownOption(TicketOwner);
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 const Events = UiSchema.TaggedEnum({ Moved: {} });
@@ -104,6 +133,10 @@ export const Moving = Html.component({
                 ),
             }),
             h.p.class("small").children(own.moveHint),
+            Option.match(decodeOwner(value), {
+              onNone: () => null,
+              onSome: (owner) => MoveEffects(h, { props: { ticketId, owner } }),
+            }),
             fields.finish(words.messages.common.save, StaffRoute.Ticket.href({ params: { id: ticketId } })),
           );
         },

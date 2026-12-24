@@ -37,6 +37,7 @@ export const Consequences = <M>(
       };
     },
     Bill: ({ customer, of }): Effect => ({ icon: "invoice", name: own.bill(customer.name), end: format.money(of) }),
+    Proposals: ({ count }): Effect => ({ icon: "handshake", name: own.proposals, end: format.number(count) }),
     Mails: ({ count }): Effect => ({ icon: "mail", name: own.mails, end: format.number(count) }),
     Suspension: ({ from, service, to }): Effect => ({
       icon: "suspend",

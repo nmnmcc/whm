@@ -7,6 +7,7 @@ export const frame = {
     withdrawn: (number: string) => `Invoice ${number} withdrawn`,
     reduced: (number: string) => `Invoice ${number} reduced`,
     bill: (customer: string) => `New invoice for ${customer}`,
+    proposals: "Proposed paid work deleted",
   },
   /** What else belongs to the thing that a page is about. */
   related: "Related",

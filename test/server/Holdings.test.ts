@@ -2,6 +2,7 @@ import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, HashMap, Option, Redacted, Ref, String, Struct } from "effect";
 
+import * as Amount from "#domain/Amount";
 import { Consequence } from "#domain/Consequences";
 import { Rate } from "#domain/Rate";
 import { CurrencyCode, HostName } from "#domain/Text";
@@ -13,6 +14,7 @@ import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
+import * as TicketBills from "#server/TicketBills";
 import * as Transitions from "#server/Transitions";
 import * as Upgrades from "#server/Upgrades";
 
@@ -302,12 +304,26 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
         isRekeyed: false,
         isMailed: true,
       };
+      const ann = yield* addAdmin("Ann");
+      const ticket = yield* open(id, yield* addDepartment("Desk"));
+      yield* operation(
+        TicketBills.propose(ticket.id, {
+          description: "Moving the site",
+          details: "",
+          terms: { _tag: "Fixed", amount: Amount.Price.make(4000), invoicing: "next" },
+          taxable: true,
+          dueOn: null,
+        }),
+      ).pipe(asAdmin(ann));
+      const withTicket = yield* Holdings.foresee({ ...handover, tickets: [ticket.id] }).pipe(asAdmin(ann));
+      assert.deepStrictEqual(Array.filter(withTicket, Consequence.guards.Proposals), [{ _tag: "Proposals", count: 1 }]);
       const found = yield* Holdings.foresee(handover);
       const told = Array.map(
         found,
         Consequence.match({
           Relief: ({ by, isWhole }) => `${isWhole ? "withdrawn" : "reduced"}: ${by.amount}`,
           Bill: ({ customer, of }) => `${customer.name}: ${of.amount}`,
+          Proposals: ({ count }) => `proposals: ${count}`,
           Mails: ({ count }) => `mails: ${count}`,
           Suspension: ({ from, to }) => `suspended: ${from}, ${to}`,
         }),
@@ -317,6 +333,7 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
       assert.strictEqual((yield* World.serviceNow(service.id)).customerId, id);
       assert.lengthOf(yield* World.unpaid(bob.id), 0);
 
+      yield* World.work;
       yield* Post.clear;
       yield* operation(Holdings.give(handover));
       yield* World.work;

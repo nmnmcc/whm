@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { TicketPlanInput } from "../Automation.ts";
 import { TicketBill } from "../Billables.ts";
+import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { FeeInput } from "../Fees.ts";
@@ -117,6 +118,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.put("move", "/tickets/:id/requester", {
       params,
       payload: TicketOwner,
+      error,
+    }).annotate(NeedsOfStaff, "support.change"),
+    /** Changes nothing. It says what would come of giving the ticket to that customer or contact. */
+    HttpApiEndpoint.post("foreseeMove", "/tickets/:id/requester/consequences", {
+      params,
+      payload: TicketOwner,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
     /** Changes what is filled in for the custom fields of the ticket. Those that are left out stay as they are. */

@@ -6,6 +6,8 @@ import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 
 export const Consequence = Schema.TaggedUnion({
+  /** So much paid work that was proposed in tickets is deleted, as nobody else is to accept it. */
+  Proposals: { count: Schema.Int },
   /** So many mails go out. */
   Mails: { count: Schema.Int },
   /** Nobody has to pay an invoice any more, or only so much less of it. */

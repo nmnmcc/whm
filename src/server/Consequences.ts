@@ -3,6 +3,7 @@
  * taken back, so nobody writes down a second time what follows from what, and
  * what the rules forbid is refused here too.
  */
+import { inArray } from "drizzle-orm";
 import { Array, Data, Deferred, Effect, HashMap, Number, Option, Order, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
@@ -12,6 +13,7 @@ import type { Job } from "#domain/Job";
 
 import * as Ahead from "./Ahead.ts";
 import { Database } from "./database/Database.ts";
+import { ticketFees, tickets } from "./database/schema/index.ts";
 import * as Jobs from "./Jobs.ts";
 import { balanceOf } from "./Ledger.ts";
 import { Herald, lockAccounts, operation } from "./Operation.ts";
@@ -20,7 +22,8 @@ import { ofCustomer, ofInvoice, ofService, serviceName } from "./Reference.ts";
 /** Ends the transaction, so that nothing of it stays. */
 class Undone extends Data.TaggedError("Undone") {}
 
-const mailsOf = (count: number): Consequences => (count === 0 ? [] : [{ _tag: "Mails", count }]);
+/** Nothing is said of what there is none of. */
+const counting = (_tag: "Mails" | "Proposals", count: number): Consequences => (count === 0 ? [] : [{ _tag, count }]);
 
 const dayIn = (days: Ahead.Days, id: ServiceId) => Option.getOrNull(HashMap.get(days, id));
 
@@ -88,6 +91,21 @@ const bills = (before: Owed, after: Owed): Consequences =>
     ({ balance, currency, customer }) => ({ _tag: "Bill", customer, of: { amount: balance, currency } }),
   );
 
+/** How much paid work is proposed in the tickets of some customers, whatever they have said of it. */
+const proposedTo = Effect.fnUntraced(function* (customers: ReadonlyArray<CustomerId>) {
+  const { read } = yield* Database;
+  return yield* read.$count(
+    ticketFees,
+    inArray(
+      ticketFees.ticketId,
+      read
+        .select({ id: tickets.id })
+        .from(tickets)
+        .where(inArray(tickets.customerId, [...customers])),
+    ),
+  );
+});
+
 /** What would come of something that is done to the accounts of some customers. */
 export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
   customers: ReadonlyArray<CustomerId>,
@@ -106,12 +124,19 @@ export const foreseen = Effect.fn("Consequences.foreseen")(function* <A, E, R>(
       yield* lockAccounts(customers);
       const before = yield* Ahead.suspensionsOf(customers);
       const owed = yield* owedBy(customers);
+      const proposed = yield* proposedTo(customers);
       yield* work;
       const moved = yield* suspensions(before, yield* Ahead.suspensionsOf(customers));
       const money = [...(yield* reliefs(owed)), ...bills(owed, yield* owedBy(customers))];
+      const withdrawn = proposed - (yield* proposedTo(customers));
       yield* Database.use(({ hold }) => hold);
       const count = Array.length(Array.filter(yield* Ref.get(ordered), ({ _tag }) => _tag === "Mail"));
-      yield* Deferred.succeed(found, [...money, ...mailsOf(count), ...moved]);
+      yield* Deferred.succeed(found, [
+        ...money,
+        ...counting("Proposals", withdrawn),
+        ...counting("Mails", count),
+        ...moved,
+      ]);
       return yield* new Undone();
     }),
   ).pipe(
@@ -129,11 +154,19 @@ const byDay = Order.mapInput(
   ({ from, to }: Extract<Consequence, { readonly _tag: "Suspension" }>) => from ?? to ?? "",
 );
 
+const sumOf = (some: ReadonlyArray<{ readonly count: number }>) => Number.sumAll(Array.map(some, Struct.get("count")));
+
 /** What several operations bring with them, each of which is on an account of its own. */
 export const together = (found: ReadonlyArray<Consequences>): Consequences => {
   const all = Array.flatten(found);
   const suspended = Array.filter(all, Consequence.guards.Suspension);
-  const count = Number.sumAll(Array.map(Array.filter(all, Consequence.guards.Mails), Struct.get("count")));
+  const mails = Array.filter(all, Consequence.guards.Mails);
+  const proposals = Array.filter(all, Consequence.guards.Proposals);
   const money = Array.filter(all, Consequence.isAnyOf(["Relief", "Bill"]));
-  return [...money, ...mailsOf(count), ...Array.sort(suspended, byDay)];
+  return [
+    ...money,
+    ...counting("Proposals", sumOf(proposals)),
+    ...counting("Mails", sumOf(mails)),
+    ...Array.sort(suspended, byDay),
+  ];
 };

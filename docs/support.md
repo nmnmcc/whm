@@ -214,7 +214,7 @@ In an account with several people, that takes the permission for quotes.
 
 You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
 customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log
-still names it.
+still names it. The form with which you give the ticket away says so before.
 
 ## A customer at a glance
 
