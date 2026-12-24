@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array } from "effect";
 
-import { linksOf } from "#domain/Markdown";
+import { beginningOf, chaptersOf, linksOf, read } from "#domain/Markdown";
 
 describe("The links of a text", () => {
   it("are found wherever they stand, and each of them once", () => {
@@ -21,5 +21,26 @@ describe("The links of a text", () => {
       "https://example.com/two",
       "https://example.com/three",
     ]);
+  });
+});
+
+describe("The headings of a text", () => {
+  it("have names for links, also in other scripts and if two are the same", () => {
+    const found = chaptersOf(read("# Mail\n\nText\n\n## On *a* phone!\n\n## 手机\n\n# Mail"));
+    assert.deepStrictEqual(
+      Array.map(Array.fromIterable(found.values()), ({ id, level, text }) => [id, level, text]),
+      [
+        ["mail", 1, "Mail"],
+        ["on-a-phone", 2, "On a phone!"],
+        ["手机", 2, "手机"],
+        ["mail-1", 1, "Mail"],
+      ],
+    );
+  });
+});
+
+describe("The settings for mail in an article", () => {
+  it("are not told where only the beginning of it is shown", () => {
+    assert.strictEqual(beginningOf("Enter these:\n\n::MailSettings\n\nThen save.", 99), "Enter these: Then save.");
   });
 });

@@ -1,4 +1,9 @@
+import { Array } from "effect";
+
+import { pluralOf } from "../../../Plural.ts";
 import type { CustomerTexts } from "../../en/customer/index.ts";
+
+const plural = pluralOf("de");
 
 export const content: CustomerTexts["content"] = {
   news: {
@@ -10,19 +15,54 @@ export const content: CustomerTexts["content"] = {
   },
   help: {
     search: "Suchen",
-    mostRead: "Am meisten gelesen",
+    topics: "Kategorien",
+    all: (count) => `Alle ${count}`,
+    sum: (articles, files) =>
+      Array.join(
+        [
+          plural(articles, { one: `${articles.text} Artikel`, other: `${articles.text} Artikel` }),
+          plural(files, { one: `${files.text} Datei`, other: `${files.text} Dateien` }),
+        ],
+        ", ",
+      ),
     empty: "Keine Artikel",
-    found: (search) => `Ergebnisse für „${search}“`,
-    all: "Alle Themen",
-    changed: "Zuletzt geändert",
-    useful: "Hilfreich",
-    noted: "Notiert",
-    files: "Dateien",
+    mostRead: "Am meisten gelesen",
+    name: "Name",
+    sort: "Art",
+    category: "Kategorie",
+    changed: "Aktualisiert",
+    views: "Aufrufe",
+    size: "Größe",
+    kind: {
+      article: "Artikel",
+      articles: "Artikel",
+      file: "Datei",
+      files: "Dateien",
+      ticket: "Anfrage",
+      tickets: "Anfragen",
+    },
+    fileOf: (size) => `Datei, ${size}`,
     elsewhere: "auf einer anderen Website",
-    tags: "Schlagwörter",
+    contents: "Inhalt",
     related: "Verwandte Artikel",
-    tagged: (tag) => `Artikel mit dem Schlagwort „${tag}“`,
-    votes: (useful, all) => `Hilfreich für ${useful} von ${all}`,
+    tags: "Schlagwörter",
+    hours: {
+      title: "Support-Zeiten",
+      closed: "Geschlossen",
+      always: "Rund um die Uhr",
+      timeZone: "Zeitzone",
+    },
+    mail: {
+      mailbox: "Postfach",
+      username: "Benutzername",
+      wholeAddress: "Die ganze E-Mail-Adresse",
+      incomingServer: "Posteingangsserver",
+      incomingPort: "Port für den Eingang",
+      outgoingServer: "Postausgangsserver",
+      outgoingPort: "Port für den Ausgang",
+      anyServer: "Der Server der Website",
+      port: (number) => `${number}, SSL/TLS`,
+    },
   },
   status: {
     kind: "Art",

@@ -19,9 +19,10 @@ import { ArticleId } from "#domain/Ids";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
 import { articleFields } from "./ArticleFields.ts";
 import { ListPictures, newestOf, PictureForm } from "./PictureForm.ts";
-import { ListCategories, shareOf } from "./Sections.ts";
+import { ListCategories, ListDownloads, shareOf } from "./Sections.ts";
 
 class GetArticle extends UiHttpApi.QueryService<GetArticle>()("staff/GetArticle", {
   ...queries,
@@ -73,11 +74,12 @@ export const Article = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Article"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     article: { query: GetArticle, args: ({ props }) => ({ params: props.route.params }) },
     categories: { query: ListCategories, args: () => ({}) },
     pictures: { query: ListPictures, args: () => ({ query: {} }) },
+    downloads: { query: ListDownloads, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -113,6 +115,7 @@ export const Article = Html.component({
                       articleFields(Fields.of(h, words, form), h.reads, {
                         categories,
                         pictures: newestOf(h.queries.pictures),
+                        downloads: newestOf(h.queries.downloads),
                         back: StaffRoute.Articles.href(),
                       }),
                   }),
@@ -163,6 +166,7 @@ export const Article = Html.component({
       GetArticle.layer,
       ListCategories.layer,
       ListPictures.layer,
+      ListDownloads.layer,
       EditArticle.layer,
       SetCounts.layer,
       RemoveArticle.layer,

@@ -26,6 +26,15 @@ export const content = {
     counts: "Views and votes",
     look: "View on the site",
     noCategories: "No categories",
+    forReaders: "For readers",
+    mailSettings: "Settings for their mailbox",
+    missed: {
+      title: "Searches without results in the last 30 days",
+      search: "Search",
+      language: "Language",
+      times: "Times",
+      lastAt: "Latest",
+    },
   },
   categories: {
     add: "New category",

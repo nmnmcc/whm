@@ -16,6 +16,7 @@ import {
   MutableHashMap,
   Option,
   type Scope,
+  Sink,
   Stream,
 } from "effect";
 import { Digest, Kdf } from "effect/crypto";
@@ -202,11 +203,11 @@ const world = Effect.gen(function* () {
 
 /** The files that people send lie here until their request is answered. */
 const uploads = Layer.sync(FileSystem.FileSystem, () => {
-  const all = MutableHashMap.empty<string, Uint8Array>();
+  const all = MutableHashMap.empty<string, ReadonlyArray<Uint8Array>>();
   return FileSystem.makeNoop({
     makeTempDirectoryScoped: () => Effect.succeed("/uploads"),
-    writeFile: (path, bytes) => Effect.sync(() => MutableHashMap.set(all, path, bytes)),
-    stream: (path) => Stream.fromIterable(Option.toArray(MutableHashMap.get(all, path))),
+    sink: (path) => Sink.map(Sink.collect<Uint8Array>(), (parts) => void MutableHashMap.set(all, path, parts)),
+    stream: (path) => Stream.fromIterable(Option.getOrElse(MutableHashMap.get(all, path), Array.empty)),
   });
 });
 

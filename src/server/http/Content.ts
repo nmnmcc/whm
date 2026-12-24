@@ -40,10 +40,9 @@ export const ContentLive = HttpApiBuilder.group(Api, "content", (handlers) =>
     announcement: ({ params, query }) => inquiry(Content.announcement(params.id, query.language)),
     sections: ({ query }) => forReader(query.language, (reader) => inquiry(Content.knowledgeBase(reader))),
     section: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.section(params.id, reader))),
-    search: ({ query: { language, ...filter } }) =>
-      forReader(language, (reader) => inquiry(Content.search(filter, reader))),
-    tags: () => forAnyone((reader) => inquiry(Content.tags(reader))),
-    mostRead: ({ query }) => forReader(query.language, (reader) => inquiry(Content.mostRead(reader))),
+    search: ({ query: { language, search } }) =>
+      forReader(language, (reader) => inquiry(Content.search(search, reader))),
+    missed: ({ payload: { language, search } }) => forReader(language, (reader) => Content.missed(search, reader)),
     article: ({ params, query }) => forReader(query.language, (reader) => inquiry(Content.article(params.id, reader))),
     countView: ({ params }) => forAnyone((reader) => Content.countView(params.id, reader)),
     vote: ({ params, payload }) => forAnyone((reader) => Content.vote(params.id, payload.isUseful, reader)),
@@ -82,6 +81,7 @@ export const StaffContentLive = HttpApiBuilder.group(Api, "staffContent", (handl
     editArticle: ({ params, payload }) => operation(Content.editArticle(params.id, payload)),
     removeArticle: ({ params }) => operation(Content.removeArticle(params.id)),
     setArticleCounts: ({ params, payload }) => operation(Content.setCounts(params.id, payload)),
+    missedSearches: () => inquiry(Content.missedSearchList),
     downloads: ({ query }) => inquiry(Downloads.records(query)),
     addDownload: ({ payload }) =>
       keeping(payload, (input, [file]) => operation(Downloads.add(input, file)), "downloads"),

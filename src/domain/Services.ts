@@ -262,6 +262,10 @@ export const Mailbox = Schema.Struct({
 });
 export type Mailbox = typeof Mailbox.Type;
 
+/** A mailbox of a service, and the server where programs for mail find it. */
+export const OwnMailbox = Schema.Struct({ address: Schema.String, hostname: HostName });
+export type OwnMailbox = typeof OwnMailbox.Type;
+
 /** What a service uses of its server. */
 export const Usage = Schema.Struct({
   /** Nothing if the panel does not tell. */

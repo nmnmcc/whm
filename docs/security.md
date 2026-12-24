@@ -360,6 +360,7 @@ customer, and that is also what the API says.
 | New links to such tickets                     | 5 in an hour for an address, and 30 in 15 minutes for a visitor                     |
 | Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
 | Mails to the departments                      | 10 in 15 minutes for an address                                                     |
+| Searches in the help that find nothing        | 20 in a day for a visitor. More are not noted                                       |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. The database has the counts, so
 [several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
@@ -539,6 +540,8 @@ If a customer asks for their data or for its deletion, you have to know this:
   ticket is closed. Nothing is deleted before 30 days, so that a slip costs no log in the next night. Calls to other
   systems are deleted after **Keep the module log for**, and the log of the mails that came in after **Keep received
   mails for**.
+- What somebody has [looked for in the help and not found](content.md#the-search) is kept for 30 days, without who it was. People
+  type names and addresses there too, so only staff who may see the articles see it.
 
 - Photos tell more than they show: where they were taken, when, and with which device. JPEG, PNG and WebP lose that when they
   are attached to a ticket, a project or a mail, or used in a text, and look as before to the last pixel. HEIC, the format of

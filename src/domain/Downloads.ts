@@ -1,5 +1,5 @@
 /** Files that customers can have, such as programs, templates and documents. They stand in the sections of the help. */
-import { Array, Schema } from "effect";
+import { Array, Option, Schema, String } from "effect";
 
 import { CategoryId, DownloadId, ProductId } from "./Ids.ts";
 import { fitting } from "./Problem.ts";
@@ -54,6 +54,15 @@ export const DownloadFilter = Schema.Struct({
   before: Schema.optionalKey(DownloadId),
 });
 export type DownloadFilter = typeof DownloadFilter.Type;
+
+/** Where a file is found below the address of the installation. */
+export const pathOf = (id: DownloadId): string => `/api/downloads/${id}/file`;
+
+/** Which file an address leads to, whatever name the installation has or had. */
+export const downloadAt = (address: string): Option.Option<DownloadId> =>
+  Option.flatMap(String.match(/\/api\/downloads\/([^/]+)\/file$/)(address), ([, id]) =>
+    Schema.decodeUnknownOption(DownloadId)(id),
+  );
 
 /** A file as readers see it. */
 export const DownloadEntry = Schema.Struct({

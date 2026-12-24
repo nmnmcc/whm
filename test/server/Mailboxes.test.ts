@@ -54,6 +54,22 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
     }),
   );
 
+  test.effect("are listed for all running services at once, without those whose panel does not answer", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const service = yield* World.running(customerId, productId);
+      yield* World.order(customerId, { products: [World.cartProduct(productId)] });
+      const all = Provisioning.allMailboxes(customerId).pipe(asCustomer(customerId));
+      assert.deepStrictEqual(yield* all, [{ address: `info@${service.domain}`, hostname: "one.example.net" }]);
+      const { id: other } = yield* World.addCustomer();
+      assert.deepStrictEqual(yield* Provisioning.allMailboxes(other).pipe(asCustomer(other)), []);
+      const { trouble } = yield* World.Outside;
+      yield* Ref.set(trouble, World.unreachable);
+      assert.deepStrictEqual(yield* all, []);
+    }),
+  );
+
   test.effect("is not made for the service of another customer, which is not there for them", () =>
     Effect.gen(function* () {
       const { id: owner } = yield* World.addCustomer();
