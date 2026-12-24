@@ -1,0 +1,1 @@
+ALTER TABLE "admins" ADD COLUMN "queue_look" text DEFAULT 'list' NOT NULL;

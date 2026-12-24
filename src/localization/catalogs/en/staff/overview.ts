@@ -22,6 +22,12 @@ export const overview = {
     planHint: "Without a date: own due date of each",
     finish: "Mark as done",
     finished: "Done",
+    /** How somebody goes through what waits, and the way back to all of it where there is only room for one entry. */
+    look: { label: "View", list: "List", beside: "List with preview" },
+    open: "Open",
+    back: "All waiting",
+    /** Said of an entry that somebody else is done with. */
+    gone: "Not waiting any more",
     action: "Action",
     time: "Time",
   },

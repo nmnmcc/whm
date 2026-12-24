@@ -282,6 +282,23 @@ fieldset[disabled] .views {
   }
 }
 
+/* Beside a list, a page has two halves or one column, and names with little room before what they stand for. */
+@media (width >= 840px) {
+  .pane-entry {
+    & .beside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .facts {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+  }
+}
+@media (width >= 1400px) {
+  .pane-entry .beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* The thing whose page stands beside the list. */
 .pane-list > * > .lines > li {
   margin-inline: -1rem;
@@ -826,11 +843,11 @@ div.empty {
   & tbody tr + tr {
     border-block-start: 1px solid var(--line);
   }
-  & tbody tr:has(> th a[href]):hover {
-    background: var(--field);
-  }
   & tbody tr:is(.row-chosen, .row-open) {
     background: var(--chosen);
+  }
+  & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
+    background: var(--field);
   }
   & tbody th {
     min-inline-size: 8rem;

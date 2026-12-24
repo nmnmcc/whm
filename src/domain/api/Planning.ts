@@ -10,6 +10,7 @@ import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.t
 import { Page } from "../Page.ts";
 import { Colleague } from "../Support.ts";
 import { StepDone, TodoFilter, TodoInput, TodosDone, TodoView } from "../Todos.ts";
+import { QueueLook } from "../Vocabulary.ts";
 import {
   AssigneeFilter,
   Assigning,
@@ -125,6 +126,11 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: QueueRefusals,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
+    /** Whether the one who asks goes through what waits as a list alone, or with the entry that they are at beside it. */
+    HttpApiEndpoint.put("lookAtQueue", "/queue/look", { payload: Schema.Struct({ look: QueueLook }), error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
     /** The notes on the board that the one who asks may read. */
     HttpApiEndpoint.get("board", "/board", { query: BoardFilter, success: Schema.Array(BoardNoteView), error }),
     /** The roles that notes can be for. */

@@ -184,6 +184,8 @@ export const StaffRoute = Route.union({
       assignee: whoseWork,
       kind: Schema.optionalKey(ListedKind),
       form: Schema.optionalKey(QueueForm),
+      /** The entry that stands beside the list. */
+      open: Schema.optionalKey(RecordId),
     },
   }),
   Done: Route.make("/admin/done", { search: DoneFilter.fields }),

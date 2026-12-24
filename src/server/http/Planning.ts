@@ -42,6 +42,7 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     queueDone: ({ query }) => inquiry(Workbench.done(query)),
     assignWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.assign(payload)),
     scheduleWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.schedule(payload)),
+    lookAtQueue: ({ payload }) => operation(Workbench.lookAt(payload.look)),
     board: ({ query }) => inquiry(Notes.board(query)),
     boardRoles: () => inquiry(Notes.roles),
     addNote: ({ payload }) => operation(Notes.add(payload)),

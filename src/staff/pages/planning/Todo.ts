@@ -11,6 +11,7 @@ import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
@@ -22,6 +23,7 @@ import { TodoInput, type TodoView } from "#domain/Todos";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
+import { leaving } from "../../Going.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -75,7 +77,7 @@ export const Todo = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Todo"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { around: Around, words: Words, texts: Texts },
   queries: {
     todo: { query: GetTodo, args: ({ props: { route } }) => ({ params: route.params }) },
     log: {
@@ -95,7 +97,7 @@ export const Todo = Html.component({
     init: () => null,
     update: {
       Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+      Removed: ($) => $.run(leaving($.reads.around, list())),
     },
     view: (h) => {
       const { texts, words } = h.reads;

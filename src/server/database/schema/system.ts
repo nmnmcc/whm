@@ -47,7 +47,7 @@ import { FileKind } from "#domain/Stores";
 import { Delivery, type TemplateName, usualDelivery } from "#domain/Templates";
 import type { Email, HostName } from "#domain/Text";
 import { Trouble } from "#domain/Trouble";
-import { type AfterAnswer, Counter, DocumentKind, QueueKind, StaffNotice } from "#domain/Vocabulary";
+import { type AfterAnswer, Counter, DocumentKind, QueueKind, type QueueLook, StaffNotice } from "#domain/Vocabulary";
 
 import { address, bytes, day, id, instant, json, network } from "../columns.ts";
 import { searchable } from "../Search.ts";
@@ -208,6 +208,7 @@ export const admins = snakeCase.table(
     /** What stands below each of their answers. */
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
+    queueLook: text().$type<QueueLook>().notNull().default("list"),
     disabled: boolean().notNull().default(false),
     /** Up to where they have read what they are told, and the newest release that they were told of. */
     readUntil: instant()
