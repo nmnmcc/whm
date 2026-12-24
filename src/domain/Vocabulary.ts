@@ -316,6 +316,10 @@ export type Notation = typeof Notation.Type;
 export const AfterAnswer = Schema.Literals(["stay", "list", "next"]);
 export type AfterAnswer = typeof AfterAnswer.Type;
 
+/** How somebody goes through what waits: as a list alone, or with the entry that they are at beside it. */
+export const QueueLook = Schema.Literals(["list", "beside"]);
+export type QueueLook = typeof QueueLook.Type;
+
 /** How a ticket came: from the pages, by mail, on the telephone, from staff, or from wsctl for something to do by hand. */
 export const TicketSource = Schema.Literals(["web", "mail", "phone", "staff", "system"]);
 export type TicketSource = typeof TicketSource.Type;

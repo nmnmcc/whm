@@ -10,6 +10,7 @@ import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
 import { PartyLines } from "#components/PartyLines";
+import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Facts, Moment } from "#components/Show";
 import { DomainBadge } from "#components/Status";
@@ -25,6 +26,7 @@ import { moduleName } from "#localization/Cells";
 
 import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
+import { leaving } from "../../Going.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -89,7 +91,7 @@ export const Domain = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Domain"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { around: Around, words: Words, texts: Texts, visit: Visit },
   queries: {
     domain: { query: GetDomain, args: ({ props: { route } }) => ({ params: route.params }) },
     watched: { query: ListWatched, args: () => ({}) },
@@ -99,7 +101,7 @@ export const Domain = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+      Removed: ($) => $.run(leaving($.reads.around, list())),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;

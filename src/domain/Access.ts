@@ -7,7 +7,7 @@ import { GatewayName } from "./Modules.ts";
 import { includes, Permission } from "./Permission.ts";
 import { System } from "./Sessions.ts";
 import { CountryCode, CurrencyCode, Email } from "./Text.ts";
-import { AfterAnswer, ContactPermission, StaffNotice } from "./Vocabulary.ts";
+import { AfterAnswer, ContactPermission, QueueLook, StaffNotice } from "./Vocabulary.ts";
 
 /** The two sides of wsctl, each with its own people and its own form to sign in. */
 export const Realm = Schema.Literals(["customer", "staff"]);
@@ -27,6 +27,7 @@ export const StaffSession = Schema.Struct({
   needsSecondStep: Schema.Boolean,
   signature: Schema.String,
   afterAnswer: AfterAnswer,
+  queueLook: QueueLook,
   /** The picture that stands for them, if they have put one up. */
   picture: Schema.NullOr(PortraitId),
   /** What the device runs on which they have signed in, as far as its browser said so. A program has none. */

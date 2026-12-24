@@ -585,6 +585,15 @@ textarea {
     cursor: inherit;
   }
 }
+/* Where nothing has room beside a list, there is nothing to choose. */
+.looks {
+  display: none;
+}
+@media (width >= 840px) {
+  .looks {
+    display: flex;
+  }
+}
 
 .meter {
   display: grid;

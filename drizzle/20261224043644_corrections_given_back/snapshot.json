@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "86546a15-fc1f-45d5-9971-28890ac7f024",
+  "id": "75dd86b8-e83e-427f-8a44-b8badb30f787",
   "prevIds": [
-    "6049f389-02a1-44ce-827d-f05ce467d062"
+    "667809a8-048b-4664-bde1-2af1b845efda"
   ],
   "footprints": [
     {
@@ -40,6 +40,24 @@
       ],
       "reads": [
         "n|tbl|public.credit_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "transactions",
+        "method"
+      ],
+      "writes": [
+        "s|col|public.transactions.method",
+        "n|col|public.transactions.method",
+        "e|col|public.transactions.method"
+      ],
+      "reads": [
+        "n|tbl|public.transactions",
         "n|sch|public"
       ]
     },
@@ -176,6 +194,22 @@
         "notNull": false,
         "dimensions": 0,
         "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "transactions",
+        "name": "method",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
         "generated": null,
         "identity": null,
         "entityType": "columns"

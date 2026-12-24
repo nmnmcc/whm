@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "6049f389-02a1-44ce-827d-f05ce467d062",
+  "id": "667809a8-048b-4664-bde1-2af1b845efda",
   "prevIds": [
     "ef86f5f8-2030-454a-af8f-02b2b9de9af9",
     "352ae4f0-67f5-497f-97d9-8c0a3a5a9ad8"
@@ -13,16 +13,16 @@
       "statementTarget": [
         "column",
         "public",
-        "transactions",
-        "method"
+        "admins",
+        "queue_look"
       ],
       "writes": [
-        "s|col|public.transactions.method",
-        "n|col|public.transactions.method",
-        "e|col|public.transactions.method"
+        "s|col|public.admins.queue_look",
+        "n|col|public.admins.queue_look",
+        "e|col|public.admins.queue_look"
       ],
       "reads": [
-        "n|tbl|public.transactions",
+        "n|tbl|public.admins",
         "n|sch|public"
       ]
     }
@@ -32,13 +32,13 @@
       "op": "create",
       "row": {
         "schema": "public",
-        "table": "transactions",
-        "name": "method",
+        "table": "admins",
+        "name": "queue_look",
         "type": "text",
         "typeSchema": null,
         "notNull": true,
         "dimensions": 0,
-        "default": "''",
+        "default": "'list'",
         "generated": null,
         "identity": null,
         "entityType": "columns"

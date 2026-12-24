@@ -80,6 +80,91 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("go through what waits with each of it beside the list", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const title = "Try the new backup";
+      const other = "Delete the old backup";
+      for (const [name, dueOn] of [
+        [title, "2026-12-01"],
+        [other, null],
+      ] as const) {
+        const added = yield* asked(() =>
+          office.request.post(at("/api/staff/todos"), {
+            headers: { "sec-fetch-site": "same-origin" },
+            data: { title: name, text: "", dueOn, assigneeId: null, about: null, steps: [] },
+          }),
+        );
+        assert.isTrue(added.ok());
+      }
+      const looks = page.getByRole("group", { name: "View" });
+      const rows = page.locator(".pane-list tbody tr");
+      const current = page.locator(".pane-list tbody [aria-current]");
+      const beside = page.locator(".pane-entry");
+      const showing = (name: string) => asked(() => beside.getByRole("heading", { name }).waitFor());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List with preview" }).click());
+
+      // The first entry is there at once, and the page is still that of the queue.
+      const first = yield* asked(() => rows.first().getByRole("link").innerText());
+      yield* showing(first);
+      assert.strictEqual(yield* asked(() => current.innerText()), first);
+      assert.deepStrictEqual(yield* asked(() => page.locator("h1:not([aria-level])").allInnerTexts()), ["To do"]);
+      assert.match(yield* asked(() => page.title()), /^To do /u);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      // They find it like that again, and go through it with the keys.
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* showing(first);
+      yield* asked(() => page.keyboard.press("j"));
+      const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
+      yield* showing(second);
+
+      // What is done leaves the list, and stays beside it for whoever wants to take that back.
+      yield* asked(() => page.getByRole("link", { name: title }).click());
+      yield* showing(title);
+      yield* asked(() => beside.getByRole("button", { name: "Mark as done" }).click());
+      yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
+      yield* asked(() => beside.getByRole("button", { name: "Mark as not done" }).click());
+      yield* asked(() => rows.getByText(title).waitFor());
+      assert.strictEqual(yield* asked(() => current.innerText()), title);
+
+      // On a phone nothing has room beside the list, and a row leads to the thing itself.
+      yield* asked(() => page.setViewportSize({ width: 390, height: 844 }));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => rows.getByRole("link", { name: "Renew the contract with the data centre" }).click());
+      yield* asked(() => page.waitForURL("**/admin/todos/*"));
+
+      assert.deepStrictEqual(problems, []);
+
+      // Whoever removes something goes on with the next, and has nothing left after the last. The page of what is
+      // gone asks for it once more before it goes, which the browser writes down.
+      const remove = Effect.gen(function* () {
+        yield* asked(() => beside.getByRole("button", { name: "More" }).click());
+        yield* asked(() => beside.getByRole("button", { name: "Delete" }).click());
+        yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Delete" }).click());
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=backup"), { waitUntil: "networkidle" }));
+      yield* showing(title);
+      yield* remove;
+      yield* showing(other);
+      yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
+      yield* remove;
+      yield* asked(() => beside.getByText("Nothing waiting").waitFor());
+
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List", exact: true }).click());
+      yield* asked(() => beside.waitFor({ state: "detached" }));
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => beside.count()), 0);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("mark a to-do as done where it waits, and take that back", () =>
     Effect.gen(function* () {
       const office = yield* Office;

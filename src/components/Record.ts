@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Siblings } from "./Place.ts";
+import { Onward, Siblings } from "./Place.ts";
 
 /** What is not given has a type of its own, or it would need anything there is. */
 type Content<M> = View.Children<M>[number];
@@ -40,7 +40,7 @@ export const Head = <
           h.div.class("head-title").children(title, state),
           about !== undefined && h.div.class("head-about").children(about),
         ),
-      actions !== undefined && h.div.class("head-actions").children(...actions),
+      actions !== undefined && h.div.class("head-actions").children(...actions, Onward(h, {})),
       Siblings(h, {}),
     );
 

@@ -19,6 +19,7 @@ import { Loaded, LoadedPage } from "#components/Loaded";
 import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
 import { Day, Empty, Facts } from "#components/Show";
@@ -34,6 +35,7 @@ import { moduleName } from "#localization/Cells";
 
 import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
+import { leaving } from "../../Going.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
@@ -160,7 +162,7 @@ export const OrderWork = Html.component({
     last: Schema.NullOr(OrderId),
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
+  reads: { around: Around, words: Words, texts: Texts, visit: Visit, rights: Rights },
   queries: {
     order: { query: GetOrder, args: ({ props: { id } }) => (id === null ? undefined : { params: { id } }) },
     /** The one that comes next is there before anybody asks for it. */
@@ -251,7 +253,7 @@ export const OrderWork = Html.component({
           const next = $.set(model).send(ToastProvider, told(words.messages.common.undone));
           return queue === null ? next : next.run(goTo(again));
         },
-        Left: ({ name }) => (name === "remove" ? $.run(goOn ?? list.replace().pipe(Command.asNoop)) : model),
+        Left: ({ name }) => (name === "remove" ? $.run(goOn ?? leaving($.reads.around, list())) : model),
       });
     },
     subscriptions: ({ model: { pace }, props: { id, queue } }) => [

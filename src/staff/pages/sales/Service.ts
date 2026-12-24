@@ -8,6 +8,7 @@ import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { LoadedPage } from "#components/Loaded";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
+import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts } from "#components/Show";
@@ -25,6 +26,7 @@ import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
+import { leaving } from "../../Going.ts";
 import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -94,7 +96,7 @@ export const Service = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["Service"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { around: Around, words: Words, texts: Texts, visit: Visit },
   queries: {
     service: { query: GetService, args: ({ props: { route } }) => ({ params: route.params }) },
     watched: { query: ListWatched, args: () => ({}) },
@@ -104,7 +106,7 @@ export const Service = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.replace().pipe(Command.asNoop)),
+      Removed: ($) => $.run(leaving($.reads.around, list())),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;

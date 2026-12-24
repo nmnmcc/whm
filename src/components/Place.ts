@@ -1,8 +1,9 @@
 /** Where a page stands: the pages that lead to it, above its title, and those that share its place, below that. */
 import { Array, Schema } from "effect";
-import { Component } from "effect/ui";
+import { Component, Head } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "./Button.ts";
 import { Views } from "./Views.ts";
 import type { Wording } from "./Words.ts";
 
@@ -34,26 +35,59 @@ const Shared = Schema.Struct({
 });
 export type Shared = typeof Shared.Type;
 
-/** The place that the page shares with others, if it does. The frame knows, as it has the menu. */
+/** A page that stands beside a list, which is the page that somebody is on. */
+const Beside = Schema.Struct({
+  /** What the page with the list is called. The window goes on to have that name. */
+  title: Schema.String,
+  /** Where to go on in the list for whoever has removed what this page is about. */
+  next: Schema.String,
+  /** The way to the page itself. */
+  open: Schema.Struct({ label: Schema.String, href: Schema.String }),
+});
+
+/** Where the page stands. The frame knows, as it has the menu, and so does a list that shows pages beside itself. */
 export const Around = Component.define({
   name: "Around",
-  props: Schema.Struct({ shared: Schema.optionalKey(Schema.NullOr(Shared)) }),
+  props: Schema.Struct({
+    /** The place that the page shares with others, if it does. */
+    shared: Schema.optionalKey(Schema.NullOr(Shared)),
+    beside: Schema.optionalKey(Beside),
+  }),
   model: Schema.Null,
   message: Schema.Never,
-  shares: ({ props: { shared = null } }) => shared,
-}).make({ init: () => null, update: ($) => $.model });
+  shares: ({ props: { beside = null, shared = null } }) => ({ beside, shared }),
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  head: ({ props: { beside } }) => (beside === undefined ? [] : [Head.reduce(() => ({ title: beside.title }))]),
+});
+
+/** The way to a page of its own from where it stands beside a list. */
+export const Onward = Html.component({
+  name: "Onward",
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { around: Around },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { beside } = h.reads.around;
+    return beside === null ? h.span.attr("hidden", "") : LinkButton(h, beside.open);
+  },
+});
 
 /** The ways to the pages beside this one. */
 export const Siblings = Html.component({
   name: "Siblings",
   model: Schema.Null,
   message: Schema.Never,
-  reads: { shared: Around },
+  reads: { around: Around },
 }).make({
   init: () => null,
   update: ($) => $.model,
   view: (h) => {
-    const { shared } = h.reads;
+    const { shared } = h.reads.around;
     return shared === null ? h.span.attr("hidden", "") : Views(h, shared.name, shared.pages);
   },
 });

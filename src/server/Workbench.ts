@@ -16,7 +16,7 @@ import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
 import { Colleague } from "#domain/Support";
-import { QueueKind } from "#domain/Vocabulary";
+import { QueueKind, type QueueLook } from "#domain/Vocabulary";
 import {
   type Assigning,
   type DoneFilter,
@@ -466,6 +466,13 @@ export const schedule = Effect.fn("Workbench.schedule")(({ dueOn, entries }: Pla
     kind === "Todo" ? operation(Todos.schedule(TodoId.make(id), dueOn)) : operation(plan({ id, kind }, dueOn)),
   ),
 );
+
+/** Keeps how the one who asks goes through what waits. */
+export const lookAt = Effect.fn("Workbench.lookAt")(function* (queueLook: QueueLook) {
+  const writer = yield* Writer;
+  const { id } = yield* self;
+  yield* writer.update(admins).set({ queueLook }).where(eq(admins.id, id));
+});
 
 /** What was said of something that does not wait any more. */
 export const settled = Effect.gen(function* () {
