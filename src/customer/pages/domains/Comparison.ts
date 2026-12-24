@@ -59,7 +59,7 @@ export const Comparison = Html.component({
                 empty: { add: null },
                 columns: [
                   { name: dns.name, cell: ({ record }) => h.code(shortly(record)) },
-                  { name: own.now, cell: ({ record }) => h.code.class("record-value").children(valueOf(record)) },
+                  { name: own.now, cell: ({ record }) => h.code.children(valueOf(record)) },
                   {
                     name: own.planned,
                     cell: ({ found }) =>
@@ -67,9 +67,7 @@ export const Comparison = Html.component({
                         ? "–"
                         : h.div.children(
                             ...Array.map(found, (record) =>
-                              h.div
-                                .key(recordKey(record))
-                                .children(h.code.class("record-value").children(valueOf(record))),
+                              h.div.key(recordKey(record)).children(h.code.children(valueOf(record))),
                             ),
                           ),
                   },

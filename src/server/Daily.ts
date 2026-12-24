@@ -391,6 +391,44 @@ const missingPayments = part({
   act: ({ customerId, id }) => withAccount(customerId)(Holds.lapse(id)),
 });
 
+/** The first charges of those customers who want to be told of them before, so many days ahead as they chose. */
+const announcedCharges = part({
+  find: Effect.gen(function* () {
+    const { read } = yield* Database;
+    const { settings, today } = yield* Office;
+    const invoices = yield* read.query.invoices.findMany({
+      where: {
+        ...pursued,
+        owed: true,
+        chargesTried: 0,
+        chargeTold: false,
+        customer: { payMethods: true, chargeExempt: false, chargeNoticeDays: { isNotNull: true } },
+      },
+      with: { customer: { columns: { chargeExempt: true, chargeLimit: true, chargeNoticeDays: true } } },
+    });
+    return Array.filter(invoices, (invoice) => {
+      const { chargeNoticeDays } = invoice.customer;
+      const [day] = chargeDays(invoice.dueOn, settings);
+      return (
+        day !== undefined &&
+        chargeNoticeDays !== null &&
+        Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice)) &&
+        day > today &&
+        CalendarDate.addDays(day, -chargeNoticeDays) <= today
+      );
+    });
+  }),
+  about: ({ id }) => ({ invoiceId: id }),
+  act: ({ customerId, id }) =>
+    withAccount(customerId)(
+      Effect.gen(function* () {
+        const writer = yield* Writer;
+        yield* writer.update(tables.invoices).set({ chargeTold: true }).where(eq(tables.invoices.id, id));
+        yield* mailCustomer(customerId, { _tag: "ChargeAhead", invoiceId: id });
+      }),
+    ),
+});
+
 /**
  * Charges an invoice on its days with what is kept for its way to pay. If
  * nothing is kept for a way in which something could be, the customer learns
@@ -403,7 +441,17 @@ const charges = part({
     const keepers = yield* Payments.keepers;
     const kept = { customer: { payMethods: true, chargeExempt: false } };
     const invoices = yield* read.query.invoices.findMany({
-      columns: { id: true, customerId: true, dueOn: true, chargesTried: true, gateway: true },
+      columns: {
+        id: true,
+        customerId: true,
+        dueOn: true,
+        chargesTried: true,
+        gateway: true,
+        payable: true,
+        paid: true,
+        credit: true,
+      },
+      with: { customer: { columns: { chargeExempt: true, chargeLimit: true } } },
       where: {
         ...pursued,
         owed: true,
@@ -413,7 +461,7 @@ const charges = part({
       },
     });
     return pipe(
-      invoices,
+      Array.filter(invoices, (invoice) => Payments.isCharged(invoice.customer, Ledger.balanceOf(invoice))),
       Array.map((invoice) => ({
         ...invoice,
         reached: reachedBy(chargeDays(invoice.dueOn, settings), today),
@@ -428,8 +476,8 @@ const charges = part({
       Effect.gen(function* () {
         const writer = yield* Writer;
         yield* writer.update(tables.invoices).set({ chargesTried: reached }).where(eq(tables.invoices.id, id));
-        const method = yield* Payments.methodFor(customerId, gateway);
-        if (method !== undefined) yield* charge(id);
+        const methods = yield* Payments.methodsFor(customerId, gateway);
+        if (Array.isReadonlyArrayNonEmpty(methods)) yield* charge(id);
         else if (canKeep && chargesTried === 0) {
           yield* mailCustomer(customerId, { _tag: "ChargeImpossible", payableId: id });
         }
@@ -1044,6 +1092,7 @@ const parts = {
   invoice: renewals,
   lapse: missingPayments,
   charge: charges,
+  tell_charge: announcedCharges,
   warn_card: endingMethods,
   forget_card: endedMethods,
   remind: reminders,

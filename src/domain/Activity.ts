@@ -248,8 +248,10 @@ export const Activity = Schema.TaggedUnion({
   /** Staff took what is kept about the customer as a file. */
   CustomerDataExported: { parts: Schema.Array(DataPart) },
   PayMethodKept: { label: Text },
-  /** It is the one that is charged by itself from now on. */
-  PayMethodPreferred: { label: Text },
+  /** They are charged in this order from now on. */
+  PayMethodsArranged: { methods: Schema.Array(Text) },
+  /** How invoices are charged by themselves: whether, up to which amount, with which notice, and what follows a decline. */
+  ChargingChosen: {},
   PayMethodRemoved: { label: Text },
   /** Its name, its end or the address of its bills, or what its processor knows of it. */
   PayMethodChanged: { label: Text },

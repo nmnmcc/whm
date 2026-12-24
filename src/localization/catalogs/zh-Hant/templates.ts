@@ -20,6 +20,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoicePaid: "已收到付款",
     PaymentPending: "付款處理中",
     PaymentFailed: "自動扣款失敗",
+    ChargeAhead: "扣款預告",
     ChargeImpossible: "沒有可扣款的付款方式",
     PayMethodEnding: "卡即將到期",
     PaymentReminder: "員工傳送的付款提醒",

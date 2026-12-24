@@ -310,7 +310,7 @@ export const SavedViews = Html.component({
               onSome: (next) => h.div(fields.changes(own.more, Form.added(rows, begun(next)))),
             }),
           ),
-          Array.some(others, (name) => name !== "order") && h.p.class("small dim").children(own.others),
+          Array.some(others, (name) => name !== "order") && h.p.class("small faint").children(own.others),
           Matches(h, { props: { conditions: Option.getOrNull(decode(conditions.value)) } }),
           mayShare &&
             h.div.class("stack").children(

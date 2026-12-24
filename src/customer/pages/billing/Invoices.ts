@@ -28,7 +28,7 @@ import { InvoiceViews } from "./InvoiceViews.ts";
 import { GetOwed, isLate, isPayable, StandingOf } from "./Owed.ts";
 import { PayInvoices } from "./PayInvoices.ts";
 import { payLink } from "./PayLink.ts";
-import { ScheduledTable } from "./Scheduled.ts";
+import { ListScheduled, ScheduledTable } from "./Scheduled.ts";
 
 class ListInvoices extends UiHttpApi.QueryService<ListInvoices>()("customer/ListInvoices", {
   ...queries,
@@ -39,11 +39,6 @@ class SumUpInvoices extends UiHttpApi.QueryService<SumUpInvoices>()("customer/Su
   ...queries,
   group: "billing",
   endpoint: "invoiceSummary",
-}) {}
-class ListScheduled extends UiHttpApi.QueryService<ListScheduled>()("customer/ListScheduled", {
-  ...queries,
-  group: "billing",
-  endpoint: "scheduled",
 }) {}
 
 const nameOf = ({ number }: OwnInvoiceEntry): string => number ?? "";

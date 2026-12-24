@@ -181,7 +181,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
       const { id } = yield* World.addCustomer();
       const invoiceId = InvoiceId.make("01948a3e-0000-7000-8000-000000000001");
       const jobs: ReadonlyArray<Job> = [
-        { _tag: "Charge", invoiceId },
+        { _tag: "Charge", invoiceId, declined: [] },
         { _tag: "TaxId", customerId: id, number: "DE1" },
         { _tag: "TaxRates" },
       ];

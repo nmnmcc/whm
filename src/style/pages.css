@@ -346,7 +346,12 @@
 }
 .order {
   display: flex;
+  align-items: center;
   gap: var(--gap-xs);
+}
+.order-place {
+  min-inline-size: 1.25rem;
+  font-weight: 700;
 }
 
 /* The days of a month. In a small window only those with something are there. */
@@ -638,6 +643,9 @@
 }
 .stars {
   display: inline-flex;
+}
+.star-full > .icon {
+  fill: currentColor;
 }
 
 /* Customers: what belongs to them on their first page. */

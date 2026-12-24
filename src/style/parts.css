@@ -49,6 +49,9 @@
   }
 }
 /* A small form in a row of a list, whose button stands beside what is filled in. */
+.row-end {
+  justify-content: end;
+}
 .row-form {
   align-items: end;
   justify-content: end;
@@ -1120,6 +1123,10 @@ div.empty {
       color: var(--dim);
       hyphens: auto;
       overflow-wrap: anywhere;
+    }
+    /* Buttons are higher than the name beside them. */
+    & td:has(.order) {
+      align-items: center;
     }
     & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;

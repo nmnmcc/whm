@@ -27,12 +27,6 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "Frais d’installation",
     fill: "Compléter les prix manquants au taux de change",
   },
-  order: {
-    name: "Ordre",
-    up: (name: string) => `Monter ${name}`,
-    down: (name: string) => `Descendre ${name}`,
-    place: (name: string, place: Count, all: Count) => `${name} : place ${place.text} sur ${all.text}`,
-  },
   groups: {
     add: "Nouveau groupe de produits",
     edit: "Modifier le groupe de produits",

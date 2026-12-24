@@ -255,7 +255,7 @@ export const Notices = Html.component({
             }),
             h.div.children(
               h.a
-                .class("button button-side")
+                .class("button")
                 .attr("href", StaffRoute.Profile.href())
                 .on("click", () => Message.Closed({ reading }))
                 .children(Icon(h, "settings"), own.settings),

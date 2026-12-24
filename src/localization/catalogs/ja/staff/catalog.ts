@@ -27,12 +27,6 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "初期費用",
     fill: "未入力の料金を為替レートで補完",
   },
-  order: {
-    name: "並び順",
-    up: (name: string) => `${name}を上へ移動`,
-    down: (name: string) => `${name}を下へ移動`,
-    place: (name: string, place: Count, all: Count) => `${name}：${all.text} 件中 ${place.text} 番目`,
-  },
   groups: {
     add: "商品グループの登録",
     edit: "商品グループの編集",

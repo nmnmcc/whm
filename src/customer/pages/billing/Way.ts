@@ -31,7 +31,7 @@ export const usableIn = <E>(
     ({ isUsable }) => isUsable,
   );
 
-/** The method that is charged. As long as nothing was chosen it is the usual one. */
+/** The method that is charged. As long as nothing was chosen it is the usual one, or else the first in their order. */
 export const methodOf = (
   usable: ReadonlyArray<PayMethodView>,
   way: string | null,
@@ -41,7 +41,7 @@ export const methodOf = (
     way === null
       ? pipe(
           Array.findFirst(usable, ({ id }) => id === usual),
-          Option.orElse(() => Array.findFirst(usable, ({ isDefault }) => isDefault)),
+          Option.orElse(() => Array.head(usable)),
         )
       : Array.findFirst(usable, ({ id }) => id === way),
     Option.getOrNull,

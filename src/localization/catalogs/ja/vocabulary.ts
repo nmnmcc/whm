@@ -360,6 +360,7 @@ export const vocabulary: Messages["vocabulary"] = {
     invoice: "請求書の発行",
     lapse: "約束された支払いの待機の終了",
     charge: "登録済みのお支払い方法への請求",
+    tell_charge: "自動決済の事前のお知らせの送信",
     warn_card: "カードの有効期限のお知らせの送信",
     forget_card: "有効期限切れのカードの削除",
     remind: "お支払いのお知らせと督促の送信",

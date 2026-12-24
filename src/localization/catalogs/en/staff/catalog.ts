@@ -26,12 +26,6 @@ export const catalog = {
     setupFee: "Setup fee",
     fill: "Fill missing prices by exchange rate",
   },
-  order: {
-    name: "Order",
-    up: (name: string) => `Move ${name} up`,
-    down: (name: string) => `Move ${name} down`,
-    place: (name: string, place: Count, all: Count) => `${name}: place ${place.text} of ${all.text}`,
-  },
   groups: {
     add: "New product group",
     edit: "Edit product group",

@@ -375,7 +375,7 @@ export const Invoice = Html.component({
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     // A draft has the day on which it was written, and gets the one that counts when it is issued.
                     [document.invoicedOn, status === "draft" ? null : Day(h, words, issuedOn)],
-                    [document.dueOn, h.span.class(isLate && "bad").children(Day(h, words, dueOn))],
+                    [document.dueOn, h.span.class(isLate && "late").children(Day(h, words, dueOn))],
                     [
                       messages.common.payMethods.way,
                       invoice.gateway === null ? null : moduleName(invoice.gateway, words.naming),
@@ -383,7 +383,7 @@ export const Invoice = Html.component({
                     [document.total, format.money(total)],
                     [
                       document.balance,
-                      status === "unpaid" ? h.span.class(isLate && "bad").children(format.money(balance)) : null,
+                      status === "unpaid" ? h.span.class(isLate && "late").children(format.money(balance)) : null,
                     ],
                   ]),
                   timeline:

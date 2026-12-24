@@ -102,7 +102,7 @@ export const simulateInvoice = Effect.fn("Simulation.simulateInvoice")(function*
   );
   const unpaid = yield* asked(Effect.succeed(found));
   const usable = yield* Payments.available;
-  const isCharged = Ahead.methodFor(unpaid, usable) !== undefined && !unpaid.customer.chargeExempt;
+  const isCharged = Ahead.isCharged(unpaid, usable, today);
   const { money: currency, ...customer } = named.customer;
   return {
     ...Struct.pick(named, ["id", "number", "status"]),

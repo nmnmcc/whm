@@ -103,9 +103,9 @@ export const OptionGroupInputs = <M>(
     const path = `${list.path}.${index}`;
     const place = (to: "down" | "up", sign: string, by: -1 | 1) =>
       form
-        .changes(h.button.class("button button-small"), Form.moved(list, index, by))
+        .changes(h.button.class("button"), Form.moved(list, index, by))
         .attrs({
-          "aria-label": catalog.order[to](label),
+          "aria-label": words.messages.common.places[to](label),
           "aria-disabled": index + by < 0 || index + by >= length ? "true" : undefined,
         })
         .children(sign);
@@ -126,14 +126,11 @@ export const OptionGroupInputs = <M>(
             length > 1 && h.div.class("order").children(place("up", "↑", -1), place("down", "↓", 1)),
             id !== null &&
               h.button
-                .class("button button-small")
+                .class("button")
                 .attrs({ type: "button", "aria-expanded": isOpen ? "true" : "false" })
                 .on("click", toggled(id))
                 .children(isOpen ? own.close : own.open),
-            !isNeeded &&
-              form
-                .changes(h.button.class("button button-small button-bad"), Form.removed(list, index))
-                .children(remove),
+            !isNeeded && form.changes(h.button.class("button button-bad"), Form.removed(list, index)).children(remove),
           ),
         ),
         isOpen ? inputs() : null,

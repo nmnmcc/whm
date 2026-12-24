@@ -27,12 +27,6 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "Einrichtung",
     fill: "Fehlende Preise nach Wechselkurs ergänzen",
   },
-  order: {
-    name: "Reihenfolge",
-    up: (name: string) => `${name} nach oben`,
-    down: (name: string) => `${name} nach unten`,
-    place: (name: string, place: Count, all: Count) => `${name}: Platz ${place.text} von ${all.text}`,
-  },
   groups: {
     add: "Neue Produktgruppe",
     edit: "Produktgruppe bearbeiten",

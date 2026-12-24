@@ -297,6 +297,8 @@ export const invoices = snakeCase.table(
     /** How often its customer was told that it is overdue. */
     overdueNotices: integer().notNull().default(0),
     chargesTried: integer().notNull().default(0),
+    /** Whether its customer was told when it is charged. */
+    chargeTold: boolean().notNull().default(false),
     lateFeeAdded: boolean().notNull().default(false),
     /** Set if another system has issued it. It is in the books of that one, and here for whoever asks for it. */
     past: pastStanding(),

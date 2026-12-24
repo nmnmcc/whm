@@ -8,6 +8,7 @@ import { type CreditReason, type CreditSelection, PurchasedCredit } from "#domai
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { ContactPermission } from "#domain/Vocabulary";
 import * as Billing from "#server/Billing";
+import * as Charging from "#server/Charging";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
@@ -23,6 +24,7 @@ import * as World from "../support/world.ts";
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
 
 const summaryOf = (id: CustomerId) => inquiry(ofAccount(id)(OwnCredit.summary));
+const chargingOf = (id: CustomerId) => inquiry(ofAccount(id)(Charging.view));
 const listOf = (id: CustomerId, selection: CreditSelection = {}) =>
   Effect.map(inquiry(ofAccount(id)(OwnCredit.list(selection))), Struct.get("entries"));
 const amountsOf = (id: CustomerId, selection?: CreditSelection) =>
@@ -137,8 +139,11 @@ layer(World.layer, { buildPerTest: true })("The credit of an account", (test) =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* grant(id, 5000);
-      const use = (isAutomatic: boolean) => World.onAccount(id, OwnCredit.useByItself(isAutomatic));
-      const isAutomatic = Effect.map(summaryOf(id), Struct.get("isAutomatic"));
+      const isAutomatic = Effect.map(chargingOf(id), Struct.get("usesCredit"));
+      const use = (usesCredit: boolean) =>
+        Effect.flatMap(chargingOf(id), (charging) =>
+          World.onAccount(id, Charging.choose({ ...Struct.omit(charging, ["currency"]), usesCredit })),
+        );
       assert.isTrue(yield* isAutomatic);
       assert.strictEqual(yield* statusOf(yield* billed(id, 1000)), "paid");
 
@@ -163,6 +168,7 @@ layer(World.layer, { buildPerTest: true })("The credit of an account", (test) =>
         Array.flatMap(chosen, ({ activity }) => (activity._tag === "CreditUseChosen" ? [activity.isAutomatic] : [])),
         [true, false],
       );
+      assert.isFalse(Array.some(chosen, ({ activity }) => activity._tag === "ChargingChosen"));
     }),
   );
 
@@ -250,13 +256,14 @@ layer(services, { buildPerTest: true })("Whoever adds credit", (test) => {
       const kim = cookieOf("customer", yield* operation(Sessions.begin({ _tag: "User", id: userId })));
       const answer = yield* send("/api/credit", { method: "POST", headers: { cookie: kim }, body: { amount: 2000 } });
       assert.strictEqual(answer.status, 403);
-      const turned = yield* send("/api/credit/use", {
+      const charging = Struct.omit(yield* chargingOf(id), ["currency"]);
+      const turned = yield* send("/api/charging", {
         method: "PUT",
         headers: { cookie: kim },
-        body: { isAutomatic: false },
+        body: { ...charging, usesCredit: false },
       });
       assert.strictEqual(turned.status, 403);
-      assert.isTrue((yield* summaryOf(id)).isAutomatic);
+      assert.isTrue((yield* chargingOf(id)).usesCredit);
     }),
   );
 });

@@ -22,7 +22,7 @@ const card = (customerId: CustomerId) =>
           first(
             writer
               .insert(tables.payMethods)
-              .values({ customerId, gateway: "stripe", ...stored, label: "Visa 4242" })
+              .values({ customerId, gateway: "stripe", ...stored, label: "Visa 4242", position: 0 })
               .returning({ id: tables.payMethods.id }),
           ),
         ),

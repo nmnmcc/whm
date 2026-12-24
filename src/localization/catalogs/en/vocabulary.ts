@@ -376,6 +376,7 @@ export const vocabulary: Messages["vocabulary"] = {
     invoice: "Invoices issued",
     lapse: "Waits for promised payments ended",
     charge: "Kept payment methods charged",
+    tell_charge: "Charges announced",
     warn_card: "Card expiry notices sent",
     forget_card: "Expired cards deleted",
     remind: "Reminders and overdue notices sent",

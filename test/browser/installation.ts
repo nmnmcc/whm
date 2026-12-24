@@ -21,7 +21,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 import { SqlClient } from "effect/sql";
 
 import { type Browser, open, password, signIn } from "#demo/Browser";
-import { furnish, joao, placeHosting, staffEmail } from "#demo/Sample";
+import { furnish, joao, lena, placeHosting, staffEmail } from "#demo/Sample";
 import { HostName } from "#domain/Text";
 
 import packageJson from "../../package.json" with { type: "json" };
@@ -50,6 +50,16 @@ const entrance = Effect.gen(function* () {
   yield* sql`
     INSERT INTO identity_providers (kind, name, slug, issuer, client_id, secret, enabled)
     VALUES ('oidc', 'Aoi ID', 'aoi-id', 'https://id.aoi.example/', 'wsctl', '\\x00', false)`;
+});
+
+/** Two cards that are kept for a customer, for the same reason. The provider is not there, so that neither is charged. */
+const kept = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO pay_methods (customer_id, gateway, token, digest, label, expires, position)
+    SELECT customers.id, 'stripe', convert_to(card.label, 'UTF8'), convert_to(card.label, 'UTF8'), card.label, card.expires, card.position
+    FROM customers, (VALUES ('Visa •••• 4242', '2099-08', 0), ('Mastercard •••• 1881', '2020-01', 1)) card (label, expires, position)
+    WHERE email = ${lena}`;
 });
 
 /** The sample begins today, so nobody in it is late. One customer is here, since the day before yesterday. */
@@ -194,7 +204,7 @@ export class Installation extends Context.Service<
       yield* within(name, quiet);
       yield* serve(url, port);
       const letters = yield* within(name, furnish(url));
-      yield* within(name, Effect.all([disputed, entrance, late], { discard: true }));
+      yield* within(name, Effect.all([disputed, entrance, kept, late], { discard: true }));
       const office = yield* open(url);
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);

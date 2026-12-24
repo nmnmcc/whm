@@ -233,7 +233,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Dados da conta exportados: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Forma de pagamento ${label} salva`,
-  PayMethodPreferred: ({ label }) => `Forma de pagamento ${label} escolhida para pagamentos automáticos`,
+  PayMethodsArranged: ({ methods }) => `As formas de pagamento são cobradas nesta ordem: ${format.list(methods)}`,
+  ChargingChosen: () => "Cobrança automática das faturas alterada",
   PayMethodRemoved: ({ label }) => `Forma de pagamento ${label} excluída`,
   PayMethodChanged: ({ label }) => `Forma de pagamento ${label} alterada`,
   PayMethodLapsed: ({ label }) => `Forma de pagamento ${label} excluída: cobrança não é mais possível`,

@@ -36,5 +36,5 @@ export const Ways = <M>(
     .class("row")
     .children(
       Copyable(h, { key, props: { text: email, isName: true, href: `mailto:${email}` } }),
-      phone !== null && h.a.class("whole").attr("href", `tel:${phone}`).children(format.phone(phone)),
+      phone !== null && h.a.attr("href", `tel:${phone}`).children(format.phone(phone)),
     );

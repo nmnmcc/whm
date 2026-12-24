@@ -89,40 +89,38 @@ export const PriceList = <M>(
     // Beside the extension stands what a new domain costs, which is what most look for.
     needsName: kind !== "register",
   });
-  return h.div.class("extensions").children(
-    Table(h, words, {
-      rows: extensions,
-      key: ({ extension }) => extension,
-      columns: [
-        {
-          name: domain.extension,
-          cell: ({ extension, label }) =>
-            h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
-        },
-        column(domain.register, "register"),
-        column(domain.transfer, "transfer"),
-        column(domain.renew, "renew"),
-        {
-          name: domain.late.title,
-          cell: ({ late }) =>
-            Array.isReadonlyArrayEmpty(late)
-              ? domain.late.none
-              : h.div(
-                  ...Array.map(late, ({ days, fee, stage }) =>
-                    h.div
-                      .key(stage)
-                      .children(
-                        fee === 0
-                          ? domain.late.usual(words.format.days(days))
-                          : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
-                      ),
-                  ),
+  return Table(h, words, {
+    rows: extensions,
+    key: ({ extension }) => extension,
+    columns: [
+      {
+        name: domain.extension,
+        cell: ({ extension, label }) =>
+          h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
+      },
+      column(domain.register, "register"),
+      column(domain.transfer, "transfer"),
+      column(domain.renew, "renew"),
+      {
+        name: domain.late.title,
+        cell: ({ late }) =>
+          Array.isReadonlyArrayEmpty(late)
+            ? domain.late.none
+            : h.div(
+                ...Array.map(late, ({ days, fee, stage }) =>
+                  h.div
+                    .key(stage)
+                    .children(
+                      fee === 0
+                        ? domain.late.usual(words.format.days(days))
+                        : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
+                    ),
                 ),
-        },
-      ],
-      empty: { text: domain.noExtensions, add: null },
-    }),
-  );
+              ),
+      },
+    ],
+    empty: { text: domain.noExtensions, add: null },
+  });
 };
 
 const moods: Readonly<Record<DomainState, Mood>> = {

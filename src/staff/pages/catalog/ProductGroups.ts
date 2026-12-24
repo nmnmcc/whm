@@ -8,6 +8,7 @@ import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -20,7 +21,6 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { searchFields } from "../../SearchFields.ts";
 import { Texts } from "../../Texts.ts";
-import * as Order from "./Order.ts";
 import { followingSlug, ListProductGroups, ListProducts } from "./Parts.ts";
 
 class AddGroup extends UiHttpApi.CommandService<AddGroup>()("staff/AddProductGroup", {
@@ -59,7 +59,11 @@ type Values = typeof ProductGroupInput.Encoded;
 
 const blank: Values = { name: {}, slug: "", headline: {}, hidden: false, traits: [], recommendation: null };
 
-const GroupOrder = Order.make("GroupOrder", ProductGroupId, ArrangeGroups);
+const GroupOrder = Order.make(
+  "GroupOrder",
+  { id: ProductGroupId, about: Schema.Null },
+  { command: ArrangeGroups, args: (payload) => ({ payload }) },
+);
 const RemoveButton = Action.make("RemoveButton", ProductGroupId, {
   command: RemoveGroup,
   needs: "catalog.delete",
@@ -213,11 +217,16 @@ export const ProductGroups = Html.component({
                         cell: (group) => words.format.number(group.products),
                       },
                       {
-                        name: common.order.name,
+                        name: words.messages.common.places.name,
                         cell: ({ id, name }) =>
                           GroupOrder(h, {
                             key: id,
-                            props: { id, all: Array.map(groups, (group) => group.id), label: words.translate(name) },
+                            props: {
+                              id,
+                              about: null,
+                              all: Array.map(groups, (group) => group.id),
+                              label: words.translate(name),
+                            },
                           }),
                       },
                       {

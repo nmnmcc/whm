@@ -136,6 +136,22 @@ export const billing = {
   payMethods: {
     perInvoice: "Chosen with each invoice",
     empty: "No payment methods",
+    settings: "Settings",
+    automatic: "Automatic charges",
+    notice: "Notice before a charge",
+    days: "days",
+    limit: "Limit per charge",
+    /** There is no notice, or no limit. */
+    none: "None",
+    next: "After a decline, charge the next one",
+    charges: "Charges",
+    noCharges: "No charges",
+    /** What came of a charge. */
+    results: { paid: "Paid", declined: "Declined" },
+    /** What becomes of the coming charges of a method that is deleted. */
+    instead: (method: string) => `Charged to ${method} instead`,
+    byHand: "To be paid by hand",
+    irrevocable: "Cannot be undone",
   },
   corrections: {
     reason: "Reason",

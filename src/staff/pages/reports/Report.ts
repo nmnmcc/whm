@@ -125,7 +125,7 @@ export const Report = Html.component({
         const inUnits = (value: number) =>
           written(asCell({ currency, value: Math.round(value * 10 ** (currency?.decimals ?? 0)) }));
         // Each column has a picture of its own, so that no legend has to say which bar is which.
-        return h.section.class("charts").children(
+        return h.section.children(
           ...Array.map(series, ({ column, values }) => {
             const title =
               currency === null ? report.column[column] : own.chart.inCurrency(report.column[column], currency.code);

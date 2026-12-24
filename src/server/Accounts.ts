@@ -295,7 +295,12 @@ export const edit = Effect.fn("Accounts.edit")(function* ({ address, answers, ..
   const { customer } = yield* Account;
   const { currency, language = customer.language, marketing, taxId } = values;
   if (currency !== undefined) yield* currencyOf(currency);
-  const facts = { ...values, ...(address === undefined ? {} : { address: yield* verifyArea(address) }) };
+  const facts = {
+    ...values,
+    ...(address === undefined ? {} : { address: yield* verifyArea(address) }),
+    // It is so much of the former currency.
+    ...(currency === undefined || currency === customer.currency ? {} : { chargeLimit: null }),
+  };
   if (Array.isReadonlyArrayNonEmpty(Struct.keys(facts))) yield* update(facts);
   if (answers !== undefined) {
     yield* CustomFields.answer({ _tag: "Customer", customerId: customer.id }, answers, "staff");

@@ -27,12 +27,6 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "开通费",
     fill: "按汇率补全缺少的价格",
   },
-  order: {
-    name: "顺序",
-    up: (name: string) => `上移${name}`,
-    down: (name: string) => `下移${name}`,
-    place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
-  },
   groups: {
     add: "新建产品组",
     edit: "编辑产品组",

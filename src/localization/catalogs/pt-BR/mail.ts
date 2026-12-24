@@ -137,6 +137,14 @@ export const mail: Messages["mail"] = {
         "Verifique a forma de pagamento ou pague aqui:\n{{link}}",
       ),
     },
+    ChargeAhead: {
+      subject: "Vamos cobrar {{balance}} por {{invoice}} em {{day}}",
+      body: letter(
+        "Vamos cobrar {{invoice}} automaticamente em {{day}}.",
+        "Valor: {{balance}}\nForma de pagamento: {{description}}",
+        "Se você preferir pagar de outra forma, pode fazer isso até lá:\n{{link}}",
+      ),
+    },
     ChargeImpossible: {
       subject: "Nenhuma forma de pagamento para {{invoice}}",
       body: letter(

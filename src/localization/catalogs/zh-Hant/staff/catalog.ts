@@ -27,12 +27,6 @@ export const catalog: StaffTexts["catalog"] = {
     setupFee: "開通費",
     fill: "依匯率補上缺少的價格",
   },
-  order: {
-    name: "順序",
-    up: (name: string) => `上移${name}`,
-    down: (name: string) => `下移${name}`,
-    place: (name: string, place: Count, all: Count) => `${name}：第 ${place.text} 位，共 ${all.text} 位`,
-  },
   groups: {
     add: "新增產品群組",
     edit: "編輯產品群組",

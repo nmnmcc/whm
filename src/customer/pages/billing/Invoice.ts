@@ -327,7 +327,7 @@ export const Invoice = Html.component({
                 ],
                 figures: Figures(h, [
                   [document.invoicedOn, Day(h, words, invoice.issuedOn)],
-                  [document.dueOn, isUnpaid ? h.span.class(late && "bad").children(Day(h, words, dueOn)) : null],
+                  [document.dueOn, isUnpaid ? h.span.class(late && "late").children(Day(h, words, dueOn)) : null],
                   [document.paidOn, invoice.paidOn === null ? null : Day(h, words, invoice.paidOn)],
                   [owed.charge, charge === null ? null : Day(h, words, charge.day)],
                   [
@@ -337,7 +337,7 @@ export const Invoice = Html.component({
                   [
                     vocabulary.pursuitStep.charge,
                     isUnpaid && Array.isReadonlyArrayNonEmpty(failures)
-                      ? h.span.class("bad").children(own.timesFailed(format.count(failures.length)))
+                      ? h.span.class("late").children(own.timesFailed(format.count(failures.length)))
                       : null,
                   ],
                   [ofNotes.reason, isCancelled ? (corrections[0]?.reason ?? null) : null],

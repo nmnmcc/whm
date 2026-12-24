@@ -57,6 +57,7 @@ import {
   Keepers,
   Keeping,
   PayMethodEdit,
+  PayMethodOrder,
   PayMethodView,
   ReceivedPayment,
   Refund,
@@ -468,9 +469,10 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Keeping,
       error: limited,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** Charges this payment method first from now on. */
-    HttpApiEndpoint.post("preferPayMethod", "/customers/:id/payment-methods/:method/default", {
-      params: payMethod,
+    /** Decides in which order the payment methods of a customer are charged. */
+    HttpApiEndpoint.put("arrangePayMethods", "/customers/:id/payment-methods/order", {
+      params: customer,
+      payload: PayMethodOrder,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** Changes the name of a payment method, its billing address, or until when its card is valid. */
