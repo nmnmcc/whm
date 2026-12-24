@@ -132,6 +132,7 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
         suspendedOn: null,
         deletedOn: null,
         cancellation: null,
+        isMetered: false,
       });
       const change = { productId: big, cycle: "monthly", quantity: 1, choices: [] } as const;
       const invoice = yield* Effect.fromNullishOr(yield* World.onAccount(customerId, Upgrades.order(id, change)));

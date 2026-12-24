@@ -118,7 +118,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
   it.effect("make a mailbox, read what is used, choose another plan, and cancel a website and keep it after all", () =>
     Effect.gen(function* () {
       const { page, problems } = yield* arriving(lena);
-      const inFront = page.getByRole("dialog");
+      const inFront = page.locator("dialog[open]");
       const main = page.locator("main");
       /** Whether the page is right on a wide screen and on a phone. */
       const looksRight = Effect.gen(function* () {
@@ -144,6 +144,14 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       yield* follow(page, "Usage");
       yield* press(page, "Refresh");
       yield* asked(() => page.getByText("Usage updated", { exact: true }).waitFor());
+      yield* asked(() => main.getByRole("row", { name: /^Disk space/u }).waitFor());
+      yield* looksRight;
+      yield* follow(page, "Set limit");
+      yield* asked(() => inFront.getByRole("textbox", { name: /^Limit per month/u }).fill("5"));
+      yield* asked(() => inFront.locator("label", { hasText: "Suspend at the limit" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => main.getByText("€5.00, then suspended").waitFor());
+      yield* asked(() => inFront.waitFor({ state: "detached" }));
       yield* looksRight;
       yield* follow(page, "Access");
       yield* asked(() => main.getByRole("heading", { name: "Sign-in details" }).waitFor());
@@ -208,13 +216,15 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       const { page, problems } = yield* arriving(lena);
       yield* go(page, "/domains");
       yield* follow(page, "schmidt-und-toechter.org");
-      yield* asked(() => page.locator("main").getByText("Unknown", { exact: true }).waitFor());
-      assert.strictEqual(yield* asked(() => page.locator("main form:visible").count()), 0);
-      yield* follow(page, "Edit name servers");
-      yield* press(page, "Use the standard ones");
+      yield* follow(page, "DNS records");
+      const main = page.locator("main");
+      yield* asked(() => main.getByText("Unknown", { exact: true }).first().waitFor());
+      assert.strictEqual(yield* asked(() => main.locator("form:visible").count()), 0);
+      yield* follow(page, "Change: Name servers");
+      yield* asked(() => main.locator("label", { hasText: "Aoi Hosting" }).click());
       yield* press(page, "Save");
-      yield* asked(() => page.locator("main").getByText("ns1.example.net").waitFor());
-      yield* asked(() => page.locator("main").getByText("Unknown", { exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => main.getByText("ns1.example.net, ns2.example.net").waitFor());
+      assert.strictEqual(yield* asked(() => main.getByText("Unknown", { exact: true }).count()), 0);
       // What is told in passing lies over the end of the page for a while.
       yield* asked(() => page.locator(".toasts .toast").first().waitFor({ state: "detached" }));
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);

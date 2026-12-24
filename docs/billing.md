@@ -1233,7 +1233,7 @@ curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "A
   reached** (`reached`), all of them cost what the last step says that was reached.
 - Every step needs a price in your default currency. What has none in another currency follows the exchange rate.
 - Who has [several in one service](#quantities) has what is included as many times. The steps stay where they are.
-- What a plan costs by use is shown with the product and with a change of plan, at the price of that customer.
+- What a plan costs by use is shown on its page in the store and with a change of plan, at the price of that customer.
 
 **It is invoiced after the month.** With the daily work of the first, wsctl adds up the month and puts the sum on an
 invoice, together with whatever else is due on that day, and that whatever the billing cycle of the service. The invoice
@@ -1271,9 +1271,11 @@ months came to, each with its invoice.
   shows: the first number says only where it begins, and each later one what went through since then.
 - If the panel gives no answer, the page says since when, and why.
 
-**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. With
-**Set limit**, staff say what the use of a service may cost in a month. Customers can do that for themselves through the API,
-and so can a program of yours:
+**Customers see the same** under **Usage** of the service, and what this month costs until now on its first page.
+
+**They get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. With
+**Set limit**, customers say for themselves what the use of a service may cost in a month. Staff can do that too, and so can
+a program of yours:
 
 ```bash
 curl --request PUT "$WSCTL/api/staff/services/$SERVICE/usage-limit" --header "Authorization: Bearer $KEY" --json '{

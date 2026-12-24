@@ -16,6 +16,7 @@ import * as Domains from "./Domains.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Metering from "./Metering.ts";
 import { Account, accountMoney, asked, known, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as Provisioning from "./Provisioning.ts";
@@ -209,6 +210,7 @@ export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
     ...own,
     ...Struct.pick(yield* known(Effect.succeed(entry)), ["isWebsite", "site", "prices", "paidOnce", "space"]),
     abilities: yield* Provisioning.abilitiesOf(service),
+    isMetered: yield* Metering.isCounted(id),
     outlook: yield* Outlook.ofService(id),
     changes: Array.flatMap(changes, ({ appliedOn: on, product, ...change }) =>
       on === null ? [] : [{ on, product: product.name, ...change }],

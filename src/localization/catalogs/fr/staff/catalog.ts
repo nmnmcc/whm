@@ -93,11 +93,8 @@ export const catalog: StaffTexts["catalog"] = {
     left: "Unités restantes",
     stockHint: "S’applique aussitôt ; chaque commande en retire une",
     usage: {
-      title: "Facturation à la consommation",
       hint: "En plus du prix, par mois civil ; les modifications s’appliquent dès le mois suivant",
-      included: "Inclus par mois",
       scheme: "Calcul",
-      schemes: { graduated: "Chaque palier à son prix", reached: "Tout au prix du palier atteint" },
       from: "Au-delà de",
       perUnit: (currency) => `Par Go, ${currency}`,
       byRate: "Au taux de change",

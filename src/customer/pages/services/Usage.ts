@@ -21,6 +21,7 @@ import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Tabs, titleOf } from "./Frame.ts";
+import { Metering } from "./Metering.ts";
 import { GetUsage } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 import { sizeOf } from "./Used.ts";
@@ -48,7 +49,11 @@ const Message = UiSchema.TaggedEnum({ Chose: { metric: Metric } });
 
 export const UsagePage = Html.component({
   name: "UsagePage",
-  props: Schema.Struct({ service: OwnServiceView }),
+  props: Schema.Struct({
+    service: OwnServiceView,
+    /** Whether the form with what its use may cost is open. */
+    isLimiting: Schema.Boolean,
+  }),
   model: Schema.Struct({ metric: Metric }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -61,7 +66,7 @@ export const UsagePage = Html.component({
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { parts, title, usage: own } = texts.services;
-      const { service } = h.props;
+      const { isLimiting, service } = h.props;
       const rights = rightsOf(visit, service);
       const names = { disk: own.space, traffic: own.traffic };
       const last = Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null;
@@ -137,6 +142,7 @@ export const UsagePage = Html.component({
                   ),
               );
             }),
+            Metering(h, { props: { service, isLimiting } }),
           ),
       });
     },

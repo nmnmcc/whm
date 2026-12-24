@@ -20,6 +20,11 @@ export class GetUsage extends UiHttpApi.QueryService<GetUsage>()("customer/GetUs
   group: "services",
   endpoint: "usage",
 }) {}
+export class GetMetering extends UiHttpApi.QueryService<GetMetering>()("customer/GetMetering", {
+  ...queries,
+  group: "services",
+  endpoint: "metering",
+}) {}
 
 /** What a new mailbox makes old. The rest of the panel stays as it is, as each part of it asks the panel again. */
 export const Mailboxes = Query.Tag("mailboxes");

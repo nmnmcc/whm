@@ -58,9 +58,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           [],
         );
         assert.deepStrictEqual(running.unseen, []);
+        // Only a registrar has name servers of one's own, and none is connected here.
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), [
           "Enter",
           "ServicePart",
+          "DomainHosts",
           "NotFound",
         ]);
       }),

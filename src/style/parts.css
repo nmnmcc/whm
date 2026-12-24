@@ -1794,7 +1794,8 @@ summary {
   & > ol {
     position: relative;
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* A year fills any page. A few bars stay bars, and do not become walls. */
+    grid-auto-columns: minmax(0, 8rem);
     grid-auto-flow: column;
     column-gap: 6px;
     padding-block-start: 1.5rem;

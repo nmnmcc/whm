@@ -92,6 +92,7 @@ import type {
 
 import type { Common } from "./catalogs/en/common.ts";
 import type { Entrance } from "./catalogs/en/entrance.ts";
+import type { MeteringWords } from "./catalogs/en/metering.ts";
 import type { RegistryWords } from "./catalogs/en/registry.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
@@ -520,5 +521,6 @@ export interface SharedMessages extends Pick<
     readonly reinstallQuestion: (name: string) => string;
     readonly reinstallConsequence: string;
   };
+  readonly metering: MeteringWords;
   readonly registry: RegistryWords;
 }

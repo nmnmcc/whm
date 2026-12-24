@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Loaded } from "#components/Loaded";
+import { limitIn } from "#components/Metering";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
@@ -34,7 +35,7 @@ import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
-import { GetUsage } from "./Queries.ts";
+import { GetMetering, GetUsage } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
@@ -54,6 +55,10 @@ export const Summary = Html.component({
       args: ({ props: { service } }) =>
         service.abilities.usage || service.space !== null ? { params: { id: service.id } } : undefined,
     },
+    metering: {
+      query: GetMetering,
+      args: ({ props: { service } }) => (service.isMetered ? { params: { id: service.id } } : undefined),
+    },
     owed: {
       query: GetOwed,
       args: ({ props: { service }, reads: { visit } }) =>
@@ -67,7 +72,7 @@ export const Summary = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { machine, vocabulary } = messages;
+      const { machine, metering, vocabulary } = messages;
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look, nextDue } =
@@ -101,14 +106,20 @@ export const Summary = Html.component({
             })
           : isEnding && cancellation.kind === "end_of_period" && rights.ends
             ? KeepButton(h, { props: { subject: id, label: own.withdraw, look: "main", success: own.withdrawn } })
-            : isAstray && registration !== null && may("domains.change")
+            : status === "suspended" && suspension?._tag === "Limit" && may("services.change")
               ? LinkButton(h, {
-                  label: texts.domains.servers.change,
-                  href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
+                  label: metering.setLimit,
+                  href: hrefOf(service, "usage", { form: "limit" }),
                   look: "main",
                 })
-              : rights.signsIn &&
-                OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
+              : isAstray && registration !== null && may("domains.change")
+                ? LinkButton(h, {
+                    label: texts.domains.servers.change,
+                    href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
+                    look: "main",
+                  })
+                : rights.signsIn &&
+                  OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
 
       const menu = ServiceMenu(h, {
         props: {
@@ -233,7 +244,7 @@ export const Summary = Html.component({
       ];
 
       const usage =
-        (service.abilities.usage || service.space !== null) &&
+        has("usage") &&
         Part(
           h,
           {
@@ -245,9 +256,17 @@ export const Summary = Html.component({
               })
               .children(texts.home.allOffers),
           },
-          Loaded(h, words, h.queries.usage, ({ last }) =>
-            last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
-          ),
+          (service.abilities.usage || service.space !== null) &&
+            Loaded(h, words, h.queries.usage, ({ last }) =>
+              last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
+            ),
+          service.isMetered &&
+            Loaded(h, words, h.queries.metering, ({ cost, limit }) =>
+              Facts(h, [
+                [metering.untilNow, format.money(cost)],
+                [metering.limit, limitIn(words, cost.currency, limit)],
+              ]),
+            ),
         );
 
       const access =
@@ -340,4 +359,4 @@ export const Summary = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUsage.layer, GetOwed.layer]));
+  .pipe(Component.provide([GetUsage.layer, GetMetering.layer, GetOwed.layer]));

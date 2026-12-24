@@ -66,7 +66,7 @@ const SecurityPart = Schema.Literals([
 export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
-const servicePart = { form: Schema.optionalKey(Schema.Literal("mailbox")) };
+const servicePart = { form: Schema.optionalKey(Schema.Literals(["mailbox", "limit"])) };
 
 /** The pages about a domain beside its first one. */
 const domainPart = {

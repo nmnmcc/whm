@@ -12,6 +12,7 @@ import { type Effect, Effects } from "#components/Effects";
 import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { OfferedUse } from "#components/Metering";
 import { Page } from "#components/Page";
 import { RadioRows } from "#components/RadioRows";
 import { Head } from "#components/Record";
@@ -169,6 +170,7 @@ const Difference = <M, Way extends View.Children<M>[number]>(
             isPaid && way,
           ),
         Effects(h, words, effects),
+        Array.isReadonlyArrayNonEmpty(quote.usage) && OfferedUse(h, words, currency, quote.usage),
         Outcome(h, words, submission),
         Submit(h, isPaid ? texts.billing.invoice.payAmount(format.money(due)) : own.apply, submission),
       );

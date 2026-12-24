@@ -337,6 +337,8 @@ export const OwnServiceView = Schema.Struct({
   ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
   abilities: PanelAbilities,
+  /** Whether something of what it uses is paid for by how much that is. */
+  isMetered: Schema.Boolean,
   /** What is paid for it next, together with the add-ons that are due on the same day. Nothing if it is never due again. */
   outlook: Schema.NullOr(OutlookEntry),
   /** What is to be paid for it now: the unpaid invoice that is due first. */

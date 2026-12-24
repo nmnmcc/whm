@@ -613,7 +613,7 @@ Customers find each domain under its name, such as `/domains/example.com`. The f
 registered, what is due for it next, where it leads, and what it is set to. Once it has expired, the page says until
 when it can still be renewed and what that costs in each stage. Further pages have its records and name servers, its
 forwarding, its contacts, what protects it, and its transfer to another provider. Each is only there if the registrar can do
-what it is for, and changes need the [permission](security.md#rights-of-contacts) for that.
+what it is for, and changes need the [permission](security.md#people-and-accounts) for that.
 
 While a registration or a transfer is under way, there is one page, with what is done and what comes next.
 

@@ -3,6 +3,7 @@ import type { SharedMessages } from "../../Messages.ts";
 import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
+import { metering } from "./metering.ts";
 import { activity, credit, invoice, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
@@ -22,6 +23,7 @@ export const shared: SharedMessages = {
     reinstallQuestion: (name) => `${name} neu installieren`,
     reinstallConsequence: "Löscht alle Daten auf den Datenträgern; die Adresse bleibt",
   },
+  metering,
   registry,
   rule,
   statement,
