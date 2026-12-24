@@ -1,16 +1,19 @@
 /** What a project comes to: what was billed of it, what waits to be, and what a timer that runs adds. */
-import { Array, type DateTime, Result, Schema } from "effect";
+import { Array, type DateTime, Record, Schema } from "effect";
 import { Html } from "effect/ui/html";
 
 import { Opening } from "#components/Opening";
 import { Part } from "#components/Record";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
-import { limitOf, ProjectView, workedIn } from "#domain/Projects";
+import { limitOf, minutesIn, ProjectView, stateOfTime, type TimeState, workedIn } from "#domain/Projects";
 
 import { Clock } from "../../Clock.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+
+type Entry = ProjectView["time"][number];
+type Costing = Pick<ProjectView, "billing" | "costs" | "time">;
 
 /** Time, and what it costs, which is not known as long as nobody has said what an hour costs. */
 interface Sum {
@@ -23,43 +26,67 @@ export interface Sums {
   readonly unbilled: Sum;
   /** None while no timer runs. */
   readonly running: Sum | null;
+  /** How many minutes cost nothing, where others do. */
+  readonly free: number;
 }
 
-export const sumsOf = (
-  { billing, costs: { terms }, time }: Pick<ProjectView, "billing" | "costs" | "time">,
-  now: DateTime.Utc,
-): Sums => {
-  const isHourly = terms._tag === "Hours";
-  const rate = isHourly ? (billing?.rate ?? null) : Amount.zero;
-  const [billed, rest] = Array.partition(time, (entry) =>
-    entry.billableId === null ? Result.fail(entry) : Result.succeed(entry),
-  );
-  const [running, ended] = Array.partition(rest, (entry) =>
-    entry.endedAt === null ? Result.succeed(entry) : Result.fail(entry),
-  );
-  const sum = (entries: ProjectView["time"]): Sum => {
+const inState = (time: ReadonlyArray<Entry>, state: TimeState) =>
+  Array.filter(time, (entry) => stateOfTime(entry) === state);
+
+/** What an hour costs, which is not said of a project whose time is not billed. */
+const rateOf = ({ billing, costs: { terms } }: Costing) =>
+  terms._tag === "Hours" ? (billing?.rate ?? null) : Amount.zero;
+
+export const sumsOf = (project: Costing, now: DateTime.Utc): Sums => {
+  const { billing, costs, time } = project;
+  const { terms } = costs;
+  const rate = rateOf(project);
+  const sum = (entries: ReadonlyArray<Entry>): Sum => {
     const { amount, minutes } = workedIn(entries, rate ?? Amount.zero, now);
     return { minutes, amount: rate === null ? null : amount };
   };
-  const unbilled = sum(ended);
+  const unbilled = sum(inState(time, "unbilled"));
+  const running = inState(time, "running");
   return {
-    billed: { minutes: sum(billed).minutes, amount: billing?.billed ?? Amount.zero },
+    billed: { minutes: sum(inState(time, "billed")).minutes, amount: billing?.billed ?? Amount.zero },
     unbilled:
       terms._tag === "Fixed" && billing?.isPriceBilled === false ? { ...unbilled, amount: terms.amount } : unbilled,
     running: Array.isReadonlyArrayEmpty(running) ? null : sum(running),
+    free: sum(inState(time, "free")).minutes,
   };
 };
 
 /** All time that was worked, up to now. */
-export const minutesOf = ({ billed, running, unbilled }: Sums): number =>
-  billed.minutes + unbilled.minutes + (running?.minutes ?? 0);
+export const minutesOf = ({ billed, free, running, unbilled }: Sums): number =>
+  billed.minutes + unbilled.minutes + (running?.minutes ?? 0) + free;
 
-/** Whether there is time of a project that can be billed now. */
-export const hasBillable = ({ billing, costs, time }: Pick<ProjectView, "billing" | "costs" | "time">): boolean =>
-  billing !== null &&
+/** The tasks that have time that can be billed now, each with its entries. */
+export const billableIn = ({ billing, costs, time }: Costing): ReadonlyArray<Array.NonEmptyReadonlyArray<Entry>> =>
   // Where a price is agreed on for all of it, or nothing, no time is billed.
-  costs.terms._tag === "Hours" &&
-  Array.some(time, (entry) => entry.endedAt !== null && entry.billableId === null);
+  billing === null || costs.terms._tag !== "Hours"
+    ? []
+    : Record.values(Array.groupBy(inState(time, "unbilled"), ({ taskId }): string => taskId ?? ""));
+
+/**
+ * What each entry comes to. The minutes of a task are billed together, so that what they come to is shared among its
+ * entries. None is said of time that costs nothing, or that nobody knows the price of.
+ */
+export const amountsIn = (project: Costing, now: DateTime.Utc): Readonly<Record<string, Amount.Amount>> => {
+  const rate = project.costs.terms._tag === "Hours" ? rateOf(project) : null;
+  const { time } = project;
+  const priced = (entries: ReadonlyArray<Entry>, hourly: Amount.Amount) =>
+    Array.flatMap(Record.values(Array.groupBy(entries, ({ taskId }): string => taskId ?? "")), (together) => {
+      const shares = Amount.allocate(
+        workedIn(together, hourly, now).amount,
+        Array.map(together, ({ span }) => minutesIn(span, now)),
+      );
+      return Array.zipWith(together, shares, ({ id }, amount) => [id, amount] as const);
+    });
+  return Record.fromEntries([
+    ...Array.flatMap(time, ({ billed, id }) => (billed === null ? [] : [[id, billed.amount] as const])),
+    ...(rate === null ? [] : [...priced(inState(time, "unbilled"), rate), ...priced(inState(time, "running"), rate)]),
+  ]);
+};
 
 export const ProjectSums = Html.component({
   name: "ProjectSums",
@@ -81,9 +108,10 @@ export const ProjectSums = Html.component({
     if (billing === null) return h.div.attr("hidden", "");
     const money = (amount: Amount.Amount | null) =>
       amount === null ? "–" : format.money({ amount, currency: billing.currency });
-    const { billed, running, unbilled } = sumsOf(project, clock.now);
+    const { billed, free, running, unbilled } = sumsOf(project, clock.now);
     const isHourly = terms._tag === "Hours";
-    const timed = (name: string, { minutes }: Sum) => (minutes === 0 ? name : `${name} ${format.worked(minutes)}`);
+    const timed = (name: string, { minutes }: Pick<Sum, "minutes">) =>
+      minutes === 0 ? name : `${name} ${format.worked(minutes)}`;
     const parts: ReadonlyArray<readonly [name: string, about: string | null, amount: Amount.Amount | null]> = [
       ...(billed.amount === Amount.zero && billed.minutes === 0
         ? []
@@ -93,6 +121,7 @@ export const ProjectSums = Html.component({
         : []),
       ...(isHourly ? [[timed(times.unbilled, unbilled), null, unbilled.amount] as const] : []),
       ...(isHourly && running !== null ? [[timed(times.running, running), null, running.amount] as const] : []),
+      ...(isHourly && free > 0 ? [[timed(times.free, { minutes: free }), null, Amount.zero] as const] : []),
     ];
     const amounts = Array.map([billed, unbilled, ...Array.fromNullishOr(running)], ({ amount }) => amount);
     const known = Array.filter(amounts, (amount) => amount !== null);
@@ -102,7 +131,7 @@ export const ProjectSums = Html.component({
       {
         title: own.costs,
         more:
-          hasBillable(project) &&
+          Array.isReadonlyArrayNonEmpty(billableIn(project)) &&
           Opening(h, {
             props: {
               label: texts.projects.forms.bill,

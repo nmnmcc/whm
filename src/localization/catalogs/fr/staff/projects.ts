@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("fr");
@@ -78,8 +78,19 @@ export const projects: StaffTexts["projects"] = {
   },
   time: {
     who: "Membre de l’équipe",
-    noTask: "Aucune tâche",
+    how: "Saisie par",
+    duration: "Durée",
+    fromUntil: "Début et fin",
     ended: "Fin",
+    since: (time: string): string => `Depuis ${time}`,
+    day: "Date",
+    clock: "Horaire",
+    unit: "heures:minutes",
+    note: "Travail effectué",
+    noteHint: "Lu uniquement par l’équipe",
+    isCharged: "Facturable",
+    state: "État",
+    noTask: "Aucune tâche",
     former: "Ancien membre de l’équipe",
     enter: "Saisir du temps",
     edit: "Modifier le temps passé",
@@ -87,6 +98,7 @@ export const projects: StaffTexts["projects"] = {
     running: "En cours",
     billed: "Facturé",
     unbilled: "Non facturé",
+    free: "Gratuit",
     removeQuestion: "Supprimer ce temps passé",
     removeConsequence: "Action définitive",
   },
@@ -108,11 +120,15 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Action définitive",
   },
   forms: {
-    billHint: "Le temps facturé n’est plus modifiable",
-    entries: "Temps à facturer",
-    former: "Ancien membre de l’équipe",
     rate: "Taux horaire",
+    rateWithTax: "Taux horaire, taxes comprises",
+    rateBeforeTax: "Taux horaire, hors taxes",
+    hours: "Heures",
+    net: (hours: Count): string =>
+      `Net, ${hours.text} ${plural(hours, { one: "heure", many: "heures", other: "heures" })}`,
+    locked: "Temps verrouillé",
     bill: "Facturer",
+    billAmount: (sum: string): string => `Facturer ${sum}`,
     billed: "Temps facturé",
     listName: "Nom",
     keep: "Enregistrer",

@@ -159,7 +159,11 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
           const endedAt = yield* DateTime.now;
           const startedAt = DateTime.subtract(endedAt, { minutes });
           const entry = yield* operation(
-            ProjectTime.enter(project, { adminId: ada, taskId: null, startedAt, endedAt }, who),
+            ProjectTime.enter(
+              project,
+              { adminId: ada, taskId: null, span: { _tag: "Clock", startedAt, endedAt }, note: "", isCharged: true },
+              who,
+            ),
           ).pipe(Desk.asAdmin(ada));
           return yield* operation(
             ProjectTime.bill(

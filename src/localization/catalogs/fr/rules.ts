@@ -40,7 +40,6 @@ export const rule: Messages["rule"] = {
   ticket_statuses_name: "Statut sans nom",
   project_statuses_name: "Statut sans nom",
   project_statuses_meaning: "Signification fixe ; wsctl attribue lui-même ce statut aux projets",
-  time_entries_order: "Fin antérieure au début",
   time_entries_one_running: "Un autre chronomètre est en marche",
   time_entries_billed: "Temps déjà facturé",
   projects_billed: "Prix déjà facturé",
@@ -104,6 +103,7 @@ export const rule: Messages["rule"] = {
   zone_changed: "Enregistrements DNS modifiés entre-temps",
   zone_hindered:
     "Impossible à côté d’un autre enregistrement : chacun n’existe qu’une fois, et un CNAME est seul sous son nom",
+  time_free: "Une partie de ce temps n’est pas facturée",
   time_in_future: "Temps situé dans le futur",
   time_running: "Chronomètre encore en marche sur ce temps",
   amount_exceeds_balance: "Montant supérieur au reste",

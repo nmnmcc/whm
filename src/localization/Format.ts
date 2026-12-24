@@ -62,6 +62,33 @@ const numberParser = (locale: string) => {
     );
 };
 
+const hourWord = globalThis.String.raw`(?:h|st|小?[时時])\p{L}*\.?`;
+const minuteWord = globalThis.String.raw`(?:m|分)\p{L}*\.?`;
+const hoursAndMinutes = new RegExp(
+  globalThis.String.raw`^(\d+)\s*(?::|${hourWord})\s*([0-5]?\d)\s*(?:${minuteWord})?$`,
+  "iu",
+);
+const minutesAlone = new RegExp(globalThis.String.raw`^(\d+)\s*${minuteWord}$`, "iu");
+const hoursAlone = new RegExp(globalThis.String.raw`^(.+?)\s*(?:${hourWord})?$`, "iu");
+
+/** Reads some time in whole minutes. The words for hours and minutes begin alike in all languages that wsctl speaks. */
+const minutesParser = (parseNumber: (text: string) => Option.Option<string>) => (text: string) => {
+  const typed = String.trim(String.normalize("NFKC")(text));
+  return pipe(
+    String.match(typed, hoursAndMinutes),
+    Option.map(([, hours, minutes]) => 60 * globalThis.Number(hours) + globalThis.Number(minutes)),
+    Option.orElse(() => Option.map(String.match(typed, minutesAlone), ([, minutes]) => globalThis.Number(minutes))),
+    Option.orElse(() =>
+      pipe(
+        String.match(typed, hoursAlone),
+        Option.flatMap(([, hours = ""]) => parseNumber(hours)),
+        Option.flatMap(Number.parse),
+        Option.map((hours) => Math.round(60 * hours)),
+      ),
+    ),
+  );
+};
+
 const isNumeric = (text: string): text is `${number}` => Option.isSome(Number.parse(text));
 
 const utc = { timeZone: "UTC" } as const;
@@ -254,6 +281,9 @@ const build = (reader: Reader) => {
     instant: (instant: DateTime.Utc): string => instants.format(DateTime.toEpochMillis(instant)),
     /** A moment of a day that is known. */
     time: (instant: DateTime.Utc): string => times.format(DateTime.toEpochMillis(instant)),
+    /** From one moment to another, mostly of the same day. */
+    times: ({ endedAt, startedAt }: { readonly startedAt: DateTime.Utc; readonly endedAt: DateTime.Utc }): string =>
+      times.formatRange(DateTime.toEpochMillis(startedAt), DateTime.toEpochMillis(endedAt)),
     /** A moment where the reader is. */
     here: (instant: DateTime.Utc): DateTime.Zoned => DateTime.setZone(instant, reader.timeZone),
     /** The day that a moment is in, on the clocks of the reader. */
@@ -284,6 +314,8 @@ const build = (reader: Reader) => {
       Option.flatMap(parseNumber(text), (number) => Amount.parse(number, decimals)),
     /** Reads a number with any decimals as the reader writes it. */
     parseDecimal: (text: string): Option.Option<number> => Option.flatMap(parseNumber(text), Number.parse),
+    /** Reads some time in whole minutes: 1:15, 75 min, 1 h 15 min or 1.25 hours. A number alone counts hours. */
+    parseWorked: minutesParser(parseNumber),
     /** Reads a percentage as the reader writes it. */
     parseRate: (text: string): Option.Option<Rate.Rate> => Option.flatMap(parseNumber(text), Rate.parse),
   };

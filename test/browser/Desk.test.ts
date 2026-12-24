@@ -419,6 +419,71 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("enter time by its length or by the clock, and bill what is chargeable", () =>
+    Effect.gen(function* () {
+      const staff = yield* Office;
+      const page = yield* opened(staff);
+      const problems = listenTo(page);
+      const about = page.locator("main");
+      const front = page.locator("dialog[open]");
+      const { id: customer } = yield* firstOf(staff, "customers?search=Lena");
+      yield* asked(() => page.goto(at(`/admin/projects/new?customer=${customer}`), { waitUntil: "networkidle" }));
+      yield* asked(() => about.getByRole("textbox", { name: "Title" }).fill("A newsletter"));
+      yield* asked(() => about.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => page.waitForURL(/\/projects\/[\da-f-]{36}$/u));
+      yield* asked(() => about.getByRole("link", { name: "Time", exact: true }).click());
+      const begin = asked(() => about.getByRole("link", { name: "Enter time" }).click());
+      const save = asked(() => front.getByRole("button", { name: "Save" }).click());
+
+      yield* begin;
+      const duration = front.getByRole("textbox", { name: "Duration" });
+      yield* asked(() => duration.fill("25:00"));
+      yield* save;
+      yield* asked(() => front.getByText("One day at most").waitFor());
+      yield* asked(() => duration.fill("75 min"));
+      yield* asked(() => front.getByRole("textbox", { name: "What was done" }).fill("Wrote the first one"));
+      yield* asked(() => front.getByText("112.50").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* save;
+      const written = about.getByRole("row", { name: "Wrote the first one" });
+      yield* asked(() => written.getByText("1:15").waitFor());
+
+      yield* begin;
+      yield* asked(() => front.locator("label", { hasText: "Start and end" }).click());
+      yield* asked(() => front.getByLabel("Began").fill("2026-01-05T09:00"));
+      yield* asked(() => front.getByLabel("End", { exact: true }).fill("2026-01-05T09:30"));
+      yield* asked(() => front.getByRole("textbox", { name: "What was done" }).fill("Mended what we had broken"));
+      yield* asked(() => front.getByRole("checkbox", { name: "Chargeable" }).uncheck());
+      yield* save;
+      const mended = about.getByRole("row", { name: "Mended what we had broken" });
+      yield* asked(() => mended.getByText("Free of charge").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      const status = about.getByRole("combobox", { name: "Status" });
+      yield* asked(() => status.selectOption({ label: "Not billed" }));
+      yield* asked(() => mended.waitFor({ state: "detached" }));
+      yield* asked(() => status.selectOption({ label: "All" }));
+      yield* asked(() => mended.waitFor());
+
+      yield* asked(() => about.getByRole("link", { name: "Bill", exact: true }).click());
+      yield* asked(() => front.getByText("1 billable item").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      // The hours cost 112.50, and the customer pays 19% of tax on them.
+      yield* asked(() => front.getByRole("button", { name: "Bill €133.88" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => about.getByRole("link", { name: "Time", exact: true }).click());
+      yield* asked(() => written.getByRole("link", { name: "Billed" }).waitFor());
+      yield* asked(() => mended.getByRole("link", { name: "Edit" }).waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("hand a ticket over with a note, say who has to do with it, and know the keys of its menu", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

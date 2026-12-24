@@ -114,7 +114,7 @@ import { StaffOrderFilter } from "#domain/Orders";
 import { PayMethodsSearch, TransactionFilter } from "#domain/Payments";
 import { type Need, neededTo, Permission, PermissionArea } from "#domain/Permission";
 import { PriceChangeState, RepricedState } from "#domain/PriceChanges";
-import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
+import { ProjectFilter, ProjectStatusId, TimeState } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
@@ -126,7 +126,7 @@ import { SpanFilter } from "#domain/Spans";
 import { TicketFilter } from "#domain/Support";
 import { TaxIdCheckFilter } from "#domain/TaxId";
 import { needOfTemplate, TemplateName } from "#domain/Templates";
-import { CurrencyCode, Extension } from "#domain/Text";
+import { CurrencyCode, Extension, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
@@ -496,6 +496,11 @@ export const StaffRoute = Route.union({
   ProjectTime: Route.make("/admin/projects/:id/time", {
     params: { id: ProjectId },
     search: {
+      /** Part of a task or of what was done. */
+      search: Schema.optionalKey(OptionalLine),
+      person: Schema.optionalKey(AdminId),
+      task: Schema.optionalKey(Schema.Union([Schema.Literal("none"), ProjectTaskId])),
+      state: Schema.optionalKey(TimeState),
       /** The time that is entered or changed. */
       edit: editing(TimeEntryId),
     },

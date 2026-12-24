@@ -16,9 +16,11 @@ import {
   type OwnProjectFilter,
   OwnProjectView,
   limitOf,
+  minutesIn,
   type ProjectCosts,
   type ProjectEdit,
   type ProjectInput,
+  type ProjectView,
   type TaskAnswerInput,
 } from "#domain/Projects";
 import { noTargets } from "#domain/ReplyTimes";
@@ -92,21 +94,30 @@ const enter = (
   id: ProjectId,
   {
     ago = 0,
+    isCharged = true,
     minutes,
     taskId = null,
-  }: { readonly minutes: number; readonly ago?: number; readonly taskId?: ProjectTaskId | null },
+  }: {
+    readonly minutes: number;
+    readonly ago?: number;
+    readonly taskId?: ProjectTaskId | null;
+    readonly isCharged?: boolean;
+  },
 ) =>
   Effect.gen(function* () {
     const now = yield* DateTime.now;
     const endedAt = DateTime.subtract(now, { minutes: ago });
+    const span = { _tag: "Clock", startedAt: DateTime.subtract(endedAt, { minutes }), endedAt } as const;
     return yield* by(member, (who) =>
-      ProjectTime.enter(
-        id,
-        { adminId: member.id, taskId, startedAt: DateTime.subtract(endedAt, { minutes }), endedAt },
-        who,
-      ),
+      ProjectTime.enter(id, { adminId: member.id, taskId, span, note: "", isCharged }, who),
     );
   });
+
+/** How long each entry of time is, and nothing for a timer that runs. */
+const lengthsOf = (time: ProjectView["time"]) =>
+  Effect.map(DateTime.now, (now) =>
+    Array.map(time, ({ span }) => (span._tag === "Running" ? null : minutesIn(span, now))),
+  );
 
 const bill = (member: Projects.Member, id: ProjectId, entries: ReadonlyArray<TimeEntryId>, rate: number) =>
   by(member, (who) =>
@@ -198,8 +209,17 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.deepStrictEqual(more, []);
       yield* TestClock.adjust("95 minutes");
       yield* by(ada, (who) => ProjectTime.stop(running, who));
-      const { time } = yield* seen(ada, (who) => Projects.view(running, who));
-      assert.strictEqual(Projects.minutesOf(time), 95);
+      const lengths = Effect.flatMap(
+        seen(ada, (who) => Projects.view(running, who)),
+        ({ time }) => lengthsOf(time),
+      );
+      assert.deepStrictEqual(yield* lengths, [95]);
+      // Whoever has only pressed the wrong button has not worked.
+      yield* start(ada, running, null);
+      assert.deepStrictEqual(yield* lengths, [null, 95]);
+      yield* TestClock.adjust("20 seconds");
+      yield* by(ada, (who) => ProjectTime.stop(running, who));
+      assert.deepStrictEqual(yield* lengths, [95]);
       assert.strictEqual(yield* Desk.answerOf(by(ada, (who) => ProjectTime.stop(running, who))), "NotFound");
     }),
   );
@@ -213,14 +233,11 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       const other = yield* begin(ada, { title: "Mail migration" });
       const taskId = yield* addTask(ada, one, "Design");
       const times = (id: ProjectId) =>
-        Effect.map(
-          seen(ada, (who) => Projects.view(id, who)),
-          ({ time }) =>
-            Array.map(time, (entry) => [
-              entry.admin?.name,
-              entry.endedAt === null ? null : Projects.minutesOf([entry]),
-            ]),
-        );
+        Effect.gen(function* () {
+          const { time } = yield* seen(ada, (who) => Projects.view(id, who));
+          const names = Array.map(time, ({ admin }) => admin?.name);
+          return Array.zip(names, yield* lengthsOf(time));
+        });
       yield* start(grace, one, null);
       yield* start(ada, one, taskId);
       yield* TestClock.adjust("20 minutes");
@@ -259,7 +276,8 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.deepStrictEqual(Array.map(invoices ?? [], Struct.get("isLinked")), [false]);
 
       const now = yield* DateTime.now;
-      const changed = { adminId: ada.id, taskId: null, startedAt: DateTime.subtract(now, { hours: 2 }), endedAt: now };
+      const span = { _tag: "Clock", startedAt: DateTime.subtract(now, { hours: 2 }), endedAt: now } as const;
+      const changed = { adminId: ada.id, taskId: null, span, note: "", isCharged: true };
       assert.strictEqual(
         yield* Desk.answerOf(by(ada, (who) => ProjectTime.edit(id, first, changed, who))),
         "time_entries_billed",
@@ -271,6 +289,50 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
       assert.strictEqual(yield* Desk.answerOf(bill(ada, id, [first], 100)), "time_entries_billed");
       // Nothing of it goes away with the project either.
       assert.strictEqual(yield* Desk.answerOf(by(ada, (who) => Projects.remove(id, who))), "time_entries_billed");
+    }),
+  );
+
+  test.effect("take time of a day whose hours nobody has noted, and charge only what costs something", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: customerId } = yield* World.addCustomer();
+      const id = yield* begin(ada, { customerId });
+      const design = yield* addTask(ada, id, "Design");
+      const today = CalendarDate.make("2025-01-15");
+      const onDay = (day: CalendarDate) =>
+        by(ada, (who) =>
+          ProjectTime.enter(
+            id,
+            {
+              adminId: ada.id,
+              taskId: null,
+              span: { _tag: "Day", day, minutes: 75 },
+              note: "Mended what we had broken",
+              isCharged: false,
+            },
+            who,
+          ),
+        );
+      assert.strictEqual(yield* Desk.answerOf(onDay(addDays(today, 1))), "time_in_future");
+      const free = yield* onDay(today);
+      assert.strictEqual(yield* Desk.answerOf(bill(ada, id, [free], 5000)), "time_free");
+
+      const short = yield* Effect.forEach([200, 300, 400], (ago) =>
+        enter(ada, id, { minutes: 10, ago, taskId: design }),
+      );
+      yield* bill(ada, id, short, 5000);
+      const { time } = yield* seen(ada, (who) => Projects.view(id, who));
+      World.isWith(Option.getOrThrow(Array.findFirst(time, (entry) => entry.id === free)), {
+        span: { _tag: "Day", day: today, minutes: 75 },
+        note: "Mended what we had broken",
+        isCharged: false,
+        billed: null,
+      });
+      // Half an hour is one item of 25.00, of which each third has its share.
+      const billed = Array.flatMap(time, (entry) => (entry.billed === null ? [] : [entry.billed]));
+      assert.deepStrictEqual(Array.map(billed, Struct.get("amount")), [834, 833, 833]);
+      assert.lengthOf(Array.dedupe(Array.map(billed, Struct.get("billableId"))), 1);
     }),
   );
 

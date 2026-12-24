@@ -173,7 +173,7 @@ export const ProjectTasks = Html.component({
       const workedOn = ({ time: entries }: Row) => {
         const others = Array.filter(
           entries,
-          ({ admin, endedAt }) => endedAt === null && admin?.id !== visit.session?.id,
+          ({ admin, span }) => span._tag === "Running" && admin?.id !== visit.session?.id,
         );
         return h.div(
           format.worked(workedIn(entries, Amount.zero, clock.now).minutes),
@@ -188,7 +188,10 @@ export const ProjectTasks = Html.component({
 
       /** The button for the timer of the reader. Nobody works on what is done, or is up to the customer. */
       const timerOf = ({ key, task, time: entries }: Row) => {
-        const isMine = Array.some(entries, ({ admin, endedAt }) => endedAt === null && admin?.id === visit.session?.id);
+        const isMine = Array.some(
+          entries,
+          ({ admin, span }) => span._tag === "Running" && admin?.id === visit.session?.id,
+        );
         if (isMine) {
           return StopButton(h, {
             key: `stop-${key}`,

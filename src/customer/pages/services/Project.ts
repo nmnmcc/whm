@@ -10,14 +10,14 @@ import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { ProjectMessage, worked } from "#components/Projects";
 import { Detail, Figures, Part } from "#components/Record";
-import { Day, Facts, Moment } from "#components/Show";
+import { Day, Facts } from "#components/Show";
 import { ProjectBadge, TaskBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import type { ProjectTaskId } from "#domain/Ids";
-import { minutesBetween, type OwnProjectView } from "#domain/Projects";
+import type { OwnProjectView } from "#domain/Projects";
 import { addressIn } from "#domain/Site";
 import { purchaseName } from "#localization/Purchases";
 
@@ -111,7 +111,7 @@ export const Project = Html.component({
           search.do === "accept" ? Option.getOrNull(Array.findFirst(waiting, (task) => task.id === search.task)) : null;
         const isAdding = search.do === "upload" && files !== null && mayAnswer;
         const steps = stepsOf(words, project);
-        const minutes = Array.reduce(time ?? [], 0, (sum, each) => sum + minutesBetween(each.startedAt, each.endedAt));
+        const minutes = Number.sumAll(Array.map(time ?? [], ({ minutes: some }) => some));
         const within = fee === null ? null : hoursWithin(fee);
         return Page(h, {
           props: { title, isPrivate: true },
@@ -261,11 +261,11 @@ export const Project = Html.component({
                             each.task !== null && h.div.class("faint small").children(each.task),
                           ),
                       },
-                      { name: shown.began, cell: (each) => Moment(h, words, each.startedAt) },
+                      { name: messages.document.day, cell: (each) => Day(h, words, each.day) },
                       {
                         name: shown.duration,
                         isNumber: true,
-                        cell: (each) => worked(words, minutesBetween(each.startedAt, each.endedAt)),
+                        cell: (each) => worked(words, each.minutes),
                       },
                     ],
                   }),

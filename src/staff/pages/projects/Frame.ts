@@ -24,7 +24,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ProjectMenu } from "./ProjectMenu.ts";
-import { hasBillable, minutesOf, sumsOf } from "./Sums.ts";
+import { billableIn, minutesOf, sumsOf } from "./Sums.ts";
 
 export class GetProject extends UiHttpApi.QueryService<GetProject>()("staff/GetProject", {
   ...queries,
@@ -108,7 +108,7 @@ export const ProjectPage = <M, C extends View.Children<M>[number]>(
       props: { title, headTitle: current === "Project" ? title : `${texts.titles[current]} · ${title}` },
       view: (page) =>
         Clock(h, {
-          props: { isRunning: Array.some(time, (entry) => entry.endedAt === null) },
+          props: { isRunning: Array.some(time, ({ span }) => span._tag === "Running") },
           view: () =>
             h.article.class("stack stack-l as-is").children(
               Head(h, {
@@ -116,7 +116,7 @@ export const ProjectPage = <M, C extends View.Children<M>[number]>(
                 state: ProjectBadge(h, words, status),
                 actions: [
                   Opening(h, { key: next.label, props: { ...next, look: "main" } }),
-                  hasBillable(project) &&
+                  Array.isReadonlyArrayNonEmpty(billableIn(project)) &&
                     Opening(h, {
                       key: "bill",
                       props: {

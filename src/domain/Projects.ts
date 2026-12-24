@@ -24,9 +24,10 @@ import {
   TimeEntryId,
 } from "./Ids.ts";
 import { Currency, Money } from "./Money.ts";
-import { fitting } from "./Problem.ts";
+import { expects, fitting } from "./Problem.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Colleague, TicketNumber } from "./Support.ts";
+import * as Tax from "./Tax.ts";
 import { Body, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { TicketStatus } from "./TicketStatus.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
@@ -289,43 +290,88 @@ export type ProjectInput = typeof ProjectInput.Type;
 export const TaskOrder = Schema.Struct({ tasks: Schema.Array(ProjectTaskId).check(Schema.isUnique()) });
 export type TaskOrder = typeof TaskOrder.Type;
 
-/** How long one entry of time can be, so that a day that was typed wrong is seen. */
-export const longestEntry = Duration.hours(24);
+/** Whole minutes from one moment to another, as time is shown and billed. */
+export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
+  Math.round(Duration.toMinutes(DateTime.distance(start, end)));
+
+/** How many minutes somebody can enter at once, so that a day that was typed wrong is seen. */
+const mostAtOnce = 24 * 60;
+
+const Clock = Schema.TaggedStruct("Clock", { startedAt: Schema.DateTimeUtc, endedAt: Schema.DateTimeUtc });
+
+/** When somebody has worked: from one moment to another, or some minutes of a day if nobody has written down when. */
+export const TimeSpan = Schema.Union([
+  Clock.check(
+    fitting("endedAt", "end_after_start", ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt) > 0),
+    fitting("endedAt", "one_day", ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt) <= mostAtOnce),
+  ),
+  Schema.TaggedStruct("Day", {
+    day: CalendarDate,
+    minutes: Schema.Int.check(
+      Schema.isGreaterThan(0),
+      Schema.makeFilter((minutes) => minutes <= mostAtOnce, expects("one_day")),
+    ),
+  }),
+]);
+export type TimeSpan = typeof TimeSpan.Type;
 
 /** Time that was worked, entered afterwards. */
 export const TimeInput = Schema.Struct({
   adminId: AdminId,
   taskId: Schema.NullOr(ProjectTaskId),
-  startedAt: Schema.DateTimeUtc,
-  endedAt: Schema.DateTimeUtc,
-}).check(
-  fitting("endedAt", "end_after_start", ({ endedAt, startedAt }) => DateTime.isGreaterThan(endedAt, startedAt)),
-  fitting("endedAt", "one_day", ({ endedAt, startedAt }) =>
-    Duration.isLessThanOrEqualTo(DateTime.distance(startedAt, endedAt), longestEntry),
-  ),
-);
+  span: TimeSpan,
+  /** What was done, which only staff read. */
+  note: Notes,
+  /** Whether it is billed where the time of a project is. Otherwise it counts, and costs nothing. */
+  isCharged: Schema.Boolean,
+});
 export type TimeInput = typeof TimeInput.Type;
 
 /** A timer that begins now. */
 export const TimerInput = Schema.Struct({ taskId: Schema.NullOr(ProjectTaskId) });
 export type TimerInput = typeof TimerInput.Type;
 
+/** When somebody has worked, or since when they do. */
+export const EntrySpan = Schema.TaggedUnion({
+  Clock: { startedAt: Schema.DateTimeUtc, endedAt: Schema.DateTimeUtc },
+  Day: { day: CalendarDate, minutes: Schema.Int },
+  /** The timer still runs. */
+  Running: { startedAt: Schema.DateTimeUtc },
+});
+export type EntrySpan = typeof EntrySpan.Type;
+
+/** How long that is. What still runs counts until now. */
+export const minutesIn = (span: EntrySpan, now: DateTime.Utc): number =>
+  EntrySpan.match(span, {
+    Clock: ({ endedAt, startedAt }) => minutesBetween(startedAt, endedAt),
+    Day: ({ minutes }) => minutes,
+    // Whoever looks may have a clock that is behind.
+    Running: ({ startedAt }) => Math.max(0, minutesBetween(startedAt, now)),
+  });
+
 export const TimeEntryView = Schema.Struct({
   id: TimeEntryId,
   /** Is not known if the account of whoever worked does not exist any more. */
   admin: Schema.NullOr(Colleague),
   taskId: Schema.NullOr(ProjectTaskId),
-  startedAt: Schema.DateTimeUtc,
-  /** None while the timer runs. */
-  endedAt: Schema.NullOr(Schema.DateTimeUtc),
-  /** What it was billed as. Time that was billed does not change any more. */
-  billableId: Schema.NullOr(BillableId),
+  span: EntrySpan,
+  note: Schema.String,
+  isCharged: Schema.Boolean,
+  /** What it was billed as, and what of that falls on it. Time that was billed does not change any more. */
+  billed: Schema.NullOr(Schema.Struct({ billableId: BillableId, amount: Amount.Amount })),
 });
 export type TimeEntryView = typeof TimeEntryView.Type;
 
-/** Whole minutes from one moment to another, as time is shown and billed. */
-export const minutesBetween = (start: DateTime.Utc, end: DateTime.Utc): number =>
-  Math.round(Duration.toMinutes(DateTime.distance(start, end)));
+/** How an entry of time stands where time is billed. */
+export const TimeState = Schema.Literals(["running", "unbilled", "billed", "free"]);
+export type TimeState = typeof TimeState.Type;
+
+export const stateOfTime = ({
+  billed,
+  isCharged,
+  span,
+}: Pick<TimeEntryView, "billed" | "isCharged" | "span">): TimeState =>
+  billed !== null ? "billed" : !isCharged ? "free" : span._tag === "Running" ? "running" : "unbilled";
 
 /** Time that becomes billable items, one for each task. */
 export const TimeBilling = Schema.Struct({
@@ -372,29 +418,24 @@ export interface Worked {
  * import { DateTime } from "effect";
  *
  * import { Amount } from "#domain/Amount";
- * import { workedIn } from "#domain/Projects";
+ * import { EntrySpan, workedIn } from "#domain/Projects";
  *
  * const at = (time: string) => DateTime.makeUnsafe(`2026-05-04T${time}Z`);
+ * const { Clock, Running } = EntrySpan.cases;
  * const time = [
- *   { taskId: null, startedAt: at("09:00"), endedAt: at("09:10") },
- *   { taskId: null, startedAt: at("10:00"), endedAt: null },
+ *   { taskId: null, span: Clock.make({ startedAt: at("09:00"), endedAt: at("09:10") }) },
+ *   { taskId: null, span: Running.make({ startedAt: at("10:00") }) },
  * ];
  * deepStrictEqual(workedIn(time, Amount.make(6000), at("10:10")), { minutes: 20, amount: 2040 });
  * ```
  */
 export const workedIn = (
-  time: ReadonlyArray<Pick<TimeEntryView, "endedAt" | "startedAt" | "taskId">>,
+  time: ReadonlyArray<Pick<TimeEntryView, "span" | "taskId">>,
   rate: Amount.Amount,
   now: DateTime.Utc,
 ): Worked => {
   const tasks = Array.map(Record.values(Array.groupBy(time, ({ taskId }): string => taskId ?? "")), (entries) =>
-    Array.reduce(
-      entries,
-      0,
-      (sum, { endedAt, startedAt }) =>
-        // Whoever looks may have a clock that is behind.
-        sum + Math.max(0, minutesBetween(startedAt, endedAt ?? now)),
-    ),
+    Number.sumAll(Array.map(entries, ({ span }) => minutesIn(span, now))),
   );
   return {
     minutes: Number.sumAll(tasks),
@@ -512,6 +553,8 @@ export const ProjectView = Schema.Struct({
       nextInvoiceOn: Schema.NullOr(CalendarDate),
       /** Whether the price of all of it was billed, which cannot change any more then. */
       isPriceBilled: Schema.Boolean,
+      /** What they pay on it. */
+      taxes: Tax.Policy,
     }),
   ),
 });
@@ -580,8 +623,8 @@ export const OwnProjectView = Schema.Struct({
         id: TimeEntryId,
         name: Schema.NullOr(Schema.String),
         task: Schema.NullOr(Schema.String),
-        startedAt: Schema.DateTimeUtc,
-        endedAt: Schema.DateTimeUtc,
+        day: CalendarDate,
+        minutes: Schema.Int,
       }),
     ),
   ),

@@ -6,7 +6,7 @@
  */
 import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Number, Option, Predicate, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, Predicate, Record, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Activity, ProjectChange } from "#domain/Activity";
@@ -17,6 +17,7 @@ import { NotFound } from "#domain/Errors";
 import type {
   ActivityId,
   AdminId,
+  BillableId,
   CustomerId,
   ProjectFileId,
   ProjectId,
@@ -31,10 +32,10 @@ import { convert, type Quoted } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
 import {
+  EntrySpan,
   laidOut,
   lastDay,
   limitOf,
-  minutesBetween,
   type OwnProjectEntry,
   type OwnProjectFilter,
   type OwnProjectMessage,
@@ -94,6 +95,7 @@ import * as Renewals from "./Renewals.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import { self } from "./Staff.ts";
 import * as TaskLists from "./TaskLists.ts";
+import * as Taxes from "./Taxes.ts";
 
 const {
   invoiceItems,
@@ -1117,13 +1119,44 @@ export const list = Effect.fn("Projects.list")(function* (
   );
 });
 
+type Entry = typeof timeEntries.$inferSelect;
+
 /** Minutes of time that has ended. */
-export const minutesOf = (entries: ReadonlyArray<Pick<typeof timeEntries.$inferSelect, "startedAt" | "endedAt">>) =>
-  Array.reduce(entries, 0, (sum, { endedAt, startedAt }) =>
-    endedAt === null ? sum : sum + minutesBetween(startedAt, endedAt),
+export const minutesOf = (entries: ReadonlyArray<Pick<Entry, "minutes">>): number =>
+  Number.sumAll(Array.map(entries, ({ minutes }) => minutes ?? 0));
+
+/** When somebody has worked, as it is shown. */
+const spanOf = ({ minutes, startedAt, workedOn }: Entry): EntrySpan => {
+  if (startedAt === null) return EntrySpan.cases.Day.make({ day: workedOn, minutes: minutes ?? 0 });
+  return minutes === null
+    ? EntrySpan.cases.Running.make({ startedAt })
+    : EntrySpan.cases.Clock.make({ startedAt, endedAt: DateTime.add(startedAt, { minutes }) });
+};
+
+/** When an account gets its next invoice, and which taxes it pays. */
+const payment = Effect.gen(function* () {
+  const { taxes } = yield* Taxes.ofAccount((yield* Account).customer);
+  return { taxes, nextInvoiceOn: yield* Outlook.nextInvoiceOn };
+});
+
+/** What falls on each entry of what it was billed as, together with others of its task. */
+const billedAs = (
+  time: ReadonlyArray<Entry & { readonly billable: { readonly id: BillableId; readonly worth: Worth } | null }>,
+) => {
+  const billed = Array.flatMap(time, ({ billable: item, id, minutes }) =>
+    item === null ? [] : [{ id, item, minutes: minutes ?? 0 }],
   );
+  return Record.fromEntries(
+    Array.flatMap(Record.values(Array.groupBy(billed, ({ item }): string => item.id)), (together) => {
+      const { id: billableId, worth } = together[0].item;
+      const amounts = Amount.allocate(costOf(worth), Array.map(together, Struct.get("minutes")));
+      return Array.zipWith(together, amounts, ({ id }, amount) => [id, { billableId, amount }] as const);
+    }),
+  );
+};
 
 const billable = { columns: { id: true, worth: true } } as const;
+const latest = { workedOn: "desc", startedAt: "desc", id: "desc" } as const;
 
 /** What was billed on some projects so far, and for how much time. */
 export const billedOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
@@ -1188,7 +1221,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         state,
         watchers: { ...colleague, orderBy: { name: "asc" } },
         tasks: { orderBy: { position: "asc", id: "asc" }, with: { assignee: colleague } },
-        time: { orderBy: { startedAt: "desc", id: "desc" }, with: { admin: colleague } },
+        time: { orderBy: latest, with: { admin: colleague, billable } },
         messages: { orderBy: { id: "desc" }, with: ofAuthor },
         files: { orderBy: { id: "desc" }, with: { ...ofAuthor, message: { columns: { toCustomer: true } } } },
         tickets: { columns: { id: true, number: true, subject: true }, with: { state }, orderBy: { id: "desc" } },
@@ -1225,6 +1258,7 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
   const money = customer === null ? null : customer.money;
   const currency = money === null ? null : Struct.pick(money, ["code", "decimals"]);
   const { billed: worth, items } = (yield* billedOf([id]))(id);
+  const shares = billedAs(project.time);
   return {
     id,
     title: project.title,
@@ -1247,7 +1281,9 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
       minutes: minutesOf(Array.filter(project.time, (entry) => entry.taskId === task.id)),
     })),
     time: Array.map(project.time, (entry) => ({
-      ...Struct.pick(entry, ["id", "admin", "taskId", "startedAt", "endedAt", "billableId"]),
+      ...Struct.pick(entry, ["id", "admin", "taskId", "note", "isCharged"]),
+      span: spanOf(entry),
+      billed: Option.getOrNull(Record.get(shares, entry.id)),
     })),
     messages: Array.map(project.messages, (message) => ({
       ...writtenBy(customer)(message),
@@ -1282,8 +1318,8 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
             rate: (terms._tag === "Hours" ? terms.rate : null) ?? (yield* usualRate(money)),
             billed: worth,
             items,
-            nextInvoiceOn: yield* ofAccount(customer.id)(Outlook.nextInvoiceOn),
             isPriceBilled: project.billableId !== null,
+            ...(yield* ofAccount(customer.id)(payment)),
           },
   } satisfies ProjectView;
 });
@@ -1430,8 +1466,8 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
       with: {
         ...ofOwn,
         time: {
-          where: { endedAt: { isNotNull: true } },
-          orderBy: { startedAt: "desc", id: "desc" },
+          where: { minutes: { isNotNull: true } },
+          orderBy: latest,
           with: { admin: { columns: { name: true } }, task: { columns: { title: true } } },
         },
         files: { where: forCustomer, orderBy: { id: "desc" }, with: ofAuthor },
@@ -1457,11 +1493,13 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
         }))
       : null,
     time: shows("time")
-      ? Array.flatMap(time, ({ admin, endedAt, id: entryId, startedAt, task }) =>
-          endedAt === null
-            ? []
-            : [{ id: entryId, name: admin?.name ?? null, task: task?.title ?? null, startedAt, endedAt }],
-        )
+      ? Array.map(time, ({ admin, id: entryId, minutes, task, workedOn }) => ({
+          id: entryId,
+          name: admin?.name ?? null,
+          task: task?.title ?? null,
+          day: workedOn,
+          minutes: minutes ?? 0,
+        }))
       : null,
     files: shows("files") ? Array.map(files, addedBy(customer)) : null,
     messages: shows("messages") ? Array.map(messages, writtenBy(customer)) : null,

@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("de");
@@ -74,8 +74,19 @@ export const projects: StaffTexts["projects"] = {
   },
   time: {
     who: "Person",
-    noTask: "Keine Aufgabe",
+    how: "Erfasst als",
+    duration: "Dauer",
+    fromUntil: "Beginn und Ende",
     ended: "Ende",
+    since: (time: string): string => `Seit ${time}`,
+    day: "Datum",
+    clock: "Uhrzeit",
+    unit: "Stunden:Minuten",
+    note: "Was getan wurde",
+    noteHint: "Nur für das Team lesbar",
+    isCharged: "Kostenpflichtig",
+    state: "Status",
+    noTask: "Keine Aufgabe",
     former: "Ehemaliges Teammitglied",
     enter: "Zeit erfassen",
     edit: "Zeit bearbeiten",
@@ -83,6 +94,7 @@ export const projects: StaffTexts["projects"] = {
     running: "Läuft",
     billed: "Abgerechnet",
     unbilled: "Nicht abgerechnet",
+    free: "Kostenlos",
     removeQuestion: "Zeit löschen",
     removeConsequence: "Nicht rückgängig zu machen",
   },
@@ -104,11 +116,14 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Nicht rückgängig zu machen",
   },
   forms: {
-    billHint: "Abgerechnete Zeit ist nicht mehr änderbar",
-    entries: "Abzurechnende Zeit",
-    former: "Ehemaliges Teammitglied",
     rate: "Stundensatz",
+    rateWithTax: "Stundensatz mit Steuern",
+    rateBeforeTax: "Stundensatz ohne Steuern",
+    hours: "Stunden",
+    net: (hours: Count): string => `Netto, ${hours.text} ${plural(hours, { one: "Stunde", other: "Stunden" })}`,
+    locked: "Zeit gesperrt",
     bill: "Abrechnen",
+    billAmount: (sum: string): string => `${sum} abrechnen`,
     billed: "Zeit abgerechnet",
     listName: "Name",
     keep: "Speichern",

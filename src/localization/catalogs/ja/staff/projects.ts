@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 /** The texts of the pages about projects. */
@@ -69,8 +70,19 @@ export const projects: StaffTexts["projects"] = {
   },
   time: {
     who: "担当者",
-    noTask: "タスクなし",
+    how: "入力方法",
+    duration: "作業時間",
+    fromUntil: "開始と終了",
     ended: "終了",
+    since: (time: string): string => `${time}から`,
+    day: "日付",
+    clock: "時刻",
+    unit: "時間:分",
+    note: "作業内容",
+    noteHint: "スタッフのみ閲覧可能",
+    isCharged: "有償",
+    state: "状態",
+    noTask: "タスクなし",
     former: "元スタッフ",
     enter: "作業時間を入力",
     edit: "作業時間を編集",
@@ -78,6 +90,7 @@ export const projects: StaffTexts["projects"] = {
     running: "計測中",
     billed: "請求済み",
     unbilled: "未請求",
+    free: "無償",
     removeQuestion: "作業時間を削除する",
     removeConsequence: "元に戻せません",
   },
@@ -99,11 +112,14 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "元に戻せません",
   },
   forms: {
-    billHint: "請求済みの作業時間は変更不可",
-    entries: "請求する作業時間",
-    former: "元スタッフ",
     rate: "時間単価",
+    rateWithTax: "時間単価（税込）",
+    rateBeforeTax: "時間単価（税抜）",
+    hours: "時間数",
+    net: (hours: Count): string => `税抜、${hours.text} 時間`,
+    locked: "作業時間のロック",
     bill: "請求",
+    billAmount: (sum: string): string => `${sum}を請求`,
     billed: "作業時間を請求済み",
     listName: "名前",
     keep: "保存",

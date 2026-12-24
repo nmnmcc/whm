@@ -1,5 +1,5 @@
 /** What is filled in in front of a project: what it is about, the billing of its time, its tasks as a list, and links. */
-import { Array, Option, Schema } from "effect";
+import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,9 +10,9 @@ import { Loaded } from "#components/Loaded";
 import { Words } from "#components/Words";
 import { ProjectId } from "#domain/Ids";
 import type { Need } from "#domain/Permission";
+import { noNumber } from "#domain/Problem";
 import {
   InvoiceLink,
-  minutesBetween,
   ProjectCosts,
   ProjectStatusView,
   ProjectView,
@@ -23,7 +23,6 @@ import {
   TimeBilling,
 } from "#domain/Projects";
 import { Colleague } from "#domain/Support";
-import { Invoicing } from "#domain/Vocabulary";
 
 import { commands } from "../../Client.ts";
 import { customerQueries } from "../../CustomerField.ts";
@@ -32,9 +31,11 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListCustomerInvoices, ListCustomerServices, ListCustomerTickets } from "../customers/Records.ts";
 import { ServicesOf } from "../support/ServicesOf.ts";
+import { BillFields } from "./BillFields.ts";
 import { CostsFields, listed } from "./CostsFields.ts";
 import { customerOf, ProjectAbout, projectFields } from "./ProjectFields.ts";
 import { EditProject, SetCosts } from "./Queries.ts";
+import { billableIn } from "./Sums.ts";
 
 const of = { ...commands, group: "projects" } as const;
 
@@ -129,10 +130,8 @@ export const ProjectForms = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const { forms: own } = texts.projects;
-      const { invoicing, projectField } = messages.vocabulary;
       const { form, lists, project, statuses, workers } = h.props;
-      const { assignee, billing, costs, customer, draft, dueOn, id, service, startsOn, status, tasks, time, title } =
-        project;
+      const { assignee, billing, costs, customer, draft, dueOn, id, service, startsOn, status, title } = project;
       const back = StaffRoute.Project.href({ params: { id } });
       const finished = { Sent: () => Message.Finished() };
 
@@ -192,57 +191,23 @@ export const ProjectForms = Html.component({
             ),
         });
 
-      const billingForm = () => {
-        if (billing === null) return h.div();
-        const unbilled = Array.flatMap(time, ({ endedAt, ...entry }) =>
-          endedAt === null || entry.billableId !== null ? [] : [{ ...entry, endedAt }],
-        );
-        const labelOf = (entry: (typeof unbilled)[number]) =>
-          Array.join(
-            [
-              entry.admin?.name ?? own.former,
-              ...Option.toArray(
-                Option.map(
-                  Array.findFirst(tasks, (task) => task.id === entry.taskId),
-                  (task) => task.title,
-                ),
-              ),
-              format.instant(entry.startedAt),
-              format.worked(minutesBetween(entry.startedAt, entry.endedAt)),
-            ],
-            " · ",
-          );
-        return BillForm(h, {
-          props: {
-            subject: id,
-            success: own.billed,
-            initial: {
-              entries: Array.map(unbilled, (entry) => entry.id),
-              rate: billing.rate ?? 0,
-              taxable: true,
-              invoicing: "next",
-            },
-          },
-          onEmit: finished,
-          view: (sent) => {
-            const fields = Fields.of(h, words, sent);
-            return fields.form(
-              h.p(own.billHint),
-              fields.checks(fields.cell("entries"), {
-                label: own.entries,
-                options: Array.map(unbilled, (entry) => ({ value: entry.id, label: labelOf(entry) })),
-              }),
-              fields.amount(fields.cell("rate"), billing.currency, { label: own.rate }),
-              fields.checkbox(fields.cell("taxable"), { label: texts.billing.lines.taxable }),
-              fields.radios(fields.cell("invoicing"), {
-                label: projectField.invoicing,
-                options: Array.map(Invoicing.literals, (value) => ({ value, label: invoicing[value] })),
-              }),
-              fields.finish(own.bill, back),
-            );
-          },
-        });
-      };
+      const billingForm = () =>
+        billing === null
+          ? h.div()
+          : BillForm(h, {
+              props: {
+                subject: id,
+                success: own.billed,
+                initial: {
+                  entries: Array.map(Array.flatten(billableIn(project)), (entry) => entry.id),
+                  rate: billing.rate ?? noNumber,
+                  taxable: true,
+                  invoicing: "next",
+                },
+              },
+              onEmit: finished,
+              view: (sent) => BillFields(h, { texts, words }, sent, project, billing),
+            });
 
       const keeping = () =>
         KeepForm(h, {

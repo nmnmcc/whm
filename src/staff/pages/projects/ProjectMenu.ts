@@ -64,7 +64,7 @@ export const ProjectMenu = Html.component({
       const isWatched = Array.some(watchers, (watcher) => watcher.id === visit.session?.id);
       const isTimed = Array.some(
         time,
-        ({ admin, endedAt, taskId }) => endedAt === null && taskId === null && admin?.id === visit.session?.id,
+        ({ admin, span, taskId }) => span._tag === "Running" && taskId === null && admin?.id === visit.session?.id,
       );
       const mayEdit = visit.may("projects.edit");
       return Entries(h, {

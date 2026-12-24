@@ -35,7 +35,8 @@ change under **Properties**, such as the status, who is responsible, the due day
 **Undo** takes it back. **Costs** adds up what was billed, what is not billed yet, and what a timer that runs has come
 to until now. Above the tasks a line shows what was done last, what is due next, and when it is billed.
 
-**Time** lists all that was worked, and **History** every change, as the log does.
+**Time** lists all that was worked, with what it comes to, and adds up what you see. Narrow it down to a person, a task, or
+to what is not billed yet. **History** has every change, as the log does.
 
 ## Status and tasks
 
@@ -106,14 +107,19 @@ currency. If a project goes over to another customer, its price or rate is conve
 
 The button at the end of a task starts a timer, and stops it again. **Start timer** in the menu of the project counts time that
 belongs to no task. Everyone has one timer at most: when you start another one, here or in another project, the first one
-ends. While a timer runs, the time and the costs on the page go on with it. Time can also be entered afterwards, up to
-a day at a time and never in the future, for yourself, or for others by whoever may edit projects.
+ends. While a timer runs, the time and the costs on the page go on with it. One that is stopped within half a minute has
+counted nothing.
 
-**Bill time** makes billable items of time that has ended, one for each task, at a rate per hour in the currency of the
-customer. Only a project that is billed by the hour has it, and only with a customer. The form offers the rate of the
-project. The minutes of each task are added up and become
-hours that are rounded up to a hundredth, so that no minute is given away. The items are invoiced at once, with the next
-invoice of the customer, or when staff decide, as [billable
+**Enter time**, on the page **Time**, is for whatever nobody has timed. Say how long you have worked on a day, as `1:15`,
+`75 min` or `1.25`, or when you began and ended, up to a day at a time and never in the future. Everyone enters their own
+time, and whoever may edit projects also that of others. What you write under **What was done** is only read by staff.
+Time that is not **Chargeable**, such as for a mistake of your own, counts as worked and is never billed.
+
+**Bill time** makes billable items of time that has ended, one for each task that you choose, at a rate per hour in the
+currency of the customer. Only a project that is billed by the hour has it, and only with a customer. The form offers the
+rate of the project. The minutes of each task are added up and become hours that are rounded up to a hundredth, so that no
+minute is given away. You see the taxes, the total and the day of the invoice before you send it. The items are invoiced at
+once, with the next invoice of the customer, or when staff decide, as [billable
 items](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for) always are.
 
 Time that was billed cannot be changed or removed any more, and a project with billed time cannot be deleted. The database

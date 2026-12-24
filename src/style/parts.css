@@ -1045,7 +1045,8 @@ div.empty {
   }
   & .tick {
     inline-size: 3.25rem;
-    padding-inline-end: 0;
+    /* A width gives way where there is little room, and this does not. */
+    padding-inline-end: 0.75rem;
 
     & > .check > input {
       inline-size: 1.125rem;

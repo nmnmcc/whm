@@ -7,6 +7,7 @@ import type { Sum } from "#localization/Sums";
 
 import { BareCheck } from "./Control.ts";
 import { Empty, type Nothing } from "./Show.ts";
+import { TotalRow } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
 export interface Column<A, C> {
@@ -62,6 +63,8 @@ interface Shown<M, A, Cells> {
   readonly isFixed?: boolean;
   /** What stands below the last column, which has amounts. */
   readonly sums?: ReadonlyArray<Sum>;
+  /** What all of it comes to, such as time and amounts. */
+  readonly total?: Array.NonEmptyReadonlyArray<string>;
 }
 
 /** Rows that are always there. */
@@ -76,6 +79,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
     key,
     rows,
     sums = [],
+    total,
   }: Shown<M, A, Cells> & { readonly rows: Array.NonEmptyReadonlyArray<A> },
 ) => {
   const all: ReadonlyArray<Column<A, Cells[number]>> = columns;
@@ -146,6 +150,7 @@ export const Rows = <M, A, const Cells extends ReadonlyArray<Cell<M>>>(
               ),
           ),
         ),
+      total !== undefined && TotalRow(h, all.length + (choosing === undefined ? 0 : 1), common.total, total),
     ),
   );
 };

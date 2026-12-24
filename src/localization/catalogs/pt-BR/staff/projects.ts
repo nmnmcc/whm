@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("pt-BR");
@@ -78,8 +78,19 @@ export const projects: StaffTexts["projects"] = {
   },
   time: {
     who: "Pessoa",
-    noTask: "Sem tarefa",
+    how: "Registrado por",
+    duration: "Duração",
+    fromUntil: "Início e fim",
     ended: "Fim",
+    since: (time: string): string => `Desde ${time}`,
+    day: "Data",
+    clock: "Horário",
+    unit: "horas:minutos",
+    note: "O que foi feito",
+    noteHint: "Só a equipe lê",
+    isCharged: "Com cobrança",
+    state: "Status",
+    noTask: "Sem tarefa",
     former: "Ex-integrante da equipe",
     enter: "Registrar horas",
     edit: "Editar horas",
@@ -87,6 +98,7 @@ export const projects: StaffTexts["projects"] = {
     running: "Em andamento",
     billed: "Cobrado",
     unbilled: "Não cobrado",
+    free: "Sem custo",
     removeQuestion: "Excluir registro de horas",
     removeConsequence: "Não pode ser desfeito",
   },
@@ -108,11 +120,15 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "Não pode ser desfeito",
   },
   forms: {
-    billHint: "Horas cobradas não podem mais ser alteradas",
-    entries: "Horas a cobrar",
-    former: "Ex-integrante da equipe",
     rate: "Valor por hora",
+    rateWithTax: "Valor por hora, com impostos",
+    rateBeforeTax: "Valor por hora, sem impostos",
+    hours: "Horas",
+    net: (hours: Count): string =>
+      `Valor líquido, ${hours.text} ${plural(hours, { one: "hora", many: "horas", other: "horas" })}`,
+    locked: "Horas bloqueadas",
     bill: "Cobrar",
+    billAmount: (sum: string): string => `Cobrar ${sum}`,
     billed: "Horas cobradas",
     listName: "Nome",
     keep: "Salvar",

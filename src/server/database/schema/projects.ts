@@ -216,8 +216,14 @@ export const timeEntries = snakeCase.table(
     adminId: uuid()
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
-    startedAt: instant().notNull(),
-    endedAt: instant(),
+    /** In the time zone of the operator. Time that goes on past midnight belongs to the day on which it began. */
+    workedOn: day().notNull(),
+    /** Is not known of time that was entered for a day. */
+    startedAt: instant(),
+    /** Not yet, while the timer runs. */
+    minutes: integer(),
+    note: text().notNull().default(""),
+    isCharged: boolean().notNull().default(true),
     /** What it was billed as. If that is deleted, the time can be billed again. */
     billableId: uuid()
       .$type<BillableId>()
@@ -227,14 +233,15 @@ export const timeEntries = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
-    index().on(t.projectId, t.startedAt),
+    index().on(t.projectId, t.workedOn),
     index().on(t.taskId),
     index().on(t.billableId),
     uniqueIndex("time_entries_one_running")
       .on(t.adminId)
-      .where(sql`${t.endedAt} is null`),
-    check("time_entries_order", sql`${t.endedAt} is null or ${t.endedAt} > ${t.startedAt}`),
-    check("time_entries_billed_ended", sql`${t.billableId} is null or ${t.endedAt} is not null`),
+      .where(sql`${t.minutes} is null`),
+    check("time_entries_some", sql`${t.minutes} > 0`),
+    check("time_entries_known", sql`${t.minutes} is not null or ${t.startedAt} is not null`),
+    check("time_entries_billable", sql`${t.billableId} is null or (${t.minutes} is not null and ${t.isCharged})`),
     /** Time of a task that is removed stays with the project, as the migration says. */
     foreignKey({
       name: "time_entries_task",

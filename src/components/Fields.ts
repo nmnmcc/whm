@@ -757,6 +757,7 @@ export const of = <M, Whole extends object>(
   const integers = numbers(format.decimal, (line) => format.parseAmount(line, 0));
   const rates = numbers((rate) => format.percentage(Rate.Rate.make(rate)), format.parseRate);
   const decimals = numbers(format.decimal, format.parseDecimal);
+  const durations = numbers(format.worked, format.parseWorked);
   const amounts = (currency: Currency) => amountsOf(words, currency);
 
   const unitPrices = (currency: Currency) =>
@@ -1115,6 +1116,9 @@ export const of = <M, Whole extends object>(
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */
     decimal: written(decimals, noNumber),
+    /** Some time in minutes, as hours and minutes. The keys for numbers of a telephone have no colon. */
+    duration: (cell: Form.Cell<number, Whole>, { none, unit, ...options }: Counted) =>
+      inNotation(cell, durations, options, form.isRequired(cell, noNumber), { placeholder: none, unit }),
     optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),

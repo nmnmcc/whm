@@ -111,14 +111,13 @@ export const ProjectTalk = Html.component({
                   tools: ({ files, lists, preview }) => [...lists, files, preview],
                 }),
               ),
-              h.div
-                .class("composer-end")
-                .children(
-                  Outcome(h, words, form.submission),
-                  h.div
-                    .class("row")
-                    .children(Submit(h, toCustomer.value ? own.post : words.messages.common.save, form.submission)),
+              h.div.class("composer-end").children(
+                Outcome(h, words, form.submission),
+                h.div.class("row").children(
+                  // The page has a button of its own that stands out.
+                  Submit(h, toCustomer.value ? own.post : words.messages.common.save, form.submission, "side"),
                 ),
+              ),
             ),
           );
         },

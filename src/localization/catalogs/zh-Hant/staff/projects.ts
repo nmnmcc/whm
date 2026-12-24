@@ -1,3 +1,4 @@
+import type { Count } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 /** The texts of the pages about projects. */
@@ -69,8 +70,19 @@ export const projects: StaffTexts["projects"] = {
   },
   time: {
     who: "人員",
-    noTask: "無任務",
+    how: "輸入方式",
+    duration: "時長",
+    fromUntil: "起訖時間",
     ended: "結束",
+    since: (time: string): string => `${time} 起`,
+    day: "日期",
+    clock: "時間",
+    unit: "小時:分",
+    note: "說明",
+    noteHint: "僅員工可見",
+    isCharged: "收費",
+    state: "狀態",
+    noTask: "無任務",
     former: "前同事",
     enter: "輸入工時",
     edit: "編輯工時",
@@ -78,6 +90,7 @@ export const projects: StaffTexts["projects"] = {
     running: "計時中",
     billed: "已計費",
     unbilled: "未計費",
+    free: "不收費",
     removeQuestion: "刪除工時",
     removeConsequence: "無法復原",
   },
@@ -99,11 +112,14 @@ export const projects: StaffTexts["projects"] = {
     removeConsequence: "無法復原",
   },
   forms: {
-    billHint: "已計費的工時無法再變更",
-    entries: "要計費的工時",
-    former: "前同事",
     rate: "每小時費率",
+    rateWithTax: "每小時費率，含稅",
+    rateBeforeTax: "每小時費率，未稅",
+    hours: "小時",
+    net: (hours: Count): string => `淨額，${hours.text} 小時`,
+    locked: "工時鎖定",
     bill: "計費",
+    billAmount: (sum: string): string => `計費 ${sum}`,
     billed: "工時已計費",
     listName: "名稱",
     keep: "儲存",

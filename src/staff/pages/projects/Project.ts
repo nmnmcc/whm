@@ -24,7 +24,7 @@ import { ProjectShown } from "./ProjectShown.ts";
 import { ProjectTalk } from "./ProjectTalk.ts";
 import { ProjectTasks } from "./ProjectTasks.ts";
 import { ListProjectStatuses, ListTaskLists, ListWorkers } from "./Queries.ts";
-import { hasBillable, ProjectSums } from "./Sums.ts";
+import { billableIn, ProjectSums } from "./Sums.ts";
 
 /** How many of the tasks that are ahead stand among what happens with the project. The table has all of them. */
 const most = 2;
@@ -56,7 +56,10 @@ const eventsOf = (
     ...Option.toArray(done),
     ...Array.take(ahead, most),
     [common.project.dueOn, dueOn],
-    [own.nextInvoice, hasBillable(project) && billing !== null ? billing.nextInvoiceOn : null],
+    [
+      own.nextInvoice,
+      Array.isReadonlyArrayNonEmpty(billableIn(project)) && billing !== null ? billing.nextInvoiceOn : null,
+    ],
   ];
 };
 const byDay = Order.mapInput(Order.String, ([, day]: Event) => day ?? "");
@@ -99,7 +102,8 @@ export const Project = Html.component({
         const worked = Array.findFirst(
           tasks,
           (task) =>
-            task.doneAt === null && Array.some(time, ({ endedAt, taskId }) => endedAt === null && taskId === task.id),
+            task.doneAt === null &&
+            Array.some(time, ({ span, taskId }) => span._tag === "Running" && taskId === task.id),
         );
         const now = Option.match(worked, {
           onNone: () => projectStatusName(words, status),
