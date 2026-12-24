@@ -116,8 +116,9 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products");
       yield* follow(page, "Business");
       yield* follow(page, "Setup");
+      const setup = page.locator("form").filter({ has: page.getByLabel("Package", { exact: true }) });
       yield* asked(() => page.getByLabel("Package", { exact: true }).fill("busines"));
-      yield* press(page, "Save");
+      yield* asked(() => setup.getByRole("button", { name: "Save", exact: true }).click());
       yield* follow(page, "Test setup");
       yield* fill(page, "domain", "try.example");
       yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Test setup", exact: true }).click());
