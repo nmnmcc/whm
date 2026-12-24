@@ -313,6 +313,7 @@ export const ProgramRule = Schema.Literals([
   "zone_changed",
   "zone_hindered",
   "task_not_skippable",
+  "task_without_rule",
 ]);
 
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);

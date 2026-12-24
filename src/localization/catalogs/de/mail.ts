@@ -584,6 +584,7 @@ export const mail: Messages["mail"] = {
         "Das wurde am {{day}} erledigt:",
         "{{details}}",
         given("failures", "Fehlgeschlagen: {{failures}}"),
+        given("heldBack", "Wartet auf Freigabe:\n{{heldBack}}"),
         "Alle Einzelheiten:\n{{link}}",
       ),
     },

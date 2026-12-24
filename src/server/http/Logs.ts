@@ -7,6 +7,7 @@ import * as Accounts from "../Accounts.ts";
 import * as Colleagues from "../Colleagues.ts";
 import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
+import * as DailyRules from "../DailyRules.ts";
 import * as DailySchedule from "../DailySchedule.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Failures from "../Failures.ts";
@@ -35,7 +36,10 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     dailyLatest: () => inquiry(DailyHistory.latest),
     dailyRun: ({ params, query }) => inquiry(DailyHistory.report(params.id, query)),
     orderDaily: ({ payload }) => operation(Daily.order(payload)),
-    dailyTasks: () => inquiry(DailyHistory.plan),
+    dailyDays: () => inquiry(DailyHistory.days),
+    dailyTasks: () => inquiry(DailyRules.plan),
+    dailyTask: ({ params }) => inquiry(DailyHistory.taskHistory(params.task)),
+    switchTask: ({ params, payload }) => operation(DailyRules.turn(params.task, payload.on)),
     dailySchedule: ({ query }) => inquiry(DailySchedule.list(query)),
     postpone: ({ payload }) =>
       Effect.andThen(

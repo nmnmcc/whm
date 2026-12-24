@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   projects_disabled: "Projekte ausgeschaltet",
   work_of_others: "Eintrag einer anderen Person; Recht zum Bearbeiten von Projekten fehlt",
   task_not_skippable: "Auslassen nicht möglich; nur verschieben",
+  task_without_rule: "Keine frühere Regel vorhanden; in den Einstellungen festzulegen",
   zone_changed: "DNS-Einträge inzwischen geändert",
   zone_hindered: "Neben einem anderen Eintrag nicht möglich: Jeder steht nur einmal, ein CNAME allein bei seinem Namen",
   time_in_future: "Zeit liegt in der Zukunft",

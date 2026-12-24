@@ -1,5 +1,6 @@
 /** How something that the daily work will do is told: what it is, and for what. */
 import { Array } from "effect";
+import { UiHttpApi } from "effect/ui";
 
 import type { Wording } from "#components/Words";
 import type { ScheduleEntry } from "#domain/DailySchedule";
@@ -7,8 +8,15 @@ import { DailySubject } from "#domain/DailyWork";
 import { Renewing } from "#domain/Renewals";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { queries } from "../../Client.ts";
 import { type Reader, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+
+export class ListSchedule extends UiHttpApi.QueryService<ListSchedule>()("staff/ListSchedule", {
+  ...queries,
+  group: "logs",
+  endpoint: "dailySchedule",
+}) {}
 
 /** The task, of which a reminder is one of two kinds. */
 export const taskName = (

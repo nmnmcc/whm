@@ -588,6 +588,7 @@ export const mail: Messages["mail"] = {
         "{{day}}に次の処理を行いました。",
         "{{details}}",
         given("failures", "失敗：{{failures}}"),
+        given("heldBack", "承認待ち：\n{{heldBack}}"),
         "詳細はこちらをご覧ください。\n{{link}}",
       ),
     },

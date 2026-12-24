@@ -195,5 +195,7 @@ export const titles = {
   FirstSteps: "First steps",
   Automation: "Plan",
   DailyWork: "Runs",
+  DailyRun: "Run",
   DailyTasks: "Tasks",
+  DailyTask: "Task",
 };

@@ -23,6 +23,8 @@ export const findingText = (
       ),
     DailyWorkLate: ({ endedAt }) =>
       endedAt === null ? own.DailyWorkLate.never : own.DailyWorkLate.since(format.instant(endedAt)),
+    TaskHeldBack: ({ count, limit, task }) =>
+      own.TaskHeldBack(vocabulary.scheduledTask[task], format.number(count), format.number(limit)),
     JobsWaiting: ({ jobs, since }) => own.JobsWaiting(format.count(jobs), format.instant(since)),
     DiskFull: ({ free, size }) => own.DiskFull(format.fileSize(free), format.fileSize(size)),
     MailsOnlyLogged: () => own.MailsOnlyLogged,

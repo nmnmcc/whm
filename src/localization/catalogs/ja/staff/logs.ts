@@ -1,8 +1,20 @@
+import type { TaskMark } from "#domain/DailyRules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { vocabulary } from "../vocabulary.ts";
 
 const plural = pluralOf("ja");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "更新日",
+  due: "支払い期限",
+  expiry: "有効期限",
+  end: "最終日",
+  sign_in: "最終ログイン",
+  entry: "作成日",
+};
 
 export const logs: StaffTexts["logs"] = {
   noneOpen: "記録が選択されていません",
@@ -136,6 +148,59 @@ export const logs: StaffTexts["logs"] = {
     onlyFailed: "失敗のみ",
     late: "日次処理が遅れています。実行まで請求、督促、停止は行われません",
     see: "日次処理を表示",
+    /** What a task is about, and when it does something. */
+    topic: "分類",
+    topics: {
+      billing: "請求",
+      prices: "価格と税",
+      customers: "顧客",
+      services: "サービスと注文",
+      domains: "ドメイン",
+      system: "システム",
+    },
+    condition: {
+      name: "条件",
+      daily: "毎日",
+      monthly: "毎月 1 日",
+      ownDay: "各項目に設定された日",
+      monthDay: (day: string) => `毎月 ${day} 日`,
+      months: (months: Count) => plural(months, { other: `最後の支払いの ${months.text} か月後` }),
+      before: (days: string, mark: TaskMark) => `${marks[mark]}の ${days}前`,
+      on: (mark: TaskMark) => `${marks[mark]}当日`,
+      after: (days: string, mark: TaskMark) => `${marks[mark]}の ${days}後`,
+    },
+    lastCount: "前回の件数",
+    nextCount: "次回の件数",
+    weekly: "週ごとの件数",
+    recent: "最近の項目",
+    rule: "ルール",
+    limit: "1 回あたりの上限",
+    unlimited: "なし",
+    /** A task that has more to do than it may do by itself. */
+    waits: "承認待ち",
+    heldBack: (count: string) => `承認待ち：${count} 件`,
+    /** How it went on a day. */
+    lately: "過去 30 日間",
+    onDay: {
+      well: (day: string) => `${day}：完了`,
+      failed: (day: string, count: string) => `${day}：失敗 ${count} 件`,
+      waits: (day: string) => `${day}：承認待ち`,
+      none: (day: string) => `${day}：実行なし`,
+    },
+    started: "開始",
+    objects: "対象",
+    failures: "失敗",
+    /** What became of something that failed. */
+    since: {
+      name: "状態",
+      tries: "その後の試行回数",
+      last: "最後の試行",
+      done: (by: string) => `完了（${by}）`,
+      failed: (by: string) => `再度失敗（${by}）`,
+      none: "再試行なし",
+    },
+    again: "再実行",
+    switched: { on: "タスクを有効にしました", off: "タスクを無効にしました" },
     /** What will be done in the days ahead, and putting it off. */
     plan: {
       search: "顧客、ドメイン、請求書",

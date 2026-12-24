@@ -3,17 +3,19 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { OnlineCustomers } from "../Accounts.ts";
+import { DailyPlan, SwitchableTask } from "../DailyRules.ts";
 import { Postponement, PostponementRefusals, ScheduleEntry, ScheduleFilter } from "../DailySchedule.ts";
 import {
+  DailyDay,
   DailyDue,
   DailyEntryFilter,
   DailyFilter,
   DailyOrder,
-  DailyPlan,
   DailyReport,
   DailyRun,
   DailySummary,
   DailyTask,
+  DailyTaskHistory,
 } from "../DailyWork.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { Health, StepState } from "../Health.ts";
@@ -79,6 +81,8 @@ export class LogsApi extends HttpApiGroup.make("logs")
     HttpApiEndpoint.get("dailyRuns", "/daily-work", { query: DailyFilter, success: Page(DailyRun), error }),
     /** All of the daily work as it was begun the last time, with how each task went, or `null` if it never was. */
     HttpApiEndpoint.get("dailyLatest", "/daily-work/latest", { success: Schema.NullOr(DailySummary), error }),
+    /** The last 30 days, the oldest first, and how all of the daily work went the last time that it was done on each. */
+    HttpApiEndpoint.get("dailyDays", "/daily-work/days", { success: Schema.Array(DailyDay), error }),
     /** What the daily work did one time. */
     HttpApiEndpoint.get("dailyRun", "/daily-work/:id", {
       params: { id: DailyRunId },
@@ -111,8 +115,26 @@ export class LogsApi extends HttpApiGroup.make("logs")
       success: PostponementRefusals,
       error,
     }).annotate(NeedsOfStaff, "logs"),
-    /** The tasks of the daily work with how each went the last time, and when all of it begins again by itself. */
+    /**
+     * The tasks of the daily work: when each does something by the rules of the operator, for how much it will the next
+     * time, how it went the last time, and when all of it begins again by itself.
+     */
     HttpApiEndpoint.get("dailyTasks", "/daily-tasks", { success: DailyPlan, error }),
+    /** What a task has done: for how much in each of the last 12 weeks, and the last records. */
+    HttpApiEndpoint.get("dailyTask", "/daily-tasks/:task/history", {
+      params: { task: DailyTask },
+      success: DailyTaskHistory,
+      error,
+    }),
+    /**
+     * Switches a task on or off by the rules that decide when it does something. Switched on, it has the rules again that
+     * it had the last time.
+     */
+    HttpApiEndpoint.put("switchTask", "/daily-tasks/:task", {
+      params: { task: SwitchableTask },
+      payload: Schema.Struct({ on: Schema.Boolean }),
+      error,
+    }).annotate(NeedsOfStaff, "settings.change"),
     /** What a task would be done for if it began now. Nothing is done. */
     HttpApiEndpoint.get("dailyDue", "/daily-tasks/:task", { params: { task: DailyTask }, success: DailyDue, error }),
   )

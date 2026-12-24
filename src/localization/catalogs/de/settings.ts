@@ -180,6 +180,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "Signatur" },
     mailFooter: { label: "Text unter jeder E-Mail" },
     dailyHour: { label: "Stunde der täglichen Aufgaben" },
+    taskLimits: { label: "Obergrenze je Durchlauf", help: "Mehr Einträge warten auf Freigabe" },
     ratesDaily: { label: "Täglich die Wechselkurse der Europäischen Zentralbank übernehmen" },
     pricesFollowRates: { label: "Preise den Wechselkursen folgen lassen" },
     domainNoticesBefore: { label: "Hinweise vor dem Ablauf", help: "Zum Beispiel 30, 7" },

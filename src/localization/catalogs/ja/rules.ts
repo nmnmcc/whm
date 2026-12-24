@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   projects_disabled: "プロジェクト機能はオフになっています",
   work_of_others: "ほかのスタッフの入力です。プロジェクトの編集権限がありません",
   task_not_skippable: "省略できません。延期のみ可能です",
+  task_without_rule: "戻せる以前のルールなし。設定で指定が必要",
   zone_changed: "DNS レコードはその間に変更されました",
   zone_hindered: "ほかのレコードと併用できません。同じレコードは一つだけで、CNAME は同じ名前に単独でしか置けません",
   time_in_future: "作業時間が未来の日時です",

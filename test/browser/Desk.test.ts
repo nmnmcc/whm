@@ -617,11 +617,12 @@ layer(services, {
       const page = yield* opened(yield* Office);
       yield* asked(() => page.setViewportSize(narrow));
       yield* asked(() => page.goto(at("/admin/automation/runs")));
-      // The walk through all pages comes here only when the entry that it happens to open has such a task.
+      // The walk through all pages comes here only when the run that it happens to open has such a task.
       // A run of all of the work, among which every task can be chosen.
-      yield* asked(() => page.locator('main a[href*="open="]').filter({ hasText: "All tasks" }).first().click());
-      yield* asked(() => page.waitForURL("**open=*"));
-      yield* asked(() => page.goto(`${page.url()}&task=exchange_rates`, { waitUntil: "networkidle" }));
+      const run = page.locator("tbody tr").filter({ hasText: "All tasks" }).first();
+      yield* asked(() => run.getByRole("link").first().click());
+      yield* asked(() => page.waitForURL("**/runs/*"));
+      yield* asked(() => page.goto(`${page.url()}?task=exchange_rates`, { waitUntil: "networkidle" }));
       yield* asked(() => page.getByRole("combobox").filter({ hasText: "European Central Bank" }).waitFor());
       assert.isAtMost(yield* asked(() => page.evaluate(() => document.documentElement.scrollWidth)), narrow.width);
     }).pipe(Effect.scoped),

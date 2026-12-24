@@ -34,22 +34,23 @@ import {
   DateTime,
   Duration,
   Effect,
+  HashMap,
   Number,
   Option,
   Order,
-  pipe,
   Predicate,
   Record,
   Result,
   String,
   Struct,
+  pipe,
 } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { Recurring } from "#domain/Cycle";
 import type { ScheduledTask } from "#domain/DailySchedule";
-import { type DailyOrder, type DailyTask, inOrder } from "#domain/DailyWork";
+import { type DailyOrder, type DailyTask, inOrder, isLimited } from "#domain/DailyWork";
 import { waitsUntil } from "#domain/Hold";
 import type { DailyRunId } from "#domain/Ids";
 import { size } from "#domain/Page";
@@ -116,6 +117,8 @@ class Run extends Context.Service<
   Run,
   {
     readonly id: DailyRunId;
+    /** Whether staff want just these tasks. They are done for however many it is. */
+    readonly isWanted: boolean;
     /** What was done for many at once in a try before this one, and is not done again. */
     readonly settled: ReadonlyArray<DailyTask>;
   }
@@ -1226,21 +1229,53 @@ export const ahead = Effect.fn("Daily.ahead")(function* (tasks: ReadonlyArray<Sc
   );
 });
 
+/** Which files nothing refers to is only known to whoever looks at all of them, wherever they lie. */
+type Countable = Exclude<DailyTask, "sweep">;
+export const isCountable = (task: DailyTask): task is Countable => task !== "sweep";
+
+/** For how much each of some tasks does something the next time, by what is known now. */
+export const counted = Effect.fn("Daily.counted")(function* (tasks: ReadonlyArray<Countable>) {
+  const [then] = yield* DailyHistory.times(1);
+  const amounts = yield* Effect.forEach(
+    tasks,
+    Effect.fnUntraced(function* (task) {
+      const { count: amount } = yield* parts[task].due(task);
+      return [task, amount] as const;
+    }),
+  ).pipe(Effect.provideService(Office, then));
+  return HashMap.fromIterable<DailyTask, number>(amounts);
+});
+
 const does = Effect.fnUntraced(function* (task: DailyTask) {
   return yield* parts[task].work(task);
 });
 
+/** For how many a task has more to do than it may do by itself, if it has. */
+const tooMuch = Effect.fnUntraced(function* (task: DailyTask) {
+  if (!isLimited(task)) return null;
+  const { settings } = yield* Office;
+  const limit = settings.taskLimits[task];
+  if (limit === null) return null;
+  const { count: amount } = yield* parts[task].due(task);
+  return amount > limit ? amount : null;
+});
+
 /** Does a task, and writes down how it went. */
 const perform = Effect.fnUntraced(function* (task: DailyTask) {
-  const { id: runId } = yield* Run;
-  const [took, counted] = yield* Effect.timed(Effect.withSpan(does(task), `Daily.${task}`));
-  if (Predicate.isNull(counted)) return;
+  const { id: runId, isWanted } = yield* Run;
+  // If nobody can tell, the task itself says why.
+  const heldBack = isWanted ? null : yield* Effect.catchCause(inquiry(tooMuch(task)), () => Effect.succeed(null));
+  const [took, amount] =
+    heldBack === null
+      ? yield* Effect.timed(Effect.withSpan(does(task), `Daily.${task}`))
+      : ([Duration.zero, 0] as const);
+  if (Predicate.isNull(amount)) return;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
       const { dailyResults: results } = tables;
       const { now } = yield* Office;
-      const result = { counted, endedAt: now, took: Math.round(Duration.toMillis(took)) };
+      const result = { counted: amount, heldBack, endedAt: now, took: Math.round(Duration.toMillis(took)) };
       yield* writer
         .insert(results)
         .values({ runId, task, ...result })
@@ -1297,7 +1332,7 @@ const follow = Effect.fnUntraced(function* (id: DailyRunId) {
   yield* Effect.provideService(
     Effect.forEach(inOrder(run.tasks), perform, { discard: true }),
     Run,
-    Run.of({ id, settled }),
+    Run.of({ id, settled, isWanted: run.cause === "staff" && run.tasks !== null }),
   );
   return yield* operation(end(run));
 });

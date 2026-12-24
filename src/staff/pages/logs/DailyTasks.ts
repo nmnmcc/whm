@@ -1,157 +1,133 @@
-/** The tasks of the daily work: how each went the last time, what it would do now, and having it done alone. */
-import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+/** The tasks of the daily work: when each does something, how it went the last time, and switching it on and off. */
+import { Array, pipe, Schema } from "effect";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LineItem } from "#components/Lines";
+import { LinkButton } from "#components/Button";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { opening, opensBeside, Panes } from "#components/Panes";
 import { Head } from "#components/Record";
-import { PatchAddress } from "#components/Searching";
-import { Status, Facts, Moment } from "#components/Show";
+import { Status } from "#components/Show";
 import { Table } from "#components/Table";
+import { Within } from "#components/Views";
 import { Words } from "#components/Words";
-import type { DailyPlan, DailyTask } from "#domain/DailyWork";
-import { DailyRunId } from "#domain/Ids";
+import { type DailyPlan, SwitchableTask, TaskTopic, topicOf } from "#domain/DailyRules";
 
-import { outside } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { DailyButton, DailyTop, GetDailyPlan, OrderDaily, SubjectLink, subjectStatus } from "./Daily.ts";
+import { conditionText, DailyButton, DailyLate, GetDailyPlan, OrderDaily, SwitchTask, TaskSwitch } from "./Daily.ts";
 
-class GetDailyDue extends UiHttpApi.QueryService<GetDailyDue>()("staff/GetDailyDue", {
-  ...outside,
-  group: "logs",
-  endpoint: "dailyDue",
-}) {}
-
-const { DailyWork: history } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String }, Ordered: { id: DailyRunId } });
+type Task = DailyPlan["tasks"][number];
 
 export const DailyTasks = Html.component({
   name: "DailyTasks",
   props: Schema.Struct({ route: StaffRoute.subset(["DailyTasks"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: {
-    plan: { query: GetDailyPlan, args: () => ({}) },
-    due: {
-      query: GetDailyDue,
-      args: ({
-        props: {
-          route: {
-            search: { open },
-          },
-        },
-      }) => (open === undefined ? undefined : { params: { task: open } }),
-    },
-  },
+  queries: { plan: { query: GetDailyPlan, args: () => ({}) } },
 })
   .make({
     init: () => null,
-    update: {
-      Opened: ($, { id }) => $.run(opening(id)),
-      Ordered: ($, { id }) => $.run(history.push({ search: { open: id } }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { daily: own } = texts.logs;
-      const { open } = h.props.route.search;
+      const { topic } = h.props.route.search;
 
-      const factsOf = (task: DailyTask, last: DailyPlan["tasks"][number]["last"]) =>
+      const lastOf = ({ last }: Task) =>
         last === null
-          ? h.p(own.never)
-          : Facts(h, [
-              [
-                own.last,
-                h.a
-                  .attr("href", StaffRoute.DailyWork.href({ search: { open: last.runId, task } }))
-                  .children(Moment(h, words, last.endedAt)),
-              ],
-              [own.done, format.number(last.done)],
-              [own.failed, last.failed > 0 ? Status(h, "bad", format.number(last.failed)) : format.number(last.failed)],
-              [own.took, format.duration(last.took)],
-            ]);
-
-      const entry = (task: DailyTask, { tasks }: DailyPlan) =>
-        h.article.class("stack").children(
-          h.h2(own.tasks[task]),
-          ...Array.map(
-            Array.filter(tasks, (one) => one.task === task),
-            ({ last }) => factsOf(task, last),
-          ),
-          h.h3(own.due),
-          Loaded(h, words, h.queries.due, ({ count, subjects }) => {
-            const rows = Array.map(subjects, (subject, place) => ({ subject, place }));
-            return h.div.class("stack").children(
-              h.p(count === 0 ? own.dueNothing : own.dueCount(format.count(count))),
-              subjects.length > 0 && subjects.length < count && h.p(own.dueFirst(format.count(subjects.length))),
-              subjects.length > 0 &&
-                Table(h, words, {
-                  rows,
-                  key: ({ place }) => String(place),
-                  empty: { text: own.dueNothing, add: null },
-                  columns: [
-                    { name: own.subject, cell: ({ subject }) => SubjectLink(h, words, visit, subject) },
-                    { name: own.now, cell: ({ subject }) => subjectStatus(words, subject) },
-                  ],
-                }),
-            );
-          }),
-          DailyButton(h, {
-            props: { subject: [task], label: own.orderOne, look: "main", success: own.ordered },
-            onEmit: { Done: ({ result }) => Message.Ordered({ id: result }) },
-          }),
-        );
+          ? null
+          : last.heldBack !== null
+            ? Status(h, "warn", own.waits)
+            : last.failed > 0
+              ? Status(h, "bad", own.failedCount(format.count(last.failed)))
+              : format.number(last.done);
 
       return Page(h, {
         props: { title: texts.titles.DailyTasks },
         view: (page) =>
-          h.section.class("stack stack-l").children(
-            Head(h, { title: page.title(h.h1) }),
-            DailyTop(h, { props: {} }),
-            Loaded(h, words, h.queries.plan, (plan) =>
-              Panes(h, {
-                list: (isWide) =>
-                  h.ul
-                    .class("lines")
-                    .attr("aria-label", own.parts)
-                    .children(
-                      ...Array.map(plan.tasks, ({ last, task }) => {
-                        const isBad = last !== null && last.failed > 0;
-                        return LineItem(h, {
-                          key: task,
-                          name: own.tasks[task],
-                          about:
-                            last === null
-                              ? own.never
-                              : Array.join(
-                                  [
-                                    format.instant(last.endedAt),
-                                    own.doneCount(format.count(last.done)),
-                                    ...(isBad ? [own.failedCount(format.count(last.failed))] : []),
-                                  ],
-                                  " · ",
-                                ),
-                          icon: isBad ? "warning" : last === null ? "schedule" : "check",
-                          href: StaffRoute.DailyTasks.href({ search: { open: task } }),
-                          isCurrent: task === open,
-                          link: isWide ? opensBeside(h.a, () => Message.Opened({ id: task })) : h.a,
-                        }).class(isBad && "lines-bad");
-                      }),
-                    ),
-                entry: open === undefined ? null : entry(open, plan),
-                back: { label: own.allTasks, href: StaffRoute.DailyTasks.href() },
-                none: texts.logs.noneOpen,
-              }),
-            ),
+          h.section.class("stack").children(
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                DailyButton(h, { props: { subject: null, label: own.order, look: "side", success: own.ordered } }),
+                visit.sees("Settings") &&
+                  LinkButton(h, {
+                    label: texts.titles.Settings,
+                    icon: "settings",
+                    href: StaffRoute.Settings.href({ params: { section: "automation" } }),
+                  }),
+              ],
+            }),
+            DailyLate(h, { props: {} }),
+            Loaded(h, words, h.queries.plan, ({ tasks }) => {
+              const of = (one: TaskTopic) => Array.filter(tasks, ({ task }) => topicOf[task] === one);
+              return h.div.class("stack").children(
+                Within(h, own.topic, [
+                  {
+                    label: words.messages.common.all,
+                    count: format.number(tasks.length),
+                    href: StaffRoute.DailyTasks.href(),
+                    isCurrent: topic === undefined,
+                  },
+                  ...Array.map(TaskTopic.literals, (one) => ({
+                    label: own.topics[one],
+                    count: format.number(of(one).length),
+                    href: StaffRoute.DailyTasks.href({ search: { topic: one } }),
+                    isCurrent: topic === one,
+                  })),
+                ]),
+                Table(h, words, {
+                  rows: topic === undefined ? pipe(TaskTopic.literals, Array.flatMap(of)) : of(topic),
+                  key: ({ task }) => task,
+                  empty: { text: own.nothing, add: null },
+                  columns: [
+                    {
+                      name: own.what,
+                      cell: ({ task }) =>
+                        h.a.attr("href", StaffRoute.DailyTask.href({ params: { task } })).children(own.tasks[task]),
+                    },
+                    { name: own.topic, isShort: true, cell: ({ task }) => own.topics[topicOf[task]] },
+                    {
+                      name: own.condition.name,
+                      cell: ({ condition }) => condition && conditionText(h.reads, condition),
+                    },
+                    { name: own.last, isNumber: true, cell: lastOf },
+                    {
+                      name: own.next,
+                      isNumber: true,
+                      cell: ({ next }) => (next === null ? null : format.number(next)),
+                    },
+                    {
+                      name: own.since.name,
+                      isShort: true,
+                      cell: ({ condition, task }) =>
+                        Schema.is(SwitchableTask)(task)
+                          ? TaskSwitch(h, {
+                              key: task,
+                              props: {
+                                subject: task,
+                                id: task,
+                                isOn: condition !== null,
+                                isOff: !visit.may("settings.change"),
+                                label: own.tasks[task],
+                                isBare: true,
+                                told: own.switched,
+                              },
+                            })
+                          : condition === null
+                            ? texts.setup.isOff
+                            : texts.setup.isOn,
+                    },
+                  ],
+                }),
+              );
+            }),
           ),
       });
     },
   })
-  .pipe(Component.provide([GetDailyPlan.layer, GetDailyDue.layer, OrderDaily.layer, PatchAddress.layer]));
+  .pipe(Component.provide([GetDailyPlan.layer, OrderDaily.layer, SwitchTask.layer]));

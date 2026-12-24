@@ -628,9 +628,11 @@ export const above = (texts: StaffTexts, here: Here | null, route: StaffRoute): 
   const path = StaffRoute.printPath(route);
   if (here === null || isListed(here, path)) return [];
   const { area, page: one } = here;
-  const near = Option.getOrElse(
-    Array.findFirst(one.beside, (each) => currentFor(each, path) !== undefined),
-    () => one,
+  // The address of one can begin like that of another, so the longest is the nearest.
+  const near = Array.reduce<Entry, Entry>(
+    Array.filter(one.beside, (each) => currentFor(each, path) !== undefined),
+    one,
+    (nearest, each) => (each.href().length > nearest.href().length ? each : nearest),
   );
   const under = Array.findFirst(one.below, (each) => each.href() !== path && currentFor(each, path) !== undefined);
   const group = area === "setup" ? setupOf(route) : Option.none();

@@ -116,6 +116,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     earned: "期間中に発生した報酬",
     end: "サービスの終了時期",
     failures: "失敗の件数（あった場合）",
+    heldBack: "上限を超えたため承認待ちとなった処理",
     fields: "受信者がアカウントのカスタム項目に入力した内容です。{{fields.origin}} のようにキーで指定します",
     email: "ログインに使うメールアドレス",
     endsOn: "サービスの終了日（直ちに終了する場合を除く）",

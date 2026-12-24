@@ -196,5 +196,7 @@ export const titles: StaffTexts["titles"] = {
   FirstSteps: "はじめの手順",
   Automation: "予定",
   DailyWork: "実行履歴",
+  DailyRun: "実行",
   DailyTasks: "タスク",
+  DailyTask: "タスク",
 };
