@@ -7,23 +7,18 @@ import type { Wording } from "#components/Words";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import * as Navigation from "./Navigation.ts";
+import type { StaffRoute } from "./routes.ts";
 
-interface Shortcut {
-  readonly keys: Array.NonEmptyReadonlyArray<string>;
-  readonly href: string;
-}
-
-/** Where keys lead from everywhere. */
-export const leadingFor = (session: Navigation.Session): ReadonlyArray<Shortcut> => {
-  const { entered, made } = Navigation.madeBy(session);
-  return Array.map([...made, ...entered, ...Navigation.jumpsFor(session)], ({ href, keys }) => ({
-    keys,
-    href: href(),
-  }));
+/** Where keys lead from a page. */
+export const leadingFor = (session: Navigation.Session, route: StaffRoute) => {
+  const { entered, made } = Navigation.madeBy(session, route);
+  return Array.flatMap([...made, ...entered, ...Navigation.jumpsFor(session)], ({ href, keys, tag }) =>
+    keys === undefined ? [] : [{ keys, tag, href }],
+  );
 };
 
 /** How a key is written on the keyboard. */
-export const caps = (keys: ReadonlyArray<string>): string => Array.join(Array.map(keys, String.toUpperCase), " ");
+export const caps = (keys: ReadonlyArray<string> = []): string => Array.join(Array.map(keys, String.toUpperCase), " ");
 
 const Row = <M>(h: Html.H<M>, name: string, ...keys: ReadonlyArray<string>) =>
   h.div.key(name).children(h.dt(name), h.dd.children(...Array.map(keys, (key) => h.kbd.key(key).children(key))));
@@ -32,13 +27,15 @@ export const KeyList = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   texts: StaffTexts,
-  session: Navigation.Session,
+  { route, session }: { readonly route: StaffRoute; readonly session: Navigation.Session },
   { isOpen, onClosed }: { readonly isOpen: boolean; readonly onClosed: M },
 ) => {
   const { keys } = texts.frame;
-  const { entered, made } = Navigation.madeBy(session);
+  const { entered, made } = Navigation.madeBy(session, route);
   const leading = (all: ReadonlyArray<Pick<Navigation.Making, "keys" | "tag">>) =>
-    Array.map(all, (one) => Row(h, texts.titles[one.tag], ...Array.map(one.keys, String.toUpperCase)));
+    Array.flatMap(all, ({ keys: pressed, tag }) =>
+      pressed === undefined ? [] : [Row(h, texts.titles[tag], ...Array.map(pressed, String.toUpperCase))],
+    );
   return h.dialog
     .class("panel")
     .attr("aria-label", keys.title)

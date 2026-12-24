@@ -198,11 +198,11 @@ API](api.md):
 
 1. Add the customer in **Customers → Customers**. They get a mail with a link to choose a password, so do this when you are
    ready for them.
-2. Choose **New service** on the page of the customer: the product, its options, its server and, once that is
+2. Choose **Enter service** on the page of the customer: the product, its options, its server and, once that is
    chosen, user name and password as they are there, the price that was agreed, and the first day that is not paid for
    in **Next due date**. What is none of your products gets a name of its own. Add-ons follow from the page of the
    service with **New add-on**.
-3. Choose **New domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
+3. Choose **Enter domain** for each domain: its registrar, for whom it is registered, the day when it expires and the next
    due date.
 
 There is no order, and nothing happens at the panel or the registrar. Until the next due date all of it counts as paid.

@@ -49,6 +49,7 @@ export const frame = {
   nouns: {
     todo: "To-do",
     event: "Event",
+    note: "Note",
   },
   /** On a page that whoever looks may not see. */
   forbidden: {

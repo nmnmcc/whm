@@ -198,6 +198,99 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("send a form by a key from any of its fields, also from one with keys of its own", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const sent: Array<string> = [];
+      page.on("request", (request) => {
+        if (request.method() !== "GET") sent.push(`${request.method()} ${new URL(request.url()).pathname}`);
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/todos"), { waitUntil: "networkidle" }));
+      for (const [title, role, name] of [
+        ["Write to the owner", "textbox", "To-do"],
+        ["Look at the invoice", "combobox", "Related to"],
+      ] as const) {
+        yield* asked(() => page.locator("main").getByRole("link", { name: "New to-do" }).click());
+        yield* asked(() => inFront.getByLabel("To-do", { exact: true }).fill(title));
+        yield* asked(() => inFront.getByRole(role, { name, exact: true }).focus());
+        yield* asked(() => page.keyboard.press("Control+Enter"));
+        yield* asked(() => page.locator("main table tbody tr", { hasText: title }).waitFor());
+      }
+      // In the search among the texts that are ready, Enter alone is not meant for the form.
+      yield* asked(() => page.goto(at("/admin/tickets/new"), { waitUntil: "networkidle" }));
+      const wrong = page.locator("main [aria-invalid=true]");
+      yield* asked(() => page.getByRole("button", { name: "Placeholders" }).click());
+      yield* asked(() => page.getByRole("searchbox", { name: "Search by name" }).focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => wrong.count()), 0);
+      yield* asked(() => page.keyboard.press("Control+Enter"));
+      yield* asked(() => wrong.first().waitFor());
+      assert.deepStrictEqual(sent, Array.replicate(`POST ${at("/api/staff/todos")}`, 2));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("list all that a search finds, by kind, and make what is new for the customer whose page is open", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const views = page.locator("main .views").first();
+      const rows = page.locator("main table tbody tr");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.keyboard.press("Control+k"));
+      yield* asked(() => page.keyboard.type("schmidt"));
+      yield* asked(() =>
+        page
+          .getByRole("option", { name: /^Lena Schmidt/u })
+          .first()
+          .waitFor(),
+      );
+      yield* asked(() => page.keyboard.press("Control+Enter"));
+      yield* asked(() => page.waitForURL("**/admin/search?q=schmidt"));
+      yield* asked(() => views.getByRole("link", { name: /^Invoices/u }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => views.getByRole("link", { name: /^Tickets/u }).click());
+      yield* asked(() => page.waitForURL("**/admin/search?q=schmidt&kind=Ticket"));
+      // Her name is nowhere in it. It is hers.
+      yield* asked(() => rows.getByRole("link", { name: "Umlaute im Domainnamen" }).waitFor());
+      yield* asked(() => rows.getByText("Domain", { exact: true }).first().waitFor({ state: "detached" }));
+      const kinds = yield* asked(() => rows.locator("td[data-name=Type]").allInnerTexts());
+      assert.deepStrictEqual(Array.dedupe(kinds), ["Ticket"]);
+
+      const making = page.locator(".create");
+      const inFront = page.locator("dialog[open]");
+      const customer = page.locator("main").getByText("Lena Schmidt").first();
+      // Whoever is on no page of a customer is asked for whom it is.
+      yield* asked(() => making.getByRole("button", { name: "New" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => inFront.getByRole("combobox", { name: "Customer" }).waitFor());
+      yield* asked(() => page.goto(at("/admin/customers"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
+      yield* asked(() => making.getByRole("button", { name: "New" }).click());
+      yield* asked(() => making.getByRole("link", { name: "Enter service" }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+\/new-service$/u));
+      yield* asked(() => customer.waitFor());
+
+      // The keys know the page that is open when they are pressed, and not the one on which they were first heard.
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("navigation").getByRole("link", { name: "Customers" }).first().click());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first().click());
+      yield* asked(() => page.waitForURL(/\/admin\/customers\/[\da-f-]+$/u));
+      yield* asked(() => page.keyboard.press("n"));
+      yield* asked(() => page.keyboard.press("t"));
+      yield* asked(() => page.waitForURL(/\/admin\/tickets\/new\?customer=/u));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("tell staff at the bell where they were named, until they tick it off", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

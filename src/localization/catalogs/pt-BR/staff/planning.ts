@@ -71,7 +71,6 @@ export const planning: StaffTexts["planning"] = {
     consequence: "Some para todos",
   },
   board: {
-    add: "Nova nota",
     edit: "Editar nota",
     title: "Título",
     text: "Texto",

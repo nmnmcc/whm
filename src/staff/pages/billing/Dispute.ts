@@ -11,7 +11,8 @@ import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
 import { Detail, Figures } from "#components/Record";
-import { Facts, Moment, Status } from "#components/Show";
+import { Facts, Moment } from "#components/Show";
+import { DisputeBadge } from "#components/Status";
 import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { Evidence } from "#domain/Disputes";
@@ -24,7 +25,6 @@ import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { lookOf } from "./Disputes.ts";
 
 class GetDispute extends UiHttpApi.QueryService<GetDispute>()("staff/GetDispute", {
   ...queries,
@@ -89,7 +89,7 @@ export const Dispute = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { common, document, vocabulary } = messages;
+      const { common, document } = messages;
       const { billing, titles } = texts;
       const own = billing.disputes;
       const { params, search } = h.props.route;
@@ -129,7 +129,7 @@ export const Dispute = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  state: Status(h, lookOf[state], vocabulary.disputeState[state]),
+                  state: DisputeBadge(h, words, state),
                   actions: [
                     mayAnswer &&
                       LinkButton(h, {

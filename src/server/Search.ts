@@ -1,12 +1,13 @@
 /** Finds what staff look for among all records, as far as they may see them. */
 import { and, inArray, type SQL, sql } from "drizzle-orm";
 import type { AnyPgTable, PgColumn } from "drizzle-orm/pg-core";
-import { Array, Effect, HashMap, Option, Order, Schema, Stream, String, Struct } from "effect";
+import { Array, Effect, HashMap, Option, Schema, Stream, String, Struct } from "effect";
 
 import { contactName } from "#domain/Accounts";
 import {
   ContactId,
   CustomerId,
+  DisputeId,
   DomainId,
   InvoiceId,
   MistakeId,
@@ -20,21 +21,46 @@ import {
   TransactionId,
 } from "#domain/Ids";
 import { type Related, RelatedKind } from "#domain/Matter";
+import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
-import { type Found, type Hit, HitKind, isEnough, needsOfHit, type Search } from "#domain/Search";
+import {
+  Closeness,
+  type Found,
+  type Hit,
+  HitKind,
+  isEnough,
+  mostOfKind,
+  needsOfHit,
+  type Search,
+  type SearchFilter,
+  type SearchList,
+} from "#domain/Search";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { closeness, matching, searchable } from "./database/Search.ts";
 import { asked } from "./Operation.ts";
 import * as Projects from "./Projects.ts";
-import { ofCustomer, ofInvoice, ofName, ofOrder, ofProduct, serviceName } from "./Reference.ts";
+import {
+  itemTaxable,
+  ofCustomer,
+  ofInvoice,
+  ofName,
+  ofOrder,
+  ofPayer,
+  ofProduct,
+  payerFrom,
+  serviceName,
+} from "./Reference.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Taxes from "./Taxes.ts";
 
 const {
+  activities,
   contacts,
   customers,
+  disputes,
   domains,
   invoices,
   mistakes,
@@ -55,6 +81,11 @@ type Hits<H extends Hit> = ReadonlyArray<readonly [id: string, hit: H]>;
 interface Place<H extends Hit, E, R> {
   readonly table: AnyPgTable & { readonly id: PgColumn };
   readonly text: SQL;
+  /**
+   * The customer whose it is. Whoever looks for a customer by name finds what that customer has as well, but the persons
+   * and cards of an account stand on its page, and a payment on its invoice.
+   */
+  readonly holder?: PgColumn;
   /** Which of them someone sees who may see the kind. Without it, that is all of them. */
   readonly isSeen?: Effect.Effect<SQL | undefined, E, R>;
   readonly load: (ids: Ids) => Effect.Effect<Hits<H>, E, R>;
@@ -97,35 +128,44 @@ export const places = {
   Service: place({
     table: services,
     text: searchable.service(services),
+    holder: services.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.services.findMany({
         where: { id: { in: Array.map(ids, (id) => ServiceId.make(id)) } },
-        columns: { id: true, domain: true, custom: true, status: true },
-        with: { product: ofProduct, customer: ofName },
+        columns: { id: true, domain: true, custom: true, status: true, cycle: true, recurringAmount: true },
+        with: { product: { columns: { ...ofProduct.columns, taxable: true } }, customer: ofPayer },
       });
-      return Array.map(found, ({ customer, status, ...service }) => [
-        service.id,
-        { _tag: "Service", service: serviceName(service), status, customer },
-      ]);
+      const taxation = yield* Taxes.now;
+      return Array.map(found, ({ customer: payer, cycle, recurringAmount, status, ...service }) => {
+        const { customer, due } = payerFrom(payer, taxation);
+        const recurring = due(recurringAmount, itemTaxable(service));
+        return [service.id, { _tag: "Service", service: serviceName(service), status, recurring, cycle, customer }];
+      });
     }),
   }),
   Domain: place({
     table: domains,
     text: searchable.domain(domains),
+    holder: domains.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.domains.findMany({
         where: { id: { in: Array.map(ids, (id) => DomainId.make(id)) } },
-        columns: { id: true, name: true, status: true },
-        with: { customer: ofName },
+        columns: { id: true, name: true, status: true, years: true, recurringAmount: true },
+        with: { customer: ofPayer },
       });
-      return Array.map(found, (domain) => [domain.id, { _tag: "Domain", ...domain }]);
+      const taxation = yield* Taxes.now;
+      return Array.map(found, ({ customer: payer, recurringAmount, ...domain }) => {
+        const { customer, due } = payerFrom(payer, taxation);
+        return [domain.id, { _tag: "Domain", ...domain, recurring: due(recurringAmount, { taxable: true }), customer }];
+      });
     }),
   }),
   Invoice: place({
     table: invoices,
     text: searchable.invoice(invoices),
+    holder: invoices.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.invoices.findMany({
@@ -142,22 +182,24 @@ export const places = {
   Order: place({
     table: orders,
     text: searchable.order(orders),
+    holder: orders.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.orders.findMany({
         where: { id: { in: Array.map(ids, (id) => OrderId.make(id)) } },
-        columns: { ...ofOrder.columns, status: true },
-        with: { customer: ofName },
+        columns: { ...ofOrder.columns, status: true, total: true },
+        with: { customer: ofCustomer },
       });
-      return Array.map(found, ({ customer, status, ...order }) => [
+      return Array.map(found, ({ customer: { money: currency, ...customer }, status, total, ...order }) => [
         order.id,
-        { _tag: "Order", order, status, customer },
+        { _tag: "Order", order, status, total: { amount: total, currency }, customer },
       ]);
     }),
   }),
   Quote: place({
     table: quotes,
     text: searchable.quote(quotes),
+    holder: quotes.customerId,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
       const found = yield* read.query.quotes.findMany({
@@ -174,6 +216,7 @@ export const places = {
   Ticket: place({
     table: tickets,
     text: searchable.ticket(tickets),
+    holder: tickets.customerId,
     isSeen: Support.isSeen,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
@@ -191,6 +234,7 @@ export const places = {
   Project: place({
     table: projects,
     text: searchable.project(projects),
+    holder: projects.customerId,
     isSeen: Projects.isSeen,
     load: Effect.fnUntraced(function* (ids) {
       const { read } = yield* Database;
@@ -230,6 +274,23 @@ export const places = {
       ]);
     }),
   }),
+  Dispute: place({
+    table: disputes,
+    text: searchable.dispute(disputes),
+    holder: disputes.customerId,
+    load: Effect.fnUntraced(function* (ids) {
+      const { read } = yield* Database;
+      const found = yield* read.query.disputes.findMany({
+        where: { id: { in: Array.map(ids, (id) => DisputeId.make(id)) } },
+        columns: { id: true, reference: true, state: true, amount: true },
+        with: { customer: ofCustomer },
+      });
+      return Array.map(found, ({ amount, customer: { money: currency, ...customer }, ...dispute }) => [
+        dispute.id,
+        { _tag: "Dispute", ...dispute, amount: { amount, currency }, customer },
+      ]);
+    }),
+  }),
   Card: place({
     table: payMethods,
     text: searchable.payMethod(payMethods),
@@ -255,6 +316,12 @@ export const places = {
     }),
   }),
 };
+
+/** What fits as well as something else comes in this order. */
+const kindsInOrder = sql`array[${sql.join(
+  Array.map(HitKind.literals, (kind) => sql`${kind}`),
+  sql`, `,
+)}]::text[]`;
 
 /** Which records of a kind the one who asks sees, if not all of them. */
 const seenOf = (kind: HitKind) => {
@@ -301,27 +368,44 @@ export const record = Effect.fn("Search.record")(function* (kind: RelatedKind, i
 /** The same for what something else says that it is about. */
 export const see = ({ _tag, id }: Related) => record(_tag, id);
 
-const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Schema.Int });
-const decode = Schema.decodeUnknownEffect(Candidate);
+const Candidate = Schema.Struct({ kind: HitKind, id: Schema.String, closeness: Closeness });
+type Candidate = typeof Candidate.Type;
 
-/** Whoever looks for what half of all records have does not need the best of them all, but an answer. */
-const most = 1000;
-
-/** The best of each kind, in one query, as it is asked again with every letter. */
-const best = Effect.fnUntraced(function* (search: string, each: number, kinds: ReadonlyArray<HitKind>) {
+const rowsOf = Effect.fnUntraced(function* <A>(query: SQL, schema: Schema.Codec<A, unknown>) {
   const { stream } = yield* Database;
+  const rows = yield* Stream.runCollect(stream(query));
+  return yield* Effect.orDie(Effect.forEach(rows, (row) => Schema.decodeUnknownEffect(schema)(row)));
+});
+
+/**
+ * The records of some kinds in which a text is found, and those of the customers in whom it is found. It is one query,
+ * as it is asked again with every letter, and what it is for goes on with the table `candidates`.
+ */
+const candidates = Effect.fnUntraced(function* (search: string, kinds: ReadonlyArray<HitKind>) {
+  const { permissions } = yield* self;
+  const knowsCustomers = grants(permissions, needsOfHit.Customer);
   const queries = yield* Effect.forEach(
     kinds,
     Effect.fnUntraced(function* (kind) {
-      const { table, text } = places[kind];
-      const isMeant = and(matching(search, text), yield* seenOf(kind));
-      return sql`(select ${kind}::text as kind, id, closeness from (
-      select ${table.id} as id, ${closeness(search, text)} as closeness from ${table} where ${isMeant} limit ${most}
-    ) as candidates order by closeness, id desc limit ${each + 1})`;
+      const where = places[kind];
+      const { table, text } = where;
+      const isSeen = yield* seenOf(kind);
+      const isMeant = matching(search, text);
+      const own = sql`(select ${kind}::text as kind, ${table.id} as id, ${closeness(search, text)}::text as closeness
+        from ${table} where ${and(isMeant, isSeen)} limit ${mostOfKind})`;
+      if (!knowsCustomers || !("holder" in where)) return [own];
+      const isTheirs = and(
+        sql`${where.holder} = any(array(select id from holders))`,
+        sql`(${isMeant}) is not true`,
+        isSeen,
+      );
+      return [own, sql`(select ${kind}::text, ${table.id}, '4' from ${table} where ${isTheirs} limit ${mostOfKind})`];
     }),
   );
-  const rows = yield* Stream.runCollect(stream(sql.join(queries, sql` union all `)));
-  return yield* Effect.orDie(Effect.forEach(rows, (row) => decode(row)));
+  return sql`with
+    holders as (select ${customers.id} from ${customers}
+      where ${matching(search, places.Customer.text)} limit ${mostOfKind}),
+    candidates as (${sql.join(Array.flatten(queries), sql` union all `)})`;
 });
 
 /** The kinds that are only looked for with what can be theirs, as numbers are in everything. */
@@ -332,34 +416,115 @@ const forms: Partial<Readonly<Record<HitKind, RegExp>>> = {
   Mistake: /^[\da-f]{8}(?:[\da-f]{24})?$/iu,
 };
 
-export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {
+/** The kinds among which someone gets to see what they look for. */
+const kindsFor = Effect.fnUntraced(function* (search: string) {
   const { permissions } = yield* self;
-  const search = String.trim(q);
-  if (!isEnough(search)) return [];
-  const kinds = Array.filter(
+  return isEnough(search)
+    ? Array.filter(
+        HitKind.literals,
+        (kind) => grants(permissions, needsOfHit[kind]) && forms[kind]?.test(search) !== false,
+      )
+    : [];
+});
+
+/** Reads what was found, in the order in which it was. */
+const loaded = Effect.fnUntraced(function* (found: ReadonlyArray<Candidate>) {
+  const groups = Array.groupBy(found, ({ kind }) => kind);
+  const hits = yield* Effect.forEach(
     HitKind.literals,
-    (kind) => grants(permissions, needsOfHit[kind]) && forms[kind]?.test(search) !== false,
-  );
-  if (Array.isReadonlyArrayEmpty(kinds)) return [];
-  const candidates = yield* best(search, each, kinds);
-  const groups = Array.flatMap(kinds, (kind) => {
-    const own = Array.filter(candidates, (one) => one.kind === kind);
-    return Option.match(Array.head(own), {
-      onNone: () => [],
-      onSome: ({ closeness: nearest }) => [{ kind, nearest, ids: Array.map(own, Struct.get("id")) }],
-    });
-  });
-  return yield* Effect.forEach(
-    Array.sort(
-      groups,
-      Order.mapInput(Order.Number, ({ nearest }: { readonly nearest: number }) => nearest),
-    ),
-    Effect.fnUntraced(function* ({ ids, kind }) {
-      const wanted = Array.take(ids, each);
-      const loaded = HashMap.fromIterable<string, Hit>(yield* places[kind].load(wanted));
-      const entries = Array.getSomes(Array.map(wanted, (id) => HashMap.get(loaded, id)));
-      return { kind, entries, isLast: ids.length <= each };
+    Effect.fnUntraced(function* (kind) {
+      const ids = Array.map(groups[kind] ?? [], Struct.get("id"));
+      return Array.isReadonlyArrayEmpty(ids) ? [] : yield* places[kind].load(ids);
     }),
     { concurrency: 3 },
-  ) satisfies Effect.Effect<Found, unknown, unknown>;
+  );
+  const byId = HashMap.fromIterable<string, Hit>(Array.flatten(hits));
+  return Array.getSomes(Array.map(found, (one) => Option.map(HashMap.get(byId, one.id), (hit) => ({ ...one, hit }))));
+});
+
+/** The best of each kind, for whoever is still typing. */
+export const find = Effect.fn("Search.find")(function* ({ each = 20, q }: Search) {
+  const search = String.trim(q);
+  const kinds = yield* kindsFor(search);
+  if (Array.isReadonlyArrayEmpty(kinds)) return [];
+  const best = yield* rowsOf(
+    sql`${yield* candidates(search, kinds)}
+      select kind, id, closeness from (
+        select *, row_number() over (partition by kind order by closeness, id desc) as place from candidates
+      ) as ranked where place <= ${each + 1} order by closeness, array_position(${kindsInOrder}, kind), place`,
+    Candidate,
+  );
+  const groups = Array.map(Array.dedupe(Array.map(best, Struct.get("kind"))), (kind) => {
+    const own = Array.filter(best, (one) => one.kind === kind);
+    return { kind, wanted: Array.take(own, each), isLast: own.length <= each };
+  });
+  const entries = yield* loaded(Array.flatMap(groups, Struct.get("wanted")));
+  return Array.map(groups, ({ isLast, kind }) => ({
+    kind,
+    isLast,
+    entries: Array.flatMap(entries, (one) => (one.kind === kind ? [one.hit] : [])),
+  })) satisfies Found;
+});
+
+/** When something was last done with each of some records or, for a customer, with anything of theirs. */
+const changed = Effect.fnUntraced(function* (ids: Ids) {
+  const { read } = yield* Database;
+  const id = sql`record.id::uuid`;
+  const rows = yield* read
+    .select({
+      id: sql<string>`record.id`,
+      at: sql`coalesce(
+        greatest(
+          (select max(${activities.createdAt}) from ${activities} where ${activities.names} ? record.id),
+          (select ${activities.createdAt} from ${activities} where ${activities.customerId} = ${id}
+            order by ${activities.id} desc limit 1)
+        ),
+        uuid_extract_timestamp(${id})
+      )`.mapWith(activities.createdAt),
+    })
+    .from(sql`unnest(${sql.param([...ids])}::text[]) as record(id)`);
+  return new Map(Array.map(rows, ({ at, id: about }) => [about, at] as const));
+});
+
+const Counted = Schema.Struct({ kind: HitKind, count: Schema.Int });
+
+/** All that is found, in parts, with how much there is of each kind. */
+export const list = Effect.fn("Search.list")(function* ({ before, kind, q }: SearchFilter) {
+  const search = String.trim(q);
+  const kinds = yield* kindsFor(search);
+  if (Array.isReadonlyArrayEmpty(kinds)) return { counts: [], entries: [], next: null } satisfies SearchList;
+  const all = yield* candidates(search, kinds);
+  const byKind = sql`array_position(${kindsInOrder}, kind)`;
+  const isNext = Option.match(Option.fromUndefinedOr(before), {
+    onNone: () => undefined,
+    onSome: ([fits, , last, , id]) => {
+      const there = sql`(${fits}, array_position(${kindsInOrder}, ${last}))`;
+      return sql`((closeness, ${byKind}) > ${there} or (closeness, ${byKind}) = ${there} and id < ${id}::uuid)`;
+    },
+  });
+  const isAsked = and(kind === undefined ? undefined : sql`kind = ${kind}`, isNext) ?? sql`true`;
+  const counts = yield* rowsOf(
+    sql`${all} select kind, count(*)::int as count from candidates group by kind order by ${byKind}`,
+    Counted,
+  );
+  const found = yield* rowsOf(
+    sql`${all} select kind, id, closeness from candidates where ${isAsked}
+      order by closeness, ${byKind}, id desc limit ${size + 1}`,
+    Candidate,
+  );
+  const part = Array.take(found, size);
+  const [entries, changes] = [yield* loaded(part), yield* changed(Array.map(part, Struct.get("id")))];
+  return {
+    counts,
+    entries: Array.flatMap(entries, ({ hit, id }) => {
+      const changedAt = changes.get(id);
+      return changedAt === undefined ? [] : [{ hit, changedAt }];
+    }),
+    next:
+      found.length <= size
+        ? null
+        : Option.getOrNull(
+            Option.map(Array.last(part), ({ closeness: fits, id, kind: last }) => [fits, "~", last, "~", id] as const),
+          ),
+  } satisfies SearchList;
 });

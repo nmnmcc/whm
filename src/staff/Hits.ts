@@ -4,6 +4,7 @@ import type { Html } from "effect/ui/html";
 
 import {
   CustomerBadge,
+  DisputeBadge,
   DomainBadge,
   InvoiceBadge,
   OrderBadge,
@@ -18,6 +19,7 @@ import { Related } from "#domain/Matter";
 import { Hit, type HitKind } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { Recurring } from "./pages/sales/Recurring.ts";
 import { StaffRoute } from "./routes.ts";
 
 /** The name of each kind is that of its page, if it has one. */
@@ -34,35 +36,34 @@ export const kindNames = ({ search, titles }: StaffTexts): Readonly<Record<HitKi
   Server: titles.Servers,
   Payment: titles.Transactions,
   Card: search.cards,
+  Dispute: titles.Disputes,
   Mistake: titles.Mistakes,
 });
 
-const lists = {
-  Customer: StaffRoute.Customers,
-  Contact: null,
-  Service: StaffRoute.Services,
-  Domain: StaffRoute.Domains,
-  Invoice: StaffRoute.Invoices,
-  Order: StaffRoute.Orders,
-  Quote: StaffRoute.Quotes,
-  Ticket: StaffRoute.Tickets,
-  Project: StaffRoute.Projects,
-  Server: null,
-  Payment: StaffRoute.Transactions,
-  Card: null,
-  Mistake: StaffRoute.Mistakes,
-};
-
-/** The address of the list that has all of a kind, for whoever wants to see more of it. */
-export const listOf = (kind: HitKind, search: string): string | null =>
-  lists[kind]?.href({ search: { search } }) ?? null;
+/** What one of each kind is called. */
+export const nounOfHit = ({ search: { nouns }, titles }: StaffTexts): Readonly<Record<HitKind, string>> => ({
+  Customer: titles.Customer,
+  Contact: nouns.contact,
+  Service: titles.Service,
+  Domain: titles.Domain,
+  Invoice: titles.Invoice,
+  Order: titles.Order,
+  Quote: titles.Quote,
+  Ticket: titles.Ticket,
+  Project: titles.Project,
+  Server: titles.Server,
+  Payment: nouns.payment,
+  Card: nouns.card,
+  Dispute: titles.Dispute,
+  Mistake: nouns.mistake,
+});
 
 const joined = (...parts: ReadonlyArray<string>) => pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
 
 export interface Shown {
   readonly href: string;
   readonly name: string;
-  /** What tells it apart from others of the same name. */
+  /** What tells it apart from others of the same name, besides whose it is. */
   readonly about: string;
 }
 
@@ -76,57 +77,62 @@ export const shown = ({ format, messages, translate }: Wording): ((hit: Hit) => 
     Contact: ({ customer, email, id, name }) => ({
       href: StaffRoute.CustomerContacts.href({ params: { id: customer.id }, search: { edit: id } }),
       name,
-      about: joined(email, customer.name),
+      about: email,
     }),
-    Service: ({ customer, service: { domain, id, product } }) => ({
+    Service: ({ service: { domain, id, product } }) => ({
       href: StaffRoute.Service.href({ params: { id } }),
       name: domain === null ? translate(product) : format.host(domain),
-      about: joined(domain === null ? "" : translate(product), customer.name),
+      about: domain === null ? "" : translate(product),
     }),
-    Domain: ({ customer, id, name }) => ({
+    Domain: ({ id, name }) => ({
       href: StaffRoute.Domain.href({ params: { id } }),
       name: format.host(name),
-      about: customer.name,
+      about: "",
     }),
-    Invoice: ({ customer, invoice: { id, number }, total }) => ({
+    Invoice: ({ invoice: { id, number } }) => ({
       href: StaffRoute.Invoice.href({ params: { id } }),
       name: number ?? messages.document.invoice,
-      about: joined(customer.name, format.money(total)),
+      about: "",
     }),
-    Order: ({ customer, order: { id, number } }) => ({
+    Order: ({ order: { id, number } }) => ({
       href: StaffRoute.Order.href({ params: { id } }),
       name: number,
-      about: customer.name,
+      about: "",
     }),
-    Quote: ({ id, number, recipient, subject }) => ({
+    Quote: ({ id, number, subject }) => ({
       href: StaffRoute.Quote.href({ params: { id } }),
       name: number,
-      about: joined(subject, recipient),
+      about: subject,
     }),
-    Ticket: ({ id, number, requester, subject }) => ({
+    Ticket: ({ id, number, subject }) => ({
       href: StaffRoute.Ticket.href({ params: { id } }),
       name: subject,
-      about: joined(number, requester),
+      about: number,
     }),
-    Project: ({ customer, id, title }) => ({
+    Project: ({ id, title }) => ({
       href: StaffRoute.Project.href({ params: { id } }),
       name: title,
-      about: customer?.name ?? "",
+      about: "",
     }),
     Server: ({ hostname, id, name }) => ({
       href: StaffRoute.Server.href({ params: { id } }),
       name,
       about: format.host(hostname),
     }),
-    Payment: ({ amount, customer, id, reference }) => ({
+    Payment: ({ id, reference }) => ({
       href: StaffRoute.Transaction.href({ params: { id } }),
       name: reference,
-      about: joined(customer.name, format.money(amount)),
+      about: "",
+    }),
+    Dispute: ({ id, reference }) => ({
+      href: StaffRoute.Dispute.href({ params: { id } }),
+      name: reference,
+      about: "",
     }),
     Card: ({ customer, label }) => ({
       href: StaffRoute.Customer.href({ params: { id: customer.id } }),
       name: label,
-      about: customer.name,
+      about: "",
     }),
     Mistake: ({ createdAt, method, path, trace }) => ({
       href: StaffRoute.Mistakes.href({ search: { search: trace } }),
@@ -148,13 +154,14 @@ export const relatedOf: (hit: Hit) => Related | null = Hit.match({
   Project: ({ id }) => Related.cases.Project.make({ id }),
   Server: ({ id }) => Related.cases.Server.make({ id }),
   Payment: ({ id }) => Related.cases.Payment.make({ id }),
+  Dispute: () => null,
   Card: () => null,
   Mistake: () => null,
 });
 
-/** Whose it is, if it belongs to anybody. */
+/** Whose it is, if it belongs to anybody. A customer belongs to nobody. */
 export const holderOf: (hit: Hit) => string | null = Hit.match({
-  Customer: ({ customer }) => customer.name,
+  Customer: () => null,
   Contact: ({ customer }) => customer.name,
   Service: ({ customer }) => customer.name,
   Domain: ({ customer }) => customer.name,
@@ -165,9 +172,48 @@ export const holderOf: (hit: Hit) => string | null = Hit.match({
   Project: ({ customer }) => customer?.name ?? null,
   Server: () => null,
   Payment: ({ customer }) => customer.name,
+  Dispute: ({ customer }) => customer.name,
   Card: ({ customer }) => customer.name,
   Mistake: () => null,
 });
+
+interface Reads {
+  readonly texts: StaffTexts;
+  readonly words: Wording;
+}
+
+/** What it costs, or how much it is about. */
+export const amountOf = <M>(h: Html.H<M>, { texts, words }: Reads, hit: Hit) => {
+  const { format, messages } = words;
+  return Hit.match(hit, {
+    Customer: () => null,
+    Contact: () => null,
+    Service: ({ cycle, recurring }) => Recurring(h, words, recurring, messages.vocabulary.cycle[cycle]),
+    Domain: ({ recurring, years }) => Recurring(h, words, recurring, texts.sales.order.years(format.count(years))),
+    Invoice: ({ total }) => format.money(total),
+    Order: ({ total }) => format.money(total),
+    Quote: () => null,
+    Ticket: () => null,
+    Project: () => null,
+    Server: () => null,
+    Payment: ({ amount }) => format.money(amount),
+    Dispute: ({ amount }) => format.money(amount),
+    Card: () => null,
+    Mistake: () => null,
+  });
+};
+
+/** The same in one line, for a list that has no columns: what tells it apart, whose it is, and how much it is about. */
+export const summaryOf = (words: Wording, hit: Hit): string =>
+  joined(
+    shown(words)(hit).about,
+    holderOf(hit) ?? "",
+    Hit.isAnyOf(["Invoice", "Order"])(hit)
+      ? words.format.money(hit.total)
+      : Hit.isAnyOf(["Payment", "Dispute"])(hit)
+        ? words.format.money(hit.amount)
+        : "",
+  );
 
 /** A link to a hit, by its name. */
 export const HitLink = <M>(h: Html.H<M>, words: Wording, hit: Hit) => {
@@ -189,6 +235,7 @@ export const HitBadge = <M>(h: Html.H<M>, words: Wording, hit: Hit) =>
     Project: ({ status }) => ProjectBadge(h, words, status),
     Server: () => null,
     Payment: () => null,
+    Dispute: ({ state }) => DisputeBadge(h, words, state),
     Card: () => null,
     Mistake: () => null,
   });

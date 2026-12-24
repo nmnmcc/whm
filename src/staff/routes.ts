@@ -102,6 +102,7 @@ import { ProjectFilter, ProjectStatusId } from "#domain/Projects";
 import { PromotionFilter } from "#domain/Promotions";
 import { StaffQuoteFilter } from "#domain/Quotes";
 import { ReportName } from "#domain/Reports";
+import { SearchFilter } from "#domain/Search";
 import { CancelRequestFilter, StaffServiceFilter } from "#domain/Services";
 import { isGuarded, Renewed, Section } from "#domain/Settings";
 import { VersionInAddress } from "#domain/SettingsVersions";
@@ -184,7 +185,7 @@ export const StaffRoute = Route.union({
   }),
   Done: Route.make("/admin/done", { search: DoneFilter.fields }),
 
-  Search: Route.make("/admin/search", { search: { q: text } }),
+  Search: Route.make("/admin/search", { search: { ...SearchFilter.fields, q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
   ForgotPassword: Route.make("/admin/password"),
@@ -302,7 +303,7 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
-  Services: Route.make("/admin/services", { search: StaffServiceFilter.fields }),
+  Services: Route.make("/admin/services", { search: { ...StaffServiceFilter.fields, edit: asked } }),
   /** One that the customer has already, below another one if that is named. */
   NewService: Route.make("/admin/customers/:id/new-service", {
     params: { id: CustomerId },
@@ -320,7 +321,7 @@ export const StaffRoute = Route.union({
   ServiceChange: Route.make("/admin/services/:id/change", { params: { id: ServiceId } }),
   PriceChange: Route.make("/admin/price-change"),
   Upgrades: Route.make("/admin/upgrades", { search: StaffUpgradeFilter.fields }),
-  Domains: Route.make("/admin/domains", { search: StaffDomainFilter.fields }),
+  Domains: Route.make("/admin/domains", { search: { ...StaffDomainFilter.fields, edit: asked } }),
   NewDomain: Route.make("/admin/customers/:id/new-domain", { params: { id: CustomerId } }),
   Domain: Route.make("/admin/domains/:id", {
     params: { id: DomainId },
@@ -732,14 +733,14 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewOrder: "orders.change",
   Order: "orders",
   Services: "services",
-  NewService: "services",
+  NewService: "services.change",
   Service: "services",
   CancelRequests: "services",
   ServiceChange: "services",
   PriceChange: "services",
   Upgrades: "services",
   Domains: "services",
-  NewDomain: "services",
+  NewDomain: "services.change",
   Domain: "services",
   DomainFindings: "services",
   HostedDomains: "services",
@@ -907,6 +908,27 @@ export const usualOn = (route: StaffRoute): Need | null => {
     neededTo<Need>(Permission.literals, "POST", area),
   );
 };
+
+/** The customer whose page is open, or a page about something of theirs that is below it. */
+const isOfCustomer = Schema.is(
+  StaffRoute.subset([
+    "Customer",
+    "CustomerProfile",
+    "CustomerContacts",
+    "CustomerCredit",
+    "CustomerHoldings",
+    "CustomerStatement",
+    "CustomerNotes",
+    "CustomerFiles",
+    "CustomerData",
+    "CustomerTaxId",
+    "CustomerPayMethods",
+    "CustomerMails",
+    "CustomerMail",
+    "Renewals",
+  ]),
+);
+export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);
 
 const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);

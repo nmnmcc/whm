@@ -177,11 +177,23 @@ the arrows choose, and Enter opens. It knows
 - customers and their contacts by name, company, e-mail address, phone or tax number,
 - services by domain, user name or IP address, and domains by name,
 - invoices, orders, quotes and tickets by number, quotes and tickets also by subject and by the name of who has no account,
-- payments by the number that the payment provider gave them, and stored cards by their last four digits,
+- payments and disputes by the number that the payment provider gave them, and stored cards by their last four digits,
 - and the pages of the staff by their names.
 
 Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
-only of their departments. If you press Enter before something is chosen, or have no scripts, a page with more results comes.
+only of their departments. Whoever may see customers also finds what a customer has by the customer: a name brings the services,
+domains, invoices, orders, quotes, tickets, projects and disputes of whoever is called that, after all that says the name itself.
+
+**Show all results** leads to one list of everything, with what fits best first, and so does Enter as long as nothing is chosen.
+It says whose each thing is, how it stands, when something was last done with it, and how much it is about. Above it each kind
+has a view of its own with the number of results, of which no more than 1,000 are counted.
+
+## Making something
+
+**New** in the bar at the top leads from every page to what you make every day: customers, orders, invoices, quotes, tickets, to-dos,
+events and notes. Below stands what is there already and is only entered: a payment that came in, a service, or a domain. On the
+pages of a customer all of it is for that customer. Elsewhere you are asked for whom it is. The keys beside the names lead there too,
+one after the other, such as `N` and then `T` for a ticket. `Ctrl+/`, or `⌘/` on a Mac, lists all keys.
 
 ## Changing the settings
 

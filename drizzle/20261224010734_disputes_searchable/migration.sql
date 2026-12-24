@@ -1,0 +1,1 @@
+CREATE INDEX "disputes_searchable" ON "disputes" USING gin (folded(coalesce("reference", '')) gin_trgm_ops);

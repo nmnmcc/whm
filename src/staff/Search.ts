@@ -6,17 +6,18 @@
  */
 import { Array, Option, pipe, Predicate, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi, UiSchema } from "effect/ui";
+import { Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
 import { Icon, type IconName } from "#components/Icon";
+import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
 import { type HitKind, isEnough } from "#domain/Search";
 
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
-import { HitBadge, kindNames, shown } from "./Hits.ts";
+import { HitBadge, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
@@ -61,6 +62,7 @@ const icons: Readonly<Record<HitKind, IconName>> = {
   Project: "board",
   Server: "server",
   Payment: "payment",
+  Dispute: "warning",
   Card: "payment",
   Mistake: "bug",
 };
@@ -73,7 +75,7 @@ export const SearchField = Html.component({
   queries: {
     found: {
       query: FindEverything,
-      args: ({ model: { text } }) => (isEnough(text) ? { query: { q: String.trim(text), each: 5 } } : undefined),
+      args: ({ model: { text } }) => (isEnough(text) ? { query: { q: String.trim(text), each: 3 } } : undefined),
       debounce: "150 millis",
     },
   },
@@ -156,13 +158,13 @@ export const SearchField = Html.component({
       kinds,
       Array.flatMap(({ entries, kind }) =>
         Array.map(entries, (hit) => {
-          const { about, href, name } = show(hit);
+          const { href, name } = show(hit);
           return {
             value: href,
             label: name,
             group: names[kind],
             icon: icons[kind],
-            about,
+            about: summaryOf(words, hit),
             state: HitBadge(h, words, hit),
           };
         }),
@@ -208,11 +210,10 @@ export const SearchField = Html.component({
             },
             view: (combobox) =>
               h.form
+                .class("palette-form")
                 .attrs({ method: "get", action: StaffRoute.Search.href() })
+                .onMount(SentByKey().pipe(Mount.map(() => Message.Submitted())))
                 .on("submit", Message.Submitted())
-                .on("keydown", ({ ctrl, key, meta }) =>
-                  key === "Enter" && (ctrl || meta) ? Message.Submitted() : undefined,
-                )
                 .children(
                   h.div.class("palette-head").children(
                     Icon(h, "search"),

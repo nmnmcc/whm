@@ -13,7 +13,7 @@ import { type Found, type Hit, isEnough } from "#domain/Search";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "./Client.ts";
-import { kindNames, relatedOf, shown } from "./Hits.ts";
+import { nounOfHit, relatedOf, shown, summaryOf } from "./Hits.ts";
 
 class FindRecords extends UiHttpApi.QueryService<FindRecords>()("staff/FindRecords", {
   ...queries,
@@ -62,17 +62,16 @@ const read = (key: string): Encoded | null => {
 };
 
 const offersOf = ({ texts, words }: { readonly texts: StaffTexts; readonly words: Wording }) => {
-  const names = kindNames(texts);
+  const nouns = nounOfHit(texts);
   const show = shown(words);
   return (hit: Hit): ReadonlyArray<Offer> => {
     const related = relatedOf(hit);
     if (related === null) return [];
-    const { about, name } = show(hit);
     return [
       {
         value: keyOf(related),
-        label: name,
-        detail: pipe([names[hit._tag], about], Array.filter(String.isNonEmpty), Array.join(" · ")),
+        label: show(hit).name,
+        detail: pipe([nouns[hit._tag], summaryOf(words, hit)], Array.filter(String.isNonEmpty), Array.join(" · ")),
       },
     ];
   };

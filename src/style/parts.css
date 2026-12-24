@@ -1239,6 +1239,18 @@ div.empty {
     block-size: 3rem;
   }
 }
+/* A field on its own says itself what it is for. */
+.filter-fields:has(> .filter-text:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+
+  & > .filter-text {
+    grid-column: auto;
+
+    & > .field-label {
+      display: none;
+    }
+  }
+}
 /* A table has the order in the heads of its columns, and a box for all rows. */
 :is(.filter-more, .filter-order, .chosen-all) {
   display: none;

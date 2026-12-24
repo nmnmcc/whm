@@ -6,13 +6,14 @@ import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing
 import type { Shared, Step } from "#components/Place";
 import { CustomerRoute } from "#customer/routes";
 import type { StaffSession } from "#domain/Access";
+import type { CustomerId } from "#domain/Ids";
 import { grants } from "#domain/Permission";
 import { Section as Rules } from "#domain/Settings";
 import type { SiteView, StaffVisit } from "#domain/Site";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
-import { needs, StaffRoute } from "./routes.ts";
+import { customerOn, needs, StaffRoute } from "./routes.ts";
 
 /** The areas of the menu, in its order. */
 export const areas = [
@@ -396,44 +397,89 @@ const own: ReadonlyArray<Linked> = [
 /** Those of them that the administrator may see. */
 export const ownFor = (session: Session): ReadonlyArray<Linked> => Array.filter(own, ({ tag }) => maySee(session, tag));
 
-/** Something to make or to enter, and the page on which that is done, which says who may. */
+/** Something that staff make or enter from wherever they are. */
 export interface Making {
   readonly tag: keyof StaffTexts["titles"];
-  readonly href: () => string;
+  /** Whoever is on the page of a customer makes it for them, and is not asked for whom it is. */
+  readonly href: (customer: CustomerId | null) => string;
   readonly icon: IconName;
   readonly page: StaffRoute["_tag"];
   /** The keys that lead there from everywhere, one after the other. */
-  readonly keys: Keys;
+  readonly keys?: Keys;
 }
 
 const edit = { search: { edit: "new" } } as const;
 
+/** What has its page at a customer, for whom one is asked in front of a list. */
+const forCustomer =
+  (
+    of: { readonly href: (to: { readonly params: { readonly id: CustomerId } }) => string },
+    list: { readonly href: (to: typeof edit) => string },
+  ) =>
+  (customer: CustomerId | null) =>
+    customer === null ? list.href(edit) : of.href({ params: { id: customer } });
+
+/** What asks for the customer itself, unless it knows one. */
+const aboutCustomer =
+  (of: { readonly href: (to: { readonly search: { readonly customer?: CustomerId } }) => string }) =>
+  (customer: CustomerId | null) =>
+    of.href({ search: customer === null ? {} : { customer } });
+
 /** What is made. */
 const made: ReadonlyArray<Making> = [
-  { tag: "NewCustomer", page: "NewCustomer", icon: "customer", keys: ["n", "u"], href: StaffRoute.NewCustomer.href },
-  { tag: "NewOrder", page: "NewOrder", icon: "order", keys: ["n", "o"], href: () => StaffRoute.Orders.href(edit) },
+  {
+    tag: "NewCustomer",
+    page: "NewCustomer",
+    icon: "customer",
+    keys: ["n", "u"],
+    href: () => StaffRoute.NewCustomer.href(),
+  },
+  {
+    tag: "NewOrder",
+    page: "NewOrder",
+    icon: "order",
+    keys: ["n", "o"],
+    href: forCustomer(StaffRoute.NewOrder, StaffRoute.Orders),
+  },
   {
     tag: "NewInvoice",
     page: "NewInvoice",
     icon: "invoice",
     keys: ["n", "i"],
-    href: () => StaffRoute.Invoices.href(edit),
+    href: forCustomer(StaffRoute.NewInvoice, StaffRoute.Invoices),
   },
-  { tag: "NewQuote", page: "NewQuote", icon: "file", keys: ["n", "q"], href: StaffRoute.NewQuote.href },
-  { tag: "NewTicket", page: "NewTicket", icon: "ticket", keys: ["n", "t"], href: StaffRoute.NewTicket.href },
-  { tag: "NewTodo", page: "Todos", icon: "check", keys: ["n", "d"], href: () => StaffRoute.Todos.href(edit) },
+  { tag: "NewQuote", page: "NewQuote", icon: "file", keys: ["n", "q"], href: aboutCustomer(StaffRoute.NewQuote) },
+  { tag: "NewTicket", page: "NewTicket", icon: "ticket", keys: ["n", "t"], href: aboutCustomer(StaffRoute.NewTicket) },
+  {
+    tag: "NewTodo",
+    page: "Todos",
+    icon: "check",
+    keys: ["n", "d"],
+    href: (customer) =>
+      StaffRoute.Todos.href({
+        search: { ...edit.search, ...(customer === null ? {} : { of: "Customer" as const, about: customer }) },
+      }),
+  },
   { tag: "NewEvent", page: "Calendar", icon: "calendar", keys: ["n", "e"], href: () => StaffRoute.Calendar.href(edit) },
+  { tag: "NewNote", page: "Board", icon: "note", keys: ["n", "b"], href: () => StaffRoute.Board.href(edit) },
 ];
 
-/** What has happened elsewhere, and is entered. */
+/** What is there already, and is entered. */
 const entered: ReadonlyArray<Making> = [
   {
     tag: "NewTransaction",
     page: "NewTransaction",
     icon: "payment",
     keys: ["p"],
-    href: () => StaffRoute.Transactions.href(edit),
+    href: forCustomer(StaffRoute.NewTransaction, StaffRoute.Transactions),
   },
+  {
+    tag: "NewService",
+    page: "NewService",
+    icon: "server",
+    href: forCustomer(StaffRoute.NewService, StaffRoute.Services),
+  },
+  { tag: "NewDomain", page: "NewDomain", icon: "domain", href: forCustomer(StaffRoute.NewDomain, StaffRoute.Domains) },
 ];
 
 /** What something is called that is made. In the menu that says "New" a noun is enough. */
@@ -453,15 +499,22 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
       return frame.nouns.todo;
     case "NewEvent":
       return frame.nouns.event;
+    case "NewNote":
+      return frame.nouns.note;
     default:
       return titles[tag];
   }
 };
 
 /** What staff make and enter every day, wherever they are. */
-export const madeBy = (session: Session) => {
-  const mayMake = ({ page: on }: Making) => maySee(session, on);
-  return { made: Array.filter(made, mayMake), entered: Array.filter(entered, mayMake) };
+export const madeBy = (session: Session, route: StaffRoute) => {
+  const customer = customerOn(route);
+  const offered = (makings: ReadonlyArray<Making>) =>
+    Array.map(
+      Array.filter(makings, ({ page: on }) => maySee(session, on)),
+      ({ href, ...making }) => ({ ...making, href: () => href(customer) }),
+    );
+  return { made: offered(made), entered: offered(entered) };
 };
 
 /** The pages to which keys lead from everywhere. */

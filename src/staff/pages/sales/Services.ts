@@ -6,7 +6,9 @@ import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
+import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
@@ -15,6 +17,7 @@ import { Words } from "#components/Words";
 import { ServiceStatus } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
@@ -37,7 +40,7 @@ export const Services = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    services: { query: ListServices, args: ({ props: { route } }) => ({ query: route.search }) },
+    services: { query: ListServices, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }) },
     counts: { query: GetCounts, args: () => ({}) },
   },
 })
@@ -48,14 +51,29 @@ export const Services = Html.component({
       const { texts, visit, words } = h.reads;
       const { vocabulary } = words.messages;
       const { sales: own, titles } = texts;
-      const { search } = h.props.route;
+      const { edit, ...search } = h.props.route.search;
       const { customerId, orderId, productId, serverId } = search;
 
       return Page(h, {
         props: { title: titles.Services },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewService,
+                    needs: "services.change",
+                    href:
+                      customerId === undefined
+                        ? StaffRoute.Services.href({ search: { ...search, edit: "new" } })
+                        : StaffRoute.NewService.href({ params: { id: customerId } }),
+                  },
+                }),
+              ],
+            }),
+            ForWhom(h, { props: { of: "NewService", isOpen: edit === "new" } }),
             Views(
               h,
               own.state,

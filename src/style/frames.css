@@ -825,6 +825,17 @@
   padding: 0;
   border: 1px solid var(--edge);
 }
+/* What was typed and the way to all results stay in view while the list goes by. */
+.palette-form {
+  display: flex;
+  flex-direction: column;
+  max-block-size: calc(100dvb - 2 * min(12dvb, 8rem));
+}
+.palette-list {
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .palette-head {
   display: flex;
   align-items: center;
@@ -887,6 +898,23 @@
 
   [data-highlighted] > & {
     color: inherit;
+  }
+}
+@media (width < 600px) {
+  .palette-entry {
+    flex-wrap: wrap;
+  }
+  /* Below the name, which needs the line for itself. */
+  .palette-about {
+    order: 1;
+    flex-basis: 100%;
+    max-inline-size: none;
+    padding-inline-start: 2rem;
+    text-align: start;
+
+    &:empty {
+      display: none;
+    }
   }
 }
 .palette-all {

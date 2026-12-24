@@ -47,6 +47,7 @@ export const frame: StaffTexts["frame"] = {
   nouns: {
     todo: "待办",
     event: "日程",
+    note: "便笺",
   },
   forbidden: {
     needed: "需要的权限",

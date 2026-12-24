@@ -71,7 +71,6 @@ export const planning: StaffTexts["planning"] = {
     consequence: "全員の一覧から消去",
   },
   board: {
-    add: "メモを追加",
     edit: "メモを編集",
     title: "タイトル",
     text: "本文",

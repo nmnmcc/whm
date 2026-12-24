@@ -43,6 +43,7 @@ export const OverviewLive = HttpApiBuilder.group(Api, "overview", (handlers) =>
   handlers.handleAll({
     counts: () => inquiry(Reports.overview),
     search: ({ query }) => inquiry(Search.find(query)),
+    searchList: ({ query }) => inquiry(Search.list(query)),
     record: ({ params }) => inquiry(Search.record(params.kind, params.id)),
     history: ({ params, query }) => inquiry(Timeline.of(params.kind, params.id, query)),
     health: () => inquiry(Health.state),

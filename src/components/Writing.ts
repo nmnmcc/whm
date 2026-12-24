@@ -82,8 +82,10 @@ const Pen = Html.component({
         .attr("type", "search")
         .value(sought)
         .on("input", ({ value }) => Message.Sought({ name: value }))
-        // The key that sends a form is not meant for the one around it.
-        .on("keydown", ({ key }) => (key === "Enter" ? Message.Placed() : undefined), { preventDefault: true }),
+        // Enter alone is not meant for the form around it.
+        .on("keydown", ({ ctrl, key, meta }) => (key === "Enter" && !ctrl && !meta ? Message.Placed() : undefined), {
+          preventDefault: true,
+        }),
     ),
     looks: p.part("button", (b) =>
       b.attrs({ type: "button", "aria-pressed": isShown ? "true" : "false" }).on("click", Message.Looked()),

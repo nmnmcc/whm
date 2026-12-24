@@ -47,6 +47,7 @@ export const frame: StaffTexts["frame"] = {
   nouns: {
     todo: "Aufgabe",
     event: "Termin",
+    note: "Notiz",
   },
   forbidden: {
     needed: "Nötige Berechtigung",

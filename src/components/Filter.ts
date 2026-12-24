@@ -291,7 +291,9 @@ const Bar = Html.component({
                     ),
                   ),
               ...Array.map(others, part),
+              // A field on its own is emptied itself.
               isNarrowed &&
+                parts.length > 1 &&
                 h.div
                   .class("filter-end")
                   .children(Button(h, { label: common.clearAll, look: "text", onPress: Message.Emptied() })),

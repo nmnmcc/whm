@@ -1,6 +1,7 @@
 /** The states of things, each in the colour that says whether someone has to care. */
 import type { Html } from "effect/ui/html";
 
+import type { DisputeState } from "#domain/Disputes";
 import type { HoldKind } from "#domain/Hold";
 import type { CertificateState, Leading } from "#domain/Hosted";
 import type { DeliveryState } from "#domain/Peppol";
@@ -61,6 +62,13 @@ export const DeliveryBadge = badge<DeliveryState>((names) => names.deliveryState
   transit: "quiet",
   delivered: "good",
   failed: "bad",
+});
+
+export const DisputeBadge = badge<DisputeState>((names) => names.disputeState, {
+  answer: "bad",
+  waits: "warn",
+  won: "good",
+  lost: "quiet",
 });
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, {
