@@ -70,6 +70,8 @@ export const CustomerSession = Schema.Struct({
   timeZone: Schema.NullOr(Schema.String),
   /** What is proposed first for paying. */
   gateway: Schema.NullOr(GatewayName),
+  /** Whether there are projects for the account, and the operator shows customers theirs. */
+  hasProjects: Schema.Boolean,
 });
 export type CustomerSession = typeof CustomerSession.Type;
 

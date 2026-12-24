@@ -514,6 +514,32 @@ export const mail: Messages["mail"] = {
         "Vous pouvez consulter le devis et répondre ici :\n{{link}}",
       ),
     },
+    ProjectMessage: {
+      subject: "{{project}} : message de {{actor}}",
+      body: letter(
+        "{{actor}} vous a écrit au sujet du projet « {{project}} » :",
+        "{{message}}",
+        "Vous pouvez consulter le projet et répondre ici :\n{{link}}",
+      ),
+    },
+    TaskWaiting: {
+      subject: "{{project}} – à confirmer : {{task}}",
+      body: letter(
+        "Dans le projet « {{project}} », cette tâche attend votre confirmation : {{task}}",
+        given("dueOn", "Elle est à rendre pour le {{dueOn}}."),
+        "Vous pouvez la confirmer ou la renvoyer ici :\n{{link}}",
+      ),
+    },
+    TaskAnswered: {
+      subject: "{{project}} – {{event}} : {{task}}",
+      body: letter(
+        "Voici la réponse donnée à la tâche « {{task}} » du projet « {{project}} ».",
+        "Réponse : {{event}}",
+        given("details", "{{details}}"),
+        given("message", "Remarque : {{message}}"),
+        "Vous pouvez consulter le projet ici :\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Votre commission : {{amount}}",
       body: letter(

@@ -52,6 +52,7 @@ export const projects: StaffTexts["projects"] = {
     title: "Aufgabe",
     assignee: "Zugewiesen an",
     nobody: "Niemand",
+    checklistHint: "Je Zeile ein Punkt zum Abhaken",
     add: "Aufgabe hinzufügen",
     edit: "Aufgabe bearbeiten",
     empty: "Keine Aufgaben",

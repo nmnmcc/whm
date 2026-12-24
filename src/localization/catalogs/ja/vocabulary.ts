@@ -8,6 +8,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "ドメイン",
     billing: "請求書、見積書、お支払い",
     support: "お問い合わせ",
+    projects: "プロジェクト",
     mails: "メール",
     activity: "操作ログ",
   },
@@ -51,6 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "domains.transfer": "ドメイン：登録者、認証コード、削除",
     support: "サポート",
     projects: "プロジェクト",
+    "projects.change": "プロジェクト：メッセージ、ファイル、タスクへの回答",
     affiliate: "アフィリエイト",
   },
   permissionArea: {
@@ -292,7 +294,18 @@ export const vocabulary: Messages["vocabulary"] = {
   projectStatus: { open: "進行中", done: "完了" },
   projectMeaning: { open: "進行中", done: "完了" },
   projectPart: { tasks: "タスク", time: "作業時間", files: "ファイル", messages: "顧客へのメッセージ" },
-  projectField: { title: "タイトル", customer: "顧客", status: "ステータス", assignee: "担当者", dueOn: "期限" },
+  /** How a task of a project stands. */
+  taskState: { open: "未着手", begun: "作業中", waiting: "確認待ち", done: "完了" },
+  taskAnswer: { confirmed: "確認済み", returned: "差し戻し", wishedFor: "希望日時" },
+  projectField: {
+    title: "タイトル",
+    customer: "顧客",
+    status: "ステータス",
+    assignee: "担当者",
+    dueOn: "期限",
+    service: "関連する商品",
+    draft: "下書き",
+  },
   planLimit: {
     always: "常に実行",
     until_reply: "それまでに顧客の返信がない場合",

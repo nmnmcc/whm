@@ -2013,6 +2013,10 @@ summary {
 .message-note {
   background: var(--warn-soft);
 }
+.ticks {
+  display: grid;
+  gap: var(--gap-xs);
+}
 .message-end {
   display: flex;
   align-items: center;

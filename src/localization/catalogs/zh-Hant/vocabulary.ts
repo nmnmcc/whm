@@ -8,6 +8,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "網域",
     billing: "帳單、報價和付款",
     support: "工單",
+    projects: "專案",
     mails: "郵件",
     activity: "活動日誌",
   },
@@ -51,6 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "domains.transfer": "網域：註冊人、轉移碼、刪除",
     support: "支援",
     projects: "專案",
+    "projects.change": "專案：訊息、檔案、任務答覆",
     affiliate: "推廣計畫",
   },
   permissionArea: {
@@ -286,7 +288,18 @@ export const vocabulary: Messages["vocabulary"] = {
   projectStatus: { open: "進行中", done: "已完成" },
   projectMeaning: { open: "進行中", done: "已完成" },
   projectPart: { tasks: "任務", time: "工時", files: "檔案", messages: "給客戶的訊息" },
-  projectField: { title: "標題", customer: "客戶", status: "狀態", assignee: "負責人", dueOn: "截止日期" },
+  /** How a task of a project stands. */
+  taskState: { open: "未開始", begun: "進行中", waiting: "待確認", done: "完成" },
+  taskAnswer: { confirmed: "已確認", returned: "已退回", wishedFor: "期望時間" },
+  projectField: {
+    title: "標題",
+    customer: "客戶",
+    status: "狀態",
+    assignee: "負責人",
+    dueOn: "截止日期",
+    service: "相關產品",
+    draft: "草稿",
+  },
   planLimit: {
     always: "一律執行",
     until_reply: "客戶在此之前未回覆",

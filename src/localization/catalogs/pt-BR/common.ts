@@ -290,6 +290,13 @@ export const common: Common = {
   },
   /** A project, as both sides see it. */
   project: {
+    service: "Produto relacionado",
+    draft: "Rascunho",
+    assignee: "Responsável",
+    checklist: "Lista de verificação",
+    limit: "Limite",
+    rate: "Valor por hora",
+    billed: "Cobrado",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, {
         one: `${done} de ${tasks.text} tarefa concluída`,

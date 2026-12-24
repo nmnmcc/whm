@@ -1,4 +1,4 @@
-/** The services that a ticket can be about. Not everyone who answers tickets sees them. */
+/** The services that a ticket or a project can be about. Not everyone who works on those sees them. */
 import { Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Html } from "effect/ui/html";

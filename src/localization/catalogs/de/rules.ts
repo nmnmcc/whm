@@ -84,6 +84,8 @@ export const rule: Messages["rule"] = {
     "Projekt mit Anfragen, Rechnungen, abgerechneter Zeit oder angenommener Arbeit seines Kundenkontos",
   project_other_customer: "Gehört zu einem anderen Kundenkonto als das Projekt",
   project_without_tasks: "Projekt ohne Aufgaben",
+  task_unseen: "Für das Kundenkonto sind die Aufgaben dieses Projekts nicht sichtbar",
+  task_answered: "Diese Aufgabe wartet nicht mehr auf eine Antwort",
   project_without_customer: "Projekt ohne Kundenkonto",
   fee_closed: "Vorschlag nicht mehr offen",
   end_before_begin: "Ende vor dem Beginn",

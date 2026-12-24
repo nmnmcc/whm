@@ -146,12 +146,16 @@ const areas = ["products", "billing", "support", "account"] as const satisfies R
 const readers = ["Help", "News", "Status"] as const satisfies ReadonlyArray<MenuPage>;
 export const isAmongSupport = (page: MenuPage): boolean => Array.contains<MenuPage>(readers, page);
 
-/** Pages that the operator can do without. */
-const isThere = ({ affiliates, keepsPayMethods, projectsShown }: SiteView, tag: Entry["tag"]): boolean =>
-  tag === "Affiliate" ? affiliates : tag === "Projects" ? projectsShown : tag === "PayMethods" ? keepsPayMethods : true;
+/** Some pages the operator can do without, and that of the projects is only for who has some. */
+const isThere = (
+  { hasProjects }: CustomerSession,
+  { affiliates, keepsPayMethods }: SiteView,
+  tag: Entry["tag"],
+): boolean =>
+  tag === "Affiliate" ? affiliates : tag === "Projects" ? hasProjects : tag === "PayMethods" ? keepsPayMethods : true;
 
 const reach = (session: CustomerSession, site: SiteView, area: Area): ReadonlyArray<Entry> =>
-  Array.filter(pages[area], ({ needs, tag }) => mayAccess(session, needs) && isThere(site, tag));
+  Array.filter(pages[area], ({ needs, tag }) => mayAccess(session, needs) && isThere(session, site, tag));
 
 export interface Place {
   readonly area: Area;
@@ -281,7 +285,7 @@ export const waysOn = (
   const upwards = Option.match(near, {
     onNone: () => [],
     onSome: ({ href, icon, needs, tag }) =>
-      needs === null || (session !== null && mayAccess(session, needs) && isThere(site, tag))
+      needs === null || (session !== null && mayAccess(session, needs) && isThere(session, site, tag))
         ? [{ label: titles[tag], icon, href: href() }]
         : person === null
           ? [

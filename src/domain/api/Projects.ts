@@ -19,6 +19,8 @@ import {
   InvoiceLink,
   OwnProjectEntry,
   OwnProjectFilter,
+  OwnProjectMessage,
+  OwnProjectSummary,
   OwnProjectView,
   ProjectEdit,
   ProjectEntry,
@@ -30,6 +32,7 @@ import {
   ProjectStatusInput,
   ProjectStatusView,
   ProjectView,
+  TaskAnswerInput,
   TaskInput,
   TaskListChoice,
   TaskListInput,
@@ -42,8 +45,16 @@ import {
   TimerInput,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
-import { AreaOfCustomer, AreaOfStaff, CustomerAccess, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
-import { Download, OnlyFiles, UploadLimit } from "./Files.ts";
+import {
+  AreaOfCustomer,
+  AreaOfStaff,
+  CustomerAccess,
+  NeedsOfCustomer,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+} from "./Access.ts";
+import { Download, OnlyFiles, UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const params = { id: ProjectId };
@@ -258,10 +269,29 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
 /** The projects of the account, as far as the operator shows them. */
 export class OwnProjectsApi extends HttpApiGroup.make("ownProjects")
   .add(
-    /** The projects that are for the account, the newest first. */
+    /** The projects that are for the account: first those that go on, then those that are done, each the newest first. */
     HttpApiEndpoint.get("list", "/projects", { query: OwnProjectFilter, success: Page(OwnProjectEntry), error }),
+    /** How many projects go on, and how many are done. */
+    HttpApiEndpoint.get("summary", "/projects/summary", { success: OwnProjectSummary, error }),
     /** A project, as the customer may see it. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: OwnProjectView, error }),
+    /** Writes to the operator about a project. Files that come with it are added to those of the project. */
+    HttpApiEndpoint.post("write", "/projects/:id/messages", { params, payload: withFiles(OwnProjectMessage), error })
+      .middleware(UploadLimit)
+      .annotate(NeedsOfCustomer, "projects.change"),
+    /**
+     * Confirms a task that waits for the customer, or gives it back to the operator. What was ticked and written then
+     * stays with the project.
+     */
+    HttpApiEndpoint.post("answer", "/projects/:id/tasks/:taskId/answer", {
+      params: ofTask,
+      payload: TaskAnswerInput,
+      error,
+    }).annotate(NeedsOfCustomer, "projects.change"),
+    /** Adds files to a project. */
+    HttpApiEndpoint.post("addFiles", "/projects/:id/files", { params, payload: OnlyFiles, error })
+      .middleware(UploadLimit)
+      .annotate(NeedsOfCustomer, "projects.change"),
     /** A file of a project. */
     HttpApiEndpoint.get("download", "/projects/:id/files/:fileId", { params: ofFile, success: Download, error }),
   )

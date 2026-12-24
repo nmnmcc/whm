@@ -58,6 +58,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   hostname: ["server1.example.com"],
   invoice: ["INV-1024"],
   invoices: [[id, another]],
+  isConfirmed: [true],
   isLast: [true],
   // The checksum of this key is wrong, so that nobody takes it for one that has leaked.
   key: ["tax_office", "wsctl_exampleexampleexampleexampleexampleexamplee000000"],

@@ -237,7 +237,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       nameservers: ["ns1.example.net", "ns2.example.net"],
       projects: true,
       projectRate: 9000,
-      projectsShown: ["tasks", "time", "messages"],
+      projectsShown: ["tasks", "time", "files", "messages"],
     }),
   });
   yield* setup.saveSettings({
@@ -1851,6 +1851,8 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       assigneeId: ada?.id ?? null,
       status: "open",
       dueOn: CalendarDate.addDays(today, 21),
+      serviceId: null,
+      draft: "https://kopie.toechter.example/",
       ticketId: null,
       taskListId: null,
     }),
@@ -1858,11 +1860,16 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const [copied] = yield* Effect.forEach(
     [
       { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
-      { title: "Kopie von Lena prüfen lassen", dueOn: CalendarDate.addDays(today, 14) },
+      {
+        title: "Kopie prüfen",
+        dueOn: CalendarDate.addDays(today, 14),
+        assigneeId: "customer",
+        checklist: ["Alle Seiten sind da", "Bilder und Preise stimmen", "Eine Testbestellung kommt an"],
+      },
       { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
     ],
     (task) =>
-      Effect.flatMap(given(TaskInput, { ...task, assigneeId: ada?.id ?? null }), (payload) =>
+      Effect.flatMap(given(TaskInput, { assigneeId: ada?.id ?? null, checklist: [], ...task }), (payload) =>
         projects.addTask({ params: { id: moving }, payload }),
       ),
   );

@@ -55,6 +55,7 @@ layer(World.layer, { buildPerTest: true })("What is kept about a customer", (tes
         "domains",
         "billing",
         "support",
+        "projects",
         "mails",
         "activity",
       ]);

@@ -13,6 +13,7 @@ export const DataPart = Schema.Literals([
   "domains",
   "billing",
   "support",
+  "projects",
   "mails",
   "activity",
 ]);

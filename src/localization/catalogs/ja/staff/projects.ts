@@ -52,6 +52,7 @@ export const projects: StaffTexts["projects"] = {
     title: "タスク",
     assignee: "担当者",
     nobody: "未割り当て",
+    checklistHint: "1 行に 1 項目。顧客がチェックを付けます",
     add: "タスクを追加",
     edit: "タスクを編集",
     empty: "タスクなし",

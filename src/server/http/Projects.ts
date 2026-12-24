@@ -2,7 +2,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { CurrentStaff } from "#domain/api/Access";
+import { CurrentCustomer, CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import { inquiry, operation } from "../Operation.ts";
@@ -10,7 +10,7 @@ import * as Projects from "../Projects.ts";
 import * as ProjectStatuses from "../ProjectStatuses.ts";
 import * as ProjectTime from "../ProjectTime.ts";
 import * as TaskLists from "../TaskLists.ts";
-import { readOwn } from "./Account.ts";
+import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping } from "./Files.ts";
 
 /** Whoever calls, as a member of staff who works on projects. */
@@ -83,8 +83,19 @@ export const ProjectSetupLive = HttpApiBuilder.group(Api, "projectSetup", (handl
 
 export const OwnProjectsLive = HttpApiBuilder.group(Api, "ownProjects", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => readOwn(Projects.ownList(query.before)),
-    get: ({ params }) => readOwn(Projects.ownView(params.id)),
+    list: ({ query }) => readOwn(Projects.ownList(query)),
+    summary: () => readOwn(Projects.ownSummary),
+    get: ({ params }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(Projects.ownView(params.id, session))),
+    write: ({ params, payload }) =>
+      keeping(payload, (input, files) => changeOwn(Projects.write(params.id, input, files)), "attachments"),
+    answer: ({ params, payload }) => changeOwn(Projects.answerTask(params.id, params.taskId, payload)),
+    addFiles: ({ params, payload }) =>
+      keeping(
+        { input: null, ...payload },
+        (_, files) => changeOwn(Projects.giveFiles(params.id, files)),
+        "attachments",
+      ),
     download: ({ params }) => Effect.map(readOwn(Projects.ownFile(params.id, params.fileId)), download),
   }),
 );

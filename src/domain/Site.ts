@@ -94,9 +94,8 @@ export const SiteView = Schema.Struct({
   looksAtDomains: Schema.Boolean,
   /** Whether customers can pay several invoices at once. */
   jointPayments: Schema.Boolean,
-  /** Whether staff keep projects, and whether customers see theirs. */
+  /** Whether staff keep projects. */
   projects: Schema.Boolean,
-  projectsShown: Schema.Boolean,
   /**
    * The names of modules that were ever set up, which payments and answers
    * name. Those of panels, registrars and access points reach the staff alone.

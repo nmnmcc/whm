@@ -8,6 +8,7 @@ export const vocabulary: Messages["vocabulary"] = {
     domains: "域名",
     billing: "账单、报价和付款",
     support: "工单",
+    projects: "项目",
     mails: "邮件",
     activity: "活动日志",
   },
@@ -51,6 +52,7 @@ export const vocabulary: Messages["vocabulary"] = {
     "domains.transfer": "域名：注册人、转移码、删除",
     support: "支持",
     projects: "项目",
+    "projects.change": "项目：消息、文件、任务答复",
     affiliate: "推广计划",
   },
   permissionArea: {
@@ -286,7 +288,18 @@ export const vocabulary: Messages["vocabulary"] = {
   projectStatus: { open: "进行中", done: "已完成" },
   projectMeaning: { open: "进行中", done: "已完成" },
   projectPart: { tasks: "任务", time: "工时", files: "文件", messages: "给客户的消息" },
-  projectField: { title: "标题", customer: "客户", status: "状态", assignee: "负责人", dueOn: "截止日期" },
+  /** How a task of a project stands. */
+  taskState: { open: "未开始", begun: "进行中", waiting: "待确认", done: "完成" },
+  taskAnswer: { confirmed: "已确认", returned: "已退回", wishedFor: "期望时间" },
+  projectField: {
+    title: "标题",
+    customer: "客户",
+    status: "状态",
+    assignee: "负责人",
+    dueOn: "截止日期",
+    service: "相关产品",
+    draft: "草稿",
+  },
   planLimit: {
     always: "始终执行",
     until_reply: "客户在此之前未回复",

@@ -69,6 +69,8 @@ layer(World.layer, { buildPerTest: true })("What the staff are told", (test) => 
             assigneeId: null,
             status: "open",
             dueOn: null,
+            serviceId: null,
+            draft: null,
             ticketId: null,
             taskListId: null,
           },

@@ -23,6 +23,7 @@ import type {
   PayableId,
   PictureId,
   ProjectId,
+  ProjectTaskId,
   QuoteId,
   ServiceId,
   TicketId,
@@ -94,6 +95,10 @@ export const panelEntrance = call("/panel/entrance");
 export const invoicePage = (id: InvoiceId) => link(() => CustomerRoute.Invoice.href({ params: { id } }));
 export const statementPage = (search: Span) => link(() => CustomerRoute.Statement.href({ search }));
 export const projectPage = (id: ProjectId) => link(() => CustomerRoute.Project.href({ params: { id } }));
+
+/** Where a customer confirms a task of a project. */
+export const taskPage = (id: ProjectId, task: ProjectTaskId) =>
+  link(() => CustomerRoute.Project.href({ params: { id }, search: { do: "accept", task } }));
 
 /** Where several invoices are paid at once. */
 export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute.JointPayment.href({ params: { id } }));

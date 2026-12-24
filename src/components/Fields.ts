@@ -961,12 +961,12 @@ export const of = <M, Whole extends object>(
         );
     },
     /** The end of a form that stands beside what it changes: one way on, and one back. */
-    finish: (label: string, back: string, look?: Look) =>
+    finish: <More extends View.Children<M> = []>(label: string, back: string, look?: Look, ...more: More) =>
       h.div
         .class("stack")
         .children(
           Outcome(h, words, form.submission),
-          Finish(h, words, back, Submit(h, label, form.submission, look), label),
+          Finish(h, words, back, Submit(h, label, form.submission, look), label, ...more),
         ),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),

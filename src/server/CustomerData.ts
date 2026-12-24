@@ -37,6 +37,10 @@ const {
   paymentLinks,
   payMethods,
   payoutRequests,
+  projectFiles,
+  projectMessages,
+  projects,
+  projectTasks,
   quoteFiles,
   quoteItems,
   quoteMessages,
@@ -73,6 +77,7 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
   const repliesOf = sql`select ${ticketReplies.id} from ${ticketReplies}
     join ${tickets} on ${tickets.id} = ${ticketReplies.ticketId} where ${tickets.customerId} = ${id}`;
   const quotesOf = sql`select ${quotes.id} from ${quotes} where ${quotes.customerId} = ${id}`;
+  const projectsOf = sql`select ${projects.id} from ${projects} where ${projects.customerId} = ${id}`;
   const servicesOf = sql`select ${services.id} from ${services} where ${services.customerId} = ${id}`;
   const ticketsOf = sql`select ${tickets.id} from ${tickets} where ${tickets.customerId} = ${id}`;
   return {
@@ -128,6 +133,12 @@ const sourcesOf = (id: CustomerId): Readonly<Record<DataPart, Readonly<Record<st
       fields: of(fieldValues, fieldValues.ticketId, ticketsOf),
       // What files are called and how large they are. The files themselves are not in it.
       attachments: of(attachments, attachments.replyId, repliesOf),
+    },
+    projects: {
+      projects: own(projects, projects.customerId),
+      tasks: of(projectTasks, projectTasks.projectId, projectsOf),
+      messages: of(projectMessages, projectMessages.projectId, projectsOf),
+      files: of(projectFiles, projectFiles.projectId, projectsOf),
     },
     mails: { mails: own(emailLogs, emailLogs.customerId) },
     activity: { activities: own(activities, activities.customerId) },

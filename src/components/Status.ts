@@ -21,6 +21,7 @@ import type {
   ProjectMeaning,
   QuoteStage,
   ServiceStatus,
+  TaskState,
   TicketMeaning,
 } from "#domain/Vocabulary";
 import { projectStatusName, statusName } from "#localization/Statuses";
@@ -163,6 +164,13 @@ export const OwnTicketBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wo
   const turn = turnOf(status);
   return Status(h, moodOfTurn[turn], vocabulary.ticketTurn[turn]);
 };
+
+export const TaskBadge = badge<TaskState>((names) => names.taskState, {
+  open: "quiet",
+  begun: "info",
+  waiting: "warn",
+  done: "good",
+});
 
 /** A project that is done needs nobody any more. */
 const projectMoods: Readonly<Record<ProjectMeaning, Mood>> = { open: "good", done: "quiet" };
