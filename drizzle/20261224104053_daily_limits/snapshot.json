@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5855b934-dabb-4a2b-8d9a-def9e46279a8",
+  "prevIds": [
+    "f0a794b3-3f4a-4d23-b34c-256eb083603b"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "daily_results",
+        "held_back"
+      ],
+      "writes": [
+        "s|col|public.daily_results.held_back",
+        "n|col|public.daily_results.held_back",
+        "e|col|public.daily_results.held_back"
+      ],
+      "reads": [
+        "n|tbl|public.daily_results",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "daily_results",
+        "name": "held_back",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

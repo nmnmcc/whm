@@ -7,7 +7,7 @@ import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { TicketId, TicketReplyId } from "#domain/Ids";
+import type { ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import type {
   CopiesInput,
   TicketRemoval,
@@ -209,8 +209,15 @@ const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }:
   yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
 });
 
-/** Gives a ticket to a customer, be it of another one, of a guest, or of another contact. */
-export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactId, customerId }: TicketOwner) {
+/**
+ * Gives a ticket to a customer, be it of another one, of a guest, or of another contact. It is still about its service
+ * if that goes along.
+ */
+export const move = Effect.fn("Filing.move")(function* (
+  id: TicketId,
+  { contactId, customerId }: TicketOwner,
+  along: ReadonlyArray<ServiceId> = [],
+) {
   const writer = yield* Writer;
   return yield* asStaff(
     id,
@@ -233,7 +240,10 @@ export const move = Effect.fn("Filing.move")(function* (id: TicketId, { contactI
           guestEmail: null,
           accessKey: null,
           accessEndsAt: null,
-          serviceId: isSame ? ticket.serviceId : null,
+          serviceId:
+            isSame || (Predicate.isNotNull(ticket.serviceId) && Array.contains(along, ticket.serviceId))
+              ? ticket.serviceId
+              : null,
         }),
       );
     }),

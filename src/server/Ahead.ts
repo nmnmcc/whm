@@ -22,10 +22,15 @@ import { quietUntil, serviceIn } from "./LateServices.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, asked, Office } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
+import { movedBy, ofPostponements } from "./Postponements.ts";
 import * as Services from "./Services.ts";
 
 const ofLate = {
-  with: { parent: { columns: { status: true } }, product: { columns: { suspendsParent: true } } },
+  with: {
+    parent: { columns: { status: true } },
+    postponements: ofPostponements,
+    product: { columns: { suspendsParent: true } },
+  },
 } as const;
 
 /** What of a customer decides on what is done about an invoice that they do not pay. */
@@ -57,7 +62,11 @@ export const find = Effect.fnUntraced(function* (
           domain: { columns: { expiresOn: true, status: true } },
         },
       },
-      orders: { columns: { status: true }, with: { services: { columns: { status: true } } } },
+      orders: {
+        columns: { status: true },
+        with: { postponements: ofPostponements, services: { columns: { status: true } } },
+      },
+      postponements: ofPostponements,
     },
   });
 });
@@ -73,7 +82,7 @@ type Item = Pick<
 /** What decides on what is done about an invoice. One that is not issued yet has it as well. */
 export type Pursued = Pick<
   Found,
-  "credit" | "customer" | "dueOn" | "hold" | "issuedOn" | "orders" | "owed" | "paid"
+  "credit" | "customer" | "dueOn" | "hold" | "issuedOn" | "orders" | "owed" | "paid" | "postponements"
 > & { readonly items: ReadonlyArray<Item> };
 
 /** The services that an invoice is for, each with the day since which it is late. */
@@ -131,12 +140,14 @@ const terminations = (invoice: Pursued, terminateAfter: number | null): Readonly
   terminateAfter === null
     ? []
     : Array.flatMap(lateServices(invoice), ({ service, since }) =>
-        isSuspended(service) ? [{ id: service.id, since, on: lateBy(since, terminateAfter) }] : [],
+        isSuspended(service)
+          ? [{ id: service.id, since, on: movedBy(service.postponements, "terminate")(lateBy(since, terminateAfter)) }]
+          : [],
       );
 
 /** The days on which an invoice is given up, and with it an order that waits for its payment. */
 const cancellations = (
-  { credit, dueOn, items, orders, paid }: Pursued,
+  { credit, dueOn, items, orders, paid, postponements }: Pursued,
   settings: Settings,
 ): ReadonlyArray<CalendarDate.CalendarDate> => {
   const { cancelInvoicesAfter } = settings;
@@ -144,15 +155,17 @@ const cancellations = (
     items,
     ({ domainId, serviceId, upgradeId }) => domainId !== null || serviceId !== null || upgradeId !== null,
   );
-  const isWaiting = Array.some(
+  const waiting = Array.filter(
     orders,
     ({ services, status }) => status === "pending" && !Array.some(services, (service) => isLiveService(service.status)),
   );
   return [
     ...(cancelInvoicesAfter === null || goesOn || paid !== 0 || credit !== 0
       ? []
-      : [lateBy(dueOn, cancelInvoicesAfter)]),
-    ...(isWaiting ? Array.fromNullishOr(givenUpOn(dueOn, settings)) : []),
+      : [movedBy(postponements, "give_up")(lateBy(dueOn, cancelInvoicesAfter))]),
+    ...Array.flatMap(waiting, (order) =>
+      Array.map(Array.fromNullishOr(givenUpOn(dueOn, settings)), movedBy(order.postponements, "withdraw")),
+    ),
   ];
 };
 
@@ -169,9 +182,9 @@ const resumedOn = ({ hold }: Pick<Pursued, "hold">, today: CalendarDate.Calendar
   return until === null ? today : CalendarDate.max(today, CalendarDate.addDays(until, 1));
 };
 
-/** The first day on which its customer is reminded of it, as staff may spare all that it is for without a word. */
-const remindedFrom = (invoice: Pick<Pursued, "hold" | "items">, today: CalendarDate.CalendarDate) => {
-  const from = resumedOn(invoice, today);
+/** The first day on which its customer is reminded of it, as staff may put that off, or spare all that it is for without a word. */
+const remindedFrom = (invoice: Pick<Pursued, "hold" | "items" | "postponements">, today: CalendarDate.CalendarDate) => {
+  const from = movedBy(invoice.postponements, "remind")(resumedOn(invoice, today));
   const until = quietUntil(Array.map(invoice.items, serviceIn));
   return until === null ? from : CalendarDate.max(from, CalendarDate.addDays(until, 1));
 };
@@ -198,7 +211,7 @@ const nextOf = (invoice: Found, isCharged: boolean, { settings, today }: Office[
           ...at(
             "late_fee",
             settings.lateFee !== null && owed && !invoice.lateFeeAdded && !customer.lateFeeExempt
-              ? [lateBy(dueOn, settings.lateFee.after)]
+              ? [movedBy(invoice.postponements, "late_fee")(lateBy(dueOn, settings.lateFee.after))]
               : [],
           ),
           ...at(isLate ? "notice" : "reminder", isLate && customer.noticeExempt ? [] : [notice]),
@@ -245,7 +258,15 @@ export const plan = (
           ? Array.map(suspensionDay(service, since, suspendAfter), (suspension) => ({
               suspension,
               // Nothing is ended that was not suspended before.
-              termination: terminateAfter === null ? [] : [CalendarDate.max(suspension, lateBy(since, terminateAfter))],
+              termination:
+                terminateAfter === null
+                  ? []
+                  : [
+                      CalendarDate.max(
+                        suspension,
+                        movedBy(service.postponements, "terminate")(lateBy(since, terminateAfter)),
+                      ),
+                    ],
             }))
           : [],
       );
@@ -267,7 +288,7 @@ export const plan = (
             ...pursued(
               "late_fee",
               settings.lateFee !== null && owed && !customer.lateFeeExempt
-                ? [lateBy(dueOn, settings.lateFee.after)]
+                ? [movedBy(invoice.postponements, "late_fee")(lateBy(dueOn, settings.lateFee.after))]
                 : [],
             ),
             ...pursued("cancellation", cancellations(invoice, settings)),
@@ -374,6 +395,7 @@ export const ofService = Effect.fn("Ahead.ofService")(function* (id: ServiceId, 
       },
     ],
     orders: [],
+    postponements: [],
     hold: null,
     owed: true,
     paid: Amount.zero,
@@ -494,7 +516,7 @@ export const stopsOf = Effect.fn("Ahead.stopsOf")(function* (customers: Readonly
   };
 });
 
-/** The day on which the daily work suspends each service of a customer if nothing is paid until then. */
-export const suspensionsOf = Effect.fn("Ahead.suspensionsOf")(function* (customerId: CustomerId) {
-  return earliest((yield* stopsOf([customerId])).suspensions);
+/** The day on which the daily work suspends each service of some customers if nothing is paid until then. */
+export const suspensionsOf = Effect.fn("Ahead.suspensionsOf")(function* (customers: ReadonlyArray<CustomerId>) {
+  return earliest((yield* stopsOf(customers)).suspensions);
 });

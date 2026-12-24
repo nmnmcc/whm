@@ -8,6 +8,7 @@ import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
 import { addDays, CalendarDate, daysUntil } from "#domain/CalendarDate";
+import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
@@ -80,7 +81,7 @@ import { agreedFor, withPlanned } from "../PlannedPrices.ts";
 import * as PriceChanges from "../PriceChanges.ts";
 import * as Pricing from "../Pricing.ts";
 import * as Quotes from "../Quotes.ts";
-import { itemName, itemTaxable, ofName, ofPayer, ofProduct, payerFrom } from "../Reference.ts";
+import { itemName, itemTaxable, ofName, ofPayer, ofProduct, ofService, payerFrom } from "../Reference.ts";
 import { Vault } from "../security/Vault.ts";
 import * as Site from "../Site.ts";
 import { shared } from "../Support.ts";
@@ -208,6 +209,33 @@ const aboutQuoteMessage = Effect.fnUntraced(function* (id: QuoteMessageId) {
       },
     }),
   );
+});
+
+/** What some services and domains are called, whosever they are now. */
+const namesOf = Effect.fnUntraced(function* (holdings: {
+  readonly services: ReadonlyArray<ServiceId>;
+  readonly domains: ReadonlyArray<DomainId>;
+}) {
+  const { read } = yield* Database;
+  const services = yield* read.query.services.findMany({
+    ...ofService,
+    where: { id: { in: [...holdings.services] } },
+    orderBy: { id: "asc" },
+  });
+  const domains = yield* read.query.domains.findMany({
+    where: { id: { in: [...holdings.domains] } },
+    columns: { name: true },
+    orderBy: { id: "asc" },
+  });
+  if (services.length + domains.length === 0) return yield* new NotFound();
+  return ({ format, messages, translate }: Wording) =>
+    format.list([
+      ...Array.map(services, (service) => {
+        const name = translate(itemName(service));
+        return service.domain === null ? name : messages.invoice.named(name, format.host(service.domain));
+      }),
+      ...Array.map(domains, ({ name }) => format.host(name)),
+    ]);
 });
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
@@ -890,6 +918,13 @@ const abouts = {
     const { service, facts } = yield* aboutAccess("terminated", "cancelled")(serviceId);
     return { template: service.product?.farewell ?? undefined, facts };
   }),
+  HoldingsGiven: (holdings) =>
+    Effect.map(namesOf(holdings), (names) => ({ facts: (wording) => ({ holdings: names(wording) }) })),
+  HoldingsTaken: Effect.fnUntraced(function* (holdings) {
+    const names = yield* namesOf(holdings);
+    const { href: link } = yield* Site.servicesPage;
+    return { facts: (wording) => ({ holdings: names(wording), link }) };
+  }),
   DomainRegistered: aboutDomain,
   DomainTransferBegun: aboutDomain,
   DomainTransferred: aboutDomain,
@@ -1301,18 +1336,25 @@ const abouts = {
     const { counts, run } = yield* DailyHistory.summary(runId);
     const { href: link } = yield* Site.staffDailyRunPage(runId);
     return {
-      facts: ({ format, messages }) => ({
-        day: format.day(run.day),
-        details: Array.join(
-          Array.map(
-            Array.filter(counts, ({ done }) => done > 0),
-            ({ done, task }) => `${messages.vocabulary.dailyTask[task]}: ${format.number(done)}`,
-          ),
-          "\n",
-        ),
-        failures: run.failed === 0 ? "" : format.number(run.failed),
-        link,
-      }),
+      facts: ({ format, messages }) => {
+        const lines = (of: (count: DailyCount) => number | null) =>
+          Array.join(
+            Array.flatMap(counts, (one) => {
+              const many = of(one);
+              return many === null || many === 0
+                ? []
+                : [`${messages.vocabulary.dailyTask[one.task]}: ${format.number(many)}`];
+            }),
+            "\n",
+          );
+        return {
+          day: format.day(run.day),
+          details: lines(({ done }) => done),
+          failures: run.failed === 0 ? "" : format.number(run.failed),
+          heldBack: lines(({ heldBack }) => heldBack),
+          link,
+        };
+      },
     };
   }),
   StaffFailure: Effect.fnUntraced(function* ({ failureId: id }) {

@@ -15,6 +15,7 @@ import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditKind, CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
+import type { ScheduledTask } from "#domain/DailySchedule";
 import type { DailyTask } from "#domain/DailyWork";
 import type { DisputeOutcome, DisputeState } from "#domain/Disputes";
 import type { Ideas } from "#domain/DomainIdeas";
@@ -161,6 +162,7 @@ export interface InvoiceWords {
   readonly paidLate: string;
   readonly neverPaid: string;
   readonly serviceEnds: string;
+  readonly handedOver: string;
   /** What was billed for the time of a service that stands still now. */
   readonly paused: string;
   readonly notRenewed: string;
@@ -358,6 +360,8 @@ export interface Vocabulary {
   readonly mailKind: Names<MailKind>;
   readonly actorKind: Names<ActorKind>;
   readonly dailyTask: Names<DailyTask>;
+  /** Each of what is done for one record, as it stands in a plan. */
+  readonly scheduledTask: Names<ScheduledTask>;
   readonly profileField: Names<LockableField>;
   readonly task: Names<Task>;
   readonly machineAction: Names<MachineAction>;

@@ -6,6 +6,7 @@ import { TestClock } from "effect/testing";
 import { type DailyCount, type DailyOrder, DailyTask } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
+import * as DailyRules from "#server/DailyRules";
 import * as Lease from "#server/Lease";
 import { inquiry, operation } from "#server/Operation";
 
@@ -114,7 +115,7 @@ layer(World.layer, { buildPerTest: true })("The daily work", (test) => {
       assert.strictEqual(yield* World.mailsOf("StaffSummary"), 0);
 
       // Whether the work of the day was done is about all of it.
-      const { tasks } = yield* inquiry(DailyHistory.plan);
+      const { tasks } = yield* inquiry(DailyRules.plan);
       assert.deepStrictEqual(
         Array.filterMap(tasks, ({ last, task }) => (last?.runId === id ? Result.succeed(task) : Result.failVoid)),
         ["look"],
@@ -135,7 +136,7 @@ layer(World.layer, { buildPerTest: true })("The daily work", (test) => {
   test.effect("begins by itself once a day, at the hour of the operator", () =>
     Effect.gen(function* () {
       yield* World.setRules({ dailyHour: 3, timeZone: "Europe/Berlin" });
-      const next = Effect.map(inquiry(DailyHistory.plan), ({ nextAt }) => DateTime.formatIso(nextAt));
+      const next = Effect.map(inquiry(DailyRules.plan), ({ nextAt }) => DateTime.formatIso(nextAt));
       yield* at("2025-03-29T01:59:00Z");
       yield* Daily.orderOnTime;
       assert.isEmpty(yield* runs);

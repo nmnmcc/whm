@@ -300,6 +300,7 @@ export const needsOfEvent = {
   RecordsArranged: "logs",
   JobRetried: "logs",
   JobDismissed: "logs",
+  TaskPostponed: "logs",
   DailyWorkOrdered: "logs",
   DailyWorkDone: "logs",
 

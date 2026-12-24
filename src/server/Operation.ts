@@ -8,7 +8,7 @@
  * which makes changes to one account happen one after the other. A change
  * requires `Account`, and only `withAccount` provides it.
  */
-import { and, eq, or, sql } from "drizzle-orm";
+import { and, eq, inArray, or, sql } from "drizzle-orm";
 import { Array, Context, DateTime, Effect, MutableRef, Option, Predicate, Ref, Schema, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
@@ -189,7 +189,22 @@ export class Account extends Context.Service<
   { readonly customer: Customer; readonly currency: typeof tables.currencies.$inferSelect }
 >()("wsctl/server/Account") {}
 
-/** Runs an effect on the locked account of a customer. An operation locks one customer only. */
+/**
+ * Locks the accounts of several customers, in the same order whoever needs them, so that no two operations wait for each
+ * other. An operation on more than one account does this first.
+ */
+export const lockAccounts = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
+  const writer = yield* Writer;
+  const { customers } = tables;
+  return yield* writer
+    .select()
+    .from(customers)
+    .where(inArray(customers.id, [...ids]))
+    .orderBy(customers.id)
+    .for("update");
+});
+
+/** Runs an effect on the locked account of a customer. */
 export const withAccount =
   (id: CustomerId) =>
   <A, E, R>(effect: Effect.Effect<A, E, R>): Effect.Effect<A, E | NotFound | Failure, Writer | Exclude<R, Account>> =>

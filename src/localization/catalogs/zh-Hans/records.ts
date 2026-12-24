@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "付款逾期",
   neverPaid: "未付款",
   serviceEnds: "服务不再继续",
+  handedOver: "已转移给其他客户",
   paused: "服务暂停期间不计费",
   notRenewed: "域名不再续费",
   extraEnds: "域名附加服务已结束",
@@ -492,6 +493,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? `取消了工作的截止日期：${vocabulary.queueKind[kind]}（${subject}）`
       : `将工作的截止日期设为 ${format.day(dueOn)}：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `放弃失败的任务：${vocabulary.task[task]}（${subject}）`,
+  TaskPostponed: ({ name, note, task, until }) => {
+    const what = `${vocabulary.scheduledTask[task]}，${name}${note === "" ? "" : `：${note}`}`;
+    return until === null ? `跳过一次：${what}` : `推迟到 ${format.day(until)}：${what}`;
+  },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "手动启动每日任务" : `手动启动部分每日任务：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通过通知 ${hook} 发送测试`,

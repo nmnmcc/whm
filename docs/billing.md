@@ -1573,18 +1573,27 @@ with **Delete record**, unless an invoice that is open or paid names it. The add
 
 ## Another customer takes over
 
-Staff can give a service or a domain to another customer with **Move to another customer**, for example when a company is
-sold. A service takes its add-ons and options along, and both take the time that is paid for.
+Staff can give services and domains to another customer with **Move to another customer** on the page of any of them, for
+example when a company is sold. The form lists what has the same domain, and the tickets about it. All that is ticked goes
+at once, or nothing of it if one cannot go. A service takes its add-ons and options along, and everything takes the time
+that is paid for.
 
 - Invoices stay with the customer whom they were written for. Renewals that are unpaid are taken off them, and the new
-  customer is invoiced for that time. So if the old customer owes you for a time that has passed, have it paid first.
+  customer gets an invoice for that time at once. So if the old customer owes you for a time that has passed, have it paid
+  first.
 - What is renewed costs the new customer what was agreed with the old one, with the discount of the new customer's group.
-- Both customers must have the same currency, and the first invoice must be paid.
-- Tickets and orders stay with the old customer. They do not name the service any more.
-- The panel and the registrar learn nothing. The holder of a domain stays the same until somebody changes it. At
-  [Enhance, Pterodactyl and Virtualizor](integrations.md#whose-user-it-is) the service stays with the user of the old
-  customer, who still gets in there.
-- wsctl sends no mail about it.
+- Both customers must have the same currency, so that customers with another one cannot be chosen. The first invoice must
+  be paid.
+- A ticket that is ticked goes along with all that was written in it, and shows the address of who has written it. Whoever
+  had it cannot open it any more. Who may not change tickets is not offered any. All others stay with the old customer, as
+  orders do, and do not name the service any more.
+- With **New password for the control panel**, whoever knew the old one gets in no more. Only panels that can change a
+  password have it. The new customer sees the new one on the page of the service. A suspended service
+  keeps the one it has until somebody changes it.
+- With **Notify both customers by email**, both get [a mail](mail.md) that does not name the other one, and the new customer
+  gets the invoice. A credit note for what was taken off an invoice is mailed in any case.
+- The registrar learns nothing. The holder of a domain stays the same until somebody changes it.
+- A service at [Enhance, Pterodactyl or Virtualizor](integrations.md#whose-user-it-is) cannot go to another customer.
 
 ## Discounts
 

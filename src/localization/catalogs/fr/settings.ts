@@ -185,6 +185,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "Signature" },
     mailFooter: { label: "Texte en bas de chaque e-mail" },
     dailyHour: { label: "Heure des tâches quotidiennes" },
+    taskLimits: { label: "Limite par exécution", help: "Au-delà, validation requise" },
     ratesDaily: { label: "Reprendre chaque jour les taux de change de la Banque centrale européenne" },
     pricesFollowRates: { label: "Faire suivre les taux de change aux prix" },
     domainNoticesBefore: { label: "Avis avant l’expiration", help: "Par exemple 30, 7" },

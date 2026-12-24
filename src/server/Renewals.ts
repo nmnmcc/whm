@@ -48,6 +48,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import { agreedFor, type Planned, plannedFor, withPlanned } from "./PlannedPrices.ts";
+import * as Postponements from "./Postponements.ts";
 import * as Pricing from "./Pricing.ts";
 import { itemName, itemTaxable, ofProduct, ofService, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -83,12 +84,22 @@ export const horizon = Effect.gen(function* () {
   return (kind: Kind) => CalendarDate.addDays(today, days(kind));
 });
 
-/** The day on which the invoice for a period is issued. What should have been before is issued next. */
+/**
+ * The day on which the account gets the invoice for a period. What should have been before is issued next, or when staff
+ * have said.
+ */
 export const invoicedOn = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
   const { today } = yield* Office;
   const days = yield* lead;
+  const postponed = yield* read.query.postponements.findMany({
+    ...Postponements.ofPostponements,
+    where: { customerId: customer.id },
+  });
+  const from = Postponements.movedBy(postponed, "invoice")(today);
   return (kind: Kind, start: CalendarDate.CalendarDate) =>
-    CalendarDate.max(today, CalendarDate.addDays(start, -days(kind)));
+    CalendarDate.max(from, CalendarDate.addDays(start, -days(kind)));
 });
 
 /** The last day on which a period can begin that is billed, before any of some days on which billing stops. */
@@ -827,20 +838,19 @@ const renew = Effect.fnUntraced(function* <E, R>(
   );
 });
 
+/** What of it is renewed without a word. */
+const goingOn = Effect.map(kept, ({ domains, services }): Kept => ({
+  services,
+  // Who wants a domain back from redemption has to say so, as that costs much more.
+  domains: Array.filter(domains, ({ autoRenew, status }) => autoRenew && (status === "active" || status === "grace")),
+}));
+
 /** Invoices everything of the customer that is to be renewed soon, and what else is planned for today. */
 const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
   const { customer } = yield* Account;
   if (customer.status === "closed") return [];
-  const { domains, ...rest } = yield* kept;
   return yield* renew(
-    {
-      ...rest,
-      // Who wants a domain back from redemption has to say so, as that costs much more.
-      domains: Array.filter(
-        domains,
-        ({ autoRenew, status }) => autoRenew && (status === "active" || status === "grace"),
-      ),
-    },
+    yield* goingOn,
     periodsToday,
     [...(yield* Metering.dueToday), ...(yield* Billables.dueToday)],
     announced,
@@ -849,6 +859,23 @@ const invoiceToday = Effect.fnUntraced(function* (announced: boolean) {
 
 /** Invoices what is due today, and mails the invoices. */
 export const invoice = invoiceToday(true).pipe(Effect.withSpan("Renewals.invoice"));
+
+/** Invoices what is to be renewed soon of the services and domains that the customer has just taken over. */
+export const invoiceTaken = Effect.fn("Renewals.invoiceTaken")(function* (
+  taken: Pick<RenewalChoice, "domains" | "services">,
+  announced: boolean,
+) {
+  const { domains, services } = yield* goingOn;
+  yield* renew(
+    {
+      services: Array.filter(services, (service) => Array.contains(taken.services, mainOf(service))),
+      domains: Array.filter(domains, ({ id }) => Array.contains(taken.domains, id)),
+    },
+    periodsToday,
+    [],
+    announced,
+  );
+});
 
 /** Staff who ask for an invoice are told if there is none. */
 const atLeastOne = (invoices: ReadonlyArray<Ledger.Invoice>) =>

@@ -320,6 +320,21 @@ export const mail: Messages["mail"] = {
         "再度ご利用になりたい場合やご不明な点がある場合は、お問い合わせください。",
       ),
     },
+    HoldingsGiven: {
+      subject: "別のお客様への移管：{{holdings}}",
+      body: letter(
+        "以下を別のお客様のアカウントへ移管しました。\n{{holdings}}",
+        "今後のご請求はありません。これまでの請求書は、引き続きお客様のアカウントでご確認いただけます。",
+        "お心当たりがない場合は、お問い合わせください。",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "お客様のアカウントへの移管：{{holdings}}",
+      body: letter(
+        "以下をお客様のアカウントへ移管しました。\n{{holdings}}",
+        "今後のご請求はお客様宛てとなります。詳しくはこちらからご確認いただけます。\n{{link}}",
+      ),
+    },
     DomainRegistered: {
       subject: "ドメイン {{domain}} の登録が完了しました",
       body: letter(
@@ -663,6 +678,7 @@ export const mail: Messages["mail"] = {
         "{{day}}に次の処理を行いました。",
         "{{details}}",
         given("failures", "失敗：{{failures}}"),
+        given("heldBack", "承認待ち：\n{{heldBack}}"),
         "詳細はこちらをご覧ください。\n{{link}}",
       ),
     },

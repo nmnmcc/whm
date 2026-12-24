@@ -169,6 +169,11 @@ export interface Nature {
   readonly usernameLength: number;
   /** Beginnings of names that the panel keeps to itself. */
   readonly reservedPrefixes: ReadonlyArray<string>;
+  /**
+   * Whether a customer is one user there, who gets into all that is theirs. Otherwise each account has a user of its
+   * own, who goes with it.
+   */
+  readonly oneUser: boolean;
   /** The setting that names the plan of an account, at panels where the operator sets up plans. */
   readonly plan: string | null;
   /** What options of a product may set: settings, which they override, limits, and add-on plans. */

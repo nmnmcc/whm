@@ -315,6 +315,21 @@ export const mail: Messages["mail"] = {
         "Se precisar dele novamente ou tiver alguma dúvida, escreva para nós.",
       ),
     },
+    HoldingsGiven: {
+      subject: "Transferido para outro cliente: {{holdings}}",
+      body: letter(
+        "Transferimos da sua conta para a de outro cliente: {{holdings}}.",
+        "Nada mais será cobrado de você por isso. As suas faturas continuam na sua conta.",
+        "Se você não sabia disso, escreva para nós.",
+      ),
+    },
+    HoldingsTaken: {
+      subject: "Transferido para a sua conta: {{holdings}}",
+      body: letter(
+        "Transferimos para a sua conta: {{holdings}}.",
+        "A partir de agora, a cobrança é feita a você. Você encontra tudo aqui:\n{{link}}",
+      ),
+    },
     DomainRegistered: {
       subject: "O domínio {{domain}} está registrado",
       body: letter(
@@ -643,6 +658,7 @@ export const mail: Messages["mail"] = {
         "Isto foi feito em {{day}}:",
         "{{details}}",
         given("failures", "Com falha: {{failures}}"),
+        given("heldBack", "Aguardando aprovação:\n{{heldBack}}"),
         "Todos os detalhes:\n{{link}}",
       ),
     },

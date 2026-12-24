@@ -13,7 +13,6 @@ import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
-import { Handover } from "#domain/Holdings";
 import { ServiceId } from "#domain/Ids";
 import { minimumLength } from "#domain/Password";
 import * as Proration from "#domain/Proration";
@@ -33,12 +32,12 @@ import {
 import { isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
-import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { EndingService, mailTo } from "./EndingService.ts";
+import { GivingHoldings } from "./GivingHoldings.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
 import { WorkAtPanel } from "./ServiceMenu.ts";
@@ -69,11 +68,6 @@ class SetPassword extends UiHttpApi.CommandService<SetPassword>()("staff/SetServ
   group: "staffServices",
   endpoint: "setPassword",
 }) {}
-class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverService", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "handOver",
-}) {}
 
 const EditForm = Form.about("EditForm", Schema.Struct({ id: ServiceId, billing: Billing }), {
   input: ServiceEdit,
@@ -102,13 +96,6 @@ const SuspendForm = Form.about("SuspendForm", ServiceId, {
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
   input: PasswordChange,
   command: SetPassword,
-  needs: "services.passwords",
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-
-const HandoverForm = Form.about("ServiceHandoverForm", ServiceId, {
-  input: Handover,
-  command: HandOver,
   needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
 });
@@ -194,20 +181,6 @@ export const ServiceForms = Html.component({
           },
         });
       };
-
-      const handingOver = () =>
-        HandoverForm(h, {
-          props: { subject: id, initial: { customerId: "" } },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            return fields.form(
-              h.p(sales.handover.service),
-              CustomerField(h, { texts, words }, form, fields.cell("customerId"), { label: sales.handover.customer }),
-              fields.finish(sales.handover.submit, back),
-            );
-          },
-        });
 
       const answering = () =>
         FieldsForm(h, {
@@ -351,7 +324,11 @@ export const ServiceForms = Html.component({
       const forms = {
         edit: { title: own.edit, form: () => Loaded(h, words, h.queries.places, editing) },
         fields: { title: texts.titles.CustomFields, form: () => answering() },
-        handover: { title: sales.handover.link, form: () => handingOver() },
+        handover: {
+          title: sales.handover.link,
+          form: () =>
+            GivingHoldings(h, { props: { begin: { _tag: "Service", id }, back }, onEmit: { Finished: onEmit.Sent } }),
+        },
         suspend: { title: isSuspended ? own.changeSuspension : own.suspendTitle, form: () => suspending() },
         password: { title: own.password, form: () => choosingPassword() },
         end: {
@@ -370,11 +347,9 @@ export const ServiceForms = Html.component({
     Component.provide([
       ListPlaces.layer,
       EditService.layer,
-      HandOver.layer,
       AnswerFields.layer,
       MoveDueDay.layer,
       WorkAtPanel.layer,
       SetPassword.layer,
-      customerQueries,
     ]),
   );

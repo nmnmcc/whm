@@ -35,8 +35,16 @@ export const sales: StaffTexts["sales"] = {
   handover: {
     link: "转移给其他客户",
     customer: "新客户",
-    service: "附加服务和已付费的时间一并转移；未付的续费向新客户出账",
-    domain: "已付费的时间一并转移；未付的续费向新客户出账；注册人不变",
+    what: "转移内容",
+    item: "项目",
+    until: "已付至",
+    domain: (domain: string) => `域名 ${domain}`,
+    ticket: (number: string, subject: string) => `工单 ${number}，${subject}`,
+    currency: "货币",
+    unpaid: "未付",
+    registered: "注册",
+    rekey: "更改控制面板密码",
+    notify: "邮件通知双方",
     submit: "转移",
   },
   sell: {

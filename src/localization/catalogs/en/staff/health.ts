@@ -27,6 +27,7 @@ export const health = {
       ProxyUnknown: "Web server in front of wsctl",
       ClocksApart: "Clocks",
       OneStepOnly: "Two-step sign-in with full access",
+      TaskHeldBack: "Limits of the daily tasks",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Server ${name} not available since ${moment}: ${checks}`,
@@ -71,6 +72,8 @@ export const health = {
       never: "No backup yet; one planned every day",
       since: (moment: string) => `Last backup on ${moment}; one planned every day`,
     },
+    TaskHeldBack: (task: string, count: string, limit: string) =>
+      `${task}: ${count} entries, limit ${limit}; waiting for approval`,
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} administrator with full access signs in with a password alone`,

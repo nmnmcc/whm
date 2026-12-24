@@ -182,6 +182,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "Assinatura" },
     mailFooter: { label: "Texto no fim de cada e-mail" },
     dailyHour: { label: "Hora das tarefas diárias" },
+    taskLimits: { label: "Limite por execução", help: "Acima disso, aguarda aprovação" },
     ratesDaily: { label: "Adotar todos os dias as taxas de câmbio do Banco Central Europeu" },
     pricesFollowRates: { label: "Fazer os preços acompanharem as taxas de câmbio" },
     domainNoticesBefore: { label: "Avisos antes da expiração", help: "Por exemplo 30, 7" },

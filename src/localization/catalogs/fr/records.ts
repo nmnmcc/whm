@@ -58,6 +58,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "Retard de paiement",
   neverPaid: "Non payée",
   serviceEnds: "Service non poursuivi",
+  handedOver: "Transféré à un autre client",
   paused: "Non facturé pendant une suspension",
   notRenewed: "Nom de domaine non renouvelé",
   extraEnds: "Option supplémentaire du domaine arrêtée",
@@ -556,6 +557,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? `Échéance du travail retirée : ${vocabulary.queueKind[kind]} (${subject})`
       : `Échéance du travail fixée au ${format.day(dueOn)} : ${vocabulary.queueKind[kind]} (${subject})`,
   JobDismissed: ({ task, subject }) => `Abandon d’une tâche en échec : ${vocabulary.task[task]} (${subject})`,
+  TaskPostponed: ({ name, note, task, until }) => {
+    const what = `${vocabulary.scheduledTask[task]}, ${name}${note === "" ? "" : ` – ${note}`}`;
+    return until === null ? `Ignoré une fois : ${what}` : `Reporté au ${format.day(until)} : ${what}`;
+  },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null
       ? "Lancement manuel des tâches quotidiennes"

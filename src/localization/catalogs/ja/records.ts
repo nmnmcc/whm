@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
   serviceEnds: "サービスの終了",
+  handedOver: "別のお客様への移管",
   paused: "停止期間中は請求しないため",
   notRenewed: "ドメインの更新なし",
   extraEnds: "ドメインの追加オプションを終了",
@@ -503,6 +504,10 @@ export const activity: Messages["activity"] = (format) => ({
       ? `作業の期日を解除：${vocabulary.queueKind[kind]}（${subject}）`
       : `作業の期日を ${format.day(dueOn)} に設定：${vocabulary.queueKind[kind]}（${subject}）`,
   JobDismissed: ({ task, subject }) => `失敗した処理を破棄：${vocabulary.task[task]}（${subject}）`,
+  TaskPostponed: ({ name, note, task, until }) => {
+    const what = `${vocabulary.scheduledTask[task]}、${name}${note === "" ? "" : `：${note}`}`;
+    return until === null ? `1 回省略：${what}` : `${format.day(until)} まで延期：${what}`;
+  },
   DailyWorkOrdered: ({ tasks }) =>
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,

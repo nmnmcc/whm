@@ -2,16 +2,19 @@ import { inArray, or } from "drizzle-orm";
 import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentStaff } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { isRecurring } from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { type HoldingsOrder, type HoldingsRefusals, HoldingsWork, needOfWork } from "#domain/Holdings";
+import { type Handover, type HoldingsOrder, type HoldingsRefusals, HoldingsWork, needOfWork } from "#domain/Holdings";
 import type { DomainId, ServiceId } from "#domain/Ids";
+import { grants } from "#domain/Permission";
 
 import * as CustomerProducts from "../CustomerProducts.ts";
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
+import * as Holdings from "../Holdings.ts";
 import { refuse } from "../Ledger.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
@@ -113,10 +116,22 @@ export const work = Effect.fn("Holdings.work")(function* ({ domains, services, w
   return refused;
 });
 
+const mayMoveTickets = Effect.map(CurrentStaff, ({ session }) => grants(session.permissions, "support.change"));
+
+/** Tickets are moved only by staff who may do that with any one of them. */
+const mayGive = ({ tickets }: Handover) =>
+  Array.isReadonlyArrayNonEmpty(tickets) ? permitted("support.change") : Effect.void;
+
 export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
   handlers.handleAll({
     ofCustomer: ({ params, query }) => inquiry(CustomerProducts.list(params.id, query)),
     summary: ({ params, query }) => inquiry(CustomerProducts.summary(params.id, query)),
     work: ({ payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(payload)),
+    withService: ({ params }) =>
+      Effect.flatMap(mayMoveTickets, (mayMove) => inquiry(Holdings.withService(params.id, mayMove))),
+    withDomain: ({ params }) =>
+      Effect.flatMap(mayMoveTickets, (mayMove) => inquiry(Holdings.withDomain(params.id, mayMove))),
+    handOver: ({ payload }) => Effect.andThen(mayGive(payload), operation(Holdings.give(payload))),
+    foreseeHandover: ({ payload }) => Effect.andThen(mayGive(payload), Holdings.foresee(payload)),
   }),
 );

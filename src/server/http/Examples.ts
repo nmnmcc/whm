@@ -97,6 +97,8 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   token: ["8zJ0c1Yx5sQvT2mKp7Lh"],
   value: ["kim@example.com"],
   version: ["0.1.0"],
+  // One entry of the plan of the daily work: a task and the record that it is for.
+  what: [[`remind~${id}`]],
 };
 
 /** The rest, with what is most telling first. */

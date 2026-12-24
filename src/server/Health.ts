@@ -1,7 +1,8 @@
 /** Whether wsctl is well, and whether customers can come. */
 import { count, gt, ne, type SQL, sql, sum } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Schema, Stream, String } from "effect";
+import { Array, DateTime, Effect, Option, Schema, Stream, String, Struct } from "effect";
 
+import { LimitedTask } from "#domain/DailyWork";
 import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
 import { grants } from "#domain/Permission";
 import { keyStateAt } from "#domain/Staff";
@@ -128,6 +129,17 @@ type Looked = {
   readonly [Tag in CheckName]: ReadonlyArray<Extract<Finding, { readonly _tag: Tag }>> | null;
 };
 
+/** The tasks of the daily work that wait until staff have them done. */
+const heldBack = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  const { of: lastOf } = yield* DailyHistory.lastly;
+  return Array.flatMap(LimitedTask.literals, (task) => {
+    const waiting = Option.getOrNull(Option.flatMapNullishOr(lastOf(task), Struct.get("heldBack")));
+    const limit = settings.taskLimits[task];
+    return waiting === null || limit === null ? [] : [{ _tag: "TaskHeldBack" as const, task, count: waiting, limit }];
+  });
+});
+
 /** Looks at everything, the worst first. */
 const looked = Effect.gen(function* () {
   const { read } = yield* Database;
@@ -154,6 +166,7 @@ const looked = Effect.gen(function* () {
   const found: Looked = {
     ServerSilent: yield* silentServers,
     DailyWorkLate: daily.isLate ? [{ _tag: "DailyWorkLate", endedAt: daily.endedAt }] : [],
+    TaskHeldBack: yield* heldBack,
     JobsWaiting: late === null ? [] : [{ _tag: "JobsWaiting", ...late }],
     DiskFull: disk === null ? null : disk.free < disk.size * leastFree ? [{ _tag: "DiskFull", ...disk }] : [],
     MailsOnlyLogged: way === "Nowhere" ? [{ _tag: "MailsOnlyLogged" }] : [],

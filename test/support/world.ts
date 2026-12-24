@@ -47,6 +47,7 @@ import type { Recurring } from "#domain/Cycle";
 import type { DailyEntryFilter } from "#domain/DailyWork";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { DomainFees, ExtensionEdit } from "#domain/Extensions";
+import type { Handover } from "#domain/Holdings";
 import {
   ContactId,
   CustomerId,
@@ -88,6 +89,7 @@ import { Printable } from "#server/documents/Sheet";
 import * as Domains from "#server/Domains";
 import { Footing } from "#server/Footing";
 import * as Fulfilment from "#server/Fulfilment";
+import * as Holdings from "#server/Holdings";
 import * as Herald from "#server/hooks/Herald";
 import * as Installations from "#server/Installations";
 import { Jobs, make as makeJobs } from "#server/Jobs";
@@ -1264,6 +1266,20 @@ export const domainNow = (id: DomainId) =>
 export const creditOf = (id: CustomerId) =>
   Database.use(({ read }) =>
     Effect.map(known(read.query.customers.findFirst({ where: { id } })), ({ credit }): number => credit),
+  );
+
+/** Gives something of a customer to another one, without a mail and with the passwords that it has. */
+export const handOver = (customerId: CustomerId, given: Partial<Handover>) =>
+  operation(
+    Holdings.give({
+      customerId,
+      services: [],
+      domains: [],
+      tickets: [],
+      isRekeyed: false,
+      isMailed: false,
+      ...given,
+    }),
   );
 
 /** The unpaid invoices of a customer, the oldest first. */

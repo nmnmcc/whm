@@ -27,6 +27,7 @@ export const health: StaffTexts["health"] = {
       ProxyUnknown: "Serveur web devant wsctl",
       ClocksApart: "Horloges",
       OneStepOnly: "Connexion en deux étapes avec accès complet",
+      TaskHeldBack: "Limites des tâches quotidiennes",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Serveur « ${name} » indisponible depuis le ${moment} : ${checks}`,
@@ -83,6 +84,8 @@ export const health: StaffTexts["health"] = {
       never: "Aucune sauvegarde ; une prévue chaque jour",
       since: (moment: string) => `Dernière sauvegarde le ${moment} ; une prévue chaque jour`,
     },
+    TaskHeldBack: (task: string, count: string, limit: string) =>
+      `${task} : ${count} éléments, limite ${limit} ; en attente de validation`,
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} compte d’administration avec accès complet protégé par le seul mot de passe`,

@@ -68,7 +68,7 @@ const end = Effect.fnUntraced(function* <E>(
     Effect.gen(function* () {
       const made = yield* known(noted);
       if (Predicate.isNull(nextDue) || endsOn <= CalendarDate.max(nextDue, today)) {
-        yield* Effect.forEach([service, ...(yield* Services.addonsOf(service.id))], Services.unbill, { discard: true });
+        yield* Services.unbill([service, ...(yield* Services.addonsOf(service.id))]);
       }
       return made;
     }),

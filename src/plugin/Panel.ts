@@ -88,6 +88,7 @@ export const make = <
 >({
   actions = [],
   driver,
+  oneUser = false,
   plan,
   reservedPrefixes = [],
   settings,
@@ -102,6 +103,11 @@ export const make = <
   readonly usernameLength: number;
   /** Beginnings of names that the panel keeps to itself. */
   readonly reservedPrefixes?: ReadonlyArray<string>;
+  /**
+   * Whether a customer is one user there, who gets into all that is theirs. Services of such a panel cannot be given to
+   * another customer.
+   */
+  readonly oneUser?: boolean;
   /** The setting that names the plan of an account, if the operator sets up plans at the panel. */
   readonly plan?: keyof S["fields"] & string;
   /**
@@ -118,6 +124,7 @@ export const make = <
 }): PanelKind<S, Access[number]> => ({
   ...nature,
   actions,
+  oneUser,
   plan: plan ?? null,
   reservedPrefixes,
   settings,
