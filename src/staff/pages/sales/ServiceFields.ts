@@ -1,5 +1,6 @@
 /** The fields for the record of a service, whether it is new or changes. */
 import { Array, Option, pipe, Struct } from "effect";
+import { UiHttpApi } from "effect/ui";
 
 import type * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
@@ -11,7 +12,15 @@ import { noNumber } from "#domain/Problem";
 import type { ServiceEdit, ServicePlaces } from "#domain/Services";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
+import { queries } from "../../Client.ts";
 import { ItemFields } from "./ItemFields.ts";
+
+/** The products and servers that the fields offer. */
+export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
+  ...queries,
+  group: "staffServices",
+  endpoint: "places",
+}) {}
 
 type Written = Omit<typeof ServiceEdit.Encoded, "status">;
 
@@ -47,18 +56,16 @@ const BillingFields = <M, Whole extends object>(
   };
   const recurring = value?._tag === "Recurring" ? { ...cell, value } : null;
   return {
-    money: [
-      fields.select(cycle, {
-        label: own.cycle,
-        options: Array.map(Cycle.literals, (each) => ({ value: each, label: vocabulary.cycle[each] })),
-      }),
+    cycle: fields.select(cycle, {
+      label: own.cycle,
+      options: Array.map(Cycle.literals, (each) => ({ value: each, label: vocabulary.cycle[each] })),
+    }),
+    price:
       recurring !== null &&
-        fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
-    ],
-    dates: [
-      recurring !== null && fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue }),
+      fields.amount(Form.at(recurring, "amount"), currency, { label: sales.price, hint: sales.agreedHint }),
+    nextDue: recurring !== null && fields.day(Form.at(recurring, "nextDue"), { label: sales.nextDue }),
+    completesOn:
       recurring !== null && fields.optionalDay(Form.at(recurring, "completesOn"), { label: own.completesOn }),
-    ],
   };
 };
 
@@ -114,43 +121,38 @@ export const ServiceFields = <M, Whole extends object>(
   const offered = serversFor(value.item);
   const isPlaced = value.serverId !== null || hadAccount;
   const mayChoose = mayLink && (isPlaced || Array.isReadonlyArrayNonEmpty(offered));
-  const billing = BillingFields(words, texts, fields, Form.at(record, "billing"), currency);
   return {
-    what: [
-      ...ItemFields(words, texts, fields, item, products),
-      fields.integer(Form.at(record, "quantity"), { label: document.quantity }),
-      !isAddon && fields.optionalText(Form.at(record, "domain"), { label: titles.Domain }),
-    ],
-    where:
-      mayChoose || isPlaced
-        ? [
-            mayChoose &&
-              fields.optionalSelect(
-                { ...Form.at(record, "serverId"), set: (serverId) => record.set(at(serverId)) },
-                { label: titles.Server, options: Array.map(offered, ({ id, name }) => ({ value: id, label: name })) },
-              ),
-            mayLink && isPlaced && fields.text(Form.at(record, "username"), { label: sales.username }),
-            mayLink &&
-              isPlaced &&
-              fields.secret(Form.at(record, "password"), {
-                label: own.storedPassword,
-                isStored: stored?.hasPassword === true,
-              }),
-            isPlaced && fields.text(Form.at(record, "ip"), { label: sales.ip }),
-          ]
-        : [],
-    money: [
-      ...billing.money,
-      fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first }),
-      WayField(fields, words, Form.at(record, "gateway")),
-      fields.text(Form.at(record, "subscription"), { label: own.subscription, hint: own.subscriptionHint }),
-    ],
-    dates: [
-      ...billing.dates,
-      fields.optionalDay(Form.at(record, "endsOn"), { label: own.lastDay, hint: own.lastDayHint }),
-      fields.checkbox(Form.at(record, "overdueExempt"), { label: own.overdueExempt }),
-      fields.optionalDay(Form.at(record, "spareUntil"), { label: own.spareUntil }),
-    ],
+    /** What it is in the record, for whoever changes that in another way. */
+    item,
+    what: ItemFields(words, texts, fields, item, products),
+    quantity: fields.integer(Form.at(record, "quantity"), { label: document.quantity }),
+    domain: !isAddon && fields.optionalText(Form.at(record, "domain"), { label: titles.Domain }),
+    /** Whether there is an account, or can be one. */
+    isPlaced: mayChoose || isPlaced,
+    server:
+      mayChoose &&
+      fields.optionalSelect(
+        { ...Form.at(record, "serverId"), set: (serverId) => record.set(at(serverId)) },
+        { label: titles.Server, options: Array.map(offered, ({ id, name }) => ({ value: id, label: name })) },
+      ),
+    username: mayLink && isPlaced && fields.text(Form.at(record, "username"), { label: sales.username }),
+    password:
+      mayLink &&
+      isPlaced &&
+      fields.secret(Form.at(record, "password"), {
+        label: own.storedPassword,
+        isStored: stored?.hasPassword === true,
+      }),
+    ip: isPlaced && fields.text(Form.at(record, "ip"), { label: sales.ip }),
+    ...BillingFields(words, texts, fields, Form.at(record, "billing"), currency),
+    first: fields.amount(Form.at(record, "firstAmount"), currency, { label: sales.first }),
+    way: WayField(fields, words, Form.at(record, "gateway")),
+    subscription: fields.text(Form.at(record, "subscription"), {
+      label: own.subscription,
+      hint: own.subscriptionHint,
+    }),
+    endsOn: fields.optionalDay(Form.at(record, "endsOn"), { label: own.lastDay, hint: own.lastDayHint }),
+    spareUntil: fields.optionalDay(Form.at(record, "spareUntil"), { label: own.spareUntil }),
     notes: fields.area(Form.at(record, "notes"), { label: sales.notes }),
   };
 };

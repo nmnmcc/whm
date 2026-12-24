@@ -32,6 +32,17 @@ export const sales: StaffTexts["sales"] = {
   },
   notes: "內部備註",
   reason: "原因",
+  /** What is on record beside what the server or the registrar says. */
+  records: {
+    field: "欄位",
+    here: "登記",
+    result: "結果",
+    same: "一致",
+    differs: "不一致",
+    adopt: "採用",
+    again: "重新讀取",
+    missing: "伺服器上沒有對應的帳戶",
+  },
   handover: {
     link: "轉移給其他客戶",
     customer: "新客戶",
@@ -319,7 +330,6 @@ export const sales: StaffTexts["sales"] = {
       counterHint: "計數器顯示的數值",
       silent: (time: string) => `自 ${time} 起面板無回應`,
     },
-    edit: "編輯服務",
     editHint: "不變更伺服器",
     cycle: "計費週期",
     overdueExempt: "欠費時不暫停",
@@ -540,7 +550,6 @@ export const sales: StaffTexts["sales"] = {
     authCode: "轉移碼",
     showAuthCode: "顯示轉移碼",
     mailed: "已以郵件寄給註冊人",
-    edit: "編輯網域",
     editHint: "在註冊商處僅附加服務會變更",
     byHand: "無，手動管理",
     language: "名稱的語言",

@@ -26,7 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { workName } from "../logs/TroubleText.ts";
 import { ServerConnection } from "../setup/ServerConnection.ts";
 import { AnswerBadge, GetServer } from "../setup/ServerForm.ts";
-import { ListPlaces } from "./ServiceForms.ts";
+import { ListPlaces } from "./ServiceFields.ts";
 
 class CreateAgain extends UiHttpApi.CommandService<CreateAgain>()("staff/CreateServiceAgain", {
   ...commands,

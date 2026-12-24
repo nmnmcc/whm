@@ -69,7 +69,7 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
 }).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
-type Form = "edit" | "end" | "handover" | "move" | "password" | "suspend";
+type Form = "end" | "handover" | "move" | "password" | "suspend";
 
 /** The entries that stand beside the menu, and those in it. What is not possible now is not there. */
 export const entriesOf = (
@@ -167,7 +167,12 @@ export const entriesOf = (
           group: terms,
           href: StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
         },
-      mayChange && asking("edit", { label: words.messages.common.edit, icon: "edit", group: terms }),
+      mayChange && {
+        label: words.messages.common.edit,
+        icon: "edit",
+        group: terms,
+        href: StaffRoute.EditService.href({ params: { id } }),
+      },
       mayWork &&
         can.has("suspend") &&
         // Whoever suspends a service once more gives another reason for it.

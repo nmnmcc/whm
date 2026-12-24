@@ -94,6 +94,9 @@ export const pages = {
   CancelRequests: Component.lazy("CancelRequests", () =>
     import("./pages/sales/CancelRequests.ts").then((file) => file.CancelRequests),
   ),
+  EditService: Component.lazy("EditService", () =>
+    import("./pages/sales/EditService.ts").then((file) => file.EditService),
+  ),
   ServiceChange: Component.lazy("ServiceChange", () =>
     import("./pages/sales/ServiceChange.ts").then((file) => file.ServiceChange),
   ),
@@ -126,6 +129,7 @@ export const pages = {
   ),
   Whois: Component.lazy("Whois", () => import("./pages/sales/Whois.ts").then((file) => file.Whois)),
   Domain: Component.lazy("Domain", () => import("./pages/sales/Domain.ts").then((file) => file.Domain)),
+  EditDomain: Component.lazy("EditDomain", () => import("./pages/sales/EditDomain.ts").then((file) => file.EditDomain)),
   DomainPart: Component.lazy("DomainPart", () => import("./pages/sales/DomainPart.ts").then((file) => file.DomainPart)),
   InvoicesFile: Component.lazy("InvoicesFile", () =>
     import("./pages/billing/InvoicesFile.ts").then((file) => file.InvoicesFile),
@@ -434,6 +438,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewService: (route) => pages.NewService(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
     CancelRequests: (route) => pages.CancelRequests(h, of(route)),
+    EditService: (route) => pages.EditService(h, of(route)),
     ServiceChange: (route) => pages.ServiceChange(h, of(route)),
     PriceChanges: (route) => pages.PriceChanges(h, of(route)),
     ImportPackages: (route) => pages.ImportPackages(h, of(route)),
@@ -447,6 +452,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     HostedDomains: (route) => pages.HostedDomains(h, of(route)),
     Whois: (route) => pages.Whois(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
+    EditDomain: (route) => pages.EditDomain(h, of(route)),
     DomainPart: (route) => pages.DomainPart(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     InvoicesFile: (route) => pages.InvoicesFile(h, of(route)),

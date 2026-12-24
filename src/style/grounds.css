@@ -63,7 +63,7 @@
   .message,
   .composer,
   .calendar,
-  :is(.form, form.stack):has(> :not(section, fieldset, .unsaved, .finish, .notice, * + .stack)),
+  :is(.form, form.stack):has(> :not(section, fieldset, .parts, .unsaved, .finish, .notice, * + .stack)),
   :is(.form, form.stack):not(:has(section, fieldset)),
   :is(.form, form.stack) > fieldset
 ):not(
@@ -87,7 +87,7 @@
       .message,
       .composer,
       .calendar,
-      :is(.form, form.stack):has(> :not(section, fieldset, .unsaved, .finish, .notice, * + .stack)),
+      :is(.form, form.stack):has(> :not(section, fieldset, .parts, .unsaved, .finish, .notice, * + .stack)),
       :is(.form, form.stack):not(:has(section, fieldset)),
       :is(.form, form.stack) > fieldset,
       dialog,

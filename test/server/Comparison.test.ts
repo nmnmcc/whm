@@ -152,6 +152,35 @@ layer(World.layer, { buildPerTest: true })("The accounts of a server", (test) =>
     }),
   );
 
+  test.effect("are told for a service of its own, and never the one that another service has", () =>
+    Effect.gen(function* () {
+      const { id: serverId } = yield* serverOf;
+      const { id } = yield* World.addCustomer();
+      const starter = yield* World.addProduct({ prices: { monthly: 500 } });
+      const gold = yield* World.addProduct({ prices: { monthly: 900 }, package: "gold" });
+      const domain = HostName.make("same.example");
+      const same = yield* addService(id, starter, serverId, { username: "same", domain });
+      const moved = yield* addService(id, starter, serverId, { username: "moved" });
+      const gone = yield* addService(id, starter, serverId, { username: "gone", domain });
+      const nowhere = yield* addService(id, starter, serverId, { serverId: null });
+      yield* putAccount("same", { package: "starter", domain });
+      yield* putAccount("moved", { isSuspended: true });
+
+      World.isWith(yield* Comparison.accountOf(same), {
+        _tag: "Found",
+        username: "same",
+        domain,
+        plan: "starter",
+        status: "active",
+      });
+      const found = yield* Comparison.accountOf(moved);
+      World.isWith(found, { _tag: "Found", domain: "moved.example", plan: "gold", status: "suspended" });
+      assert.strictEqual(found._tag === "Found" ? found.product?.id : null, gold);
+      assert.deepStrictEqual(yield* Comparison.accountOf(gone), { _tag: "Missing" });
+      assert.deepStrictEqual(yield* Comparison.accountOf(nowhere), { _tag: "Unlisted" });
+    }),
+  );
+
   test.effect("become services of the customers with their addresses, or of new ones", () =>
     Effect.gen(function* () {
       const { id } = yield* serverOf;

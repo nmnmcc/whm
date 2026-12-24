@@ -8,6 +8,7 @@ import { NotFound } from "#domain/Errors";
 import type { ServiceId } from "#domain/Ids";
 import { isRelinked, type OwnServiceView } from "#domain/Services";
 
+import * as Comparison from "../Comparison.ts";
 import { foreseen } from "../Consequences.ts";
 import * as Downloads from "../Downloads.ts";
 import * as Endings from "../Endings.ts";
@@ -142,6 +143,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     abilities: ({ params }) => Effect.flatMap(subjectOf(params.id), Provisioning.abilities),
     act: ({ params }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.act(subject, params.action))),
+    account: ({ params }) => explained(Comparison.accountOf(params.id)),
     usage: ({ params }) => explained(Effect.flatMap(subjectOf(params.id), Provisioning.usage)),
     usageDays: ({ params }) => inquiry(Usage.lately(params.id)),
     metering: ({ params: { id } }) =>

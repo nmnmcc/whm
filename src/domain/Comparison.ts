@@ -1,5 +1,5 @@
 /** The accounts of a server beside the services here: what differs, and what staff take over. */
-import { Array, Schema, SchemaIssue } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
@@ -102,6 +102,24 @@ export const Compared = Schema.TaggedStruct("Compared", {
   currency: Currency,
 });
 export type Compared = typeof Compared.Type;
+
+/** What the panel of a service has as its account, found by the same signs as when a whole server is compared. */
+export const KnownAccount = Schema.TaggedUnion({
+  Found: {
+    ...Struct.pick(PanelAccount.fields, ["domain", "ip", "plan", "username"]),
+    /** Whether it has no address of its own, but that of the server. A service need not say so. */
+    isServerIp: Schema.Boolean,
+    /** The product that is set up with its plan: that of the service, if it is. */
+    product: Schema.NullOr(ProductName),
+    status: LiveServiceStatus,
+  },
+  /** The server has no such account. */
+  Missing: {},
+  /** The service has no server, or one whose panel does not list what it has. */
+  Unlisted: {},
+  Unanswered: { trouble: ServerTrouble },
+});
+export type KnownAccount = typeof KnownAccount.Type;
 
 /** What a look at the accounts of a server finds: the comparison, or why the server did not tell. */
 export const Comparison = Schema.Union([

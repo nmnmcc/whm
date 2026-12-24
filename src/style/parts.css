@@ -90,6 +90,10 @@
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
+/* Where they are parts of a form, each of them keeps its own surface. */
+.parts {
+  gap: var(--sections);
+}
 /* And for what needs little, such as short fields. */
 .columns-s {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -1270,6 +1274,10 @@ div.empty {
 .cell-fields {
   display: grid;
   gap: var(--gap-s);
+}
+/* Where the table is there for its fields. */
+.cell-wide {
+  max-inline-size: 25rem;
 }
 /* Where several prices stand beside each other, each has the room that a price needs. */
 @media (width >= 600px) {

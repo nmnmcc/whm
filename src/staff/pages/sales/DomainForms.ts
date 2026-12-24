@@ -8,24 +8,16 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Words } from "#components/Words";
-import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
-import { Delegation, DomainEdit, StaffDomainView } from "#domain/Domains";
+import { Delegation, StaffDomainView } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { Questions } from "#domain/Questions";
 
 import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { DomainFields } from "./DomainFields.ts";
 import { GivingHoldings } from "./GivingHoldings.ts";
-import { RecordGroups } from "./RecordGroups.ts";
 
-class EditDomain extends UiHttpApi.CommandService<EditDomain>()("staff/EditDomain", {
-  ...commands,
-  group: "staffDomains",
-  endpoint: "edit",
-}) {}
 class SetNameservers extends UiHttpApi.CommandService<SetNameservers>()("staff/SetNameservers", {
   ...commands,
   group: "staffDomains",
@@ -37,19 +29,6 @@ class AnswerRegistry extends UiHttpApi.CommandService<AnswerRegistry>()("staff/A
   group: "staffDomains",
   endpoint: "answerRegistry",
 }) {}
-
-const Edited = Schema.Struct({ ...DomainEdit.fields, nextDue: CalendarDate });
-const filled = Form.filled(Edited);
-
-const EditForm = Form.about("DomainForm", Schema.Struct({ id: DomainId, nextDue: CalendarDate }), {
-  input: Edited,
-  command: EditDomain,
-  // Billing begins anew from the day that is sent, so it is left out if nobody has touched it.
-  args: ({ nextDue, ...values }, { id, nextDue: known }) => ({
-    params: { id },
-    payload: nextDue === known ? values : { ...values, nextDue },
-  }),
-});
 
 const NameserversForm = Form.about("NameserversForm", DomainId, {
   input: Schema.Struct({ nameservers: Delegation }),
@@ -72,7 +51,7 @@ export const DomainForms = Html.component({
   name: "DomainForms",
   props: Schema.Struct({
     domain: StaffDomainView,
-    form: Schema.NullOr(Schema.Literals(["edit", "handover", "nameservers", "registry"])),
+    form: Schema.NullOr(Schema.Literals(["handover", "nameservers", "registry"])),
   }),
   model: Schema.Null,
   message: Message,
@@ -90,34 +69,6 @@ export const DomainForms = Html.component({
       const { id } = domain;
       const back = StaffRoute.Domain.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
-
-      const editing = () =>
-        EditForm(h, {
-          props: {
-            subject: { id, nextDue: domain.nextDue },
-            initial: filled({
-              ...domain,
-              ...(domain.premium === null ? {} : { premiumRenewal: domain.premium.renewal }),
-            }),
-          },
-          onEmit,
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const shared = DomainFields(h, words, texts, fields, form.whole, {
-              name: domain.name,
-              currency: domain.recurring.currency,
-              premium: domain.premium,
-            });
-            const { groups } = sales.enter;
-            return fields.sheet(
-              h.p(own.editHint),
-              ...RecordGroups(fields, { ...groups, where: groups.managed }, shared),
-              shared.registrant,
-              shared.notes,
-              fields.finish(common.save, back),
-            );
-          },
-        });
 
       const leading = () =>
         NameserversForm(h, {
@@ -155,7 +106,6 @@ export const DomainForms = Html.component({
         });
 
       const forms = {
-        edit: { title: own.edit, form: () => editing() },
         handover: {
           title: sales.handover.link,
           form: () =>
@@ -170,4 +120,4 @@ export const DomainForms = Html.component({
       });
     },
   })
-  .pipe(Component.provide([EditDomain.layer, SetNameservers.layer, AnswerRegistry.layer]));
+  .pipe(Component.provide([SetNameservers.layer, AnswerRegistry.layer]));

@@ -912,6 +912,41 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show the record of a service beside what its server says, which staff take over field by field", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      const plan = page.getByRole("link", { name: /^Starter/u }).first();
+      yield* asked(() => plan.click());
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      yield* asked(() => page.locator("main .head").getByRole("button", { name: "More" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Edit", exact: true }).first().click());
+      yield* asked(() => page.waitForURL("**/admin/services/*/edit"));
+
+      const line = (name: string) =>
+        page.locator("main form tbody tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+      yield* asked(() => line("User name").getByText("Same", { exact: true }).waitFor());
+      const domain = line("Domain").getByRole("textbox");
+      yield* asked(() => domain.fill("elsewhere.example"));
+      yield* asked(() => line("Domain").locator(".late", { hasText: "toechter.example" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => line("Domain").getByRole("button", { name: "Use this" }).click());
+      assert.strictEqual(yield* asked(() => domain.inputValue()), "toechter.example");
+      yield* asked(() => line("Domain").getByText("Same", { exact: true }).waitFor());
+      yield* asked(() => page.getByRole("button", { name: "Read again" }).click());
+      yield* asked(() => page.locator("main form [name=notes]").fill("Asked for a quiet server"));
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => page.waitForURL(/\/admin\/services\/[\da-f-]{36}$/u));
+      yield* asked(() => page.getByText("Asked for a quiet server").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff give a service to another customer who can take it, and say before what comes of it", () =>
     Effect.gen(function* () {
       const office = yield* Office;

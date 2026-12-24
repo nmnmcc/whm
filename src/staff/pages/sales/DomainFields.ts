@@ -59,28 +59,26 @@ export const DomainFields = <M, Whole extends object>(
     );
   };
   return {
-    what: [
-      fields.select(Form.at(record, "status"), {
-        label: sales.state,
-        options: Array.map(DomainStatus.literals, (value) => ({ value, label: vocabulary.domainStatus[value] })),
-      }),
+    status: fields.select(Form.at(record, "status"), {
+      label: sales.state,
+      options: Array.map(DomainStatus.literals, (value) => ({ value, label: vocabulary.domainStatus[value] })),
+    }),
+    language:
       name !== null &&
-        isInternational(name) &&
-        fields.optionalSelect(Form.at(record, "language"), {
-          label: own.language,
-          none: own.noLanguage,
-          options: nameLanguages(words),
-        }),
-    ],
-    where: [
-      fields.optionalSelect(Form.at(record, "registrar"), {
-        label: domains.registrar,
-        none: own.byHand,
-        options: registrarChoices(words.naming),
+      isInternational(name) &&
+      fields.optionalSelect(Form.at(record, "language"), {
+        label: own.language,
+        none: own.noLanguage,
+        options: nameLanguages(words),
       }),
-    ],
+    registrar: fields.optionalSelect(Form.at(record, "registrar"), {
+      label: domains.registrar,
+      none: own.byHand,
+      options: registrarChoices(words.naming),
+    }),
+    expiresOn: fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
+    years: premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
     money: [
-      premium === null && fields.integer(Form.at(record, "years"), { label: own.years }),
       fields.amount(Form.at(record, "agreed"), currency, { label: sales.price, hint: sales.agreedHint }),
       premium !== null &&
         fields.decimal(
@@ -97,10 +95,7 @@ export const DomainFields = <M, Whole extends object>(
       ),
       WayField(fields, words, Form.at(record, "gateway")),
     ],
-    dates: [
-      fields.optionalDay(Form.at(record, "expiresOn"), { label: domains.expiresOn }),
-      fields.day(Form.at(record, "nextDue"), { label: sales.nextDue }),
-    ],
+    nextDue: fields.day(Form.at(record, "nextDue"), { label: sales.nextDue }),
     registrant: fields.group(
       "registrant",
       { label: own.registrant },
