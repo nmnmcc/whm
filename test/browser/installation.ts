@@ -29,6 +29,17 @@ const disputed = Effect.gen(function* () {
     FROM transactions WHERE amount > 0 ORDER BY id LIMIT 1`;
 });
 
+/**
+ * A service to sign in with, which is off. Whoever adds one has it asked where it is, and no test asks a real one, so it
+ * is written as wsctl would have written it.
+ */
+const entrance = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient;
+  yield* sql`
+    INSERT INTO identity_providers (kind, name, slug, issuer, client_id, secret, enabled)
+    VALUES ('oidc', 'Aoi ID', 'aoi-id', 'https://id.aoi.example/', 'wsctl', '\\x00', false)`;
+});
+
 /** The sample begins today, so nobody in it is late. One customer is here, since the day before yesterday. */
 const late = Effect.gen(function* () {
   const sql = yield* SqlClient.SqlClient;
@@ -158,7 +169,7 @@ export class Installation extends Context.Service<
       yield* within(name, quiet);
       yield* serve(url, port);
       const letters = yield* within(name, furnish(url));
-      yield* within(name, Effect.andThen(disputed, late));
+      yield* within(name, Effect.all([disputed, entrance, late], { discard: true }));
       const office = yield* open(url);
       yield* signIn(office, "staff", staffEmail);
       yield* answered(office, yield* Whm);

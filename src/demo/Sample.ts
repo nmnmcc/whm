@@ -25,7 +25,6 @@ import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { besideFiles } from "#domain/Files";
 import { FollowUpInput } from "#domain/FollowUps";
 import { NewHook, unconditional } from "#domain/Hooks";
-import { ProviderInput } from "#domain/Identities";
 import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
@@ -261,18 +260,6 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
         bic: "",
         instructions: {},
       },
-    }),
-  });
-  // Nobody can sign in with it: only Google could give it a client that works.
-  yield* staff.identityProviders.add({
-    payload: yield* given(ProviderInput, {
-      kind: "google",
-      name: "Google",
-      slug: "google",
-      issuer: null,
-      clientId: "aoi-hosting.apps.googleusercontent.com",
-      secret: Redacted.make("an example"),
-      enabled: false,
     }),
   });
   yield* staff.planning.addTodo({
