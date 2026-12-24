@@ -223,6 +223,12 @@ export const view = Effect.fn("OwnServices.view")(function* (id: ServiceId) {
   } satisfies OwnServiceView;
 });
 
+/** The website that the account has for a domain, as its list shows it. */
+export const websiteOf = Effect.fn("OwnServices.websiteOf")(function* (domain: HostName) {
+  const [entry] = yield* those(Array.map(yield* sitesOf([domain]), Struct.get("id")));
+  return entry ?? null;
+});
+
 /** The website of the account that is known by a domain. */
 export const site = Effect.fn("OwnServices.site")(function* (domain: HostName) {
   const [found] = yield* sitesOf([domain]);

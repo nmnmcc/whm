@@ -6,7 +6,7 @@ import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
-import type { ServiceId } from "#domain/Ids";
+import type { DomainId, ServiceId } from "#domain/Ids";
 import type { Installment, Outlook, OutlookEntry, OutlookFilter } from "#domain/Renewals";
 import type { Cell } from "#domain/Reports";
 import * as Tax from "#domain/Tax";
@@ -14,6 +14,7 @@ import { BilledServiceStatus, type ContactPermission, LiveDomainStatus } from "#
 
 import * as Corrections from "./Corrections.ts";
 import { Database } from "./database/Database.ts";
+import { given } from "./database/Search.ts";
 import { Account, accountMoney, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as Payments from "./Payments.ts";
@@ -229,13 +230,13 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
   );
 });
 
-const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer) {
+const domains = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: DomainId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const office = yield* Office;
   const { settings } = office;
   const all = yield* read.query.domains.findMany({
-    where: { customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
+    where: { id: given(only), customerId: customer.id, status: { in: [...LiveDomainStatus.literals] } },
     with: Renewals.withBilled("any"),
     orderBy: { id: "asc" },
   });
@@ -315,6 +316,13 @@ export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId
   const found = Array.flatten(yield* services(yield* owed, yield* Pricing.buyerOf(customer), id));
   const own = Array.findFirst(found, ({ what }) => what.id === id);
   return Option.isNone(own) ? null : yield* entryOf(own.value, yield* Payments.charged);
+});
+
+/** What is paid for a domain next. Nothing if it is not here, or not any more. */
+export const ofDomain = Effect.fn("Outlook.ofDomain")(function* (id: DomainId) {
+  const { customer } = yield* Account;
+  const [own] = yield* domains(yield* owed, yield* Pricing.buyerOf(customer), id);
+  return own === undefined ? null : yield* entryOf(own, yield* Payments.charged);
 });
 
 const titles = ["source", "product", "domain", "cycle", "nextDue", "gateway", "autoRenew", "amount"] as const;
