@@ -29,7 +29,7 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
-import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble, TrialStep } from "#domain/Servers";
+import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
   type ByHandInput,
   type NewMailbox,
@@ -40,6 +40,7 @@ import {
   type StaffSuspension,
 } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
+import type { HostName } from "#domain/Text";
 import {
   isLiveService,
   isOpenService,
@@ -1129,19 +1130,26 @@ export const tryOut = Effect.fn("Provisioning.tryOut")(function* ({ module, ...a
   const tried = port ?? nature.port;
   const found = yield* Probe.use((probe) => probe.knock(hostname, tried));
   const { certificate } = found;
-  const endsAt = (step: TrialStep, detail: string): ServerTrial => ({
-    ...found,
-    port: tried,
-    trouble: { step, detail },
-  });
-  if (certificate === null) return { ...found, port: tried };
+  const came: ServerTrial = { ...found, port: tried, nameservers: [] };
+  if (certificate === null) return came;
   const isTrusted = verified ? certificate.problem === null : certificate.fingerprint === fingerprint;
-  if (!isTrusted) return endsAt("certificate", certificate.problem ?? untrusted);
+  if (!isTrusted) {
+    return {
+      ...came,
+      trouble: { step: "certificate", detail: certificate.problem ?? untrusted },
+    } satisfies ServerTrial;
+  }
   const server = { ...access, fingerprint, ip: "", nameservers: [] };
   return yield* driver.test(server).pipe(
+    Effect.andThen(
+      // Staff can write them down themselves, so that a panel that does not tell them is none that does not work.
+      driver.nameservers === undefined
+        ? Effect.succeed([])
+        : Effect.orElseSucceed(driver.nameservers(server), Array.empty<HostName>),
+    ),
     Effect.match({
-      onSuccess: (): ServerTrial => ({ ...found, port: tried }),
-      onFailure: ({ detail }) => endsAt("enter", detail),
+      onSuccess: (nameservers): ServerTrial => ({ ...came, nameservers }),
+      onFailure: ({ detail }): ServerTrial => ({ ...came, trouble: { step: "enter", detail } }),
     }),
   );
 });

@@ -99,6 +99,8 @@ const Most = Schema.Union([
 ]);
 type Most = typeof Most.Type;
 
+const Nameservers = Schema.Struct({ data: Schema.Struct({ nameservers: Schema.Array(Schema.String) }) });
+
 const Packages = Schema.Struct({
   data: Schema.Struct({
     pkg: Schema.Array(
@@ -338,6 +340,11 @@ export const cpanel = Panel.make({
             })),
           ),
         ),
+    nameservers: (server) =>
+      Effect.map(connect(http, server).ask("get_nameserver_config", {}, Nameservers), ({ data }) =>
+        // Fields that were left blank in WHM are among them.
+        Array.getSomes(Array.map(data.nameservers, (name) => Schema.decodeOption(Domain.HostName)(name))),
+      ),
     packages: (server) =>
       Effect.map(connect(http, server).ask("listpkgs", {}, Packages), ({ data }) =>
         Array.map(data.pkg, ({ BWLIMIT, MAXADDON, MAXPOP, MAXSQL, name, QUOTA }): Panel.Package => {

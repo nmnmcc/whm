@@ -7,7 +7,7 @@ import type { HostName } from "#domain/Text";
 import type { ModuleError } from "./ModuleError.ts";
 
 /** What is known of a server before anyone signs in there. */
-export type Knocked = Omit<ServerTrial, "port">;
+export type Knocked = Omit<ServerTrial, "nameservers" | "port">;
 
 export class Probe extends Context.Service<
   Probe,

@@ -428,6 +428,8 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
         })),
       ),
     ),
+  nameservers: () =>
+    Effect.as(asked(outside, "nameservers"), [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")]),
   packages: () => Effect.andThen(asked(outside, "packages"), Ref.get(outside.packages)),
   open: (_, settings) =>
     Effect.succeed({

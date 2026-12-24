@@ -586,7 +586,10 @@ export const StaffRoute = Route.union({
   Settings: Route.make("/admin/settings/:section", { params: { section: Section } }),
   Servers: Route.make("/admin/servers"),
   NewServer: Route.make("/admin/servers/new"),
-  Server: Route.make("/admin/servers/:id", { params: { id: ServerId } }),
+  Server: Route.make("/admin/servers/:id", {
+    params: { id: ServerId },
+    search: { form: Schema.optionalKey(Schema.Literal("edit")) },
+  }),
   ServerAccounts: Route.make("/admin/servers/:id/accounts", {
     params: { id: ServerId },
     search: { show: Schema.optional(ComparisonView) },

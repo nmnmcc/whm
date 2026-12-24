@@ -73,6 +73,8 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
         ...shown,
         id,
         accounts: 0,
+        suspended: 0,
+        pending: 0,
         fingerprint: null,
         answers: [],
         vitals: null,
@@ -148,8 +150,9 @@ layer(World.layer, { buildPerTest: true })("Servers", (test) => {
       const access = Struct.pick(server, ["hostname", "module", "port", "secret", "username", "verified"]);
       const tried = Provisioning.tryOut(access);
       const { validCertificate } = World;
-      const found = { address: "192.0.2.2", port: 2087, took: 12, certificate: validCertificate };
-      assert.deepStrictEqual(yield* tried, { ...found, trouble: null });
+      const found = { address: "192.0.2.2", port: 2087, took: 12, certificate: validCertificate, nameservers: [] };
+      const nameservers = [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")];
+      assert.deepStrictEqual(yield* tried, { ...found, nameservers, trouble: null });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Wrong token." }));
       assert.deepStrictEqual(yield* tried, { ...found, trouble: { step: "enter", detail: "Wrong token." } });
       yield* Ref.set(trouble, undefined);

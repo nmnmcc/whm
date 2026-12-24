@@ -1,5 +1,6 @@
 /** The servers on which services are set up. Their secrets are sealed and never come out again. */
 import { and, eq, inArray, isNotNull, ne, notInArray, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, Effect, Predicate, Result, Struct } from "effect";
 
 import type { ServerId } from "#domain/Ids";
@@ -13,7 +14,7 @@ import type {
   ServerView,
   Vitals,
 } from "#domain/Servers";
-import { OpenServiceStatus, type ServerCheck } from "#domain/Vocabulary";
+import { OpenServiceStatus, type ServerCheck, type ServiceStatus } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import { productTrials, serverChecks, serverGroups, servers, services } from "./database/schema/index.ts";
@@ -55,15 +56,15 @@ export const healthOf = ({
 
 const views = Effect.fnUntraced(function* (where: { readonly id?: ServerId }) {
   const { read } = yield* Database;
+  const countOf = (id: AnyPgColumn, statuses: ReadonlyArray<ServiceStatus>) =>
+    read.$count(services, and(eq(services.serverId, id), inArray(services.status, [...statuses])));
   const found = yield* read.query.servers.findMany({
     where,
     columns: { createdAt: false, secret: false },
     extras: {
-      accounts: ({ id }) =>
-        read.$count(
-          services,
-          and(eq(services.serverId, id), inArray(services.status, [...OpenServiceStatus.literals])),
-        ),
+      accounts: ({ id }) => countOf(id, OpenServiceStatus.literals),
+      suspended: ({ id }) => countOf(id, ["suspended"]),
+      pending: ({ id }) => countOf(id, ["pending"]),
     },
     with: health,
     orderBy: { groupName: "asc", name: "asc", id: "asc" },

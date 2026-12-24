@@ -77,9 +77,11 @@ thing was done, so that no account is made twice and no domain is ordered twice.
 
 ## Panels
 
-A server is added in **Operations → Servers**. The product says what the panel is told, and which group of servers it
-can be set up on. Disabled servers and those that are full take nothing new. Of the others, each group takes, as
-**Operations → Servers** says below the list of servers:
+A server is added in **Operations → Servers**, where wsctl [tries the connection](first-steps.md#6-a-server) before it is
+saved. The product says what the panel is told, and which group of servers it can be set up on. The page of a server has
+its last day, what its services bring in, those that fill their storage most, and the switch **Accept new services**.
+Servers on which that is off take nothing new, nor do those that are full, and what they have already stays as it is. Of
+the others, each group takes, as **Operations → Servers** says below the list of servers:
 
 - **Emptiest first**: the server with the smallest share of its limit if all servers of the group have a limit, and else
   the one with the fewest services. Groups fill so unless they are told otherwise, and so do products without a group.

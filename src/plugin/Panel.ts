@@ -134,10 +134,11 @@ export const make = <
     reservedPrefixes,
     settings,
     shortcuts,
-    driver: Effect.map(driver, ({ accounts, open, packages, signIn, test }) =>
+    driver: Effect.map(driver, ({ accounts, nameservers, open, packages, signIn, test }) =>
       discreet<PanelDriver>({
         test: (server) => visiting(server)(test(reached(server))),
         ...(accounts !== undefined && { accounts: (server) => visiting(server)(accounts(reached(server))) }),
+        ...(nameservers !== undefined && { nameservers: (server) => visiting(server)(nameservers(reached(server))) }),
         ...(packages !== undefined && { packages: (server) => visiting(server)(packages(reached(server))) }),
         ...(signIn !== undefined && {
           signIn: (server, address) => visiting(server)(signIn(reached(server), address)),

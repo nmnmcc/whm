@@ -96,6 +96,7 @@ const build = (reader: Reader) => {
   const kilobytes = new Intl.NumberFormat(locale, { style: "unit", unit: "kilobyte" });
   const megabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "megabyte", maximumFractionDigits: 1 });
   const gigabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 });
+  const terabytes = new Intl.NumberFormat(locale, { style: "unit", unit: "terabyte", maximumFractionDigits: 1 });
   const quantities = new Intl.NumberFormat(locale, { style: "unit", unit: "gigabyte", maximumFractionDigits: 3 });
   const minutes = new Intl.NumberFormat(locale, { style: "unit", unit: "minute", unitDisplay: "long" });
   const days = new Intl.DateTimeFormat(locale, { dateStyle: "medium", ...utc });
@@ -158,7 +159,9 @@ const build = (reader: Reader) => {
         ? kilobytes.format(Math.ceil(bytes / 2 ** 10))
         : bytes < 2 ** 30
           ? megabytes.format(bytes / 2 ** 20)
-          : gigabytes.format(bytes / 2 ** 30),
+          : bytes < 2 ** 40
+            ? gigabytes.format(bytes / 2 ** 30)
+            : terabytes.format(bytes / 2 ** 40),
     rate: (rate: Rate.Rate): string => percents.format(rate / Rate.whole),
     /** A percentage without its sign, in a field to fill in. */
     percentage: (rate: Rate.Rate): string => plain.format((rate / Rate.whole) * 100),
@@ -166,6 +169,8 @@ const build = (reader: Reader) => {
     /** By how much an amount is changed, such as "+€2.00". */
     moneyChange: ({ amount, currency: { code, decimals } }: Money): string =>
       written(amount, { decimals, finer: 0, isChange: true }, code),
+    /** How much something is of a whole, rounded down, so that only all of it is written as all of it. */
+    share: (part: number, whole: number): string => percents.format(Math.floor((part / whole) * 1000) / 1000),
     /** By which part of itself something is changed, such as "+16.7%". */
     shareChange: (from: number, to: number): string => (from === 0 ? "" : shifts.format((to - from) / from)),
     /** What a unit costs of what is paid for by how much is used, with as many decimals as that needs. */

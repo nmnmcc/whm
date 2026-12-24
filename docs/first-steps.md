@@ -86,12 +86,16 @@ Begin with the test mode of the provider.
 
 ## 6. A server
 
-If a panel shall set up accounts, add it in **Operations → Servers**: its **Panel**, **Host name**, user name and token.
-After it is saved, its page says whether wsctl gets in, and what to look after if it does not. Servers with the same
-**Group** share the work: a product names the group, and under **Groups** on the list of servers each group either fills
-its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With its **Cost
-per month** in your currency, the report **Server load** under **Reports** sets what a server costs against what its
-running services bring in a month, at your exchange rates.
+If a panel shall set up accounts, press **New server** in **Operations → Servers** and enter its **Panel**, **Host
+name**, user name and token. **Test connection** says how far wsctl comes, before anything is saved: whether the name has
+an address, the port answers, the certificate is trusted and the panel lets wsctl in. If the server signed its
+certificate itself, compare the fingerprint with the one on the server, and trust it. Once wsctl gets in, the form asks
+for the rest, with the IP address already in it, and with the name servers if the panel is cPanel & WHM.
+
+Servers with the same **Group** share the work: a product names the group, and below the list of servers each group
+either fills its emptiest server first or takes the servers one after the other. **Data centre** is only for staff. With
+its **Cost per month** in your currency, the report **Server load** under **Reports** sets what a server costs against
+what its running services bring in a month, at your exchange rates.
 
 Without a server, staff set up services by hand and note it in wsctl. With a **Department for work by hand** in
 **Settings → Orders and services**, wsctl asks them in a ticket each time.

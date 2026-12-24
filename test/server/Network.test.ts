@@ -48,7 +48,7 @@ const tell = (serverId: ServerId | null, values?: Partial<NetworkIssueInput>) =>
 const change = (id: ServerId, values: Partial<ServerEdit>) =>
   Effect.gen(function* () {
     const view = yield* inquiry(Servers.view(id));
-    const edit = Struct.omit(view, ["id", "accounts", "module", "answers", "vitals"]);
+    const edit = Struct.omit(view, ["id", "accounts", "suspended", "pending", "module", "answers", "vitals"]);
     yield* operation(Servers.edit(id, { ...edit, ...values }));
   });
 

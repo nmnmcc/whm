@@ -47,7 +47,7 @@ const looks = { answered: "day-good", silent: "day-failed", unasked: "day-unused
 >;
 
 /** The halves of the hours as small bars. Who hears the page is told in how many there was no answer. */
-const Slots = <M>(
+export const Slots = <M>(
   h: Html.H<M>,
   { format }: Wording,
   { health: { health: own } }: StaffTexts,

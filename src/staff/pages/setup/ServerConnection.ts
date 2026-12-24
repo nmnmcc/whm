@@ -1,12 +1,14 @@
 /** Whether wsctl gets into the panel of a server, found out while one looks, and what to look after if it does not. */
-import { Predicate, Schema } from "effect";
+import { Effect, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, type View } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { Button } from "#components/Button";
 import { Icon } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
+import { Status } from "#components/Show";
 import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { Fingerprint, type ServerTrouble } from "#domain/Servers";
@@ -24,6 +26,13 @@ class GetConnection extends UiHttpApi.QueryService<GetConnection>()("staff/GetSe
     AsyncResult.isSuccess(result) && result.value.trouble === null ? undefined : "30 seconds",
 }) {}
 
+/** Asks again at once. */
+class AskAgain extends Command.Service<AskAgain>()("staff/AskServerAgain", {
+  invalidates: () => [GetConnection],
+}) {
+  static readonly layer = this.toLayer(() => Effect.void);
+}
+
 class TrustCertificate extends UiHttpApi.CommandService<TrustCertificate>()("staff/TrustCertificate", {
   ...commands,
   group: "setup",
@@ -34,6 +43,40 @@ const TrustButton = Action.make("TrustButton", Schema.Struct({ id: ServerId, cer
   command: TrustCertificate,
   args: ({ certificate, id }) => ({ params: { id }, payload: { certificate } }),
 });
+
+/** Whether the panel lets wsctl in, in a word, with a button that finds it out anew. */
+export const ConnectionState = Html.component({
+  name: "ConnectionState",
+  props: Schema.Struct({ id: ServerId }),
+  model: Schema.Null,
+  message: UiSchema.TaggedEnum({ Asked: {} }),
+  reads: { texts: Texts },
+  queries: { connection: { query: GetConnection, args: ({ props: { id } }) => ({ params: { id } }) } },
+})
+  .make({
+    init: () => null,
+    update: { Asked: ($) => $.run(AskAgain.make({}).pipe(Command.asNoop)) },
+    view: (h) => {
+      const { connections, setup } = h.reads.texts;
+      const own = setup.servers;
+      const { connection } = h.queries;
+      return h.div
+        .class("row")
+        .children(
+          h.div
+            .attr("role", "status")
+            .children(
+              AsyncResult.isWaiting(connection) || !AsyncResult.isSuccess(connection)
+                ? Status(h, "quiet", own.connection.waits)
+                : connection.value.trouble === null
+                  ? Status(h, "good", own.connection.works)
+                  : Status(h, "bad", own.trial.bad),
+            ),
+          Button(h, { label: connections.test, look: "text", onPress: { _tag: "Asked" } }),
+        );
+    },
+  })
+  .pipe(Component.provide([GetConnection.layer, AskAgain.layer]));
 
 /** What keeps wsctl out of a server. */
 export const Trouble = <M, C extends View.Children<M>>(
@@ -73,7 +116,9 @@ export const ServerConnection = Html.component({
     id: ServerId,
     hostname: Schema.String,
     /** The certificate that staff trust, where its validity is not checked. */
-    fingerprint: Schema.NullOr(Fingerprint),
+    fingerprint: Schema.optionalKey(Schema.NullOr(Fingerprint)),
+    /** Where the page says elsewhere whether it works, only what keeps wsctl out is told. */
+    isBrief: Schema.optionalKey(Schema.Boolean),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -85,12 +130,15 @@ export const ServerConnection = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { fingerprint, hostname, id } = h.props;
+      const { fingerprint = null, hostname, id, isBrief = false } = h.props;
       const own = texts.setup.servers.connection;
+      const { connection } = h.queries;
+      const isWell = AsyncResult.isSuccess(connection) && connection.value.trouble === null;
+      if (isBrief && (isWell || AsyncResult.isInitial(connection))) return h.div.attr("role", "status");
       return h.div.attr("role", "status").children(
-        AsyncResult.isInitial(h.queries.connection)
+        AsyncResult.isInitial(connection)
           ? h.p.class("notice").children(Icon(h, "plug"), h.span(own.waits))
-          : Loaded(h, words, h.queries.connection, ({ trouble }) =>
+          : Loaded(h, words, connection, ({ trouble }) =>
               trouble === null
                 ? h.div
                     .class("notice notice-good stack")

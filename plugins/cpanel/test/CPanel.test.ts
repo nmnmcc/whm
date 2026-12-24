@@ -498,6 +498,20 @@ layer(database())("cPanel", (it) => {
     }),
   );
 
+  it.effect("tells the name servers that are set up in WHM", () =>
+    Effect.gen(function* () {
+      const { calls, driver } = yield* play(cpanel, {
+        get_nameserver_config: accepted('{"nameservers":["ns1.example.net","ns2.example.net","",""]}'),
+      });
+      const nameservers = yield* driver.nameservers?.(server) ?? Effect.die("It tells none.");
+      assert.deepStrictEqual(yield* calls, [["get_nameserver_config", {}]]);
+      assert.deepStrictEqual(nameservers, [
+        Domain.HostName.make("ns1.example.net"),
+        Domain.HostName.make("ns2.example.net"),
+      ]);
+    }),
+  );
+
   it.effect("tells its packages with what they allow, however WHM writes that", () =>
     Effect.gen(function* () {
       const { calls, driver } = yield* play(cpanel, {

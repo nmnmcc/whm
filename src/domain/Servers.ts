@@ -115,6 +115,10 @@ export const ServerAccess = Schema.Struct({
 });
 export type ServerAccess = typeof ServerAccess.Type;
 
+/** All else that is said of a server, once it is known that it can be reached. */
+export const ServerPlace = Schema.Struct(Struct.omit(server, ["hostname", "port", "verified", "username"]));
+export type ServerPlace = typeof ServerPlace.Type;
+
 /** What is tried, one after the other: whether the name leads somewhere, who answers there, and whether they let wsctl in. */
 export const TrialStep = Schema.Literals(["resolve", "connect", "certificate", "enter"]);
 export type TrialStep = typeof TrialStep.Type;
@@ -140,6 +144,8 @@ export const ServerTrial = Schema.Struct({
   /** How long it took until the connection stood, in milliseconds. */
   took: Schema.NullOr(Schema.Int),
   certificate: Schema.NullOr(ShownCertificate),
+  /** The name servers of the panel, if it tells them. */
+  nameservers: Nameservers,
   /** The step at which it ended, and why. Nothing if the panel lets wsctl in. */
   trouble: Schema.NullOr(Schema.Struct({ step: TrialStep, detail: Schema.String })),
 });
@@ -158,6 +164,9 @@ export const ServerView = Schema.Struct({
   module: PanelName,
   /** How many services it has, with those that are still to be set up. */
   accounts: Schema.Int,
+  /** How many of them are suspended, and how many still to be set up. */
+  suspended: Schema.Int,
+  pending: Schema.Int,
   /** The certificate that staff trust, where its validity is not checked. */
   fingerprint: Schema.NullOr(Fingerprint),
   answers: ServerHealth.fields.answers,

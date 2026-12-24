@@ -160,6 +160,8 @@ export interface PanelDriver<At extends Server = Server> {
   readonly accounts?: (server: At) => Effect.Effect<ReadonlyArray<Listed>, ModuleError>;
   /** What the setting that is the plan of an account can name, with what an account may have then. */
   readonly packages?: (server: At) => Effect.Effect<ReadonlyArray<PanelPackage>, ModuleError>;
+  /** The name servers that domains of its accounts are led to, unless staff say others. */
+  readonly nameservers?: (server: At) => Effect.Effect<ReadonlyArray<HostName>, ModuleError>;
   /**
    * A link that signs staff in to the panel itself as the user of wsctl, once.
    * A panel may bind it to the address of whoever asked for it.
