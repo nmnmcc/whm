@@ -1,5 +1,6 @@
 /** The domains of all customers. */
-import { Array, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -10,6 +11,7 @@ import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { DomainBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
+import { Within } from "#components/Views";
 import { Words } from "#components/Words";
 import { DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
@@ -18,8 +20,10 @@ import { queries } from "../../Client.ts";
 import { CustomerLink, DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
+import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetCounts } from "../../Waiting.ts";
 import { Recurring } from "./Recurring.ts";
 
 class ListDomains extends UiHttpApi.QueryService<ListDomains>()("staff/ListDomains", {
@@ -34,7 +38,10 @@ export const Domains = Html.component({
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: route.search }) } },
+  queries: {
+    domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: route.search }) },
+    counts: { query: GetCounts, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
@@ -51,6 +58,25 @@ export const Domains = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Head(h, { title: page.title(h.h1) }),
+            Within(
+              h,
+              sales.state,
+              stateViews(words, {
+                names: { active: vocabulary.domainStatus.active },
+                counts: Option.match(AsyncResult.value(h.queries.counts), {
+                  onNone: () => ({}),
+                  onSome: ({ activeDomains }) => ({ active: activeDomains }),
+                }),
+                now: search.status,
+                href: (status) =>
+                  StaffRoute.Domains.href({
+                    search: {
+                      ...Struct.omit(search, ["before", "status"]),
+                      ...(status === undefined ? {} : { status }),
+                    },
+                  }),
+              }),
+            ),
             Filter(
               h,
               FilterText({ label: own.search, name: "search", value: search.search }),
@@ -100,4 +126,4 @@ export const Domains = Html.component({
       });
     },
   })
-  .pipe(Component.provide(ListDomains.layer));
+  .pipe(Component.provide([ListDomains.layer, GetCounts.layer]));

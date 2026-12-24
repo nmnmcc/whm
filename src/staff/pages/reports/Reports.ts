@@ -5,11 +5,14 @@ import { Html } from "effect/ui/html";
 import { Directory } from "#components/Directory";
 import type { IconName } from "#components/Icon";
 import { Page } from "#components/Page";
+import { Part } from "#components/Record";
 import type { ReportName } from "#domain/Reports";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { Income } from "./Income.ts";
+import { Trend } from "./Trend.ts";
 
 const areas = ["money", "customers", "operations"] as const;
 
@@ -71,12 +74,15 @@ export const Reports = Html.component({
   update: ($) => $.model,
   view: (h) => {
     const { texts, visit } = h.reads;
-    const { report, reports: own, titles } = texts;
+    const { overview, report, reports: own, titles } = texts;
+    const { step = "day" } = h.props.route.search;
     return Page(h, {
       props: { title: titles.Reports },
       view: (page) =>
         h.section.class("stack stack-l").children(
           page.title(h.h1),
+          visit.may("reports.income") && Part(h, { title: overview.income }, Income(h, {})),
+          visit.may("reports.income") && Part(h, { title: overview.trend }, Trend(h, { props: { step } })),
           Directory(h, {
             props: {
               label: own.find,

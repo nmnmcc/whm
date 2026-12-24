@@ -121,6 +121,7 @@ export const common = {
   undo: "Undo",
   undone: "Undone",
   effects: "Effects",
+  moreEffects: (count: string) => `${count} more`,
   /** What is done, or what something is, before the name of what it is about. It is heard where the name is not seen beside it. */
   about: (what: string, name: string) => `${what}: ${name}`,
   /** Work on several things at once. */

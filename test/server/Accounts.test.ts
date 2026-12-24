@@ -447,7 +447,7 @@ const hire = (name: string, permissions: ReadonlyArray<Permission>) =>
       email,
       language: "en",
       timeZone: null,
-      roleId: yield* operation(Staff.addRole({ name, permissions, overview: [] })),
+      roleId: yield* operation(Staff.addRole({ name, permissions, leavesOut: [] })),
       departments: [],
       notices: [],
       disabled: false,
@@ -482,11 +482,11 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       const asManager = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
         answer(operation(effect).pipe(acting(manager.id)));
       assert.strictEqual(
-        yield* asManager(Staff.addRole({ name: "Friend", permissions: ["billing"], overview: [] })),
+        yield* asManager(Staff.addRole({ name: "Friend", permissions: ["billing"], leavesOut: [] })),
         "permission_not_yours",
       );
       assert.strictEqual(
-        yield* asManager(Staff.editRole(root.roleId, { name: "Nothing", permissions: [], overview: [] })),
+        yield* asManager(Staff.editRole(root.roleId, { name: "Nothing", permissions: [], leavesOut: [] })),
         "permission_not_yours",
       );
       assert.strictEqual(
@@ -521,7 +521,7 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
         },
       );
       yield* operation(
-        Staff.removeRole(yield* operation(Staff.addRole({ name: "Nobody", permissions: [], overview: [] }))),
+        Staff.removeRole(yield* operation(Staff.addRole({ name: "Nobody", permissions: [], leavesOut: [] }))),
       );
       World.isWith(yield* Effect.flip(inquiry(Staff.roleBy(RoleId.make("00000000-0000-7000-8000-000000000000")))), {
         _tag: "NotFound",
@@ -602,9 +602,9 @@ layer(World.layer, { buildPerTest: true })("Administrators", (test) => {
       assert.deepStrictEqual(session.permissions, ["admins", "admins.change"]);
 
       const byProgram = as({ _tag: "Admin", id: chief.id, ip: here, program });
-      yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"], overview: [] })).pipe(byProgram);
+      yield* operation(Staff.addRole({ name: "Clerk", permissions: ["admins"], leavesOut: [] })).pipe(byProgram);
       // The administrator could give this away, but the key is not for that.
-      const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"], overview: [] }));
+      const beyond = operation(Staff.addRole({ name: "Desk", permissions: ["customers"], leavesOut: [] }));
       assert.strictEqual(yield* answer(beyond.pipe(byProgram)), "permission_not_yours");
       assert.strictEqual(yield* answer(beyond.pipe(acting(chief.id))), "done");
 

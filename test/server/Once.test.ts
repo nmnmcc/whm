@@ -102,8 +102,8 @@ layer(services, { buildPerTest: true })("A call with a key of its own", (test) =
   test.effect("can be made again if it changed nothing", () =>
     Effect.gen(function* () {
       const ask = yield* program;
-      const role = { name: "Clerk", permissions: ["customers"], overview: [] };
-      const id = yield* operation(Staff.addRole({ name: "Clerk", permissions: [], overview: [] }));
+      const role = { name: "Clerk", permissions: ["customers"], leavesOut: [] };
+      const id = yield* operation(Staff.addRole({ name: "Clerk", permissions: [], leavesOut: [] }));
       const add = ask("/api/staff/roles", "clerk", role);
       assert.strictEqual((yield* add).status, 409);
       yield* operation(Staff.removeRole(id));

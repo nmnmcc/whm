@@ -167,6 +167,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   words: Wording,
   {
     about,
+    canChoose = () => true,
     columns: possible,
     empty,
     first,
@@ -187,6 +188,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly name: (row: A) => string;
     /** The page of a row, unless whoever looks may not open it. */
     readonly href: (row: A) => string | null;
+    /** Whether something can be done with it in the bar. Without that it has no box. */
+    readonly canChoose?: (row: A) => boolean;
     /** The column of the names. */
     readonly first: Pick<Column<A, By>, "by" | "name">;
     /**
@@ -215,6 +218,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   if (!Array.isReadonlyArrayNonEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
   const { several } = words.messages.common;
   const ids = Array.map(rows, Struct.get("id"));
+  const choosable = Array.map(Array.filter(rows, canChoose), Struct.get("id"));
   const columns = Array.filter(possible, (column) => column !== false);
   const blocks = group === undefined ? [{ id: "all", group, rows }] : blocksOf(rows, group);
   const headOf = (within: H, chosen: ReadonlyArray<string> | null, own: Group, members: ReadonlyArray<string>) => {
@@ -252,10 +256,10 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
             chosen !== null &&
               within.td.class("tick").children(
                 BareCheck(within, {
-                  label: chosen.length === ids.length ? several.none : several.all,
-                  isChecked: chosen.length === ids.length,
-                  isPartly: chosen.length > 0 && chosen.length < ids.length,
-                  onToggle: (isChecked) => Message.Chose({ ids: isChecked ? ids : [] }),
+                  label: chosen.length === choosable.length ? several.none : several.all,
+                  isChecked: chosen.length === choosable.length,
+                  isPartly: chosen.length > 0 && chosen.length < choosable.length,
+                  onToggle: (isChecked) => Message.Chose({ ids: isChecked ? choosable : [] }),
                 }),
               ),
             Title(within, first, sorting),
@@ -276,14 +280,15 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                 .children(
                   chosen !== null &&
                     within.td.class("tick").children(
-                      BareCheck(within, {
-                        label: several.choose(name(row)),
-                        isChecked: isChosen,
-                        onToggle: (isChecked) =>
-                          Message.Chose({
-                            ids: isChecked ? [...chosen, row.id] : Array.filter(chosen, (id) => id !== row.id),
-                          }),
-                      }),
+                      canChoose(row) &&
+                        BareCheck(within, {
+                          label: several.choose(name(row)),
+                          isChecked: isChosen,
+                          onToggle: (isChecked) =>
+                            Message.Chose({
+                              ids: isChecked ? [...chosen, row.id] : Array.filter(chosen, (id) => id !== row.id),
+                            }),
+                        }),
                     ),
                   within.th.attr("scope", "row").children(
                     page === null

@@ -7,7 +7,7 @@ import { RelatedKind } from "#domain/Matter";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { needsOfHit } from "#domain/Search";
-import type { NewTodo, TodoFilter, TodoInput, TodoStep, TodoSteps, TodoView } from "#domain/Todos";
+import type { NewTodo, TodoFilter, TodoInput, TodosProgress, TodoStep, TodoSteps, TodoView } from "#domain/Todos";
 
 import { Actor, adminId } from "./Actor.ts";
 import * as Colleagues from "./Colleagues.ts";
@@ -137,6 +137,13 @@ export const change = Effect.fn("Todos.change")(function* (id: TodoId, said: Par
   if (assigneeId !== before.assigneeId && status !== "done") yield* hand(id, assigneeId);
   yield* saved(title);
 });
+
+/** Says how far some to-dos are. One that somebody has deleted meanwhile is not missed. */
+export const moveAll = Effect.fn("Todos.moveAll")(({ status, todos: ids }: TodosProgress) =>
+  Effect.forEach(ids, (id) => Effect.catchTag(change(id, { status }), "NotFound", () => Effect.void), {
+    discard: true,
+  }),
+);
 
 /** Sets of what a to-do consists, and what of it is done. */
 export const setSteps = Effect.fn("Todos.setSteps")(function* (id: TodoId, steps: TodoSteps["steps"]) {

@@ -114,6 +114,7 @@ export const common: Common = {
   undo: "復原",
   undone: "已復原",
   effects: "影響",
+  moreEffects: (count) => `還有 ${count} 項`,
   about: (what, name) => `${what}：${name}`,
   /** Work on several things at once. */
   several: {

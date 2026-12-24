@@ -8,7 +8,7 @@ import { Loaded } from "#components/Loaded";
 import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { Amount } from "#domain/Amount";
-import { Step } from "#domain/Arrangement";
+import { Step } from "#domain/Trend";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -38,9 +38,9 @@ export const Trend = Html.component({
       return h.div.class("stack").children(
         Views(
           h,
-          own.parts.trend,
+          own.trend,
           Array.map(Step.literals, (step) => ({
-            href: StaffRoute.Overview.href({ search: { step } }),
+            href: StaffRoute.Reports.href({ search: { step } }),
             label: own.steps[step],
             isCurrent: step === h.props.step,
           })),
