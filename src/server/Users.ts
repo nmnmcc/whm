@@ -9,7 +9,6 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, type Redacted, St
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, UserId } from "#domain/Ids";
 import { pageOf, size } from "#domain/Page";
-import type { Person } from "#domain/Person";
 import type { InvitationAnswer, UserEdit, UserEntry, UserFilter, UserProfile } from "#domain/Users";
 
 import { Actor, asThemselves, columns } from "./Actor.ts";
@@ -231,6 +230,7 @@ export const view = Effect.fn("Users.view")(function* (id: UserId) {
   return {
     ...shown(user),
     accounts: yield* Sessions.memberships(id),
+    secondStepsEndAt: user.secondStepsEndAt,
     signInWith: Array.map(identities, ({ provider }) => provider.name),
   };
 });
@@ -247,6 +247,6 @@ export const personOf = Effect.fnUntraced(function* (id: UserId) {
   const found = yield* read.query.users.findFirst({ where: { id }, columns: { id: true } });
   return yield* Option.match(Option.fromUndefinedOr(found), {
     onNone: () => new NotFound(),
-    onSome: () => Effect.succeed<Person>({ _tag: "User", id }),
+    onSome: () => Effect.succeed({ _tag: "User", id } as const),
   });
 });

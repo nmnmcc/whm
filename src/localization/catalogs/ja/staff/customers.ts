@@ -210,8 +210,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "パスワード再設定用のリンクを送る",
     resetSent: "リンクを送信済み",
     removeSteps: "2 段階認証を解除する",
-    removeStepsQuestion: (name: string) => `${name} 様の 2 段階認証を解除する`,
-    removeStepsConsequence: "以後はパスワードだけでログイン可能",
+    removalReason: "理由",
+    removalWaits: "正しい PIN がない場合は 24 時間後に解除",
+    stepsEndAt: (at: string) => `2 段階認証は ${at} に解除されます`,
   },
   people: {
     search: "名前またはメールアドレス",

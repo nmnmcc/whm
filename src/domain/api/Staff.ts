@@ -4,7 +4,8 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { StaffSession } from "../Access.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { AdminId, ApiKeyId, PortraitId, RoleId, SessionId } from "../Ids.ts";
+import { AdminId, ApiKeyId, LetInId, PortraitId, RoleId, SessionId } from "../Ids.ts";
+import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
 import { SessionView } from "../Sessions.ts";
 import { Surroundings } from "../Site.ts";
 import {
@@ -90,6 +91,24 @@ export class AdminsApi extends HttpApiGroup.make("admins")
       .middleware(Confirmed),
     /** Takes the authenticator and the passkeys of an administrator away who has lost them. */
     HttpApiEndpoint.post("removeSecondSteps", "/admins/:id/second-steps/removal", { params: admin, error })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /** The browsers that wait to be let in as an administrator who has lost their second step. */
+    HttpApiEndpoint.get("letIns", "/admins/:id/sign-in-requests", {
+      params: admin,
+      success: Schema.Array(ColleagueLetIn),
+      error,
+    }).annotate(NeedsOfStaff, "admins.change"),
+    /**
+     * Lets such a browser in with the number that it shows, which the administrator says on the phone, or refuses it.
+     * Once they go on, their authenticator and passkeys are taken away, and they are signed out everywhere else.
+     */
+    HttpApiEndpoint.post("letIn", "/admins/:id/sign-in-requests/:request", {
+      params: { ...admin, request: LetInId },
+      payload: LetInAnswer,
+      success: LetInVerdict,
+      error,
+    })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Everywhere that an administrator is signed in, the place used last first. */

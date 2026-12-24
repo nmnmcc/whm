@@ -71,17 +71,20 @@ const lasts = (now: DateTime.Utc) =>
     sql`not exists (select from ${apiKeys} where ${and(eq(apiKeys.id, sessions.keyId), lte(apiKeys.expiresAt, now))})`,
   );
 
-const start = Effect.fnUntraced(function* (seat: Seat, isShown: boolean) {
+/** What somebody has shown who gets a session: all that is asked for, all but the second step, or nothing but a link. */
+type Shown = "all" | "first" | "link";
+
+const start = Effect.fnUntraced(function* (seat: Seat, shown: Shown) {
   const writer = yield* Writer;
   const { now, settings } = yield* Office;
-  const confirmedAt = isShown ? now : null;
+  const how = { confirmedAt: shown === "all" ? now : null, isByLink: shown === "link" };
   const { ip } = columns(yield* Actor);
   const { device } = yield* Arrival;
   const { digest, token } = yield* Tokens.make;
   const expiresAt = endOf(realmOf(seat), settings, now, now);
   yield* writer
     .insert(sessions)
-    .values({ ...seat, digest, ip, device, createdAt: now, seenAt: now, confirmedAt, expiresAt });
+    .values({ ...seat, ...how, digest, ip, device, createdAt: now, seenAt: now, expiresAt });
   return token;
 });
 
@@ -129,7 +132,7 @@ const tellIfNew = Effect.fnUntraced(function* (person: Person, lastLoginAt: Date
   yield* mail({ _tag: "Person", person }, { _tag: "NewSignIn", realm: Logins.realmOf(person), at, device, ip });
 });
 
-const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, isShown: boolean) {
+const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: CustomerId | null, shown: Shown) {
   const writer = yield* Writer;
   const { now: lastLoginAt } = yield* Office;
   const { ip: lastLoginIp } = columns(yield* Actor);
@@ -138,14 +141,16 @@ const signInUser = Effect.fnUntraced(function* (userId: UserId, customerId: Cust
   if (Predicate.isNotNull(customerId)) yield* come(userId, customerId);
   const { device } = yield* Arrival;
   yield* auditPerson(person, { _tag: "SignedIn", device }, customerId).pipe(asThemselves(person, lastLoginIp));
-  return yield* start({ userId, customerId }, isShown);
+  return yield* start({ userId, customerId }, shown);
 });
 
 /**
  * Signs in someone who has shown who they are. Who has one account only is in
- * it at once. Answers the token of the session.
+ * it at once. Answers the token of the session. Whoever was let in by a device
+ * of theirs has not shown the second step, and is asked for it before they
+ * change anything that matters.
  */
-export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
+export const begin = Effect.fn("Sessions.begin")(function* (person: Person, shown: "all" | "first" = "all") {
   const writer = yield* Writer;
   if (person._tag === "User") {
     const before = yield* first(
@@ -154,7 +159,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
     yield* tellIfNew(person, before?.lastLoginAt);
     const [only, ...others] = yield* memberships(person.id);
     const isAlone = only !== undefined && Array.isReadonlyArrayEmpty(others);
-    return yield* signInUser(person.id, isAlone ? only.id : null, true);
+    return yield* signInUser(person.id, isAlone ? only.id : null, shown);
   }
   const { now: lastLoginAt } = yield* Office;
   const { ip } = columns(yield* Actor);
@@ -165,7 +170,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
   yield* tellIfNew(person, before?.lastLoginAt);
   yield* writer.update(admins).set({ lastLoginAt }).where(eq(admins.id, person.id));
   yield* auditPerson(person, { _tag: "SignedIn", device }).pipe(asThemselves(person, ip));
-  return yield* start({ adminId: person.id }, true);
+  return yield* start({ adminId: person.id }, shown);
 });
 
 /**
@@ -173,7 +178,7 @@ export const begin = Effect.fn("Sessions.begin")(function* (person: Person) {
  * that one only, and are not the person before they have shown who they are.
  */
 export const beginByLink = Effect.fn("Sessions.beginByLink")((userId: UserId, customerId: CustomerId) =>
-  signInUser(userId, customerId, false),
+  signInUser(userId, customerId, "link"),
 );
 
 /** Goes on in one of the accounts that someone gets into. */
@@ -207,7 +212,7 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
   yield* auditAccount({ _tag: "ActingBegun" });
   const actor = yield* Actor;
   const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
-  return yield* start({ adminId: id, customerId: customer.id, keyId }, false);
+  return yield* start({ adminId: id, customerId: customer.id, keyId }, "first");
 });
 
 const isOf = Person.match({
@@ -243,13 +248,31 @@ export const holderOf = Effect.fn("Sessions.holderOf")(function* (token: Redacte
       : Option.map(Option.fromNullOr(found.userId), (id): Person => ({ _tag: "User", id }));
 });
 
+/** Whether whoever has the token has ever shown there all that says who they are, and was not only let in. */
+export const isShown = Effect.fn("Sessions.isShown")(function* (token: Redacted.Redacted) {
+  const { read } = yield* Database;
+  const its = and(eq(sessions.digest, yield* Tokens.digestOf(token)), isNotNull(sessions.confirmedAt));
+  return (yield* read.$count(sessions, its)) > 0;
+});
+
+/** Where somebody has shown who they are and is still signed in, the place used last first. */
+export const devicesOf = Effect.fn("Sessions.devicesOf")(function* (person: Person) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  return yield* read
+    .select({ device: sessions.device, seenAt: sessions.seenAt })
+    .from(sessions)
+    .where(and(isOf(person), isNotNull(sessions.confirmedAt), isNull(sessions.keyId), lasts(now)))
+    .orderBy(desc(sessions.seenAt));
+});
+
 /** Notes that whoever has the token has shown who they are. */
 export const confirm = Effect.fn("Sessions.confirm")(function* (token: Redacted.Redacted) {
   const writer = yield* Writer;
   const { now: confirmedAt } = yield* Office;
   yield* writer
     .update(sessions)
-    .set({ confirmedAt })
+    .set({ confirmedAt, isByLink: false })
     .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
 });
 
@@ -401,6 +424,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
           name: users.name,
           email: users.email,
           language: users.language,
+          secondStepsEndAt: users.secondStepsEndAt,
           isVerified: sql<boolean>`${users.verifiedAt} is not null`,
           accounts: read.$count(customers, isIn(users.id)),
         },
@@ -409,7 +433,7 @@ const findUser = Effect.fn("Sessions.userOf")(function* (digest: Uint8Array) {
       .from(sessions)
       .innerJoin(users, eq(users.id, sessions.userId))
       // Who came in by a link is in the account that it was for, and no more than that.
-      .where(and(eq(sessions.digest, digest), lasts(now), isNotNull(sessions.confirmedAt))),
+      .where(and(eq(sessions.digest, digest), lasts(now), eq(sessions.isByLink, false))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<UserSession>();
   yield* prolong(found.session, now);

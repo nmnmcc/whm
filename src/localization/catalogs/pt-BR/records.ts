@@ -488,6 +488,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Novos códigos de recuperação criados",
   RecoveryCodeUsed: () => "Código de recuperação usado",
   SecondStepsRemoved: () => "Acesso em duas etapas removido",
+  LetIn: ({ device: from }) => `Entrada autorizada por outro dispositivo: ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Entrada recusada: ${device(from)}`,
+  SecondStepsEnding: ({ reason }) => `Fim do acesso em duas etapas pedido: ${reason}`,
+  SecondStepsKept: () => "Acesso em duas etapas mantido",
   SignedIn: ({ device: from }) => `Acesso à conta: ${device(from)}`,
   SignInFailed: ({ device: from }) => `Falha no acesso à conta: ${device(from)}`,
   SessionsEnded: ({ name, sessions }) =>

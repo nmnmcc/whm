@@ -414,6 +414,10 @@ export const activity: Messages["activity"] = (format) => ({
   RecoveryCodesRenewed: () => "Created new recovery codes",
   RecoveryCodeUsed: () => "Used a recovery code",
   SecondStepsRemoved: () => "Removed two-step sign-in",
+  LetIn: ({ device: from }) => `Let in from another device: ${device(from)}`,
+  LetInRefused: ({ device: from }) => `Refused to let in: ${device(from)}`,
+  SecondStepsEnding: ({ reason }) => `Two-step sign-in is to end: ${reason}`,
+  SecondStepsKept: () => "Kept two-step sign-in",
   SignedIn: ({ device: from }) => `Signed in: ${device(from)}`,
   SignInFailed: ({ device: from }) => `Failed to sign in: ${device(from)}`,
   SessionsEnded: ({ name, sessions }) =>

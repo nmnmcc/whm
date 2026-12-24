@@ -184,10 +184,12 @@ export const rule: Messages["rule"] = {
   link_expired: "Lien expiré ou déjà utilisé",
   entry_links_off: "Liens de connexion désactivés pour ce compte",
   sign_in_expired: "Connexion expirée ou commencée dans un autre navigateur",
+  not_let_in: "Pas encore autorisé, ou trop tard",
   elsewhere_failed: "Identité non confirmée par le service",
   captcha_incomplete: "Clé de site ou clé secrète manquante",
   application_unknown: "Application non configurée ici ou adresse de retour non enregistrée",
   phone_pin_off: "Codes téléphoniques désactivés",
+  phone_pin_wrong: "Code téléphonique erroné",
   module_refused:
     "Refusé par le panneau, le bureau d’enregistrement, le prestataire de paiement, le serveur de messagerie ou le stockage",
   module_settings_incomplete: "Paramètre ou clé secrète manquant",

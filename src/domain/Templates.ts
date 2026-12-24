@@ -195,6 +195,7 @@ const ofMessages = {
   ResetPassword: ["link"],
   SignInCode: ["code", "device", "origin"],
   PasswordLocked: ["until", "device", "origin"],
+  SecondStepsEnding: ["until", "link"],
   Invitation: ["email", "link"],
   AccountInvitation: ["customer", "link"],
   EmailChanged: ["email"],
@@ -317,6 +318,7 @@ const warnings: ReadonlyArray<TemplateName> = [
   "NewSignIn",
   "OwnerChanged",
   "PasswordLocked",
+  "SecondStepsEnding",
   "SignInChanged",
 ];
 
@@ -355,6 +357,7 @@ const actions = {
   VerifyEmail: "confirm_address",
   ResetPassword: "choose_password",
   Invitation: "choose_password",
+  SecondStepsEnding: "keep_second_step",
   NewSignIn: "see_sign_ins",
   AccountInvitation: "accept_invitation",
   OrderConfirmation: "see_invoice",

@@ -291,6 +291,9 @@ export type TaxRuleId = typeof TaxRuleId.Type;
 
 export const FormerPasswordId = id().pipe(Schema.brand("FormerPasswordId"));
 export type FormerPasswordId = typeof FormerPasswordId.Type;
+export const LetInId = id().pipe(Schema.brand("LetInId"));
+export type LetInId = typeof LetInId.Type;
+
 export const PasskeyId = id().pipe(Schema.brand("PasskeyId"));
 export type PasskeyId = typeof PasskeyId.Type;
 

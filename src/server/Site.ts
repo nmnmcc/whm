@@ -223,7 +223,12 @@ export const staffCampaignPage = (id: CampaignId) => link(() => StaffRoute.Campa
 export const staffServersPage = link(() => StaffRoute.Servers.href());
 export const staffBlocksPage = link(() => StaffRoute.Blocks.href());
 
-const tokenPages = { invite: "Invitation", reset: "ChoosePassword", verify: "VerifyEmail" } as const;
+const tokenPages = {
+  invite: "Invitation",
+  keep: "KeepSecondStep",
+  reset: "ChoosePassword",
+  verify: "VerifyEmail",
+} as const;
 
 /** Where someone is asked whether a program may learn of them what it wants. */
 export const consentPage = (request: string) => link(() => CustomerRoute.Consent.href({ search: { request } }));

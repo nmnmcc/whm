@@ -14,6 +14,8 @@ export const titles: CustomerTexts["titles"] = {
   Register: "建立帳戶",
   SignInWith: "登入",
   SignInCode: "電子郵件驗證碼",
+  Recover: "找回登入",
+  KeepSecondStep: "保留兩步驟驗證",
   ChoosePassword: "新密碼",
   ServicePassword: "新密碼",
   VerifyEmail: "驗證電子郵件地址",

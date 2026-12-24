@@ -210,8 +210,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "傳送設定新密碼的連結",
     resetSent: "連結已寄出",
     removeSteps: "取消兩步驟驗證",
-    removeStepsQuestion: (name: string) => `取消 ${name} 的兩步驟驗證`,
-    removeStepsConsequence: "此後僅憑密碼即可登入",
+    removalReason: "原因",
+    removalWaits: "沒有正確的 PIN 碼時，24 小時後才取消",
+    stepsEndAt: (at: string) => `兩步驟驗證將於 ${at} 取消`,
   },
   people: {
     search: "姓名或電子郵件地址",

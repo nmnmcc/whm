@@ -4,7 +4,7 @@
  * both. A passkey that has made sure by itself who holds it also does without
  * the password, as it is two things at once.
  */
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, isNotNull } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Schema, String } from "effect";
 import { Base64Url } from "effect/encoding";
 
@@ -36,7 +36,7 @@ import { Vault } from "./security/Vault.ts";
 import * as WebAuthn from "./security/WebAuthn.ts";
 import { Site } from "./Site.ts";
 
-const { passkeys, recoveryCodes } = tables;
+const { passkeys, recoveryCodes, tokens, users } = tables;
 
 /** Whether the operator demands a second step of everyone on a side. */
 export const isDemanded = (settings: Settings, realm: Realm): boolean =>
@@ -90,9 +90,28 @@ const removed = Effect.fnUntraced(function* (person: Person) {
   return yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
 });
 
+/** Leaves the second steps of someone who are to lose them. Answers whether they were. */
+const stay = Effect.fnUntraced(function* (person: Person) {
+  if (person._tag === "Admin") return false;
+  const writer = yield* Writer;
+  yield* writer.delete(tokens).where(and(Logins.isOf(tokens, person), eq(tokens.purpose, "keep")));
+  const kept = yield* writer
+    .update(users)
+    .set({ secondStepsEndAt: null })
+    .where(and(eq(users.id, person.id), isNotNull(users.secondStepsEndAt)))
+    .returning({ id: users.id });
+  return Array.isReadonlyArrayNonEmpty(kept);
+});
+
+/** Keeps the second steps of someone that staff wanted to take away. */
+export const keep = Effect.fn("SecondSteps.keep")(function* (person: Person) {
+  if (yield* stay(person)) yield* auditPerson(person, { _tag: "SecondStepsKept" });
+});
+
 /** Does without all second steps of someone who cannot show any of them any more. */
 export const removeAll = Effect.fn("SecondSteps.removeAll")(function* (person: Person) {
   const writer = yield* Writer;
+  yield* stay(person);
   yield* Logins.change(yield* Logins.byPerson(person), Logins.withoutTotp);
   yield* writer.delete(passkeys).where(Logins.isOf(passkeys, person));
   yield* writer.delete(recoveryCodes).where(Logins.isOf(recoveryCodes, person));
@@ -250,6 +269,11 @@ export const requestPasskey = Effect.fn("SecondSteps.requestPasskey")(function* 
   return request;
 });
 
+/** What is written of somebody who has shown a second step. Then it is not lost, and stays, whatever staff were told. */
+const settling = <A, E, R>(person: Person, settle: Effect.Effect<A, E, R>) => ({
+  settle: Effect.andThen(settle, keep(person)),
+});
+
 /** A passkey that a device has shown, and what is to be written once it has let someone in. */
 const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, subjectFor: (person: Person) => string) {
   const { read } = yield* Database;
@@ -280,7 +304,7 @@ const examined = Effect.fnUntraced(function* (proof: PasskeyProof, use: Use, sub
     // It was removed in the meantime, or its counter says something else by now.
     return Array.isReadonlyArrayEmpty(used) ? yield* refuse("passkey_refused") : undefined;
   });
-  return Option.some({ isVerified, login: login.value, settle });
+  return Option.some({ isVerified, login: login.value, ...settling(person, settle) });
 });
 
 /** Whose passkey it is that somebody signs in with, and nothing else. */
@@ -309,7 +333,7 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
       (isFirst) => isFirst,
       () => refuse("totp_wrong"),
     );
-    return { settle };
+    return settling(person, settle);
   }
   const { read } = yield* Database;
   const its = and(eq(recoveryCodes.digest, yield* digestOfCode(person, code)), Logins.isOf(recoveryCodes, person));
@@ -321,7 +345,7 @@ const checkCode = Effect.fnUntraced(function* (login: Logins.Login, code: string
     yield* auditPerson(person, { _tag: "RecoveryCodeUsed" });
     return yield* tell(person, "recovery_code_used");
   });
-  return { settle };
+  return settling(person, settle);
 });
 
 const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: PasskeyProof) {

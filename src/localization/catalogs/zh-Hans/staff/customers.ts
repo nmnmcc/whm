@@ -210,8 +210,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "发送设置新密码的链接",
     resetSent: "链接已发送",
     removeSteps: "取消两步验证",
-    removeStepsQuestion: (name: string) => `取消 ${name} 的两步验证`,
-    removeStepsConsequence: "此后仅凭密码即可登录",
+    removalReason: "原因",
+    removalWaits: "没有正确的 PIN 码时，24 小时后才取消",
+    stepsEndAt: (at: string) => `两步验证将于 ${at} 取消`,
   },
   people: {
     search: "姓名或电子邮箱",
