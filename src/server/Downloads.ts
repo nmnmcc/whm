@@ -207,7 +207,19 @@ export const listIn = Effect.fn("Downloads.listIn")(function* (reader: Reader, s
 
 const mostFound = 50;
 
-/** The files that have what a reader looks for, the best ones first. */
+/** Some files, as far as a reader can have them wherever they stand. */
+export const some = Effect.fn("Downloads.some")(function* (reader: Reader, ids: ReadonlyArray<DownloadId>) {
+  const sections = Array.map(yield* shownSections(reader), Struct.get("id"));
+  const { read } = yield* Database;
+  const found = yield* read
+    .select(shown)
+    .from(downloads)
+    .where(and(inArray(downloads.id, ids), inArray(downloads.categoryId, sections), yield* isFor(reader)))
+    .orderBy(downloads.position, downloads.id);
+  return Array.map(found, yield* entryOf(reader.language));
+});
+
+/** The files that have what a reader looks for, the best ones first, with their places. */
 export const search = Effect.fn("Downloads.search")(function* (
   reader: Reader,
   wanted: string,
@@ -223,7 +235,8 @@ export const search = Effect.fn("Downloads.search")(function* (
     .where(and(inArray(downloads.categoryId, sections), yield* isFor(reader), where))
     .orderBy(...orderBy, downloads.id)
     .limit(mostFound);
-  return Array.map(found, yield* entryOf(reader.language));
+  const entry = yield* entryOf(reader.language);
+  return Array.map(found, (row) => ({ categoryId: row.categoryId, entry: entry(row) }));
 });
 
 /** The files that come with one service. Those that others can have as well stand in the help. */

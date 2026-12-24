@@ -21,35 +21,6 @@ export interface Page {
   readonly document: Markdown.Document;
 }
 
-/** A heading with the name by which a link finds it. */
-export interface Section {
-  readonly id: string;
-  readonly level: number;
-  readonly text: string;
-}
-
-/** The name of a heading in a link, as GitHub makes it. */
-const slug = (text: string): string =>
-  pipe(
-    String.toLowerCase(text),
-    String.replaceAll(/[^\p{L}\p{N}\s_-]/gu, ""),
-    String.trim,
-    String.replaceAll(/\s/g, "-"),
-  );
-
-/** The headings of a document in their order. The second one of a name is told from the first by a number. */
-export const sectionsOf = ({ blocks }: Markdown.Document): ReadonlyMap<Markdown.Heading, Section> => {
-  const headings = Array.filter(blocks, (block) => block._tag === "Heading");
-  return new Map(
-    Array.map(headings, (heading, index) => {
-      const text = textOf(heading.content);
-      const before = Array.filter(Array.take(headings, index), ({ content }) => slug(textOf(content)) === slug(text));
-      const id = before.length === 0 ? slug(text) : `${slug(text)}-${before.length}`;
-      return [heading, { id, level: heading.level, text }];
-    }),
-  );
-};
-
 /** The first words of a document, for lists and for search engines. */
 export const beginningOf = ({ blocks }: Markdown.Document): string =>
   pipe(

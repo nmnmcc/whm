@@ -6,16 +6,14 @@ import {
   AnnouncementFilter,
   AnnouncementMonth,
   AnnouncementView,
-  ArticleEntry,
-  ArticleTag,
   ArticleView,
   Findings,
-  HelpFilter,
   IssueNotice,
   NetworkIssueView,
   NetworkServer,
   Section,
   SectionView,
+  Wanted,
 } from "../Content.ts";
 import { NotFound, Refused, Unauthorized } from "../Errors.ts";
 import { StartView } from "../Front.ts";
@@ -65,18 +63,13 @@ export class ContentApi extends HttpApiGroup.make("content")
       success: SectionView,
       error: guarded,
     }),
-    /**
-     * The articles and files that have the words that somebody looks for, the best first, or the articles with a tag.
-     */
-    HttpApiEndpoint.get("search", "/articles", {
-      query: { ...query, ...HelpFilter.fields },
-      success: Findings,
+    /** The articles and files that have the words that somebody looks for in their titles, tags or texts, the best first. */
+    HttpApiEndpoint.get("search", "/articles", { query: { ...query, search: Wanted }, success: Findings, error }),
+    /** Tells staff what somebody has looked for, if there is neither an article nor a file for it. Not who it was. */
+    HttpApiEndpoint.post("missed", "/missed-searches", {
+      payload: Schema.Struct({ ...query, search: Wanted }),
       error,
     }),
-    /** The tags of the articles, with how many each has. */
-    HttpApiEndpoint.get("tags", "/article-tags", { success: Schema.Array(ArticleTag), error }),
-    /** The five articles that are read the most, the first of them first. There are none if the reader sees fewer than ten. */
-    HttpApiEndpoint.get("mostRead", "/most-read-articles", { query, success: Schema.Array(ArticleEntry), error }),
     /** An article of the knowledge base. */
     HttpApiEndpoint.get("article", "/articles/:id", { params: article, query, success: ArticleView, error: guarded }),
     /** Counts that somebody has read an article. */

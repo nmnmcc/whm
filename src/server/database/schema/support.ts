@@ -773,7 +773,20 @@ export const articles = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.categoryId), index().using("gin", t.tags)],
+  (t) => [index().on(t.categoryId)],
+);
+
+/** What readers looked for in the help each day and did not find. */
+export const missedSearches = snakeCase.table(
+  "missed_searches",
+  {
+    day: day().notNull(),
+    language: text().$type<Language>().notNull(),
+    search: text().notNull(),
+    times: integer().notNull().default(1),
+    lastAt: instant().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.day, t.language, t.search] })],
 );
 
 /** Files for customers. Each is either in the directory of files or elsewhere. */

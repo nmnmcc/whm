@@ -1,5 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, Predicate, Schema, Struct } from "effect";
+import { TestClock } from "effect/testing";
 
 import {
   type AnnouncementInput,
@@ -7,15 +8,16 @@ import {
   type ArticleInput,
   ArticleView,
   type CategoryInput,
-  type HelpFilter,
   Section,
 } from "#domain/Content";
+import { type DownloadInput, pathOf } from "#domain/Downloads";
 import type { ArticleId, CategoryId, CustomerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { Tag } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
 import * as Content from "#server/Content";
 import { Database } from "#server/database/Database";
+import * as Downloads from "#server/Downloads";
 import { inquiry, known, operation } from "#server/Operation";
 import type { Reader } from "#server/Readers";
 
@@ -58,10 +60,11 @@ const stranger = (language: Language = "en"): Reader => ({ language, customer: n
 const customer = (id: CustomerId): Reader => ({ language: "en", customer: { id, seesServices: true } });
 
 const titlesOf = Array.map(({ title }: ArticleEntry) => title.text);
-const mostRead = (reader: Reader) => Effect.map(inquiry(Content.mostRead(reader)), titlesOf);
-const found = (filter: HelpFilter, reader = stranger()) =>
-  Effect.map(inquiry(Content.search(filter, reader)), ({ articles }) => titlesOf(articles));
-const search = (wanted: string) => found({ search: wanted });
+const search = (wanted: string, reader = stranger()) =>
+  Effect.map(inquiry(Content.search(wanted, reader)), ({ articles }) => titlesOf(articles));
+
+const miss = (wanted: string, ip: string, language?: Language) =>
+  Content.missed(wanted, stranger(language)).pipe(from(ip));
 
 /** What becomes of a wish to read something. */
 const askedFor = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
@@ -78,9 +81,7 @@ const leaf = (id: CategoryId, reader: Reader) => askedFor(inquiry(Content.sectio
 const ways = (reader: Reader) =>
   Effect.all({
     outline: Effect.map(inquiry(Content.knowledgeBase(reader)), outline),
-    search: found({ search: "router" }, reader),
-    tag: found({ tag: Tag.make("router") }, reader),
-    tags: inquiry(Content.tags(reader)),
+    search: search("router", reader),
   });
 
 interface Outline {
@@ -226,14 +227,10 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       assert.deepStrictEqual(yield* ways(stranger()), {
         outline: [{ Open: ["Router six"] }],
         search: ["Router six"],
-        tag: ["Router six"],
-        tags: [{ tag: Tag.make("router"), articles: 1 }],
       });
       const seen = yield* ways(signedIn);
       assert.deepStrictEqual(seen.outline, [{ Inside: ["Router four"] }, { Open: ["Router five", "Router six"] }]);
       assert.sameMembers([...seen.search], all);
-      assert.sameMembers([...seen.tag], all);
-      assert.deepStrictEqual(seen.tags, [{ tag: Tag.make("router"), articles: 3 }]);
 
       for (const way of [look, count]) {
         assert.deepStrictEqual(Array.dedupe(yield* Effect.forEach(hidden, way(signedIn))), ["NotFound"]);
@@ -265,15 +262,10 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
       yield* operation(Content.setCounts(seldom, { views: 4, useful: 0, useless: 0 }));
       const { related } = yield* inquiry(Content.article(own, stranger()));
       assert.deepStrictEqual(titlesOf(related), ["Both", "One, read often", "One, read seldom"]);
-      assert.deepStrictEqual((yield* inquiry(Content.article(often, stranger()))).votes, { all: 4, useful: 3 });
-      assert.deepStrictEqual(
-        Array.map(yield* inquiry(Content.tags(stranger())), ({ articles, tag }) => [tag, articles]),
-        [
-          [mail, 4],
-          [dns, 3],
-          [spam, 2],
-        ],
-      );
+      assert.deepStrictEqual((yield* inquiry(Content.article(often, stranger()))).votes, { useful: 3, useless: 1 });
+      // A tag is found as a word is, and what has it stands before what only speaks of it.
+      yield* addArticle(id, { en: "Speaks of it" }, { body: { en: "All about spam" } });
+      assert.deepStrictEqual(yield* search("spam"), ["Both", "Own", "Speaks of it"]);
     }),
   );
 
@@ -319,34 +311,56 @@ layer(World.layer, { buildPerTest: true })("Content", (test) => {
     }),
   );
 
-  test.effect("offers a place to begin once there are many articles, of which a reader sees no other ones", () =>
+  test.effect("tells staff for a month what people have looked for and not found", () =>
     Effect.gen(function* () {
-      const section = yield* addCategory("All");
-      const ids = yield* Effect.forEach(Array.range(1, 9), (number) =>
-        addArticle(section, { en: `Article ${number}` }),
+      const id = yield* addCategory("All");
+      yield* addArticle(id, { en: "Invoices" });
+      const list = Effect.map(
+        inquiry(Content.missedSearchList),
+        Array.map(({ language, search: sought, times }) => [sought, language, times]),
       );
-      const secret = yield* addArticle(section, { en: "For customers" }, { readers: "customers" });
+      yield* miss("Node.js version", "192.0.2.1");
+      yield* miss("  node.js   VERSION ", "192.0.2.2");
+      yield* miss("Node.js version", "192.0.2.3", "de");
+      // Whoever says so without a reason is not heard.
+      yield* miss("invoices", "192.0.2.4");
+      yield* miss(" ?! ", "192.0.2.5");
+      assert.deepStrictEqual(yield* list, [
+        ["node.js version", "en", 2],
+        ["node.js version", "de", 1],
+      ]);
+      yield* TestClock.adjust("31 days");
+      yield* miss("backups", "192.0.2.1");
+      assert.deepStrictEqual(yield* list, [["backups", "en", 1]]);
+    }),
+  );
+
+  test.effect("shows the files that an article leads to, as far as its reader may have them", () =>
+    Effect.gen(function* () {
+      const categoryId = yield* addCategory("All");
+      const file = (title: string, access: DownloadInput["access"]) =>
+        operation(
+          Downloads.add({
+            categoryId,
+            title: { en: title },
+            body: {},
+            position: 0,
+            access,
+            url: new URL("https://example.com/file.zip"),
+          }),
+        );
+      const open = yield* file("Open", { _tag: "Everyone" });
+      const theirs = yield* file("Theirs", { _tag: "Customers" });
       const { id: customerId } = yield* World.addCustomer();
-      yield* Effect.forEach(
-        [...Array.replicate(secret, 9), ...Array.flatMap(ids, (id, by) => Array.replicate(id, by))],
-        (id, by) => Content.countView(id, customer(customerId)).pipe(from(`192.0.2.${by}`)),
+      const links = Array.join(
+        Array.map([open, theirs], (each) => `[a file](https://customers.example.com${pathOf(each)})`),
+        " ",
       );
-      assert.deepStrictEqual(yield* mostRead(stranger()), []);
-      assert.deepStrictEqual(yield* mostRead(customer(customerId)), [
-        "For customers",
-        "Article 9",
-        "Article 8",
-        "Article 7",
-        "Article 6",
-      ]);
-      yield* addArticle(section, { en: "One more" });
-      assert.deepStrictEqual(yield* mostRead(stranger()), [
-        "Article 9",
-        "Article 8",
-        "Article 7",
-        "Article 6",
-        "Article 5",
-      ]);
+      const id = yield* addArticle(categoryId, { en: "Tools" }, { body: { en: links } });
+      const filesFor = (reader: Reader) =>
+        Effect.map(inquiry(Content.article(id, reader)), ({ files }) => Array.map(files, ({ title }) => title.text));
+      assert.deepStrictEqual(yield* filesFor(stranger()), ["Open"]);
+      assert.deepStrictEqual(yield* filesFor(customer(customerId)), ["Open", "Theirs"]);
     }),
   );
 

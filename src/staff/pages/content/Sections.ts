@@ -15,6 +15,12 @@ export class ListCategories extends UiHttpApi.QueryService<ListCategories>()("st
   endpoint: "categories",
 }) {}
 
+export class ListDownloads extends UiHttpApi.QueryService<ListDownloads>()("staff/ListDownloads", {
+  ...queries,
+  group: "staffContent",
+  endpoint: "downloads",
+}) {}
+
 /** How many of all said that an article has helped, and which part of them that is. */
 export const shareOf = ({ format }: Wording, useful: number, all: number): readonly [string, string, string] => [
   format.number(useful),

@@ -7,6 +7,7 @@ import { Icon } from "#components/Icon";
 import { Api } from "#domain/api/Api";
 import type { Rule } from "#domain/Errors";
 import { Event, needsOfEvent } from "#domain/Hooks";
+import { type Chapter, chaptersOf } from "#domain/Markdown";
 import { catalogs } from "#localization/Catalogs";
 import { accessOf } from "#server/http/Contract";
 import { exampleOf } from "#server/http/Examples";
@@ -14,7 +15,7 @@ import { remarks } from "#server/http/Remarks";
 
 import { code, heading, island, link, name, paragraph, strong, table, text } from "./Blocks.ts";
 import * as Notation from "./Notation.ts";
-import { type Page, type Section, sectionsOf } from "./Page.ts";
+import type { Page } from "./Page.ts";
 import { site } from "./Project.ts";
 import { saidIn } from "./Reading.ts";
 import { rules } from "./Rules.ts";
@@ -122,8 +123,8 @@ const pageOf = (group: string, about: string, members: Array.NonEmptyReadonlyArr
   /** The calls of the page at a glance, each with the way to it. */
   const glances = Array.zipWith(
     members,
-    Array.filter(Array.fromIterable(sectionsOf({ blocks }).values()), ({ level }) => level === 2),
-    ({ method, path }, { id, text: label }: Section) => island("Call", { method, path, label, id }),
+    Array.filter(Array.fromIterable(chaptersOf({ blocks }).values()), ({ level }) => level === 2),
+    ({ method, path }, { id, text: label }: Chapter) => island("Call", { method, path, label, id }),
   );
   return {
     part: "api",

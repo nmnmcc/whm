@@ -174,7 +174,7 @@ layer(World.layer, { buildPerTest: true })("Downloads", (test) => {
       const category = yield* addCategory();
       const id = yield* add(category, "Mail client", { body: { en: "For every computer" } });
       yield* add(category, "Secret client", { access: { _tag: "Nobody" } });
-      const { downloads } = yield* inquiry(Content.search({ search: "client" }, stranger));
+      const { downloads } = yield* inquiry(Content.search("client", stranger));
       assert.deepStrictEqual(
         Array.map(downloads, ({ title }) => title.text),
         ["Mail client"],

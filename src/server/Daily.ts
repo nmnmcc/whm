@@ -65,6 +65,7 @@ import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
 import * as Connections from "./Connections.ts";
+import * as Content from "./Content.ts";
 import * as Currencies from "./Currencies.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import type { Subject } from "./DailyHistory.ts";
@@ -1092,6 +1093,7 @@ const outdated = Effect.gen(function* () {
     incomingMails,
     keptCalls,
     leases,
+    missedSearches,
     mistakes,
     moduleLogs,
     paymentLinks,
@@ -1143,6 +1145,7 @@ const outdated = Effect.gen(function* () {
           .where(lt(tickets.closedAt, ago(30))),
       )}`,
     ],
+    [missedSearches, lte(missedSearches.day, CalendarDate.addDays(today, -Content.missedFor))],
     // What nobody has gone on with for so long nobody will send.
     [ticketDrafts, lt(ticketDrafts.changedAt, ago(90))],
     [findings, sql`${findings.isTaken} and ${lt(findings.foundAt, old)}`],

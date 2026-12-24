@@ -18,6 +18,7 @@ import {
   Cancellation,
   Mailbox,
   NewMailbox,
+  OwnMailbox,
   OwnServiceEntry,
   OwnServiceView,
   PasswordLink,
@@ -115,6 +116,11 @@ export class ServicesApi extends HttpApiGroup.make("services")
       success: Schema.Array(Mailbox),
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
+    /** The mailboxes of all services of the account, as far as their panels tell, for what is the same with each of them. */
+    HttpApiEndpoint.get("allMailboxes", "/mailboxes", { success: Schema.Array(OwnMailbox), error: limited }).annotate(
+      NeedsOfCustomer,
+      "services.access",
+    ),
     /** Makes a mailbox for the domain of the service at its panel, which is as much as being in the panel. */
     HttpApiEndpoint.post("addMailbox", "/services/:id/mailboxes", {
       params,

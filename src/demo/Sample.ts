@@ -13,6 +13,7 @@ import { BlockInput } from "#domain/Blocks";
 import { CalendarEventInput } from "#domain/Calendar";
 import * as CalendarDate from "#domain/CalendarDate";
 import { CampaignInput } from "#domain/Campaigns";
+import { ClockTime } from "#domain/ClockTime";
 import { anyCustomer, anyService } from "#domain/Conditions";
 import { AnnouncementInput, ArticleCounts, ArticleInput, CategoryInput, NetworkIssueInput } from "#domain/Content";
 import { CreditNoteInput } from "#domain/Corrections";
@@ -20,7 +21,7 @@ import { CreditChange } from "#domain/Credit";
 import { CurrencyInput } from "#domain/Currencies";
 import { NoteInput } from "#domain/CustomerNotes";
 import { FieldInput } from "#domain/CustomFields";
-import { DownloadInput } from "#domain/Downloads";
+import { DownloadInput, pathOf } from "#domain/Downloads";
 import { ExportInput } from "#domain/Exports";
 import { ExtensionCategoryInput, ExtensionInput } from "#domain/Extensions";
 import { FeeInput } from "#domain/Fees";
@@ -31,6 +32,7 @@ import type { DepartmentId, ProductId, TicketId } from "#domain/Ids";
 import { InvoiceInput } from "#domain/Invoices";
 import { MailAccountInput } from "#domain/MailAccounts";
 import { MailDomainInput } from "#domain/MailDomains";
+import { mailSettings } from "#domain/Markdown";
 import { UsagePrices } from "#domain/Metering";
 import { AccountInput } from "#domain/Modules";
 import { BoardNoteInput } from "#domain/Notes";
@@ -44,9 +46,11 @@ import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
 import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
+import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
 import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
 import { Publication, RulesChange } from "#domain/SettingsVersions";
+import { addressIn } from "#domain/Site";
 import { AdminInput, ApiKeyInput } from "#domain/Staff";
 import {
   CannedReplyInput,
@@ -75,16 +79,19 @@ export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
 export const joao = "joao@example.com";
 
-const message = (input: string): FormData => {
-  const form = new FormData();
-  form.append("input", input);
-  return form;
-};
-export const written = <A, I>(schema: Schema.Codec<A, I>, value: I) =>
+const message =
+  (files: ReadonlyArray<File>) =>
+  (input: string): FormData => {
+    const form = new FormData();
+    form.append("input", input);
+    for (const file of files) form.append("files", file);
+    return form;
+  };
+export const written = <A, I>(schema: Schema.Codec<A, I>, value: I, files: ReadonlyArray<File> = []) =>
   given(schema, value).pipe(
     Effect.flatMap(Schema.encodeEffect(besideFiles(schema))),
     Effect.orDie,
-    Effect.map(message),
+    Effect.map(message(files)),
   );
 
 /** What the custom fields of the sample have in common. */
@@ -924,6 +931,15 @@ const questions = Effect.fn("Sample.questions")(function* ({ staff: { fields } }
   });
 });
 
+/** The file to which the article about mail programs has a link. */
+const settingsSheet = new File(
+  [
+    "Username: your whole mail address\nIncoming: the server of your website, port 993, SSL/TLS\nOutgoing: the same server, port 465, SSL/TLS\n",
+  ],
+  "mail-settings.txt",
+  { type: "text/plain" },
+);
+
 /** What the help says besides the articles that show more, with how often it was read. */
 const articles = [
   {
@@ -967,7 +983,7 @@ const articles = [
     },
   },
   {
-    category: "mail",
+    category: "programs",
     views: 263,
     tags: ["mail", "phone"],
     title: { en: "How to read your mail on a phone", de: "So lesen Sie Ihre E-Mails am Telefon" },
@@ -1008,7 +1024,7 @@ const articles = [
   },
 ] as const;
 
-const publications = Effect.fn("Sample.publications")(function* ({ staff }: Browser) {
+const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser) {
   const { desk, staffContent } = staff;
   yield* staffContent.addAnnouncement({
     payload: yield* given(AnnouncementInput, {
@@ -1046,15 +1062,39 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       position: 2,
     }),
   });
+  const programs = yield* staffContent.addCategory({
+    payload: yield* given(CategoryInput, {
+      parentId: mail,
+      name: { en: "Mail programs", de: "E-Mail-Programme", ja: "メールソフト" },
+      readers: "everyone",
+      position: 0,
+    }),
+  });
+  const sheet = yield* staffContent.addDownload({
+    payload: yield* written(
+      DownloadInput,
+      {
+        categoryId: programs,
+        title: { en: "Mail settings on one page", de: "E-Mail-Einstellungen auf einer Seite" },
+        body: { en: "To print, or to pass on to whoever sets up the computer." },
+        access: { _tag: "Everyone" },
+        position: 0,
+        url: null,
+      },
+      [settingsSheet],
+    ),
+  });
+  const address = addressIn({ url: baseUrl }, pathOf(sheet));
   const reading = yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
-      categoryId: mail,
+      categoryId: programs,
       readers: "everyone",
       position: 0,
       tags: ["mail", "computer"],
       title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
       body: {
-        en: "Enter these two servers in your mail program:\n\n- **IMAP**: port 993\n- **SMTP**: port 465\n\nBoth are named like your domain, such as `mail.example.com`.",
+        en: `Every mail program can read your mailbox. Choose **IMAP**, and enter these values:\n\n## Servers\n\n${mailSettings}\n\n## Thunderbird\n\n1. Open **Settings**, then **Account Settings**.\n2. Choose **Add Mail Account** under **Account Actions**.\n3. Enter your name, the address and the password of the mailbox.\n4. Compare what the program has found with the values above.\n\n## Outlook\n\nChoose **Advanced options** when you add the account, and then **IMAP**. Enter the values above.\n\n## If it does not work\n\n- The password is refused: set a new one at the service. It works at once.\n- The certificate does not fit: enter the server from above, and not your domain.\n- Mails come in and do not go out: compare the outgoing port.\n\nThere is also [a page to print](${address}).`,
+        de: `Jedes E-Mail-Programm kann Ihr Postfach lesen. Wählen Sie **IMAP**, und geben Sie diese Werte ein:\n\n## Server\n\n${mailSettings}\n\n## Thunderbird\n\n1. Öffnen Sie **Einstellungen**, dann **Konten-Einstellungen**.\n2. Wählen Sie unter **Konten-Aktionen** den Eintrag **E-Mail-Konto hinzufügen**.\n3. Geben Sie Ihren Namen, die Adresse und das Passwort des Postfachs ein.\n4. Vergleichen Sie, was das Programm gefunden hat, mit den Werten oben.\n\n## Outlook\n\nWählen Sie beim Hinzufügen des Kontos **Erweiterte Optionen** und dann **IMAP**. Geben Sie die Werte von oben ein.\n\n## Wenn es nicht funktioniert\n\n- Das Passwort wird abgelehnt: Legen Sie beim Dienst ein neues fest. Es gilt sofort.\n- Das Zertifikat passt nicht: Geben Sie den Server von oben ein, nicht Ihre Domain.\n- E-Mails kommen an, gehen aber nicht hinaus: Vergleichen Sie den Port für den Ausgang.\n\nEs gibt auch [eine Seite zum Ausdrucken](${address}).`,
       },
     }),
   });
@@ -1067,7 +1107,7 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       const id = yield* staffContent.addArticle({
         payload: yield* given(ArticleInput, {
           ...article,
-          categoryId: category === "basics" ? basics : mail,
+          categoryId: { basics, mail, programs }[category],
           readers: "everyone",
           position: index + 1,
         }),
@@ -1086,6 +1126,33 @@ const publications = Effect.fn("Sample.publications")(function* ({ staff }: Brow
       access: { _tag: "Everyone" },
       position: 0,
       url: "https://www.thunderbird.net/",
+    }),
+  });
+  const workday = { from: ClockTime.make("09:00"), until: ClockTime.make("18:00") };
+  const today = yield* DateTime.withCurrentZoneOffset(CalendarDate.today, 0);
+  yield* desk.setReplyTimes({
+    payload: yield* given(ReplyTimesInput, {
+      week: {
+        monday: workday,
+        tuesday: workday,
+        wednesday: workday,
+        thursday: workday,
+        friday: workday,
+        saturday: { from: ClockTime.make("10:00"), until: ClockTime.make("14:00") },
+        sunday: null,
+      },
+      restDays: [
+        {
+          day: CalendarDate.addDays(today, 20),
+          name: { en: "Day out with everybody", de: "Betriebsausflug", ja: "社員旅行" },
+          shift: null,
+        },
+      ],
+      targets: noTargets,
+      showsTargets: false,
+      showsHours: true,
+      departments: [],
+      reminders: [],
     }),
   });
   // Two in the morning in Tokyo.
@@ -1302,7 +1369,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
   const { machine, starter, storage } = yield* catalogue(office);
-  const departmentId = yield* publications(office);
+  const departmentId = yield* publications(baseUrl, office);
   yield* mailings(office, starter);
   yield* questions(office);
 

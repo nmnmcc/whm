@@ -1,7 +1,7 @@
 /** The files that customers can have, for those who offer them. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Heading } from "#components/Editing";
@@ -13,16 +13,9 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import type { DownloadAccess } from "#domain/Downloads";
 
-import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { choicesOf, ListCategories, placesOf } from "./Sections.ts";
-
-class ListDownloads extends UiHttpApi.QueryService<ListDownloads>()("staff/ListDownloads", {
-  ...queries,
-  group: "staffContent",
-  endpoint: "downloads",
-}) {}
+import { choicesOf, ListCategories, ListDownloads, placesOf } from "./Sections.ts";
 
 export const Downloads = Html.component({
   name: "Downloads",

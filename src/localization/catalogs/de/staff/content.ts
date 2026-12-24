@@ -28,6 +28,15 @@ export const content: StaffTexts["content"] = {
     counts: "Aufrufe und Stimmen",
     look: "Auf der Website ansehen",
     noCategories: "Keine Kategorien",
+    forReaders: "Für den Leserkreis",
+    mailSettings: "Einstellungen für ihr Postfach",
+    missed: {
+      title: "Suchen ohne Ergebnis in den letzten 30 Tagen",
+      search: "Suche",
+      language: "Sprache",
+      times: "Anzahl",
+      lastAt: "Zuletzt",
+    },
   },
   categories: {
     add: "Neue Kategorie",

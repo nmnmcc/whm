@@ -8,9 +8,11 @@ import { Heading } from "#components/Editing";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
+import { Part } from "#components/Record";
 import { Status, Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { nextOf, Rows, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { endonyms } from "#domain/Language";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -23,6 +25,12 @@ class ListArticles extends UiHttpApi.QueryService<ListArticles>()("staff/ListArt
   endpoint: "articles",
 }) {}
 
+class ListMissedSearches extends UiHttpApi.QueryService<ListMissedSearches>()("staff/ListMissedSearches", {
+  ...queries,
+  group: "staffContent",
+  endpoint: "missedSearches",
+}) {}
+
 export const Articles = Html.component({
   name: "Articles",
   props: Schema.Struct({ route: StaffRoute.subset(["Articles"]) }),
@@ -32,6 +40,7 @@ export const Articles = Html.component({
   queries: {
     articles: { query: ListArticles, args: ({ props }) => ({ query: props.route.search }) },
     categories: { query: ListCategories, args: () => ({}) },
+    missed: { query: ListMissedSearches, args: () => ({}) },
   },
 })
   .make({
@@ -43,6 +52,7 @@ export const Articles = Html.component({
       const { before, ...search } = h.props.route.search;
       const places = placesOf(words, Option.getOrElse(AsyncResult.value(h.queries.categories), Array.empty));
       const choices = choicesOf(places);
+      const missed = Option.getOrElse(AsyncResult.value(h.queries.missed), Array.empty);
 
       const add = { label: texts.titles.NewArticle, href: StaffRoute.NewArticle.href() };
       return Page(h, {
@@ -104,8 +114,26 @@ export const Articles = Html.component({
                 ),
               ),
             ),
+            Array.isReadonlyArrayNonEmpty(missed) &&
+              Part(
+                h,
+                { title: own.missed.title },
+                Rows(h, words, {
+                  rows: missed,
+                  key: (each) => `${each.language} ${each.search}`,
+                  columns: [
+                    {
+                      name: own.missed.search,
+                      cell: (each) => h.span.attr("lang", each.language).children(each.search),
+                    },
+                    { name: own.missed.language, cell: ({ language }) => endonyms[language] },
+                    { name: own.missed.times, isNumber: true, cell: ({ times }) => words.format.number(times) },
+                    { name: own.missed.lastAt, cell: ({ lastAt }) => Moment(h, words, lastAt) },
+                  ],
+                }),
+              ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListArticles.layer, ListCategories.layer]));
+  .pipe(Component.provide([ListArticles.layer, ListCategories.layer, ListMissedSearches.layer]));
