@@ -70,6 +70,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   from: ["Lena Brandt", null],
   gateway: ["Stripe"],
   matter: [{ _tag: "Service", id }],
+  methods: [["Visa 4242", "DE89 3000"]],
   matters: [[{ _tag: "Invoice", id }]],
   method: ["Visa •••• 4242", ""],
   group: ["Agencies", null],

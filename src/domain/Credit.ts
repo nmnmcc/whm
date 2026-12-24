@@ -148,8 +148,6 @@ export const CreditSummary = Schema.Struct({
   commission: Money,
   /** The balance up to which customers can buy credit, if there is one. */
   limit: Schema.NullOr(Money),
-  /** Whether each new invoice takes what it can from the credit. */
-  isAutomatic: Schema.Boolean,
   /** The years in which it changed, the latest first. */
   years: Schema.Array(Year),
   offer: CreditOffer,

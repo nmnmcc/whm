@@ -3,7 +3,7 @@
  * speaking to a panel. A job offered in a transaction exists if, and only if,
  * that commits.
  */
-import { Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
+import { Array, Context, type DateTime, Duration, Effect, Layer, Record, Schedule, Schema } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { Base64Url } from "effect/encoding";
 import { PersistedQueue } from "effect/persistence";
@@ -19,6 +19,7 @@ import {
   type InvoiceId,
   type MailAccountId,
   MailId,
+  type PayMethodId,
   type ServerId,
   type ServiceId,
   type UpgradeId,
@@ -228,8 +229,11 @@ export const hear = (plugin: ModuleName, activityId: ActivityId, customerId: Cus
     jobs.offer({ _tag: "Hear", plugin, activityId, customerId }, { id: `hear:${plugin}:${activityId}` }),
   );
 
-export const charge = (invoiceId: InvoiceId) =>
-  Jobs.use((jobs) => jobs.offer({ _tag: "Charge", invoiceId }, { id: `charge:${invoiceId}` }));
+/** Charges an invoice. After payment methods that were declined for it today, it goes on with the next one. */
+export const charge = (invoiceId: InvoiceId, declined: ReadonlyArray<PayMethodId> = []) =>
+  Jobs.use((jobs) =>
+    jobs.offer({ _tag: "Charge", invoiceId, declined }, { id: Array.join(["charge", invoiceId, ...declined], ":") }),
+  );
 
 /** Has the processor of a payment method that was removed here forget it too. The token goes along as it was sealed. */
 export const forget = (method: {

@@ -14,6 +14,7 @@ import {
   JointPaymentId,
   MailAccountId,
   MailId,
+  PayMethodId,
   QuoteId,
   ServerId,
   ServiceId,
@@ -103,7 +104,8 @@ export const Job = Schema.TaggedUnion({
   Provision: { serviceId: ServiceId, work: ServiceJob },
   Registrar: { domainId: DomainId, work: DomainJob },
   /** Pays an invoice with the payment method kept for it. */
-  Charge: { invoiceId: InvoiceId },
+  /** Some payment methods may have been declined for it today. */
+  Charge: { invoiceId: InvoiceId, declined: Schema.Array(PayMethodId) },
   /** Books money that has moved, of which a provider told at a time and which could not be booked then. */
   Book: { gateway: GatewayName, event: MoneyMoved, toldAt: Schema.DateTimeUtcFromString },
   /** Has a processor forget a payment method that is no longer kept here. */

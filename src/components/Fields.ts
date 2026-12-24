@@ -1002,9 +1002,14 @@ export const of = <M, Whole extends object>(
       written(amounts(currency), noNumber)(cell, { ...options, unit: currency.code }),
     optionalAmount: (cell: Form.Cell<number | null, Whole>, currency: Currency, options: Counted) =>
       written(optionally(amounts(currency)), null)(cell, { ...options, unit: currency.code }),
-    /** A choice of one. */
+    /** A choice of one. It can be left out only where nothing is a choice, or nothing was chosen yet. */
     select: <A extends string>(cell: Form.Cell<A, Whole>, options: Offered<A>) =>
-      chosen<A>(cell, options, keyed(options.options), form.refuses(cell.path, "")),
+      chosen<A>(
+        cell,
+        options,
+        keyed(options.options),
+        form.refuses(cell.path, "") || !Array.some([cell, ...options.options], ({ value }) => String.isEmpty(value)),
+      ),
     /** A choice of one or none. */
     optionalSelect: <A extends string>(
       cell: Form.Cell<A | null, Whole>,

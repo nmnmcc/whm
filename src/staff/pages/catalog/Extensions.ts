@@ -5,6 +5,7 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { Heading } from "#components/Editing";
 import { Loaded } from "#components/Loaded";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -17,7 +18,6 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import * as Order from "./Order.ts";
 import { ListExtensions } from "./Parts.ts";
 
 class ArrangeExtensions extends UiHttpApi.CommandService<ArrangeExtensions>()("staff/ArrangeExtensions", {
@@ -26,7 +26,11 @@ class ArrangeExtensions extends UiHttpApi.CommandService<ArrangeExtensions>()("s
   endpoint: "arrangeExtensions",
 }) {}
 
-const ExtensionOrder = Order.make("ExtensionOrder", Extension, ArrangeExtensions);
+const ExtensionOrder = Order.make(
+  "ExtensionOrder",
+  { id: Extension, about: Schema.Null },
+  { command: ArrangeExtensions, args: (payload) => ({ payload }) },
+);
 
 export const Extensions = Html.component({
   name: "Extensions",
@@ -96,11 +100,11 @@ export const Extensions = Html.component({
                     { name: own.transfer, isNumber: true, cell: ({ transfer }) => price(transfer) },
                     { name: own.renew, isNumber: true, cell: ({ renew }) => price(renew) },
                     {
-                      name: common.order.name,
+                      name: words.messages.common.places.name,
                       cell: ({ extension }) =>
                         ExtensionOrder(h, {
                           key: extension,
-                          props: { id: extension, all, label: words.format.host(extension) },
+                          props: { id: extension, about: null, all, label: words.format.host(extension) },
                         }),
                     },
                   ],

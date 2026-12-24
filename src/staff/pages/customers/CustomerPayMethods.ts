@@ -11,6 +11,7 @@ import { Front } from "#components/Front";
 import { Leave } from "#components/Leave";
 import { Loaded } from "#components/Loaded";
 import * as More from "#components/More";
+import * as Order from "#components/Order";
 import { PayMethodInputs, PayMethodTable } from "#components/PayMethods";
 import { Empty } from "#components/Show";
 import { Words } from "#components/Words";
@@ -41,10 +42,10 @@ class KeepPayMethod extends UiHttpApi.CommandService<KeepPayMethod>()("staff/Kee
   endpoint: "keepPayMethod",
   invalidates: () => [],
 }) {}
-class PreferPayMethod extends UiHttpApi.CommandService<PreferPayMethod>()("staff/PreferPayMethod", {
+class ArrangePayMethods extends UiHttpApi.CommandService<ArrangePayMethods>()("staff/ArrangePayMethods", {
   ...commands,
   group: "staffBilling",
-  endpoint: "preferPayMethod",
+  endpoint: "arrangePayMethods",
 }) {}
 class EditPayMethod extends UiHttpApi.CommandService<EditPayMethod>()("staff/EditPayMethod", {
   ...commands,
@@ -65,9 +66,14 @@ const AddButton = Action.make("AddButton", Schema.Struct({ id: CustomerId, gatew
 const Subject = Schema.Struct({ id: CustomerId, method: PayMethodId });
 const args = (params: typeof Subject.Type) => ({ params });
 const Menu = More.make("Menu", Subject, {
-  prefer: More.doing({ command: PreferPayMethod, args }),
   remove: More.doing({ command: RemovePayMethod, needs: "billing.delete", args }),
 });
+
+const MethodOrder = Order.make(
+  "MethodOrder",
+  { id: PayMethodId, about: CustomerId },
+  { command: ArrangePayMethods, args: (payload, id) => ({ params: { id }, payload }) },
+);
 
 const EditForm = Form.about("EditForm", Subject, {
   input: PayMethodEdit,
@@ -169,26 +175,32 @@ export const CustomerPayMethods = Html.component({
                   },
                 }),
                 Array.isReadonlyArrayNonEmpty(methods)
-                  ? PayMethodTable(h, words, methods, ({ id, isDefault, label, name }) =>
-                      Menu(h, {
-                        key: id,
-                        props: {
-                          subject: { id: customer.id, method: id },
-                          label: name === "" ? label : name,
-                          entries: [
-                            !isDefault && { name: "prefer", label: own.prefer, icon: "star" },
-                            { label: common.edit, icon: "edit", href: here({ edit: id }) },
-                            {
-                              name: "remove",
-                              label: common.remove,
-                              icon: "delete",
-                              isBad: true,
-                              doubt: { question: own.question(label), consequence: own.consequence },
-                            },
-                          ],
-                        },
-                      }),
-                    )
+                  ? PayMethodTable(h, words, {
+                      methods,
+                      place: ({ id, label }) =>
+                        MethodOrder(h, {
+                          key: id,
+                          props: { id, about: customer.id, all: Array.map(methods, (method) => method.id), label },
+                        }),
+                      actions: ({ id, label }) =>
+                        Menu(h, {
+                          key: id,
+                          props: {
+                            subject: { id: customer.id, method: id },
+                            label,
+                            entries: [
+                              { label: common.edit, icon: "edit", href: here({ edit: id }) },
+                              {
+                                name: "remove",
+                                label: common.remove,
+                                icon: "delete",
+                                isBad: true,
+                                doubt: { question: own.question(label), consequence: own.consequence },
+                              },
+                            ],
+                          },
+                        }),
+                    })
                   : Empty(h, { text: texts.customers.payMethods.empty }),
               );
             }),
@@ -203,7 +215,7 @@ export const CustomerPayMethods = Html.component({
       ListPayMethods.layer,
       ListKeepers.layer,
       KeepPayMethod.layer,
-      PreferPayMethod.layer,
+      ArrangePayMethods.layer,
       EditPayMethod.layer,
       RemovePayMethod.layer,
     ]),

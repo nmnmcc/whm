@@ -212,6 +212,17 @@ const OrderPage = Component.provide(
                     { value: "north", label: "Nord" },
                   ],
                 }),
+                // A part of a value, which the schema has no name for, and which is never without a choice.
+                fields.select(
+                  { path: "region-part", value: "inner", set: fields.cell("region").set },
+                  {
+                    label: "Bezirk",
+                    options: [
+                      { value: "inner", label: "Innen" },
+                      { value: "outer", label: "Außen" },
+                    ],
+                  },
+                ),
                 fields.select(
                   {
                     path: `${wait.path}._tag`,
@@ -347,7 +358,7 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       const optional = (label: string) => form.toHaveText(new RegExp(`${label}\\(optional\\)`));
       const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\(optional\\))`));
       yield* Effect.forEach(
-        ["Größe", "Frist", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
+        ["Größe", "Bezirk", "Frist", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
         plain,
       );
       yield* Effect.forEach(["Region", "Extras", "Ende"], optional);

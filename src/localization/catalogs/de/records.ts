@@ -235,7 +235,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Kontodaten exportiert: ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Zahlungsmittel ${label} gespeichert`,
-  PayMethodPreferred: ({ label }) => `Zahlungsmittel ${label} für automatische Zahlungen gewählt`,
+  PayMethodsArranged: ({ methods }) => `Zahlungsmittel werden in dieser Reihenfolge belastet: ${format.list(methods)}`,
+  ChargingChosen: () => "Automatische Abbuchung von Rechnungen geändert",
   PayMethodRemoved: ({ label }) => `Zahlungsmittel ${label} gelöscht`,
   PayMethodChanged: ({ label }) => `Zahlungsmittel ${label} geändert`,
   PayMethodLapsed: ({ label }) => `Zahlungsmittel ${label} gelöscht: nicht mehr belastbar`,

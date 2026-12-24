@@ -229,7 +229,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `アカウントのデータを書き出し：${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `お支払い方法 ${label} を保存`,
-  PayMethodPreferred: ({ label }) => `自動決済に使うお支払い方法を ${label} に変更`,
+  PayMethodsArranged: ({ methods }) => `お支払い方法の決済順を変更：${format.list(methods)}`,
+  ChargingChosen: () => "請求書の自動決済の設定を変更",
   PayMethodRemoved: ({ label }) => `お支払い方法 ${label} を削除`,
   PayMethodChanged: ({ label }) => `お支払い方法 ${label} を変更`,
   PayMethodLapsed: ({ label }) => `決済できなくなったお支払い方法 ${label} を削除`,

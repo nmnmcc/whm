@@ -20,6 +20,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     InvoicePaid: "ご入金の確認",
     PaymentPending: "入金待ちのお知らせ",
     PaymentFailed: "自動決済の失敗",
+    ChargeAhead: "自動決済の事前のお知らせ",
     ChargeImpossible: "自動決済に使えるお支払い方法なし",
     PayMethodEnding: "カードの有効期限のお知らせ",
     PaymentReminder: "スタッフが送る支払いのお願い",

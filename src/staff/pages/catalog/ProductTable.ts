@@ -1,8 +1,9 @@
 /** The list of products, or of add-ons, in an order that staff can change. */
-import { Array, Option, Order as Ordering, pipe } from "effect";
+import { Array, Option, Order as Ordering, pipe, Schema } from "effect";
 import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import * as Order from "#components/Order";
 import type { Nothing } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
@@ -17,7 +18,6 @@ import { moduleName } from "#localization/Cells";
 import { commands, queries } from "../../Client.ts";
 import type { Reader } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
-import * as Order from "./Order.ts";
 import { ProductState } from "./Parts.ts";
 
 export class ArrangeProducts extends UiHttpApi.CommandService<ArrangeProducts>()("staff/ArrangeProducts", {
@@ -31,7 +31,11 @@ export class GetProductIncomes extends UiHttpApi.QueryService<GetProductIncomes>
   endpoint: "productIncomes",
 }) {}
 
-const ProductOrder = Order.make("ProductOrder", ProductId, ArrangeProducts);
+const ProductOrder = Order.make(
+  "ProductOrder",
+  { id: ProductId, about: Schema.Null },
+  { command: ArrangeProducts, args: (payload) => ({ payload }) },
+);
 
 /** As many cycles have a column. */
 const mostCycles = 2;
@@ -147,9 +151,9 @@ export const ProductTable = <M>(
       ...(isWhole
         ? [
             {
-              name: common.order.name,
+              name: words.messages.common.places.name,
               cell: ({ id, name }: ProductEntry) =>
-                ProductOrder(h, { key: id, props: { id, all, label: words.translate(name) } }),
+                ProductOrder(h, { key: id, props: { id, about: null, all, label: words.translate(name) } }),
             },
           ]
         : []),

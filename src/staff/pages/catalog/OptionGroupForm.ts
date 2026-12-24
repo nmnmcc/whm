@@ -105,7 +105,7 @@ export const OptionGroupInputs = <M>(
       form
         .changes(h.button.class("button button-small"), Form.moved(list, index, by))
         .attrs({
-          "aria-label": catalog.order[to](label),
+          "aria-label": words.messages.common.places[to](label),
           "aria-disabled": index + by < 0 || index + by >= length ? "true" : undefined,
         })
         .children(sign);

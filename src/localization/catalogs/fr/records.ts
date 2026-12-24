@@ -233,7 +233,8 @@ export const activity: Messages["activity"] = (format) => ({
   CustomerDataExported: ({ parts }) =>
     `Export des données du compte : ${format.list(Array.map(parts, (part) => vocabulary.dataPart[part]))}`,
   PayMethodKept: ({ label }) => `Enregistrement du moyen de paiement ${label}`,
-  PayMethodPreferred: ({ label }) => `Choix du moyen de paiement ${label} pour les paiements automatiques`,
+  PayMethodsArranged: ({ methods }) => `Les moyens de paiement sont débités dans cet ordre : ${format.list(methods)}`,
+  ChargingChosen: () => "Modification du prélèvement automatique des factures",
   PayMethodRemoved: ({ label }) => `Suppression du moyen de paiement ${label}`,
   PayMethodChanged: ({ label }) => `Modification du moyen de paiement ${label}`,
   PayMethodLapsed: ({ label }) => `Suppression du moyen de paiement ${label} : prélèvement impossible`,

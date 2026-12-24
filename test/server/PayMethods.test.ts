@@ -8,10 +8,11 @@ import { TestClock } from "effect/testing";
 import { Address } from "#domain/Address";
 import type { CustomerId } from "#domain/Ids";
 import { CountryCode } from "#domain/Text";
+import { Actor } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import { Backend } from "#server/http/Backend";
 import { ModuleError } from "#server/modules/ModuleError";
-import { inquiry } from "#server/Operation";
+import { inquiry, ofAccount } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import { keptPage } from "#server/Site";
@@ -91,7 +92,7 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.isTrue(String.endsWith("/payment-methods?kept=kept")((yield* back(id, "?session=tok_1")).location));
       const [method, ...others] = yield* methodsOf(id);
       assert(method !== undefined);
-      World.isWith(method, { label: "Visa •••• 4242", expires: "2030-01", isDefault: true, name: "" });
+      World.isWith(method, { label: "Visa •••• 4242", expires: "2030-01", position: 0, name: "" });
       assert.strictEqual(Redacted.value(yield* PaymentTokens.open(method.token)), "tok_1");
       assert.lengthOf(others, 0);
       assert.deepStrictEqual(yield* loggedOf(id), ["PayMethodKept"]);
@@ -126,6 +127,35 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
         "kept Ada Lovelace",
         "kept Ada Lovelace",
       ]);
+    }),
+  );
+
+  test.effect("gives it the name, the address and the place that its holder wanted, and says who wanted them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      yield* World.addPayMethod(id);
+      const owner = yield* Effect.orDie(World.ownerOf(id));
+      const begin = (address: Address) =>
+        Payments.beginKeeping(id, "stripe", "customer", { name: "Travel card", address, position: 0 }).pipe(
+          Effect.provideService(Actor, { _tag: "User", id: owner.id, contactId: null, ip: "192.0.2.7" }),
+        );
+      const nowhere = { ...tokyo, area: "99" };
+      World.isWith(yield* Effect.flip(begin(nowhere)), { _tag: "Refused", rule: "address_area_unknown" });
+      const { note } = yield* begin(tokyo);
+      yield* back(id, "?session=tok_1", "customer", note);
+      const [first, second] = yield* inquiry(ofAccount(id)(Payments.methods));
+      World.isWith(first, { name: "Travel card", address: tokyo });
+      World.isWith(second, { name: "", address: null });
+      const { read } = yield* Database;
+      const logged = yield* read.query.activities.findMany({ where: { customerId: id }, orderBy: { id: "asc" } });
+      assert.deepStrictEqual(
+        Array.map(logged, ({ activity, actorId }) => [activity._tag, actorId === owner.id]),
+        [
+          ["PayMethodKept", false],
+          ["PayMethodChanged", true],
+          ["PayMethodsArranged", true],
+        ],
+      );
     }),
   );
 

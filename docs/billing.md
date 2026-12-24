@@ -610,10 +610,10 @@ Credit is money that the customer has with you. It comes from
 
 **Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
 
-With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
-staff decide for each invoice. Customers can turn this on or off for their account on their page **Credit**, and what they
-choose there counts from then on, whatever the setting is. A customer who pays can use the credit and pay the rest in another
-way in one step. Credit cannot buy credit.
+With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers
+and staff decide for each invoice. Customers can turn this on or off for their account, on their page **Credit** and on
+that of their payment methods, and what they choose there counts from then on, whatever the setting is. A customer who
+pays can use the credit and pay the rest in another way in one step. Credit cannot buy credit.
 
 The page of the customer lists each change with what it was for, its invoice, and the credit after it. The list can be
 searched, narrowed down to a kind or a year, and kept as a file for a spreadsheet. Above it stand the credit, and what was
@@ -633,23 +633,40 @@ customer an invoice for the amount, which becomes credit once it is paid.
 
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
 PayPal, and never at wsctl. Stripe, PayPal, Mollie and Authorize.net keep them only if **Keep payment methods for
-renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add with Stripe** and the
-like on their page of payment methods. Staff do the same for a customer on the page of the customer, in **Payment
-methods** under **Billing**, on a page of the provider, except for PayPal: only the customer can sign in to their PayPal account
-to approve it. While nothing keeps payment methods, customers do not have this page in their navigation, and it says
-that each invoice is paid by itself.
+renewals** is on there. A customer gives one when paying at Stripe, or without paying with **Add** on their page of
+payment methods, where they also choose its name, its place among the others and its address. Staff do the same for a
+customer on the page of the customer, in **Payment methods** under **Billing**, on a page of the provider, except for
+PayPal: only the customer can sign in to their PayPal account to approve it. While nothing keeps payment methods,
+customers do not have this page in their navigation, and it says that each invoice is paid by itself.
 
 There, a payment method gets a name of its own and an address for its bills, if that is not the one of the account. The end
 of a card can be changed after the bank has sent a new one; Stripe learns both. When the bank tells Stripe of a new end
 or number by itself, wsctl takes it over. A bank account has no end.
 
-Customers choose which one is charged. Whether they can also remove one is **Removal of kept payment methods by
-customers** in **Settings → Invoices**. If it is off, only staff can, so that renewals are charged as agreed. Removing
-one here removes it at the provider as well. wsctl charges the preferred one:
+Customers put them in the order in which they are charged, and staff can do the same on the page of the customer. Whether
+customers can also remove one is **Removal of kept payment methods by customers** in **Settings → Invoices**. If it is off,
+only staff can, so that renewals are charged as agreed. Before one is removed, the customer sees what it would have paid and
+what is charged instead. Removing one here removes it at the provider as well. wsctl charges the first one:
 
 - on the day when the invoice is due, or so many days before as **Charge saved payment methods** says,
 - and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
   Providers count declined tries and may block a card after too many, so wsctl does not try every day.
+
+If the first one is declined, the next one is charged at once, and so on to the last. The customer gets a mail only if none
+of them pays. A card whose last month has passed is charged after all others, wherever it stands. If the provider cannot be
+reached, nothing was declined, and the same one is charged again a little later.
+
+Customers decide on the same page how that goes for their account:
+
+- **Automatic charges**: without them, the customer pays each invoice by hand. Staff see and change the same as **Manual
+  payment only**, among the [terms of the customer](#terms-for-one-customer).
+- **Notice before a charge**: a mail so many days before the first charge of an invoice, with the amount and the payment
+  method.
+- **Limit per charge**: an invoice above it is not charged by itself. It is in the currency of the account, and is gone if
+  that changes.
+- **After a decline, charge the next one**: without it, only the first one is charged.
+
+Below that are the coming charges, and every charge that was made or declined.
 
 Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponing a charge by
 customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
@@ -672,9 +689,10 @@ a kept payment method, or you, when wsctl charges by itself or staff charge one.
 [Integrations](integrations.md#payment-providers) says what each provider is told. A mandate kept at Mollie is charged
 only without the customer, so it is not offered on the page of an invoice; customers pay there on a page of Mollie.
 
-**Notice of ending cards** sends a mail for each card in its last month, on the day of the month that
-you choose, and once more if the bank sends a card that ends later. A card whose last month has passed is removed here and
-at the provider on the first of the next month, unless **Keep cards that have ended** is on.
+**Notice of ending cards** sends a mail for each card in its last month, on the day of the month that you choose, and
+once more if the bank sends a card that ends later. A card whose last month has passed is removed here and at the
+provider on the first of the next month if **Keep cards that have ended** is off. It is on at first, as some banks still
+let such a card pay, and customers see on their page that it has ended.
 
 ### The payment provider of a service and of an invoice
 
@@ -1507,9 +1525,10 @@ fields](fields.md). Invoices keep the name and address that they were issued wit
 becomes a contact of the one that remains, with every permission, unless they are in it already. If they have never shown
 that their address is theirs, they get an invitation there instead. Then the other account is no more. This cannot be undone.
 
-What an account can have only once is that of the one that remains: its details, its group and its settings, the payment
-method charged by default, and its code as an affiliate, which gets what the other one has earned. A custom field that
-was filled in for both stays as it is there, and one that was filled in only for the other comes along.
+What an account can have only once is that of the one that remains: its details, its group and its settings, and its
+code as an affiliate, which gets what the other one has earned. Its payment methods are charged before those that come
+to it. A custom field that was filled in for both stays as it is there, and one that was filled in only for the other
+comes along.
 
 Both accounts must have the same currency, as wsctl converts no amounts. Services stay as they are at their panels, where
 they may still have the name of the account that is gone. It needs the permission to **Delete** customers and, as people get into

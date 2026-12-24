@@ -103,6 +103,7 @@ export const logs: StaffTexts["logs"] = {
       invoice: "Émettre les factures",
       lapse: "Mettre fin aux attentes de paiements promis",
       charge: "Débiter les moyens de paiement enregistrés",
+      tell_charge: "Prévenir les clients d’un prélèvement à venir",
       warn_card: "Prévenir les clients de l’expiration de leur carte",
       forget_card: "Supprimer les cartes expirées",
       remind: "Envoyer les rappels et les relances",

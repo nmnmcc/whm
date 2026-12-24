@@ -118,6 +118,12 @@ export const common: Common = {
   effects: "Efeitos",
   moreEffects: (count) => `mais ${count}`,
   about: (what, name) => `${what}: ${name}`,
+  places: {
+    name: "Ordem",
+    up: (name: string) => `Mover ${name} para cima`,
+    down: (name: string) => `Mover ${name} para baixo`,
+    place: (name: string, place: Count, all: Count) => `${name}: posição ${place.text} de ${all.text}`,
+  },
   /** Work on several things at once. */
   several: {
     all: "Selecionar tudo",
@@ -169,7 +175,9 @@ export const common: Common = {
   older: "Mais antigos",
   payMethods: {
     method: "Forma de pagamento",
-    isDefault: "Cobrada por padrão",
+    added: "Adicionada",
+    state: "Situação",
+    valid: "Válida",
     expired: "Expirada",
     unusable: "Fora de uso",
     name: "Nome",
@@ -183,7 +191,6 @@ export const common: Common = {
     add: "Nova forma de pagamento",
     addWith: (provider: string) => `Adicionar com ${provider}`,
     edit: "Editar a forma de pagamento",
-    prefer: "Cobrar por padrão",
     question: (method: string) => `Excluir ${method}`,
     consequence: "Sem novas cobranças",
     pending: "Aguardando o banco",

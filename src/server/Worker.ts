@@ -86,7 +86,8 @@ const perform = Job.match({
     Effect.flatMap(findDomain(domainId), (domain) =>
       domain.registrar === null && isHandWork(work) ? Registration.leave(domain, work) : Registration.run(domain, work),
     ),
-  Charge: ({ invoiceId }) => Effect.flatMap(findInvoice(invoiceId), Payments.charge),
+  Charge: ({ declined, invoiceId }) =>
+    Effect.flatMap(findInvoice(invoiceId), (invoice) => Payments.charge(invoice, declined)),
   Book: Payments.bookLater,
   Forget: ({ gateway, token }) => Payments.letGo(gateway, token),
   Mail: (mail) => Postman.use((postman) => postman.deliver(mail)),

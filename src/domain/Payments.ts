@@ -4,7 +4,7 @@ import { Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
+import { ActivityId, CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -29,8 +29,8 @@ export const PayMethodView = Schema.Struct({
   expires: Schema.NullOr(Month),
   /** Where its bills go, if not to the address of the account. */
   address: Schema.NullOr(Address),
-  /** Whether it is the one that is charged by itself. */
-  isDefault: Schema.Boolean,
+  /** Since when it is kept. */
+  keptAt: Schema.DateTimeUtcFromString,
   /** Whether its processor is still in use. Otherwise it is charged no more. */
   isUsable: Schema.Boolean,
 });
@@ -39,6 +39,54 @@ export type PayMethodView = typeof PayMethodView.Type;
 /** Whether a method has ended, which is so after its last month. */
 export const hasEnded = ({ expires }: Pick<PayMethodView, "expires">, today: CalendarDate): boolean =>
   expires !== null && expires < String.slice(0, 7)(today);
+
+/**
+ * In which order payment methods are charged. Those that are named come first, as they are named, and the others stay
+ * behind them as they were.
+ */
+export const PayMethodOrder = Schema.Array(PayMethodId).check(
+  Schema.isMinLength(1),
+  Schema.isMaxLength(100),
+  Schema.isUnique(),
+);
+export type PayMethodOrder = typeof PayMethodOrder.Type;
+
+/** How the invoices of an account are paid by themselves. */
+export const Charging = Schema.Struct({
+  /** Whether each new invoice takes what it can from the credit. Until the customer decides, it is as the operator has set it. */
+  usesCredit: Schema.Boolean,
+  /** Whether what is left is charged to a payment method. Otherwise it is paid by hand. */
+  isAutomatic: Schema.Boolean,
+  /** The most that is charged for one invoice, in the currency of the account. More than that is paid by hand. */
+  limit: Schema.NullOr(Positive),
+  /** How many days before a charge the account gets a mail about it. With null it gets none. */
+  noticeDays: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 30 }))),
+  /** Whether the next payment method is charged on the same day if one is declined. */
+  chargesNext: Schema.Boolean,
+});
+export type Charging = typeof Charging.Type;
+
+export const OwnCharging = Schema.Struct({ ...Charging.fields, currency: Currency });
+export type OwnCharging = typeof OwnCharging.Type;
+
+/** What was charged to a payment method, or declined by its bank. */
+export const OwnCharge = Schema.Struct({
+  id: Schema.Union([TransactionId, ActivityId]),
+  at: Schema.DateTimeUtcFromString,
+  /** What it was for. One payment can pay several invoices. */
+  invoices: Schema.Array(Schema.Struct({ id: InvoiceId, number: Schema.String })),
+  gateway: Schema.String,
+  /** What was charged, such as `Visa •••• 4242`. */
+  method: Schema.String,
+  amount: Money,
+  status: Schema.Literals(["paid", "declined"]),
+  /** Whether it can still be paid. */
+  isOwed: Schema.Boolean,
+});
+export type OwnCharge = typeof OwnCharge.Type;
+
+export const OwnChargeFilter = Schema.Struct({ before: Schema.optionalKey(OwnCharge.fields.id) });
+export type OwnChargeFilter = typeof OwnChargeFilter.Type;
 
 /** What a list says of the payment method that is charged. */
 export const KeptMethod = Schema.Struct(Struct.pick(PayMethodView.fields, ["id", "label", "name", "expires"]));
@@ -161,7 +209,16 @@ export type Keepers = typeof Keepers.Type;
 export const KeptOutcome = Schema.Literals(["kept", "pending", "failed"]);
 export type KeptOutcome = typeof KeptOutcome.Type;
 
-/** What the page of the kept payment methods of a customer shows: one in a form, the form of a provider, or what came of one. */
+/** What somebody wants of a payment method that they are about to add. */
+export const KeepingWishes = Schema.Struct({
+  name: OptionalLine,
+  address: Schema.NullOr(Address),
+  /** How many others are charged before it. Without it, all of them are. */
+  position: Schema.NullOr(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100 }))),
+});
+export type KeepingWishes = typeof KeepingWishes.Type;
+
+/** What the page of the kept payment methods shows staff: one in a form, the form of a provider, or what came of one. */
 export const PayMethodsSearch = {
   edit: Schema.optionalKey(PayMethodId),
   add: Schema.optionalKey(GatewayName),

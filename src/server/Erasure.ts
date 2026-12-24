@@ -6,7 +6,20 @@
  * it that wsctl holds: in the log, in jobs, in mails that were sent, in what hooks were told. Nothing on servers is
  * ended, and no registrar or panel is asked.
  */
-import { and, eq, exists, getTableName, inArray, isNotNull, isNull, notExists, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  exists,
+  getTableName,
+  inArray,
+  isNotNull,
+  isNull,
+  max,
+  notExists,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { alias, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Context, Effect, Option, Predicate, Struct } from "effect";
 
@@ -602,20 +615,15 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
       ),
     ),
   );
+  // Those of the account that stays are charged before those that come to it.
+  const last = writer
+    .select({ position: max(methods.position) })
+    .from(methods)
+    .where(eq(methods.customerId, remainingId));
   yield* writer
     .update(payMethods)
-    .set({ isDefault: false })
-    .where(
-      and(
-        eq(payMethods.customerId, mergedId),
-        exists(
-          writer
-            .select()
-            .from(methods)
-            .where(and(eq(methods.customerId, remainingId), methods.isDefault)),
-        ),
-      ),
-    );
+    .set({ position: sql`${payMethods.position} + coalesce((${last}), -1) + 1` })
+    .where(eq(payMethods.customerId, mergedId));
   yield* writer.delete(fieldValues).where(
     and(
       eq(fieldValues.customerId, mergedId),

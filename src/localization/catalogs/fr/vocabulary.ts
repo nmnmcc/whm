@@ -376,6 +376,7 @@ export const vocabulary: Messages["vocabulary"] = {
     invoice: "Factures émises",
     lapse: "Attentes de paiements promis terminées",
     charge: "Moyens de paiement enregistrés débités",
+    tell_charge: "Prélèvements annoncés",
     warn_card: "Avis d’expiration de carte envoyés",
     forget_card: "Cartes expirées supprimées",
     remind: "Rappels et relances envoyés",

@@ -104,6 +104,7 @@ export const logs = {
       invoice: "Issue invoices",
       lapse: "End waits for promised payments",
       charge: "Charge kept payment methods",
+      tell_charge: "Tell customers of a coming charge",
       warn_card: "Tell customers that their card ends",
       forget_card: "Remove cards that have ended",
       remind: "Send reminders and overdue notices",

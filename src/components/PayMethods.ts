@@ -16,18 +16,25 @@ import { AddressFields } from "./Address.ts";
 import type { Fields } from "./Fields.ts";
 import type * as Form from "./Form.ts";
 import { blankAddress } from "./Profile.ts";
-import { Status } from "./Show.ts";
+import { Day, Status } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
 type Content<M> = View.Children<M>[number];
 
-/** The methods of a customer, beginning with the one that is charged by itself, with what can be done with each. */
-export const PayMethodTable = <M, Actions extends Content<M>>(
+/** The methods of a customer as they are charged, with the place of each in that order and with what can be done with it. */
+export const PayMethodTable = <M, Place extends Content<M>, Actions extends Content<M>>(
   h: Html.H<M>,
   words: Wording,
-  methods: Array.NonEmptyReadonlyArray<PayMethodView>,
-  actions: (method: PayMethodView) => Actions,
+  {
+    actions,
+    methods,
+    place,
+  }: {
+    readonly methods: Array.NonEmptyReadonlyArray<PayMethodView>;
+    readonly place: (method: PayMethodView) => Place;
+    readonly actions: (method: PayMethodView) => Actions;
+  },
 ) => {
   const { common, document } = words.messages;
   const own = common.payMethods;
@@ -37,26 +44,24 @@ export const PayMethodTable = <M, Actions extends Content<M>>(
     columns: [
       {
         name: own.method,
-        cell: ({ gateway, label, name }) =>
-          h.div(
-            name === "" ? label : name,
-            h.div.class("small faint").children(name === "" ? null : `${label} · `, moduleName(gateway, words.naming)),
-          ),
+        cell: ({ gateway, label }) =>
+          h.div(label, h.div.class("small faint").children(moduleName(gateway, words.naming))),
       },
+      { name: common.places.name, cell: place },
+      { name: own.name, cell: ({ name }) => name },
       {
         name: document.validUntil,
         cell: ({ expires }) => (expires === null ? null : words.format.month(CalendarDate.make(`${expires}-01`))),
       },
+      { name: own.added, cell: ({ keptAt }) => Day(h, words, words.format.dayOf(keptAt)) },
       {
-        name: null,
+        name: own.state,
         cell: (method) =>
-          h.div
-            .class("row")
-            .children(
-              method.isDefault && Status(h, "good", own.isDefault),
-              hasEnded(method, words.today) && Status(h, "bad", own.expired),
-              !method.isUsable && Status(h, "warn", own.unusable),
-            ),
+          hasEnded(method, words.today)
+            ? Status(h, "bad", own.expired)
+            : method.isUsable
+              ? Status(h, "good", own.valid)
+              : Status(h, "warn", own.unusable),
       },
       { name: null, cell: actions },
     ],
@@ -71,6 +76,18 @@ const yearsFrom = (today: CalendarDate) => {
   const year = Number.parseInt(String.slice(0, 4)(today), 10);
   return Array.map(Array.range(year - 1, year + 20), (each) => `${each}`);
 };
+
+/** The address to which a method belongs, if that is not the one of the account. */
+export const OwnAddress = <M, Whole extends object>(
+  h: Html.H<M>,
+  words: Wording,
+  fields: Fields<M, Whole>,
+  cell: Form.Cell<typeof PayMethodEdit.Encoded.address, Whole>,
+  region: CountryCode | null,
+) =>
+  fields.switched(cell, { label: words.messages.common.payMethods.address, start: blankAddress(region) }, (address) =>
+    AddressFields(h, words, fields, address),
+  );
 
 /** What the holder can change of a method: what they call it, the end of a card that the bank sent anew, and its address. */
 export const PayMethodInputs = <M>(
@@ -107,9 +124,7 @@ export const PayMethodInputs = <M>(
           ),
         ),
       ),
-    fields.switched(address, { label: own.address, start: blankAddress(region) }, (cell) =>
-      AddressFields(h, words, fields, cell),
-    ),
+    OwnAddress(h, words, fields, address, region),
     fields.finish(common.save, back),
   );
 };
