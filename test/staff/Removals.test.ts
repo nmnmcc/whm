@@ -39,6 +39,9 @@ const goesOn = /\bbackTo\b|\bgoneTo\(/u;
 /** What is taken back here is that somebody has paid. How to pay is still there, and so is the page. */
 const stay = ["WithdrawTransfer"];
 
+/** What says to its page that it was done, and leaves the way on to that. */
+const told = ["HandOver"];
+
 const firstOf = (pattern: RegExp, text: string) =>
   Option.flatMap(Option.fromNullOr(pattern.exec(text)), ([, found]) => Option.fromUndefinedOr(found));
 
@@ -73,7 +76,7 @@ layer(NodeServices.layer)("What takes away the thing that a page is about", (it)
             used,
             Array.filter(({ body, method, name, path }) =>
               String.includes("...removals")(body)
-                ? !goesOn.test(text)
+                ? !Array.contains(told, name) && !goesOn.test(text)
                 : Array.contains(last, name) ||
                   (method === "DELETE" &&
                     String.includes(":")(path) &&

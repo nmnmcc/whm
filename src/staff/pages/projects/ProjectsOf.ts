@@ -1,5 +1,5 @@
 /**
- * The projects of a customer, a ticket or an invoice, as a part of their page.
+ * The projects of a customer or an invoice, as a part of their page.
  * It is not there for whoever does not see projects, and an invoice without
  * any does without it.
  */
@@ -11,7 +11,7 @@ import { Html } from "effect/ui/html";
 import { Brief } from "#components/Brief";
 import { ProjectBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { CustomerId, InvoiceId, TicketId } from "#domain/Ids";
+import { CustomerId, InvoiceId } from "#domain/Ids";
 
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -20,8 +20,6 @@ import { ListProjects } from "./Queries.ts";
 
 const Of = Schema.TaggedUnion({
   Customer: { customerId: CustomerId },
-  /** A ticket of a customer, or of a guest. */
-  Ticket: { ticketId: TicketId, customerId: Schema.NullOr(CustomerId) },
   Invoice: { invoiceId: InvoiceId },
 });
 type Of = typeof Of.Type;
@@ -29,7 +27,6 @@ type Of = typeof Of.Type;
 const filterOf = (of: Of) =>
   Of.match(of, {
     Customer: ({ customerId }) => ({ customerId }),
-    Ticket: ({ ticketId }) => ({ ticketId }),
     Invoice: ({ invoiceId }) => ({ invoiceId }),
   });
 
@@ -65,19 +62,6 @@ export const ProjectsOf = Html.component({
       if (!visit.sees("Projects")) return h.div();
       return Of.match(of, {
         Customer: () => brief,
-        Ticket: ({ customerId, ticketId }) =>
-          h.section.class("card stack").children(
-            brief,
-            visit.sees("NewProject") &&
-              h.a
-                .attr(
-                  "href",
-                  StaffRoute.NewProject.href({
-                    search: customerId === null ? { ticket: ticketId } : { ticket: ticketId, customer: customerId },
-                  }),
-                )
-                .children(own.fromTicket),
-          ),
         Invoice: () => (isEmpty ? h.div() : brief),
       });
     },

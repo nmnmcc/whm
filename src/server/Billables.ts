@@ -222,12 +222,19 @@ const ofState: Readonly<Record<BillableState, (plan: typeof tables.billables.pla
 };
 
 /** Those that match, the newest first. */
-export const list = Effect.fn("Billables.list")(function* ({ before, customerId, search, state }: BillableFilter) {
+export const list = Effect.fn("Billables.list")(function* ({
+  before,
+  customerId,
+  search,
+  state,
+  ticketId,
+}: BillableFilter) {
   const { read } = yield* Database;
   const found = yield* read.query.billables.findMany({
     where: {
       id: after(before),
       customerId: given(customerId),
+      ...(ticketId === undefined ? {} : { ticket: { id: ticketId } }),
       RAW: (billable) =>
         given(
           and(

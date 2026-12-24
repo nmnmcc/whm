@@ -1,5 +1,5 @@
 /** What an account pays for again and again: when it is due next, by what it is paid, and what a year of it costs. */
-import { Array, Effect, Option, Order, Predicate, Record, Result, Struct } from "effect";
+import { Array, Effect, Function, Option, Order, Predicate, Record, Result, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
@@ -347,17 +347,19 @@ export const issuedBy = Effect.fn("Outlook.issuedBy")(function* (day: CalendarDa
 });
 
 /** What the account pays for again, as far as whoever asks may see it. */
-const seenBy = Effect.fnUntraced(function* (session: CustomerSession) {
+const paidAgain = Effect.fnUntraced(function* (sees: (needed: ContactPermission) => boolean) {
   const { customer } = yield* Account;
   const buyer = yield* Pricing.buyerOf(customer);
   const lines = yield* owed;
   const seen = <E, R>(needed: ContactPermission, parts: Effect.Effect<ReadonlyArray<Known>, E, R>) =>
-    mayAccess(session, needed) ? parts : Effect.succeed([]);
+    sees(needed) ? parts : Effect.succeed([]);
   return [
     ...(yield* seen("services", Effect.map(services(lines, buyer), Array.flatten))),
     ...(yield* seen("domains", domains(lines, buyer))),
   ];
 });
+
+const seenBy = (session: CustomerSession) => paidAgain((needed) => mayAccess(session, needed));
 
 /** The same for them, what is due first before the rest. */
 export const view = Effect.fn("Outlook.view")(function* (session: CustomerSession, { first }: OutlookFilter) {
@@ -380,6 +382,15 @@ export const invoiced = Effect.fn("Outlook.invoiced")(function* (session: Custom
       : [],
   );
 });
+
+/** The day on which the next invoice of the account is issued by itself, for staff, who see all that it pays for. */
+export const nextInvoiceOn = Effect.gen(function* () {
+  const known = yield* paidAgain(Function.constTrue);
+  const days = Array.flatMap(known, ({ coming, isAutomatic }) =>
+    isAutomatic ? Array.map(Array.take(coming, 1), Struct.get("invoicedOn")) : [],
+  );
+  return Array.isReadonlyArrayNonEmpty(days) ? Array.min(days, Order.String) : null;
+}).pipe(Effect.withSpan("Outlook.nextInvoiceOn"));
 
 /** What is paid for a service next, with the add-ons that are due together with it. Nothing if it is never due again. */
 export const ofService = Effect.fn("Outlook.ofService")(function* (id: ServiceId) {

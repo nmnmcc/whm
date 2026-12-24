@@ -11,12 +11,26 @@ import * as Desk from "#server/Desk";
 import * as Filing from "#server/Filing";
 import { inquiry, operation } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
+import * as Sessions from "#server/Sessions";
 import * as Support from "#server/Support";
 
 import { addAdmin, addDepartment, answer, asAdmin, open, reply } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const isNot = false;
+
+/** To whom somebody can give tickets: where they work, whether they are there and get mails, and what they have to do. */
+const loads = (who: AdminId) =>
+  Effect.map(inquiry(Desk.takers).pipe(asAdmin(who)), ({ colleagues, unassigned }) => [
+    ...Array.map(colleagues, ({ departmentIds, isPresent, isTold, name, open: held }) => [
+      name,
+      departmentIds,
+      isPresent,
+      isTold,
+      held,
+    ]),
+    unassigned,
+  ]);
 
 const allOf = (...of: ReadonlyArray<ListCondition>): ListConditions => ({ needs: "all", of });
 
@@ -88,6 +102,25 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
       World.isWith(later[1], { answersToday: 0, firstAnswerMinutes: 70 });
       yield* TestClock.adjust("7 days");
       World.isWith((yield* inquiry(Desk.ofColleagues).pipe(asAdmin(ben)))[1], { firstAnswerMinutes: null });
+    }),
+  );
+
+  test.effect("says to whom a ticket can be given, who of them is there, and what each has to do", () =>
+    Effect.gen(function* () {
+      const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
+      const ann = yield* addAdmin("Ann");
+      const ben = yield* addAdmin("Ben", [desk], { notices: ["tickets"] });
+      const { id } = yield* World.addCustomer();
+      const taken = yield* open(id, desk);
+      const elsewhere = yield* open(id, sales);
+      yield* open(id, desk);
+      yield* operation(Filing.edit(taken.id, { assigneeId: ann })).pipe(asAdmin(ann));
+      yield* operation(Filing.edit(elsewhere.id, { assigneeId: ann })).pipe(asAdmin(ann));
+      assert.deepStrictEqual(yield* loads(ann), [["Ann", [], false, false, 2], ["Ben", [desk], false, true, 0], 1]);
+      // Whoever sees only some tickets learns nothing of the others.
+      assert.deepStrictEqual(yield* loads(ben), [["Ann", [], false, false, 1], ["Ben", [desk], false, true, 0], 1]);
+      yield* operation(Sessions.begin({ _tag: "Admin", id: ben }));
+      assert.deepStrictEqual(yield* loads(ben), [["Ann", [], false, false, 1], ["Ben", [desk], true, true, 0], 1]);
     }),
   );
 

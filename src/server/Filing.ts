@@ -2,19 +2,22 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import type {
   CopiesInput,
-  TicketRemoval,
   TicketEditInput,
+  TicketHandover,
   TicketMerger,
-  TicketOwner,
   TicketNumber,
+  TicketOwner,
+  TicketPeople,
+  TicketRemoval,
   TicketsHandling,
   TicketSplit,
 } from "#domain/Support";
@@ -23,24 +26,28 @@ import { TicketField } from "#domain/Vocabulary";
 import { statusName } from "#localization/Statuses";
 
 import * as Colleagues from "./Colleagues.ts";
+import { foreseen } from "./Consequences.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Incoming from "./Incoming.ts";
 import { refuse } from "./Ledger.ts";
-import { asked, audit, first, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, ofAccount, Office, officeWording, operation } from "./Operation.ts";
 import { itemName, ofService } from "./Reference.ts";
 import * as Sendings from "./Sendings.ts";
 import {
   askOpinion,
   asStaff,
+  attend,
   checkService,
   colleague,
   create,
+  leave,
   openedOf,
   ownerOf,
   record,
   referenceOf,
   Requester,
+  say,
   seenBy,
   settle,
   state as stateShown,
@@ -54,10 +61,14 @@ import {
 import * as TicketFields from "./TicketFields.ts";
 
 const {
+  billables,
   emailLogs,
   incomingMails,
   objections,
+  projects,
+  projectTickets,
   ticketAliases,
+  ticketBillables,
   ticketDrafts,
   ticketFees,
   ticketPlans,
@@ -171,6 +182,28 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { seen, ..
   );
 });
 
+/**
+ * Gives a ticket to a department and to somebody there. Whoever does that can leave them a note, and may see the ticket no
+ * more afterwards. When it is to be answered stays as it was, as the customer has waited all the same.
+ */
+export const handOver = Effect.fn("Filing.handOver")(function* (
+  id: TicketId,
+  { assigneeId, departmentId, note, seen, watches }: TicketHandover,
+) {
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket, adminId) {
+      const isGiven = Predicate.isNotNull(assigneeId) && assigneeId !== ticket.assigneeId;
+      if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
+      yield* watches ? attend(id, adminId) : leave(id, adminId);
+      yield* changing(ticket, update(id, { assigneeId, departmentId }));
+      if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
+      if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
+    }),
+    seen,
+  );
+});
+
 /** Says who else gets the answers in one's own ticket. They hear nothing before staff have written. */
 export const share = Effect.fn("Filing.share")(function* (number: TicketNumber, { copies }: CopiesInput) {
   const { find } = yield* Requester;
@@ -209,6 +242,20 @@ const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }:
   yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
 });
 
+/** Parts a ticket from the projects and the billable items of anybody but the one who asks there now. */
+const partFromOthers = Effect.fnUntraced(function* (id: TicketId, customerId: CustomerId | null) {
+  const writer = yield* Writer;
+  const isOther = (owner: AnyPgColumn) => (customerId === null ? isNotNull(owner) : ne(owner, customerId));
+  const theirProjects = writer.select({ id: projects.id }).from(projects).where(isOther(projects.customerId));
+  const theirItems = writer.select({ id: billables.id }).from(billables).where(isOther(billables.customerId));
+  yield* writer
+    .delete(projectTickets)
+    .where(and(eq(projectTickets.ticketId, id), inArray(projectTickets.projectId, theirProjects)));
+  yield* writer
+    .delete(ticketBillables)
+    .where(and(eq(ticketBillables.ticketId, id), inArray(ticketBillables.billableId, theirItems)));
+});
+
 /**
  * Gives a ticket to a customer, be it of another one, of a guest, or of another contact. It is still about its service
  * if that goes along.
@@ -231,6 +278,7 @@ export const move = Effect.fn("Filing.move")(function* (
         yield* writer.delete(objections).where(eq(objections.ticketId, id));
         // What was proposed to somebody is not for somebody else.
         yield* writer.delete(ticketFees).where(eq(ticketFees.ticketId, id));
+        yield* partFromOthers(id, customerId);
       }
       yield* changing(
         ticket,
@@ -248,6 +296,46 @@ export const move = Effect.fn("Filing.move")(function* (
       );
     }),
   );
+});
+
+/** Changes who has to do with a ticket, on both sides. */
+export const involve = Effect.fn("Filing.involve")(function* (
+  id: TicketId,
+  { closedBy, copies, owner, seen, watchers }: TicketPeople,
+) {
+  const writer = yield* Writer;
+  return yield* asStaff(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      const watching = yield* writer
+        .select({ adminId: ticketWatchers.adminId })
+        .from(ticketWatchers)
+        .where(eq(ticketWatchers.ticketId, id));
+      const before = Array.map(watching, Struct.get("adminId"));
+      yield* Effect.forEach(Array.difference(watchers, before), (adminId) =>
+        Effect.andThen(Colleagues.requireAble(adminId, "Ticket"), attend(id, adminId)),
+      );
+      yield* Effect.forEach(Array.difference(before, watchers), (adminId) => leave(id, adminId));
+      yield* changing(ticket, update(id, { closedBy, copies }));
+      const isOther = owner?.customerId !== ticket.customerId || owner.contactId !== ticket.contactId;
+      if (owner !== undefined && isOther) yield* move(id, owner);
+    }),
+    seen,
+  );
+});
+
+/** The customer who has asked, if a ticket is of one. */
+const holderOf = Effect.fnUntraced(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { customerId } = yield* asked(read.query.tickets.findFirst({ where: { id }, columns: { customerId: true } }));
+  return customerId;
+});
+
+/** What would come of giving a ticket to a customer. */
+export const foreseeMove = Effect.fn("Filing.foreseeMove")(function* (id: TicketId, owner: TicketOwner) {
+  const holder = yield* inquiry(holderOf(id));
+  const both = Predicate.isNull(holder) ? [owner.customerId] : [holder, owner.customerId];
+  return yield* foreseen(both, move(id, owner));
 });
 
 /** Deletes a ticket with all that was said in it. */
@@ -320,17 +408,20 @@ const byAge = Order.combineAll([
 const byLastReply = Order.mapInput(DateTime.Order, ({ lastReplyAt }: Ticket) => lastReplyAt);
 
 /**
- * Makes one ticket of several. All that was said is in the oldest then, and
+ * Makes one ticket of several. All that was said is in the one that stays, and
  * belongs to whoever asked there. The numbers of the others lead to it.
  * Answers which one it is.
  */
-export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: TicketMerger) {
+export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }: TicketMerger) {
   const { read } = yield* Database;
   const writer = yield* Writer;
   const who = yield* colleague;
   const found = yield* read.query.tickets.findMany({ where: { id: { in: [...ids] }, ...seenBy(who) } });
   if (found.length !== ids.length || !Array.isArrayNonEmpty(found)) return yield* new NotFound();
-  const [{ id }, ...others] = Array.sort(found, byAge);
+  const all = Array.sort(found, byAge);
+  const id = into ?? all[0].id;
+  const others = Array.filter(all, (one) => one.id !== id);
+  if (others.length === all.length) return yield* new NotFound();
   yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket) {
@@ -349,6 +440,18 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       yield* writer.update(objections).set({ ticketId: id }).where(inArray(objections.ticketId, formerIds));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      yield* writer.update(ticketBillables).set({ ticketId: id }).where(inArray(ticketBillables.ticketId, formerIds));
+      const worked = yield* writer
+        .select({ projectId: projectTickets.projectId })
+        .from(projectTickets)
+        .where(inArray(projectTickets.ticketId, formerIds));
+      if (Array.isReadonlyArrayNonEmpty(worked)) {
+        yield* writer
+          .insert(projectTickets)
+          .values(Array.map(worked, ({ projectId }) => ({ projectId, ticketId: id })))
+          .onConflictDoNothing();
+      }
+      yield* partFromOthers(id, ticket.customerId);
       yield* TicketFields.takeOver(id, formerIds);
       const watching = yield* writer
         .select({ adminId: ticketWatchers.adminId })
@@ -382,11 +485,11 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           ticketId: id,
         })),
       );
-      const all = Array.prepend(others, ticket);
       yield* update(id, {
+        createdAt: all[0].createdAt,
         status: Array.max(all, byLastReply).status,
         assigneeId: pipe(
-          all,
+          Array.prepend(others, ticket),
           Array.map(Struct.get("assigneeId")),
           Array.findFirst(Predicate.isNotNull),
           Option.getOrNull,
