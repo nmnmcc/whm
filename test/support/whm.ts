@@ -9,6 +9,8 @@ import { NodeHttpServer } from "@effect/platform-node";
 import { Array, Context, Effect, HashMap, Layer, Option, Ref, String } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse, UrlParams } from "effect/http";
 
+import { refused } from "#server/modules/ModuleError";
+
 import { selfSigned } from "./tls.ts";
 
 interface Kept {
@@ -64,6 +66,7 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
       case "listpkgs":
         return { pkg: packages };
       case "createacct": {
+        if (Option.isSome(known)) return yield* refused(`This system already has an account named “${user}”.`);
         const kept: Kept = { domain: said("domain"), email: said("contactemail"), suspended: false, mailboxes: [] };
         return yield* Effect.as(Ref.update(accounts, HashMap.set(user, kept)), {});
       }
@@ -128,10 +131,15 @@ export class Whm extends Context.Service<Whm, { readonly hostname: string; reado
           if (request.method === "GET") return HttpServerResponse.html("<!doctype html><title>cPanel</title>cPanel");
           const parameters = yield* request.urlParamsBody;
           const [path] = String.split("?")(request.url);
-          const data = yield* answer(String.replace("/json-api/", "")(path), (key) =>
+          const answered = yield* answer(String.replace("/json-api/", "")(path), (key) =>
             Option.getOrElse(UrlParams.getFirst(parameters, key), () => ""),
+          ).pipe(
+            Effect.match({
+              onSuccess: (data) => ({ metadata: { result: 1, reason: "OK" }, data }),
+              onFailure: ({ detail }) => ({ metadata: { result: 0, reason: detail } }),
+            }),
           );
-          return HttpServerResponse.jsonUnsafe({ metadata: { result: 1, reason: "OK" }, data });
+          return HttpServerResponse.jsonUnsafe(answered);
         }),
       );
       return { hostname, port: address.port };

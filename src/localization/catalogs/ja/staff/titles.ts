@@ -17,7 +17,7 @@ export const titles: StaffTexts["titles"] = {
   Customer: "顧客",
   CustomerProfile: "顧客情報",
   CustomerContacts: "担当者",
-  CustomerHoldings: "サービスとドメイン",
+  CustomerProducts: "商品",
   CustomerCredit: "残高",
   CustomerPayMethods: "お支払い方法",
   CustomerStatement: "取引明細",

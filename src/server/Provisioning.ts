@@ -30,7 +30,7 @@ import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
-import { type NewMailbox, type PanelAbilities, PanelWork } from "#domain/Services";
+import { type NewMailbox, type PanelAbilities, PanelWork, type SetupInput } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
@@ -45,6 +45,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
 import { exclusively } from "./Lease.ts";
@@ -182,6 +183,7 @@ const panelOf = Effect.fnUntraced(function* <S extends Pick<Services.Service, "p
       ? undefined
       : {
           module,
+          serverId: server.id,
           panel: yield* (yield* Registry.panelOf(module)).driver.open(yield* serverOf(server), moduleSettings),
         };
   return { service, place, byHand: Predicate.isNull(module) };
@@ -288,7 +290,13 @@ const errandOf = Effect.fnUntraced(function* <A>(
 const isHandAction = Schema.is(HandAction);
 
 /** A call for a service, as the log says what it is about. */
-const about = (customerId: CustomerId, id: ServiceId): Concern => ({ customerId, matters: [{ _tag: "Service", id }] });
+const about = (customerId: CustomerId, id: ServiceId, serverId: ServerId): Concern => ({
+  customerId,
+  matters: [
+    { _tag: "Service", id },
+    { _tag: "Server", id: serverId },
+  ],
+});
 
 const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action<A, E1, R1, E2, R2>) =>
   Effect.gen(function* () {
@@ -312,7 +320,7 @@ const carryOut = <A, E1, R1, E2, R2>({ customerId, id }: Subject, action: Action
                 place.module,
                 errand.action,
                 `${account.username} (${account.domain ?? id})`,
-                about(customerId, id),
+                about(customerId, id, place.serverId),
               ),
             );
     // Another customer may have taken it over in the meantime.
@@ -495,36 +503,101 @@ const allow = (isAllowed: boolean) => (isAllowed ? Effect.void : refuse("service
 
 const allowFor = (action: ServiceAction) => (service: Services.Service) => allow(Services.isPossible(action, service));
 
-/** Creates the account of a service that waits for it, and tells the customer how to use it if that is wanted. */
-export const create = (subject: Subject, { isWelcomed }: { readonly isWelcomed: boolean }) =>
+/** Records that a service has its account now, and tells the customer how to use it if that is wanted. */
+const begins = Effect.fnUntraced(function* (
+  service: Services.Service,
+  created: Panel.Created | undefined,
+  isWelcomed: boolean,
+) {
+  const { settings, today } = yield* Office;
+  if (created !== undefined) {
+    const { username, data } = created;
+    yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
+  }
+  const product = yield* Services.productOf(service);
+  yield* Services.update(service.id, {
+    status: Services.runningStatus(service),
+    // The days that it lasts are counted from when the customer can use it.
+    endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
+  });
+  yield* Metering.fromZero(service.id);
+  if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
+  if (isWelcomed) yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id });
+});
+
+interface Creation {
+  readonly isWelcomed: boolean;
+  /** What staff have corrected since it was tried the last time. */
+  readonly corrected?: Services.Values;
+}
+
+/** Creates the account of a service that waits for it. */
+export const create = (subject: Subject, { corrected, isWelcomed }: Creation) =>
   perform(subject, {
     name: "create",
     leaves: "on",
-    begin: (service) => Effect.andThen(allowFor("create")(service), assign(service)),
+    begin: (service) =>
+      Effect.gen(function* () {
+        yield* allowFor("create")(service);
+        if (corrected !== undefined) yield* Services.revise(service, corrected);
+        yield* assign(yield* Services.serviceFrom(service.id));
+      }),
     ask: (panel, account) => panel.create(account),
     otherwise: undefined,
+    // The order may have been withdrawn while the panel was at work.
     record: (service, created) =>
-      Effect.gen(function* () {
-        const { settings, today } = yield* Office;
-        // The order may have been withdrawn while the panel was at work.
-        if (service.status !== "pending") return yield* provision(service.id, "terminateWithdrawn");
-        if (created !== undefined) {
-          const { username, data } = created;
-          yield* Services.update(service.id, { username, moduleData: { ...service.moduleData, ...data } });
-        }
-        const product = yield* Services.productOf(service);
-        yield* Services.update(service.id, {
-          status: Services.runningStatus(service),
-          // The days that it lasts are counted from when the customer can use it.
-          endsOn: service.endsOn ?? (product?.termDays ? CalendarDate.addDays(today, product.termDays) : null),
-        });
-        yield* Metering.fromZero(service.id);
-        if (Array.isReadonlyArrayNonEmpty(settings.panelLinks)) yield* provision(service.id, "links");
-        return isWelcomed
-          ? yield* mailCustomer(service.customerId, { _tag: "ServiceWelcome", serviceId: service.id })
-          : undefined;
-      }),
+      service.status === "pending" ? begins(service, created, isWelcomed) : provision(service.id, "terminateWithdrawn"),
   });
+
+const isToBeWelcomed = ({ id }: Subject) => Effect.map(inquiry(Failures.isSilent(id)), (isSilent) => !isSilent);
+
+/** Tries once more to set up a service, with what staff have corrected. */
+export const createAgain = Effect.fn("Provisioning.createAgain")(function* (
+  subject: Subject,
+  { password, ...corrected }: SetupInput,
+) {
+  const isWelcomed = yield* isToBeWelcomed(subject);
+  const vault = yield* Vault;
+  const sealed = password === undefined ? {} : { password: yield* vault.seal("service", password) };
+  yield* create(subject, { isWelcomed, corrected: { ...corrected, ...sealed } });
+});
+
+/**
+ * Takes a service that waits as set up, because staff have made its account at the panel themselves. What the panel
+ * knows to be the account of this service is kept with it, as its machines are found by that alone.
+ */
+export const createdByHand = Effect.fn("Provisioning.createdByHand")(
+  function* (subject: Subject) {
+    const { customerId, id } = subject;
+    const isWelcomed = yield* isToBeWelcomed(subject);
+    const { account, place } = yield* inquiry(
+      ofAccount(customerId)(
+        Effect.gen(function* () {
+          const service = yield* Services.serviceOf(id);
+          yield* allowFor("create")(service);
+          return yield* placeOf(service);
+        }),
+      ),
+    );
+    const found =
+      place === undefined
+        ? Option.none()
+        : yield* place.panel
+            .earlier(account)
+            .pipe(logged(place.module, "find", account.username, about(customerId, id, place.serverId)));
+    yield* operation(
+      withAccount(customerId)(
+        Effect.gen(function* () {
+          const service = yield* Services.serviceOf(id);
+          yield* allowFor("create")(service);
+          yield* begins(service, Option.getOrUndefined(found), isWelcomed);
+          yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
+        }),
+      ),
+    );
+  },
+  (effect, { id }) => exclusively(`service:${id}`)(effect),
+);
 
 /**
  * Whether the customer was billed for something that the service has, has not
@@ -822,18 +895,18 @@ export const links = Effect.fn("Provisioning.links")(function* ({ customerId, id
       account,
       Array.map(made, ({ link }) => link),
     )
-    .pipe(logged(place.module, "links", account.username, about(service.customerId, id)));
+    .pipe(logged(place.module, "links", account.username, about(service.customerId, id, place.serverId)));
   yield* operation(PanelLinks.keep(id, made));
 });
 
 /** Makes a mailbox for the domain of a service at its panel. */
 export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subject: Subject, mailbox: NewMailbox) {
-  const { module, panel, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject);
   if (panel.addMailbox === undefined || service.domain === null) return yield* refuse("module_unavailable");
   const address = `${mailbox.name}@${service.domain}`;
   yield* panel
     .addMailbox(heldOf(service), mailbox)
-    .pipe(logged(module, "mailbox", address, about(subject.customerId, subject.id)));
+    .pipe(logged(module, "mailbox", address, about(subject.customerId, subject.id, serverId)));
   return yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -845,11 +918,11 @@ export const addMailbox = Effect.fn("Provisioning.addMailbox")(function* (subjec
 
 /** The mailboxes in the account of a service, as its panel tells. */
 export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject: Subject) {
-  const { module, panel, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject);
   if (panel.mailboxes === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .mailboxes(heldOf(service))
-    .pipe(logged(module, "mailboxes", service.username, about(subject.customerId, subject.id)));
+    .pipe(logged(module, "mailboxes", service.username, about(subject.customerId, subject.id, serverId)));
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */
@@ -933,14 +1006,14 @@ export const act = Effect.fn("Provisioning.act")(function* (subject: Subject, ac
 
 /** A link that signs someone in to the panel of a service. */
 export const login = Effect.fn("Provisioning.login")(function* (subject: Subject, to: Shortcut | null) {
-  const { module, panel, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject);
   const { nature } = yield* Registry.panelOf(module);
   if (panel.login === undefined || (to !== null && !Array.contains(nature.shortcuts, to))) {
     return yield* refuse("module_unavailable");
   }
   const url = yield* panel
     .login(heldOf(service), to)
-    .pipe(logged(module, "login", service.username, about(subject.customerId, subject.id)));
+    .pipe(logged(module, "login", service.username, about(subject.customerId, subject.id, serverId)));
   yield* operation(
     withAccount(subject.customerId)(
       Effect.flatMap(Services.reference(service), (reference) =>
@@ -953,11 +1026,11 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
 
 /** What a service uses at this moment, for somebody who looks at it. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { module, panel, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* running(subject);
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .usage(heldOf(service))
-    .pipe(logged(module, "usage", service.username, about(subject.customerId, subject.id)));
+    .pipe(logged(module, "usage", service.username, about(subject.customerId, subject.id, serverId)));
 });
 
 /** A server with its driver. */

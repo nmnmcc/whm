@@ -176,6 +176,15 @@ export const customers: StaffTexts["customers"] = {
     title: "约定条款",
     byGroup: (name: string) => `来自客户组“${name}”`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "产品、域名或用户名",
+    kind: "类型",
+    addon: "附加服务",
+    parts: { used: "使用中", ended: "已终止" },
+    startedOn: "开始",
+    yearly: "12 个月",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "应用",
@@ -192,7 +201,6 @@ export const customers: StaffTexts["customers"] = {
     work: "操作",
     certain: "确认对所有所选项目执行",
     removeHint: "仅限已终止且无未付或已付账单的项目，含附加服务；无法撤销",
-    sparedUntil: "在此之前不暂停",
   },
   access: {
     title: "登录",

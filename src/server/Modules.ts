@@ -5,7 +5,20 @@
  * module is in use or not.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, Option, Record, Redacted, Result, Schema, String, Struct } from "effect";
+import {
+  Array,
+  Clock,
+  DateTime,
+  Duration,
+  Effect,
+  Option,
+  Record,
+  Redacted,
+  Result,
+  Schema,
+  String,
+  Struct,
+} from "effect";
 
 import { NotFound, Refused } from "#domain/Errors";
 import type { CustomerId } from "#domain/Ids";
@@ -775,23 +788,14 @@ interface Call {
   readonly request: string;
   readonly response: string;
   readonly failed: boolean;
-  /** How long the answer took, unless the module has told it by itself. */
-  readonly took?: Duration.Duration;
+  /** How long the answer took, in milliseconds. What another system tells by itself took none. */
+  readonly took: number | null;
 }
 
 /** Writes into the log what a module was asked to do, or has told. */
-export const log = ({ customerId, matters }: Concern, { took, ...call }: Call) =>
+export const log = ({ customerId, matters }: Concern, call: Call) =>
   Database.use(({ transaction }) =>
-    transaction(
-      Writer.use((writer) =>
-        writer.insert(tables.moduleLogs).values({
-          ...call,
-          took: took === undefined ? null : Math.round(Duration.toMillis(took)),
-          customerId,
-          matters,
-        }),
-      ),
-    ),
+    transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values({ ...call, customerId, matters }))),
   );
 
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
@@ -799,18 +803,20 @@ export const logged =
   (module: string, action: string, request: string, concern: Concern) =>
   <A, E, R>(call: Effect.Effect<A, E | ModuleError, R>) =>
     Effect.gen(function* () {
-      const [took, answer] = yield* Effect.timed(Effect.result(call));
-      const asked = { module, action, request, took };
-      if (Result.isSuccess(answer)) {
-        yield* log(concern, { ...asked, response: "", failed: false });
-        return answer.success;
-      }
-      const { failure } = answer;
-      // What wsctl refuses by itself is no answer of the module.
-      if (Schema.is(ModuleError)(failure)) {
-        yield* log(concern, { ...asked, response: `${failure.reason}: ${failure.detail}`, failed: true });
-      }
-      return yield* Effect.fail(failure);
+      const askedAt = yield* Clock.currentTimeMillis;
+      const note = (answer: Pick<Call, "failed" | "response">) =>
+        Effect.flatMap(Clock.currentTimeMillis, (now) =>
+          log(concern, { module, action, request, ...answer, took: Math.round(now - askedAt) }),
+        );
+      return yield* call.pipe(
+        // What wsctl refuses by itself is no answer of the module.
+        Effect.tapError((error) =>
+          Schema.is(ModuleError)(error)
+            ? note({ response: `${error.reason}: ${error.detail}`, failed: true })
+            : Effect.void,
+        ),
+        Effect.tap(() => note({ response: "", failed: false })),
+      );
     });
 
 const testOf = Effect.fnUntraced(function* <Nature, Opened>(

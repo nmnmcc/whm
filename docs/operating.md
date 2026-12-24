@@ -105,6 +105,15 @@ with `message="A job was given up"` and the ID of the entry as `failure`. Then
   away for a while,
 - or press **Dismiss** if you did it by hand or it is not needed any more.
 
+A service that could not be set up says so on its own page as well, and in **Sales → Services** under **Set-up failed**:
+
+- **Attempts** has the last answers of its panel, with the server that was asked and how long that took.
+- **Set up** tries it once more, with another server, user name or password if you change them there.
+- **Mark as set up** is for an account that you made at the panel by hand. wsctl keeps with the service what the panel knows
+  to be its account, and creates none. The customer gets the mail about the new service as usual.
+- **Test connection** says whether wsctl gets into the server now. What else has failed there is listed below it, and is
+  done again together.
+
 An entry that is not touched stays for as many days as **Keep the module log for** says. Money that a payment provider told
 of and that [could not be booked](integrations.md#payment-providers) stays until somebody has decided about it.
 
@@ -777,6 +786,6 @@ If staff get in [only from certain networks](security.md#how-long-and-where), an
 | Sign-in is refused for everybody after a few errors   | `WSCTL_TRUSTED_PROXIES` does not name the web server, so all visitors count as one                                   |
 | No mail arrives                                       | **Settings → Mails**: is **Send mails** on, and does the test arrive? Then **Operations → Records → Sent mails**     |
 | Messages to the support address make no tickets       | **Settings → Mail** says whether the mailbox can be read. **Operations → Records → Received mails** has what came in |
-| A paid service is not set up                          | **Operations → Status → Failed work**. Is the product set up **When paid**?                                          |
+| A paid service is not set up                          | **Set-up failed** in **Sales → Services**, and the page of the service. Is the product set up **When paid**?         |
 | A payment is at the provider and not in wsctl         | **Operations → Records → Module calls**, and [the notifications](integrations.md#if-notifications-do-not-arrive)     |
 | A customer was not invoiced                           | Is the day within the days of **Invoice renewals**? Is there an open cancellation? Did the daily work run?           |

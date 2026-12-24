@@ -13,19 +13,23 @@ import { Words } from "#components/Words";
 import { ServerId } from "#domain/Ids";
 import { moduleName } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { PanelEntrance } from "./PanelEntrance.ts";
 import { ServerConnection } from "./ServerConnection.ts";
-import { AnswerBadge, EditForm, EditServer, filled, ListPanels, ServerInputs, ServerState } from "./ServerForm.ts";
+import {
+  AnswerBadge,
+  EditForm,
+  EditServer,
+  filled,
+  GetServer,
+  ListPanels,
+  ServerInputs,
+  ServerState,
+} from "./ServerForm.ts";
 
-class GetServer extends UiHttpApi.QueryService<GetServer>()("staff/GetServer", {
-  ...queries,
-  group: "setup",
-  endpoint: "server",
-}) {}
 class RemoveServer extends UiHttpApi.CommandService<RemoveServer>()("staff/RemoveServer", {
   ...commands,
   group: "setup",

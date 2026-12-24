@@ -1,6 +1,6 @@
 /** What staff do with lists and records, all day long. */
 import { assert, layer } from "@effect/vitest";
-import { Array, DateTime, Effect, Order, Schedule, String } from "effect";
+import { Array, DateTime, Effect, Order, Schedule, Schema, String } from "effect";
 
 import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -27,6 +27,8 @@ const inEnglish = Order.make<string>((self, that) => {
   const result = collator.compare(self, that);
   return result < 0 ? -1 : result > 0 ? 1 : 0;
 });
+
+const WithProduct = Schema.Struct({ item: Schema.Struct({ productId: Schema.String }) });
 
 layer(services, {
   timeout: "2 minutes",
@@ -737,6 +739,97 @@ layer(services, {
       const { id } = yield* firstOf(yield* Office, "services?search=hanako.example");
       yield* asked(() => page.goto(at(`/admin/services/${id}`), { waitUntil: "networkidle" }));
       yield* asked(() => page.getByText("31 Dec 2099").first().waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("see all products of a customer in one list, and what they cost together", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const { id } = yield* firstOf(office, `customers?search=${lena}`);
+      yield* asked(() => page.goto(at(`/admin/customers/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Products", exact: true }).last().click());
+      const rows = page.locator(".records tbody tr");
+      yield* asked(() => rows.filter({ hasText: "Domain" }).first().waitFor());
+      yield* asked(() => rows.filter({ hasText: "Starter" }).first().waitFor());
+      yield* asked(() => page.getByRole("heading", { name: "Total" }).waitFor());
+      yield* asked(() => page.getByText("12 months").waitFor());
+
+      yield* asked(() => page.getByLabel("Type", { exact: true }).selectOption("domain"));
+      yield* asked(() => page.waitForURL(/kind=domain/u));
+      yield* asked(() => rows.filter({ hasText: "Starter" }).first().waitFor({ state: "detached" }));
+      yield* asked(() => rows.filter({ hasText: "Domain" }).first().waitFor());
+      yield* asked(() =>
+        page
+          .getByRole("navigation", { name: "Status" })
+          .getByRole("link", { name: /^Ended/u })
+          .click(),
+      );
+      yield* asked(() => page.waitForURL(/part=ended/u));
+      yield* asked(() => page.getByText("Nothing found").first().waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say why a service could not be set up, and set it up with what staff correct", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const post = (address: string, data: object) =>
+        Effect.gen(function* () {
+          const headers = { "sec-fetch-site": "same-origin" };
+          const answer = yield* asked(() => office.request.post(at(`/api/staff/${address}`), { headers, data }));
+          assert.isTrue(answer.ok(), yield* asked(() => answer.text()));
+        });
+      const customer = yield* firstOf(office, `customers?search=${lena}`);
+      const { id: productId } = yield* firstOf(office, "services?search=hanako.example").pipe(
+        Effect.flatMap(({ id }) => asked(() => office.request.get(at(`/api/staff/services/${id}`)))),
+        Effect.flatMap((answer) => asked(() => answer.json())),
+        Effect.flatMap(Schema.decodeUnknownEffect(WithProduct)),
+        Effect.map(({ item }) => ({ id: item.productId })),
+      );
+      const product = { productId, parentId: null, quantity: 1, cycle: "monthly", choices: [], addons: [], fees: null };
+      yield* post(`customers/${customer.id}/orders`, {
+        cart: { products: [{ ...product, domain: "taken.example" }], domains: [], reduction: null },
+        registrant: null,
+        gateway: null,
+        notes: "",
+        isAccepted: false,
+        isConfirmed: false,
+        invoicing: "silent",
+      });
+      const { id } = yield* firstOf(office, "services?search=taken.example");
+      const order = yield* firstOf(office, "orders?search=taken.example");
+      // The name is that of another account there.
+      const chosen = { id, isSetUp: true, isWelcomed: false, serverId: null, username: "toechter" };
+      yield* post(`orders/${order.id}/acceptance`, { services: [chosen], domains: [] });
+      yield* firstOf(office, "services?search=taken.example&status=failed").pipe(
+        Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 50 }),
+      );
+
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/services/${id}`), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByText("Set-up failed").waitFor());
+      yield* asked(() =>
+        page
+          .getByText(/already has an account named/u)
+          .first()
+          .waitFor(),
+      );
+      yield* asked(() => page.getByRole("button", { name: "Test connection" }).click());
+      yield* asked(() => page.getByText("Connected", { exact: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* asked(() => page.getByLabel("User name").fill("taken"));
+      yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
+      yield* asked(() => page.getByText("Set-up failed").waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("main").getByText("Active", { exact: true }).first().waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

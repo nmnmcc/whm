@@ -3,12 +3,13 @@ import { Schema, String, Struct } from "effect";
 
 import { Activity } from "./Activity.ts";
 import { EventArea, EventName } from "./Hooks.ts";
-import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, UserId } from "./Ids.ts";
+import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, ServerId, UserId } from "./Ids.ts";
 import { Task } from "./Job.ts";
 import { StaffMailEntry } from "./Mail.ts";
 import { LogFilter, Matter, RecordId } from "./Matter.ts";
 import { Network } from "./Network.ts";
 import { CustomerName, UserName } from "./Reference.ts";
+import { some } from "./Several.ts";
 import { Line, OptionalLine } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
 import { ActorKind } from "./Vocabulary.ts";
@@ -62,7 +63,7 @@ export const ModuleLogEntry = Schema.Struct({
   request: Schema.String,
   response: Schema.String,
   failed: Schema.Boolean,
-  /** How many milliseconds the answer took. `null` if the other system told it without being asked. */
+  /** How long the answer took, in milliseconds. What another system tells by itself took none. */
   took: Schema.NullOr(Schema.Int),
   createdAt: Schema.DateTimeUtc,
 });
@@ -95,9 +96,18 @@ export const FailureFilter = Schema.Struct({
   ...LogFilter.fields,
   /** Part of the name of what it was about. */
   search: Schema.optionalKey(OptionalLine),
+  /** Only what this server was to do, or was to be asked. */
+  serverId: Schema.optionalKey(ServerId),
   before: Schema.optionalKey(FailureId),
 });
 export type FailureFilter = typeof FailureFilter.Type;
+
+/** What is done again of all that was given up. */
+export const RetryInput = Schema.Struct({
+  /** Without them, all of it. What somebody has settled in the meantime is left out. */
+  ids: Schema.optionalKey(some(FailureId)),
+});
+export type RetryInput = typeof RetryInput.Type;
 
 /** Something at which wsctl itself has failed. Why, stands in the log of the program alone. */
 export const MistakeEntry = Schema.Struct({

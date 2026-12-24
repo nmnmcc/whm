@@ -11,7 +11,7 @@ import { Page } from "#components/Page";
 import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
-import { Day, Facts } from "#components/Show";
+import { Day, Facts, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
@@ -32,6 +32,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
+import { TroubleText } from "../logs/TroubleText.ts";
+import { AtServer, Attempts, ByHandButton, FailedFigures } from "./FailedSetup.ts";
 import { Metering } from "./Metering.ts";
 import { Panel } from "./Panel.ts";
 import { Recurring } from "./Recurring.ts";
@@ -119,7 +121,8 @@ export const Service = Html.component({
       const isAboutUse = form === "reading" || form === "limit";
 
       return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, customer, domain, id, nextDue, options, order, parent, status } = service;
+        const { addons, cancellation, customer, domain, failedSetup, id, nextDue, options, order, parent, status } =
+          service;
         const { suspension } = service;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
@@ -190,6 +193,27 @@ export const Service = Html.component({
         ] as const;
         const hasAccount = Array.some(account, ([, value]) => value !== null && value !== "");
 
+        const figures = Figures(h, [
+          [titles.Customer, CustomerLink(h, words, visit, customer)],
+          [sales.nextDue, dayOf(nextDue)],
+          [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.naming)],
+          [
+            sales.price,
+            service.billing?._tag === "Once"
+              ? null
+              : Recurring(h, words, service.recurring, vocabulary.cycle[service.cycle]),
+          ],
+          [
+            sales.priceChange.next,
+            service.planned === null
+              ? null
+              : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
+          ],
+        ]);
+        // Another try has a form of its own.
+        const actions =
+          failedSetup === null ? service.actions : Array.filter(service.actions, (action) => action !== "create");
+
         return Page(h, {
           props: { title },
           view: (page) =>
@@ -198,11 +222,27 @@ export const Service = Html.component({
                 h,
                 {
                   title: page.title(h.h1),
-                  state: ServiceBadge(h, words, status),
+                  state:
+                    failedSetup === null
+                      ? ServiceBadge(h, words, status)
+                      : Status(h, "bad", sales.services.states.failed),
                   actions: [
+                    failedSetup !== null &&
+                      ByHandButton(h, {
+                        props: {
+                          subject: id,
+                          label: own.failed.byHand,
+                          doubt: {
+                            question: own.failed.byHandQuestion(title),
+                            consequence: own.failed.byHandConsequence,
+                          },
+                        },
+                      }),
                     Deeds(h, { props: { subject: id, entries, shown: 2 }, onEmit: { Done: () => Message.Removed() } }),
                   ],
                   notices: [
+                    failedSetup !== null &&
+                      h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
                     status === "suspended" &&
                       suspension !== null &&
                       h.p
@@ -225,35 +265,22 @@ export const Service = Html.component({
                         }),
                       ),
                   ],
-                  figures: Figures(h, [
-                    [titles.Customer, CustomerLink(h, words, visit, customer)],
-                    [sales.nextDue, dayOf(nextDue)],
-                    [
-                      common.payMethods.way,
-                      service.gateway === null ? null : moduleName(service.gateway, words.naming),
-                    ],
-                    [
-                      sales.price,
-                      service.billing?._tag === "Once"
-                        ? null
-                        : Recurring(h, words, service.recurring, vocabulary.cycle[service.cycle]),
-                    ],
-                    [
-                      sales.priceChange.next,
-                      service.planned === null
-                        ? null
-                        : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
-                    ],
-                  ]),
-                  timeline: Timeline(h, words, isOpenService(status) ? vocabulary.serviceStatus[status] : null, [
-                    [own.since, service.registeredOn],
-                    [own.moves, service.move?.day ?? null],
-                    [sales.nextDue, nextDue],
-                    [own.lastDay, service.endsOn],
-                    [own.completesOn, service.completesOn],
-                    [sales.endedOn, service.terminatedOn],
-                  ]),
+                  figures: failedSetup === null ? figures : FailedFigures(h, h.reads, service, failedSetup),
+                  timeline:
+                    failedSetup === null
+                      ? Timeline(h, words, isOpenService(status) ? vocabulary.serviceStatus[status] : null, [
+                          [own.since, service.registeredOn],
+                          [own.moves, service.move?.day ?? null],
+                          [sales.nextDue, nextDue],
+                          [own.lastDay, service.endsOn],
+                          [own.completesOn, service.completesOn],
+                          [sales.endedOn, service.terminatedOn],
+                        ])
+                      : null,
                   aside: [
+                    failedSetup !== null &&
+                      service.serverId !== null &&
+                      AtServer(h, { props: { id: service.serverId } }),
                     Part(
                       h,
                       { title: frame.areas.billing },
@@ -280,7 +307,8 @@ export const Service = Html.component({
                       Part(h, { title: sales.notes }, h.p.class("written").children(service.notes)),
                   ],
                 },
-                hasAccount && Part(h, { title: own.account }, Facts(h, account)),
+                failedSetup !== null && Attempts(h, { props: { service } }),
+                failedSetup === null && hasAccount && Part(h, { title: own.account }, Facts(h, account)),
                 Array.isReadonlyArrayNonEmpty(addons) &&
                   h.section.class("stack").children(
                     h.h2(titles.Addons),
@@ -303,9 +331,9 @@ export const Service = Html.component({
                       ],
                     }),
                   ),
-                Array.isReadonlyArrayNonEmpty(service.actions) &&
+                Array.isReadonlyArrayNonEmpty(actions) &&
                   (service.panel !== null || visit.may("services.commands")) &&
-                  Panel(h, { props: { id, name: title, actions: service.actions, panel: service.panel } }),
+                  Panel(h, { props: { id, name: title, actions, panel: service.panel } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
                 // Only the domains of services that run are looked at.
                 status === "active" &&

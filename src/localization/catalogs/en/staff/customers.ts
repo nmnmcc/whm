@@ -176,6 +176,15 @@ export const customers = {
     title: "Terms",
     byGroup: (name: string) => `From group ${name}`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "Product, domain or user name",
+    kind: "Type",
+    addon: "Add-on",
+    parts: { used: "In use", ended: "Ended" },
+    startedOn: "Start",
+    yearly: "12 months",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "Apply",
@@ -192,7 +201,6 @@ export const customers = {
     work: "Action",
     certain: "Confirm for the whole selection",
     removeHint: "Only ended ones without open or paid invoices, with their add-ons; cannot be undone",
-    sparedUntil: "Not suspended until",
   },
   access: {
     title: "Sign-in",

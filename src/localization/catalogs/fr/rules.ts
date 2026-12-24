@@ -156,7 +156,7 @@ export const rule: Messages["rule"] = {
   handover_unpaid: "Première facture de la commande impayée",
   dispute_not_answerable: "Contestation à traiter chez le prestataire de paiement",
   currency_not_published: "Aucun taux de la Banque centrale européenne pour la devise par défaut",
-  invoice_on_hold: "Facture en attente ; paiement en cours ou recouvrement",
+  invoice_on_hold: "Facture en attente",
   invoice_renewal_exists: "Facture impayée déjà présente",
   invoice_sells_credit: "Facture de crédit ; aucune autre ligne possible",
   joint_payments_disabled: "Une seule facture par paiement",
@@ -184,6 +184,7 @@ export const rule: Messages["rule"] = {
   option_quantity_out_of_range: "Quantité choisie hors limites",
   order_not_pending: "Commande déjà traitée",
   order_not_cancellable: "Commande non annulable à ce stade",
+  order_brings_nothing_back: "Rien dans cette commande ne peut être rétabli",
   order_is_pending: "Commande déjà en attente",
   order_not_paid: "Aucun paiement à rembourser pour cette commande",
   order_not_refunded:

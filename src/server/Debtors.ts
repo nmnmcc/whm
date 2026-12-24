@@ -12,7 +12,7 @@ import {
   mostOverdue,
   type Reminder,
 } from "#domain/Debtors";
-import { isPaying } from "#domain/Hold";
+import { isPaying, isRemindable } from "#domain/Hold";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { MessageName } from "#domain/Message";
 import { size } from "#domain/Page";
@@ -188,11 +188,11 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
   };
 });
 
-/** Refuses to remind of what is settled, is being paid, or is asked for by somebody else. */
+/** Refuses to remind of what is settled, is being paid, or is left alone for another reason than a day that was named. */
 const refuseClosed = ({ hold, status }: Ledger.Invoice) => {
   if (status !== "unpaid") return Ledger.refuse("invoice_not_unpaid");
   if (isPaying(hold?._tag)) return Ledger.refuse("payment_under_way");
-  return hold?._tag === "Collections" ? Ledger.refuse("invoice_on_hold") : Effect.void;
+  return isRemindable(hold?._tag) ? Effect.void : Ledger.refuse("invoice_on_hold");
 };
 
 /** Reminds the customer of some of their invoices in one mail, and gives them time until the day that they have named. */

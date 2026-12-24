@@ -15,6 +15,7 @@ import { StaffCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
+import { CustomerProductFilter } from "#domain/CustomerProducts";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
@@ -234,12 +235,10 @@ export const StaffRoute = Route.union({
     /** `form` is the invoice for credit, while it is written. */
     search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
   }),
-  /** Each list has a place of its own to go on from. */
-  CustomerHoldings: Route.make("/admin/customers/:id/holdings", {
+  CustomerProducts: Route.make("/admin/customers/:id/products", {
     params: { id: CustomerId },
     search: {
-      services: Schema.optionalKey(ServiceId),
-      domains: Schema.optionalKey(DomainId),
+      ...CustomerProductFilter.fields,
       /** What is asked about what staff have chosen, before it is done. */
       form: Schema.optionalKey(HoldingsDeed),
     },
@@ -760,7 +759,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   CustomerProfile: "customers",
   CustomerContacts: "customers",
   CustomerCredit: ["customers", "billing"],
-  CustomerHoldings: "services",
+  CustomerProducts: "services",
   CustomerPayMethods: ["customers", "billing"],
   CustomerStatement: ["customers", "billing"],
   CustomerNotes: "customers",
@@ -971,7 +970,7 @@ const isOfCustomer = Schema.is(
     "CustomerProfile",
     "CustomerContacts",
     "CustomerCredit",
-    "CustomerHoldings",
+    "CustomerProducts",
     "CustomerStatement",
     "CustomerNotes",
     "CustomerFiles",

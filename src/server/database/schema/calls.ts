@@ -31,7 +31,7 @@ export const moduleLogs = snakeCase.table(
     request: text().notNull(),
     response: text().notNull(),
     failed: boolean().notNull(),
-    /** How many milliseconds the answer took. What a module has told without being asked took none. */
+    /** How long the answer took, in milliseconds. What another system tells by itself took none. */
     took: integer(),
     createdAt: instant()
       .notNull()

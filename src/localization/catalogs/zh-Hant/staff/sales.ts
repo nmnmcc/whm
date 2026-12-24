@@ -213,6 +213,22 @@ export const sales: StaffTexts["sales"] = {
     stops: "暫停或終止",
   },
   service: {
+    /** One that its panel could not set up. */
+    failed: {
+      attempts: "嘗試記錄",
+      all: (count: string) => `全部 ${count} 次`,
+      last: "最後嘗試",
+      answer: "回應",
+      took: "耗時",
+      next: "下一台有餘量的伺服器",
+      usernameHint: "留空則自動產生",
+      byHand: "標為已開通",
+      byHandQuestion: (name: string) => `將 ${name} 標為已開通`,
+      byHandConsequence: "不變更伺服器上的內容",
+      test: "測試連線",
+      work: "同一伺服器的失敗工作",
+      some: (count: string) => `重試 ${count} 項`,
+    },
     account: "帳戶",
     since: "開始日期",
     options: "選項",

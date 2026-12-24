@@ -208,7 +208,7 @@ layer(World.layer, { buildPerTest: true })("The log", (test) => {
         { _tag: "Invoice", id: invoiceId },
       ]);
 
-      yield* operation(Failures.retryAll).pipe(asAdmin(yield* addAdmin("Grete")));
+      yield* operation(Failures.retryAll({})).pipe(asAdmin(yield* addAdmin("Grete")));
       assert.deepStrictEqual(
         Array.map(yield* Ref.get(waiting), (each) => each.job),
         jobs,

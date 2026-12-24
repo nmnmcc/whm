@@ -177,7 +177,7 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       assert.deepInclude(hold, { _tag: "Payment", gateway: "stripe", reference: "payment-1" });
 
       // Trying again changes nothing before the cause is gone, and does no harm after it.
-      const again = Effect.andThen(operation(Failures.retryAll), World.work);
+      const again = Effect.andThen(operation(Failures.retryAll({})), World.work);
       yield* again;
       assert.deepStrictEqual(yield* written, [["book", "Stripe payment-1", "payment_currency_wrong"]]);
       yield* operation(
