@@ -403,6 +403,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `お問い合わせ ${ticket} に予定した操作に失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `お問い合わせ ${ticket} の対応を評価`,
+  TicketLinkSent: ({ ticket }) => `お問い合わせ ${ticket} の新しいリンクを送信`,
+  TicketsClaimed: ({ tickets }) => `アカウント作成前のお問い合わせを引き継ぎ：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `お問い合わせ ${ticket} を終了`,
   TicketReopened: ({ ticket }) => `お問い合わせ ${ticket} を再開`,
   AccountCreated: () => "アカウントを作成",

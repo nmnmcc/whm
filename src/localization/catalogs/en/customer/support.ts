@@ -22,6 +22,13 @@ export const support = {
     send: "Send",
     nobody: "No department takes messages",
   },
+  /** Of tickets that somebody has opened without an account. */
+  lost: {
+    title: "Ticket without an account",
+    number: "Ticket number",
+    send: "Send link",
+    sent: "Sent, if there are such tickets; valid for 24 hours",
+  },
   ticket: {
     sent: "Sent",
     /** Before how long ago staff should have answered. */
@@ -31,7 +38,6 @@ export const support = {
     firstReply: "First reply after",
     opened: "Opened",
     closedOn: "Closed",
-    guest: "Reachable only through this address",
     you: "Customer",
     reply: "Reply",
     close: "Close ticket",

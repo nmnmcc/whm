@@ -1,8 +1,8 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 
 import { mentionedIn } from "#domain/Mentions";
-import { NumberPattern, TicketNumber, taggedNumber, ticketTag, withoutTags } from "#domain/Support";
+import { GuestLinksInput, NumberPattern, TicketNumber, taggedNumber, ticketTag, withoutTags } from "#domain/Support";
 
 describe("The numbers of tickets", () => {
   it("are different each time, and short enough for a subject", () => {
@@ -31,6 +31,16 @@ describe("The numbers of tickets", () => {
     assert.deepStrictEqual(taggedNumber(subject), Option.some(number));
     assert.strictEqual(withoutTags(subject), "Re: No mail");
   });
+
+  it.effect("may be typed in small letters by whoever asks for the link", () =>
+    Effect.gen(function* () {
+      const { number } = yield* Schema.decodeEffect(GuestLinksInput)({
+        email: "grace@example.org",
+        number: " help-17 ",
+      });
+      assert.strictEqual(number, TicketNumber.make("HELP-17"));
+    }),
+  );
 });
 
 describe("A note", () => {

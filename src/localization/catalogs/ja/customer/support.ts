@@ -22,6 +22,12 @@ export const support: CustomerTexts["support"] = {
     send: "送信する",
     nobody: "受付中の部署はありません",
   },
+  lost: {
+    title: "アカウントなしのお問い合わせ",
+    number: "お問い合わせ番号",
+    send: "リンクを送信",
+    sent: "該当するお問い合わせがある場合に送信しました。有効期間は 24 時間です",
+  },
   ticket: {
     sent: "送信しました",
     overdue: "期限超過",
@@ -29,7 +35,6 @@ export const support: CustomerTexts["support"] = {
     firstReply: "最初の返信まで",
     opened: "作成日時",
     closedOn: "終了日時",
-    guest: "このアドレスからのみ表示できます",
     you: "顧客",
     reply: "返信",
     close: "お問い合わせを終了する",

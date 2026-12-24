@@ -82,12 +82,12 @@ layer(World.layer, { buildPerTest: true })("Incoming mail", (test) => {
       World.isWith(held, { author: "guest", held: true, message: "It is mine as well.", sender: eve });
       World.isWith(yield* lastEntry, { id: held.mail, outcome: "held", reason: null, ticket: { id, number } });
       const asGuest = Support.asGuest(key);
-      assert.lengthOf((yield* asGuest(inquiry(Support.view(number)))).replies, 1);
+      assert.lengthOf((yield* inquiry(asGuest(Support.view(number)))).replies, 1);
       assert.strictEqual((yield* lastTicket).status, "open");
 
       const letIn = yield* telling(admin(operation(Support.admit(id, held.id, { copies: true }))));
       assert.deepStrictEqual(letIn, []);
-      const shown = yield* asGuest(inquiry(Support.view(number)));
+      const shown = yield* inquiry(asGuest(Support.view(number)));
       assert.deepStrictEqual(
         Array.map(shown.replies, ({ name }) => name),
         [bo, eve],

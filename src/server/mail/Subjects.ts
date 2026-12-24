@@ -460,6 +460,28 @@ const linksTo = Effect.fnUntraced(function* ({ accessKey, customerId, guestEmail
   };
 });
 
+/** A ticket of a guest to whom it leads, for as long as it does. */
+const aboutTicketLink = Effect.fnUntraced(function* ({ ticketId: id }: { readonly ticketId: TicketId }) {
+  const { read } = yield* Database;
+  const ticket = yield* asked(
+    read.query.tickets.findFirst({
+      where: { id, accessEndsAt: { isNotNull: true } },
+      with: { department: true, state: true },
+    }),
+  );
+  const linkFor = yield* linksTo(ticket);
+  return {
+    ticket: subjectFrom(ticket, null),
+    language: ticket.language,
+    facts: ({ format }: Wording, reader: Reader) => ({
+      ticket: ticket.number,
+      subject: ticket.subject,
+      link: linkFor(reader),
+      validUntil: ticket.accessEndsAt === null ? "" : format.instant(ticket.accessEndsAt),
+    }),
+  };
+});
+
 /** A ticket that is done. Whoever has written in the meantime is not told that it is. */
 const aboutClosed = Effect.fnUntraced(function* (id: TicketId) {
   const { read } = yield* Database;
@@ -883,6 +905,7 @@ const abouts = {
   DomainEnded: aboutExpiry("expired"),
   TicketOpened: aboutTicket,
   TicketReplied: aboutTicket,
+  TicketLink: aboutTicketLink,
   TicketClosed: ({ asksOpinion, ticketId }) =>
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({
       ticket,

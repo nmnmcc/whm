@@ -157,6 +157,8 @@ export const hooks: StaffTexts["hooks"] = {
     TicketEdited: "Anfrage bearbeitet",
     TicketFieldsChanged: "Zusatzfelder einer Anfrage geändert",
     TicketFieldPasswordShown: "Passwort eines Zusatzfeldes einer Anfrage angezeigt",
+    TicketLinkSent: "Neuer Link zu einer Anfrage gesendet",
+    TicketsClaimed: "Anfragen eines Gastes ins Konto übernommen",
     TicketClosed: "Anfrage geschlossen",
     TicketReopened: "Anfrage wieder geöffnet",
     TicketMailAdmitted: "E-Mail von Unbeteiligten in eine Anfrage übernommen",

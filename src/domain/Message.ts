@@ -171,6 +171,8 @@ export const Message = Schema.TaggedUnion({
   DomainEnded: { domainId: DomainId },
   TicketOpened: { replyId: TicketReplyId },
   TicketReplied: { replyId: TicketReplyId },
+  /** A new link to a ticket for whoever opened it without an account, who has asked for it. */
+  TicketLink: { ticketId: TicketId },
   /** wsctl has closed a ticket because nobody answered any more. */
   TicketClosed: { ticketId: TicketId, asksOpinion: Schema.Boolean },
   /** Asks whoever opened a ticket how good the help was. */
@@ -367,6 +369,7 @@ export const kinds: Record<Purpose, MailKind> = {
   DomainEnded: "domain",
   TicketOpened: "support",
   TicketReplied: "support",
+  TicketLink: "support",
   TicketClosed: "support",
   TicketOpinion: "support",
   MailRefused: "support",

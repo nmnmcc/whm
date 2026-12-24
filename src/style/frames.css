@@ -1302,6 +1302,10 @@
   & .content h1 {
     font: 700 var(--size-48) var(--face);
   }
+  /* What goes on from here is as wide as what is filled in. */
+  & .content :is(.action, .button:not(.button-text)) {
+    inline-size: 100%;
+  }
   & > .foot {
     padding-inline: 6rem;
   }

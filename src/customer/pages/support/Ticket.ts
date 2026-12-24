@@ -1,5 +1,6 @@
 /** A ticket with its messages, for the customer who wrote it, or for a guest who comes with the key from a link. */
 import { Array, DateTime, Duration, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -8,7 +9,7 @@ import { Conversation, type Voice } from "#components/Conversation";
 import * as Fields from "#components/Fields";
 import { Enclosures, Files, packing } from "#components/Files";
 import * as Form from "#components/Form";
-import { LoadedPage } from "#components/Loaded";
+import { isNowhere, LoadedPage } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
 import { Detail, Figures, Part } from "#components/Record";
@@ -35,6 +36,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Copies } from "./Copies.ts";
+import { LostTicket } from "./LostTicket.ts";
 import { Opinion } from "./Opinion.ts";
 import { either, Reference, shown } from "./Reference.ts";
 import { TicketFields } from "./TicketFields.ts";
@@ -129,7 +131,7 @@ export const Ticket = Html.component({
   queries: {
     own: {
       query: GetTicket,
-      args: ({ props: { route } }) => (route.search.key === undefined ? { params: route.params } : undefined),
+      args: ({ props: { route }, reads: { visit } }) => (visit.session === null ? undefined : { params: route.params }),
     },
     guest: {
       query: GetTicketAsGuest,
@@ -147,9 +149,13 @@ export const Ticket = Html.component({
       const { common, vocabulary } = messages;
       const { question, ticket: own, tickets } = texts.support;
       const { params, search } = h.props.route;
-      const reference: Reference = { number: params.number, key: search.key };
-      const isGuest = search.key !== undefined;
+      // What somebody asked as a guest may be in their account by now, and the links in older mails still have a key.
+      const isGuest = search.key !== undefined && !AsyncResult.isSuccess(h.queries.own);
       const result = isGuest ? h.queries.guest : h.queries.own;
+      if (visit.session === null && (search.key === undefined || isNowhere(result))) {
+        return LostTicket(h, { props: params });
+      }
+      const reference: Reference = { number: params.number, key: isGuest ? search.key : undefined };
       const { companyName } = visit.site;
       const mayOpen = (area: "billing" | "services") => visit.session !== null && mayAccess(visit.session, area);
       // Only who is signed in is known to be the same person when they come back.
@@ -288,7 +294,6 @@ export const Ticket = Html.component({
                       })),
                     ),
                   ),
-                  isGuest && h.p.class("notice").children(own.guest),
                 ],
               },
               Conversation(h, words, replies, {

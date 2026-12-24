@@ -337,17 +337,30 @@ export const settle = Effect.fnUntraced(function* (id: TicketId) {
 type Name = { readonly number: TicketNumber } | { readonly id: TicketId };
 
 /** What finds a ticket by its own name, or by that of one that has become a part of it. */
-const namedBy = (name: Name) => ({ OR: [name, { aliases: name }] });
+export const namedBy = (name: Name) => ({ OR: [name, { aliases: name }] });
 
 /** The ticket that has a name, or that took in the one that had it. */
 export const findNamed = (name: Name) =>
   Database.use(({ read }) => read.query.tickets.findFirst({ where: namedBy(name), with: { state } }));
+
+/** Lets a guest in for good again whose link would end, as the one in the next mail is to lead somewhere. */
+const prolong = Effect.fnUntraced(function* ({ accessEndsAt, id }: Pick<Ticket, "accessEndsAt" | "id">) {
+  if (accessEndsAt === null) return;
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const hasEnded = DateTime.isLessThanOrEqualTo(accessEndsAt, now);
+  yield* writer
+    .update(tickets)
+    .set({ accessEndsAt: null, ...(hasEnded ? { accessKey: yield* GuestKeys.make } : {}) })
+    .where(eq(tickets.id, id));
+});
 
 /** Writes to the side that asked: the customer or guest, whoever opened the ticket for them, and those who get copies. */
 export const tellRequester = Effect.fnUntraced(function* (ticket: Ticket, message: OpenMessage) {
   const { contactId, copies, customerId, guestEmail } = ticket;
   const { read } = yield* Database;
   if (Predicate.isNull(customerId)) {
+    yield* prolong(ticket);
     const to = Array.dedupe([...Array.fromNullishOr(guestEmail), ...copies]);
     return yield* mail({ _tag: "Addresses", customerId, to }, message);
   }
@@ -759,6 +772,7 @@ export const asGuest = (key: Redacted.Redacted) =>
     Effect.gen(function* () {
       const { read } = yield* Database;
       const vault = yield* Vault;
+      const { now } = yield* Office;
       return Requester.of({
         author: { author: "guest", sender: null },
         find: (number) =>
@@ -768,14 +782,12 @@ export const asGuest = (key: Redacted.Redacted) =>
               with: { aliases: { columns: { accessKey: true } } },
             }),
           ).pipe(
-            // A link to a ticket that has become a part of this one has the key of that one.
-            Effect.tap(({ accessKey, aliases }) =>
-              Effect.filterOrFail(
-                GuestKeys.isAmong([accessKey, ...Array.map(aliases, Struct.get("accessKey"))], key),
-                Function.identity,
-                () => new NotFound(),
-              ),
-            ),
+            Effect.tap(({ accessEndsAt, accessKey, aliases }) => {
+              const hasEnded = accessEndsAt !== null && DateTime.isLessThanOrEqualTo(accessEndsAt, now);
+              // A link to a ticket that has become a part of this one has the key of that one.
+              const keys = [hasEnded ? null : accessKey, ...Array.map(aliases, Struct.get("accessKey"))];
+              return Effect.filterOrFail(GuestKeys.isAmong(keys, key), Function.identity, () => new NotFound());
+            }),
             Effect.provideService(Vault, vault),
           ),
       });

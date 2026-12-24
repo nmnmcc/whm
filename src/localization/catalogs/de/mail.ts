@@ -410,6 +410,13 @@ export const mail: Messages["mail"] = {
         given("link", "Hier können Sie darauf antworten:\n{{link}}"),
       ),
     },
+    TicketLink: {
+      subject: "{{subject}}",
+      body: letter(
+        "hier ist ein neuer Link zu Ihrer Anfrage {{ticket}}. Er gilt bis {{validUntil}}, frühere Links gelten nicht mehr.",
+        given("link", "{{link}}"),
+      ),
+    },
     TicketClosed: {
       subject: "{{subject}}",
       body: letter(
