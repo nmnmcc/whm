@@ -488,6 +488,8 @@ export const activity: Messages["activity"] = (format) => ({
       : `Accord pour les actualités et les offres : « ${words} »`,
   ConsentWithdrawn: () => "Retrait de l’accord pour les actualités et les offres",
   EmailChanged: ({ email }) => `Remplacement de l’adresse e-mail par ${email}`,
+  EmailChangeRequested: ({ email }) => `Demande de remplacement de l’adresse e-mail par ${email}`,
+  EmailRestored: ({ email }) => `Reprise de l’adresse e-mail ${email}`,
   EmailVerified: () => "Confirmation de l’adresse e-mail",
   TaxIdConfirmed: ({ taxId }) => `Confirmation du numéro ${taxId} par l’administration fiscale`,
   TaxIdUnknown: ({ taxId }) => `Numéro ${taxId} inconnu de l’administration fiscale`,

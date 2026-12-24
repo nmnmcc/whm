@@ -198,7 +198,10 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       });
       const link = "https://my.example/password/secret-token";
       const person = { _tag: "User", id: kim.userId } as const;
-      yield* Post.deliver({ _tag: "Person", person }, { _tag: "ResetPassword", link: Redacted.make(link) });
+      yield* Post.deliver(
+        { _tag: "PersonAt", person, address: email("kim@example.com") },
+        { _tag: "ResetPassword", link: Redacted.make(link) },
+      );
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.to.address, "kim@example.com");
       assert.strictEqual(letter.language, "ja");
@@ -211,7 +214,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const owner = { _tag: "User", id: customer.ownerId } as const;
       const another = MailId.make("7f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
       yield* Post.deliver(
-        { _tag: "Person", person: owner },
+        { _tag: "PersonAt", person: owner, address: customer.email },
         { _tag: "VerifyEmail", link: Redacted.make(link) },
         another,
       );
@@ -221,12 +224,14 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
 
   test.effect("with such a link never go to anyone else", () =>
     Effect.gen(function* () {
-      const { email: address, id } = yield* World.addCustomer();
+      const { email: address, id, ownerId } = yield* World.addCustomer();
       const message = { _tag: "Invitation", link: Redacted.make("https://my.example/password/token") } as const;
       const recipients: ReadonlyArray<Recipient> = [
         toCustomer(id),
         { _tag: "Addresses", customerId: id, to: [address] },
         { _tag: "Staff", notice: "tickets" },
+        // They may sign in with another address by the time that it is sent.
+        { _tag: "Person", person: { _tag: "User", id: ownerId } },
       ];
       yield* Effect.forEach(recipients, (recipient) =>
         Effect.map(Effect.exit(Post.deliver(recipient, message)), (exit) => assert.isTrue(Exit.hasDies(exit))),
@@ -246,11 +251,12 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
           { _tag: "User", id: gone },
           { _tag: "Admin", id: admin.id },
         ] as const,
-        (person) => Post.deliver({ _tag: "Person", person }, message),
+        (person) => Post.deliver({ _tag: "PersonAt", person, address: email("grace@example.com") }, message),
       );
       assert.isEmpty(yield* Post.letters);
 
-      yield* Post.deliver({ _tag: "Person", person: { _tag: "Admin", id: other.id } }, message);
+      const person = { _tag: "Admin", id: other.id } as const;
+      yield* Post.deliver({ _tag: "PersonAt", person, address: email("joan@example.com") }, message);
       const letter = yield* Post.onlyLetter;
       assert.strictEqual(letter.language, "zh-Hans");
       assert.include(letter.text, "Joan，您好！");

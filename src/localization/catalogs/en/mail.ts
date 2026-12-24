@@ -36,11 +36,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "Your password at {{company}} is locked for a while",
+      subject: "Too many wrong passwords at {{company}}",
       body: letter(
-        "Too many wrong passwords were tried for your address at {{company}}. That is why the password is locked until {{until}}. The other ways to sign in still work.",
+        "Too many wrong passwords were tried for your address at {{company}}. That is why none is accepted from there until {{until}}. The other ways to sign in still work.",
         "Device: {{device}}\nNetwork address: {{origin}}",
         "If this was not you, there is nothing to do. Nobody has signed in.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Too many wrong codes at {{company}}",
+      body: letter(
+        "Someone got past the first step of your sign-in at {{company}}, and then tried too many wrong codes for the second one. That is why none is accepted from there until {{until}}. Nobody has signed in.",
+        "Device: {{device}}\nNetwork address: {{origin}}",
+        "If this was you, there is nothing to do. If not, somebody else may know your password. Please choose a new one:\n{{link}}",
       ),
     },
     SecondStepsEnding: {
@@ -78,6 +86,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "You now sign in at {{company}} with {{email}}, and no longer with this address.",
         "If you did not make this change, please contact us at once, because someone else may be able to sign in in your name.",
+      ),
+    },
+    EmailReplaced: {
+      subject: "Your address for signing in was changed",
+      body: letter(
+        "You now sign in at {{company}} with {{email}}, and no longer with this address.",
+        "If you did not make this change, take it back here until {{until}}. Everybody is signed out then, and you choose a new password:\n{{link}}",
       ),
     },
     SignInChanged: {
@@ -850,6 +865,7 @@ export const mail: Messages["mail"] = {
     check_details: "Check details",
     choose_password: "Choose a password",
     keep_second_step: "Keep second step",
+    take_back: "Take back address",
     see_password: "Show password",
     confirm_address: "Confirm address",
     open: "Open",

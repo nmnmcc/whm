@@ -71,7 +71,7 @@ const forum = Effect.gen(function* () {
   const { clientId, secret } = yield* operation(
     Applications.add({ name: "Forum", address: new URL("https://forum.example"), returnAddresses: [home] }),
   );
-  const { id } = yield* World.addCustomer("Ada Lovelace", { isProven: false });
+  const { id } = yield* World.addCustomer();
   const person = yield* World.ownerOf(id);
   const token = yield* operation(Sessions.begin(person));
   const cookie = `${customerCookie.key}=${Redacted.value(token)}`;
@@ -147,14 +147,14 @@ layer(Layer.merge(World.layer, HttpServer.layerServices), { buildPerTest: true }
           nonce: "n1",
           name: "Ada Lovelace",
           locale: "en",
-          email_verified: false,
+          email_verified: true,
         });
         // A code is good once.
         assert.strictEqual(yield* Effect.flatMap(exchange(redeemed(code)), errorOf), "invalid_grant");
 
         const info = (token: string) => ask("/oauth/userinfo", { headers: { authorization: `Bearer ${token}` } });
         const learnt = yield* Effect.flatMap(info(tokens.access_token), bodyOf(Applications.UserInfo));
-        World.isWith(learnt, { sub: person.id, name: "Ada Lovelace", locale: "en", email_verified: false });
+        World.isWith(learnt, { sub: person.id, name: "Ada Lovelace", locale: "en", email_verified: true });
         assert.strictEqual((yield* info("nothing")).status, 401);
 
         // Next time they go straight back.

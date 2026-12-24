@@ -20,7 +20,6 @@ import * as Erasure from "./Erasure.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
-import * as MailDomains from "./MailDomains.ts";
 import * as NewPasswords from "./NewPasswords.ts";
 import { asked, audit, auditPerson, first, inquiry, known, Office, operation, withAccount } from "./Operation.ts";
 import * as Tokens from "./security/Tokens.ts";
@@ -28,6 +27,7 @@ import * as Sessions from "./Sessions.ts";
 
 const { contacts, customers, tokens, users } = tables;
 
+type Contact = Pick<typeof contacts.$inferSelect, "customerId" | "id" | "name">;
 type Values = Pick<typeof users.$inferInsert, "email" | "language" | "name" | "passwordHash" | "verifiedAt">;
 
 /** Takes note of someone who will sign in. */
@@ -87,11 +87,9 @@ export const introduced = Effect.fnUntraced(function* (id: UserId) {
 });
 
 /** Lets someone into the account that they were invited to. The link does not work again. */
-const join = Effect.fnUntraced(function* (id: UserId, token: Redacted.Redacted) {
+const join = Effect.fnUntraced(function* (id: UserId, { customerId, id: contactId, name }: Contact) {
   const writer = yield* Writer;
-  const { contact } = yield* validInvitation(token);
-  const { customerId, id: contactId } = contact;
-  const own = Predicate.isNull(contact.name) ? yield* introduced(id) : {};
+  const own = Predicate.isNull(name) ? yield* introduced(id) : {};
   yield* withAccount(customerId)(
     Effect.gen(function* () {
       // Of two who follow the link at the same time, only one finds the contact still without a person.
@@ -108,38 +106,42 @@ const join = Effect.fnUntraced(function* (id: UserId, token: Redacted.Redacted) 
   return customerId;
 });
 
-/** Follows an invitation as someone who is signed in, and goes on in that account. */
+/**
+ * Follows an invitation as someone who is signed in, and goes on in that account. If it went to the address with which
+ * they sign in, that shows that it is theirs. If not, they must have shown it before: the account would let in whoever
+ * reads the mails there.
+ */
 export const accept = Effect.fn("Users.accept")(function* (
   id: UserId,
   session: Redacted.Redacted,
   invited: Redacted.Redacted,
 ) {
-  const customerId = yield* join(id, invited);
-  yield* Sessions.choose(id, session, customerId);
+  const { contact } = yield* validInvitation(invited);
+  const person = { _tag: "User", id } as const;
+  yield* Credentials.prove(person, contact.email, session);
+  yield* Logins.holdProven(person);
+  yield* Sessions.choose(id, session, yield* join(id, contact));
 });
 
 const answers: Limits.Limit = { limit: 20, window: "1 hour" };
 
 /**
  * Follows an invitation as someone who has not signed in here before. Answers
- * the token of the session. They may choose another address than the one that
- * the invitation was sent to, and then have to show that it is theirs.
+ * the token of the session. They have shown that the address is theirs to which
+ * the invitation went, and sign in with that.
  */
 export const answer = Effect.fn("Users.answer")(function* ({ password, token, ...profile }: InvitationAnswer) {
   const { ip } = columns(yield* Actor);
   yield* Limits.allow(["invitation", Limits.visitorOf(ip)], answers);
   // Strangers do not make wsctl hash passwords without a link.
-  const { contact } = yield* inquiry(validInvitation(token));
-  // Whoever was invited there is welcome with that address.
-  if (contact.email !== profile.email) yield* MailDomains.admit(profile.email);
+  yield* inquiry(validInvitation(token));
   const passwordHash = yield* NewPasswords.hash(password, Option.none());
   return yield* operation(
     Effect.gen(function* () {
       const { now } = yield* Office;
-      const isReached = contact.email === profile.email;
-      const person = yield* add({ ...profile, passwordHash, verifiedAt: isReached ? now : null });
-      yield* join(person.id, token).pipe(asThemselves(person, ip));
-      if (!isReached) yield* Credentials.sendVerification(person);
+      const { contact } = yield* validInvitation(token);
+      const person = yield* add({ ...profile, email: contact.email, passwordHash, verifiedAt: now });
+      yield* join(person.id, contact).pipe(asThemselves(person, ip));
       return yield* Sessions.begin(person);
     }),
   );

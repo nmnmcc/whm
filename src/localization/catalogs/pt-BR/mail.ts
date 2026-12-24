@@ -36,11 +36,19 @@ export const mail: Messages["mail"] = {
       ),
     },
     PasswordLocked: {
-      subject: "Sua senha na {{company}} está bloqueada por enquanto",
+      subject: "Senhas incorretas demais na {{company}}",
       body: letter(
-        "Foram digitadas senhas incorretas demais para o seu endereço na {{company}}. Por isso, a senha está bloqueada até {{until}}. As outras formas de entrar continuam funcionando.",
+        "Foram digitadas senhas incorretas demais para o seu endereço na {{company}}. Por isso, nenhuma é aceita de lá até {{until}}. As outras formas de entrar continuam funcionando.",
         "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
         "Se não foi você, não é preciso fazer nada. Ninguém entrou.",
+      ),
+    },
+    SecondStepLocked: {
+      subject: "Códigos incorretos demais na {{company}}",
+      body: letter(
+        "Alguém passou pela primeira etapa do seu acesso na {{company}} e depois digitou códigos incorretos demais na segunda. Por isso, nenhum é aceito de lá até {{until}}. Ninguém entrou.",
+        "Dispositivo: {{device}}\nEndereço de rede: {{origin}}",
+        "Se foi você, não é preciso fazer nada. Se não foi, talvez outra pessoa saiba a sua senha. Escolha uma nova:\n{{link}}",
       ),
     },
     SecondStepsEnding: {
@@ -78,6 +86,13 @@ export const mail: Messages["mail"] = {
       body: letter(
         "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
         "Se você não fez esta alteração, entre em contato conosco imediatamente, pois outra pessoa pode conseguir entrar em seu nome.",
+      ),
+    },
+    EmailReplaced: {
+      subject: "Seu endereço de acesso foi alterado",
+      body: letter(
+        "A partir de agora, você entra na {{company}} com {{email}}, e não mais com este endereço.",
+        "Se você não fez esta alteração, desfaça-a aqui até {{until}}. Todos os dispositivos serão desconectados, e você escolherá uma nova senha:\n{{link}}",
       ),
     },
     SignInChanged: {
@@ -842,6 +857,7 @@ export const mail: Messages["mail"] = {
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
     keep_second_step: "Manter a segunda etapa",
+    take_back: "Recuperar endereço",
     see_password: "Mostrar a senha",
     confirm_address: "Confirmar endereço",
     open: "Abrir",

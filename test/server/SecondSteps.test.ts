@@ -10,10 +10,8 @@ import { PasskeyCreated, PasskeyProof, type PasskeyRequest } from "#domain/Passk
 import type { Person } from "#domain/Person";
 import { Email } from "#domain/Text";
 import type { SignInChange } from "#domain/Vocabulary";
-import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
-import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
 import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
@@ -33,25 +31,7 @@ const other = Redacted.make("staple battery horse");
 const here = "198.51.100.7";
 const fromHere = Effect.provideService(Actor, { _tag: "Guest", ip: here } as const);
 
-const register = (email = ada) =>
-  Effect.gen(function* () {
-    yield* Accounts.register({
-      name: "Ada Lovelace",
-      company: "",
-      address: World.registrant.address,
-      phone: null,
-      taxId: "",
-      language: "en",
-      timeZone: "Europe/London",
-      marketing: false,
-      email,
-      password,
-      currency: World.usd,
-    }).pipe(fromHere);
-    const { read } = yield* Database;
-    const { id } = yield* known(read.query.users.findFirst({ where: { email } }));
-    return { _tag: "User", id } satisfies Person;
-  });
+const register = (email = ada) => Effect.map(World.signUp({ email, password }).pipe(fromHere), ({ person }) => person);
 
 const install = World.installed({ name: "Root", email: root, password });
 
@@ -244,15 +224,21 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const person = yield* register();
       const device = Device.make("laptop");
       yield* adding(person, device);
+      // Staff may have mistyped it, and then somebody else reads the mails there.
+      const next = Email.make("countess@example.com");
+      yield* operation(Credentials.moveUser(person.id, next));
       const chosen = Redacted.make("another horse battery");
       yield* operation(Credentials.sendReset(person));
-      yield* World.resetPassword(yield* World.lastLink, chosen).pipe(fromHere);
+      const { answer: step, token } = yield* World.resetPassword(yield* World.lastLink, chosen).pipe(fromHere);
+      assert.strictEqual(step._tag, "SecondStep");
       const isProven = Effect.map(Logins.byPerson(person), ({ verifiedAt }) => verifiedAt !== null);
       assert.isFalse(yield* isProven);
-      const proof = device.show(yield* requested({ password: chosen }));
-      assert.strictEqual(yield* answer(showing({ passkey: proof }, { password: chosen })), "done");
-      yield* operation(Credentials.requestVerification(person));
-      yield* operation(Credentials.verifyEmail(person.id, yield* World.lastLink));
+      const proof = device.show(yield* requested({ email: next, password: chosen }));
+      assert.strictEqual(yield* answer(showing({ passkey: proof }, { email: next, password: chosen })), "done");
+      assert.isFalse(yield* isProven);
+      // Whoever goes on after the link reads the mails and has the device.
+      const asked = yield* Entrance.requestSecondPasskey("customer", token).pipe(fromHere);
+      yield* Entrance.showSecondStep("customer", token, { passkey: device.show(asked) }).pipe(fromHere);
       assert.isTrue(yield* isProven);
     }),
   );
@@ -358,7 +344,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const person = yield* register();
       const token = yield* World.entered("customer", { email: ada, password }).pipe(fromHere);
       const confirm = (shown: Confirmation = {}) =>
-        Entrance.confirm("customer", token, shown).pipe(
+        Entrance.confirm(token, shown).pipe(
           fromHere,
           Effect.match({
             onFailure: (error) => (Schema.is(Refused)(error) ? error.rule : error._tag),
@@ -377,7 +363,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const device = Device.make("laptop");
       yield* adding(person, device);
       yield* TestClock.adjust("11 minutes");
-      const asked = yield* Entrance.confirm("customer", token, {}).pipe(fromHere);
+      const asked = yield* Entrance.confirm(token, {}).pipe(fromHere);
       assert(asked._tag === "SecondStep" && asked.passkey !== null);
       assert.strictEqual(yield* confirm({ passkey: device.show(asked.passkey) }), "Confirmed");
       assert.isTrue(yield* Sessions.isConfirmed(token));

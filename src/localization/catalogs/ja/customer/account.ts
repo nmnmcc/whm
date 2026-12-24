@@ -33,9 +33,9 @@ export const account: CustomerTexts["account"] = {
     isConfirmed: "確認済み",
     isUnconfirmed: "未確認",
     next: "新しいメールアドレス",
-    hint: "ログインに使用。リンクで確認",
+    hint: "ログインに使用。リンクで確認すると有効になります",
     save: "保存",
-    done: "変更しました。確認リンクを送信しました",
+    done: "確認リンクを送信しました。確認までは現在のアドレスが有効です",
   },
   address: {
     title: "メールの送信先",

@@ -49,12 +49,12 @@ export const hash = Effect.fn("NewPasswords.hash")(function* (
   return yield* passwords.hash(password);
 });
 
-/** Gives someone a new password and keeps the hash of the one before. Answers whether nobody else was faster. */
-export const replace = Effect.fn("NewPasswords.replace")(function* (login: Logins.Login, passwordHash: string) {
+/** Gives someone a new password and keeps the hash of the one before. */
+export const replace = Effect.fn("NewPasswords.replace")(function* (login: Logins.Held, passwordHash: string) {
   const writer = yield* Writer;
   const { settings } = yield* Office;
   const { person } = login;
-  if (!(yield* Logins.change(login, { passwordHash }))) return false;
+  yield* Logins.change(login, { passwordHash });
   if (Predicate.isNotNull(login.passwordHash)) {
     yield* writer
       .insert(tables.formerPasswords)
@@ -68,5 +68,4 @@ export const replace = Effect.fn("NewPasswords.replace")(function* (login: Login
     .orderBy(desc(tables.formerPasswords.replacedAt))
     .limit(settings.passwordHistory);
   yield* writer.delete(tables.formerPasswords).where(and(isTheirs, notInArray(tables.formerPasswords.id, kept)));
-  return true;
 });

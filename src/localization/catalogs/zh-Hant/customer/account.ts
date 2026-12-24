@@ -33,9 +33,9 @@ export const account: CustomerTexts["account"] = {
     isConfirmed: "已驗證",
     isUnconfirmed: "未驗證",
     next: "新的電子郵件地址",
-    hint: "用於登入；透過連結驗證",
+    hint: "用於登入；透過連結驗證後生效",
     save: "儲存",
-    done: "已變更；驗證連結已傳送",
+    done: "驗證連結已傳送；驗證前舊地址仍然有效",
   },
   address: {
     title: "接收郵件的地址",

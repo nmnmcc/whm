@@ -430,6 +430,8 @@ export const activity: Messages["activity"] = (format) => ({
   ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
   ConsentWithdrawn: () => "撤回接收最新消息與優惠的同意",
   EmailChanged: ({ email }) => `將電子郵件地址改為 ${email}`,
+  EmailChangeRequested: ({ email }) => `申請將電子郵件地址改為 ${email}`,
+  EmailRestored: ({ email }) => `撤回變更，電子郵件地址恢復為 ${email}`,
   EmailVerified: () => "驗證電子郵件地址",
   TaxIdConfirmed: ({ taxId }) => `稅務機關確認稅號 ${taxId} 有效`,
   TaxIdUnknown: ({ taxId }) => `稅務機關查無稅號 ${taxId}`,

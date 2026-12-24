@@ -134,6 +134,7 @@ const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | nul
   SignInCode: null,
   Recover: null,
   KeepSecondStep: null,
+  RestoreEmail: null,
   ChoosePassword: null,
   ServicePassword: null,
   Invitation: null,
@@ -251,7 +252,10 @@ export const isPlaced = ({ _tag }: CustomerRoute): boolean => _tag === "Article"
 export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<Entry> =>
   reach(session, site, "account");
 
-/** The pages before the door: they have a form and the name of the company, and no way around them. */
+/**
+ * The pages before the door: they have a form and the name of the company, and no way around them. Most of them are where
+ * a mail leads, whether or not somebody is signed in already.
+ */
 const doors: ReadonlyArray<Tag> = [
   "SignIn",
   "SignInWith",
@@ -259,6 +263,7 @@ const doors: ReadonlyArray<Tag> = [
   "SignInCode",
   "Recover",
   "KeepSecondStep",
+  "RestoreEmail",
   "ChoosePassword",
   "ServicePassword",
   "VerifyEmail",
@@ -266,9 +271,9 @@ const doors: ReadonlyArray<Tag> = [
   "Enter",
   "Unsubscribe",
 ];
-export const isDoor = (route: CustomerRoute): boolean =>
+export const isDoor = (route: CustomerRoute, session: CustomerSession | null): boolean =>
   // Without its key, all that a visitor can do about a ticket is to have a link sent.
-  route._tag === "Ticket" ? route.search.key === undefined : Array.contains(doors, route._tag);
+  route._tag === "Ticket" ? session === null && route.search.key === undefined : Array.contains(doors, route._tag);
 
 /**
  * Where to go on from a page that is missing: to the list in which it would be, or to sign in for that, to another

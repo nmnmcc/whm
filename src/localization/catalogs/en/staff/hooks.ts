@@ -172,6 +172,8 @@ export const hooks = {
     GroupChanged: "Group of the customer changed",
     FieldPasswordShown: "Password of a custom field looked up",
     EmailChanged: "E-mail address changed",
+    EmailChangeRequested: "E-mail address change requested",
+    EmailRestored: "E-mail address taken back",
     EmailVerified: "E-mail address confirmed",
     TaxIdConfirmed: "VAT number confirmed by a tax authority",
     TaxIdUnknown: "VAT number unknown to a tax authority",

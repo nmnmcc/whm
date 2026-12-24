@@ -475,6 +475,8 @@ export const activity: Messages["activity"] = (format) => ({
     words === null ? "Consentimento para novidades e ofertas" : `Consentimento para novidades e ofertas: “${words}”`,
   ConsentWithdrawn: () => "Consentimento para novidades e ofertas retirado",
   EmailChanged: ({ email }) => `Endereço de e-mail alterado para ${email}`,
+  EmailChangeRequested: ({ email }) => `Alteração do endereço de e-mail para ${email} pedida`,
+  EmailRestored: ({ email }) => `Endereço de e-mail ${email} recuperado`,
   EmailVerified: () => "Endereço de e-mail confirmado",
   TaxIdConfirmed: ({ taxId }) => `Número ${taxId} confirmado pela autoridade fiscal`,
   TaxIdUnknown: ({ taxId }) => `Número ${taxId} desconhecido pela autoridade fiscal`,

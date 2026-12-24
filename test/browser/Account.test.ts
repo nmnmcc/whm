@@ -554,6 +554,9 @@ layer(services, {
       const entry = yield* entryOf();
       yield* asked(() => page.goto(entry));
       yield* asked(() => page.waitForURL("**/invoices"));
+      // It lets nobody in again, and says that it was used.
+      yield* asked(() => page.goto(entry));
+      yield* asked(() => page.locator("main .status-bad").waitFor());
       yield* asked(() => page.goto(at("/account?edit=entryLinks"), { waitUntil: "networkidle" }));
       const choice = page.locator("dialog[open] form:has([type=checkbox])");
       const save = asked(() => choice.locator("button[type=submit]").click());

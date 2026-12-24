@@ -1,6 +1,6 @@
 /** What becomes of the tickets of people without an account. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Duration, Effect, Struct } from "effect";
+import { Array, Duration, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { TicketNumber } from "#domain/Support";
@@ -63,8 +63,7 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       assert.deepStrictEqual(yield* ask(closed.number), ["TicketLink to grace@example.org"]);
       assert.deepStrictEqual(yield* ask(open.number, Email.make("mallory@example.com")), []);
       assert.deepStrictEqual(yield* ask(null), ["TicketLink to grace@example.org"]);
-      yield* ask(null);
-      yield* ask(null);
+      yield* Effect.replicateEffect(ask(null), 7);
       const { _tag } = yield* Effect.flip(GuestTickets.sendLinks({ email: grace, number: null }));
       assert.strictEqual(_tag, "TooMany");
     }),
@@ -96,8 +95,8 @@ layer(World.layer, { buildPerTest: true })("The tickets of a guest", (test) => {
       );
       // Anybody can sign up with the address of somebody else.
       assert.deepStrictEqual(yield* own, []);
-      yield* operation(Credentials.sendVerification(person));
-      yield* operation(Credentials.verifyEmail(person.id, yield* World.lastLink));
+      yield* operation(Credentials.sendVerification(person, grace));
+      yield* operation(Credentials.verifyEmail(person.id, Redacted.make(""), yield* World.lastLink));
       assert.deepStrictEqual(yield* own, [number]);
       const { guestEmail, replies } = yield* view(id, number);
       assert.isNull(guestEmail);

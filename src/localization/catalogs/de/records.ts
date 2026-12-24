@@ -482,6 +482,8 @@ export const activity: Messages["activity"] = (format) => ({
     words === null ? "Neuigkeiten und Angeboten zugestimmt" : `Neuigkeiten und Angeboten zugestimmt: „${words}“`,
   ConsentWithdrawn: () => "Zustimmung zu Neuigkeiten und Angeboten widerrufen",
   EmailChanged: ({ email }) => `E-Mail-Adresse in ${email} geändert`,
+  EmailChangeRequested: ({ email }) => `Änderung der E-Mail-Adresse in ${email} beantragt`,
+  EmailRestored: ({ email }) => `E-Mail-Adresse ${email} zurückgeholt`,
   EmailVerified: () => "E-Mail-Adresse bestätigt",
   TaxIdConfirmed: ({ taxId }) => `Nummer ${taxId} von der Steuerbehörde bestätigt`,
   TaxIdUnknown: ({ taxId }) => `Nummer ${taxId} der Steuerbehörde unbekannt`,
