@@ -17,7 +17,6 @@ import {
   String,
   Struct,
 } from "effect";
-import { Base64Url } from "effect/encoding";
 import { HttpServer } from "effect/http";
 import { HttpApi, HttpApiError } from "effect/http-api";
 import { TestClock } from "effect/testing";
@@ -38,9 +37,9 @@ import { catalogs } from "#localization/Catalogs";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { Backend } from "#server/http/Backend";
+import { tokenOf } from "#server/mail/Subscribers";
 import { first, inquiry, known, operation } from "#server/Operation";
 import { Passwords } from "#server/security/Passwords";
-import { Vault } from "#server/security/Vault";
 import * as Sessions from "#server/Sessions";
 import * as Settings from "#server/Settings";
 import * as Staff from "#server/Staff";
@@ -128,6 +127,8 @@ describe("The contract", () => {
       "invitations.answer",
       "news.showUnsubscribe",
       "news.unsubscribe",
+      "news.follow",
+      "news.confirmFollowing",
       "guestTickets.departments",
       "guestTickets.hours",
       "guestTickets.open",
@@ -753,8 +754,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("ends news for programs that read mail, and leads browsers to the page for that", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada", { marketing: true });
-      const sealed = yield* (yield* Vault).seal("unsubscribe", Redacted.make(id));
-      const path = `/unsubscribe/${Base64Url.encode(sealed)}`;
+      const path = `/unsubscribe/${yield* tokenOf({ _tag: "Customer", id })}`;
       const isWanted = Effect.flatMap(Database, ({ read }) =>
         read.$count(tables.customers, eq(tables.customers.marketing, true)),
       );

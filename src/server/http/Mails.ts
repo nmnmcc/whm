@@ -7,13 +7,15 @@ import { Api } from "#domain/api/Api";
 import type { UserId } from "#domain/Ids";
 import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
+import * as Following from "../Following.ts";
 import * as Incoming from "../Incoming.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import { unsubscribePage } from "../Site.ts";
 import * as Templates from "../Templates.ts";
 import { permitted } from "./Access.ts";
-import { readOwn } from "./Account.ts";
+import { changeOwn, readOwn } from "./Account.ts";
+import { forReader } from "./Content.ts";
 import { explained } from "./Elsewhere.ts";
 import { keeping } from "./Files.ts";
 
@@ -78,10 +80,21 @@ export const OwnMailsLive = HttpApiBuilder.group(Api, "ownMails", (handlers) =>
   }),
 );
 
+export const FollowingLive = HttpApiBuilder.group(Api, "following", (handlers) =>
+  handlers.handleAll({
+    get: () => readOwn(Following.view),
+    choose: ({ payload }) => changeOwn(Following.choose(payload)),
+    ofIssue: ({ params }) => readOwn(Following.ofIssue(params.id)),
+    followIssue: ({ params, payload }) => changeOwn(Following.follow(params.id, payload.isFollowed)),
+  }),
+);
+
 export const NewsLive = HttpApiBuilder.group(Api, "news", (handlers) =>
   handlers
     .handleRaw("showUnsubscribe", ({ params }) =>
       Effect.map(unsubscribePage(Redacted.value(params.token)), (page) => HttpServerResponse.redirect(page)),
     )
-    .handle("unsubscribe", ({ params }) => Mails.unsubscribe(Redacted.value(params.token))),
+    .handle("unsubscribe", ({ params }) => Mails.unsubscribe(Redacted.value(params.token)))
+    .handle("follow", ({ payload }) => forReader(payload.language, (reader) => Following.invite(payload, reader)))
+    .handle("confirmFollowing", ({ payload }) => Following.confirm(payload.token)),
 );

@@ -24,6 +24,7 @@ import * as Amount from "#domain/Amount";
 import { Scope } from "#domain/Applications";
 import { Permissions } from "#domain/ContactRights";
 import { Receiving, receivesAsUsual } from "#domain/Electronic";
+import { NetworkNews, usualNews } from "#domain/Following";
 import type {
   ActivityId,
   AdminId,
@@ -175,6 +176,8 @@ export const customers = snakeCase.table(
       .references((): AnyPgColumn => contacts.id, { onDelete: "set null" }),
     /** The kinds of mail that go to the address of the account, as far as the operator lets customers choose. */
     mailKinds: json(Schema.Array(AccountMailKind)).notNull().default(AccountMailKind.literals),
+    /** Of what it hears about the network. */
+    networkNews: json(Schema.Array(NetworkNews)).notNull().default(usualNews),
     /** Whether the operator's programs may have links that sign in here. */
     entryLinks: boolean().notNull().default(true),
     separateLines: boolean().notNull().default(false),

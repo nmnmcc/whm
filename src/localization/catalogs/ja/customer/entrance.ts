@@ -38,7 +38,7 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "パスワードを表示する",
   },
   unsubscribe: {
-    intro: "請求書とサービスに関する連絡は引き続き届きます",
+    intro: "請求書とサービスに関する連絡には影響しません",
     confirm: "配信を停止",
     done: "配信を停止しました",
   },

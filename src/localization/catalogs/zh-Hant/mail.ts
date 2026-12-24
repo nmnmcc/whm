@@ -420,6 +420,39 @@ export const mail: Messages["mail"] = {
       subject: "您的郵件未被接收",
       body: letter("您的郵件{{#subject}}「{{subject}}」{{/subject}}未被接收，沒有人看到它。", "{{reason}}"),
     },
+    IssueTold: {
+      subject: "{{status}}：{{subject}}",
+      body: letter(
+        "「{{subject}}」有新進展：{{status}}",
+        "{{message}}",
+        given("until", "預計結束：{{until}}"),
+        given("link", "全部進展請見：\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "計劃維護：{{subject}}",
+      body: letter(
+        "我們將在以下時間維護網路。",
+        "開始：{{at}}{{#until}}\n預計結束：{{until}}{{/until}}",
+        "{{message}}",
+        given("link", "詳情請見：\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "事件總結：{{subject}}",
+      body: letter(
+        "該事件已經結束。以下是原因和我們採取的措施：",
+        "{{message}}",
+        given("link", "各項措施和全部進展請見：\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "請確認：{{company}} 的網路狀態通知",
+      body: letter(
+        "有人請我們向此地址傳送網路通知。如果是您本人，請在 {{validUntil}} 前開啟此連結：\n{{link}}",
+        "如果不是您本人，請忽略此郵件，我們不會再傳送。",
+      ),
+    },
     QuoteDelivered: {
       subject: "報價單 {{quote}}：{{subject}}",
       body: letter(
@@ -710,6 +743,7 @@ export const mail: Messages["mail"] = {
     pay: "立即付款",
     rate: "評價服務",
     see_account: "開啟帳戶",
+    see_issue: "查看詳情",
     see_blocks: "查看封鎖的網路",
     see_commissions: "查看佣金",
     see_customer: "開啟客戶",
@@ -762,7 +796,11 @@ export const mail: Messages["mail"] = {
     paid: "續約款項已支付，我們會為您辦理續約，您無需任何操作。",
     off: "自動續約已關閉。如果您想保留該網域，請及時續約。",
   },
-  unsubscribe: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
+  ending: {
+    news: "您收到此郵件，是因為您選擇了接收最新消息和優惠資訊。您可以在此取消訂閱：",
+    following: "您可以在此選擇傳送哪些通知、傳送給誰：",
+    follower: "您收到此郵件，是因為您訂閱了我們的網路狀態。您可以在此取消訂閱：",
+  },
   signInChange: {
     password: "您的密碼已變更",
     authenticator_added: "已設定驗證器",

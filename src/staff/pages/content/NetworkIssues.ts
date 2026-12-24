@@ -155,7 +155,7 @@ export const NetworkIssues = Html.component({
                               priority: "medium",
                               startsAt: words.openedAt,
                             },
-                            update: { status: "investigating", body: {}, endsAt: null, nextAt: null },
+                            update: { status: "investigating", body: {}, endsAt: null, nextAt: null, isMailed: true },
                           },
                         },
                         onEmit: { Sent: () => Message.Saved() },

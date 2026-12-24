@@ -4,8 +4,7 @@
  * got theirs. If the mail server does not take all of them, only the others
  * are sent when the job is done again.
  */
-import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Redacted, Result } from "effect";
-import { Base64Url } from "effect/encoding";
+import { Array, Context, DateTime, Effect, Layer, pipe, Predicate, Result } from "effect";
 
 import type { Refused } from "#domain/Errors";
 import type { Job } from "#domain/Job";
@@ -14,6 +13,7 @@ import type { Settings } from "#domain/Settings";
 import { type Delivery, usualDelivery } from "#domain/Templates";
 import type { Email } from "#domain/Text";
 import { find, type Found } from "#domain/Translated";
+import { mayRead } from "#domain/Vocabulary";
 
 import { enclosed } from "./Attachments.ts";
 import * as CustomFields from "./CustomFields.ts";
@@ -29,28 +29,44 @@ import * as Notices from "./mail/Notices.ts";
 import { readByPeople, type Reader, readersOf } from "./mail/Readers.ts";
 import * as Returns from "./mail/Returns.ts";
 import { type Subject, subjectOf, type Template } from "./mail/Subjects.ts";
+import { tokenOf } from "./mail/Subscribers.ts";
 import { inUse } from "./mail/Template.ts";
 import { outgoing } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
-import { Vault } from "./security/Vault.ts";
-import { Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
+import type { Vault } from "./security/Vault.ts";
+import { followingPage, Site, unsubscribeCall, unsubscribePage } from "./Site.ts";
 import type { Storage } from "./stores/Storage.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** A message and who is to get it. */
 export type Mail = Pick<Extract<Job, { readonly _tag: "Mail" }>, "id" | "message" | "recipient">;
 
-const noUnsubscribing = { page: null, call: null };
+/** Who can end the mails to which a message belongs without signing in, and why they get them. */
+const subscriptionTo = ({ message, recipient }: Mail, { customerId }: Reader) => {
+  if (message._tag === "Custom" && message.isMarketing && customerId !== null) {
+    return { why: "news", subscriber: { _tag: "Customer", id: customerId } } as const;
+  }
+  return recipient._tag === "Follower" && message._tag !== "FollowerInvited"
+    ? ({ why: "follower", subscriber: recipient } as const)
+    : null;
+};
 
-/** Where someone ends the news and offers without signing in: a page for people, and the same for their programs. */
-const unsubscribing = Effect.fnUntraced(function* (message: Message, { customerId }: Reader) {
-  if (message._tag !== "Custom" || !message.isMarketing || customerId === null) return noUnsubscribing;
-  const vault = yield* Vault;
-  const token = Base64Url.encode(yield* vault.seal("unsubscribe", Redacted.make(customerId)));
-  return yield* Effect.all({ page: unsubscribePage(token), call: unsubscribeCall(token) });
+/** Where somebody ends mails of a kind that nobody has to get: a page for people, and the same for their programs. */
+const endingOf = Effect.fnUntraced(function* (mail: Mail, reader: Reader) {
+  const subscription = subscriptionTo(mail, reader);
+  if (subscription !== null) {
+    const token = yield* tokenOf(subscription.subscriber);
+    return { why: subscription.why, page: yield* unsubscribePage(token), call: yield* unsubscribeCall(token) };
+  }
+  const { settings } = yield* Office;
+  return kinds[purposeOf(mail.message)] === "network" &&
+    reader.customerId !== null &&
+    mayRead(settings.networkReaders, true)
+    ? { why: "following" as const, page: yield* followingPage, call: null }
+    : null;
 });
 
 /** The words for a reader. Those of an own template may not be there in their language. */
@@ -141,7 +157,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const isCopy = address !== reader.address;
   const { language, text: draft } = yield* draftFor(work, reader);
   const wording = wordingFor({ ...reader.reads, language }, settings);
-  const unsubscribe = isCopy ? noUnsubscribing : yield* unsubscribing(message, reader);
+  const ending = isCopy ? null : yield* endingOf(mail, reader);
   const fields =
     reader.customerId === null
       ? {}
@@ -155,7 +171,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
       reader: reader.name,
       ticket: ticket?.number,
       isAnswerable: !isCopy && reachesTicket(mail, subject),
-      unsubscribe: unsubscribe.page?.href ?? null,
+      ending,
     },
     wording,
     settings,
@@ -170,7 +186,7 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
     recipient: address,
     replyTo: ticket?.department.email ?? delivery.senderAddress ?? settings.companyEmail,
     language,
-    unsubscribe: unsubscribe.call,
+    unsubscribe: ending?.call ?? null,
     enclosures,
   };
   const isHeldBack = !settings.sendMails;

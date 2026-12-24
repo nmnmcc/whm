@@ -83,6 +83,7 @@ export const content: StaffTexts["content"] = {
     course: "経過",
     next: "経過の追加",
     nextAt: "次回の更新期限",
+    isMailed: "顧客にメールで知らせる",
     summary: "総括",
     measures: "対策",
     measure: "対策",

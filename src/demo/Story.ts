@@ -460,6 +460,7 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
         body: { en: "The web server does not answer. Mails and files are not affected. We are looking for the cause." },
         endsAt: null,
         nextAt: DateTime.add(now, { minutes: 45 }),
+        isMailed: true,
       },
     }),
   });
@@ -471,6 +472,7 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
       body: { en: "The disk with the logs is full, so the web server cannot start. We are moving old logs away." },
       endsAt: DateTime.add(yield* DateTime.now, { hours: 1 }),
       nextAt: null,
+      isMailed: true,
     }),
   });
   yield* wait(between.mended);
@@ -481,6 +483,7 @@ const struggle = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
       body: { en: "All websites can be reached again. Nothing was lost." },
       endsAt: null,
       nextAt: null,
+      isMailed: true,
     }),
   });
   yield* wait(between.learned);
@@ -519,6 +522,7 @@ const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
         body: { en: "The server is moved to another switch, and cannot be reached for some minutes." },
         endsAt: DateTime.add(night, { days: 3, hours: 1 }),
         nextAt: null,
+        isMailed: true,
       },
     }),
   });

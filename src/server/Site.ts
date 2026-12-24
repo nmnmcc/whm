@@ -147,6 +147,11 @@ export const ticketPage = (number: TicketNumber, key: string | null) =>
 
 /** Where someone who gets news and offers ends that, and where the program does it with which they read mail. */
 export const unsubscribePage = (token: string) => link(() => CustomerRoute.Unsubscribe.href({ params: { token } }));
+/** Where somebody shows that an address is theirs which is to follow the network, what is told of an issue, and where customers choose. */
+export const confirmFollowingPage = (token: string) =>
+  link(() => CustomerRoute.ConfirmFollowing.href({ params: { token } }));
+export const networkIssuePage = (id: NetworkIssueId) => link(() => CustomerRoute.NetworkIssue.href({ params: { id } }));
+export const followingPage = link(() => CustomerRoute.Status.href({ search: { do: "follow" } }));
 export const unsubscribeCall = (token: string) => call(`/api/unsubscribe/${token}`);
 
 /** Where an administrator comes back to who has let wsctl into a mailbox, and the pages to go on from there. */

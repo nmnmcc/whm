@@ -27,6 +27,8 @@ export const IssueUpdateInput = Schema.Struct({
   endsAt: Schema.NullOr(Schema.DateTimeUtc),
   /** By when more is told. */
   nextAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** Whether those who follow the server get it as a mail. */
+  isMailed: Schema.Boolean,
 });
 export type IssueUpdateInput = typeof IssueUpdateInput.Type;
 

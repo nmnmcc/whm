@@ -252,6 +252,18 @@ const ofPayer = Effect.fnUntraced(function* (id: JointPaymentId, address: Email)
   ] satisfies ReadonlyArray<Reader>;
 });
 
+/** Whoever follows the network without an account, and an address that is asked whether somebody there wants to. */
+const ofFollower = Effect.fnUntraced(function* (address: Email, message: Message) {
+  const { read } = yield* Database;
+  const { language } =
+    message._tag === "FollowerInvited"
+      ? message
+      : yield* asked(read.query.followers.findFirst({ where: { email: address } }));
+  return [
+    { address, name: null, reads: { language, region: null, timeZone: null }, customerId: null, getsIn: false },
+  ] satisfies ReadonlyArray<Reader>;
+});
+
 const staffWithTheirWork = Database.use(({ read }) =>
   read.query.admins.findMany({
     where: { disabled: false },
@@ -314,7 +326,7 @@ const ofStaff = Effect.fnUntraced(function* (
 });
 
 /** Those among whom nobody gets a mail that is meant for somebody else. */
-const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Owner", "Payer", "Person"];
+const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Follower", "Owner", "Payer", "Person"];
 
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
@@ -341,6 +353,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
     Addresses: ({ customerId, to }) => ofAddresses(to, customerId, subject),
     Payer: ({ linkId, to }) => ofPayer(linkId, to),
     Prospect: ({ quoteId }) => ofProspect(quoteId),
+    Follower: ({ email }) => ofFollower(email, message),
     Staff: ({ also = [], notice }) => ofStaff(notice, subject.ticket, also),
   });
   return Array.dedupeWith(readers, (one, other) => one.address === other.address);

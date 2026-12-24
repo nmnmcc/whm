@@ -280,7 +280,11 @@ export const CustomerRoute = Route.union({
   Article: Route.make("/help/:id", { params: { id: ArticleId } }),
   News: Route.make("/news", { search: AnnouncementFilter.fields }),
   Announcement: Route.make("/news/:id", { params: { id: AnnouncementId } }),
-  Status: Route.make("/status", { search: { before: Schema.optionalKey(NetworkIssueId) } }),
+  Status: Route.make("/status", {
+    search: { before: Schema.optionalKey(NetworkIssueId), do: Schema.optionalKey(Schema.Literal("follow")) },
+  }),
+  /** Where a link from a mail leads with which somebody without an account shows that an address is theirs. */
+  ConfirmFollowing: Route.make("/status/follow/:token", { params: { token: Schema.String } }),
   NetworkIssue: Route.make("/status/:id", { params: { id: NetworkIssueId } }),
 
   NotFound: Route.make("/*"),
@@ -318,6 +322,7 @@ const open: ReadonlyArray<Name> = [
   "News",
   "Announcement",
   "Status",
+  "ConfirmFollowing",
   "NetworkIssue",
   "NotFound",
 ];
@@ -338,6 +343,7 @@ const hasKey = (route: CustomerRoute): boolean => route._tag === "Ticket" && rou
 /** The pages whose address has something in it that lets somebody in, or shows who they are. */
 export const secret = [
   "ChoosePassword",
+  "ConfirmFollowing",
   "Enter",
   "Invitation",
   "ServicePassword",

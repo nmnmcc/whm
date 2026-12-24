@@ -66,5 +66,6 @@ export const titles: CustomerTexts["titles"] = {
   News: "最新消息",
   Announcement: "最新消息",
   Status: "網路狀態",
+  ConfirmFollowing: "通知設定",
   NetworkIssue: "網路事件",
 };

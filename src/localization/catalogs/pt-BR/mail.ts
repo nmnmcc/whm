@@ -439,6 +439,39 @@ export const mail: Messages["mail"] = {
       subject: "Sua mensagem não foi aceita",
       body: letter("Sua mensagem{{#subject}} “{{subject}}”{{/subject}} não foi aceita, e ninguém a leu.", "{{reason}}"),
     },
+    IssueTold: {
+      subject: "{{status}}: {{subject}}",
+      body: letter(
+        "Há novidades sobre “{{subject}}”: {{status}}",
+        "{{message}}",
+        given("until", "Término previsto: {{until}}"),
+        given("link", "Tudo o que informamos sobre isso está aqui:\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "Trabalhos planejados: {{subject}}",
+      body: letter(
+        "Vamos trabalhar em nossa rede.",
+        "Início: {{at}}{{#until}}\nTérmino previsto: {{until}}{{/until}}",
+        "{{message}}",
+        given("link", "Mais detalhes estão aqui:\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "O que aconteceu: {{subject}}",
+      body: letter(
+        "O incidente terminou. Veja o que aconteceu e o que estamos fazendo a respeito:",
+        "{{message}}",
+        given("link", "As medidas e todo o andamento estão aqui:\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "Confirme: status da rede de {{company}}",
+      body: letter(
+        "Alguém nos pediu para enviar a este endereço avisos sobre nossa rede. Se foi você, abra este link até {{validUntil}}:\n{{link}}",
+        "Se não foi você, ignore esta mensagem. Não enviaremos outras.",
+      ),
+    },
     QuoteDelivered: {
       subject: "Orçamento {{quote}}: {{subject}}",
       body: letter(
@@ -754,6 +787,7 @@ export const mail: Messages["mail"] = {
     pay: "Pagar agora",
     rate: "Avaliar o atendimento",
     see_account: "Abrir sua conta",
+    see_issue: "Ver detalhes",
     see_blocks: "Ver redes bloqueadas",
     see_commissions: "Ver comissões",
     see_customer: "Abrir cliente",
@@ -810,7 +844,11 @@ export const mail: Messages["mail"] = {
     paid: "A renovação está paga e será realizada. Você não precisa fazer nada.",
     off: "A renovação automática está desativada. Se quiser manter o domínio, renove-o a tempo.",
   },
-  unsubscribe: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
+  ending: {
+    news: "Você recebe esta mensagem porque pediu novidades e ofertas. Você pode cancelar a inscrição aqui:",
+    following: "Você pode escolher aqui quais destas mensagens são enviadas e para quem:",
+    follower: "Você recebe esta mensagem porque acompanha o status da nossa rede. Você pode cancelar a inscrição aqui:",
+  },
   signInChange: {
     password: "Sua senha foi alterada",
     authenticator_added: "Um aplicativo autenticador foi configurado",
