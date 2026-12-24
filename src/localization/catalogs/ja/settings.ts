@@ -85,6 +85,7 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "残高追加後の上限", help: "空欄：制限なし" },
     creditSteps: { label: "残高追加の金額の候補" },
     creditNeedsOrder: { label: "有効な注文がある場合のみ残高を追加" },
+    creditToBank: { label: "残高の銀行口座への支払い" },
     groupLines: { label: "同じ明細をまとめる" },
     jointPayments: { label: "請求書のまとめ払い" },
     transferDays: { label: "連絡のあった振込を待つ" },
@@ -158,6 +159,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "報酬" },
     commissionMaturesAfter: { label: "確定までの期間" },
     minimumPayout: { label: "最低支払額" },
+    commissionToBank: { label: "報酬の銀行口座への支払い" },
 
     closeTicketsAfter: { label: "返信のないお問い合わせを自動で終了する" },
     ticketNumbers: {

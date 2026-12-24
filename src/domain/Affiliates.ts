@@ -4,11 +4,30 @@ import { Schema } from "effect";
 import { Positive } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Charge } from "./Charge.ts";
+import { Cycle } from "./Cycle.ts";
 import { AffiliateId, CommissionId, CustomerId, PayoutId } from "./Ids.ts";
 import { Money } from "./Money.ts";
+import { OwnPayouts } from "./Payouts.ts";
+import { expects } from "./Problem.ts";
+import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { Line, OptionalLine, Slug } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
+
+/**
+ * For how many days whoever followed the link of an affiliate counts as brought by them. The link of another one that
+ * they follow later takes its place.
+ */
+export const rememberedDays = 90;
+
+/** What the link of an affiliate ends with, as they choose it themselves. */
+export const AffiliateCode = Schema.String.check(Schema.isPattern(/^[a-z0-9]{3,20}$/, expects("affiliate_code")));
+
+export const AffiliateChoice = Schema.Struct({
+  /** Links with another code that the affiliate had before lead to nobody any more. */
+  code: AffiliateCode,
+});
+export type AffiliateChoice = typeof AffiliateChoice.Type;
 
 /** What an affiliate has earned, in the currency of the account. */
 const balance = {
@@ -39,27 +58,77 @@ export type ProductCommission = typeof ProductCommission.Type;
 export const ProductCommissionChoice = Schema.Struct({ commission: Schema.NullOr(ProductCommission) });
 export type ProductCommissionChoice = typeof ProductCommissionChoice.Type;
 
+/** What an affiliate earns with a product of the store. */
+export const PromotedProduct = Schema.Struct({
+  /** The page of the product is named by its group and by itself. */
+  group: Slug,
+  slug: Slug,
+  name: TranslatedLine,
+  /** The shortest cycle in which it can be ordered, and what it costs then. */
+  cycle: Cycle,
+  price: Money,
+  /** Nothing if it earns nothing. */
+  terms: Schema.NullOr(AffiliateTerms),
+  /** What one payment of that price brings. */
+  commission: Money,
+});
+export type PromotedProduct = typeof PromotedProduct.Type;
+
+/** What the account earns by bringing others, or would earn if it joined. */
+export const AffiliateProgram = Schema.Struct({
+  ...AffiliateTerms.fields,
+  /** For how many days whoever followed the link counts as brought by the affiliate. */
+  remembersFor: Schema.Int,
+  /** How many days after a payment its commission can be paid out. */
+  maturesAfter: Schema.Int,
+  /** Less is not paid out. */
+  minimum: Money,
+  /** Whether it can be sent to a bank account, and not only become credit. */
+  toBank: Schema.Boolean,
+  products: Schema.Array(PromotedProduct),
+});
+export type AffiliateProgram = typeof AffiliateProgram.Type;
+
+/** How many months, this one included, an affiliate sees the visits of. */
+export const shownMonths = 6;
+
 /** An affiliate as they see themselves. */
 export const AffiliateView = Schema.Struct({
   code: Schema.String,
   /** Whoever follows it and orders was brought by the affiliate. */
   link: Schema.URLFromString,
-  visitors: Schema.Int,
-  ...AffiliateTerms.fields,
-  /** The products of the store with which they earn something else, or nothing. */
-  exceptions: Schema.Array(Schema.Struct({ product: TranslatedLine, commission: ProductCommission })),
   ...balance,
-  /** Less is not paid out. */
-  minimum: Money,
+  /** How many customers they have brought. */
+  customers: Schema.Int,
+  /** What the last months have brought. */
+  lately: Schema.Struct({
+    /** How many followed the link in each month, which is named by its first day. The earliest comes first. */
+    visitors: Schema.Array(Schema.Struct({ month: CalendarDate, count: Schema.Int })),
+    orders: Schema.Int,
+    /** For how many invoices the commission was taken back, or the payment. */
+    takenBack: Schema.Int,
+  }),
+  /** What they can have sent to a bank account, and what waits to be sent. */
+  payouts: OwnPayouts,
 });
 export type AffiliateView = typeof AffiliateView.Type;
+
+/** How much of what was earned becomes credit. */
+export const PayoutToCredit = Schema.Struct({ amount: Positive });
+export type PayoutToCredit = typeof PayoutToCredit.Type;
 
 /** A commission as the affiliate sees it. Who paid is not their business. */
 export const CommissionEntry = Schema.Struct({
   id: CommissionId,
   /** What was bought, unless it was erased with the account of whoever bought it. */
   product: Schema.NullOr(TranslatedLine),
-  /** The share of what the customer has paid and not got back. */
+  /** Whether it was not the first payment for that. */
+  isRenewal: Schema.Boolean,
+  /** What the customer has paid for it and not got back, in the currency in which they paid. */
+  paid: Money,
+  /** The share of that without taxes, or nothing if the commission does not depend on it. */
+  rate: Schema.NullOr(Rate.Rate),
+  /** What it brings. */
   amount: Money,
   /** The day from which it can be paid out, or nothing if nothing is left of the payment. */
   maturesOn: Schema.NullOr(CalendarDate),
@@ -68,6 +137,26 @@ export const CommissionEntry = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 export type CommissionEntry = typeof CommissionEntry.Type;
+
+export const CommissionState = Schema.Literals(["maturing", "payable", "takenBack"]);
+export type CommissionState = typeof CommissionState.Type;
+
+export const stateOf = (
+  { maturesOn, reversed }: Pick<CommissionEntry, "maturesOn" | "reversed">,
+  today: CalendarDate,
+): CommissionState => (reversed || maturesOn === null ? "takenBack" : maturesOn > today ? "maturing" : "payable");
+
+/** The columns of the file with the commissions of an affiliate. */
+export const CommissionColumn = Schema.Literals([
+  "day",
+  "product",
+  "payment",
+  "share",
+  "status",
+  "maturesOn",
+  "commission",
+]);
+export type CommissionColumn = typeof CommissionColumn.Type;
 
 export const StaffCommissionEntry = Schema.Struct({
   ...CommissionEntry.fields,

@@ -1,0 +1,976 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "0c2a9d5f-706b-43c1-85ad-e646d4eee193",
+  "prevIds": [
+    "84a34c2e-e032-4870-a103-838db3804fc9",
+    "da80cf66-0052-4552-afd2-a73ad62b6636"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "queue_kind"
+      ],
+      "writes": [
+        "s|enum|public.queue_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_files"
+      ],
+      "writes": [
+        "s|tbl|public.quote_files",
+        "n|tbl|public.quote_files",
+        "e|tbl|public.quote_files",
+        "n|rel|public.quote_files",
+        "n|type|public.quote_files",
+        "n|rel|public.quote_files_pkey",
+        "n|rel|public.quote_files_stored_as_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_messages"
+      ],
+      "writes": [
+        "s|tbl|public.quote_messages",
+        "n|tbl|public.quote_messages",
+        "e|tbl|public.quote_messages",
+        "n|rel|public.quote_messages",
+        "n|type|public.quote_messages",
+        "n|rel|public.quote_messages_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "purchase_order"
+      ],
+      "writes": [
+        "s|col|public.invoices.purchase_order",
+        "n|col|public.invoices.purchase_order",
+        "e|col|public.invoices.purchase_order"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "steps"
+      ],
+      "writes": [
+        "s|col|public.quotes.steps",
+        "n|col|public.quotes.steps",
+        "e|col|public.quotes.steps"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "sent_at"
+      ],
+      "writes": [
+        "s|col|public.quotes.sent_at",
+        "n|col|public.quotes.sent_at",
+        "e|col|public.quotes.sent_at"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "sender_id"
+      ],
+      "writes": [
+        "s|col|public.quotes.sender_id",
+        "n|col|public.quotes.sender_id",
+        "e|col|public.quotes.sender_id"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quotes",
+        "asked_at"
+      ],
+      "writes": [
+        "s|col|public.quotes.asked_at",
+        "n|col|public.quotes.asked_at",
+        "e|col|public.quotes.asked_at"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_files",
+        "quote_files_message_id_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_files_message_id_index",
+        "n|idx|public.quote_files_message_id_index",
+        "e|idx|public.quote_files_message_id_index",
+        "n|rel|public.quote_files_message_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public",
+        "n|col|public.quote_files.message_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_files",
+        "quote_files_store_id_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_files_store_id_index",
+        "n|idx|public.quote_files_store_id_index",
+        "e|idx|public.quote_files_store_id_index",
+        "n|rel|public.quote_files_store_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public",
+        "n|col|public.quote_files.store_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_messages",
+        "quote_messages_quote_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_messages_quote_id_id_index",
+        "n|idx|public.quote_messages_quote_id_id_index",
+        "e|idx|public.quote_messages_quote_id_id_index",
+        "n|rel|public.quote_messages_quote_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_messages",
+        "n|sch|public",
+        "n|col|public.quote_messages.quote_id",
+        "n|col|public.quote_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quotes",
+        "quotes_asked_at_index"
+      ],
+      "writes": [
+        "s|idx|public.quotes_asked_at_index",
+        "n|idx|public.quotes_asked_at_index",
+        "e|idx|public.quotes_asked_at_index",
+        "n|rel|public.quotes_asked_at_index"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quotes.asked_at"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_files"
+      ],
+      "writes": [
+        "s|fk|public.quote_files.quote_files_message_id_quote_messages_id_fkey",
+        "n|fk|public.quote_files.quote_files_message_id_quote_messages_id_fkey",
+        "e|fk|public.quote_files.quote_files_message_id_quote_messages_id_fkey",
+        "n|con|public.quote_files.quote_files_message_id_quote_messages_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public",
+        "n|tbl|public.quote_messages",
+        "n|sch|public",
+        "n|col|public.quote_files.message_id",
+        "n|col|public.quote_messages.id",
+        "e|uniqueness|public.quote_messages.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_files"
+      ],
+      "writes": [
+        "s|fk|public.quote_files.quote_files_store_id_stores_id_fkey",
+        "n|fk|public.quote_files.quote_files_store_id_stores_id_fkey",
+        "e|fk|public.quote_files.quote_files_store_id_stores_id_fkey",
+        "n|con|public.quote_files.quote_files_store_id_stores_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_files",
+        "n|sch|public",
+        "n|tbl|public.stores",
+        "n|sch|public",
+        "n|col|public.quote_files.store_id",
+        "n|col|public.stores.id",
+        "e|uniqueness|public.stores.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_messages"
+      ],
+      "writes": [
+        "s|fk|public.quote_messages.quote_messages_quote_id_quotes_id_fkey",
+        "n|fk|public.quote_messages.quote_messages_quote_id_quotes_id_fkey",
+        "e|fk|public.quote_messages.quote_messages_quote_id_quotes_id_fkey",
+        "n|con|public.quote_messages.quote_messages_quote_id_quotes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_messages",
+        "n|sch|public",
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quote_messages.quote_id",
+        "n|col|public.quotes.id",
+        "e|uniqueness|public.quotes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_messages"
+      ],
+      "writes": [
+        "s|fk|public.quote_messages.quote_messages_admin_id_admins_id_fkey",
+        "n|fk|public.quote_messages.quote_messages_admin_id_admins_id_fkey",
+        "e|fk|public.quote_messages.quote_messages_admin_id_admins_id_fkey",
+        "n|con|public.quote_messages.quote_messages_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_messages",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.quote_messages.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_messages"
+      ],
+      "writes": [
+        "s|fk|public.quote_messages.quote_messages_contact_id_contacts_id_fkey",
+        "n|fk|public.quote_messages.quote_messages_contact_id_contacts_id_fkey",
+        "e|fk|public.quote_messages.quote_messages_contact_id_contacts_id_fkey",
+        "n|con|public.quote_messages.quote_messages_contact_id_contacts_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_messages",
+        "n|sch|public",
+        "n|tbl|public.contacts",
+        "n|sch|public",
+        "n|col|public.quote_messages.contact_id",
+        "n|col|public.contacts.id",
+        "e|uniqueness|public.contacts.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quotes"
+      ],
+      "writes": [
+        "s|fk|public.quotes.quotes_sender_id_admins_id_fkey",
+        "n|fk|public.quotes.quotes_sender_id_admins_id_fkey",
+        "e|fk|public.quotes.quotes_sender_id_admins_id_fkey",
+        "n|con|public.quotes.quotes_sender_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.quotes.sender_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_files",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_messages",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "purchase_order",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "message_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "size",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "stored_as",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "store_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "is_staff",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "contact_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "wish",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "message",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "steps",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "sent_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "sender_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "asked_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_message_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "message_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_store_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "store_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_messages_quote_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "quote_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_asked_at_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "asked_at",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"asked_at\" is not null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_message_id_quote_messages_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "message_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quote_messages",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_store_id_stores_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "store_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "stores",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_messages_quote_id_quotes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "quote_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quotes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_messages_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_messages_contact_id_contacts_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "contact_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "contacts",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quotes",
+        "name": "quotes_sender_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "sender_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_messages",
+        "name": "quote_messages_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_files",
+        "name": "quote_files_stored_as_unique",
+        "nameExplicit": false,
+        "columns": [
+          "stored_as"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"queue_kind\"]",
+      "set": {
+        "values": [
+          "Ticket",
+          "Order",
+          "Service",
+          "Cancellation",
+          "Invoice",
+          "Domain",
+          "Dispute",
+          "Payout",
+          "Quote",
+          "Todo",
+          "Failure"
+        ]
+      }
+    }
+  ]
+}

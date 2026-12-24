@@ -215,6 +215,7 @@ layer(World.layer, { buildPerTest: true })("Exports", (test) => {
         notes: "",
         staffNotes: "",
         deposit: null,
+        steps: [],
         lines: [line],
       };
       yield* operation(Quotes.create({ ...values, recipient: { _tag: "Customer", id } }));

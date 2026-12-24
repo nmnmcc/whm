@@ -3,14 +3,15 @@ import { Schema } from "effect";
 
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
-import { CalendarDate } from "./CalendarDate.ts";
-import { CustomerId, QuoteId } from "./Ids.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
+import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
+import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
 import { CustomerName, InvoiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
-import { CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
 import { QuoteStage } from "./Vocabulary.ts";
 
 /** Someone without an account. */
@@ -54,6 +55,16 @@ export const Deposit = Schema.Struct({
 });
 export type Deposit = typeof Deposit.Type;
 
+/** One of the steps in which the work is done that a quote offers. */
+export const QuoteStep = Schema.Struct({
+  name: Line,
+  /** What it begins with, such as the payment or the step before it. */
+  begins: OptionalLine,
+  /** For how long it goes on. */
+  takes: OptionalLine,
+});
+export type QuoteStep = typeof QuoteStep.Type;
+
 /** For how many days a quote is valid if nobody says otherwise. */
 export const usualDays = 30;
 
@@ -70,6 +81,8 @@ export const QuoteInput = Schema.Struct({
   introduction: Notes,
   lines: Schema.Array(QuoteLine).check(Schema.isMinLength(1), Schema.isMaxLength(200)),
   deposit: Schema.NullOr(Deposit),
+  /** In which steps the work is done, the first one first. None if there is nothing to say about it. */
+  steps: Schema.Array(QuoteStep).check(Schema.isMaxLength(50)),
   /** Are printed below the lines. */
   notes: Notes,
   /** Are for nobody but the staff. */
@@ -81,9 +94,17 @@ export type QuoteInput = typeof QuoteInput.Type;
 export const QuoteRead = Schema.Struct({ version: Schema.Int });
 export type QuoteRead = typeof QuoteRead.Type;
 
+/** How a customer accepts a quote. */
+export const OwnQuoteAcceptance = Schema.Struct({
+  ...QuoteRead.fields,
+  /** The number of the customer's own order, which the invoices then name. */
+  purchaseOrder: OptionalCode,
+});
+export type OwnQuoteAcceptance = typeof OwnQuoteAcceptance.Type;
+
 /** How a quote is accepted for a customer. */
 export const QuoteAcceptance = Schema.Struct({
-  ...QuoteRead.fields,
+  ...OwnQuoteAcceptance.fields,
   /** Whether the customer gets a mail about what is to be paid now. */
   notify: Schema.Boolean,
 });
@@ -93,7 +114,47 @@ export type QuoteAcceptance = typeof QuoteAcceptance.Type;
 export const QuoteSetback = Schema.Struct({ stage: QuoteStage.pick(["on_hold", "lost", "withdrawn"]) });
 export type QuoteSetback = typeof QuoteSetback.Type;
 
-/** A line in the list of a customer's quotes. */
+/** What a customer wants of a quote besides an answer. */
+export const QuoteWish = Schema.TaggedUnion({
+  /** Another quantity of one of its lines, or the work on a certain day. */
+  Change: { description: Schema.String, quantity: Schema.Int, on: Schema.NullOr(CalendarDate) },
+  /** The same offer once more, as it can no longer be accepted. */
+  Again: {},
+});
+export type QuoteWish = typeof QuoteWish.Type;
+
+export const QuoteMessageInput = Schema.Struct({ message: Body });
+export type QuoteMessageInput = typeof QuoteMessageInput.Type;
+
+/** What a customer wants to have changed. Until staff change the quote it can be accepted as it is. */
+export const QuoteChange = Schema.Struct({
+  ...QuoteRead.fields,
+  /** The place of the line among the others, the first of which is 0. */
+  line: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
+  quantity: QuoteLine.fields.quantity,
+  /** When the work shall be done. */
+  on: Schema.NullOr(CalendarDate),
+  message: Body,
+});
+export type QuoteChange = typeof QuoteChange.Type;
+
+export const QuoteFileView = Schema.Struct({ id: QuoteFileId, name: Schema.String, size: Schema.Int });
+
+/** What one side has written to the other about a quote. */
+export const QuoteMessageView = Schema.Struct({
+  id: QuoteMessageId,
+  /** Whether the operator has written it, and not the customer. */
+  isStaff: Schema.Boolean,
+  /** Who has written it, unless they are gone. */
+  name: Schema.NullOr(Schema.String),
+  wish: Schema.NullOr(QuoteWish),
+  message: Schema.String,
+  files: Schema.Array(QuoteFileView),
+  createdAt: Schema.DateTimeUtc,
+});
+export type QuoteMessageView = typeof QuoteMessageView.Type;
+
+/** A line in a list of quotes. */
 export const QuoteEntry = Schema.Struct({
   id: QuoteId,
   number: Schema.String,
@@ -102,8 +163,22 @@ export const QuoteEntry = Schema.Struct({
   validUntil: CalendarDate,
   /** Whether the last day has passed. */
   isExpired: Schema.Boolean,
+  /** When it was sent for the last time. */
+  sentOn: Schema.NullOr(CalendarDate),
+  /** Whether the customer waits for an answer to what they have written about it. */
+  isAsked: Schema.Boolean,
 });
 export type QuoteEntry = typeof QuoteEntry.Type;
+
+/** A line in the list of a customer's quotes. */
+export const OwnQuoteEntry = Schema.Struct({
+  ...QuoteEntry.fields,
+  /** With the taxes of today, or with those of its invoices. */
+  total: Money,
+  /** What it has become, the one that is due first before the other. */
+  invoices: Schema.Array(InvoiceName),
+});
+export type OwnQuoteEntry = typeof OwnQuoteEntry.Type;
 
 /** A quote as its reader sees it. Its taxes are those of today until it becomes an invoice. */
 export const QuoteView = Schema.Struct({
@@ -111,6 +186,12 @@ export const QuoteView = Schema.Struct({
   /** Goes up with each change of the quote. Whoever accepts it says which one they have read. */
   version: Schema.Int,
   createdOn: CalendarDate,
+  /** The administrator who has sent it. */
+  contact: Schema.NullOr(Schema.String),
+  /** Who offers it. */
+  seller: Party,
+  /** Whom it is for. */
+  buyer: Party,
   introduction: Schema.String,
   notes: Schema.String,
   currency: Currency,
@@ -122,8 +203,11 @@ export const QuoteView = Schema.Struct({
   total: Amount.Amount,
   /** With what is due at once and what is due later. */
   deposit: Schema.NullOr(Schema.Struct({ ...Deposit.fields, now: Amount.Amount, rest: Amount.Amount })),
+  steps: Schema.Array(QuoteStep),
   /** What it has become, the one that is due first before the other. */
   invoices: Schema.Array(InvoiceName),
+  /** What both sides have written about it, the first one first. */
+  messages: Schema.Array(QuoteMessageView),
 });
 export type QuoteView = typeof QuoteView.Type;
 
@@ -142,16 +226,38 @@ export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 export const StaffQuoteView = Schema.Struct({ ...QuoteView.fields, recipient: Recipient, staffNotes: Schema.String });
 export type StaffQuoteView = typeof StaffQuoteView.Type;
 
-export const QuoteFilter = Schema.Struct({
-  stage: Schema.optionalKey(QuoteStage),
-  before: Schema.optionalKey(QuoteId),
-});
-export type QuoteFilter = typeof QuoteFilter.Type;
-
-export const StaffQuoteFilter = Schema.Struct({
-  ...QuoteFilter.fields,
+const filter = {
   /** Part of a number or a subject. */
   search: Schema.optionalKey(OptionalLine),
+  before: Schema.optionalKey(QuoteId),
+};
+
+/** What became of a quote for its customer, for whom one that waits for an answer is another one after its last day. */
+export const OwnQuoteState = Schema.Literals([
+  "open",
+  "expired",
+  ...QuoteStage.pick(["on_hold", "accepted", "lost", "withdrawn"]).literals,
+]);
+export type OwnQuoteState = typeof OwnQuoteState.Type;
+
+export const OwnQuoteFilter = Schema.Struct({
+  ...filter,
+  state: Schema.optionalKey(OwnQuoteState),
+  /** The year in which it was sent. */
+  year: Schema.optionalKey(Year),
+});
+export type OwnQuoteFilter = typeof OwnQuoteFilter.Type;
+
+/** By what the list of a customer's quotes can be narrowed down. */
+export const OwnQuoteSummary = Schema.Struct({
+  /** The years in which quotes were sent, the latest first. */
+  years: Schema.Array(Year),
+});
+export type OwnQuoteSummary = typeof OwnQuoteSummary.Type;
+
+export const StaffQuoteFilter = Schema.Struct({
+  ...filter,
+  stage: Schema.optionalKey(QuoteStage),
   customerId: Schema.optionalKey(CustomerId),
 });
 export type StaffQuoteFilter = typeof StaffQuoteFilter.Type;

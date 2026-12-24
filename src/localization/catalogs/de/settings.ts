@@ -85,6 +85,7 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "Guthaben: Höchststand beim Aufladen", help: "Leer: keine Grenze" },
     creditSteps: { label: "Guthaben: vorgeschlagene Beträge" },
     creditNeedsOrder: { label: "Guthaben nur mit aktiver Bestellung" },
+    creditToBank: { label: "Auszahlung von Guthaben auf Bankkonten" },
     groupLines: { label: "Gleiche Posten zusammenfassen" },
     jointPayments: { label: "Gemeinsame Zahlung mehrerer Rechnungen" },
     transferDays: { label: "Auf angekündigte Überweisungen warten" },
@@ -158,6 +159,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Provision" },
     commissionMaturesAfter: { label: "Wartezeit" },
     minimumPayout: { label: "Mindestauszahlung" },
+    commissionToBank: { label: "Auszahlung von Provisionen auf Bankkonten" },
 
     closeTicketsAfter: { label: "Anfragen ohne Rückmeldung schließen" },
     ticketNumbers: {

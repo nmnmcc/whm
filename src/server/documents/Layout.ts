@@ -328,7 +328,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       : beside(facts([sum], sumsStart, sumsTable, { label: quiet, value: body })),
   );
 
-  const payments = sheet.payments === null ? [] : table(sheet.payments.table, titled(sheet.payments.title));
+  const further = sheet.further === null ? [] : table(sheet.further.table, titled(sheet.further.title));
 
   const closing = (into: Element | undefined): ReadonlyArray<Block> =>
     sheet.footer === ""
@@ -346,7 +346,7 @@ const drawSheet = (doc: PDFKit.PDFDocument, sheet: Sheet, { accent, logo }: Stat
       ...Array.map(sheet.payTo === null ? [] : told(sheet.payTo.text, titled(sheet.payTo.title)), (block) => ({
         blocks: [block],
       })),
-      ...payments,
+      ...further,
       ...(sheet.notes === null
         ? []
         : Array.map(told(sheet.notes.text, titled(sheet.notes.title)), (block) => ({ blocks: [block] }))),

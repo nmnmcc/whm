@@ -4,7 +4,7 @@
  * to look at. What waits is read from the records themselves, so nothing has
  * to be put into the list or taken from it.
  */
-import { and, eq, isNull, lt, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, lt, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, HashMap, Option, Schema, Stream, Struct } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
@@ -61,7 +61,10 @@ const {
   failures,
   invoices,
   orders,
+  payoutRequests,
   products,
+  quoteMessages,
+  quotes,
   services,
   tickets,
   ticketStatuses,
@@ -192,6 +195,29 @@ const sources = Effect.fnUntraced(function* (seen: Sight) {
       since: disputes.createdAt,
       at: disputes.dueBy,
       said: sql`'reason', ${disputes.reason}`,
+    },
+    Payout: {
+      id: payoutRequests.id,
+      from: sql`${payoutRequests}`,
+      where: isNull(payoutRequests.outcome),
+      about: related("Customer", payoutRequests.customerId),
+      customerId: payoutRequests.customerId,
+      text: folded(sql`${payoutRequests.account} ->> 'holder'`),
+      since: payoutRequests.createdAt,
+      said: sql`'source', ${payoutRequests.source}, 'amount', jsonb_build_object('amount', ${payoutRequests.amount},
+        'currency', (select jsonb_build_object('code', ${currencies.code}, 'decimals', ${currencies.decimals})
+          from ${currencies} where ${currencies.code} = ${customers.currency}))`,
+    },
+    Quote: {
+      id: quotes.id,
+      from: sql`${quotes}`,
+      where: isNotNull(quotes.askedAt),
+      about: related("Quote", quotes.id),
+      customerId: quotes.customerId,
+      text: searchable.quote(quotes),
+      since: quotes.askedAt,
+      said: sql`'wish', (select ${quoteMessages.wish} -> '_tag' from ${quoteMessages}
+        where ${quoteMessages.quoteId} = ${quotes.id} order by ${quoteMessages.id} desc limit 1)`,
     },
     Todo: {
       id: todos.id,
@@ -324,7 +350,7 @@ const decodeRow = Schema.decodeUnknownEffect(Schema.Struct({ entry: Row }));
 const isRelated = Schema.is(Related);
 
 /** Something that waits although the record is gone that it is about, or is not for everybody who sees it. */
-const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices"]);
+const isLoose = Waiting.isAnyOf(["Todo", "Failure", "Invoices", "Payout"]);
 
 const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilter, "before" | "order"> = {}) {
   const { stream } = yield* Database;

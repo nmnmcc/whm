@@ -43,6 +43,7 @@ const accepted = Effect.fnUntraced(function* (customerId: CustomerId, deposit: Q
       validUntil: CalendarDate.make("2025-02-14"),
       introduction: "",
       deposit,
+      steps: [],
       notes: "",
       staffNotes: "",
       lines: [
@@ -54,7 +55,7 @@ const accepted = Effect.fnUntraced(function* (customerId: CustomerId, deposit: Q
   yield* operation(Quotes.send(id));
   yield* World.work;
   yield* Post.clear;
-  yield* World.onAccount(customerId, Quotes.accept(id, { version: 1 }));
+  yield* World.onAccount(customerId, Quotes.accept(id, { version: 1, purchaseOrder: "" }));
   yield* World.work;
 });
 

@@ -3,8 +3,9 @@ import { Array, Effect, Schema, Struct } from "effect";
 
 import type { AffiliateTerms, Settlement } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
-import type { AffiliateId, InvoiceId, ProductId } from "#domain/Ids";
+import type { AffiliateId, CustomerId, InvoiceId, ProductId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
 import { Actor } from "#server/Actor";
 import * as Affiliates from "#server/Affiliates";
@@ -12,6 +13,7 @@ import * as Billing from "#server/Billing";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnAffiliate from "#server/OwnAffiliate";
 import * as Payments from "#server/Payments";
 import * as Products from "#server/Products";
 import * as Rewriting from "#server/Rewriting";
@@ -74,6 +76,11 @@ const bank = (amount: number): Settlement => ({
   reference: "Transfer 1",
 });
 
+const joins = (id: CustomerId, code: string) => answerOf(World.onAccount(id, Affiliates.join({ code })));
+const renames = (id: CustomerId, code: string) => answerOf(World.onAccount(id, Affiliates.rename({ code })));
+const follows = (code: string) =>
+  answerOf(Effect.provideService(Affiliates.visit(code), Actor, { _tag: "Guest", ip: "192.0.2.1" }));
+
 const count = (search: string) =>
   Effect.map(inquiry(Affiliates.staffList({ search })), ({ entries }) => entries.length);
 
@@ -134,15 +141,20 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       });
       assert.deepStrictEqual(yield* earnedWith(certificate), []);
       assert.deepStrictEqual(yield* earnedWith(server), [200]);
-      const forAffiliate = Effect.map(inquiry(ofAccount(seller)(Affiliates.view)), (view) =>
-        Array.map(view?.exceptions ?? [], Struct.get("commission")),
+      const forAffiliate = Effect.map(inquiry(ofAccount(seller)(OwnAffiliate.program)), ({ products }) =>
+        Array.map(products, ({ commission: brings, terms }) => ({ earned: terms?.commission ?? null, brings })),
       );
-      assert.deepStrictEqual(yield* forAffiliate, [{ _tag: "None" }, own]);
+      assert.deepStrictEqual(yield* forAffiliate, [
+        { earned: share(10_000), brings: World.dollars(100) },
+        { earned: null, brings: World.dollars(0) },
+        { earned: share(20_000), brings: World.dollars(200) },
+      ]);
 
       yield* agree(affiliateId, { commission: share(5000), recurring: false });
       assert.deepStrictEqual(yield* earnedWith(certificate), [50]);
       assert.deepStrictEqual(yield* earnedWith(server), [50]);
-      assert.deepStrictEqual(yield* forAffiliate, []);
+      const agreed = { earned: share(5000), brings: World.dollars(50) };
+      assert.deepStrictEqual(yield* forAffiliate, [agreed, agreed, agreed]);
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { commission: share(5000), isAgreed: true });
 
       yield* agree(affiliateId, null);
@@ -175,24 +187,38 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
     Effect.gen(function* () {
       const { affiliateId, commissionId, seller } = yield* earned;
       const own = ofAccount(seller);
-      World.isWith((yield* inquiry(own(Affiliates.view))) ?? undefined, {
-        visitors: 0,
-        commission: { _tag: "Share", rate: 10_000 },
+      World.isWith((yield* inquiry(own(OwnAffiliate.view))) ?? undefined, {
         payable: World.dollars(0),
         maturing: World.dollars(100),
         paidOut: World.dollars(0),
+        customers: 1,
+      });
+      World.isWith(yield* inquiry(own(OwnAffiliate.program)), {
+        commission: share(10_000),
+        recurring: false,
+        remembersFor: 90,
+        maturesAfter: 30,
         minimum: World.dollars(50),
+        toBank: false,
       });
       const { entries } = yield* inquiry(own(Affiliates.commissionList({})));
-      assert.deepStrictEqual(Array.map(entries, Struct.keys), [
-        ["id", "maturesOn", "reversed", "createdAt", "product", "amount"],
+      assert.deepStrictEqual(Array.map(entries, Struct.omit(["createdAt", "id"])), [
+        {
+          product: { en: "Plan 1" },
+          isRenewal: false,
+          paid: World.dollars(1000),
+          rate: Rate.Rate.make(10_000),
+          amount: World.dollars(100),
+          maturesOn: CalendarDate.make("2025-02-14"),
+          reversed: false,
+        },
       ]);
       const forStaff = yield* inquiry(Affiliates.staffCommissionList(affiliateId, {}));
       World.isWith(forStaff.entries[0], { id: commissionId, amount: World.dollars(100) });
       World.isWith(forStaff.entries[0]?.customer, { name: "Charles Babbage" });
 
       const buyer = yield* World.addCustomer("Grace Hopper");
-      assert.isNull(yield* inquiry(ofAccount(buyer.id)(Affiliates.view)));
+      assert.isNull(yield* inquiry(ofAccount(buyer.id)(OwnAffiliate.view)));
       assert.lengthOf((yield* inquiry(ofAccount(buyer.id)(Affiliates.commissionList({})))).entries, 0);
     }),
   );
@@ -248,16 +274,44 @@ layer(World.layer, { buildPerTest: true })("Affiliates", (test) => {
       yield* visit("192.0.2.2");
       // Whoever has followed the link of another one counts for this one all the same.
       const other = yield* World.addCustomer();
-      yield* World.onAccount(other.id, Affiliates.join());
-      const otherView = Effect.flatMap(inquiry(ofAccount(other.id)(Affiliates.view)), Effect.fromNullishOr);
-      yield* visit("192.0.2.1", (yield* otherView).code);
-      assert.strictEqual((yield* otherView).visitors, 1);
+      yield* World.onAccount(other.id, Affiliates.join({ code: "other" }));
+      /** What the other affiliate sees of the last months. */
+      const visits = Effect.gen(function* () {
+        const { lately } = yield* Effect.fromNullishOr(yield* inquiry(ofAccount(other.id)(OwnAffiliate.view)));
+        return Array.map(lately.visitors, ({ count: visitors, month }) => [month, visitors]);
+      });
+      yield* visit("192.0.2.1", "other");
+      assert.deepStrictEqual(Array.takeRight(yield* visits, 2), [
+        ["2024-12-01", 0],
+        ["2025-01-01", 1],
+      ]);
+      yield* World.setDay("2025-02-03");
+      yield* visit("192.0.2.1", "other");
+      assert.deepStrictEqual(Array.takeRight(yield* visits, 3), [
+        ["2024-12-01", 0],
+        ["2025-01-01", 1],
+        ["2025-02-01", 1],
+      ]);
       // Nobody counts while there is no programme.
       yield* World.setRules({ affiliates: false });
       yield* visit("192.0.2.4");
       yield* World.setRules({ affiliates: true });
       assert.isTrue(Schema.is(NotFound)(yield* Effect.flip(visit("192.0.2.3", "nobody"))));
       World.isWith(yield* inquiry(Affiliates.staffView(affiliateId)), { visitors: 2 });
+    }),
+  );
+
+  test.effect("choose the code of their link, which nobody else has", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ affiliates: true });
+      const [one, other] = [yield* World.addCustomer(), yield* World.addCustomer("Charles Babbage")];
+      assert.strictEqual(yield* joins(one.id, "ada"), "done");
+      assert.strictEqual(yield* joins(other.id, "ada"), "affiliates_code_taken");
+      assert.strictEqual(yield* renames(other.id, "charles"), "NotFound");
+      assert.strictEqual(yield* joins(other.id, "charles"), "done");
+      assert.strictEqual(yield* renames(one.id, "charles"), "affiliates_code_taken");
+      assert.strictEqual(yield* renames(one.id, "countess"), "done");
+      assert.deepStrictEqual(yield* Effect.all([follows("ada"), follows("countess")]), ["NotFound", "done"]);
     }),
   );
 });

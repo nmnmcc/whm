@@ -101,6 +101,7 @@ const attached = Effect.gen(function* () {
   const rows = [
     ...(yield* read.select().from(tables.attachments)),
     ...(yield* read.select().from(tables.projectFiles)),
+    ...(yield* read.select().from(tables.quoteFiles)),
   ];
   return yield* Effect.forEach(rows, (row) => Stream.mkString(Stream.decodeText(Stores.contentOf(row))));
 });

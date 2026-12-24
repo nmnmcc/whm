@@ -19,6 +19,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { PayoutsOf } from "../billing/PayoutsOf.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
 
 class ListCredit extends UiHttpApi.QueryService<ListCredit>()("staff/ListCustomerCredit", {
@@ -123,6 +124,7 @@ export const CustomerCredit = Html.component({
                 },
               }),
             ),
+          PayoutsOf(h, { props: { customerId: id, source: "credit" } }),
           Loaded(h, words, h.queries.changes, (changes) =>
             h.div.class("stack").children(
               Table(h, words, {

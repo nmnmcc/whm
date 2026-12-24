@@ -264,6 +264,8 @@ export const Description = Schema.Struct({
   decimals: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 2 })),
   /** BT-10. */
   buyerReference: Schema.String,
+  /** BT-13. */
+  purchaseOrder: Schema.String,
   /** BT-22. */
   note: Schema.String,
   /** BG-3: the invoice that a credit note or a debit note corrects. */
@@ -324,6 +326,8 @@ export interface Source {
   readonly dueOn: CalendarDate.CalendarDate | null;
   readonly currency: { readonly code: CurrencyCode; readonly decimals: number };
   readonly note: string;
+  /** The number of the customer's own order. */
+  readonly purchaseOrder: string;
   readonly preceding: Description["preceding"];
   readonly seller: SellerSource;
   readonly buyer: BuyerSource;
@@ -439,7 +443,10 @@ const specifications: Readonly<Record<Format, ReadonlyArray<readonly [Rule, (des
       // PEPPOL-EN16931-R010.
       ["einvoice_buyer_peppol", ({ buyer }) => buyer.endpoint === null],
       // PEPPOL-EN16931-R003.
-      ["einvoice_buyer_reference", ({ buyerReference }) => buyerReference === ""],
+      [
+        "einvoice_buyer_reference",
+        ({ buyerReference, purchaseOrder }) => buyerReference === "" && purchaseOrder === "",
+      ],
     ],
   };
 
@@ -521,6 +528,7 @@ export const describe = (source: Source): Result.Result<Description, Rule> => {
     currency: currency.code,
     decimals: currency.decimals,
     buyerReference: source.buyer.leitwegId ?? source.buyer.reference,
+    purchaseOrder: source.purchaseOrder,
     note: source.note,
     preceding: source.preceding,
     seller: {

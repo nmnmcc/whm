@@ -203,6 +203,7 @@ export const relations = defineRelations(schema, (r) => ({
     invoices: r.many.invoices(),
     transactions: r.many.transactions(),
     disputes: r.many.disputes(),
+    payoutRequests: r.many.payoutRequests(),
     taxIdChecks: r.many.taxIdChecks(),
     notes: r.many.customerNotes(),
     files: r.many.customerFiles(),
@@ -429,7 +430,18 @@ export const relations = defineRelations(schema, (r) => ({
     money: r.one.currencies({ from: r.quotes.currency, to: r.currencies.code }),
     invoice: r.one.invoices({ from: r.quotes.invoiceId, to: r.invoices.id }),
     depositInvoice: r.one.invoices({ from: r.quotes.depositInvoiceId, to: r.invoices.id, alias: "deposit" }),
+    sender: r.one.admins({ from: r.quotes.senderId, to: r.admins.id }),
     items: r.many.quoteItems(),
+    messages: r.many.quoteMessages(),
+  },
+  quoteMessages: {
+    quote: r.one.quotes({ from: r.quoteMessages.quoteId, to: r.quotes.id, optional: false }),
+    admin: r.one.admins({ from: r.quoteMessages.adminId, to: r.admins.id }),
+    contact: r.one.contacts({ from: r.quoteMessages.contactId, to: r.contacts.id }),
+    files: r.many.quoteFiles(),
+  },
+  quoteFiles: {
+    message: r.one.quoteMessages({ from: r.quoteFiles.messageId, to: r.quoteMessages.id, optional: false }),
   },
   quoteItems: { quote: r.one.quotes({ from: r.quoteItems.quoteId, to: r.quotes.id, optional: false }) },
   affiliates: {
@@ -445,6 +457,9 @@ export const relations = defineRelations(schema, (r) => ({
     affiliate: r.one.affiliates({ from: r.commissions.affiliateId, to: r.affiliates.id, optional: false }),
     referral: r.one.referrals({ from: r.commissions.referralId, to: r.referrals.id, optional: false }),
     invoice: r.one.invoices({ from: r.commissions.invoiceId, to: r.invoices.id, optional: false }),
+  },
+  payoutRequests: {
+    customer: r.one.customers({ from: r.payoutRequests.customerId, to: r.customers.id, optional: false }),
   },
   payouts: {
     affiliate: r.one.affiliates({ from: r.payouts.affiliateId, to: r.affiliates.id, optional: false }),

@@ -373,6 +373,7 @@ export const Invoice = Html.component({
                               .children(objecting.ticket)
                           : null,
                       ],
+                      [document.purchaseOrder, invoice.purchaseOrder],
                       [document.billTo, PartyLines(h, words, invoice.buyer, invoice.fields)],
                       [own.issuer, PartyLines(h, words, invoice.seller)],
                       [

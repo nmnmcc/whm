@@ -12,6 +12,8 @@ const plural = pluralOf("en");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 to 8 digits",
+  affiliate_code: "3 to 20 characters: a to z, 0 to 9",
+  iban: "Check digits of the IBAN do not match",
   area_with_country: "State or province without its country",
   whole_member_state: "Rates published only for whole member states of the European Union",
   cart_filled: "Nothing to order",

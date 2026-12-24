@@ -468,6 +468,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
         validUntil: CalendarDate.make("2025-02-14"),
         introduction: "",
         deposit: null,
+        steps: [],
         notes: "",
         staffNotes: "",
         lines: [
@@ -500,7 +501,7 @@ layer(Post.layer, { buildPerTest: true })("Mails", (test) => {
       const own = yield* Post.letterTo(customer.email);
       assert.include(own.text, `https://my.example/quotes/${id}`);
       yield* Post.clear;
-      yield* World.onAccount(customer.id, Quotes.accept(id, { version: 1 }));
+      yield* World.onAccount(customer.id, Quotes.accept(id, { version: 1, purchaseOrder: "" }));
       yield* Post.deliver(toCustomer(customer.id), { _tag: "QuoteDelivered", quoteId: id });
       assert.isEmpty(yield* Post.letters);
     }),

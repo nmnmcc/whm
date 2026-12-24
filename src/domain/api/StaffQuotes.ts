@@ -2,17 +2,19 @@
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { NotFound, Refused } from "../Errors.ts";
-import { InvoiceId, QuoteId } from "../Ids.ts";
+import { InvoiceId, QuoteFileId, QuoteId } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import {
   QuoteAcceptance,
   QuoteInput,
+  QuoteMessageInput,
   QuoteSetback,
   StaffQuoteEntry,
   StaffQuoteFilter,
   StaffQuoteView,
 } from "../Quotes.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { Download } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const params = { id: QuoteId };
@@ -49,6 +51,17 @@ export class StaffQuotesApi extends HttpApiGroup.make("staffQuotes")
       success: InvoiceId,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
+    /** Answers the customer about a quote. What they have asked waits no longer then. */
+    HttpApiEndpoint.post("answer", "/quotes/:id/messages", { params, payload: QuoteMessageInput, error }).annotate(
+      NeedsOfStaff,
+      "billing.change",
+    ),
+    /** A file that came with a message about a quote. */
+    HttpApiEndpoint.get("download", "/quotes/:id/files/:fileId", {
+      params: { ...params, fileId: QuoteFileId },
+      success: Download,
+      error,
+    }),
     /** The customer cannot accept it any more until it is sent again. */
     HttpApiEndpoint.put("setBack", "/quotes/:id/stage", { params, payload: QuoteSetback, error }).annotate(
       NeedsOfStaff,

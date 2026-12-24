@@ -45,7 +45,8 @@ export const Sheet = Schema.Struct({
   sums: Schema.Array(Schema.Struct({ ...Fact.fields, isTotal: Schema.Boolean })),
   /** Where the money goes, as long as some is missing. */
   payTo: Schema.NullOr(Titled),
-  payments: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
+  /** Another table below the sums, such as the payments, or the steps of the work. */
+  further: Schema.NullOr(Schema.Struct({ title: Schema.String, table: Table })),
   notes: Schema.NullOr(Titled),
 });
 export type Sheet = typeof Sheet.Type;

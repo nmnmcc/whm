@@ -64,6 +64,7 @@ export const NewQuote = Html.component({
                   introduction: "",
                   lines: [blankLine(visit.taxWrittenLines)],
                   deposit: null,
+                  steps: [],
                   notes: "",
                   staffNotes: "",
                 },

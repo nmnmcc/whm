@@ -82,6 +82,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `核销：退款 ${refund} 中含有已使用的余额`,
   Downgraded: ({ service }) => `${service} 未使用的时长`,
   Commission: () => "推广佣金",
+  PayoutRequested: () => "提取至银行账户",
+  PayoutReturned: () => "提取未完成",
   Imported: () => "从原有系统转入",
   Adjusted: ({ note }) => note,
 });
@@ -327,11 +329,19 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `域名 ${format.host(domain)} 的“${vocabulary.domainExtra[extra]}”将于 ${format.day(endsOn)} 结束`,
   AffiliateJoined: () => "加入推广计划",
+  AffiliateCodeChanged: ({ from, to }) => `将推广代码从 ${from} 改为 ${to}`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `申请提取 ${format.money(amount)} 至银行账户 ${account.ending}（${vocabulary.payoutSource[kind]}）`,
+  PayoutWithdrawn: ({ amount }) => `撤回提取 ${format.money(amount)} 的申请`,
+  PayoutDeclined: ({ amount, reason }) => `拒绝提取 ${format.money(amount)}：${reason}`,
   CommissionPaid: ({ amount }) => `将佣金 ${format.money(amount)} 转为余额`,
   CommissionApproved: ({ amount }) => `批准佣金 ${format.money(amount)}`,
   CommissionReversed: ({ amount }) => `撤销佣金 ${format.money(amount)}`,
   CommissionSettled: ({ amount, reference }) => `登记佣金 ${format.money(amount)} 的支付（${reference}）`,
   QuoteDelivered: ({ quote }) => `发送报价单 ${quote}`,
+  QuoteMessaged: ({ quote }) => `就报价单 ${quote} 留言`,
+  QuoteChangeRequested: ({ quote }) => `申请修改报价单 ${quote}`,
+  QuoteRenewalRequested: ({ quote }) => `重新申请报价单 ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `接受报价单 ${quote}，生成账单 ${number}`,
   QuoteDeclined: ({ quote }) => `拒绝报价单 ${quote}`,
   CampaignMoved: ({ name, status }) => `邮件活动“${name}”：${vocabulary.campaignStatus[status]}`,

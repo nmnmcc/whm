@@ -429,10 +429,40 @@ export const mail: Messages["mail"] = {
         "Hier können Sie die Rechnung ansehen und bezahlen:\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "Angebot {{quote}}: Antwort von {{actor}}",
+      body: letter(
+        "{{actor}} hat Ihnen zum Angebot „{{subject}}“ geschrieben:",
+        "{{message}}",
+        "Hier sehen Sie das Angebot und können antworten:\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Ihre Provision: {{amount}}",
       body: letter(
         "wir haben Ihrem Kontoguthaben {{amount}} Partnerprovision gutgeschrieben. Vielen Dank für Ihre Empfehlungen.",
+      ),
+    },
+    PayoutRequested: {
+      subject: "Auszahlung von {{amount}} beantragt",
+      body: letter(
+        "wir haben Ihren Antrag auf Auszahlung von {{amount}} erhalten. Wir überweisen den Betrag auf das Bankkonto von {{holder}} mit der Endung {{ending}} und schreiben Ihnen, sobald er unterwegs ist.",
+        "Falls Sie das nicht beantragt haben, melden Sie sich bitte sofort bei uns.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Auszahlung von {{amount}} überwiesen",
+      body: letter(
+        "wir haben {{amount}} auf das Bankkonto von {{holder}} mit der Endung {{ending}} überwiesen.",
+        "Verwendungszweck: {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Auszahlung von {{amount}} abgelehnt",
+      body: letter(
+        "die beantragte Auszahlung von {{amount}} können wir nicht vornehmen.",
+        "Grund: {{reason}}",
+        "Der Betrag steht in Ihrem Konto wieder zur Verfügung.",
       ),
     },
     AffiliateMonthly: {
@@ -562,6 +592,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} hat auf dieses Angebot geantwortet: {{subject}}",
         "Angebot: {{quote}}\nAntwort: {{event}}\nGesamtbetrag: {{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "Angebot {{quote}} – {{#event}}{{event}}{{/event}}{{^event}}Nachricht von {{customer}}{{/event}}",
+      body: paragraphs(
+        "{{customer}} hat zu diesem Angebot geschrieben: {{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

@@ -13,6 +13,7 @@ import {
   consentOf,
   entryOf,
   fillCart,
+  giveCredit,
   look,
   serverOf,
   services,
@@ -55,6 +56,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         const page = yield* opened(context);
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
+        yield* giveCredit();
         // Other applications send customers here, to ask them whether they may learn who they are.
         const consent = yield* consentOf(context, url, { name: "Forum", address: "https://forum.example" });
         const customers = yield* walk(context, CustomerRoute, [

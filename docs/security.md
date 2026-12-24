@@ -164,7 +164,7 @@ This is so for
 - **everyone** who changes how they sign in: the password, the address, the second step, and other services, or who has their
   PIN for the phone shown,
 - **customers** who change contacts, the address of the account, who gets copies of mails, or the owner, and who give a domain
-  away: its registrant, its transfer code, its release and its removal,
+  away: its registrant, its transfer code, its release and its removal, or have money sent to a bank account,
 - **staff** who have a kept password or the transfer code of a domain shown, who change administrators, roles, API keys,
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
@@ -558,6 +558,7 @@ wsctl [asks who is there](#before-what-weighs-much), and it cannot be undone.
 | What tax authorities answered about the tax number                                                                | Stays if there is an invoice                                        | It proves that an invoice was right to charge no tax           |
 | Deliveries of invoices through Peppol                                                                             | Stay                                                                | They prove that the invoice was delivered                      |
 | What was paid to an affiliate, without the code and whom they brought                                             | Stays                                                               | It is an expense in the books                                  |
+| Bank accounts to which credit or commission was sent                                                              | Go                                                                  |                                                                |
 | Name, company, addresses, phone and tax number of the account                                                     | Go. Lists show **Erased** instead                                   |                                                                |
 | Contacts, sessions, invitations and links to sign in                                                              | Go                                                                  |                                                                |
 | Tickets with all messages and files, also those written without an account from an address that is confirmed      | Go                                                                  |                                                                |

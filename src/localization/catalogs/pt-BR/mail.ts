@@ -421,10 +421,40 @@ export const mail: Messages["mail"] = {
         "Você pode ver e pagar a fatura aqui:\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "Orçamento {{quote}}: resposta de {{actor}}",
+      body: letter(
+        "{{actor}} escreveu sobre o orçamento “{{subject}}”:",
+        "{{message}}",
+        "Você pode ver o orçamento e responder aqui:\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Sua comissão: {{amount}}",
       body: letter(
         "Adicionamos {{amount}} de comissão de afiliado ao crédito da sua conta. Agradecemos pelas indicações.",
+      ),
+    },
+    PayoutRequested: {
+      subject: "Pagamento de {{amount}} solicitado",
+      body: letter(
+        "Recebemos sua solicitação de pagamento de {{amount}}. Vamos enviar o valor para a conta bancária de {{holder}} com final {{ending}} e avisar você assim que ele for enviado.",
+        "Se você não fez essa solicitação, fale conosco imediatamente.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Pagamento de {{amount}} enviado",
+      body: letter(
+        "Enviamos {{amount}} para a conta bancária de {{holder}} com final {{ending}}.",
+        "Identificação: {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Pagamento de {{amount}} recusado",
+      body: letter(
+        "Não podemos fazer o pagamento de {{amount}} que você solicitou.",
+        "Motivo: {{reason}}",
+        "O valor está novamente disponível na sua conta.",
       ),
     },
     AffiliateMonthly: {
@@ -550,6 +580,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} respondeu a este orçamento: {{subject}}",
         "Orçamento: {{quote}}\nResposta: {{event}}\nTotal: {{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "Orçamento {{quote}} – {{#event}}{{event}}{{/event}}{{^event}}mensagem de {{customer}}{{/event}}",
+      body: paragraphs(
+        "{{customer}} escreveu sobre este orçamento: {{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

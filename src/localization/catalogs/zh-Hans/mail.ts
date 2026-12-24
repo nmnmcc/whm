@@ -404,9 +404,32 @@ export const mail: Messages["mail"] = {
         "您可以在此查看并支付账单：\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "报价单 {{quote}}：{{actor}} 的回复",
+      body: letter(
+        "{{actor}} 就报价单“{{subject}}”给您留言：",
+        "{{message}}",
+        "您可以在此查看报价单并回复：\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我们已将推广佣金 {{amount}} 计入您的账户余额。感谢您的推荐。"),
+    },
+    PayoutRequested: {
+      subject: "已收到您提取 {{amount}} 的申请",
+      body: letter(
+        "我们已收到您提取 {{amount}} 的申请。款项将汇至户名为 {{holder}}、尾号为 {{ending}} 的银行账户，汇出后我们会通知您。",
+        "如果这不是您本人的操作，请立即与我们联系。",
+      ),
+    },
+    PayoutSent: {
+      subject: "{{amount}} 已汇出",
+      body: letter("我们已将 {{amount}} 汇至户名为 {{holder}}、尾号为 {{ending}} 的银行账户。", "附言：{{reference}}"),
+    },
+    PayoutDeclined: {
+      subject: "提取 {{amount}} 的申请未通过",
+      body: letter("我们无法办理您提取 {{amount}} 的申请。", "原因：{{reason}}", "该金额已退回您的账户，可再次使用。"),
     },
     AffiliateMonthly: {
       subject: "您的推广月报：{{period}}",
@@ -518,6 +541,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} 已答复以下报价单：{{subject}}",
         "报价单：{{quote}}\n答复：{{event}}\n合计：{{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "报价单 {{quote}}（{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 的消息{{/event}}）",
+      body: paragraphs(
+        "{{customer}} 就此报价单留言：{{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

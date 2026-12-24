@@ -10,6 +10,8 @@ const plural = pluralOf("pt-BR");
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 a 8 dígitos",
+  affiliate_code: "3 a 20 caracteres: a a z, 0 a 9",
+  iban: "Dígitos verificadores do IBAN errados",
   area_with_country: "Estado ou província sem país",
   whole_member_state: "Alíquotas publicadas somente para Estados-membros inteiros da União Europeia",
   cart_filled: "Nada a pedir",
