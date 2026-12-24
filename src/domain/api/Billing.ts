@@ -12,7 +12,14 @@ import {
   OwnCorrectionSummary,
   OwnCorrectionView,
 } from "../Corrections.ts";
-import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
+import {
+  CreditSelection,
+  CreditSummary,
+  OwnCreditEntry,
+  OwnCreditFilter,
+  OwnCreditPurchase,
+  PurchasedCredit,
+} from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
 import {
@@ -191,13 +198,29 @@ export class BillingApi extends HttpApiGroup.make("billing")
       NeedsOfCustomer,
       "billing",
     ),
-    /** The credit of the account, and each change of it. */
-    HttpApiEndpoint.get("credit", "/credit", { query: CreditFilter, success: CreditView, error }),
-    /** Answers with the invoice that is to be paid for it. */
+    /** Each change of the credit of the account, the latest first, with the credit that there was after it. */
+    HttpApiEndpoint.get("credit", "/credit", { query: OwnCreditFilter, success: Page(OwnCreditEntry), error }),
+    /** The credit of the account now, what this year has brought, and how much can be bought in which ways. */
+    HttpApiEndpoint.get("creditSummary", "/credit/summary", { success: CreditSummary, error }),
+    /** The same list as a file for a spreadsheet (CSV), all of it at once. */
+    HttpApiEndpoint.get("creditFile", "/credit/file", {
+      query: CreditSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
+    /**
+     * Buys credit with an invoice, and pays it at once if a way to pay is named. The answer says what is left to do.
+     * If the payment does not go through, the invoice stays, and can be paid like any other.
+     */
     HttpApiEndpoint.post("buyCredit", "/credit", {
-      payload: CreditPurchase,
-      success: InvoiceId,
+      payload: OwnCreditPurchase,
+      success: PurchasedCredit,
       error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Decides whether each new invoice takes what it can from the credit. Until then it is as the operator has set it. */
+    HttpApiEndpoint.put("useCredit", "/credit/use", {
+      payload: Schema.Struct({ isAutomatic: Schema.Boolean }),
+      error,
     }).annotate(NeedsOfCustomer, "billing"),
     /** The payment methods that are kept for the account. */
     HttpApiEndpoint.get("payMethods", "/payment-methods", { success: Schema.Array(PayMethodView), error }),

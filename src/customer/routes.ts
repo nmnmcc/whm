@@ -5,7 +5,7 @@ import { Route } from "effect/ui";
 import { AnnouncementFilter } from "#domain/Content";
 import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
-import { CreditFilter } from "#domain/Credit";
+import { OwnCreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
 import {
   AnnouncementId,
@@ -222,7 +222,9 @@ export const CustomerRoute = Route.union({
   }),
   Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
   Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
-  Credit: Route.make("/credit", { search: CreditFilter.fields }),
+  Credit: Route.make("/credit", {
+    search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literal("add")) },
+  }),
   Statement: Route.make("/statement", { search: SpanFilter.fields }),
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
   Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),

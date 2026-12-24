@@ -451,6 +451,10 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Rechnungen wieder auf den Namen des Kundenkontos" : `Rechnungen auf den Namen ${payer}`,
   MailsChosen: () => "Auswahl der E-Mails geändert",
+  CreditUseChosen: ({ isAutomatic }) =>
+    isAutomatic
+      ? "Guthaben wird für neue Rechnungen verwendet"
+      : "Guthaben wird nicht mehr für neue Rechnungen verwendet",
   ReceivingChosen: () => "Zustellung der Rechnungen geändert",
   ConsentGiven: ({ words }) =>
     words === null ? "Neuigkeiten und Angeboten zugestimmt" : `Neuigkeiten und Angeboten zugestimmt: „${words}“`,

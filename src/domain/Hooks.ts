@@ -224,6 +224,7 @@ export const needsOfEvent = {
   FieldPasswordShown: "customers",
   PayerChanged: "customers",
   MailsChosen: "customers",
+  CreditUseChosen: "billing",
   ReceivingChosen: "customers",
   ConsentGiven: "customers",
   ConsentWithdrawn: "customers",

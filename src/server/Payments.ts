@@ -627,7 +627,7 @@ const rateHolds = Duration.days(1);
  * What a way takes instead of what is owed, if it takes another currency: at the rate that was kept for the same amount,
  * or else at the one of the moment.
  */
-export const conversionOf = Effect.fnUntraced(function* (id: PayableId, gateway: GatewayName, owed: Money) {
+export const conversionOf = Effect.fnUntraced(function* (id: PayableId | null, gateway: GatewayName, owed: Money) {
   const { convertsTo } = yield* Ways.of(gateway);
   if (convertsTo === null || convertsTo === owed.currency.code || owed.amount <= 0) return Option.none();
   const all = yield* Currencies.list;
@@ -638,10 +638,13 @@ export const conversionOf = Effect.fnUntraced(function* (id: PayableId, gateway:
   // Whether a rate still holds changes without the database.
   yield* beyond;
   const since = DateTime.subtractDuration(yield* DateTime.now, rateHolds);
-  const kept = yield* read.query.conversions.findFirst({
-    where: { payableId: id, gateway, currency: convertsTo, amount: owed.amount, createdAt: { gt: since } },
-    orderBy: { createdAt: "desc" },
-  });
+  const kept =
+    id === null
+      ? undefined
+      : yield* read.query.conversions.findFirst({
+          where: { payableId: id, gateway, currency: convertsTo, amount: owed.amount, createdAt: { gt: since } },
+          orderBy: { createdAt: "desc" },
+        });
   const amount = kept?.taken ?? convert(owed.amount, from.value, to.value);
   return amount <= 0
     ? Option.none()

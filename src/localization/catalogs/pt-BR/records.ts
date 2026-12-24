@@ -445,6 +445,8 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `Senha em “${field}” consultada`,
   PayerChanged: ({ payer }) => (payer === null ? "Faturas de novo em nome do cliente" : `Faturas em nome de ${payer}`),
   MailsChosen: () => "E-mails a receber alterados",
+  CreditUseChosen: ({ isAutomatic }) =>
+    isAutomatic ? "O crédito é usado em novas faturas" : "O crédito não é mais usado em novas faturas",
   ReceivingChosen: () => "Forma de receber as faturas alterada",
   ConsentGiven: ({ words }) =>
     words === null ? "Consentimento para novidades e ofertas" : `Consentimento para novidades e ofertas: “${words}”`,

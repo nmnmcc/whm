@@ -269,6 +269,7 @@ export const hooks: StaffTexts["hooks"] = {
     OwnerChanged: "Konto an eine andere Person übergeben",
     PayerChanged: "Zahlende Stelle eines Kontos geändert",
     MailsChosen: "Mails eines Kontos ausgewählt",
+    CreditUseChosen: "Verwendung des Guthabens gewählt",
     ReceivingChosen: "Rechnungsformat eines Kontos gewählt",
     ConsentGiven: "Einwilligung in Neuigkeiten und Angebote erteilt",
     ConsentWithdrawn: "Einwilligung in Neuigkeiten und Angebote widerrufen",

@@ -264,6 +264,7 @@ export const hooks: StaffTexts["hooks"] = {
     OwnerChanged: "帳戶已轉給其他擁有者",
     PayerChanged: "帳戶的付款人已變更",
     MailsChosen: "已選擇帳戶接收的郵件",
+    CreditUseChosen: "已選擇餘額的使用方式",
     ReceivingChosen: "已選擇帳戶的帳單格式",
     ConsentGiven: "已同意接收新聞和優惠",
     ConsentWithdrawn: "已撤回接收新聞和優惠的同意",

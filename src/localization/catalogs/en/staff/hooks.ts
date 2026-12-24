@@ -263,6 +263,7 @@ export const hooks = {
     OwnerChanged: "Account handed over to another owner",
     PayerChanged: "Payer of an account changed",
     MailsChosen: "Mails of an account chosen",
+    CreditUseChosen: "Use of credit chosen",
     ReceivingChosen: "Invoice format of an account chosen",
     ConsentGiven: "Consent to news and offers given",
     ConsentWithdrawn: "Consent to news and offers withdrawn",

@@ -1,5 +1,5 @@
 /** Invoices as customers and staff see them, and as staff write them. */
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
@@ -25,7 +25,7 @@ import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { OpenLink } from "./PaymentLinks.ts";
-import { KeptMethod, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { KeptMethod, PaidBy, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
@@ -61,7 +61,7 @@ export const OwnInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
   about: Purchases,
   /** What money came for it so far, each way once. */
-  paidBy: Schema.Array(Schema.Struct(Struct.pick(PaymentView.fields, ["gateway", "method"]))),
+  paidBy: Schema.Array(PaidBy),
   /** Whether some of it was paid with the credit of the account. */
   usesCredit: Schema.Boolean,
   /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */

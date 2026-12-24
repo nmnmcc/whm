@@ -111,6 +111,37 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("add credit of their own, and decide whether it pays by itself", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/credit"), { waitUntil: "networkidle" }));
+      const automatic = page.locator("main").getByRole("switch");
+      assert.isTrue(yield* asked(() => automatic.isChecked()));
+      const decided = page.waitForResponse("**/api/credit/use");
+      yield* asked(() => automatic.click());
+      assert.strictEqual((yield* asked(() => decided)).status(), 204);
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.isFalse(yield* asked(() => automatic.isChecked()));
+
+      yield* asked(() => page.locator("main .head .button-main").click());
+      const form = page.locator("dialog[open]");
+      const add = form.locator(".button-main");
+      const amount = form.getByRole("textbox");
+      yield* asked(() => form.getByRole("group").getByRole("button").nth(1).click());
+      yield* asked(() => add.filter({ hasText: "50,00" }).waitFor());
+      yield* asked(() => amount.fill("5"));
+      yield* asked(() => form.locator(".button-main[aria-disabled=true]").waitFor());
+      yield* asked(() => amount.fill("30"));
+      yield* asked(() => add.filter({ hasText: "30,00" }).click());
+      yield* asked(() => page.waitForURL("**/transfers/**"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let somebody else pay with a link, who has no account, until it is taken back", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

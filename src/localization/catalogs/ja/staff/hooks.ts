@@ -264,6 +264,7 @@ export const hooks: StaffTexts["hooks"] = {
     OwnerChanged: "アカウントの所有者の変更",
     PayerChanged: "アカウントの支払者の変更",
     MailsChosen: "アカウントが受け取るメールの選択",
+    CreditUseChosen: "残高の使い方の選択",
     ReceivingChosen: "アカウントの請求書の形式の選択",
     ConsentGiven: "お知らせとご案内の受け取りへの同意",
     ConsentWithdrawn: "お知らせとご案内の受け取りへの同意の撤回",

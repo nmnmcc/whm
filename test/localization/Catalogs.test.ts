@@ -80,6 +80,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoices: ["INV-2041, INV-2042"],
   keepDays: [14],
   kind: [...CancelKind.literals, ...QueueKind.literals],
+  isAutomatic: [true, false],
   isRight: [true, false],
   isSubmitted: [true, false],
   label: ["Visa 4242", null],

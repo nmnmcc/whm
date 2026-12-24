@@ -3,7 +3,8 @@ import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { PayableId } from "#domain/Ids";
+import { type OwnCreditPurchase, PurchasedCredit } from "#domain/Credit";
+import type { InvoiceId, PayableId } from "#domain/Ids";
 
 import * as Balances from "../Balances.ts";
 import * as BankTransfers from "../BankTransfers.ts";
@@ -18,6 +19,7 @@ import * as Invoices from "../Invoices.ts";
 import * as Objections from "../Objections.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as OwnCorrections from "../OwnCorrections.ts";
+import * as OwnCredit from "../OwnCredit.ts";
 import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
@@ -39,7 +41,24 @@ import { send } from "./Reports.ts";
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
 
+const { payment } = PurchasedCredit.fields;
 const outcome = (isBooked: boolean) => ({ isBooked });
+
+/** Pays for credit that was bought. The invoice is there already, so what goes wrong now is told and nothing is undone. */
+const paidFor = Effect.fnUntraced(
+  function* (id: InvoiceId, way: OwnCreditPurchase["way"]) {
+    if (way === undefined) return payment.cases.Open.make({});
+    const subject = yield* own(id);
+    if ("gateway" in way) {
+      return payment.cases.Begun.make({ checkout: yield* Payments.checkout(subject, way.gateway, yield* visitor) });
+    }
+    return (yield* Payments.pay(subject, way.payMethodId))
+      ? payment.cases.Booked.make({})
+      : payment.cases.Pending.make({});
+  },
+  summarized,
+  Effect.orElseSucceed(() => payment.cases.Failed.make({})),
+);
 
 export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
   handlers.handleAll({
@@ -88,8 +107,16 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
         return outcome(yield* summarized(Payments.pay(subject, payload.payMethodId)));
       }),
     payFromCredit: ({ params }) => changeOwn(Billing.payFromCredit(params.id)),
-    credit: ({ query }) => readOwn(Billing.creditList(query)),
-    buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),
+    credit: ({ query }) => readOwn(OwnCredit.list(query)),
+    creditSummary: () => readOwn(OwnCredit.summary),
+    creditFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnCredit.file(session, query)), send)),
+    buyCredit: ({ payload }) =>
+      Effect.gen(function* () {
+        const invoiceId = yield* changeOwn(OwnCredit.buy(payload));
+        return { invoiceId, payment: yield* paidFor(invoiceId, payload.way) };
+      }),
+    useCredit: ({ payload }) => changeOwn(OwnCredit.useByItself(payload.isAutomatic)),
     payMethods: () => readOwn(Payments.methods),
     preferPayMethod: ({ params }) => changeOwn(Payments.prefer(params.id)),
     editPayMethod: ({ params, payload }) =>

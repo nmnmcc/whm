@@ -404,6 +404,7 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `查看「${field}」中的密碼`,
   PayerChanged: ({ payer }) => (payer === null ? "帳單抬頭改回客戶" : `帳單抬頭改為 ${payer}`),
   MailsChosen: () => "修改要接收的郵件",
+  CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新帳單自動使用餘額" : "新帳單不再自動使用餘額"),
   ReceivingChosen: () => "修改帳單的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收最新消息與優惠" : `同意接收最新消息與優惠：「${words}」`),
   ConsentWithdrawn: () => "撤回接收最新消息與優惠的同意",

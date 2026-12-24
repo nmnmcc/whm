@@ -216,14 +216,20 @@ export const kindOf = ({
   return amount > 0 ? "payment" : "payout";
 };
 
-/** Money that moved for an invoice. The amount is the part of the invoice, and negative if it went back. */
-export const PaymentView = Schema.Struct({
-  id: TransactionId,
-  kind: TransactionKind,
+/** How money came or went. */
+export const PaidBy = Schema.Struct({
   /** One of the processors, or another way in the words of the staff. */
   gateway: Schema.String,
   /** What was charged or debited, such as `Visa •••• 4242`, or empty if nobody told. */
   method: Schema.String,
+});
+export type PaidBy = typeof PaidBy.Type;
+
+/** Money that moved for an invoice. The amount is the part of the invoice, and negative if it went back. */
+export const PaymentView = Schema.Struct({
+  id: TransactionId,
+  kind: TransactionKind,
+  ...PaidBy.fields,
   reference: Schema.String,
   amount: Amount,
   /** The day on which the money moved. */

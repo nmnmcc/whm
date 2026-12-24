@@ -454,6 +454,10 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Factures de nouveau au nom du client" : `Factures au nom de ${payer}`,
   MailsChosen: () => "Modification des e-mails à recevoir",
+  CreditUseChosen: ({ isAutomatic }) =>
+    isAutomatic
+      ? "Le crédit est utilisé pour les nouvelles factures"
+      : "Le crédit n’est plus utilisé pour les nouvelles factures",
   ReceivingChosen: () => "Modification du mode de réception des factures",
   ConsentGiven: ({ words }) =>
     words === null

@@ -144,6 +144,7 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
     creditMinimum: perhaps(settings.creditMinimum),
     creditMaximum: perhaps(settings.creditMaximum),
     creditLimit: perhaps(settings.creditLimit),
+    creditSteps: Array.map(settings.creditSteps, converted),
     commission: chargeIn(settings.commission),
     lateFee: Predicate.isNull(settings.lateFee)
       ? null

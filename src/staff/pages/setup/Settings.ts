@@ -299,6 +299,13 @@ export const Settings = Html.component({
               fields.optionalAmount(cell("creditMinimum"), currency, said("creditMinimum")),
               fields.optionalAmount(cell("creditMaximum"), currency, said("creditMaximum")),
               fields.optionalAmount(cell("creditLimit"), currency, said("creditLimit")),
+              fields.entries(cell("creditSteps"), {
+                ...said("creditSteps"),
+                add: own.addAmount,
+                blank: noNumber,
+                isOrdered: true,
+                entry: (step) => fields.amount(step, currency, { label: words.messages.document.amount }),
+              }),
               fields.checkbox(cell("creditNeedsOrder"), said("creditNeedsOrder")),
             ),
           ],

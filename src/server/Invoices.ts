@@ -91,16 +91,22 @@ const addLines = Effect.fn("Invoices.addLines")(function* (invoiceId: InvoiceId,
   );
 });
 
+/** Whether new invoices of the account take what they can from its credit, which the customer decides, or else the operator. */
+export const appliesCredit = Effect.gen(function* () {
+  const { customer } = yield* Account;
+  const { settings } = yield* Office;
+  return customer.appliesCredit ?? settings.applyCredit;
+});
+
 /**
- * Pays an invoice from the customer's credit as far as it goes, if the
- * operator wants that. What is meant for this invoice is used in any case.
+ * Pays an invoice from the customer's credit as far as it goes, if that is
+ * wanted for all. What is meant for this invoice is used in any case.
  */
 export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (
   invoice: Ledger.Invoice,
   meant: Amount.Amount = Amount.zero,
 ) {
-  const { settings } = yield* Office;
-  const credit = settings.applyCredit ? yield* Ledger.creditNow : meant;
+  const credit = (yield* appliesCredit) ? yield* Ledger.creditNow : meant;
   return yield* Ledger.useCredit(invoice, Ledger.creditFor(invoice, credit));
 });
 

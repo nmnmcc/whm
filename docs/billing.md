@@ -611,8 +611,17 @@ Credit is money that the customer has with you. It comes from
 **Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
 
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
-staff decide for each invoice. A customer who pays can use the credit and pay the rest in another way in one step. Credit
-cannot buy credit.
+staff decide for each invoice. Customers can turn this on or off for their account on their page **Credit**, and what they
+choose there counts from then on, whatever the setting is. A customer who pays can use the credit and pay the rest in another
+way in one step. Credit cannot buy credit.
+
+The page of the customer lists each change with what it was for, its invoice, and the credit after it. The list can be
+searched, narrowed down to a kind or a year, and kept as a file for a spreadsheet. Above it stand the credit, and what was
+added, used and earned as commission in this year.
+
+Customers add credit in front of that page. They choose an amount and a payment method, and pay at once: a kept method is
+charged, and otherwise the payment provider takes over. If the payment fails, the invoice for the credit stays, and can be
+paid in another way. Under **Proposed amounts** you enter up to six amounts that they can choose with one click.
 
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What

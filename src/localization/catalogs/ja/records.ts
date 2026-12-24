@@ -413,6 +413,7 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) => (payer === null ? "請求書の宛名を顧客に戻す" : `請求書の宛名を ${payer} に変更`),
   MailsChosen: () => "受け取るメールを変更",
+  CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新しい請求書に残高を使用" : "新しい請求書への残高の使用を停止"),
   ReceivingChosen: () => "請求書の受け取り方法を変更",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
