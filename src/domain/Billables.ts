@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import * as Amount from "./Amount.ts";
 import * as CalendarDate from "./CalendarDate.ts";
 import * as Cycle from "./Cycle.ts";
-import { BillableId, CustomerId, ProductId } from "./Ids.ts";
+import { BillableId, CustomerId, ProductId, TicketId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -139,6 +139,8 @@ export const BillableFilter = Schema.Struct({
   state: Schema.optionalKey(BillableState),
   search: Schema.optionalKey(OptionalLine),
   customerId: Schema.optionalKey(CustomerId),
+  /** Only what was billed in this ticket. */
+  ticketId: Schema.optionalKey(TicketId),
   before: Schema.optionalKey(BillableId),
 });
 export type BillableFilter = typeof BillableFilter.Type;

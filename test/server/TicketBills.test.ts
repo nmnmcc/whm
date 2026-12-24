@@ -48,6 +48,10 @@ const propose = (admin: AdminId, ticket: TicketId, terms: FeeInput["terms"], val
     }),
   ).pipe(Desk.asAdmin(admin));
 
+/** What was billed in a ticket, the latest first. */
+const billedIn = (ticketId: TicketId) =>
+  Effect.map(inquiry(Billables.list({ ticketId })), ({ entries }) => Array.map(entries, Struct.get("description")));
+
 type Answer = typeof TicketBills.accept | typeof TicketBills.decline;
 
 /** Answers the last thing that was proposed in a ticket. */
@@ -255,6 +259,16 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
           ["Later", "Held"],
         ],
       );
+      // The ticket names them, and one that takes it in as well. Whoever gets it next has nothing to do with them.
+      const all = ["Next time", "At once", "Later"];
+      assert.deepStrictEqual(yield* billedIn(ticket.id), all);
+      const other = yield* Desk.open(id, desk);
+      assert.deepStrictEqual(yield* billedIn(other.id), []);
+      const merged = yield* operation(Filing.merge({ tickets: [ticket.id, other.id] })).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* billedIn(merged), all);
+      const { id: stranger } = yield* World.addCustomer("Sam");
+      yield* operation(Filing.move(merged, { customerId: stranger, contactId: null })).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* billedIn(merged), []);
       const unpaid = yield* World.unpaid(id);
       assert.deepStrictEqual(
         Array.map(unpaid, ({ items }) => Array.map(items, ({ amount, description }) => `${description} ${amount}`)),

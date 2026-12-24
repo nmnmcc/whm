@@ -2,12 +2,13 @@
  * What staff do with a ticket besides answering it: who takes care of it, whom
  * it belongs to, what its messages say, and which tickets are one.
  */
-import { and, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, Struct } from "effect";
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import type {
   CopiesInput,
   TicketRemoval,
@@ -55,10 +56,14 @@ import {
 import * as TicketFields from "./TicketFields.ts";
 
 const {
+  billables,
   emailLogs,
   incomingMails,
   objections,
+  projects,
+  projectTickets,
   ticketAliases,
+  ticketBillables,
   ticketDrafts,
   ticketFees,
   ticketPlans,
@@ -210,6 +215,20 @@ const nameWriters = Effect.fnUntraced(function* ({ customerId, guestEmail, id }:
   yield* writer.update(ticketReplies).set({ author: "guest", sender: email }).where(by("customer"));
 });
 
+/** Parts a ticket from the projects and the billable items of anybody but the one who asks there now. */
+const partFromOthers = Effect.fnUntraced(function* (id: TicketId, customerId: CustomerId | null) {
+  const writer = yield* Writer;
+  const isOther = (owner: AnyPgColumn) => (customerId === null ? isNotNull(owner) : ne(owner, customerId));
+  const theirProjects = writer.select({ id: projects.id }).from(projects).where(isOther(projects.customerId));
+  const theirItems = writer.select({ id: billables.id }).from(billables).where(isOther(billables.customerId));
+  yield* writer
+    .delete(projectTickets)
+    .where(and(eq(projectTickets.ticketId, id), inArray(projectTickets.projectId, theirProjects)));
+  yield* writer
+    .delete(ticketBillables)
+    .where(and(eq(ticketBillables.ticketId, id), inArray(ticketBillables.billableId, theirItems)));
+});
+
 /**
  * Gives a ticket to a customer, be it of another one, of a guest, or of another contact. It is still about its service
  * if that goes along.
@@ -232,6 +251,7 @@ export const move = Effect.fn("Filing.move")(function* (
         yield* writer.delete(objections).where(eq(objections.ticketId, id));
         // What was proposed to somebody is not for somebody else.
         yield* writer.delete(ticketFees).where(eq(ticketFees.ticketId, id));
+        yield* partFromOthers(id, customerId);
       }
       yield* changing(
         ticket,
@@ -364,6 +384,18 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
       yield* writer.update(objections).set({ ticketId: id }).where(inArray(objections.ticketId, formerIds));
       yield* writer.update(ticketAliases).set({ ticketId: id }).where(inArray(ticketAliases.ticketId, formerIds));
       yield* writer.update(ticketPlans).set({ ticketId: id }).where(inArray(ticketPlans.ticketId, formerIds));
+      yield* writer.update(ticketBillables).set({ ticketId: id }).where(inArray(ticketBillables.ticketId, formerIds));
+      const worked = yield* writer
+        .select({ projectId: projectTickets.projectId })
+        .from(projectTickets)
+        .where(inArray(projectTickets.ticketId, formerIds));
+      if (Array.isReadonlyArrayNonEmpty(worked)) {
+        yield* writer
+          .insert(projectTickets)
+          .values(Array.map(worked, ({ projectId }) => ({ projectId, ticketId: id })))
+          .onConflictDoNothing();
+      }
+      yield* partFromOthers(id, ticket.customerId);
       yield* TicketFields.takeOver(id, formerIds);
       const watching = yield* writer
         .select({ adminId: ticketWatchers.adminId })

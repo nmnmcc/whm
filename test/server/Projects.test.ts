@@ -16,6 +16,7 @@ import type { Cell, ReportName } from "#domain/Reports";
 import { Email } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Filing from "#server/Filing";
 import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
@@ -229,6 +230,16 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
         "project_customer_linked",
       );
       const loose = yield* begin(ada, { title: "Ideas" });
+      // A ticket that takes in another one is of its projects too, and one that goes to somebody else of none of them.
+      const older = yield* Desk.open(lena, department);
+      const projectsOf = (ticketId: typeof ticket) =>
+        by(ada, (who) => Projects.list({ ticketId }, who)).pipe(
+          Effect.map(({ entries }) => Array.map(entries, ({ title }) => title)),
+        );
+      const merged = yield* operation(Filing.merge({ tickets: [older.id, ofLena.id] })).pipe(Desk.asAdmin(ada.id));
+      assert.deepStrictEqual(yield* projectsOf(merged), ["Website relaunch"]);
+      yield* operation(Filing.move(merged, { customerId: sam, contactId: null })).pipe(Desk.asAdmin(ada.id));
+      assert.deepStrictEqual(yield* projectsOf(merged), []);
       const entry = yield* enter(ada, loose, { minutes: 10 });
       assert.strictEqual(yield* Desk.answerOf(bill(ada, loose, [entry], 100)), "project_without_customer");
     }),

@@ -15,7 +15,7 @@ import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
 
 import { Database, Writer } from "./database/Database.ts";
-import { ticketFees } from "./database/schema/index.ts";
+import { ticketBillables, ticketFees } from "./database/schema/index.ts";
 import { type Fee, lineOf, standingOf } from "./Fees.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, accountMoney, asked, first, known, Office, withAccount } from "./Operation.ts";
@@ -50,16 +50,20 @@ const logged = Effect.fnUntraced(function* (
   yield* record(ticket, { _tag, ...referenceOf(ticket), description, amount: yield* accountMoney(amount) }, ticket);
 });
 
-export const bill = Effect.fn("TicketBills.bill")(function* (
-  id: TicketId,
-  { amount, description, invoicing, taxable }: TicketBill,
-) {
+/** Bills the customer of a ticket for an amount, and keeps in which ticket that was. */
+const charge = Effect.fnUntraced(function* ({ id }: Ticket, { amount, description, invoicing, taxable }: TicketBill) {
+  const writer = yield* Writer;
+  const made = yield* Renewals.charge([{ description, worth: { _tag: "Fixed", amount }, taxable }], invoicing);
+  yield* writer.insert(ticketBillables).values(Array.map(made, (billableId) => ({ billableId, ticketId: id })));
+});
+
+export const bill = Effect.fn("TicketBills.bill")(function* (id: TicketId, input: TicketBill) {
   yield* asStaff(id, (ticket) =>
     forCustomer(
       ticket,
       Effect.gen(function* () {
-        yield* Renewals.charge([{ description, worth: { _tag: "Fixed", amount }, taxable }], invoicing);
-        yield* logged("TicketBilled", ticket, description, amount);
+        yield* charge(ticket, input);
+        yield* logged("TicketBilled", ticket, input.description, input.amount);
       }),
     ),
   );
@@ -134,8 +138,7 @@ export const accept = Effect.fn("TicketBills.accept")(function* (number: TicketN
   const { adminId, description, dueOn, taxable, terms } = fee;
   yield* settle(fee, "accepted");
   yield* FeeTerms.match(terms, {
-    Fixed: ({ amount, invoicing }) =>
-      Effect.asVoid(Renewals.charge([{ description, worth: { _tag: "Fixed", amount }, taxable }], invoicing)),
+    Fixed: ({ amount, invoicing }) => charge(ticket, { description, amount, taxable, invoicing }),
     Hours: ({ rate }) =>
       Projects.agree(ticket, { title: description, assigneeId: adminId, dueOn, rate, limit: costOf(terms) }),
   });
