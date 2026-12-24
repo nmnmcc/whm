@@ -60,7 +60,7 @@ of days.
 
 **Watch**, in the menu of a ticket, sends you a mail about everything that others do there: messages of the customer, answers,
 notes, and every change. The same is at [the bell](operating.md#what-you-are-told). It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
-department that you do not see.
+department that you do not see. Under **Participants** in the same menu you say who else watches it.
 
 ## What customers do in a ticket
 
@@ -250,19 +250,27 @@ wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kep
 
 ## Changing what is there
 
+- **Hand over** gives a ticket to a department and to somebody there. Beside each colleague stands whether they are online and
+  how many tickets they look after that are not closed, among those that you see. You can leave them a note, which only staff
+  see, and go on watching the ticket. Whoever gets it is told by mail, unless they have turned that off. When the ticket is to
+  be answered does not change.
 - **The status, the department, the priority, the tags, the service and who looks after it** are under **Properties**, beside
   the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
   department and to a person that are not yours, you see it no more, so wsctl asks before.
-- **Subject and copies** are in the menu of the ticket.
-- **Change requester**, in the menu of the ticket, is for mail from an address that wsctl does not
-  know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
-  instead of their name.
+- **Edit subject** is in the menu of the ticket.
+- **Participants**, in the same menu, has everybody who has to do with it: whose ticket it is, up to 20 addresses that get
+  copies of the answers, the colleagues who watch it, and who may close it. Another customer or contact is for mail from an
+  address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
+  their address on it instead of their name.
 - **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission to **Delete** in **Support**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
 
 What was changed, by whom and when is beside the ticket under **Log**, and in the **Activity log**.
+
+With a keyboard, `W` watches a ticket, `P` pins it, `S` plans an action, `M` merges it with another one, and `B` makes a new
+billable item. The menu of the ticket shows them.
 
 ## Statuses
 

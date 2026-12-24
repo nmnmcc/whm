@@ -81,6 +81,17 @@ export const isSeenBy = (
   return Array.isReadonlyArrayEmpty(own) || Array.some(own, ({ id }) => id === departmentId);
 };
 
+/** Those of them who see the tickets of a department. */
+export const thoseAt = <A extends Pick<ColleagueView, "departmentIds">>(
+  colleagues: ReadonlyArray<A>,
+  departmentId: string,
+): ReadonlyArray<A> =>
+  Array.filter(
+    colleagues,
+    ({ departmentIds }) =>
+      Array.isReadonlyArrayEmpty(departmentIds) || Array.some(departmentIds, (id) => id === departmentId),
+  );
+
 /** Those who can take care of a ticket, as choices: first whoever asks, and then the others. */
 export const colleaguesIn = (
   colleagues: ReadonlyArray<Colleague>,

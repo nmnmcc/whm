@@ -45,14 +45,16 @@ import {
   TicketFilter,
   TicketForCustomerInput,
   TicketForGuestInput,
+  TicketHandover,
   TicketMerger,
   TicketOwner,
+  TicketPeople,
   TicketRemoval,
   TicketsHandling,
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
-import { DeskOfColleague, TicketDesk } from "../TicketDesk.ts";
+import { DeskOfColleague, TicketDesk, TicketTakers } from "../TicketDesk.ts";
 import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -85,6 +87,8 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "reports.answers",
     ),
+    /** To whom a ticket can be given: who is there, and how many each has to do. */
+    HttpApiEndpoint.get("takers", "/ticket-takers", { success: TicketTakers, error }),
     /**
      * Opens a ticket for a customer, who gets the message by mail. If it is `internal`, it is a note, and the customer
      * hears of the ticket once staff answer in it.
@@ -113,14 +117,18 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       payload: TicketEditInput,
       error,
     }).annotate(NeedsOfStaff, "support.change"),
-    /** Gives a ticket to another customer or contact. */
-    HttpApiEndpoint.put("move", "/tickets/:id/requester", {
-      params,
-      payload: TicketOwner,
-      error,
-    }).annotate(NeedsOfStaff, "support.change"),
+    /** Gives the ticket to a department and to somebody there, with a note for them. */
+    HttpApiEndpoint.post("handOver", "/tickets/:id/handovers", { params, payload: TicketHandover, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** Changes who has to do with the ticket: whose it is, who gets copies, who watches it and who may close it. */
+    HttpApiEndpoint.put("involve", "/tickets/:id/people", { params, payload: TicketPeople, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
     /** Changes nothing. It says what would come of giving the ticket to that customer or contact. */
-    HttpApiEndpoint.post("foreseeMove", "/tickets/:id/requester/consequences", {
+    HttpApiEndpoint.post("foreseeMove", "/tickets/:id/people/consequences", {
       params,
       payload: TicketOwner,
       success: Consequences,

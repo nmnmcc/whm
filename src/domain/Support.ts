@@ -277,6 +277,29 @@ export type TicketEditInput = typeof TicketEditInput.Type;
 export const TicketOwner = Schema.Struct({ customerId: CustomerId, contactId: Schema.NullOr(ContactId) });
 export type TicketOwner = typeof TicketOwner.Type;
 
+/** Who has to do with a ticket. It replaces what was so far. */
+export const TicketPeople = Schema.Struct({
+  /** Whose ticket it is from now on. Whoever had it has no way into it any more. Left out, it stays theirs. */
+  owner: Schema.optionalKey(TicketOwner),
+  copies: Copies,
+  /** The staff who get a mail about everything that happens to it. */
+  watchers: Schema.Array(AdminId).check(Schema.isMaxLength(500), Schema.isUnique()),
+  closedBy: TicketFiling.fields.closedBy,
+  seen,
+});
+export type TicketPeople = typeof TicketPeople.Type;
+
+/** Who takes care of a ticket from now on. When it is to be answered stays as it was. */
+export const TicketHandover = Schema.Struct({
+  ...Struct.pick(TicketFiling.fields, ["assigneeId", "departmentId"]),
+  /** What whoever takes it has to know, which only staff see. It may be empty. */
+  note: Notes,
+  /** Whether whoever hands it over gets a mail about everything that happens to it. */
+  watches: Schema.Boolean,
+  seen,
+});
+export type TicketHandover = typeof TicketHandover.Type;
+
 /** Some tickets. As many are on a page of the list. */
 const some = Schema.Array(TicketId).check(Schema.isMaxLength(50), Schema.isUnique());
 

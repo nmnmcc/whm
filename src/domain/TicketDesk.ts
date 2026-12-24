@@ -2,6 +2,7 @@
 import { Schema } from "effect";
 
 import { AdminId } from "./Ids.ts";
+import { ColleagueView } from "./Support.ts";
 
 /** What is on the desk of the one who asks: the tickets that wait for staff, among those that they see. */
 export const TicketDesk = Schema.Struct({
@@ -30,3 +31,21 @@ export const DeskOfColleague = Schema.Struct({
   firstAnswerMinutes: Schema.NullOr(Schema.Int),
 });
 export type DeskOfColleague = typeof DeskOfColleague.Type;
+
+/** To whom a ticket can be given, with what they have to do, in the tickets that the one who asks sees. */
+export const TicketTakers = Schema.Struct({
+  colleagues: Schema.Array(
+    Schema.Struct({
+      ...ColleagueView.fields,
+      /** The tickets that they take care of and that are not done. */
+      open: Schema.Int,
+      /** Whether they have used wsctl in the last minutes. */
+      isPresent: Schema.Boolean,
+      /** Whether they get a mail when somebody gives them a ticket. */
+      isTold: Schema.Boolean,
+    }),
+  ),
+  /** The tickets that are not done and that nobody takes care of. */
+  unassigned: Schema.Int,
+});
+export type TicketTakers = typeof TicketTakers.Type;

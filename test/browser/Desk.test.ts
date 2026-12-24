@@ -80,7 +80,7 @@ layer(services, {
 
       // A form in front of the page goes alone, and what is written behind it stays.
       yield* asked(() => page.locator("main .head").getByRole("button").last().click());
-      yield* asked(() => entryIn(page, "Subject and copies").click());
+      yield* asked(() => entryIn(page, "Edit subject").click());
       const subject = page.getByRole("textbox", { name: "Subject" });
       yield* asked(() => subject.fill("Another subject"));
       yield* asked(() => page.keyboard.press("Escape"));
@@ -130,6 +130,50 @@ layer(services, {
       yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
       yield* asked(() => related.getByRole("link", { name: "2 × Copy of a page" }).waitFor());
       yield* asked(() => page.getByText("Former numbers").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("hand a ticket over with a note, say who has to do with it, and know the keys of its menu", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/tickets?search=Neue+Startseite"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Neue Startseite" }).first().click());
+      const front = page.locator("dialog[open]");
+      const menu = page.locator("main .head").getByRole("button").last();
+      const press = (key: string) => asked(() => page.keyboard.press(key));
+
+      yield* asked(() => page.getByRole("link", { name: "Hand over" }).click());
+      const people = front.getByRole("radiogroup", { name: "Assigned to" });
+      yield* asked(() => people.getByRole("row", { name: "Grace Hopper" }).locator("label").click());
+      yield* asked(() => front.getByRole("textbox", { name: "Note" }).fill("They want to see a draft."));
+      yield* asked(() => front.locator("label", { hasText: "Watch" }).click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Hand over" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("They want to see a draft.").first().waitFor());
+
+      yield* asked(() => menu.click());
+      yield* asked(() => entryIn(page, "Participants").click());
+      yield* asked(() => front.getByRole("button", { name: "Add address" }).click());
+      yield* asked(() => front.getByRole("textbox", { name: "E-mail address" }).last().fill("books@example.com"));
+      yield* asked(() => front.getByText("2 of 20").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => front.waitFor({ state: "detached" }));
+
+      // The key of a page goes before what the same key does elsewhere, and says nothing while somebody types.
+      yield* press("p");
+      yield* asked(() => page.locator("main .head").getByText("Pinned").waitFor());
+      yield* press("m");
+      yield* asked(() => front.getByRole("heading", { name: "Merge tickets" }).waitFor());
+      yield* press("Escape");
+      yield* asked(() => front.waitFor({ state: "detached" }));
+      // Of two keys that belong together the page hears none.
+      yield* press("n");
+      yield* press("b");
+      yield* asked(() => page.waitForURL("**/admin/board**"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
@@ -1303,7 +1347,9 @@ layer(services, {
             .locator("main aside section")
             .filter({ has: page.getByRole("heading", { name: "Customer" }) });
           yield* asked(() => page.locator("main .figures").getByRole("link", { name: "Lena Schmidt" }).waitFor());
-          yield* asked(() => whose.getByText("Active", { exact: true }).waitFor());
+          // A ticket has a card of its own, which names a state only if something is not well.
+          const known = kind === "tickets" ? "lena@example.com" : "Active";
+          yield* asked(() => whose.getByText(known, { exact: true }).first().waitFor());
         }),
       );
       assert.deepStrictEqual(problems, []);

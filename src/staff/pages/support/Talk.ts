@@ -8,7 +8,7 @@ import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { Button } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { Conversation, type Voice } from "#components/Conversation";
 import { Doubting } from "#components/Doubt";
 import { explain, Failure } from "#components/Failure";
@@ -41,10 +41,11 @@ import { Composer } from "./Composer.ts";
 import { Describing } from "./Describing.ts";
 import { type Choices, choices, choicesLayer, isSeenBy } from "./Desk.ts";
 import { EditTicket, Filing, filingOf } from "./Filing.ts";
+import { HandingOver } from "./HandingOver.ts";
 import { HeldMail } from "./HeldMail.ts";
 import { Merging } from "./Merging.ts";
 import { MessageMenu } from "./MessageMenu.ts";
-import { Moving } from "./Moving.ts";
+import { People } from "./People.ts";
 import { Planning, Plans } from "./Plans.ts";
 import { Related } from "./Related.ts";
 import { Rewriting } from "./Rewriting.ts";
@@ -74,6 +75,8 @@ const Message = UiSchema.TaggedEnum({
   Noticed: {},
   /** What was in front of the page is done. */
   Finished: {},
+  /** Somebody else takes care of it now, perhaps in another department. */
+  HandedOver: { isAway: Schema.Boolean },
   /** It is one with another ticket now, and this one stays. */
   Merged: { id: TicketId },
   Written: { isNote: Schema.Boolean },
@@ -182,6 +185,10 @@ export const Talk = Html.component({
         Loaded: () => (model.underway === 0 ? { ...model, changed: {} } : model),
         Noticed: () => ({ ...model, seen: latestOf(ticket) }),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
+        HandedOver: ({ isAway: isElsewhere }) =>
+          isElsewhere
+            ? $.set({ ...model, isGone: true }).run(away)
+            : $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         Merged: ({ id: stays }) => $.run(address.push({ params: { id: stays } }).pipe(Command.asNoop)),
         Written: ({ isNote }) => {
           // Beside a list, whoever has answered goes on in that list.
@@ -264,7 +271,7 @@ export const Talk = Html.component({
           return {
             title: own.describe,
             form: Describing(h, {
-              props: { ticketId: id, ...Struct.pick(ticket, ["subject", "copies"]) },
+              props: { ticketId: id, subject: ticket.subject },
               onEmit: { Described: finished },
             }),
           };
@@ -275,10 +282,22 @@ export const Talk = Html.component({
             form: Filling(h, { props: { ticketId: id, fields: ticket.fields, seen }, onEmit: { Filled: finished } }),
           };
         }
-        if (form === "requester") {
+        if (form === "hand") {
           return {
-            title: own.move,
-            form: Moving(h, { props: { ticketId: id, requester }, onEmit: { Moved: finished } }),
+            title: own.give.question,
+            form: HandingOver(h, {
+              props: { ticket, seen, departments: offered.departments },
+              onEmit: { HandedOver: ({ isAway }) => Message.HandedOver({ isAway }) },
+            }),
+          };
+        }
+        if (form === "people") {
+          return {
+            title: texts.support.people.title,
+            form: People(h, {
+              props: { ticket, seen, colleagues: offered.colleagues },
+              onEmit: { Involved: finished },
+            }),
           };
         }
         if (form === "merge") {
@@ -453,9 +472,11 @@ export const Talk = Html.component({
                     h.span.class("faint number").children(ticket.number),
                   ),
                 actions: [
-                  visit.session !== null &&
-                    filing.assigneeId !== visit.session.id &&
-                    change(own.take, { assigneeId: visit.session.id }),
+                  rights.may() &&
+                    LinkButton(h, {
+                      label: own.give.label,
+                      href: StaffRoute.Ticket.href({ params: { id }, search: { form: "hand" } }),
+                    }),
                   status.meaning !== "done" && change(own.close, { status: "closed" }),
                   TicketMenu(h, { props: { ticket }, onEmit: { Removed: () => Message.Removed() } }),
                 ],

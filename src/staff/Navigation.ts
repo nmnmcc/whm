@@ -1,5 +1,5 @@
 /** How the pages for staff belong together, and who sees the links to them. */
-import { Array, Option, pipe, Schema, String } from "effect";
+import { Array, Option, pipe, Record, Schema, String } from "effect";
 
 import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
@@ -524,13 +524,24 @@ export const nounOf = ({ frame, titles }: StaffTexts, tag: Making["tag"]): strin
   }
 };
 
+/** The keys of a ticket. */
+export const ticketKeys = { bill: "b", merge: "m", pin: "p", plan: "s", watch: "w" } as const;
+
+/** On a page with keys of its own, those go before what the same key does elsewhere. */
+const isTaken = (route: StaffRoute, keys: Keys) =>
+  route._tag === "Ticket" && keys.length === 1 && Array.some(Record.values(ticketKeys), (key) => key === keys[0]);
+
 /** What staff make and enter every day, wherever they are. */
 export const madeBy = (session: Session, route: StaffRoute) => {
   const customer = customerOn(route);
   const offered = (makings: ReadonlyArray<Making>) =>
     Array.map(
       Array.filter(makings, ({ page: on }) => maySee(session, on)),
-      ({ href, ...making }) => ({ ...making, href: () => href(customer) }),
+      ({ href, keys, ...making }) => ({
+        ...making,
+        ...(keys === undefined || isTaken(route, keys) ? {} : { keys }),
+        href: () => href(customer),
+      }),
     );
   return { made: offered(made), entered: offered(entered) };
 };
