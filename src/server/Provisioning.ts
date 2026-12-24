@@ -45,6 +45,7 @@ import {
   isLiveService,
   isOpenService,
   isRunningService,
+  RunningServiceStatus,
   LiveServiceStatus,
   OpenServiceStatus,
   type ServiceStatus,
@@ -969,6 +970,36 @@ export const mailboxes = Effect.fn("Provisioning.mailboxes")(function* (subject:
   return yield* panel
     .mailboxes(heldOf(service))
     .pipe(logged(module, "mailboxes", service.username, about(subject.customerId, subject.id, serverId)));
+});
+
+/** As many services are asked for their mailboxes at once. Whoever has more finds them on the page of each. */
+const mostAsked = 20;
+
+/** The mailboxes of all services of a customer. A service that has none, or whose panel does not answer, adds nothing. */
+export const allMailboxes = Effect.fn("Provisioning.allMailboxes")(function* (customerId: CustomerId) {
+  const found = yield* inquiry(
+    Database.use(({ read }) =>
+      read.query.services.findMany({
+        columns: { id: true },
+        where: { customerId, status: { in: [...RunningServiceStatus.literals] } },
+        with: { server: { columns: { hostname: true } } },
+        orderBy: { id: "asc" },
+        limit: mostAsked,
+      }),
+    ),
+  );
+  const all = yield* Effect.forEach(
+    found,
+    ({ id, server }) =>
+      server === null
+        ? Effect.succeed([])
+        : mailboxes({ customerId, id }).pipe(
+            Effect.map(Array.map(({ address }) => ({ address, hostname: server.hostname }))),
+            Effect.orElseSucceed(() => []),
+          ),
+    { concurrency: 5 },
+  );
+  return Array.flatten(all);
 });
 
 /** Whether whoever acts may do this to a machine. Staff may do all that its panel can, customers what the operator allows. */

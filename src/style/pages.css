@@ -841,3 +841,61 @@
     }
   }
 }
+
+/* Customers: the categories of the help with what is read in them. A small screen has only their names. */
+.shelves {
+  display: none;
+
+  @media (width >= 840px) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+    gap: var(--sections) var(--between);
+  }
+}
+
+/* Customers: the other categories of the help stand beside the one that is open. */
+.topics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--between);
+  align-items: start;
+
+  @media (width >= 840px) {
+    grid-template-columns: clamp(14rem, 26%, 22.25rem) minmax(0, 1fr);
+  }
+  & > nav {
+    & .lines {
+      padding-block: 0;
+    }
+    & a {
+      text-decoration: none;
+    }
+  }
+}
+
+/* Customers: a long text has headings that can be seen from afar. */
+.reading > .prose > :is(h2, h3):not(:first-child) {
+  margin-block-start: 0.5em;
+}
+.reading > .prose > h2 {
+  font: 700 var(--size-24) var(--face);
+}
+.reading > .prose > h3 {
+  font: 700 var(--size-20) var(--face);
+}
+
+/* Customers: the headings of an article. The one that is read is marked where the browser knows it. */
+.contents {
+  scroll-target-group: auto;
+
+  & a {
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+    &:target-current {
+      font-weight: 700;
+    }
+  }
+}

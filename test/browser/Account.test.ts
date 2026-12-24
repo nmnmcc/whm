@@ -81,6 +81,57 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("find an article by its words, say whether it helped, and tell staff what nobody has written yet", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      const main = page.locator("main");
+      const find = (words: string) =>
+        Effect.gen(function* () {
+          yield* asked(() => main.getByRole("searchbox").fill(words));
+          yield* asked(() => main.getByRole("button", { name: "Search" }).click());
+        });
+      yield* asked(() => page.goto(at("/help"), { waitUntil: "networkidle" }));
+      yield* find("mail on a computer");
+      yield* asked(() => main.getByRole("link", { name: "How to read your mail on a computer" }).click());
+      yield* asked(() => main.getByRole("heading", { level: 2, name: "Servers" }).waitFor());
+      yield* asked(() => main.getByText("993, SSL/TLS").waitFor());
+      yield* asked(() => main.getByRole("link", { name: "Mail settings on one page" }).waitFor());
+      yield* asked(() => main.getByRole("link", { name: "If it does not work" }).click());
+      yield* asked(() => page.waitForURL("**/*#*"));
+      const reached = yield* asked(() => main.locator(new URL(page.url()).hash).textContent());
+      assert.strictEqual(reached, "If it does not work");
+      yield* asked(() => main.getByRole("button", { name: "Useful 38", exact: true }).click());
+      yield* asked(() => main.getByRole("button", { name: "Useful 39", exact: true, pressed: true }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+
+      yield* asked(() => page.goto(at("/help"), { waitUntil: "networkidle" }));
+      const noted = page.waitForResponse("**/api/missed-searches");
+      yield* find("Kangaroos");
+      yield* asked(() => main.getByText("Nothing found").waitFor());
+      yield* asked(() => noted);
+      const office = yield* open(url);
+      yield* enter(office, "staff", staffEmail);
+      const [missed] = yield* office.staff.staffContent.missedSearches();
+      assert.deepInclude(missed, { search: "kangaroos", language: "en", times: 1 });
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("find their own tickets in the help too", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      yield* asked(() => page.goto(at("/help?search=Umlaute&kind=tickets"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Umlaute im Domainnamen" }).click());
+      yield* asked(() => page.waitForURL("**/tickets/*"));
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("say the same of a ticket wherever they name it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

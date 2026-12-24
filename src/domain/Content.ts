@@ -3,6 +3,7 @@ import { DateTime, Predicate, Schema, Struct } from "effect";
 
 import { DownloadEntry } from "./Downloads.ts";
 import { AnnouncementId, ArticleId, CategoryId, NetworkIssueId, ServerId, ServiceId } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { fitting } from "./Problem.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { ServerHealth } from "./Servers.ts";
@@ -90,15 +91,29 @@ export const ArticleFilter = Schema.Struct({
 });
 export type ArticleFilter = typeof ArticleFilter.Type;
 
-export const ArticleEntry = Schema.Struct({ id: ArticleId, title: FoundText });
+/** A line in the lists that readers see. */
+export const ArticleEntry = Schema.Struct({
+  id: ArticleId,
+  title: FoundText,
+  updatedAt: Schema.DateTimeUtc,
+  /** How often it was read. */
+  views: Count,
+});
 export type ArticleEntry = typeof ArticleEntry.Type;
 
+/** The outermost of the categories that something is in. */
+const place = { category: FoundText };
+
 /** What somebody looked for. */
-export const Findings = Schema.Struct({ articles: Schema.Array(ArticleEntry), downloads: Schema.Array(DownloadEntry) });
+export const Findings = Schema.Struct({
+  articles: Schema.Array(Schema.Struct({ ...ArticleEntry.fields, ...place })),
+  downloads: Schema.Array(Schema.Struct({ ...DownloadEntry.fields, ...place })),
+});
 export type Findings = typeof Findings.Type;
 
-/** A word by which articles are found, and how many there are. */
-export const ArticleTag = Schema.Struct({ tag: Tag, articles: Schema.Int });
+/** Of what somebody looks for in the help and in their tickets, one sort. */
+export const FindingKind = Schema.Literals(["articles", "files", "tickets"]);
+export type FindingKind = typeof FindingKind.Type;
 
 const section = {
   id: CategoryId,
@@ -137,16 +152,24 @@ export const ArticleView = Schema.Struct({
   tags: Schema.Array(Tag),
   /** Articles that have the most of its tags. */
   related: Schema.Array(ArticleEntry),
-  /** How many readers have said whether it helped, and how many of them said yes. */
-  votes: Schema.Struct({ all: Schema.Int, useful: Schema.Int }),
+  /** The files to which its text has links, as far as the reader can have them. */
+  files: Schema.Array(DownloadEntry),
+  /** How many readers have said that it helped, and how many that it did not. */
+  votes: Schema.Struct({ useful: Count, useless: Count }),
 });
 
 /** What someone looks for in the knowledge base. */
 export const Wanted = OptionalLine.check(Schema.isMaxLength(100));
 
-/** Words of a question, or a tag. */
-export const HelpFilter = Schema.Struct({ search: Schema.optionalKey(Wanted), tag: Schema.optionalKey(Tag) });
-export type HelpFilter = typeof HelpFilter.Type;
+/** What readers have looked for and not found in the last thirty days. Nobody learns who it was. */
+export const MissedSearch = Schema.Struct({
+  search: Schema.String,
+  /** The language in which they read. */
+  language: Language,
+  times: Schema.Int,
+  lastAt: Schema.DateTimeUtc,
+});
+export type MissedSearch = typeof MissedSearch.Type;
 
 /** Tells about an outage or maintenance. */
 export const NetworkIssueInput = Schema.Struct({

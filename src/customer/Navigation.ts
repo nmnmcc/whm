@@ -100,6 +100,8 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   NewTicket: { area: "support", of: "Tickets" },
   Ticket: { area: "support", of: "Tickets" },
   Help: { area: "support", of: "Help" },
+  HelpCategory: { area: "support", of: "Help" },
+  Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
   Account: { area: "account", of: "Account" },
@@ -201,6 +203,9 @@ export const above = (
         (one, other) => one.label === other.label,
       );
 };
+
+/** Whether a page says itself where it stands, as it knows more of that than the menu. */
+export const isPlaced = ({ _tag }: CustomerRoute): boolean => _tag === "Article" || _tag === "HelpCategory";
 
 /** The pages about the account itself. */
 export const ownFor = (session: CustomerSession, site: SiteView): ReadonlyArray<Entry> =>

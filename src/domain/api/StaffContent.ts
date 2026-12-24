@@ -11,6 +11,7 @@ import {
   ArticleRecord,
   CategoryInput,
   CategoryRecord,
+  MissedSearch,
   NetworkIssueInput,
   NetworkIssueRecord,
   StaffArticleEntry,
@@ -99,6 +100,8 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       payload: ArticleCounts,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
+    /** What readers looked for in the help in the last thirty days and did not find, the most frequent first. */
+    HttpApiEndpoint.get("missedSearches", "/missed-searches", { success: Schema.Array(MissedSearch), error }),
     /** The files for customers and visitors. */
     HttpApiEndpoint.get("downloads", "/downloads", { query: DownloadFilter, success: Page(DownloadRecord), error }),
     /** Takes one file, unless `url` says where it is. */

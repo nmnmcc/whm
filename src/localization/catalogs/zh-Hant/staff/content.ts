@@ -28,6 +28,15 @@ export const content: StaffTexts["content"] = {
     counts: "閱讀和評價",
     look: "在網站上檢視",
     noCategories: "沒有分類",
+    forReaders: "供讀者使用",
+    mailSettings: "信箱設定",
+    missed: {
+      title: "過去 30 天沒有結果的搜尋",
+      search: "搜尋詞",
+      language: "語言",
+      times: "次數",
+      lastAt: "最近",
+    },
   },
   categories: {
     add: "新增分類",

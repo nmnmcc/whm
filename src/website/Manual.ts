@@ -3,10 +3,11 @@ import { Array, HashMap, Option, pipe, String } from "effect";
 import { Html, type Markdown } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
+import { chaptersOf } from "#domain/Markdown";
 
 import type { Paint } from "./Colours.ts";
 import { framed } from "./Frame.ts";
-import { type Page, type Part, sectionsOf } from "./Page.ts";
+import type { Page, Part } from "./Page.ts";
 import { fileAt, site } from "./Project.ts";
 import { Prose } from "./Prose.ts";
 import type { Markup, Sheet, To } from "./Sheet.ts";
@@ -94,7 +95,7 @@ const menu = (h: Markup, to: To, page: Page, pages: ReadonlyArray<Page>) =>
 
 /** The headings of a page. Wide windows have them at the side of the text, and others in front of it, folded. */
 const contents = (h: Markup, page: Page) => {
-  const shown = Array.filter(Array.fromIterable(sectionsOf(page.document).values()), ({ level }) => level <= 3);
+  const shown = Array.filter(Array.fromIterable(chaptersOf(page.document).values()), ({ level }) => level <= 3);
   const list = h.ul.children(
     ...Array.map(shown, ({ id, level, text }) =>
       h.li.class(`level-${level}`).children(h.a.attr("href", `#${id}`).children(text)),
@@ -138,7 +139,7 @@ export const manual = (
 ): ReadonlyArray<Sheet> => {
   const files = HashMap.fromIterable(Array.map(pages, (page) => [page.file, page]));
   return Array.map(pages, (page) => {
-    const sections = sectionsOf(page.document);
+    const sections = chaptersOf(page.document);
     return {
       path: page.path,
       scripts: ["pagefind/pagefind-component-ui.js", "copy.js"],

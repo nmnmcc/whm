@@ -28,9 +28,9 @@ export const Find = <M>(
   { address, label, sought }: { readonly address: string; readonly label: string; readonly sought: string },
 ) =>
   h.form
-    .class("filter")
+    .class("filter find")
     .attrs({ method: "get", action: address, role: "search" })
     .children(
       SearchField(h, { key: sought, props: { label, asked: sought } }),
-      Button(h, { label: common.search, type: "submit" }),
+      Button(h, { label: common.search, type: "submit", look: "main" }),
     );

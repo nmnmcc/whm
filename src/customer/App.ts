@@ -365,7 +365,7 @@ const Frame = Html.component({
           props: waysOn,
           view: () =>
             main.children(
-              Path(h, words, Navigation.above(words, texts, places, route)),
+              !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
               unconfirmed,
               show(h, words, route),
             ),

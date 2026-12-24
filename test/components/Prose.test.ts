@@ -79,6 +79,16 @@ describe("Prose", () => {
     }),
   );
 
+  it.effect("shows what means something in an article alone as it was typed, with all that is in it", () =>
+    Effect.gen(function* () {
+      assert.strictEqual(yield* drawn("::MailSettings"), `<div>${p("::MailSettings")}</div>`);
+      assert.strictEqual(
+        yield* drawn(":::MailSettings\nin it\n:::", "guest"),
+        `<div>${p("::MailSettings")}${p("in it")}</div>`,
+      );
+    }),
+  );
+
   it.effect("puts in a text of somebody else such that it means nothing", () =>
     Effect.gen(function* () {
       const names = [

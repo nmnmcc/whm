@@ -13,6 +13,9 @@ your company.
 **Help categories** are made first, as everything else stands in one of them. A category can be within another one. In each place
 the small **positions** come first, and what has the same one is sorted by name.
 
+Readers see the outermost categories, each with its five articles that are read most. The page of such a category has everything in
+it, with a part for each category within.
+
 ## Who sees it
 
 Each category, article and file says who can see it:
@@ -31,15 +34,36 @@ stands in a category that is.
 Texts are written in [Markdown](https://commonmark.org/help/). The buttons above the field set its marks and show how it will
 look. Products, news and the state of the network have the same.
 
-**Tags** are single words. The help lists them, with the number of articles that have each, and an article leads to the five others
-that share the most tags with it.
+**Tags** are single words. The search finds an article by them as by its title, and an article leads to the five others that share
+the most tags with it.
 
-At the end, readers say whether the article helped them. Staff see how often it was read, and how many of those who said
-something it helped. A reader counts once a day. These numbers can be changed under **Views and votes**, for example for
-an article that came from elsewhere. While somebody writes the subject of a new ticket, wsctl shows the articles that
-may already have the answer.
+Beside an article stand its headings, once there are two, and the [files](#files-to-download) to which its text has links. Such a
+link can be chosen above the text, under **Files to download**.
 
-Once somebody can read at least ten articles, their help begins with the five that are read most, below the search.
+At the end, readers say whether the article helped them, and see how many have said so. It counts how often an article was read, too,
+and each reader once a day. These numbers can be changed under **Views and votes**, for example for an article that came from
+elsewhere.
+
+Once somebody can read at least ten articles, their help has a list of the five that are read most.
+
+### Settings for mail programs
+
+Where a line of an article is `::MailSettings`, readers find what their mail program has to be told: the user name, the servers for
+incoming and outgoing mail, and the ports. Choose it above the text, under **For readers**. Customers who are signed in pick one of
+their mailboxes, and get its values to copy. The mailboxes are those that the [panels](integrations.md) tell. Everybody else reads
+what is the same for all.
+
+## The search
+
+People find articles, files and, once they are signed in, their own tickets by the words of a question. What has them in its title or its tags
+comes first.
+
+What nobody has found stands below the list of the **articles**, for 30 days: what was looked for, in which language, and how
+often. It does not say by whom, and somebody who looks for the same several times a day counts once. It tells you what to write next.
+
+## Support hours
+
+If the hours of the support are [shown to customers](support.md#when-an-answer-is-due), they stand in the help too, with the holidays that come next.
 
 ## Pictures
 
