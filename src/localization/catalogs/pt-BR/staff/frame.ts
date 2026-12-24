@@ -26,7 +26,6 @@ export const frame: StaffTexts["frame"] = {
   groups: {
     notes: "Notas",
     mailing: "Envios em massa",
-    changes: "Alterações e cancelamentos",
     payments: "Pagamentos",
     balances: "Créditos e correções",
     files: "Arquivos",

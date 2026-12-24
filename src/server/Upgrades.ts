@@ -20,10 +20,8 @@ import { NotFound } from "#domain/Errors";
 import type { ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { PlanInOrder } from "#domain/Orders";
-import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
-import type { Taxation } from "#domain/TaxRules";
 import type {
   CycleShare,
   AddonOffer,
@@ -33,16 +31,14 @@ import type {
   ServiceOption,
   StaffPlans,
   StaffServiceChange,
-  StaffUpgradeEntry,
-  StaffUpgradeFilter,
 } from "#domain/Upgrades";
 import { type ChangeStart, isSold } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
+import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given } from "./database/Search.ts";
 import * as Invoices from "./Invoices.ts";
 import { changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
@@ -50,12 +46,11 @@ import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Ordering from "./Ordering.ts";
 import * as PlannedChanges from "./PlannedChanges.ts";
-import { isPlanned, plannedOn } from "./PlannedChanges.ts";
+import { isBilled, isPlanned, plannedOn } from "./PlannedChanges.ts";
 import * as Pricing from "./Pricing.ts";
-import { ofInvoice, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
+import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
-import * as Taxes from "./Taxes.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 
 /**
@@ -98,10 +93,6 @@ const plannedOf = Effect.fnUntraced(function* (id: ServiceId) {
   return yield* read.query.upgrades.findFirst({ where: { serviceId: id, ...isPlanned } });
 });
 type Upgrade = NonNullable<Effect.Success<ReturnType<typeof plannedOf>>>;
-
-/** Whether the first period with it is billed, so that nobody can take it back any more. */
-const isBilled = ({ startsOn }: Upgrade, { nextInvoice }: Pick<Services.Service, "nextInvoice">): boolean =>
-  Predicate.isNotNull(startsOn) && Predicate.isNotNull(nextInvoice) && startsOn < nextInvoice;
 
 const situationOf = Effect.fnUntraced(function* (service: Services.Service) {
   const { customer } = yield* Account;
@@ -639,6 +630,9 @@ export const decide = Effect.fn("Upgrades.decide")(function* (
           previousProductId: situation.product.id,
           previousCycle: service.cycle,
           previousQuantity: service.quantity,
+          previousChoices: service.choices,
+          previousAmount: service.recurringAmount,
+          askedBy: columns(yield* Actor).actor,
         })
         .returning({ id: tables.upgrades.id }),
     ),
@@ -710,64 +704,3 @@ export const addonOffers = Effect.fn("Upgrades.addonOffers")(
   },
   Effect.catchTag("Refused", () => Effect.succeed([])),
 );
-
-const select = Effect.fnUntraced(function* ({ before, customerId, serviceId }: StaffUpgradeFilter) {
-  const { read } = yield* Database;
-  return yield* read.query.upgrades.findMany({
-    where: {
-      id: after(before),
-      serviceId: given(serviceId),
-      service: given(customerId === undefined ? undefined : { customerId }),
-    },
-    columns: {
-      id: true,
-      cycle: true,
-      recurringAmount: true,
-      starts: true,
-      startsOn: true,
-      appliedOn: true,
-      withdrawnOn: true,
-      createdAt: true,
-    },
-    with: {
-      product: { columns: { ...ofProduct.columns, taxable: true } },
-      service: { ...ofService, with: { ...ofService.with, customer: ofPayer } },
-      // A customer who has taken over the service does not see what another one was billed.
-      lines: {
-        columns: {},
-        where: { invoice: { customerId: given(customerId) } },
-        with: { invoice: ofInvoice },
-        limit: 1,
-      },
-    },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-});
-
-type Found = Effect.Success<ReturnType<typeof select>>[number];
-
-const entryOf =
-  (taxation: Taxation) =>
-  ({
-    product,
-    recurringAmount,
-    lines,
-    service: { customer: payer, ...service },
-    ...upgrade
-  }: Found): StaffUpgradeEntry => {
-    const { customer, due: dueOf } = payerFrom(payer, taxation);
-    return {
-      ...upgrade,
-      product: Struct.pick(product, ["id", "name"]),
-      service: serviceName(service),
-      recurring: dueOf(recurringAmount, product),
-      invoice: lines[0]?.invoice ?? null,
-      customer,
-    };
-  };
-
-/** The changes that were ordered, the newest first. */
-export const staffList = Effect.fn("Upgrades.staffList")(function* (filter: StaffUpgradeFilter) {
-  return pageOf(Array.map(yield* select(filter), entryOf(yield* Taxes.now)));
-});

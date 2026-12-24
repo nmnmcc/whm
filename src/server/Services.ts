@@ -676,11 +676,14 @@ export const ended = Effect.fn("Services.ended")(function* (service: Service) {
   const { today } = yield* Office;
   const { cancelRequests } = tables;
   yield* unbill([service]);
-  const closed = yield* writer
-    .update(cancelRequests)
-    .set({ done: true })
-    .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
-    .returning({ cause: cancelRequests.cause });
+  const closed = yield* (
+    writer
+      .update(cancelRequests)
+      // It can have ended before the day that was asked for.
+      .set({ done: true, endsOn: sql`least(${cancelRequests.endsOn}, ${today}::date)` })
+      .where(and(eq(cancelRequests.serviceId, service.id), eq(cancelRequests.done, false)))
+      .returning({ cause: cancelRequests.cause })
+  );
   const isWished = Array.some(closed, ({ cause }) => cause === "wish");
   const status = isWished || service.status === "pending" ? "cancelled" : "terminated";
   // What never ran has no day on which it stopped.
@@ -741,22 +744,23 @@ export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFr
   nextDue: nextPayment(service),
 });
 
-/** What was chosen, in the words of the catalogue. */
-const chosen = Effect.fnUntraced(function* (choices: Choices) {
+/** Tells what was chosen in the words of the catalogue, which it asks once for all that it is to tell of. */
+export const chosenAmong = Effect.fnUntraced(function* (all: ReadonlyArray<Choices>) {
   const { read } = yield* Database;
   const values = yield* read.query.optionValues.findMany({
-    where: { id: { in: Array.map(choices, Struct.get("value")) } },
+    where: { id: { in: Array.dedupe(Array.map(Array.flatten(all), Struct.get("value"))) } },
     columns: { id: true, name: true },
     with: { option: { columns: { name: true, kind: true } } },
   });
-  return Array.getSomes(
-    Array.map(choices, ({ value, quantity }) =>
-      Option.map(
-        Array.findFirst(values, ({ id }) => id === value),
-        ({ name, option }) => ({ ...option, value: name, quantity }),
+  return (choices: Choices) =>
+    Array.getSomes(
+      Array.map(choices, ({ value, quantity }) =>
+        Option.map(
+          Array.findFirst(values, ({ id }) => id === value),
+          ({ name, option }) => ({ ...option, value: name, quantity }),
+        ),
       ),
-    ),
-  );
+    );
 });
 
 /** What a service is, which its record says with one of two columns. */
@@ -827,7 +831,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
       "choices",
     ]),
     fields: yield* CustomFields.filledFields({ _tag: "Service", serviceId: id, productId: rest.productId }, "customer"),
-    options: yield* chosen(rest.choices),
+    options: (yield* chosenAmong([rest.choices]))(rest.choices),
     parent: Predicate.isNull(parent) ? null : serviceName(parent),
     quantities: rest.product?.quantities ?? "one",
     addons: Array.map(addons, (addon) => entryOf(addon, paying)),
@@ -841,7 +845,7 @@ const details = Effect.fnUntraced(function* (id: ServiceId, customerId?: Custome
             product: Struct.pick(change.product, ["id", "name"]),
             recurring: paying.due(change.recurringAmount, change.product),
             from: change.startsOn,
-            isBilled: Predicate.isNotNull(rest.nextInvoice) && change.startsOn < rest.nextInvoice,
+            isBilled: PlannedChanges.isBilled(change, rest),
           },
     cancellation: ending?.endsOn ?? null,
     registration: (yield* registrationOf({ customerId: customer.id, domain: rest.domain })) ?? null,

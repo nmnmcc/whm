@@ -11,7 +11,7 @@ import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
-import { CancelRequestId, CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
@@ -657,18 +657,3 @@ export const ServicesInFile = Schema.Struct({
   services: Schema.optionalKey(some(ServiceId)),
 });
 export type ServicesInFile = typeof ServicesInFile.Type;
-
-/** A cancellation that waits: for its day, or for the panel. */
-export const CancelRequestEntry = Schema.Struct({
-  id: CancelRequestId,
-  service: ServiceName,
-  customer: CustomerName,
-  endsOn: CalendarDate,
-  cause: EndCause,
-  reason: Schema.String,
-  createdAt: Schema.DateTimeUtc,
-});
-export type CancelRequestEntry = typeof CancelRequestEntry.Type;
-
-export const CancelRequestFilter = Schema.Struct({ before: Schema.optionalKey(CancelRequestId) });
-export type CancelRequestFilter = typeof CancelRequestFilter.Type;

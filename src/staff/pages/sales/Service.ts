@@ -7,7 +7,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { keptFactsWith, withGaps } from "#components/CustomFields";
 import { Leave } from "#components/Leave";
@@ -49,6 +48,7 @@ import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
 import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
 import { ServiceLeniency, UnpaidInvoices } from "./ServiceOverdue.ts";
+import { DismissButton, KeepButton } from "./TakingBack.ts";
 
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
   ...commands,
@@ -56,34 +56,12 @@ class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServi
   group: "staffServices",
   endpoint: "showAnswer",
 }) {}
-class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>()("staff/DismissCancellation", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "dismissCancellation",
-}) {}
-
-class WithdrawChange extends UiHttpApi.CommandService<WithdrawChange>()("staff/WithdrawChange", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "withdrawChange",
-}) {}
-
 const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
   command: ShowAnswer,
   needs: "services.passwords",
   args: (params) => ({ params }),
   secretOf: ({ password }) => password,
 });
-const KeepButton = Action.make("KeepPlanButton", ServiceId, {
-  command: WithdrawChange,
-  args: (id) => ({ params: { id } }),
-});
-
-const DismissButton = Action.make("DismissButton", ServiceId, {
-  command: DismissCancellation,
-  args: (id) => ({ params: { id } }),
-});
-
 const Message = UiSchema.TaggedEnum({ Finished: {}, SignedIn: { url: Schema.URLFromString } });
 
 const { Service: address } = Router.navigable(StaffRoute);
@@ -456,13 +434,5 @@ export const Service = Html.component({
     },
   })
   .pipe(
-    Component.provide([
-      GetService.layer,
-      GetAbilities.layer,
-      GetCourse.layer,
-      ListWatched.layer,
-      ShowAnswer.layer,
-      DismissCancellation.layer,
-      WithdrawChange.layer,
-    ]),
+    Component.provide([GetService.layer, GetAbilities.layer, GetCourse.layer, ListWatched.layer, ShowAnswer.layer]),
   );

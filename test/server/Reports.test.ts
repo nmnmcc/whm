@@ -441,9 +441,12 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
       yield* operation(
         Effect.gen(function* () {
           const writer = yield* Writer;
-          yield* writer
-            .insert(tables.cancelRequests)
-            .values({ serviceId: service.id, endsOn: CalendarDate.make("2025-02-15"), reason: "Too slow" });
+          yield* writer.insert(tables.cancelRequests).values({
+            serviceId: service.id,
+            askedBy: "customer",
+            endsOn: CalendarDate.make("2025-02-15"),
+            reason: "Too slow",
+          });
           const department = yield* known(
             first(
               writer
@@ -610,6 +613,7 @@ layer(World.layer, { buildPerTest: true })("Reports", (test) => {
           writer.insert(tables.cancelRequests).values(
             Array.makeBy(1200, (index) => ({
               serviceId: service.id,
+              askedBy: "customer" as const,
               endsOn: CalendarDate.make("2025-01-10"),
               reason: `No. ${index}`,
               done: true,

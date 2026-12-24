@@ -5,10 +5,10 @@ import { CalendarDate } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
-import { CustomerId, OptionId, OptionValueId, ProductId, ServiceId, TraitId, UpgradeId } from "./Ids.ts";
+import { OptionId, OptionValueId, ProductId, TraitId } from "./Ids.ts";
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
-import { CustomerName, InvoiceName, ProductName, ServiceName } from "./Reference.ts";
+import { ProductName } from "./Reference.ts";
 import { Charged } from "./Tax.ts";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { ChangeStart, OptionKind, Quantities } from "./Vocabulary.ts";
@@ -126,30 +126,3 @@ export const AddonOffer = Schema.Struct({
   period: Schema.NullOr(Period),
 });
 export type AddonOffer = typeof AddonOffer.Type;
-
-/** A change that was ordered. One that costs something is made when its invoice is paid. */
-export const StaffUpgradeEntry = Schema.Struct({
-  id: UpgradeId,
-  service: ServiceName,
-  product: ProductName,
-  cycle: Cycle,
-  recurring: Money,
-  starts: ChangeStart,
-  /** The day of the renewal with which it is made. */
-  startsOn: Schema.NullOr(CalendarDate),
-  /** The day on which it was made. */
-  appliedOn: Schema.NullOr(CalendarDate),
-  /** The day on which one that was to come with a renewal was taken back. */
-  withdrawnOn: Schema.NullOr(CalendarDate),
-  invoice: Schema.NullOr(InvoiceName),
-  createdAt: Schema.DateTimeUtc,
-  customer: CustomerName,
-});
-export type StaffUpgradeEntry = typeof StaffUpgradeEntry.Type;
-
-export const StaffUpgradeFilter = Schema.Struct({
-  serviceId: Schema.optionalKey(ServiceId),
-  before: Schema.optionalKey(UpgradeId),
-  customerId: Schema.optionalKey(CustomerId),
-});
-export type StaffUpgradeFilter = typeof StaffUpgradeFilter.Type;

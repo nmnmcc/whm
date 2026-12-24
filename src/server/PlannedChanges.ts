@@ -30,6 +30,12 @@ export const plannedOn = (id: ServiceId | typeof tables.services.id) =>
     isNull(upgrades.withdrawnOn),
   );
 
+/** Whether the first period with it is billed, so that nobody can take it back any more. */
+export const isBilled = (
+  { startsOn }: Pick<typeof upgrades.$inferSelect, "startsOn">,
+  { nextInvoice }: Pick<typeof tables.services.$inferSelect, "nextInvoice">,
+): boolean => Predicate.isNotNull(startsOn) && Predicate.isNotNull(nextInvoice) && startsOn < nextInvoice;
+
 /** Whether a service is to get one. */
 export const isComing = Effect.fnUntraced(function* (id: ServiceId) {
   const { read } = yield* Database;

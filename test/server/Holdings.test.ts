@@ -13,6 +13,7 @@ import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import { Vault } from "#server/security/Vault";
 import * as Services from "#server/Services";
+import * as Transitions from "#server/Transitions";
 import * as Upgrades from "#server/Upgrades";
 
 import { addAdmin, addDepartment, answerOf, asAdmin, open, staffView, view } from "../support/desk.ts";
@@ -101,8 +102,10 @@ layer(World.layer, { buildPerTest: true })("What another customer takes over", (
       const { entries } = yield* inquiry(ofAccount(id)(Orders.list({})));
       const named = Array.flatMap(entries, ({ about, contents }) => [...about.first, ...contents.first]);
       assert.notIncludeMembers(Array.map(named, Struct.get("_tag")), ["Service", "Change"]);
-      const forStaff = yield* inquiry(Upgrades.staffList({ serviceId: service.id }));
-      assert.isNotNull(forStaff.entries[0]?.invoice);
+      const [forStaff] = (yield* inquiry(Transitions.list({ serviceId: service.id }))).entries;
+      assert(forStaff !== undefined);
+      World.isWith(forStaff, { due: null, customer: { id: bob.id, name: "Bob", group: null } });
+      assert.isNotNull((yield* inquiry(Transitions.view(forStaff.id))).invoice);
     }),
   );
 

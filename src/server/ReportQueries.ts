@@ -709,7 +709,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       join ${services} on ${services.id} = ${cancelRequests.serviceId}
       join ${customers} on ${customers.id} = ${services.customerId}
       left join ${products} on ${products.id} = ${services.productId}
-      where ${within(cancelRequests.createdAt, question)}
+      where ${within(cancelRequests.createdAt, question)} and ${cancelRequests.withdrawnOn} is null
       order by ${cancelRequests.id}`,
   }),
   domains: ({ today }) => ({
@@ -755,7 +755,7 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
         ) as answered
         union all
         select ${dayOf(cancelRequests.createdAt, question)}, 'cancellation' from ${cancelRequests}
-        where ${within(cancelRequests.createdAt, question)}
+        where ${within(cancelRequests.createdAt, question)} and ${cancelRequests.withdrawnOn} is null
       )`,
     columns: {
       day: sql`day`,

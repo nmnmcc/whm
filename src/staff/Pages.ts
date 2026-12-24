@@ -91,9 +91,6 @@ export const pages = {
   Services: Component.lazy("Services", () => import("./pages/sales/Services.ts").then((file) => file.Services)),
   NewService: Component.lazy("NewService", () => import("./pages/sales/NewService.ts").then((file) => file.NewService)),
   Service: Component.lazy("Service", () => import("./pages/sales/Service.ts").then((file) => file.Service)),
-  CancelRequests: Component.lazy("CancelRequests", () =>
-    import("./pages/sales/CancelRequests.ts").then((file) => file.CancelRequests),
-  ),
   EditService: Component.lazy("EditService", () =>
     import("./pages/sales/EditService.ts").then((file) => file.EditService),
   ),
@@ -118,7 +115,7 @@ export const pages = {
   ProductPrice: Component.lazy("ProductPrice", () =>
     import("./pages/catalog/ProductPrice.ts").then((file) => file.ProductPrice),
   ),
-  Upgrades: Component.lazy("Upgrades", () => import("./pages/sales/Upgrades.ts").then((file) => file.Upgrades)),
+  Changes: Component.lazy("Changes", () => import("./pages/sales/Changes.ts").then((file) => file.Changes)),
   Domains: Component.lazy("Domains", () => import("./pages/sales/Domains.ts").then((file) => file.Domains)),
   NewDomain: Component.lazy("NewDomain", () => import("./pages/sales/NewDomain.ts").then((file) => file.NewDomain)),
   DomainFindings: Component.lazy("DomainFindings", () =>
@@ -440,7 +437,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Services: (route) => pages.Services(h, of(route)),
     NewService: (route) => pages.NewService(h, of(route)),
     Service: (route) => pages.Service(h, of(route)),
-    CancelRequests: (route) => pages.CancelRequests(h, of(route)),
     EditService: (route) => pages.EditService(h, of(route)),
     ServiceChange: (route) => pages.ServiceChange(h, of(route)),
     PriceChanges: (route) => pages.PriceChanges(h, of(route)),
@@ -448,7 +444,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewPriceChange: (route) => pages.NewPriceChange(h, of(route)),
     PriceChange: (route) => pages.PriceChange(h, of(route)),
     ProductPrice: (route) => pages.ProductPrice(h, of(route)),
-    Upgrades: (route) => pages.Upgrades(h, of(route)),
+    Changes: (route) => pages.Changes(h, of(route)),
     Domains: (route) => pages.Domains(h, of(route)),
     NewDomain: (route) => pages.NewDomain(h, of(route)),
     DomainFindings: (route) => pages.DomainFindings(h, of(route)),

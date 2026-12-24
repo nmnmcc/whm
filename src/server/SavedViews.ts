@@ -27,6 +27,7 @@ import * as Orders from "./Orders.ts";
 import * as ServiceList from "./ServiceList.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
+import * as Transitions from "./Transitions.ts";
 import * as Workbench from "./Workbench.ts";
 
 const { admins, savedViews, viewWatches } = tables;
@@ -52,6 +53,14 @@ const matches = (conditions: ViewConditions, most: number) =>
     Customers: ({ filter }) => Effect.map(Accounts.idsOf(filter, most), being("Customer")),
     Orders: ({ filter }) => Effect.map(Orders.idsOf(filter, most), being("Order")),
     Services: ({ filter }) => Effect.map(ServiceList.idsOf(filter, most), being("Service")),
+    Changes: ({ filter }) =>
+      Effect.map(Transitions.idsOf(filter, most), (found) =>
+        Array.map(found, ({ id, serviceId }) => ({
+          id,
+          about: { _tag: "Service" as const, id: serviceId },
+          title: null,
+        })),
+      ),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
   });

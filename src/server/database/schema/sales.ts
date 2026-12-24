@@ -117,7 +117,7 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
-import { contacts, customers, users } from "./customers.ts";
+import { actorKind, contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
 import { admins, documentKind, storeOf } from "./system.ts";
 
@@ -601,6 +601,8 @@ export const upgrades = snakeCase.table(
       .references(() => products.id),
     previousCycle: cycle().notNull(),
     previousQuantity: integer().notNull(),
+    previousChoices: json(Choices).notNull(),
+    previousAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     choices: json(Choices).notNull(),
     recurringAmount: bigint({ mode: "number" }).$type<Agreed>().notNull(),
     /** The day of the month on which the service is billed then. */
@@ -612,6 +614,7 @@ export const upgrades = snakeCase.table(
     appliedOn: day(),
     /** The day on which one that was to come with a renewal was taken back. */
     withdrawnOn: day(),
+    askedBy: actorKind().notNull(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -645,7 +648,11 @@ export const cancelRequests = snakeCase.table(
     isRefunded: boolean().notNull().default(false),
     /** Whether the customer hears of the end. */
     isMailed: boolean().notNull().default(true),
+    askedBy: actorKind().notNull(),
+    /** Whether nothing is to come of it any more, as the service has ended or goes on. */
     done: boolean().notNull().default(false),
+    /** The day on which it was taken back. */
+    withdrawnOn: day(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -654,6 +661,7 @@ export const cancelRequests = snakeCase.table(
     uniqueIndex("cancel_requests_one_open")
       .on(t.serviceId)
       .where(sql`not ${t.done}`),
+    check("cancel_requests_withdrawn", sql`${t.withdrawnOn} is null or ${t.done}`),
   ],
 );
 

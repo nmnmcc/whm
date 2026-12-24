@@ -27,7 +27,6 @@ export const frame = {
   groups: {
     notes: "Notes",
     mailing: "Mailings",
-    changes: "Changes and cancellations",
     payments: "Payments",
     balances: "Credit and corrections",
     files: "Files",
