@@ -1,4 +1,4 @@
-/** What a ticket is called, and who gets copies of what is said in it. */
+/** What a ticket is called. */
 import { Schema, Struct } from "effect";
 import { UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -13,7 +13,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditTicket } from "./Filing.ts";
 
-const Description = TicketFiling.mapFields(Struct.pick(["subject", "copies"]));
+const Description = TicketFiling.mapFields(Struct.pick(["subject"]));
 
 const DescriptionForm = Form.about("DescriptionForm", TicketId, {
   input: Description,
@@ -36,16 +36,14 @@ export const Describing = Html.component({
   update: { Sent: ($) => $.emit(Events.Described()) },
   view: (h) => {
     const { texts, words } = h.reads;
-    const { ticket: own, tickets } = texts.support;
-    const { copies, subject, ticketId } = h.props;
+    const { subject, ticketId } = h.props;
     return DescriptionForm(h, {
-      props: { subject: ticketId, initial: { subject, copies } },
+      props: { subject: ticketId, initial: { subject } },
       onEmit: { Sent: () => Message.Sent() },
       view: (form) => {
         const fields = Fields.of(h, words, form);
         return fields.form(
-          fields.text(fields.cell("subject"), { label: tickets.subject }),
-          fields.lines(fields.cell("copies"), { label: own.copies, hint: own.copiesHint, type: "email" }),
+          fields.text(fields.cell("subject"), { label: texts.support.tickets.subject }),
           fields.finish(words.messages.common.save, StaffRoute.Ticket.href({ params: { id: ticketId } })),
         );
       },

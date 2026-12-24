@@ -1,14 +1,16 @@
 /** What is on the desks of those who answer tickets. */
 import { and, asc, count, eq, isNull, min, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Number } from "effect";
+import { Array, DateTime, Effect, Number, Option, Struct } from "effect";
 
-import type { DeskOfColleague, TicketDesk } from "#domain/TicketDesk";
+import type { AdminId } from "#domain/Ids";
+import type { DeskOfColleague, TicketDesk, TicketTakers } from "#domain/TicketDesk";
 
+import * as Colleagues from "./Colleagues.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { first, known, Office } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
-import { colleague, isSeen } from "./Support.ts";
+import { colleague, colleagueList, isSeen } from "./Support.ts";
 import { isPending } from "./TicketConditions.ts";
 
 const { admins, ticketReplies, tickets, ticketStatuses } = tables;
@@ -103,3 +105,30 @@ export const ofColleagues = Effect.gen(function* () {
     firstAnswerMinutes: each.firstAnswerMinutes === null ? null : Number.round(each.firstAnswerMinutes, 0),
   }));
 }).pipe(Effect.withSpan("Desk.ofColleagues"));
+
+/** Those to whom a ticket can be given, and what they have to do already. */
+export const takers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const loads = yield* read
+    .select({ adminId: tickets.assigneeId, open: count() })
+    .from(tickets)
+    .innerJoin(ticketStatuses, eq(ticketStatuses.id, tickets.status))
+    .where(and(isPending(tickets), yield* isSeen))
+    .groupBy(tickets.assigneeId);
+  const openOf = (id: AdminId | null) =>
+    Option.match(
+      Array.findFirst(loads, ({ adminId }) => adminId === id),
+      { onNone: () => 0, onSome: Struct.get("open") },
+    );
+  const here = Array.map(yield* Colleagues.present, Struct.get("id"));
+  const readers = yield* read.query.admins.findMany({ columns: { id: true, notices: true } });
+  return {
+    colleagues: Array.map(yield* colleagueList, (one) => ({
+      ...one,
+      open: openOf(one.id),
+      isPresent: Array.contains(here, one.id),
+      isTold: Array.some(readers, ({ id, notices }) => id === one.id && Array.contains(notices, "tickets")),
+    })),
+    unassigned: openOf(null),
+  } satisfies TicketTakers;
+}).pipe(Effect.withSpan("Desk.takers"));

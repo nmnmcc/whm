@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "cf73d8c9-3fd5-4164-a36f-111dbabe14cd",
+  "prevIds": [
+    "eda29d1c-a591-462d-9bcd-adcd481112aa",
+    "b73a5b8d-6a14-44b8-a561-489549cf3f0c",
+    "6d7cfec3-598c-46f9-92e3-fbccc8ba4893"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_billables"
+      ],
+      "writes": [
+        "s|tbl|public.ticket_billables",
+        "n|tbl|public.ticket_billables",
+        "e|tbl|public.ticket_billables",
+        "n|rel|public.ticket_billables",
+        "n|type|public.ticket_billables",
+        "n|rel|public.ticket_billables_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ticket_billables",
+        "ticket_billables_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ticket_billables_ticket_id_index",
+        "n|idx|public.ticket_billables_ticket_id_index",
+        "e|idx|public.ticket_billables_ticket_id_index",
+        "n|rel|public.ticket_billables_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_billables",
+        "n|sch|public",
+        "n|col|public.ticket_billables.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_billables"
+      ],
+      "writes": [
+        "s|fk|public.ticket_billables.ticket_billables_billable_id_billables_id_fkey",
+        "n|fk|public.ticket_billables.ticket_billables_billable_id_billables_id_fkey",
+        "e|fk|public.ticket_billables.ticket_billables_billable_id_billables_id_fkey",
+        "n|con|public.ticket_billables.ticket_billables_billable_id_billables_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_billables",
+        "n|sch|public",
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|col|public.ticket_billables.billable_id",
+        "n|col|public.billables.id",
+        "e|uniqueness|public.billables.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ticket_billables"
+      ],
+      "writes": [
+        "s|fk|public.ticket_billables.ticket_billables_ticket_id_tickets_id_fkey",
+        "n|fk|public.ticket_billables.ticket_billables_ticket_id_tickets_id_fkey",
+        "e|fk|public.ticket_billables.ticket_billables_ticket_id_tickets_id_fkey",
+        "n|con|public.ticket_billables.ticket_billables_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ticket_billables",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.ticket_billables.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ticket_billables",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "billable_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "ticket_billables_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "ticket_billables_billable_id_billables_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "billable_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "billables",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "ticket_billables_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ticket_billables",
+        "name": "ticket_billables_pkey",
+        "columns": [
+          "billable_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

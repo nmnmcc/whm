@@ -22,8 +22,9 @@ files, takes a permission to change projects. Starting projects, editing them, d
 permissions of their own. Whoever may edit projects also changes the time and the files of others. Everyone else changes
 their own.
 
-A project that comes from a ticket starts from **Create project** on the page of the ticket. It is linked to
-the ticket, and its customer and its service are those of the ticket. The pages of a customer, of a ticket and of an invoice show their
+A project that comes from a ticket starts from **New project** under **Related** on the page of the ticket. It is linked
+to the ticket, and its customer and its service are those of the ticket. The pages of a customer, of a ticket and of an
+invoice show their
 projects.
 
 ## Status and tasks

@@ -5,7 +5,7 @@
  */
 import { Array, Effect, Option, Record, Schema } from "effect";
 import { Command, Component, Router, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import type { Need } from "#domain/Permission";
@@ -31,7 +31,7 @@ const about = {
   isMain: Schema.optionalKey(Schema.Boolean),
   /** The heading that it stands under in the menu. Those without one come first. */
   group: Schema.optionalKey(Schema.String),
-  /** The key that does the same on this page. */
+  /** The key that does the same on the page. Only a menu that is there once has such entries. */
   shortcut: Schema.optionalKey(Schema.String),
 };
 
@@ -81,13 +81,15 @@ const refusedIn = (sent: unknown) => (Schema.is(Refused)(sent) ? sent : []);
 
 const Message = UiSchema.TaggedEnum({
   Picked: { value: Schema.String },
+  /** The key of an entry. */
+  Pressed: { key: Schema.String },
   Closed: {},
   Confirmed: {},
   Done: { ...Done, ...After },
   Failed: { failure: Failure },
 });
 
-/** Leads to a page that nobody knew before it was done, such as that of something new. */
+/** Leads to a page that no link on this one leads to by itself, such as that of something new. */
 class Follow extends Command.Service<Follow>()("Follow", {
   args: { href: Schema.String, replace: Schema.Boolean },
 }) {
@@ -148,6 +150,9 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
   commands: { readonly [Name in keyof Needs]: Doing<Subject, Needs[Name]> },
 ) => {
   const known: Readonly<Record<string, Doing<Subject, Needs[keyof Needs]>>> = commands;
+  /** What whoever looks may do. */
+  const allowed = (entries: ReadonlyArray<Entry | false>, may: (need: Need | null | undefined) => boolean) =>
+    Array.filter(possible(entries), (entry) => !("name" in entry) || may(known[entry.name]?.needs));
   return Html.component({
     name,
     props: Schema.Struct({
@@ -181,11 +186,26 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
                 ? $.evolve({ asked: () => null, doing: () => which }).run(run(which, whom))
                 : $.evolve({ asked: () => null }),
           });
+        const picked = (which: string) =>
+          Option.exists(doneBy(entries, which), ({ doubt }) => doubt !== undefined)
+            ? $.evolve({ asked: () => which })
+            : start(which);
         return Message.match(message, {
-          Picked: ({ value }) =>
-            Option.exists(doneBy(entries, value), ({ doubt }) => doubt !== undefined)
-              ? $.evolve({ asked: () => value })
-              : start(value),
+          Picked: ({ value }) => picked(value),
+          Pressed: ({ key }) =>
+            Option.match(
+              Array.findFirst(
+                allowed(entries, $.reads.rights.may),
+                (entry) => entry.shortcut === key && whyNot(entry) === undefined,
+              ),
+              {
+                onNone: () => $.model,
+                onSome: (entry) =>
+                  "name" in entry
+                    ? picked(entry.name)
+                    : $.run(Follow.make({ href: entry.href, replace: false }).pipe(Command.asNoop)),
+              },
+            ),
           Closed: () => $.evolve({ asked: () => null }),
           Confirmed: () => ($.model.asked === null ? $.model : start($.model.asked)),
           Done: ({ isGone, name: done, next: href, refused }) => {
@@ -205,12 +225,16 @@ export const make = <Subject, SubjectCode, Needs extends Readonly<Record<string,
             $.evolve({ doing: () => null }).send(ToastProvider, told(explain(failure, $.reads.words))),
         });
       },
+      subscriptions: ({ props: { entries } }) => {
+        const pressed = Array.flatMap(possible(entries), ({ shortcut: key }) =>
+          key === undefined ? [] : [{ key, message: Message.Pressed({ key }) }],
+        );
+        return [Array.isReadonlyArrayNonEmpty(pressed) && HtmlSubscription.shortcuts(pressed)];
+      },
       view: (h, { asked, doing: now }) => {
         const { rights, words } = h.reads;
         const { label = words.messages.common.more, shown = 0 } = h.props;
-        const entries = Array.flatMap(h.props.entries, (entry) =>
-          entry !== false && (!("name" in entry) || rights.may(known[entry.name]?.needs)) ? [entry] : [],
-        );
+        const entries = allowed(h.props.entries, rights.may);
         if (Array.isReadonlyArrayEmpty(entries)) return h.span.attr("hidden", "");
         const inQuestion = Option.flatMap(
           Option.flatMap(Option.fromNullishOr(asked), (which) => doneBy(entries, which)),

@@ -7,18 +7,19 @@ import { Array, Effect, Order, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import type { Amount } from "#domain/Amount";
-import { costOf, type TicketBill } from "#domain/Billables";
+import { costOf } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
-import { type FeeInput, FeeTerms, type FeeView, validity } from "#domain/Fees";
-import type { TicketFeeId, TicketId } from "#domain/Ids";
+import { amountOf, FeeTerms, type FeeView, type TicketBill, type TicketPayer, validity } from "#domain/Fees";
+import type { AdminId, TicketFeeId, TicketId } from "#domain/Ids";
 import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
+import { counted } from "#localization/Counted";
 
 import { Database, Writer } from "./database/Database.ts";
-import { ticketFees } from "./database/schema/index.ts";
+import { ticketBillables, ticketFees } from "./database/schema/index.ts";
 import { type Fee, lineOf, standingOf } from "./Fees.ts";
 import { refuse } from "./Ledger.ts";
-import { Account, accountMoney, asked, first, known, Office, withAccount } from "./Operation.ts";
+import { Account, accountMoney, asked, first, known, ofAccount, Office, withAccount } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as Payments from "./Payments.ts";
 import * as Pricing from "./Pricing.ts";
@@ -27,14 +28,18 @@ import * as Renewals from "./Renewals.ts";
 import {
   asStaff,
   attend,
+  colleague,
   heard,
   record,
   referenceOf,
   Requester,
+  seenBy,
   tellRequester,
   type Ticket,
   update,
 } from "./Support.ts";
+import * as Taxes from "./Taxes.ts";
+import { wordingFor } from "./Wording.ts";
 
 /** Runs something with the account whose ticket it is. Nobody else pays for anything. */
 const forCustomer = <A, E, R>({ customerId }: Ticket, effect: Effect.Effect<A, E, R>) =>
@@ -50,47 +55,102 @@ const logged = Effect.fnUntraced(function* (
   yield* record(ticket, { _tag, ...referenceOf(ticket), description, amount: yield* accountMoney(amount) }, ticket);
 });
 
+type Work = Pick<Fee, "adminId" | "description" | "dueOn" | "taxable" | "terms">;
+
+/** Makes of work that is agreed what it becomes: a billable item, which its ticket keeps, or a project. */
+const begin = Effect.fnUntraced(function* (
+  { customerId, id, serviceId }: Ticket,
+  { adminId, description, dueOn, taxable, terms }: Work,
+) {
+  const writer = yield* Writer;
+  yield* FeeTerms.match(terms, {
+    Fixed: ({ amount, invoicing }) =>
+      Effect.gen(function* () {
+        const worth = { _tag: "Fixed", amount } as const;
+        const made = yield* Renewals.charge([{ description, worth, taxable }], invoicing);
+        yield* writer.insert(ticketBillables).values(Array.map(made, (billableId) => ({ billableId, ticketId: id })));
+      }),
+    Hours: ({ rate }) =>
+      Projects.agree(
+        { id, customerId, serviceId },
+        { title: description, assigneeId: adminId, dueOn, rate, limit: costOf(terms) },
+      ),
+  });
+});
+
+/** Asks the customer of a ticket whether they want the work, of which they hear. The ticket waits for them then. */
+const propose = Effect.fnUntraced(function* (ticket: Ticket, adminId: AdminId, work: Work & Pick<Fee, "details">) {
+  const writer = yield* Writer;
+  const { today } = yield* Office;
+  if (work.terms._tag === "Hours") yield* Projects.switchedOn;
+  const { id: feeId } = yield* known(
+    first(
+      writer
+        .insert(ticketFees)
+        .values({ ...work, ticketId: ticket.id, validUntil: CalendarDate.addDays(today, validity) })
+        .returning({ id: ticketFees.id }),
+    ),
+  );
+  // Whoever proposes it hears what is said of it.
+  yield* attend(ticket.id, adminId);
+  yield* update(ticket.id, { status: "answered" });
+  // Those who only get copies cannot accept anything.
+  yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketFee", feeId });
+});
+
+/** Bills the customer of a ticket for work, or asks them first. */
 export const bill = Effect.fn("TicketBills.bill")(function* (
   id: TicketId,
-  { amount, description, invoicing, taxable }: TicketBill,
+  { description, offer, taxable, terms: input }: TicketBill,
 ) {
-  yield* asStaff(id, (ticket) =>
+  yield* asStaff(id, (ticket, adminId) =>
     forCustomer(
       ticket,
       Effect.gen(function* () {
-        yield* Renewals.charge([{ description, worth: { _tag: "Fixed", amount }, taxable }], invoicing);
-        yield* logged("TicketBilled", ticket, description, amount);
+        const { customer } = yield* Account;
+        const { settings } = yield* Office;
+        const wording = wordingFor({ ...customer, region: customer.address?.country ?? null }, settings);
+        const terms: FeeTerms =
+          input._tag === "Fixed" ? { _tag: "Fixed", amount: amountOf(input), invoicing: input.invoicing } : input;
+        const work = {
+          adminId,
+          // An invoice has no column for how many it are.
+          description: input._tag === "Fixed" ? counted(wording, description, input.quantity) : description,
+          taxable,
+          terms,
+        };
+        if (offer === null) yield* begin(ticket, { ...work, dueOn: null });
+        else yield* propose(ticket, adminId, { ...work, ...offer });
+        // Of hours that nobody was asked about the project says it, as nothing of them is billed yet.
+        if (offer !== null || input._tag === "Fixed")
+          yield* logged(
+            offer === null ? "TicketBilled" : "TicketFeeProposed",
+            ticket,
+            work.description,
+            amountOf(input),
+          );
       }),
     ),
   );
 });
 
-/** Proposes paid work to the customer of a ticket, who hears of it. The ticket waits for them then. */
-export const propose = Effect.fn("TicketBills.propose")(function* (id: TicketId, input: FeeInput) {
-  yield* asStaff(id, (ticket, adminId) =>
-    forCustomer(
-      ticket,
-      Effect.gen(function* () {
-        const writer = yield* Writer;
-        const { today } = yield* Office;
-        if (input.terms._tag === "Hours") yield* Projects.switchedOn;
-        const { id: feeId } = yield* known(
-          first(
-            writer
-              .insert(ticketFees)
-              .values({ ...input, ticketId: id, adminId, validUntil: CalendarDate.addDays(today, validity) })
-              .returning({ id: ticketFees.id }),
-          ),
-        );
-        // Whoever proposes it hears what is said of it.
-        yield* attend(id, adminId);
-        yield* update(id, { status: "answered" });
-        // Those who only get copies cannot accept anything.
-        yield* tellRequester({ ...ticket, copies: [] }, { _tag: "TicketFee", feeId });
-        yield* logged("TicketFeeProposed", ticket, input.description, costOf(input.terms));
-      }),
-    ),
+/** Who pays for what is billed in a ticket. */
+export const payer = Effect.fn("TicketBills.payer")(function* (id: TicketId) {
+  const { read } = yield* Database;
+  const { customerId } = yield* asked(
+    read.query.tickets.findFirst({ where: { id, ...seenBy(yield* colleague) }, columns: { customerId: true } }),
   );
+  if (customerId === null) return yield* refuse("ticket_without_customer");
+  return yield* Effect.gen(function* () {
+    const { currency, customer } = yield* Account;
+    const { taxes } = yield* Taxes.ofAccount(customer);
+    return {
+      currency,
+      language: customer.language,
+      taxes,
+      nextInvoiceOn: yield* Outlook.nextInvoiceOn,
+    } satisfies TicketPayer;
+  }).pipe(ofAccount(customerId));
 });
 
 /** Something that was proposed in a ticket and that nobody has answered, locked until the operation ends. */
@@ -131,16 +191,10 @@ export const accept = Effect.fn("TicketBills.accept")(function* (number: TicketN
   const { find } = yield* Requester;
   const ticket = yield* find(number);
   const fee = yield* open(ticket, id);
-  const { adminId, description, dueOn, taxable, terms } = fee;
   yield* settle(fee, "accepted");
-  yield* FeeTerms.match(terms, {
-    Fixed: ({ amount, invoicing }) =>
-      Effect.asVoid(Renewals.charge([{ description, worth: { _tag: "Fixed", amount }, taxable }], invoicing)),
-    Hours: ({ rate }) =>
-      Projects.agree(ticket, { title: description, assigneeId: adminId, dueOn, rate, limit: costOf(terms) }),
-  });
+  yield* begin(ticket, fee);
   yield* heard(ticket);
-  yield* logged("TicketFeeAccepted", ticket, description, costOf(terms));
+  yield* logged("TicketFeeAccepted", ticket, fee.description, costOf(fee.terms));
 });
 
 /** Declines paid work in one's own ticket. */

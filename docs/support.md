@@ -53,14 +53,14 @@ answer.
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
-**Handling**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
+**Properties**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
 of days.
 
 ## Watching a ticket
 
 **Watch**, in the menu of a ticket, sends you a mail about everything that others do there: messages of the customer, answers,
 notes, and every change. The same is at [the bell](operating.md#what-you-are-told). It shows your colleagues that you watch it. It ends when you say so, or when the ticket goes to a
-department that you do not see.
+department that you do not see. Under **Participants** in the same menu you say who else watches it.
 
 ## What customers do in a ticket
 
@@ -144,8 +144,9 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 
 ## The customer beside the ticket
 
-Beside a ticket stands what you may see of its customer elsewhere: what is unpaid, and what of it is overdue, the credit, the
-services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
+Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
+many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
+has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
 may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
 An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
@@ -196,25 +197,25 @@ the link **Whole mail** shows what came. The files of a mail that is declined ar
 
 ## Billing from a ticket
 
-**New billable item**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
-the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
-the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
-which can be changed in **Billing → Billable items** until it is invoiced, and the **Log** of the ticket shows who
-billed what.
+**New billable item**, in the menu of a ticket of a customer and under **Related** beside it, is there for whoever may change
+billing. You say what the work was, what one of it costs and how many it were, or take all that from a product. The form says
+which taxes the customer pays and what it comes to with them, and when it would be invoiced: with the next invoice of the
+customer, at once on an invoice of its own, or when staff decide. It becomes a
+[billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for), which can be changed in
+**Billing → Billable items** until it is invoiced. **Related** leads to it, and the **Log** of the ticket shows who billed what.
 
-**Propose paid work**, in the same menu, asks the customer first. You say what the work is, what belongs to it, until when it is
-done, and what it costs: an amount, or hours at a rate. The customer gets a mail, and the ticket waits for their reply. In
-the ticket they read the price with taxes, and on which invoice it will be as far as that is known, and accept or decline it.
-In an account with several people, that takes the permission for quotes.
+While projects are switched on, the work can also be billed **By the hour, as a project**: hours at a rate become a
+[project](projects.md#hours-that-were-accepted), on which no more is billed than they come to.
 
-- An amount that is accepted becomes a billable item, invoiced as you chose.
-- Hours that are accepted become a [project](projects.md#hours-that-were-accepted), so they can be proposed only while projects are
-  switched on.
-- Nothing is billed for what is declined, or not accepted within 14 days. Until there is an answer, you can withdraw it.
+**Bill after the customer has accepted** is chosen at first, so that nobody pays for what they did not want. You can add what
+belongs to the work and until when it is done. The customer gets a mail, and the ticket waits for their reply. In the ticket
+they read the price with taxes, and on which invoice it will be as far as that is known, and accept or decline it. In an
+account with several people, that takes the permission for quotes. Nothing is billed for what is declined, or not accepted
+within 14 days. Until there is an answer, you can withdraw it under **Related**.
 
 You get a mail about the answer, as whoever proposes something watches the ticket from then on. When tickets of the same
 customer are merged, what was proposed goes along. When a ticket goes to another customer, it is removed, and only the log
-still names it.
+still names it. The form with which you give the ticket away says so before.
 
 ## A customer at a glance
 
@@ -249,19 +250,27 @@ wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kep
 
 ## Changing what is there
 
-- **The status, the department, the priority, the tags, the service and who looks after it** are under **Handling**, beside
+- **Hand over** gives a ticket to a department and to somebody there. Beside each colleague stands whether they are online and
+  how many tickets they look after that are not closed, among those that you see. You can leave them a note, which only staff
+  see, and go on watching the ticket. Whoever gets it is told by mail, unless they have turned that off. When the ticket is to
+  be answered does not change.
+- **The status, the department, the priority, the tags, the service and who looks after it** are under **Properties**, beside
   the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
   department and to a person that are not yours, you see it no more, so wsctl asks before.
-- **Subject and copies** are in the menu of the ticket.
-- **Change requester**, in the menu of the ticket, is for mail from an address that wsctl does not
-  know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has their address on it
-  instead of their name.
+- **Edit subject** is in the menu of the ticket.
+- **Participants**, in the same menu, has everybody who has to do with it: whose ticket it is, up to 20 addresses that get
+  copies of the answers, the colleagues who watch it, and who may close it. Another customer or contact is for mail from an
+  address that wsctl does not know. Whoever had the ticket before has no access to it any more. What they wrote stays, and has
+  their address on it instead of their name.
 - **A message can be edited**, in the menu at it, for example because there is a password in it. It is replaced in the ticket, and in the log of
   the mails that went out with it. Customers see that it was edited, and when. Mails that were sent already are sent.
 - **A message or a whole ticket can be deleted**, with its files. This needs the permission to **Delete** in **Support**, and
   cannot be undone. Closed tickets stay for as long as you like, so closing is usually enough.
 
 What was changed, by whom and when is beside the ticket under **Log**, and in the **Activity log**.
+
+With a keyboard, `W` watches a ticket, `P` pins it, `S` plans an action, `M` merges it with another one, and `B` makes a new
+billable item. The menu of the ticket shows them.
 
 ## Statuses
 
@@ -373,7 +382,7 @@ Under **Settings → Departments** you say for each of them:
 - whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
 - whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
 - **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
-  **Handling**,
+  **Properties**,
 - whether whoever asked is **asked for an opinion** once their ticket is closed.
 
 ## Opinions
@@ -390,12 +399,15 @@ month.
 
 ## Merging and splitting
 
-**Merge** makes one ticket of two. The older one takes in all messages, files and notes, and belongs to whoever asked there.
-Its status is that of the ticket in which something was said last. The number of the other one is not lost: links with it, and
-mails that answer it, lead to the ticket that is left, and the page shows it under **Former numbers**.
+**Merge tickets**, in the menu of a ticket, makes one ticket of two. You choose the other one among the open tickets of the same
+customer, or find any by its number, its subject or a name, and say which of the two stays. The form shows what it holds
+then. It takes in all messages, files and notes, its projects and what was billed in it, and belongs to whoever asked
+there. Its status is that of the ticket in which something was said last, and it counts as opened when the first of the two
+was. The number of the other one is not lost: links with it, and mails that answer it, lead to the ticket that is left, and
+the page shows it under **Former numbers**. When you tick several tickets in the list and merge them, the oldest stays.
 
-If the two had different requesters, only the requester of the older one can see the ticket. The other one's messages have
-their address on them.
+If the two had different requesters, only the requester of the one that stays can see the ticket. The other one's messages have
+their address on them, and paid work that was proposed there is deleted.
 
 **Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
 which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you

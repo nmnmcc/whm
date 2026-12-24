@@ -9,6 +9,7 @@
  */
 import {
   Array,
+  Effect,
   Equal,
   Function,
   Number,
@@ -220,6 +221,26 @@ interface Options<A, Whole, Args, Sent, R> {
 
 const anyhow = { disableChecks: true };
 
+/** JSON has no word for what stands for a number that was not written yet, so its name stands there under this one. */
+const unwritten = "~number";
+
+const isList = (value: Schema.Json): value is Schema.JsonArray => Array.isArray(value);
+const isRecord = (value: Schema.Json): value is Schema.JsonObject => Predicate.isObject(value);
+const throughout = (value: Schema.Json, change: (value: Schema.Json) => Schema.Json): Schema.Json =>
+  isList(value)
+    ? Array.map(value, (entry) => change(entry))
+    : isRecord(value)
+      ? Record.map(value, (entry) => change(entry))
+      : value;
+const withUnwritten = (value: Schema.Json): Schema.Json =>
+  Predicate.isNumber(value) && !globalThis.Number.isFinite(value)
+    ? { [unwritten]: `${value}` }
+    : throughout(value, withUnwritten);
+const fromUnwritten = (value: Schema.Json): Schema.Json =>
+  Predicate.hasProperty(value, unwritten) && Predicate.isString(value[unwritten])
+    ? Option.getOrElse(Number.parse(value[unwritten]), () => Problem.noNumber)
+    : throughout(value, fromUnwritten);
+
 /**
  * What a form holds, by its shape and not by its rules. Those are not kept
  * before it is filled in, and it still has to come from the server, and to be
@@ -237,8 +258,10 @@ export const unfinished = <Whole>(whole: Schema.Codec<Whole>): Schema.Codec<Whol
       toCodecJson: ([held]) => {
         const json = Schema.toCodecJson(held);
         return Schema.link<Whole>()(Schema.Json, {
-          decode: SchemaGetter.transformEffect(SchemaParser.decodeUnknownEffect(json, anyhow)),
-          encode: SchemaGetter.transformEffect(SchemaParser.encodeUnknownEffect(json, anyhow)),
+          decode: SchemaGetter.transformEffect((kept) => SchemaParser.decodeEffect(json, anyhow)(fromUnwritten(kept))),
+          encode: SchemaGetter.transformEffect((values) =>
+            Effect.map(SchemaParser.encodeUnknownEffect(json, anyhow)(values), withUnwritten),
+          ),
         });
       },
     },
