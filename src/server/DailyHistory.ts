@@ -60,7 +60,17 @@ const nextAt = Effect.gen(function* () {
   const { now, settings, today } = yield* Office;
   const midnight = DateTime.startOf(DateTime.setZone(now, settings.timeZone), "day");
   const hour = DateTime.setParts(midnight, { hour: settings.dailyHour });
-  return DateTime.toUtc((yield* isOrdered(today)) ? DateTime.add(hour, { days: 1 }) : hour);
+  return (yield* isOrdered(today)) ? DateTime.add(hour, { days: 1 }) : hour;
+});
+
+/** The next times that it begins, each as whoever does it then finds the day, by the rules that hold now. */
+export const times = Effect.fn("DailyHistory.times")(function* (many: number) {
+  const { settings } = yield* Office;
+  const next = yield* nextAt;
+  return Array.makeBy(many, (index) => {
+    const at = DateTime.add(next, { days: index });
+    return Office.of({ settings, now: DateTime.toUtc(at), today: CalendarDate.ofInstant(at) });
+  });
 });
 
 const keyOf = ({ runId, task }: { readonly runId: DailyRunId; readonly task: DailyTask }) => `${runId} ${task}`;
@@ -115,7 +125,7 @@ export const plan = Effect.gen(function* () {
     .orderBy(results.task, desc(results.runId));
   const tallies = yield* tallied(Array.dedupe(Array.map(latest, Struct.get("runId"))));
   return {
-    nextAt: yield* nextAt,
+    nextAt: DateTime.toUtc(yield* nextAt),
     tasks: Array.map(DailyTask.literals, (task) => ({
       task,
       last: Option.getOrNull(
@@ -296,31 +306,45 @@ export type Subject =
   | { readonly serviceId: ServiceId }
   | { readonly domainId: DomainId };
 
-/** What some records are now for which something is to be done, in the same order. */
+/** The ID of the record, of which no other record of any kind has the same. */
+export const idOf = (one: Subject): string => {
+  if ("customerId" in one) return one.customerId;
+  if ("invoiceId" in one) return one.invoiceId;
+  if ("orderId" in one) return one.orderId;
+  return "serviceId" in one ? one.serviceId : one.domainId;
+};
+
+/** What records are now for which something is to be done. Answers for each of them, or with nothing if it is gone. */
 export const named = Effect.fn("DailyHistory.named")(function* (subjects: ReadonlyArray<Subject>) {
   const { query } = (yield* Database).read;
-  const found = yield* Effect.forEach(
-    subjects,
-    Effect.fnUntraced(function* (one) {
-      if ("customerId" in one) {
-        const customer = yield* query.customers.findFirst({ ...ofSubject.customer, where: { id: one.customerId } });
-        return subjectOf({ ...none, customer: customer ?? null });
-      }
-      if ("invoiceId" in one) {
-        const invoice = yield* query.invoices.findFirst({ ...ofSubject.invoice, where: { id: one.invoiceId } });
-        return subjectOf({ ...none, invoice: invoice ?? null });
-      }
-      if ("orderId" in one) {
-        const order = yield* query.orders.findFirst({ ...ofSubject.order, where: { id: one.orderId } });
-        return subjectOf({ ...none, order: order ?? null });
-      }
-      if ("serviceId" in one) {
-        const service = yield* query.services.findFirst({ ...ofSubject.service, where: { id: one.serviceId } });
-        return subjectOf({ ...none, service: service ?? null });
-      }
-      const domain = yield* query.domains.findFirst({ ...ofSubject.domain, where: { id: one.domainId } });
-      return subjectOf({ ...none, domain: domain ?? null });
-    }),
-  );
-  return Array.filter(found, Predicate.isNotNull);
+  const customers = Array.flatMap(subjects, (one) => ("customerId" in one ? [one.customerId] : []));
+  const invoices = Array.flatMap(subjects, (one) => ("invoiceId" in one ? [one.invoiceId] : []));
+  const orders = Array.flatMap(subjects, (one) => ("orderId" in one ? [one.orderId] : []));
+  const services = Array.flatMap(subjects, (one) => ("serviceId" in one ? [one.serviceId] : []));
+  const domains = Array.flatMap(subjects, (one) => ("domainId" in one ? [one.domainId] : []));
+  const found: ReadonlyArray<readonly [id: string, Partial<Subjects>]> = [
+    ...Array.map(
+      yield* query.customers.findMany({ ...ofSubject.customer, where: { id: { in: customers } } }),
+      (customer) => [customer.id, { customer }] as const,
+    ),
+    ...Array.map(
+      yield* query.invoices.findMany({ ...ofSubject.invoice, where: { id: { in: invoices } } }),
+      (invoice) => [invoice.id, { invoice }] as const,
+    ),
+    ...Array.map(
+      yield* query.orders.findMany({ ...ofSubject.order, where: { id: { in: orders } } }),
+      (order) => [order.id, { order }] as const,
+    ),
+    ...Array.map(
+      yield* query.services.findMany({ ...ofSubject.service, where: { id: { in: services } } }),
+      (service) => [service.id, { service }] as const,
+    ),
+    ...Array.map(
+      yield* query.domains.findMany({ ...ofSubject.domain, where: { id: { in: domains } } }),
+      (domain) => [domain.id, { domain }] as const,
+    ),
+  ];
+  const known = HashMap.fromIterable(found);
+  return (one: Subject): Option.Option<DailySubject> =>
+    Option.flatMap(HashMap.get(known, idOf(one)), (record) => Option.fromNullOr(subjectOf({ ...none, ...record })));
 });

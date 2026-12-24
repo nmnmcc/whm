@@ -196,6 +196,8 @@ export type OptionValueId = typeof OptionValueId.Type;
 export const OrderId = id().pipe(Schema.brand("OrderId"));
 export type OrderId = typeof OrderId.Type;
 
+export const PostponementId = id().pipe(Schema.brand("PostponementId"));
+export type PostponementId = typeof PostponementId.Type;
 export const OrderLabelId = id().pipe(Schema.brand("OrderLabelId"));
 export type OrderLabelId = typeof OrderLabelId.Type;
 export const OwnTicketStatusId = id().pipe(Schema.brand("OwnTicketStatusId"));

@@ -313,7 +313,12 @@ const all: ReadonlyArray<Section> = [
         entry("Failures", StaffRoute.Failures),
         entry("Backups", StaffRoute.Backups),
       ),
-      pages("work", entry("DailyWork", StaffRoute.DailyWork), entry("DailyTasks", StaffRoute.DailyTasks)),
+      pages(
+        "work",
+        entry("Automation", StaffRoute.Automation),
+        entry("DailyWork", StaffRoute.DailyWork),
+        entry("DailyTasks", StaffRoute.DailyTasks),
+      ),
       page("NetworkIssues", StaffRoute.NetworkIssues),
       page("Servers", StaffRoute.Servers),
       pages(

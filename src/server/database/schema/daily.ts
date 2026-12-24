@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  type PgColumn,
   pgEnum,
   primaryKey,
   snakeCase,
@@ -22,6 +23,7 @@ import type {
   DomainId,
   InvoiceId,
   OrderId,
+  PostponementId,
   ServiceId,
 } from "#domain/Ids";
 import { Trouble } from "#domain/Trouble";
@@ -84,6 +86,27 @@ export const dailyResults = snakeCase.table(
   (t) => [primaryKey({ columns: [t.runId, t.task] }), index().on(t.task, t.runId)],
 );
 
+/** The record that something is done for. */
+const subject = () => ({
+  customerId: uuid()
+    .$type<CustomerId>()
+    .references(() => customers.id, { onDelete: "cascade" }),
+  invoiceId: uuid()
+    .$type<InvoiceId>()
+    .references(() => invoices.id, { onDelete: "cascade" }),
+  orderId: uuid()
+    .$type<OrderId>()
+    .references(() => orders.id, { onDelete: "cascade" }),
+  serviceId: uuid()
+    .$type<ServiceId>()
+    .references(() => services.id, { onDelete: "cascade" }),
+  domainId: uuid()
+    .$type<DomainId>()
+    .references(() => domains.id, { onDelete: "cascade" }),
+});
+const subjectsOf = (t: Readonly<Record<keyof ReturnType<typeof subject>, PgColumn>>) =>
+  [t.customerId, t.invoiceId, t.orderId, t.serviceId, t.domainId] as const;
+
 /** One thing that it did, or could not do, for one record. */
 export const dailyEntries = snakeCase.table(
   "daily_entries",
@@ -94,25 +117,11 @@ export const dailyEntries = snakeCase.table(
       .notNull()
       .references(() => dailyRuns.id, { onDelete: "cascade" }),
     task: dailyTask().notNull(),
-    customerId: uuid()
-      .$type<CustomerId>()
-      .references(() => customers.id, { onDelete: "cascade" }),
-    invoiceId: uuid()
-      .$type<InvoiceId>()
-      .references(() => invoices.id, { onDelete: "cascade" }),
-    orderId: uuid()
-      .$type<OrderId>()
-      .references(() => orders.id, { onDelete: "cascade" }),
-    serviceId: uuid()
-      .$type<ServiceId>()
-      .references(() => services.id, { onDelete: "cascade" }),
-    domainId: uuid()
-      .$type<DomainId>()
-      .references(() => domains.id, { onDelete: "cascade" }),
+    ...subject(),
     trouble: json(Trouble),
   },
   (t) => {
-    const subjects = [t.customerId, t.invoiceId, t.orderId, t.serviceId, t.domainId] as const;
+    const subjects = subjectsOf(t);
     return [
       unique("daily_entries_once")
         .on(t.runId, t.task, ...subjects)
@@ -122,6 +131,30 @@ export const dailyEntries = snakeCase.table(
         "daily_entries_one_subject",
         sql`num_nonnulls(${sql.join([...subjects], sql`, `)}) = 1 or (${t.trouble} is not null and num_nonnulls(${sql.join([...subjects], sql`, `)}) = 0)`,
       ),
+    ];
+  },
+);
+
+/** What staff have a task leave alone for a while. */
+export const postponements = snakeCase.table(
+  "postponements",
+  {
+    id: id<PostponementId>(),
+    task: dailyTask().notNull(),
+    ...subject(),
+    /** The first day on which it may be done. */
+    until: day().notNull(),
+  },
+  (t) => {
+    const subjects = subjectsOf(t);
+    return [
+      unique("postponements_once")
+        .on(t.task, ...subjects)
+        .nullsNotDistinct(),
+      index().on(t.invoiceId),
+      index().on(t.orderId),
+      index().on(t.serviceId),
+      check("postponements_one_subject", sql`num_nonnulls(${sql.join([...subjects], sql`, `)}) = 1`),
     ];
   },
 );

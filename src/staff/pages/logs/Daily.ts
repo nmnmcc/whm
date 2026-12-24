@@ -41,7 +41,7 @@ interface Reads {
 /** What was done one time, in the words of a title. */
 export const runTitle = ({ texts, words }: Reads, { tasks }: Pick<DailyRun, "tasks">): string =>
   tasks === null
-    ? texts.titles.DailyWork
+    ? texts.logs.daily.allTasks
     : tasks.length === 1
       ? words.messages.vocabulary.dailyTask[tasks[0]]
       : texts.logs.daily.some(words.format.count(tasks.length));
@@ -53,32 +53,46 @@ export const causeText = ({ texts, words }: Reads, cause: DailyCause): string =>
     Command: () => texts.logs.daily.by.command,
   });
 
+/** Says so if the work should have been done and was not. */
+export const DailyLate = Html.component({
+  name: "DailyLate",
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts },
+  queries: { counts: { query: GetCounts, args: () => ({}) } },
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) =>
+      Loaded(h, h.reads.words, h.queries.counts, ({ daily }) =>
+        h.div(
+          daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(h.reads.texts.logs.daily.late),
+        ),
+      ),
+  })
+  .pipe(Component.provide(GetCounts.layer));
+
 /** Whether it is done every day, and when it is done again. */
 export const DailyTop = Html.component({
   name: "DailyTop",
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: {
-    plan: { query: GetDailyPlan, args: () => ({}) },
-    counts: { query: GetCounts, args: () => ({}) },
-  },
+  queries: { plan: { query: GetDailyPlan, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { daily: own } = texts.logs;
       return h.div.class("stack").children(
-        Loaded(h, words, h.queries.counts, ({ daily }) =>
-          h.div(daily.isLate && h.p.class("notice notice-bad").attr("role", "alert").children(own.late)),
-        ),
-        Loaded(h, words, h.queries.plan, ({ nextAt }) => Facts(h, [[own.next, Moment(h, words, nextAt)]])),
+        DailyLate(h, { props: {} }),
+        Loaded(h, words, h.queries.plan, ({ nextAt }) => Facts(h, [[texts.logs.daily.next, Moment(h, words, nextAt)]])),
       );
     },
   })
-  .pipe(Component.provide([GetDailyPlan.layer, GetCounts.layer]));
+  .pipe(Component.provide(GetDailyPlan.layer));
 
 /** Leads to what something is done for. */
 export const SubjectLink = <M>(h: Html.H<M>, words: Wording, reader: Reader, subject: DailySubject) => {

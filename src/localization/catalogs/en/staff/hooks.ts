@@ -192,6 +192,7 @@ export const hooks = {
     WorkAssigned: "Work given to someone",
     WorkScheduled: "Day set for work",
     JobDismissed: "Failed work dismissed",
+    TaskPostponed: "Automatic task postponed",
     DailyWorkOrdered: "Daily work started by hand",
     DailyWorkDone: "Daily work finished",
     InvoiceDeferred: "Invoice due later",

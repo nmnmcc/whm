@@ -16,6 +16,7 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
 import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
@@ -726,7 +727,14 @@ export const StaffRoute = Route.union({
   }),
   Failures: Route.make("/admin/failures", { search: FailureFilter.fields }),
   Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
-  DailyWork: Route.make("/admin/daily-work", {
+  /** What the daily work will do, with what is put off in front of it: what is chosen in the list, or one thing. */
+  Automation: Route.make("/admin/automation", {
+    search: {
+      ...ScheduleFilter.fields,
+      postpone: Schema.optionalKey(Schema.Union([Schema.Literal("chosen"), PostponableId])),
+    },
+  }),
+  DailyWork: Route.make("/admin/automation/runs", {
     search: {
       ...DailyFilter.fields,
       /** The time that stands beside the others, with what was done then. */
@@ -737,7 +745,7 @@ export const StaffRoute = Route.union({
       earlier: DailyEntryFilter.fields.before,
     },
   }),
-  DailyTasks: Route.make("/admin/daily-work/tasks", {
+  DailyTasks: Route.make("/admin/automation/tasks", {
     search: {
       /** The task that stands beside the others, with what there is to do for it. */
       open: Schema.optionalKey(DailyTask),
@@ -945,6 +953,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   FirstSteps: "settings",
   IncomingMails: "logs",
   Failures: "logs",
+  Automation: "logs",
   DailyWork: "logs",
   DailyTasks: "logs",
   NotFound: "any",

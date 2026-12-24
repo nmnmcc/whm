@@ -7,6 +7,7 @@ import * as Accounts from "../Accounts.ts";
 import * as Colleagues from "../Colleagues.ts";
 import * as Daily from "../Daily.ts";
 import * as DailyHistory from "../DailyHistory.ts";
+import * as DailySchedule from "../DailySchedule.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Failures from "../Failures.ts";
 import * as Health from "../Health.ts";
@@ -17,6 +18,7 @@ import * as Reports from "../Reports.ts";
 import * as Search from "../Search.ts";
 import * as Timeline from "../Timeline.ts";
 import * as Trend from "../Trend.ts";
+import { permitted } from "./Access.ts";
 import { explained } from "./Elsewhere.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
@@ -34,6 +36,12 @@ export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
     dailyRun: ({ params, query }) => inquiry(DailyHistory.report(params.id, query)),
     orderDaily: ({ payload }) => operation(Daily.order(payload)),
     dailyTasks: () => inquiry(DailyHistory.plan),
+    dailySchedule: ({ query }) => inquiry(DailySchedule.list(query)),
+    postpone: ({ payload }) =>
+      Effect.andThen(
+        Effect.flatMap(DailySchedule.needsOf(payload), (needs) => permitted(...needs)),
+        DailySchedule.postpone(payload),
+      ),
     // What a part finds can lie elsewhere than in the database.
     dailyDue: ({ params }) => Effect.andThen(beyond, explained(inquiry(Daily.due(params.task)))),
   }),

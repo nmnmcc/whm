@@ -193,6 +193,7 @@ export const hooks: StaffTexts["hooks"] = {
     WorkAssigned: "已指派工作",
     WorkScheduled: "已設定工作截止日期",
     JobDismissed: "已放棄失敗的工作",
+    TaskPostponed: "延後自動任務",
     DailyWorkOrdered: "已手動啟動每日工作",
     DailyWorkDone: "每日工作已完成",
     InvoiceDeferred: "帳單付款期限已延後",

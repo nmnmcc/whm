@@ -3,6 +3,7 @@ import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { OnlineCustomers } from "../Accounts.ts";
+import { Postponement, PostponementRefusals, ScheduleEntry, ScheduleFilter } from "../DailySchedule.ts";
 import {
   DailyDue,
   DailyEntryFilter,
@@ -90,6 +91,26 @@ export class LogsApi extends HttpApiGroup.make("logs")
       NeedsOfStaff,
       "settings.change",
     ),
+    /**
+     * What the daily work will do for single records the next times, those first that are done first, by the rules and
+     * the records as they are now. What comes of something that is still to be done, such as the reminders of an invoice
+     * that is not issued yet, is not foretold.
+     */
+    HttpApiEndpoint.get("dailySchedule", "/daily-schedule", {
+      query: ScheduleFilter,
+      success: Page(ScheduleEntry),
+      error,
+    }),
+    /**
+     * Has the daily work leave some of that alone until a day, or leave out the next charge, reminder or late fee of an
+     * invoice. Answers what was refused, and why. Everything else is put off. Whoever asks must be allowed to change the
+     * records.
+     */
+    HttpApiEndpoint.post("postpone", "/daily-schedule/postpone", {
+      payload: Postponement,
+      success: PostponementRefusals,
+      error,
+    }).annotate(NeedsOfStaff, "logs"),
     /** The tasks of the daily work with how each went the last time, and when all of it begins again by itself. */
     HttpApiEndpoint.get("dailyTasks", "/daily-tasks", { success: DailyPlan, error }),
     /** What a task would be done for if it began now. Nothing is done. */

@@ -84,6 +84,7 @@ export const rule: Messages["rule"] = {
   ticket_without_customer: "Demande sans client",
   projects_disabled: "Projets désactivés",
   work_of_others: "Saisie d’une autre personne ; droit de modifier les projets manquant",
+  task_not_skippable: "Impossible à ignorer ; report uniquement",
   zone_changed: "Enregistrements DNS modifiés entre-temps",
   zone_hindered:
     "Impossible à côté d’un autre enregistrement : chacun n’existe qu’une fois, et un CNAME est seul sous son nom",
@@ -122,6 +123,7 @@ export const rule: Messages["rule"] = {
   department_closed: "Service d’assistance non ouvert à cette demande",
   domain_extra_missing: "Domaine sans cette option",
   domain_extra_not_offered: "Option non disponible pour le domaine ou déjà active",
+  day_not_ahead: "Jour déjà atteint ; demain au plus tôt",
   due_too_early: "Jour passé ou antérieur à l’échéance de la facture",
   due_day_out_of_reach: "Jour hors de la période de facturation qui suit la prochaine échéance",
   domain_not_available: "Domaine plus disponible",

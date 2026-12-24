@@ -193,6 +193,7 @@ export const titles = {
   NewNote: "New note",
   Health: "Health",
   FirstSteps: "First steps",
-  DailyWork: "Daily work",
-  DailyTasks: "Tasks of the daily work",
+  Automation: "Plan",
+  DailyWork: "Runs",
+  DailyTasks: "Tasks",
 };

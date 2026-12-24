@@ -198,6 +198,7 @@ export const hooks: StaffTexts["hooks"] = {
     WorkAssigned: "Trabalho atribuído",
     WorkScheduled: "Prazo de trabalho definido",
     JobDismissed: "Tarefa com falha descartada",
+    TaskPostponed: "Tarefa automática adiada",
     DailyWorkOrdered: "Tarefas diárias iniciadas manualmente",
     DailyWorkDone: "Tarefas diárias concluídas",
     InvoiceDeferred: "Vencimento de fatura adiado",

@@ -39,8 +39,7 @@ const inState = (state: ServiceState, { settings, today }: Office["Service"]): C
   const { suspendAfter, terminateAfter } = settings;
   if (state === "failed") return { status: "pending", RAW: ({ id }) => unmade(id) };
   if (state === "pending") return { status: "pending", RAW: ({ id }) => sql`not ${unmade(id)}` };
-  if (state === "suspending")
-    return suspendAfter === null ? { RAW: sql`false` } : suspendedAfter(1, today, { isToday: false });
+  if (state === "suspending") return suspendAfter === null ? { RAW: sql`false` } : suspendedAfter(1, today, null);
   if (state === "ending")
     return {
       status: { in: [...LiveServiceStatus.literals] },

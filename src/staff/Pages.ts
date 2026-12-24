@@ -374,6 +374,7 @@ export const pages = {
   FirstSteps: Component.lazy("FirstSteps", () =>
     import("./pages/overview/FirstSteps.ts").then((file) => file.FirstSteps),
   ),
+  Automation: Component.lazy("Automation", () => import("./pages/logs/Automation.ts").then((file) => file.Automation)),
   DailyWork: Component.lazy("DailyWork", () => import("./pages/logs/DailyWork.ts").then((file) => file.DailyWork)),
   DailyTasks: Component.lazy("DailyTasks", () => import("./pages/logs/DailyTasks.ts").then((file) => file.DailyTasks)),
   IncomingMails: Component.lazy("IncomingMails", () =>
@@ -580,6 +581,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Search: (route) => pages.Search(h, of(route)),
     Health: (route) => pages.Health(h, of(route)),
     FirstSteps: (route) => pages.FirstSteps(h, of(route)),
+    Automation: (route) => pages.Automation(h, of(route)),
     DailyWork: (route) => pages.DailyWork(h, of(route)),
     DailyTasks: (route) => pages.DailyTasks(h, of(route)),
     IncomingMails: (route) => pages.IncomingMails(h, of(route)),

@@ -142,6 +142,7 @@ export const ProgramRule = Schema.Literals([
   "draft_keeps_no_line",
   "billable_recurs",
   "due_day_out_of_reach",
+  "day_not_ahead",
   "due_too_early",
   "email_not_verified",
   "gateway_disabled",
@@ -311,6 +312,7 @@ export const ProgramRule = Schema.Literals([
   "work_of_others",
   "zone_changed",
   "zone_hindered",
+  "task_not_skippable",
 ]);
 
 export const Rule = Schema.Literals([...StoredRule.literals, ...ProgramRule.literals]);
