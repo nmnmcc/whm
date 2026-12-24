@@ -180,6 +180,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "署名" },
     mailFooter: { label: "メールの末尾に入れる文" },
     dailyHour: { label: "日次処理の開始時刻" },
+    taskLimits: { label: "1 回あたりの上限", help: "超えた場合は承認待ち" },
     ratesDaily: { label: "欧州中央銀行の為替レートを毎日取り込む" },
     pricesFollowRates: { label: "価格を為替レートに追従させる" },
     domainNoticesBefore: { label: "期限前のお知らせ", help: "例：30、7" },

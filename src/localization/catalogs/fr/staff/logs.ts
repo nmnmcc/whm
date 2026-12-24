@@ -1,7 +1,27 @@
+import type { TaskMark } from "#domain/DailyRules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("fr");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "le renouvellement",
+  due: "l’échéance",
+  expiry: "l’expiration",
+  end: "le dernier jour",
+  sign_in: "la dernière connexion",
+  entry: "la création",
+};
+const onMarks: Readonly<Record<TaskMark, string>> = {
+  renewal: "Jour du renouvellement",
+  due: "Jour de l’échéance",
+  expiry: "Jour de l’expiration",
+  end: "Dernier jour",
+  sign_in: "Jour de la dernière connexion",
+  entry: "Jour de la création",
+};
 
 export const logs: StaffTexts["logs"] = {
   noneOpen: "Aucune entrée sélectionnée",
@@ -142,7 +162,7 @@ export const logs: StaffTexts["logs"] = {
         other: `${count.text} tâches`,
       }),
     allTasks: "Toutes les tâches",
-    how: "Lancement",
+    how: "Déclencheur",
     by: {
       hour: "Automatique",
       staff: (name: string) => `Par ${name}`,
@@ -190,6 +210,64 @@ export const logs: StaffTexts["logs"] = {
     onlyFailed: "Échecs uniquement",
     late: "Tâches quotidiennes en retard ; ni factures, ni rappels, ni suspensions d’ici là",
     see: "Afficher les tâches quotidiennes",
+    /** What a task is about, and when it does something. */
+    topic: "Domaine",
+    topics: {
+      billing: "Facturation",
+      prices: "Prix et taxes",
+      customers: "Clients",
+      services: "Services et commandes",
+      domains: "Domaines",
+      system: "Système",
+    },
+    condition: {
+      name: "Condition",
+      daily: "Chaque jour",
+      monthly: "Premier jour du mois",
+      ownDay: "Jour inscrit dans l’élément",
+      monthDay: (day: string) => `Jour ${day} du mois`,
+      months: (months: Count) =>
+        plural(months, {
+          one: `${months.text} mois après le dernier paiement`,
+          many: `${months.text} de mois après le dernier paiement`,
+          other: `${months.text} mois après le dernier paiement`,
+        }),
+      before: (days: string, mark: TaskMark) => `${days} avant ${marks[mark]}`,
+      on: (mark: TaskMark) => onMarks[mark],
+      after: (days: string, mark: TaskMark) => `${days} après ${marks[mark]}`,
+    },
+    lastCount: "Éléments, dernière exécution",
+    nextCount: "Éléments, prochaine exécution",
+    weekly: "Éléments par semaine",
+    recent: "Derniers éléments",
+    rule: "Règle",
+    limit: "Limite par exécution",
+    unlimited: "Aucune",
+    /** A task that has more to do than it may do by itself. */
+    waits: "En attente de validation",
+    heldBack: (count: string) => `En attente de validation : ${count}`,
+    /** How it went on a day. */
+    lately: "30 derniers jours",
+    onDay: {
+      well: (day: string) => `${day} : effectué`,
+      failed: (day: string, count: string) => `${day} : ${count} en échec`,
+      waits: (day: string) => `${day} : en attente de validation`,
+      none: (day: string) => `${day} : aucune exécution`,
+    },
+    started: "Début",
+    objects: "Objets",
+    failures: "Échecs",
+    /** What became of something that failed. */
+    since: {
+      name: "État",
+      tries: "Tentatives suivantes",
+      last: "Dernière tentative",
+      done: (by: string) => `Effectué, ${by}`,
+      failed: (by: string) => `Nouvel échec, ${by}`,
+      none: "Pas de nouvelle tentative",
+    },
+    again: "Exécuter à nouveau",
+    switched: { on: "Tâche activée", off: "Tâche désactivée" },
     /** What will be done in the days ahead, and putting it off. */
     plan: {
       search: "Client, domaine, facture",

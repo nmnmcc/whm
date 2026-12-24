@@ -1,7 +1,7 @@
 /** What the daily work will do for single records in the days ahead, and putting some of it off. */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -24,7 +24,6 @@ import {
   usualDays,
 } from "#domain/DailySchedule";
 
-import { queries } from "../../Client.ts";
 import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -32,13 +31,7 @@ import { Visit } from "../../Visit.ts";
 import { ListGroups } from "../customers/Groups.ts";
 import { DailyButton, DailyLate, OrderDaily } from "./Daily.ts";
 import { Postponing } from "./Postponing.ts";
-import { objectName, objectPage, taskName } from "./Scheduled.ts";
-
-class ListSchedule extends UiHttpApi.QueryService<ListSchedule>()("staff/ListSchedule", {
-  ...queries,
-  group: "logs",
-  endpoint: "dailySchedule",
-}) {}
+import { ListSchedule, objectName, objectPage, taskName } from "./Scheduled.ts";
 
 /** How many times of the work can be looked at, beside the usual. */
 const spans = [1, 14];

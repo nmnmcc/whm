@@ -116,6 +116,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     earned: "La commission gagnée pendant la période",
     end: "Quand le service doit prendre fin",
     failures: "Le nombre d’échecs, s’il y en a eu",
+    heldBack: "Ce qui attend une validation, car la limite est dépassée",
     fields:
       "Ce que le destinataire a saisi dans un champ personnalisé de son compte, désigné par sa clé, par exemple {{fields.origin}}",
     email: "L’adresse e-mail avec laquelle la personne se connecte",

@@ -59,4 +59,27 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The automa
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("are switched off and on where all of them are listed", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/automation/tasks?topic=services"), { waitUntil: "networkidle" }));
+      const row = page.locator("tbody tr").filter({ hasText: "Suspend overdue services" });
+      const rule = row.locator("td[data-name='Condition']");
+      const before = yield* asked(() => rule.innerText());
+      assert.match(before, /after the due date/u);
+
+      yield* asked(() => row.getByRole("switch").click());
+      yield* asked(() => rule.filter({ hasNotText: "due date" }).waitFor());
+      yield* asked(() => row.getByRole("switch").click());
+      yield* asked(() => rule.filter({ hasText: before }).waitFor());
+
+      yield* asked(() => row.getByRole("link").click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Suspend overdue services" }).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

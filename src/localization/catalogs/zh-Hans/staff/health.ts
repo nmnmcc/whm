@@ -27,6 +27,7 @@ export const health: StaffTexts["health"] = {
       ProxyUnknown: "wsctl 前面的 Web 服务器",
       ClocksApart: "时钟",
       OneStepOnly: "完全访问权限的两步验证",
+      TaskHeldBack: "每日任务的单次上限",
     },
     ServerSilent: (name: string, checks: string, moment: string) => `服务器 ${name} 自 ${moment} 起无响应：${checks}`,
     DailyWorkLate: {
@@ -55,6 +56,8 @@ export const health: StaffTexts["health"] = {
       never: "尚无备份；计划每天一次",
       since: (moment: string) => `上次备份于 ${moment}；计划每天一次`,
     },
+    TaskHeldBack: (task: string, count: string, limit: string) =>
+      `${task}：${count} 项，超过单次上限 ${limit} 项，等待确认`,
     OneStepOnly: (admins: Count) => plural(admins, { other: `${admins.text} 位拥有完全访问权限的管理员仅用密码登录` }),
     DiskFull: (free: string, size: string) => `wsctl 文件所在磁盘共 ${size}，仅剩 ${free}`,
     MailServerClosed: (server: string, detail: string) => `无法连接邮件服务器 ${server}（${detail}）`,

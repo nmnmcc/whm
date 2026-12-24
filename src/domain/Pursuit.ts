@@ -48,8 +48,8 @@ export type FlowRules = Pick<
   | "terminateAfter"
 >;
 
-/** Processors count declined tries. */
-const chargedOn = ({ chargeAgain, chargeDaysBefore }: Pick<Settings, "chargeAgain" | "chargeDaysBefore">) => [
+/** The days around the one on which it is due. Processors count declined tries. */
+export const chargedOn = ({ chargeAgain, chargeDaysBefore }: Pick<Settings, "chargeAgain" | "chargeDaysBefore">) => [
   -chargeDaysBefore,
   ...(chargeAgain === null
     ? []

@@ -169,7 +169,7 @@ export const Notices = Html.component({
         }),
         DailyWork: ({ run: { day, done, failed, id }, took }) => ({
           icon: "schedule" as const,
-          href: StaffRoute.DailyWork.href({ search: { open: id } }),
+          href: StaffRoute.DailyRun.href({ params: { id } }),
           name: own.dailyWork(format.day(day)),
           text: spread([
             logs.daily.doneCount(format.count(done)),

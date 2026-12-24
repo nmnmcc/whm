@@ -14,6 +14,7 @@ import { dialled } from "#components/Phone";
 import { blankAddress, languages, OwnZoneField } from "#components/Profile";
 import { RegistrantFields } from "#components/Registrant";
 import { Words } from "#components/Words";
+import { LimitedTask } from "#domain/DailyWork";
 import { Format, Untaxed } from "#domain/Electronic";
 import { MachineAction } from "#domain/Modules";
 import type { Currency } from "#domain/Money";
@@ -659,6 +660,16 @@ export const Settings = Html.component({
                     label: words.format.hour(hour),
                   })),
                 },
+              ),
+            ),
+            group(
+              "limits",
+              h.p.class("small faint").children(said("taskLimits").hint),
+              ...Array.map(LimitedTask.literals, (task) =>
+                fields.optionalInteger(Form.at(cell("taskLimits"), task), {
+                  label: vocabulary.scheduledTask[task],
+                  none: texts.logs.daily.unlimited,
+                }),
               ),
             ),
             group("rates", fields.checkbox(cell("pricesFollowRates"), said("pricesFollowRates"))),

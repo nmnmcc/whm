@@ -79,6 +79,8 @@ export const dailyResults = snakeCase.table(
     task: dailyTask().notNull(),
     /** For how many things it was done for which there is no entry, as there are too many or they are no records. */
     counted: integer().notNull(),
+    /** For how many it was to be done, if that was more than it may do by itself, so that none of it was done. */
+    heldBack: integer(),
     endedAt: instant().notNull(),
     /** In milliseconds. */
     took: integer().notNull(),

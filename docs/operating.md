@@ -78,19 +78,37 @@ itself.
 
 ### What was done
 
-**Operations → Automatic tasks → Runs** keeps what was done each time. It opens beside the list: which
-invoices were issued and reminded of, which cards were charged, which services were suspended or deleted, and what could
-not be done and why, with links to all of them. What was done stays for as long as **Keep the module log for** says. Who
-chooses **Summary of the daily work** in their profile gets the numbers by mail every day, once the work that began at
-its hour has ended.
+**Operations → Automatic tasks → Runs** keeps what was done each time. The bars at the top are the last 30 days: black if all
+went well, red if something failed or waits for you, and grey if nothing was done. Each bar and each line of the list leads
+to the page of that time.
 
-### One task at a time
+It has what each task did, for how much and how long it took, and the records: which invoices were issued and reminded
+of, which cards were charged, which services were suspended or deleted. What could not be done stands above them with the
+reason, and with what became of it since: how often it was tried again, when the last time, and whether it was done then.
+**Run again** has the same tasks done once more.
 
-**Operations → Automatic tasks → Tasks** has each of them with when it was done the last time, for how much, how much of it
-failed, and how long it took. A task that is opened tells what it would do now, and for whom: whose invoices are due,
-who would be reminded, which services would be suspended. Nothing is done by looking. **Run task** does this task alone,
-as after a mistake in a setting was put right, and shows what comes of it. The list of what was done says which task it
-was and who wanted it.
+What was done stays for as long as **Keep the module log for** says. Who chooses **Summary of the daily work** in their
+profile gets the numbers by mail every day, once the work that began at its hour has ended.
+
+### Each task
+
+**Operations → Automatic tasks → Tasks** has all of them by what they are about: when each does something, for how much it
+did the last time, and for how much it will the next time. Those that a rule of yours decides about have a switch. Switched
+off, a task does nothing until it is switched on again, and has the rules then that it had before. The switch changes the
+settings, so that it needs the same permission, and it is in [their versions](#changing-the-settings). How long accounts are
+kept is only changed in the settings.
+
+A task that is opened tells what it will do next and for whom, for how much it was done in each of the last 12 weeks, and
+for which records the last times. Nothing is done by looking. **Run task** does this task alone, as after a mistake in a
+setting was put right, and shows what comes of it.
+
+### Limits
+
+A rule with a mistake in it, or a payment provider that has not told of any payment for days, can make a task do too much:
+suspend everybody in one night. **Settings → Automation** has a **Limit per run** for suspending, deleting, erasing accounts,
+and cancelling invoices and orders. If there is more to do than that, none of it is done. The task waits for your approval, the page
+**Operations → Status → Health** says so, and so does the summary by mail. Look at the records on the page of the task. If they are right,
+**Run task** does it for all of them. **Run all tasks** keeps to the limits.
 
 Only one daily work is under way at a time, so nobody is reminded or charged twice. What is ordered meanwhile waits for its
 turn. If wsctl is stopped in the middle, the page says **Interrupted**, and the work goes on once wsctl runs again, unless it
@@ -300,7 +318,8 @@ more: a server does not [answer](content.md#how-the-servers-are), the daily work
 is set up, mails did not leave or [came back](mail.md#mails-that-come-back), work was given up, a panel, registrar or
 payment provider does not answer, nobody has told for two days [what a service
 uses](integrations.md#what-services-use) that is paid for by that, a notification does not arrive, an [API key](api.md#a-key) ends within a week or has
-ended, something is in test mode, wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
+ended, something is in test mode, a task of the daily work has more to do than its
+[limit](#limits), wsctl has not made a [backup](#backups-by-wsctl) for more than 26 hours although you
 have set where they go, or somebody who may do everything signs in with a password alone. It also looks at what wsctl
 stands on:
 

@@ -59,6 +59,7 @@ export const relations = defineRelations(schema, (r) => ({
     service: r.one.services({ from: r.dailyEntries.serviceId, to: r.services.id }),
     domain: r.one.domains({ from: r.dailyEntries.domainId, to: r.domains.id }),
   },
+  dailyResults: { run: r.one.dailyRuns({ from: r.dailyResults.runId, to: r.dailyRuns.id, optional: false }) },
   postponements: {
     invoice: r.one.invoices({ from: r.postponements.invoiceId, to: r.invoices.id }),
     order: r.one.orders({ from: r.postponements.orderId, to: r.orders.id }),

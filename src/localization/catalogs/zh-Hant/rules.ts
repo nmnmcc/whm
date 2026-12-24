@@ -85,6 +85,7 @@ export const rule: Messages["rule"] = {
   projects_disabled: "專案功能已關閉",
   work_of_others: "他人輸入的內容；缺少編輯專案的權限",
   task_not_skippable: "無法略過，只能延後",
+  task_without_rule: "沒有可恢復的規則；需在設定中指定",
   zone_changed: "DNS 記錄在此期間已變更",
   zone_hindered: "無法與其他記錄並存：相同的記錄只能有一筆，同一名稱下 CNAME 只能單獨存在",
   time_in_future: "工時在未來",

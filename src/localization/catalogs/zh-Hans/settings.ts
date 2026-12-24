@@ -180,6 +180,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "签名" },
     mailFooter: { label: "每封邮件结尾的文字" },
     dailyHour: { label: "每日任务的时间（时）" },
+    taskLimits: { label: "单次上限", help: "超过上限时等待确认" },
     ratesDaily: { label: "每天采用欧洲中央银行的汇率" },
     pricesFollowRates: { label: "让价格跟随汇率" },
     domainNoticesBefore: { label: "到期前通知", help: "例如 30、7" },

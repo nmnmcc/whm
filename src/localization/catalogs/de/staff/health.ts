@@ -27,6 +27,7 @@ export const health: StaffTexts["health"] = {
       ProxyUnknown: "Webserver vor wsctl",
       ClocksApart: "Uhren",
       OneStepOnly: "Anmeldung in zwei Schritten bei vollem Zugriff",
+      TaskHeldBack: "Obergrenzen der täglichen Arbeiten",
     },
     ServerSilent: (name: string, checks: string, moment: string) =>
       `Server „${name}“ seit ${moment} nicht erreichbar: ${checks}`,
@@ -75,6 +76,8 @@ export const health: StaffTexts["health"] = {
       never: "Noch keine Sicherung; täglich eine geplant",
       since: (moment: string) => `Letzte Sicherung am ${moment}; täglich eine geplant`,
     },
+    TaskHeldBack: (task: string, count: string, limit: string) =>
+      `${task}: ${count} Einträge, Obergrenze ${limit}; wartet auf Freigabe`,
     OneStepOnly: (admins: Count) =>
       plural(admins, {
         one: `${admins.text} Administrationskonto mit vollem Zugriff nur mit Passwort geschützt`,

@@ -183,6 +183,7 @@ export const settings: Messages["settings"] = {
     mailSignature: { label: "Signature" },
     mailFooter: { label: "Text below every mail" },
     dailyHour: { label: "Hour of the daily tasks" },
+    taskLimits: { label: "Limit per run", help: "More entries wait for approval" },
     ratesDaily: { label: "Take the exchange rates of the European Central Bank every day" },
     pricesFollowRates: { label: "Let prices follow the exchange rates" },
     domainNoticesBefore: { label: "Notices before expiry", help: "Such as 30, 7" },

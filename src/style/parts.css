@@ -2084,7 +2084,7 @@ summary {
   gap: 2px;
   vertical-align: middle;
 
-  & > span {
+  & > * {
     inline-size: 5px;
     block-size: 1rem;
     background: var(--ink);
@@ -2102,8 +2102,24 @@ summary {
 .days-wide {
   display: flex;
 
-  & > span {
+  & > * {
+    position: relative;
     flex: 1;
     block-size: 1.75rem;
+  }
+  & > a:hover {
+    opacity: 0.75;
+  }
+  /* The day that the page is about has a line below it. */
+  &:has(> [aria-current]) {
+    padding-block-end: 0.75rem;
+  }
+  & > [aria-current]::after {
+    position: absolute;
+    inset-block-start: calc(100% + 0.5rem);
+    inset-inline: 0;
+    block-size: 4px;
+    background: var(--ink);
+    content: "";
   }
 }

@@ -19,6 +19,7 @@ export class GetHealth extends UiHttpApi.QueryService<GetHealth>()("staff/GetHea
 const placeOf = Finding.match({
   ServerSilent: ({ id }) => ({ tag: "Server" as const, href: StaffRoute.Server.href({ params: { id } }) }),
   DailyWorkLate: () => ({ tag: "DailyWork" as const, href: StaffRoute.DailyWork.href() }),
+  TaskHeldBack: ({ task }) => ({ tag: "DailyTask" as const, href: StaffRoute.DailyTask.href({ params: { task } }) }),
   JobsWaiting: () => ({ tag: "Failures" as const, href: StaffRoute.Failures.href() }),
   DiskFull: () => ({ tag: "Files" as const, href: StaffRoute.Files.href() }),
   MailsOnlyLogged: () => ({ tag: "Mails" as const, href: StaffRoute.Mails.href() }),

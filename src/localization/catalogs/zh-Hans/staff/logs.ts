@@ -1,8 +1,20 @@
+import type { TaskMark } from "#domain/DailyRules";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 import { vocabulary } from "../vocabulary.ts";
 
 const plural = pluralOf("zh-Hans");
+
+/** From what days are counted, as it stands behind them. */
+const marks: Readonly<Record<TaskMark, string>> = {
+  renewal: "续费",
+  due: "账单到期",
+  expiry: "过期",
+  end: "有效期结束",
+  sign_in: "上次登录",
+  entry: "创建",
+};
 
 export const logs: StaffTexts["logs"] = {
   noneOpen: "未选择记录",
@@ -136,6 +148,59 @@ export const logs: StaffTexts["logs"] = {
     onlyFailed: "仅失败项",
     late: "每日任务逾期未执行；在此之前不开账单、不提醒、不暂停",
     see: "查看每日任务",
+    /** What a task is about, and when it does something. */
+    topic: "分类",
+    topics: {
+      billing: "账务",
+      prices: "价格与税",
+      customers: "客户",
+      services: "服务与订单",
+      domains: "域名",
+      system: "系统",
+    },
+    condition: {
+      name: "条件",
+      daily: "每天",
+      monthly: "每月 1 日",
+      ownDay: "记录中的日期",
+      monthDay: (day: string) => `到期当月 ${day} 日`,
+      months: (months: Count) => plural(months, { other: `最后一次付款后 ${months.text} 个月` }),
+      before: (days: string, mark: TaskMark) => `${marks[mark]}前 ${days}`,
+      on: (mark: TaskMark) => `${marks[mark]}当天`,
+      after: (days: string, mark: TaskMark) => `${marks[mark]}后 ${days}`,
+    },
+    lastCount: "上次数量",
+    nextCount: "下次数量",
+    weekly: "每周数量",
+    recent: "最近对象",
+    rule: "规则",
+    limit: "单次上限",
+    unlimited: "不限",
+    /** A task that has more to do than it may do by itself. */
+    waits: "等待确认",
+    heldBack: (count: string) => `等待确认：${count} 项`,
+    /** How it went on a day. */
+    lately: "最近 30 天",
+    onDay: {
+      well: (day: string) => `${day}：已完成`,
+      failed: (day: string, count: string) => `${day}：${count} 项失败`,
+      waits: (day: string) => `${day}：等待确认`,
+      none: (day: string) => `${day}：未执行`,
+    },
+    started: "开始",
+    objects: "对象",
+    failures: "失败项",
+    /** What became of something that failed. */
+    since: {
+      name: "状态",
+      tries: "后续尝试",
+      last: "上次尝试",
+      done: (by: string) => `已完成，${by}`,
+      failed: (by: string) => `再次失败，${by}`,
+      none: "未重试",
+    },
+    again: "重新执行",
+    switched: { on: "任务已启用", off: "任务已停用" },
     /** What will be done in the days ahead, and putting it off. */
     plan: {
       search: "客户、域名、账单",
