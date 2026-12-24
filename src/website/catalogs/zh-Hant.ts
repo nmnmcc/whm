@@ -35,18 +35,13 @@ export const texts: Texts = {
   },
   money: {
     heading: ["錢沒入帳，", "就不算已付款。"],
-    about: "每一筆價格都由伺服器重新計算。帳單是否已付，只看入帳記錄，規則寫在資料庫裡，手寫 SQL 也繞不過去。",
-    attempts: {
-      free: "訂單應付 €120.00，送出的總價是 €0.00",
-      marked: "沒有入帳記錄，把帳單改成已付款",
-      twice: "同一筆付款入帳兩次",
-      refund: "實收 €45.00，退款 €50.00",
-    },
-    refused: "拒絕",
+    about: "帳單是否已付，只看入帳記錄，手寫 SQL 也繞不過去。",
+    booked: "已入帳",
+    unbooked: "未入帳",
   },
   connections: {
     heading: ["您在用的，", "接得上。"],
-    about: "缺哪個面板、付款平台或註冊商，可以寫成擴充功能。上面的面板、付款平台和註冊商也都是擴充功能。",
+    about: "缺哪個面板、付款平台或註冊商，可以寫成擴充功能。",
     kinds: {
       panels: "主機面板",
       machines: "虛擬機與遊戲伺服器",
@@ -58,17 +53,14 @@ export const texts: Texts = {
   },
   move: {
     heading: ["先試遷一遍，", "原系統不動。"],
-    about:
-      "客戶、服務、網域、帳單和工單，從 WHMCS 介面或 CSV 檔案讀取。試遷逐筆給出結果，然後全部撤回。以 bcrypt、argon2id 或 PBKDF2 儲存的密碼可以繼續使用。",
-    columns: { records: "記錄", read: "讀取", ready: "可遷入", wrong: "需修改" },
-    records: { customers: "客戶", services: "服務", domains: "網域", invoices: "帳單", tickets: "工單" },
-    done: "試遷完成，沒有保留任何資料。",
-    sample: "範例資料",
+    about: "逐筆檢查，然後全部撤回。以 bcrypt、argon2id 或 PBKDF2 儲存的密碼可以繼續使用。",
+    old: "原系統",
+    rehearsal: "試遷",
     untried: "WHMCS 遷入按其公開介面文件編寫，尚未接過真實站點。",
   },
   licence: {
     heading: ["客戶再多，", "授權費都是零。"],
-    about: "原始碼按 AGPL 全部公開。您可以讀，可以改，我們不在了也能一直用下去。",
+    about: "原始碼按 AGPL 全部公開，我們不在了也能一直用下去。",
     counts: { customers: "客戶", services: "服務", invoices: "帳單", fee: "您付的授權費" },
   },
   speed: {
@@ -79,7 +71,7 @@ export const texts: Texts = {
   },
   end: {
     heading: ["不用信我們，", "自己驗。"],
-    about: "它還很新，目前沒有主機商在正式環境使用。整套系統可以直接在瀏覽器裡開啟，原始碼也都在。",
+    about: "它還很新，目前沒有主機商在正式環境使用。整套系統可以直接在瀏覽器裡開啟。",
   },
   missing: "您要找的頁面不存在，或者已經不在了。",
 };

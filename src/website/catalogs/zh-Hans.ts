@@ -35,18 +35,13 @@ export const texts: Texts = {
   },
   money: {
     heading: ["钱没到账，", "就不算已付款。"],
-    about: "每一笔价格都由服务器重新计算。账单是否已付，只看入账记录，规则写在数据库里，手写 SQL 也绕不过去。",
-    attempts: {
-      free: "订单应付 €120.00，提交的总价是 €0.00",
-      marked: "没有入账记录，把账单改成已付款",
-      twice: "同一笔付款入账两次",
-      refund: "实收 €45.00，退款 €50.00",
-    },
-    refused: "拒绝",
+    about: "账单是否已付，只看入账记录，手写 SQL 也绕不过去。",
+    booked: "已入账",
+    unbooked: "未入账",
   },
   connections: {
     heading: ["您在用的，", "接得上。"],
-    about: "缺哪个面板、支付平台或注册商，可以写成插件。上面的面板、支付平台和注册商也都是插件。",
+    about: "缺哪个面板、支付平台或注册商，可以写成插件。",
     kinds: {
       panels: "主机面板",
       machines: "虚拟机与游戏服务器",
@@ -58,17 +53,14 @@ export const texts: Texts = {
   },
   move: {
     heading: ["先试迁一遍，", "原系统不动。"],
-    about:
-      "客户、服务、域名、账单和工单，从 WHMCS 接口或 CSV 文件读取。试迁逐条给出结果，然后全部撤回。以 bcrypt、argon2id 或 PBKDF2 保存的密码可以继续使用。",
-    columns: { records: "记录", read: "读取", ready: "可迁入", wrong: "需修改" },
-    records: { customers: "客户", services: "服务", domains: "域名", invoices: "账单", tickets: "工单" },
-    done: "试迁完成，没有保留任何数据。",
-    sample: "示例数据",
+    about: "逐条检查，然后全部撤回。以 bcrypt、argon2id 或 PBKDF2 保存的密码可以继续使用。",
+    old: "原系统",
+    rehearsal: "试迁",
     untried: "WHMCS 迁入按其公开接口文档编写，尚未接过真实站点。",
   },
   licence: {
     heading: ["客户再多，", "许可费都是零。"],
-    about: "源代码按 AGPL 全部公开。您可以读，可以改，我们不在了也能一直用下去。",
+    about: "源代码按 AGPL 全部公开，我们不在了也能一直用下去。",
     counts: { customers: "客户", services: "服务", invoices: "账单", fee: "您付的许可费" },
   },
   speed: {
@@ -79,7 +71,7 @@ export const texts: Texts = {
   },
   end: {
     heading: ["不用信我们，", "自己验。"],
-    about: "它还很新，目前没有主机商在生产环境使用。整套系统可以直接在浏览器里打开，源代码也都在。",
+    about: "它还很新，目前没有主机商在生产环境使用。整套系统可以直接在浏览器里打开。",
   },
   missing: "您要找的页面不存在，或者已经不在了。",
 };
