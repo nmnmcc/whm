@@ -34,10 +34,12 @@ import { StaffRoute } from "#staff/routes";
 import * as Basket from "./Basket.ts";
 import { CartLink } from "./CartLink.ts";
 import { CurrentIssues } from "./CurrentIssues.ts";
+import { LetIns } from "./LetIns.ts";
 import * as Navigation from "./Navigation.ts";
 import { OtherMakers, TellPaid } from "./OtherMakers.ts";
 import { show } from "./Pages.ts";
 import { CustomerRoute } from "./routes.ts";
+import { SecondStepEnding } from "./SecondStepEnding.ts";
 import { Texts } from "./Texts.ts";
 import { hasUnconfirmedAddress, UnconfirmedAddress } from "./UnconfirmedAddress.ts";
 import { Visit } from "./Visit.ts";
@@ -148,8 +150,14 @@ const Frame = Html.component({
       session === null && person === null && Languages(h, words, CustomerRoute.print(route)),
     );
 
-    const unconfirmed =
-      hasUnconfirmedAddress(visit) && route._tag !== "VerifyEmail" && UnconfirmedAddress(h, { props: {} });
+    /** What they have still to see to, above whatever the page is about. */
+    const pending = [
+      hasUnconfirmedAddress(visit) && route._tag !== "VerifyEmail" && UnconfirmedAddress(h, { props: {} }),
+      person !== null &&
+        person.secondStepsEndAt !== null &&
+        route._tag !== "KeepSecondStep" &&
+        SecondStepEnding(h, { props: { at: person.secondStepsEndAt } }),
+    ] as const;
 
     const main = h.main.class("content").id("content");
     const waysOn = Navigation.waysOn(texts, words.messages, visit, route);
@@ -189,7 +197,7 @@ const Frame = Html.component({
               .class("entrance-page")
               .children(
                 ...above,
-                Ways(h, { props: waysOn, view: () => main.children(unconfirmed, show(h, words, route)) }),
+                Ways(h, { props: waysOn, view: () => main.children(...pending, show(h, words, route)) }),
                 foot,
               ),
             Confirm(h, { props: { realm: "customer" } }),
@@ -370,12 +378,13 @@ const Frame = Html.component({
           view: () =>
             main.children(
               !Navigation.isPlaced(route) && Path(h, words, Navigation.above(words, texts, places, route)),
-              unconfirmed,
+              ...pending,
               show(h, words, route),
             ),
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),
+        person !== null && LetIns(h, { props: {} }),
       );
     return Telling(h, words, shop, (id) => Message.TookBack({ id }));
   },

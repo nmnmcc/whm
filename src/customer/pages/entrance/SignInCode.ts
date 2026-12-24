@@ -48,7 +48,14 @@ export const SignInCode = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             page.title(h.h1),
-            Loaded(h, words, begun, (now) => Steps(h, now, { isForPassword, back: null, entered: Message.Entered() })),
+            Loaded(h, words, begun, (now) =>
+              Steps(h, now, {
+                isForPassword,
+                back: null,
+                lost: CustomerRoute.Recover.href({ search }),
+                entered: Message.Entered(),
+              }),
+            ),
             h.p(
               h.a
                 .attr("href", CustomerRoute.SignIn.href({ search }))

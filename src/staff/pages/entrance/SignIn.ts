@@ -46,7 +46,10 @@ export const SignIn = Html.component({
             h.p.class("whose").children(visit.site.companyName),
             Loaded(h, words, begun, (now) =>
               now._tag === "SecondStep"
-                ? SecondStep(h, { props: { ...props, asked: now }, onEmit: { Entered: () => Message.Entered() } })
+                ? SecondStep(h, {
+                    props: { ...props, asked: now, lost: null },
+                    onEmit: { Entered: () => Message.Entered() },
+                  })
                 : h.div.class("stack").children(
                     PasswordStep(h, {
                       props,

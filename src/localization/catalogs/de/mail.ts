@@ -48,6 +48,14 @@ export const mail: Messages["mail"] = {
         "Falls Sie das nicht waren, ist nichts zu tun. Es hat sich niemand angemeldet.",
       ),
     },
+    SecondStepsEnding: {
+      subject: "Anmeldung in zwei Schritten bei {{company}} endet am {{until}}",
+      body: letter(
+        "unser Team wurde gebeten, den zweiten Schritt Ihrer Anmeldung bei {{company}} aufzuheben, weil er verloren gegangen sei. Er endet am {{until}}. Danach genügt Ihr Passwort allein.",
+        "Falls Sie das nicht waren, kennt womöglich jemand anderes Ihr Passwort. Behalten Sie den zweiten Schritt hier bei und legen Sie dann ein neues Passwort fest:\n{{link}}",
+        "Er bleibt auch bestehen, wenn Sie sich bis dahin mit dem zweiten Schritt anmelden.",
+      ),
+    },
     Invitation: {
       subject: "Ihr Konto bei {{company}}",
       body: letter(
@@ -845,6 +853,7 @@ export const mail: Messages["mail"] = {
     answer: "Antworten",
     check_details: "Angaben prüfen",
     choose_password: "Passwort festlegen",
+    keep_second_step: "Zweiten Schritt behalten",
     see_password: "Passwort anzeigen",
     confirm_address: "Adresse bestätigen",
     open: "Öffnen",
@@ -928,6 +937,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "Neue Wiederherstellungscodes wurden erzeugt. Die bisherigen gelten nicht mehr.",
     recovery_code_used: "Mit einem Ihrer Wiederherstellungscodes wurde eine Anmeldung vorgenommen",
     second_steps_removed: "Die Anmeldung in zwei Schritten wurde für Sie aufgehoben. Jetzt genügt Ihr Passwort allein.",
+    let_in: "Ein Browser wurde von einem Ihrer anderen Geräte ohne den zweiten Schritt zugelassen",
   },
   disputeOutcome: {
     won: "Der Streitfall ist gewonnen. Das Geld bleibt bei Ihnen.",

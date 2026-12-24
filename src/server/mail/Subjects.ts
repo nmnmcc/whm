@@ -716,6 +716,8 @@ const abouts = {
         origin: ip,
       }),
     }),
+  SecondStepsEnding: ({ link, until }) =>
+    Effect.succeed({ facts: ({ format }) => ({ until: format.instantWithZone(until), link }) }),
   Invitation: ({ link }) => Effect.succeed({ facts: (_, { address }) => ({ email: address, link }) }),
   AccountInvitation: Effect.fnUntraced(function* ({ contactId: id, link }) {
     const { read } = yield* Database;

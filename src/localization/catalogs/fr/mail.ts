@@ -46,6 +46,14 @@ export const mail: Messages["mail"] = {
         "S’il ne s’agit pas de vous, vous n’avez rien à faire. Personne ne s’est connecté.",
       ),
     },
+    SecondStepsEnding: {
+      subject: "La connexion en deux étapes chez {{company}} prend fin le {{until}}",
+      body: letter(
+        "Il a été demandé à notre équipe de retirer la deuxième étape de votre connexion chez {{company}}, au motif qu’elle serait perdue. Elle prend fin le {{until}}. Ensuite, votre mot de passe seul suffira.",
+        "Si ce n’était pas vous, quelqu’un d’autre connaît peut-être votre mot de passe. Conservez la deuxième étape ici, puis choisissez un autre mot de passe :\n{{link}}",
+        "Elle est également conservée si vous vous connectez avec la deuxième étape d’ici là.",
+      ),
+    },
     Invitation: {
       subject: "Votre compte chez {{company}}",
       body: letter(
@@ -847,6 +855,7 @@ export const mail: Messages["mail"] = {
     answer: "Répondre",
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",
+    keep_second_step: "Conserver la deuxième étape",
     see_password: "Afficher le mot de passe",
     confirm_address: "Confirmer l’adresse",
     open: "Ouvrir",
@@ -930,6 +939,7 @@ export const mail: Messages["mail"] = {
     recovery_code_used: "Une connexion a eu lieu avec l’un de vos codes de récupération",
     second_steps_removed:
       "La connexion en deux étapes a été retirée pour vous : votre mot de passe seul suffit désormais.",
+    let_in: "Un navigateur a été autorisé depuis un autre de vos appareils, sans la deuxième étape",
   },
   disputeOutcome: {
     won: "Le litige est gagné. L’argent vous reste acquis.",

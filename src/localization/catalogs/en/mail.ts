@@ -43,6 +43,14 @@ export const mail: Messages["mail"] = {
         "If this was not you, there is nothing to do. Nobody has signed in.",
       ),
     },
+    SecondStepsEnding: {
+      subject: "Two-step sign-in at {{company}} ends {{until}}",
+      body: letter(
+        "Our staff were asked to take the second step of your sign-in at {{company}} away, as if it had been lost. It ends {{until}}. After that, your password alone is enough.",
+        "If this was not you, somebody else may know your password. Keep the second step here, and choose another password then:\n{{link}}",
+        "If you sign in with the second step until then, it stays as well.",
+      ),
+    },
     Invitation: {
       subject: "Your account at {{company}}",
       body: letter(
@@ -841,6 +849,7 @@ export const mail: Messages["mail"] = {
     answer: "Reply",
     check_details: "Check details",
     choose_password: "Choose a password",
+    keep_second_step: "Keep second step",
     see_password: "Show password",
     confirm_address: "Confirm address",
     open: "Open",
@@ -922,6 +931,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "New recovery codes were made. The old ones no longer work.",
     recovery_code_used: "Someone signed in with one of your recovery codes",
     second_steps_removed: "Two-step sign-in was removed for you, so that your password alone is enough",
+    let_in: "A browser was let in from one of your other devices, without the second step",
   },
   disputeOutcome: {
     won: "The dispute is won. The money is yours.",

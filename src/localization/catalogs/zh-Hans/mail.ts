@@ -43,6 +43,14 @@ export const mail: Messages["mail"] = {
         "如果不是您本人的操作，则无需处理。没有人登录成功。",
       ),
     },
+    SecondStepsEnding: {
+      subject: "您的 {{company}} 两步验证将于 {{until}} 取消",
+      body: letter(
+        "有人以设备丢失为由，请我们的员工取消您在 {{company}} 登录时的第二步验证。它将于 {{until}} 取消，此后仅凭密码即可登录。",
+        "如果不是您本人的操作，则可能有人知道您的密码。请在此保留第二步验证，然后更换密码：\n{{link}}",
+        "如果您在此之前使用第二步验证登录，它也会保留。",
+      ),
+    },
     Invitation: {
       subject: "您的 {{company}} 账户",
       body: letter(
@@ -785,6 +793,7 @@ export const mail: Messages["mail"] = {
     answer: "回复",
     check_details: "核对资料",
     choose_password: "设置密码",
+    keep_second_step: "保留两步验证",
     see_password: "查看密码",
     confirm_address: "确认邮箱",
     open: "打开",
@@ -862,6 +871,7 @@ export const mail: Messages["mail"] = {
     recovery_codes: "已生成新的恢复码，旧的恢复码不再有效",
     recovery_code_used: "有人使用您的一个恢复码登录",
     second_steps_removed: "您的两步验证已被取消，现在仅凭密码即可登录",
+    let_in: "您的另一台设备放行了一个浏览器，未经第二步验证",
   },
   disputeOutcome: {
     won: "争议已胜诉，款项归您所有。",

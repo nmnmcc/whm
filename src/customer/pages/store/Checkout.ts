@@ -228,7 +228,12 @@ export const Checkout = Html.component({
         Loaded(h, words, h.queries.begun, (now) =>
           isByCode || now._tag === "SecondStep"
             ? h.div.class("stack").children(
-                Steps(h, now, { isForPassword: false, back: here, entered: Message.SignedIn() }),
+                Steps(h, now, {
+                  isForPassword: false,
+                  back: here,
+                  lost: CustomerRoute.Recover.href({ search: { next: here } }),
+                  entered: Message.SignedIn(),
+                }),
                 isByCode &&
                   h.div(
                     Button(h, {

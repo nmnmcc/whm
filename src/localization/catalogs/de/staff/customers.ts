@@ -210,8 +210,9 @@ export const customers: StaffTexts["customers"] = {
     sendReset: "Link für neues Passwort senden",
     resetSent: "Link gesendet",
     removeSteps: "Anmeldung in zwei Schritten aufheben",
-    removeStepsQuestion: (name: string) => `Anmeldung in zwei Schritten für ${name} aufheben`,
-    removeStepsConsequence: "Danach genügt das Passwort allein",
+    removalReason: "Grund",
+    removalWaits: "Ohne die richtige PIN endet sie erst 24 Stunden später",
+    stepsEndAt: (at: string) => `Anmeldung in zwei Schritten endet am ${at}`,
   },
   people: {
     search: "Name oder E-Mail-Adresse",

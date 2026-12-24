@@ -47,6 +47,8 @@ export const UserSession = Schema.Struct({
   accounts: Schema.Int,
   /** Whether they have to set up a second step before anything else. */
   needsSecondStep: Schema.Boolean,
+  /** When the password alone will be enough, if staff have seen to that. */
+  secondStepsEndAt: Schema.NullOr(Schema.DateTimeUtc),
 });
 export type UserSession = typeof UserSession.Type;
 

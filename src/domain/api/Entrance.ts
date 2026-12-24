@@ -21,6 +21,7 @@ import {
 } from "../Credentials.ts";
 import { NotFound, Refused, Unauthorized, TooMany } from "../Errors.ts";
 import { InstallationByLink } from "../Installation.ts";
+import { Recovery, SecondStepsEnd } from "../LettingIn.ts";
 import { FirstOrder, Placed } from "../Orders.ts";
 import { PasskeyProof, PasskeyRequest } from "../Passkeys.ts";
 import { HumanCheck, ProvenHuman, VisitorAccess } from "./Access.ts";
@@ -90,6 +91,22 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       success: PasskeyRequest,
       error: limited,
     }),
+    /**
+     * What somebody can do who has shown the first thing and has lost the second. `null` if the browser has not come that
+     * far, or if it is over.
+     */
+    HttpApiEndpoint.get("recovery", "/sessions/:realm/recovery", {
+      params,
+      success: Schema.NullOr(Recovery),
+      error,
+    }),
+    /**
+     * Has the browser wait until it is let in without the second step: a customer by another device of theirs, an
+     * administrator by a colleague. It shows a number, which has to be picked there.
+     */
+    HttpApiEndpoint.post("askToBeLetIn", "/sessions/:realm/recovery", { params, error: limited }),
+    /** Signs in with a browser that was let in. */
+    HttpApiEndpoint.post("enterLetIn", "/sessions/:realm/recovery/entry", { params, error: limited }),
     /** Answers with what a browser needs to ask for a passkey. */
     HttpApiEndpoint.post("requestPasskey", "/sessions/:realm/passkey/request", {
       params,
@@ -133,6 +150,17 @@ export class EntranceApi extends HttpApiGroup.make("entrance")
       payload: PasswordReset,
       success: ResetAnswer,
       error: limited,
+    }),
+    /** Whose second step the link from a mail keeps, and when it ends if nobody does. `null` if there is nothing to keep. */
+    HttpApiEndpoint.get("keepLink", "/second-step", {
+      query: { token: LinkToken },
+      success: Schema.NullOr(SecondStepsEnd),
+      error,
+    }),
+    /** Keeps the second step of somebody, which staff were asked to take away. */
+    HttpApiEndpoint.post("keepSecondStep", "/second-step", {
+      payload: Schema.Struct({ token: LinkToken }),
+      error,
     }),
     /** Signs in whoever got such a link from a program of the operator. */
     HttpApiEndpoint.post("enter", "/entry", { payload: Schema.Struct({ token: LinkToken }), error }),

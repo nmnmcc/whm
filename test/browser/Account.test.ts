@@ -375,7 +375,7 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("let someone sign in with a passkey, and with a recovery code on a device that has none", () =>
+  it.effect("let someone sign in with a passkey, and with a recovery code or another device where there is none", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
@@ -420,8 +420,15 @@ layer(services, {
 
       yield* hold(false);
       yield* fresh;
+      // Somebody is there only once the button was pressed, and before it asks the device, which would wait for ever.
+      const { promise: isThere, resolve: come } = Promise.withResolvers<void>();
+      const requests = "**/api/sessions/customer/passkey/request";
+      yield* asked(() => page.route(requests, (route) => isThere.then(() => route.continue())));
+      const pressed = page.waitForRequest(requests);
       yield* asked(() => page.getByRole("button", { name: "Passkey" }).click());
+      yield* asked(() => pressed);
       yield* hold(true);
+      yield* Effect.sync(come);
       yield* asked(() => page.waitForURL(`${url}/`));
 
       // The browser offers it beside the address as well.
@@ -440,6 +447,21 @@ layer(services, {
       yield* asked(() => page.getByRole("button", { name: "Recovery code" }).click());
       yield* asked(() => page.locator("main [name=code]:focus").waitFor());
       yield* send(page, { code }, `${url}/`);
+
+      // Another browser of theirs has none of it, and is let in by this one, which asks before any key answers it.
+      const other = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => other.goto(at("/login"), { waitUntil: "networkidle" }));
+      yield* asked(() => other.locator("main [name=email]").fill(joao));
+      yield* asked(() => other.locator("main [name=password]").fill(password));
+      yield* asked(() => other.locator("main form button[type=submit]").click());
+      yield* asked(() => other.getByRole("link", { name: "Recover sign-in" }).click());
+      yield* asked(() => other.getByRole("button", { name: "Ask to be let in" }).click());
+      const number = yield* asked(() => other.locator(".waiting-number").innerText());
+      yield* asked(() => front.locator("h3:focus").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: number, exact: true }).click());
+      yield* asked(() => other.waitForURL(`${url}/`));
+      yield* asked(() => front.waitFor({ state: "detached" }));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -1,5 +1,5 @@
 /** Someone who signs in on the side of customers: who they are, where they get in, and help with signing in. */
-import { Array, Schema } from "effect";
+import { Array, Redacted, Schema } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,7 +14,8 @@ import { Status, Facts, Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { UserId } from "#domain/Ids";
-import { UserEdit } from "#domain/Users";
+import { Line } from "#domain/Text";
+import { HeardPin, UserEdit } from "#domain/Users";
 
 import { commands, queries, removals } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
@@ -53,10 +54,15 @@ class RemoveUser extends UiHttpApi.CommandService<RemoveUser>()("staff/RemoveUse
 
 const args = (id: UserId) => ({ params: { id } });
 const ResetButton = Action.make("ResetButton", UserId, { command: SendReset, needs: "customers.access", args });
-const RemoveStepsButton = Action.make("RemoveStepsButton", UserId, {
+const RemoveStepsForm = Form.about("RemoveStepsForm", UserId, {
+  input: Schema.Struct({ pin: HeardPin.fields.pin, reason: Line }),
   command: RemoveSteps,
   needs: "customers.access",
-  args,
+  args: ({ pin, reason }, id) => ({
+    params: { id },
+    payload: { pin: Redacted.value(pin) === "" ? null : pin, reason },
+  }),
+  isFleeting: true,
 });
 const RemoveButton = Action.make("RemoveButton", UserId, {
   command: RemoveUser,
@@ -138,18 +144,6 @@ export const User = Html.component({
                 h.p(isTwoStep ? access.both : hasPassword ? access.password : access.noPassword),
                 h.div.class("row").children(
                   ResetButton(h, { props: { subject: id, label: access.sendReset, success: access.resetSent } }),
-                  isTwoStep &&
-                    RemoveStepsButton(h, {
-                      props: {
-                        subject: id,
-                        label: access.removeSteps,
-                        look: "bad",
-                        doubt: {
-                          question: access.removeStepsQuestion(name),
-                          consequence: access.removeStepsConsequence,
-                        },
-                      },
-                    }),
                   visit.sees("Activities") &&
                     LinkButton(h, {
                       label: own.activities,
@@ -158,6 +152,25 @@ export const User = Html.component({
                     }),
                 ),
               ),
+              isTwoStep &&
+                h.section.class("narrow stack").children(
+                  h.h2(access.removeSteps),
+                  user.secondStepsEndAt === null
+                    ? RemoveStepsForm(h, {
+                        props: { subject: id, initial: { pin: Redacted.make(""), reason: "" } },
+                        view: (form) => {
+                          const parts = Fields.of(h, words, form);
+                          return parts.form(
+                            visit.site.phonePin &&
+                              parts.password(parts.cell("pin"), { label: own.pin.heard, autocomplete: "off" }),
+                            h.p.class("small faint").children(access.removalWaits),
+                            parts.text(parts.cell("reason"), { label: access.removalReason }),
+                            parts.submit(access.removeSteps),
+                          );
+                        },
+                      })
+                    : Status(h, "warn", access.stepsEndAt(words.format.instant(user.secondStepsEndAt))),
+                ),
               visit.site.phonePin && h.div.class("narrow").children(PinCheck(h, { props: { userId: id } })),
               h.section.class("narrow stack").children(
                 h.h2(own.details),
