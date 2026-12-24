@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "パッケージ",
     packages: "パッケージ",
+    called: (name) => `パッケージ ${name}`,
+    again: "再取得",
+    read: "パッケージを取得しました",
+    unchosen: "パッケージ未選択",
+    unread: "サーバーから未取得",
+    nowhere: "該当するサーバーなし",
+    missing: "パッケージなし",
+    silent: "上限の情報なし",
     source: "サーバーと価格表",
     server: "サーバー",
     accounts: "アカウント",
@@ -140,6 +148,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "終了",
     left: "残数",
     stockHint: "すぐに反映されます。注文ごとに 1 つ減ります",
+    changeStock: "在庫を変更",
     usage: {
       hint: "価格に加えて暦月ごとに請求。変更は翌月から適用されます",
       scheme: "計算方法",

@@ -66,6 +66,17 @@ describe("Modules", () => {
     );
   });
 
+  it("ask for some settings only once another is ticked", () => {
+    const settings = Setting.Struct({
+      reseller: Setting.Flag,
+      accounts: Setting.when({ setting: "reseller", is: true, isDemanded: true }, Setting.optional(Setting.Number)),
+    });
+    const isRight = Schema.is(settings);
+    assert.isTrue(isRight({ reseller: false, accounts: null }));
+    assert.isFalse(isRight({ reseller: true, accounts: null }));
+    assert.isTrue(isRight({ reseller: true, accounts: 5 }));
+  });
+
   it("begin a product of a panel with the plan that has a name, and nothing else", () => {
     const field = { label: {}, hint: null, choices: {}, isRequired: false, occasion: null };
     const fields = [

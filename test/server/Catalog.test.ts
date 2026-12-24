@@ -21,6 +21,7 @@ import * as Extensions from "#server/Extensions";
 import { inquiry, known, Office, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as Orders from "#server/Orders";
+import * as PanelPackages from "#server/PanelPackages";
 import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
 import * as Promotions from "#server/Promotions";
@@ -475,18 +476,23 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const news = yield* operation(Templates.add({ name: Line.make("News"), topic: "Customer", drafts }));
       const greeted = Products.add(yield* plan({ welcomeTemplateId: news }));
       World.isWith(yield* Effect.flip(operation(greeted)), { _tag: "NotFound" });
-      const { panels, servers, ...choices } = yield* inquiry(Catalog.choices);
-      assert.deepStrictEqual(Array.map(servers, Struct.get("name")), ["Four", "One", "Three", "Two"]);
+      const { panels, ...choices } = yield* inquiry(Catalog.choices);
+      const servers = yield* inquiry(PanelPackages.all);
+      assert.deepStrictEqual(
+        Array.map(servers, ({ groupName, module, name }) => [name, module, groupName]),
+        [
+          ["Four", "plesk", "Shared"],
+          ["One", "cpanel", ""],
+          ["Three", "cpanel", "Shared"],
+          ["Two", "cpanel", "Shared"],
+        ],
+      );
       World.isWith(Array.findFirst(panels, ({ name }) => name === "cpanel").pipe(Option.getOrThrow), {
         plugin: "cpanel",
         enabled: true,
         plan: "package",
       });
       assert.deepStrictEqual(choices, {
-        serverGroups: [
-          { name: "Shared", module: "cpanel" },
-          { name: "Shared", module: "plesk" },
-        ],
         served: ["cpanel", "plesk"],
         welcomeTemplates: [{ id: welcome, name: "Servers" }],
         registrars: ["namesilo", "resellerclub"],

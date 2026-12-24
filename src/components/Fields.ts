@@ -938,18 +938,20 @@ export const of = <M, Whole extends object>(
   const around =
     (look: string) =>
     <C extends View.Children<M>>(...children: C) => {
-      const root = form.root(h.form.class(look));
-      if (form.maySend) return root.children(...children);
+      if (form.maySend) return form.root(h.form.class(look)).children(...children);
       // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
       return form.isRecord
-        ? root.attr("tabindex", "0").children(
+        ? form.root(h.form.attr("tabindex", "0")).children(
             h.fieldset
               .class(look)
               .attr("disabled", "")
               .children(...children),
           )
-        : root.attr("hidden", "");
+        : form.root(h.form.attr("hidden", ""));
     };
+
+  /** What sends the form, for whoever may do that. */
+  const sending = (label: string, look?: Look) => (form.maySend ? Submit(h, label, form.submission, look) : null);
 
   return {
     /** Whether whoever looks may send the form, or only sees what it holds. */
@@ -964,10 +966,11 @@ export const of = <M, Whole extends object>(
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
     submit: (label: string, look?: Look) =>
-      h.div.class("stack").children(Outcome(h, words, form.submission), Submit(h, label, form.submission, look)),
+      h.div.class("stack").children(Outcome(h, words, form.submission), sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: (look?: Look) => {
-      const { known, submission, unsaved } = form;
+      const { known, maySend, submission, unsaved } = form;
+      if (!maySend) return null;
       const isBehind = form.isRecord && unsaved > 0;
       return h.div
         .class("stack", isBehind && "unsaved")
@@ -986,10 +989,7 @@ export const of = <M, Whole extends object>(
     finish: <More extends View.Children<M> = []>(label: string, back: string, look?: Look, ...more: More) =>
       h.div
         .class("stack")
-        .children(
-          Outcome(h, words, form.submission),
-          Finish(h, words, back, Submit(h, label, form.submission, look), label, ...more),
-        ),
+        .children(Outcome(h, words, form.submission), Finish(h, words, back, sending(label, look), label, ...more)),
     code,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,

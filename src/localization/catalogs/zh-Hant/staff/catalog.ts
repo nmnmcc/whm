@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "方案",
     packages: "方案",
+    called: (name) => `方案 ${name}`,
+    again: "重新讀取",
+    read: "已讀取方案",
+    unchosen: "未選擇方案",
+    unread: "尚未從伺服器讀取",
+    nowhere: "這些伺服器上都沒有此方案",
+    missing: "缺少方案",
+    silent: "沒有限額資訊",
     source: "伺服器與價目表",
     server: "伺服器",
     accounts: "帳戶",
@@ -140,6 +148,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "終止",
     left: "剩餘數量",
     stockHint: "立即生效；每筆訂單減少一份",
+    changeStock: "修改庫存",
     usage: {
       hint: "在價格之外按日曆月收取；變更自下個月起生效",
       scheme: "計算方式",

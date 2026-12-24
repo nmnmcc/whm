@@ -59,6 +59,9 @@ const packages = [
   { name: "vps-s", QUOTA: "20480", BWLIMIT: "unlimited", MAXADDON: "0", MAXPOP: "0", MAXSQL: "0" },
 ];
 
+/** One that is deleted there right after wsctl has asked which there are. */
+const deleted = { name: "summer", QUOTA: "2048", BWLIMIT: "20480", MAXADDON: "0", MAXPOP: "2", MAXSQL: "1" };
+
 /** What a function of cPanel's own API answers through WHM. */
 const uapi = (data: unknown) => ({ uapi: { status: 1, errors: null, data } });
 
@@ -134,7 +137,7 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
       case "get_nameserver_config":
         return { nameservers: ["ns1.example.net", "ns2.example.net"] };
       case "listpkgs":
-        return { pkg: packages };
+        return { pkg: [...packages, deleted] };
       case "createacct": {
         if (Option.isSome(known)) return yield* refused(`This system already has an account named “${user}”.`);
         if (!Array.some(packages, (each) => each.name === said("plan"))) {

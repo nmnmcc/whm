@@ -565,7 +565,7 @@ export const StaffRoute = Route.union({
   ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
-    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+    search: { do: Schema.optionalKey(Schema.Literals(["try", "stock"])) },
   }),
   ProductTrial: Route.make("/admin/products/:id/trials/:trial", {
     params: { id: ProductId, trial: TrialId },

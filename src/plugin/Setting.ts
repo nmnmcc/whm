@@ -131,8 +131,8 @@ export const Choice = <const Values extends ReadonlyArray<string>>(values: Value
   Schema.Literals(values).annotate(shape);
 
 /**
- * A setting that is asked for only where another one, a `Choice`, has some
- * value, and which may have to be filled in then. Whoever fills in the form
+ * A setting that is asked for only where another one, a `Choice` or a `Flag`,
+ * has some value, and which may have to be filled in then. Whoever fills in the form
  * sees it only then. The settings are made with `Struct`, which demands it.
  *
  * @since 0.1.0

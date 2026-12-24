@@ -28,6 +28,7 @@ const settings = Setting.Struct({
   token: Setting.Secret,
   key: Setting.SecretText,
   live: Setting.Flag,
+  tries: Setting.when({ setting: "live", is: true, isDemanded: false }, Setting.optional(Setting.Number)),
   retries: Setting.Number,
   limit: Setting.optional(Setting.Number),
   instructions: Setting.Translated,
@@ -101,10 +102,21 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         yield* Effect.forEach(optional, (name) => form.toHaveText(new RegExp(`${name}\\(optional\\)`)));
         // A choice always has a value, so it is no question whether that may be left out.
         const others = Array.filterMap(fields, ({ name }) =>
-          Array.contains([...optional, "burst", "mode"], name) ? Result.failVoid : Result.succeed(name),
+          Array.contains([...optional, "burst", "mode", "tries"], name) ? Result.failVoid : Result.succeed(name),
         );
         assert.lengthOf(others, 9);
         yield* Effect.forEach(others, (name) => form.toHaveText(new RegExp(`${name}(?!\\(optional\\))`)));
+      }),
+    );
+
+    test.effect("ask for what goes with a switch once it is on, right below it", () =>
+      Effect.gen(function* () {
+        const play = yield* HtmlPlay.make(SettingsPage, { instructions: {} });
+        const tries = HtmlLocator.role("textbox", { name: "tries" });
+        yield* play.expect(tries).toHaveCount(0);
+        yield* play.click(HtmlLocator.role("checkbox", { name: "live" }));
+        yield* play.expect(tries).toHaveCount(1);
+        yield* play.expect(Locator.tag("form")).toHaveText(/remark.*live.*tries/);
       }),
     );
 

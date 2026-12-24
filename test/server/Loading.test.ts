@@ -90,6 +90,21 @@ describe("A panel", () => {
       panelOf(Panel.make({ ...usual, access: ["key"], settings: Schema.Struct({ ...settings.fields, disk: never }) })),
       ["The setting disk of acme is asked for when guest is ship, which nobody can choose."],
     );
+    const ticked = Setting.when({ setting: "guest", is: true, isDemanded: false }, Setting.OptionalLine);
+    assert.deepStrictEqual(
+      panelOf(Panel.make({ ...usual, access: ["key"], settings: Schema.Struct({ ...settings.fields, disk: ticked }) })),
+      ["The setting disk of acme is asked for when guest is true, which nobody can choose."],
+    );
+    assert.deepStrictEqual(
+      panelOf(
+        Panel.make({
+          ...usual,
+          access: ["key"],
+          settings: Schema.Struct({ ...settings.fields, guest: Setting.Flag, disk: ticked }),
+        }),
+      ),
+      [],
+    );
     assert.deepStrictEqual(
       panelOf(Panel.make({ ...usual, access: ["key"], settings: Schema.Struct(settings.fields) })),
       ["The setting disk of acme is demanded on an occasion, which only settings made with Setting.Struct do."],

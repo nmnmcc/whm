@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "Forfait",
     packages: "Forfaits",
+    called: (name) => `Forfait ${name}`,
+    again: "Relire",
+    read: "Forfaits lus",
+    unchosen: "Aucun forfait choisi",
+    unread: "Pas encore lu sur les serveurs",
+    nowhere: "Sur aucun de ces serveurs",
+    missing: "Forfait absent",
+    silent: "Aucune limite connue",
     source: "Serveur et liste de prix",
     server: "Serveur",
     accounts: "Comptes",
@@ -155,6 +163,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "Fin",
     left: "Unités restantes",
     stockHint: "S’applique aussitôt ; chaque commande en retire une",
+    changeStock: "Modifier le stock",
     usage: {
       hint: "En plus du prix, par mois civil ; les modifications s’appliquent dès le mois suivant",
       scheme: "Calcul",

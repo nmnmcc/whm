@@ -1,5 +1,5 @@
 /** Trials of the setup of a product: the form that begins one, and the list of those that were. */
-import { Array, Duration, Number, Option, pipe, Schema } from "effect";
+import { Array, Duration, Number, Option, Schema } from "effect";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -7,8 +7,6 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
-import { Opening } from "#components/Opening";
-import { Part } from "#components/Record";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
@@ -21,7 +19,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GetCatalogChoices } from "./Parts.ts";
+import { ListPackageServers } from "./ServerPackages.ts";
 
 export class ListTrials extends UiHttpApi.QueryService<ListTrials>()("staff/ListTrials", {
   ...queries,
@@ -60,7 +58,7 @@ export const Trying = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { choices: { query: GetCatalogChoices, args: () => ({}) } },
+  queries: { servers: { query: ListPackageServers, args: () => ({}) } },
 })
   .make({
     init: () => null,
@@ -76,7 +74,7 @@ export const Trying = Html.component({
         slots: {
           form: !isOpen
             ? null
-            : Loaded(h, words, h.queries.choices, ({ servers }) =>
+            : Loaded(h, words, h.queries.servers, (servers) =>
                 TryForm(h, {
                   props: {
                     subject: id,
@@ -105,7 +103,7 @@ export const Trying = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetCatalogChoices.layer, TryProduct.layer]));
+  .pipe(Component.provide([ListPackageServers.layer, TryProduct.layer]));
 
 /** How long the panel was at work on a trial, without what came after it. */
 export const durationOf = ({ steps }: TrialView): number =>
@@ -128,8 +126,15 @@ export const TrialTable = <M>(
   {
     current,
     id,
+    isBrief = false,
     trials,
-  }: { readonly id: ProductId; readonly trials: ReadonlyArray<TrialView>; readonly current?: TrialId },
+  }: {
+    readonly id: ProductId;
+    readonly trials: ReadonlyArray<TrialView>;
+    readonly current?: TrialId;
+    /** There is little room, and only when it was and how it went. */
+    readonly isBrief?: boolean;
+  },
 ) => {
   const own = texts.catalog.trials;
   const { format } = words;
@@ -148,64 +153,22 @@ export const TrialTable = <M>(
                 .attr("href", StaffRoute.ProductTrial.href({ params: { id, trial: trial.id } }))
                 .children(format.instant(trial.startedAt)),
       },
-      { name: own.server, cell: ({ server }) => server.name },
+      ...(isBrief ? [] : [{ name: own.server, cell: ({ server }: TrialView) => server.name }]),
       {
         name: texts.logs.calls.took,
         isNumber: true,
         cell: (trial) => format.duration(Duration.millis(durationOf(trial))),
       },
-      {
-        name: own.step,
-        cell: (trial) => Option.match(failureOf(trial), { onNone: () => null, onSome: ({ step }) => own.steps[step] }),
-      },
+      ...(isBrief
+        ? []
+        : [
+            {
+              name: own.step,
+              cell: (trial: TrialView) =>
+                Option.match(failureOf(trial), { onNone: () => null, onSome: ({ step }) => own.steps[step] }),
+            },
+          ]),
       { name: own.result, isShort: true, cell: (trial) => TrialState(h, texts, trial) },
     ],
   });
 };
-
-/** What stands about trials on the page of a product's setup. */
-export const Trials = Html.component({
-  name: "Trials",
-  props: Schema.Struct({ id: ProductId, panel: PanelName, isTrying: Schema.Boolean }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { trials: { query: ListTrials, args: ({ props: { id } }) => ({ params: { id } }) } },
-})
-  .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
-      const { id, isTrying, panel } = h.props;
-      const { texts, visit, words } = h.reads;
-      const own = texts.catalog.trials;
-      const here = StaffRoute.ProductDelivery.href({ params: { id } });
-      return Loaded(h, words, h.queries.trials, (trials) =>
-        Part(
-          h,
-          {
-            title: own.title,
-            more:
-              visit.may("catalog.change") &&
-              Opening(h, {
-                props: {
-                  label: own.start,
-                  href: StaffRoute.ProductDelivery.href({ params: { id }, search: { do: "try" } }),
-                },
-              }),
-          },
-          TrialTable(h, words, texts, { id, trials }),
-          Trying(h, {
-            props: {
-              id,
-              panel,
-              domain: pipe(Array.head(trials), Option.match({ onNone: () => null, onSome: ({ domain }) => domain })),
-              isOpen: isTrying,
-              back: here,
-            },
-          }),
-        ),
-      );
-    },
-  })
-  .pipe(Component.provide(ListTrials.layer));

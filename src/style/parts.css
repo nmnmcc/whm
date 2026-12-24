@@ -18,13 +18,14 @@
   font: 700 var(--size-16) var(--face);
 }
 /* The short fields of a long form stand beside each other. What needs the width has it. */
-.form-pairs :is(fieldset.field, .stack):has(> .field > .box) {
+.form-pairs :is(fieldset.field, .stack):has(> .field > .box, > .as-is > .field > .box) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--gap-l);
   align-items: start;
 
-  & > :not(.field:has(> .box)) {
+  & > :not(.field:has(> .box)),
+  & > .as-is > :not(.field:has(> .box)) {
     grid-column: 1 / -1;
   }
 }

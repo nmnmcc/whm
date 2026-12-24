@@ -123,7 +123,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
     }).pipe(Effect.scoped),
   );
 
-  it.effect("are tried at the panel, which says what is wrong with their settings", () =>
+  it.effect("are set up with a package of their servers, and tried at the panel, which says what is wrong", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);
       const problems = listenTo(page);
@@ -131,14 +131,20 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* go(page, "/admin/products");
       yield* follow(page, "Business");
       yield* follow(page, "Setup");
-      const setup = page.locator("form").filter({ has: page.getByLabel("Package", { exact: true }) });
-      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("busines"));
-      yield* asked(() => setup.getByRole("button", { name: "Save", exact: true }).click());
+      yield* press(page, "Read again");
+      yield* seen(page, "Packages read");
+      const choose = (name: string) =>
+        asked(() => page.getByRole("combobox", { name: "Package", exact: true }).selectOption({ label: name }));
+      yield* choose("summer");
+      yield* asked(() => page.getByRole("heading", { name: "Package summer", exact: true }).waitFor());
+      yield* seen(page, "2 GB");
+      yield* press(page, "Save");
+      yield* seen(page, "Saved as unpublished change");
       yield* follow(page, "Test setup");
       yield* fill(page, "domain", "try.example");
       yield* asked(() => page.getByRole("dialog").getByRole("button", { name: "Test setup", exact: true }).click());
-      yield* seen(page, "The package “busines” does not exist.");
-      yield* asked(() => page.getByLabel("Package", { exact: true }).fill("business"));
+      yield* seen(page, "The package “summer” does not exist.");
+      yield* choose("business");
       yield* press(page, "Save and test again");
       yield* press(page, "Delete account now");
       yield* seen(page, "Account deleted");
