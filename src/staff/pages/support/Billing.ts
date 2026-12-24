@@ -9,7 +9,6 @@ import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
 import { type Wording, Words } from "#components/Words";
-import type { Invoicing } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import { amountOf, TicketBill, validity } from "#domain/Fees";
 import { TicketId } from "#domain/Ids";
@@ -17,6 +16,7 @@ import { noNumber } from "#domain/Problem";
 import * as Tax from "#domain/Tax";
 import { Email } from "#domain/Text";
 import * as Translated from "#domain/Translated";
+import type { Invoicing } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { commands, queries } from "../../Client.ts";
@@ -195,7 +195,7 @@ export const Billing = Html.component({
                 options: [
                   ...Array.map(["next", "now", "held"] as const, (value) => ({
                     value,
-                    label: billables.invoicings[value],
+                    label: messages.vocabulary.invoicing[value],
                     end: days[value],
                   })),
                   ...(visit.site.projects ? [{ value: "hours" as const, label: own.byHours, end: noDay }] : []),

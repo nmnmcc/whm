@@ -485,7 +485,7 @@ export const StaffRoute = Route.union({
     params: { id: ProjectId },
     search: {
       /** What is filled in in front of the page. */
-      form: Schema.optionalKey(Schema.Literals(["edit", "bill", "keep", "link", "list"])),
+      form: Schema.optionalKey(Schema.Literals(["edit", "costs", "bill", "keep", "link", "list"])),
       /** The task that is added or changed. */
       edit: editing(ProjectTaskId),
       /** The time that is entered or changed. */
@@ -565,7 +565,7 @@ export const StaffRoute = Route.union({
   ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
-    search: { do: Schema.optionalKey(Schema.Literal("try")) },
+    search: { do: Schema.optionalKey(Schema.Literals(["try", "stock"])) },
   }),
   ProductTrial: Route.make("/admin/products/:id/trials/:trial", {
     params: { id: ProductId, trial: TrialId },

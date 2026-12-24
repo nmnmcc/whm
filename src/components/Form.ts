@@ -28,6 +28,7 @@ import {
   type Scope,
   Stream,
   String,
+  Struct,
 } from "effect";
 import { Command, Component, Mount, Subscription, UiSchema, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -43,7 +44,7 @@ import { Rights } from "./Rights.ts";
 import { SentByKey } from "./SentByKey.ts";
 import { done, failed, idle, pending, restsUntil, Submission } from "./Submission.ts";
 import { told } from "./Toasts.ts";
-import { Unsaved } from "./Unsaved.ts";
+import { type Holding, Unsaved } from "./Unsaved.ts";
 import { Kept, type Texts, Unsent, unsentMark, wrote } from "./Unsent.ts";
 import { Words } from "./Words.ts";
 
@@ -220,6 +221,8 @@ interface Options<A, Whole, Subject, Args, Sent, R> {
   readonly forget?: (values: Whole) => Whole;
   /** Nobody would miss what it holds, such as a choice, a filter or what someone signs in with. Whoever leaves is not asked. */
   readonly isFleeting?: boolean;
+  /** What of it is lost if somebody leaves now, where something else keeps it, such as a draft at the server. */
+  readonly loses?: (values: Whole, subject: Subject) => Holding;
   /** The secret that was wrong, if it was that. It is blank again then, gets the focus, and says so itself. */
   readonly blames?: (failure: Failure, whole: Cell<Whole, Whole>) => Cell<Redacted.Redacted, Whole> | null;
   /** The texts that the browser keeps until they are sent, if the page says under which name. */
@@ -293,6 +296,7 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
     isFleeting = false,
     isOnceOnly = false,
     keeps = Array.empty,
+    loses = Function.constant<Holding>("page"),
     needs,
   }: Options<A, Whole, Subject, Args, Sent, R>,
   args: (input: A, subject: Subject) => Args,
@@ -302,10 +306,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
   const Drafts = Schema.Record(Schema.String, Schema.String);
   const Held = Schema.Struct({ values: Values, drafts: Drafts });
   const isHeld = Schema.is(Held);
+  const Changing = Schema.Struct({ from: Held, to: Held });
   const Message = UiSchema.TaggedEnum({
-    Changed: { from: Held, to: Held },
+    Changed: Changing.fields,
     Refreshed: { values: Values },
-    Pressed: {},
+    /** What goes along with the button, such as another choice than the one that the form shows. */
+    Pressed: { along: Schema.NullOr(Changing) },
     Sent: { result: command.success, values: Values },
     /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
     Failed: { failure: Failure, isLast: Schema.Boolean },
@@ -384,8 +390,10 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
       unsaved: {
         provider: Unsaved,
         optional: true,
-        report: ({ known, values }, { kept }) =>
-          isFleeting || Equal.equals(values, known) || Equal.equals(values, withKept(known, kept)) ? "nothing" : "page",
+        report: ({ known, values }, { kept, subject: about }) =>
+          isFleeting || Equal.equals(values, known) || Equal.equals(values, withKept(known, kept))
+            ? "nothing"
+            : loses(values, about),
       },
       unsent: { provider: Unsent, optional: true },
     },
@@ -437,10 +445,13 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             ? { ...$.model, values: withKept(values, $.props.kept), known: values, drafts: {} }
             : $.model,
         // Nothing is sent while the last thing is on its way.
-        Pressed: () =>
-          $.model.submission._tag === "Pending"
+        Pressed: ({ along }) => {
+          const held = Struct.pick($.model, ["values", "drafts"]);
+          const all = along === null ? held : changed(along.from, along.to, held);
+          const { values } = isHeld(all) ? all : held;
+          return $.model.submission._tag === "Pending"
             ? $.model
-            : Result.match(decode($.model.values), {
+            : Result.match(decode(values), {
                 onFailure: () =>
                   $.set({ ...$.model, tried: true, submission: idle }).run(FormFocusInvalid.make({ ref: Root })),
                 onSuccess: (decoded) => {
@@ -448,13 +459,14 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
                   return $.set({ ...$.model, tried: false, submission: pending }).run(
                     issued.pipe(
                       Command.match({
-                        onSuccess: (result) => Message.Sent({ result, values: $.model.values }),
+                        onSuccess: (result) => Message.Sent({ result, values }),
                         onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
                       }),
                     ),
                   );
                 },
-              }),
+              });
+        },
         Sent: ({ result, values: sent }) => {
           const { drafts, values } = $.model;
           const { initial, kept, success = $.reads.words.messages.common.saved } = $.props;
@@ -529,8 +541,8 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
           b
             .ref(Root)
             .attrs({ method: "post", novalidate: "", [unsentMark]: p.props.kept?.name })
-            .on("submit", Message.Pressed())
-            .onMount(SentByKey().pipe(Mount.map(() => Message.Pressed()))),
+            .on("submit", Message.Pressed({ along: null }))
+            .onMount(SentByKey().pipe(Mount.map(() => Message.Pressed({ along: null })))),
         ),
         control: ((h, key, draw) =>
           Control(h, {
@@ -575,6 +587,12 @@ const build = <A, Whole extends object, Subject, SubjectCode, Args, Sent, R>(
             .on("drop", ({ files }) => adding(files), dropping)
             .on("paste", ({ files, text }) => (text === "" ? adding(files) : undefined), { preventDefault: true });
         }),
+        /** Another button that sends the form, with something else in it than it shows. */
+        sends: p.part("button", (b, next: Whole) =>
+          b
+            .attr("type", "button")
+            .on("click", Message.Pressed({ along: { from: { values, drafts }, to: { values: next, drafts } } })),
+        ),
         /**
          * A button that changes what the form holds, such as by a further entry
          * of a list. Entries may change their places, so what is typed and does

@@ -18,13 +18,14 @@
   font: 700 var(--size-16) var(--face);
 }
 /* The short fields of a long form stand beside each other. What needs the width has it. */
-.form-pairs :is(fieldset.field, .stack):has(> .field > .box) {
+.form-pairs :is(fieldset.field, .stack):has(> .field > .box, > .as-is > .field > .box) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
   gap: var(--gap-l);
   align-items: start;
 
-  & > :not(.field:has(> .box)) {
+  & > :not(.field:has(> .box)),
+  & > .as-is > :not(.field:has(> .box)) {
     grid-column: 1 / -1;
   }
 }
@@ -203,7 +204,7 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
 }
 
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
-:is(tbody, .lines-end, section > .row-apart, .whose, .facts) .button-text {
+:is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts) .button-text {
   min-block-size: 0;
   padding-block: 0;
   border: 0;
@@ -1578,6 +1579,40 @@ div.empty {
     background: var(--head);
   }
 }
+/* What stands below a message, by name. It keeps its line, and the marks go to the next one where there is no room. */
+.tools {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
+  max-inline-size: 100%;
+}
+.tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 2rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 400 var(--size-14) var(--face);
+  cursor: pointer;
+
+  & > .icon {
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+  &:hover {
+    text-decoration: underline;
+  }
+  &:is([aria-expanded="true"], [aria-pressed="true"]) {
+    font-weight: 700;
+  }
+  &:focus-within {
+    outline: 3px solid var(--focus);
+    outline-offset: 2px;
+  }
+}
 .choices {
   max-block-size: 18rem;
   overflow-y: auto;
@@ -1630,6 +1665,33 @@ div.empty {
   .entry-changes:has(> :nth-child(2)) {
     justify-content: end;
     margin-block-start: 0;
+  }
+}
+/* The tasks that a project begins with, one in each line. With little room the day and the buttons are below the name. */
+.task-rows {
+  display: grid;
+  gap: var(--gap-s);
+}
+.task-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 10rem auto;
+  gap: var(--gap-s);
+  align-items: start;
+
+  & > .entry-changes {
+    margin-block-start: 0.25rem;
+  }
+}
+@media (width < 600px) {
+  .task-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+
+    & > :first-child {
+      grid-column: 1 / -1;
+    }
+    & > .entry-changes {
+      margin-block-start: 0;
+    }
   }
 }
 /* The same text in the other languages. */

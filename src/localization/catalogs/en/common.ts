@@ -314,6 +314,9 @@ export const common = {
     checklist: "Checklist",
     limit: "Limit",
     rate: "Rate",
+    hourly: (price: string): string => `${price} per hour`,
+    price: "Price",
+    start: "Start",
     billed: "Billed",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, { one: `${done} of ${tasks.text} task done`, other: `${done} of ${tasks.text} tasks done` }),
@@ -339,6 +342,7 @@ export const common = {
     quote: "Quote",
     preview: "Preview",
     quoteFrom: "Quote a message",
+    insert: "Insert",
     /** Below a text that is there again after the page was closed. */
     kept: "Draft kept in this browser",
   },

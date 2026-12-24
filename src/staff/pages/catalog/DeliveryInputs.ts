@@ -1,16 +1,19 @@
 /** How a product is ordered, set up and ended. */
-import { Array, pipe, Record } from "effect";
+import { Array, Record } from "effect";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import * as Fields from "#components/Fields";
 import type { Wording } from "#components/Words";
 import type { CatalogChoices } from "#domain/Catalog";
 import { blankSettings, type PanelPlan, type PanelView } from "#domain/Modules";
+import type { PackageServer } from "#domain/Packages";
 import { ProductKind, Setup } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { brought, ModuleFields } from "../../ModuleFields.ts";
 import type { Marks, Values } from "./Drafts.ts";
+import { choosingPackage, groupsOf, serversOf } from "./ServerPackages.ts";
 
 /** What a product says to a panel before anyone has filled in anything. */
 export const blankPlan = ({ fields, name }: PanelView): PanelPlan => ({ name, settings: blankSettings(fields) });
@@ -30,7 +33,7 @@ export const AccountInputs = <M>(
   words: Wording,
   { catalog: { products: own } }: StaffTexts,
   form: Fields.Parts<Values>,
-  { panels, serverGroups }: CatalogChoices,
+  { panels, servers }: Pick<CatalogChoices, "panels"> & { readonly servers: ReadonlyArray<PackageServer> },
 ) => {
   const fields = Fields.of(h, words, form);
   const { whole } = form;
@@ -38,13 +41,9 @@ export const AccountInputs = <M>(
   if (delivery._tag !== "Account") return [];
   const { plan, serverGroup } = delivery;
   const set = (next: Partial<typeof delivery>): Values => ({ ...whole.value, delivery: { ...delivery, ...next } });
-  const groups = pipe(
-    serverGroups,
-    Array.filter(({ module }) => module === plan.name),
-    Array.map(({ name }) => name),
-    // One that has no server any more stays what it is until someone chooses another.
-    (names) => (serverGroup === "" || Array.contains(names, serverGroup) ? names : [serverGroup, ...names]),
-  );
+  const known = groupsOf(servers, plan.name);
+  // One that has no server any more stays what it is until someone chooses another.
+  const groups = serverGroup === "" || Array.contains(known, serverGroup) ? known : [serverGroup, ...known];
   return [
     Array.isReadonlyArrayNonEmpty(groups) &&
       fields.optionalSelect(
@@ -67,21 +66,31 @@ export const AccountInputs = <M>(
         value: plan.settings,
         set: (settings) => set({ plan: { ...plan, settings } }),
       },
-      { inputs: Array.flatMap(panels, (panel) => (panel.name === plan.name ? brought(words, panel.fields) : [])) },
+      {
+        inputs: Array.flatMap(panels, (panel) =>
+          panel.name === plan.name
+            ? choosingPackage(brought(words, panel.fields), panel, plan, serversOf(servers, delivery))
+            : [],
+        ),
+      },
     ),
   ];
 };
 
-export const DeliveryInputs = <M>(
+export const DeliveryInputs = <M, Stock extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   texts: StaffTexts,
   form: Fields.Parts<Values>,
-  choices: CatalogChoices,
+  {
+    choices: { panels, welcomeTemplates },
+    servers,
+  }: { readonly choices: CatalogChoices; readonly servers: ReadonlyArray<PackageServer> },
   marks: Marks<M>,
+  /** How many are left, which holds at once and is changed on its own. */
+  stock: Stock,
 ) => {
   const own = texts.catalog.products;
-  const { panels, welcomeTemplates } = choices;
   const fields = Fields.of(h, words, form);
   const { vocabulary } = words.messages;
   const { whole } = form;
@@ -132,6 +141,7 @@ export const DeliveryInputs = <M>(
         fields.checkbox(fields.cell("requireDomain"), {
           label: kind === "server" ? own.requireHostname : own.requireDomain,
         }),
+      stock,
       marks(["kind", "requireDomain"]),
     ),
     fields.group(
@@ -155,9 +165,9 @@ export const DeliveryInputs = <M>(
         },
         { label: own.panel, options: ways },
       ),
-      ...AccountInputs(h, words, texts, form, choices),
-      ...(delivery._tag === "Feature" ? feature(delivery) : []),
       mail("welcomeTemplateId", own.welcome),
+      ...AccountInputs(h, words, texts, form, { panels, servers }),
+      ...(delivery._tag === "Feature" ? feature(delivery) : []),
       marks(["setup", "delivery", "welcomeTemplateId"]),
     ),
     fields.group(

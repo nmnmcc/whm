@@ -228,8 +228,8 @@ narrowed with a check of its own, such as a pattern. When what staff entered doe
 and wsctl names the settings that are wrong.
 
 Some settings are of use only with a certain value of another one, such as the bridge of a container, which a virtual
-machine has from its template. `Setting.when` names that occasion, and the form shows the setting only then. If it has to
-be filled in then, the occasion says so with `isDemanded`, and `Setting.Struct` sees to it:
+machine has from its template. `Setting.when` names that occasion, a value of a `Choice` or a `Flag`, and the form shows the
+setting only then. If it has to be filled in then, the occasion says so with `isDemanded`, and `Setting.Struct` sees to it:
 
 ```ts
 import { Setting } from "@nmnmcc/wsctl/plugin";
@@ -237,6 +237,8 @@ import { Setting } from "@nmnmcc/wsctl/plugin";
 export const settings = Setting.Struct({
   guest: Setting.Choice(["qemu", "lxc"]),
   bridge: Setting.when({ setting: "guest", is: "lxc", isDemanded: true }, Setting.OptionalLine),
+  backup: Setting.Flag,
+  storage: Setting.when({ setting: "backup", is: true, isDemanded: true }, Setting.OptionalLine),
 });
 ```
 

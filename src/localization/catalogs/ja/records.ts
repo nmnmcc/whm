@@ -571,6 +571,7 @@ export const activity: Messages["activity"] = (format) => ({
   TicketFeeWithdrawn: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} の「${description}」（${format.money(amount)}）を取り下げ`,
   ProjectAgreed: ({ amount, project }) => `プロジェクト「${project}」に ${format.money(amount)} で合意`,
+  ProjectPriceBilled: ({ amount, project }) => `プロジェクト「${project}」を ${format.money(amount)} で請求`,
   TicketBilled: ({ amount, description, ticket }) =>
     `お問い合わせ ${ticket} で「${description}」を ${format.money(amount)} で請求`,
 });

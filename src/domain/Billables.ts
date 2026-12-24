@@ -12,7 +12,7 @@ import { CustomerName, InvoiceName } from "./Reference.ts";
 import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 
-const Hours = Schema.Finite.check(
+export const Hours = Schema.Finite.check(
   Schema.isBetween({ minimum: 0.01, maximum: 10_000 }),
   Schema.isMultipleOf(0.01, expects("two_decimals")),
 );
@@ -91,10 +91,6 @@ export const BillableInput = Schema.Struct({
   plan: PlanInput,
 });
 export type BillableInput = typeof BillableInput.Type;
-
-/** Whether what staff bill while they work on something else is invoiced at once, with the next invoice, or when they decide. */
-export const Invoicing = Schema.Literals(["now", "next", "held"]);
-export type Invoicing = typeof Invoicing.Type;
 
 /** Something that was invoiced for the last time keeps its record, and can be planned again. */
 export const BillableEdit = Schema.Struct({ ...BillableInput.fields, plan: Schema.NullOr(PlanInput) });

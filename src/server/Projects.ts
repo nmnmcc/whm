@@ -4,14 +4,14 @@
  * given, have a task of, or watch, and with a permission all of them.
  * Customers see their own as far as the operator shows them.
  */
-import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql } from "drizzle-orm";
+import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, DateTime, Effect, Option, pipe, Predicate, String, Struct } from "effect";
+import { Array, DateTime, Effect, Number, Option, pipe, Predicate, String, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { Activity, ProjectChange } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
-import { costOf } from "#domain/Billables";
+import { costOf, type Worth } from "#domain/Billables";
 import * as CalendarDate from "#domain/CalendarDate";
 import { NotFound } from "#domain/Errors";
 import type {
@@ -26,22 +26,27 @@ import type {
   TicketId,
   InvoiceId,
 } from "#domain/Ids";
-import { convert } from "#domain/Money";
+import { convert, type Quoted } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { grants, type Permission } from "#domain/Permission";
 import {
+  laidOut,
+  limitOf,
   minutesBetween,
   type OwnProjectEntry,
   type OwnProjectFilter,
   type OwnProjectMessage,
   type OwnProjectSummary,
   type OwnProjectView,
+  type ProjectCosts,
   type ProjectEdit,
   type ProjectEntry,
   type ProjectFee,
   type ProjectFilter,
   type ProjectInput,
   type ProjectMessageInput,
+  type ProjectPayer,
+  ProjectTerms,
   type ProjectView,
   stateOfTask,
   type TaskAnswer,
@@ -50,7 +55,8 @@ import {
   type TaskListOfProject,
   type TaskOrder,
 } from "#domain/Projects";
-import type { ProjectField, ProjectMeaning, ProjectPart } from "#domain/Vocabulary";
+import { ProjectField, type ProjectMeaning, type ProjectPart } from "#domain/Vocabulary";
+import { workdaysUntil } from "#domain/WorkTime";
 import { purchaseName } from "#localization/Purchases";
 import { projectStatusName } from "#localization/Statuses";
 
@@ -64,8 +70,22 @@ import { mailAdmin, mailCustomer } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Logs from "./Logs.ts";
 import * as Mentions from "./Mentions.ts";
-import { Account, accountMoney, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import {
+  Account,
+  accountMoney,
+  asked,
+  audit,
+  first,
+  known,
+  lockAccounts,
+  ofAccount,
+  Office,
+  officeWording,
+  withAccount,
+} from "./Operation.ts";
 import { ofName, ofService, serviceName } from "./Reference.ts";
+import * as Renewals from "./Renewals.ts";
+import * as ReplyTimes from "./ReplyTimes.ts";
 import { self } from "./Staff.ts";
 
 const {
@@ -218,8 +238,46 @@ const statusOf = Effect.fnUntraced(function* (id: Project["status"]) {
 const customerOf = Effect.fnUntraced(function* (id: CustomerId | null) {
   if (id === null) return null;
   const { read } = yield* Database;
-  return yield* asked(read.query.customers.findFirst({ where: { id }, columns: { id: true, name: true } }));
+  return yield* asked(
+    read.query.customers.findFirst({ where: { id }, columns: { id: true, name: true }, with: { money: true } }),
+  );
 });
+
+/** What an hour of work usually costs whoever pays in a currency. */
+const usualRate = Effect.fnUntraced(function* (currency: Quoted) {
+  const { settings } = yield* Office;
+  return settings.projectRate === null ? null : yield* Currencies.local(settings.projectRate, currency);
+});
+
+/** In what and how much a customer pays for the hours of a project, unless staff say otherwise. */
+export const payer = Effect.fn("Projects.payer")(function* (id: CustomerId) {
+  yield* switchedOn;
+  return yield* Effect.gen(function* () {
+    const { currency } = yield* Account;
+    return {
+      currency: Struct.pick(currency, ["code", "decimals"]),
+      rate: yield* usualRate(currency),
+    } satisfies ProjectPayer;
+  }).pipe(ofAccount(id));
+});
+
+/** The terms of a project for whoever pays it. An hour costs them from then on what it usually does, if nobody says more. */
+const termsFor = Effect.fnUntraced(function* (terms: ProjectTerms, currency: Quoted | null) {
+  if (terms._tag === "Free") return terms;
+  if (terms._tag === "Fixed") return currency === null ? yield* refuse("project_without_customer") : terms;
+  return { ...terms, rate: currency === null ? null : (terms.rate ?? (yield* usualRate(currency))) };
+});
+
+/** Whether staff have said nothing of what a project costs, which they need not be allowed to. */
+const isUsual = ({ hours, terms }: ProjectCosts) => terms._tag === "Hours" && terms.rate === null && hours === null;
+
+/** What a project costs somebody else, who may pay in another currency. */
+const converted = (terms: ProjectTerms, from: Quoted, to: Quoted): ProjectTerms =>
+  ProjectTerms.match(terms, {
+    Fixed: (fixed) => ({ ...fixed, amount: convert(fixed.amount, from, to) }),
+    Hours: ({ rate, ...hours }) => ({ ...hours, rate: rate === null ? null : convert(rate, from, to) }),
+    Free: (free) => free,
+  });
 
 /** A service of the customer that a project is for. */
 const serviceOf = Effect.fnUntraced(function* (customerId: CustomerId | null, id: ServiceId | null) {
@@ -238,18 +296,54 @@ const described = Effect.fnUntraced(function* (project: Project) {
     statusOf(project.status),
     worker(project.assigneeId).pipe(Effect.orElseSucceed(() => null)),
   ]);
+  const { terms } = project;
+  const { vocabulary } = wording.messages;
+  const money = (amount: Amount.Amount | null) =>
+    amount === null || customer === null ? null : wording.format.money({ amount, currency: customer.money });
   return {
     title: project.title,
     customer: customer?.name ?? null,
     status: projectStatusName(wording, status),
     assignee: assignee?.name ?? null,
+    startsOn: wording.format.day(project.startsOn),
     dueOn: project.dueOn === null ? null : wording.format.day(project.dueOn),
     service: service === null ? null : purchaseName(wording, { _tag: "Service", ...service }),
     draft: project.draft,
+    terms: vocabulary.projectTerms[terms._tag],
+    price: money(terms._tag === "Fixed" ? terms.amount : null),
+    rate: money(terms._tag === "Hours" ? terms.rate : null),
+    invoicing: terms._tag === "Fixed" ? vocabulary.invoicing[terms.invoicing] : null,
+    hours: project.hours === null ? null : wording.format.decimal(project.hours),
   } satisfies Record<ProjectField, string | null>;
 });
 
-/** Tasks from a list that the operator keeps, due so many days after today. */
+/** Writes into the log what has become of a project, field by field, if anything has. */
+const recordChanges = Effect.fnUntraced(function* (before: Project, now: Project) {
+  const [from, to] = yield* Effect.all([described(before), described(now)]);
+  const changes = Array.flatMap(ProjectField.literals, (field): ReadonlyArray<ProjectChange> =>
+    from[field] === to[field] ? [] : [{ field, from: from[field], to: to[field] }],
+  );
+  if (Array.isReadonlyArrayNonEmpty(changes)) yield* record(now, { _tag: "ProjectEdited", ...named(now), changes });
+});
+
+/** Bills the price of a project as its terms say, unless it was billed already or waits until the project is done. */
+const billPrice = Effect.fnUntraced(function* (project: Project) {
+  const { billableId, customerId, id, terms, title } = project;
+  if (customerId === null || billableId !== null || terms._tag !== "Fixed") return;
+  const { amount, invoicing } = terms;
+  if (invoicing === "done" && (yield* statusOf(project.status)).meaning !== "done") return;
+  yield* Effect.gen(function* () {
+    const writer = yield* Writer;
+    const [made] = yield* Renewals.charge(
+      [{ description: title, worth: { _tag: "Fixed", amount }, taxable: true }],
+      invoicing === "done" ? "now" : invoicing,
+    );
+    yield* writer.update(projects).set({ billableId: made }).where(eq(projects.id, id));
+    yield* record(project, { _tag: "ProjectPriceBilled", ...named(project), amount: yield* accountMoney(amount) });
+  }).pipe(withAccount(customerId));
+});
+
+/** Tasks from a list that the operator keeps, due so many working days after the project begins, or after today if it has begun. */
 const fromList = Effect.fnUntraced(function* (project: Project, taskListId: TaskListId) {
   const writer = yield* Writer;
   const { today } = yield* Office;
@@ -263,27 +357,25 @@ const fromList = Effect.fnUntraced(function* (project: Project, taskListId: Task
     ),
   );
   const position = (last ?? -1) + 1;
-  yield* writer.insert(projectTasks).values(
-    Array.map(list.tasks, ({ days, title }, index) => ({
-      projectId: project.id,
-      title,
-      position: position + index,
-      dueOn: days === null ? null : CalendarDate.addDays(today, days),
-    })),
-  );
+  const tasks = laidOut(list.tasks, CalendarDate.max(project.startsOn, today), yield* ReplyTimes.rules);
+  yield* writer
+    .insert(projectTasks)
+    .values(Array.map(tasks, (task, index) => ({ ...task, projectId: project.id, position: position + index })));
   return list;
 });
 
 export const create = Effect.fn("Projects.create")(function* (
-  { taskListId, ticketId, ...input }: ProjectInput,
+  { costs, tasks, ticketId, ...input }: ProjectInput,
   member: Member,
 ) {
   yield* switchedOn;
   const writer = yield* Writer;
   const { now } = yield* Office;
+  if (!grants(member.permissions, "projects.bill") && !isUsual(costs)) return yield* refuse("costs_of_billing");
+  if (input.customerId !== null) yield* lockAccounts([input.customerId]);
   const ticket = ticketId === null ? null : yield* asked(writer.query.tickets.findFirst({ where: { id: ticketId } }));
   if (ticket !== null) yield* sameCustomer(input, ticket.customerId);
-  yield* customerOf(input.customerId);
+  const customer = yield* customerOf(input.customerId);
   yield* statusOf(input.status);
   yield* worker(input.assigneeId);
   // What a ticket is about is what the work that comes from it is about, unless staff say otherwise.
@@ -293,49 +385,65 @@ export const create = Effect.fn("Projects.create")(function* (
     first(
       writer
         .insert(projects)
-        .values({ ...input, serviceId, draft: input.draft?.href ?? null, createdAt: now })
+        .values({
+          ...input,
+          serviceId,
+          draft: input.draft?.href ?? null,
+          terms: yield* termsFor(costs.terms, customer?.money ?? null),
+          hours: costs.hours,
+          createdAt: now,
+        })
         .returning(),
     ),
   );
   yield* addWatchers(project.id, [member.id, input.assigneeId]);
   if (ticket !== null) yield* writer.insert(projectTickets).values({ projectId: project.id, ticketId: ticket.id });
-  if (taskListId !== null) yield* fromList(project, taskListId);
+  yield* Effect.forEach(tasks, (task, position) => insertTask(project, task, position), { discard: true });
   yield* record(project, { _tag: "ProjectCreated", ...named(project) });
+  yield* billPrice(project);
   return project.id;
 });
 
 /**
- * Work by the hour that a customer has accepted in a ticket: a project, or more of the one that the last such work in this
- * ticket has become, as long as it is open.
+ * Work by the hour that a customer has accepted in a ticket: a project, or more hours on the one that such work in this
+ * ticket has become, as long as it is open. Hours at another rate are a project of their own, as each is billed at the
+ * rate that was accepted for it.
  */
 export const agree = Effect.fn("Projects.agree")(function* (
   ticket: { readonly id: TicketId; readonly customerId: CustomerId | null; readonly serviceId: ServiceId | null },
   {
     assigneeId,
-    limit,
+    hours,
     rate,
     ...about
-  }: Record<"limit" | "rate", Amount.Amount> & Pick<ProjectInput, "assigneeId" | "dueOn" | "title">,
+  }: Omit<Extract<Worth, { readonly _tag: "Hours" }>, "_tag"> & Pick<ProjectInput, "assigneeId" | "dueOn" | "title">,
 ) {
   yield* switchedOn;
   const writer = yield* Writer;
   const { read } = yield* Database;
-  const { now } = yield* Office;
-  const before = yield* read.query.projects.findFirst({
+  const { now, today } = yield* Office;
+  const amount = yield* accountMoney(costOf({ _tag: "Hours", hours, rate }));
+  const going = yield* read.query.projects.findMany({
     where: {
       customerId: given(ticket.customerId ?? undefined),
-      limit: { isNotNull: true },
+      hours: { isNotNull: true },
       state: { meaning: "open" },
       tickets: { id: ticket.id },
     },
     orderBy: { id: "desc" },
   });
-  if (before !== undefined) {
+  const before = Array.findFirst(going, ({ terms }) => terms._tag === "Hours" && terms.rate === rate);
+  if (Option.isSome(before)) {
+    const project = before.value;
     yield* writer
       .update(projects)
-      .set({ rate, limit: Amount.sum(before.limit ?? Amount.zero, limit), dueOn: about.dueOn ?? before.dueOn })
-      .where(eq(projects.id, before.id));
-    return yield* record(before, { _tag: "ProjectAgreed", ...named(before), amount: yield* accountMoney(limit) });
+      .set({
+        // Hours have two decimals, which adding them must not blur.
+        hours: Number.round((project.hours ?? 0) + hours, 2),
+        dueOn: about.dueOn ?? project.dueOn,
+      })
+      .where(eq(projects.id, project.id));
+    return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount });
   }
   // Whoever has proposed it need not be somebody who works on projects.
   const own = yield* worker(assigneeId).pipe(
@@ -350,8 +458,10 @@ export const agree = Effect.fn("Projects.agree")(function* (
           ...about,
           ...Struct.pick(ticket, ["customerId", "serviceId"]),
           assigneeId: own,
-          rate,
-          limit,
+          // They may accept only after the day on which it was to be done.
+          startsOn: CalendarDate.min(today, about.dueOn ?? today),
+          terms: { _tag: "Hours", rate },
+          hours,
           createdAt: now,
         })
         .returning(),
@@ -360,7 +470,7 @@ export const agree = Effect.fn("Projects.agree")(function* (
   yield* addWatchers(project.id, [own]);
   yield* writer.insert(projectTickets).values({ projectId: project.id, ticketId: ticket.id });
   yield* record(project, { _tag: "ProjectCreated", ...named(project) });
-  return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount: yield* accountMoney(limit) });
+  return yield* record(project, { _tag: "ProjectAgreed", ...named(project), amount });
 });
 
 /** Whether the project has something of its customer that would be another's if it moved. */
@@ -373,7 +483,7 @@ const isBound = Effect.fnUntraced(function* (id: ProjectId) {
       and(
         eq(projects.id, id),
         or(
-          isNotNull(projects.limit),
+          isNotNull(projects.billableId),
           sql`exists (select from ${projectTickets} where ${projectTickets.projectId} = ${projects.id})`,
           sql`exists (select from ${projectInvoices} where ${projectInvoices.projectId} = ${projects.id})`,
           sql`exists (select from ${timeEntries} where ${timeEntries.projectId} = ${projects.id} and ${timeEntries.billableId} is not null)`,
@@ -383,34 +493,70 @@ const isBound = Effect.fnUntraced(function* (id: ProjectId) {
   return Array.isReadonlyArrayNonEmpty(bound);
 });
 
+/** The terms of a project that is for another customer now. It is worth as much to them, but nothing is without anybody. */
+const termsOfNext = Effect.fnUntraced(function* (project: Project, currency: Quoted | null) {
+  const { terms } = project;
+  const former = (yield* customerOf(project.customerId))?.money ?? null;
+  if (former !== null && currency !== null) return converted(terms, former, currency);
+  return yield* termsFor(terms, currency);
+});
+
 export const edit = Effect.fn("Projects.edit")(function* (id: ProjectId, input: ProjectEdit, member: Member) {
   const writer = yield* Writer;
+  // The lock of the customer comes before that of the project.
+  if (input.customerId !== null) yield* lockAccounts([input.customerId]);
   const project = yield* locked(id, member);
-  if (input.customerId !== project.customerId && (yield* isBound(id))) return yield* refuse("project_customer_linked");
-  yield* customerOf(input.customerId);
-  yield* statusOf(input.status);
+  const isOthers = input.customerId !== project.customerId;
+  if (isOthers && (yield* isBound(id))) return yield* refuse("project_customer_linked");
+  const customer = yield* customerOf(input.customerId);
+  const status = yield* statusOf(input.status);
   yield* worker(input.assigneeId);
   yield* serviceOf(input.customerId, input.serviceId);
-  const before = yield* described(project);
   const changed = yield* known(
     first(
       writer
         .update(projects)
-        .set({ ...input, draft: input.draft?.href ?? null })
+        .set({
+          ...input,
+          draft: input.draft?.href ?? null,
+          terms: isOthers ? yield* termsOfNext(project, customer?.money ?? null) : project.terms,
+        })
         .where(eq(projects.id, id))
         .returning(),
     ),
   );
-  const now = yield* described(changed);
   if (input.assigneeId !== project.assigneeId) yield* addWatchers(id, [input.assigneeId]);
-  const changes = Array.flatMap(
-    ["title", "customer", "status", "assignee", "dueOn", "service", "draft"] as const,
-    (field): ReadonlyArray<ProjectChange> =>
-      before[field] === now[field] ? [] : [{ field, from: before[field], to: now[field] }],
+  yield* recordChanges(project, changed);
+  const isJustDone = status.meaning === "done" && (yield* statusOf(project.status)).meaning !== "done";
+  return isJustDone ? yield* billPrice(changed) : undefined;
+});
+
+/** Says what a project costs its customer. A price is billed at once, unless it waits until the project is done. */
+export const setCosts = Effect.fn("Projects.setCosts")(function* (
+  id: ProjectId,
+  { hours, terms }: ProjectCosts,
+  member: Member,
+) {
+  const writer = yield* Writer;
+  const { read } = yield* Database;
+  const { customerId } = yield* asked(
+    read.query.projects.findFirst({ where: { id, ...seenBy(member) }, columns: { customerId: true } }),
   );
-  return Array.isReadonlyArrayNonEmpty(changes)
-    ? yield* record(changed, { _tag: "ProjectEdited", ...named(changed), changes })
-    : undefined;
+  if (customerId !== null) yield* lockAccounts([customerId]);
+  const project = yield* locked(id, member);
+  yield* sameCustomer(project, customerId);
+  const customer = yield* customerOf(customerId);
+  const changed = yield* known(
+    first(
+      writer
+        .update(projects)
+        .set({ terms: yield* termsFor(terms, customer?.money ?? null), hours })
+        .where(eq(projects.id, id))
+        .returning(),
+    ),
+  );
+  yield* recordChanges(project, changed);
+  yield* billPrice(changed);
 });
 
 /** Deletes a project with all that it has. Time that was billed keeps it. */
@@ -456,10 +602,25 @@ const holderOf = Effect.fnUntraced(function* ({ customerId }: Project, { assigne
 const askCustomer = ({ customerId }: Project, taskId: ProjectTaskId) =>
   customerId === null ? Effect.void : mailCustomer(customerId, { _tag: "TaskWaiting", taskId });
 
+const insertTask = Effect.fnUntraced(function* (project: Project, input: TaskInput, position: number) {
+  const writer = yield* Writer;
+  const holder = yield* holderOf(project, input);
+  const task = yield* known(
+    first(
+      writer
+        .insert(projectTasks)
+        .values({ ...input, ...holder, projectId: project.id, position })
+        .returning(),
+    ),
+  );
+  yield* addWatchers(project.id, [holder.assigneeId]);
+  if (holder.isForCustomer) yield* askCustomer(project, task.id);
+  return task;
+});
+
 export const addTask = Effect.fn("Projects.addTask")(function* (id: ProjectId, input: TaskInput, member: Member) {
   const writer = yield* Writer;
   const project = yield* locked(id, member);
-  const holder = yield* holderOf(project, input);
   const { last } = yield* known(
     first(
       writer
@@ -468,16 +629,7 @@ export const addTask = Effect.fn("Projects.addTask")(function* (id: ProjectId, i
         .where(eq(projectTasks.projectId, id)),
     ),
   );
-  const task = yield* known(
-    first(
-      writer
-        .insert(projectTasks)
-        .values({ ...input, ...holder, projectId: id, position: (last ?? -1) + 1 })
-        .returning(),
-    ),
-  );
-  yield* addWatchers(id, [holder.assigneeId]);
-  if (holder.isForCustomer) yield* askCustomer(project, task.id);
+  const task = yield* insertTask(project, input, (last ?? -1) + 1);
   yield* record(project, { _tag: "TaskAdded", ...named(project), projectTask: task.title });
   return task.id;
 });
@@ -565,7 +717,7 @@ export const takeList = Effect.fn("Projects.takeList")(function* (
   yield* record(project, { _tag: "TaskListTaken", ...named(project), list: list.name });
 });
 
-/** Keeps the tasks of a project as a list for others, with their days as far after its beginning as they are. */
+/** Keeps the tasks of a project as a list for others, with their days as many working days after its beginning as they are. */
 export const keepList = Effect.fn("Projects.keepList")(function* (
   id: ProjectId,
   { name }: TaskListOfProject,
@@ -578,8 +730,7 @@ export const keepList = Effect.fn("Projects.keepList")(function* (
     orderBy: { position: "asc", id: "asc" },
   });
   if (!Array.isReadonlyArrayNonEmpty(tasks)) return yield* refuse("project_without_tasks");
-  const { settings } = yield* Office;
-  const begun = CalendarDate.ofInstant(DateTime.setZone(project.createdAt, settings.timeZone));
+  const time = yield* ReplyTimes.rules;
   const listId = yield* known(
     first(
       writer
@@ -588,7 +739,7 @@ export const keepList = Effect.fn("Projects.keepList")(function* (
           name,
           tasks: Array.map(tasks, ({ dueOn, title }) => ({
             title,
-            days: dueOn === null ? null : Math.max(0, CalendarDate.daysUntil(begun, dueOn)),
+            days: dueOn === null ? null : workdaysUntil(time, project.startsOn, dueOn),
           })),
         })
         .returning({ id: taskLists.id }),
@@ -782,14 +933,18 @@ const progressOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
     );
 });
 
-/** The invoices with time of a project on them. */
+/** What the time that was worked on projects, and their prices, were billed as. */
+const billedItems = (projectId: SQLWrapper) =>
+  sql`(select ${timeEntries.billableId} from ${timeEntries} where ${timeEntries.projectId} = ${projectId}
+    union select ${projects.billableId} from ${projects} where ${projects.id} = ${projectId})`;
+
+/** The invoices with the price or time of a project on them. */
 const billedIn = (id: ProjectId) =>
   Effect.map(Database, ({ read }) =>
     read
       .select({ id: invoiceItems.invoiceId })
       .from(invoiceItems)
-      .innerJoin(timeEntries, eq(timeEntries.billableId, invoiceItems.billableId))
-      .where(eq(timeEntries.projectId, id)),
+      .where(inArray(invoiceItems.billableId, billedItems(sql`${id}::uuid`))),
   );
 
 export const list = Effect.fn("Projects.list")(function* (
@@ -813,12 +968,8 @@ export const list = Effect.fn("Projects.list")(function* (
           : {
               OR: [
                 { invoices: { id: invoiceId } },
-                {
-                  time: {
-                    RAW: (entry) =>
-                      sql`${entry.billableId} in (select ${invoiceItems.billableId} from ${invoiceItems} where ${invoiceItems.invoiceId} = ${invoiceId})`,
-                  },
-                },
+                { billable: { lines: { invoiceId } } },
+                { time: { billable: { lines: { invoiceId } } } },
               ],
             },
       ],
@@ -848,19 +999,23 @@ export const minutesOf = (entries: ReadonlyArray<Pick<typeof timeEntries.$inferS
     endedAt === null ? sum : sum + minutesBetween(startedAt, endedAt),
   );
 
-/** What the time that was worked on some projects has been billed as so far, and how much time that was. */
+const billable = { columns: { id: true, worth: true } } as const;
+
+/** What was billed on some projects so far, and for how much time. */
 export const billedOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   const { read } = yield* Database;
-  const billed = yield* read.query.timeEntries.findMany({
-    where: { projectId: { in: [...ids] }, billableId: { isNotNull: true } },
-    with: { billable: { columns: { id: true, worth: true } } },
+  const found = yield* read.query.projects.findMany({
+    where: { id: { in: [...ids] } },
+    columns: { id: true },
+    with: { billable, time: { where: { billableId: { isNotNull: true } }, with: { billable } } },
   });
   return (id: ProjectId) => {
-    const own = Array.filter(billed, ({ projectId }) => projectId === id);
-    const billables = Array.flatMap(own, ({ billable }) => Array.fromNullishOr(billable));
+    const own = Array.filter(found, (project) => project.id === id);
+    const time = Array.flatMap(own, (project) => project.time);
+    const billables = Array.flatMap([...own, ...time], (each) => Array.fromNullishOr(each.billable));
     // The time of a task is one item, however often somebody worked on it.
     const items = Array.dedupeWith(billables, (one, other) => one.id === other.id);
-    return { billed: Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth))), minutes: minutesOf(own) };
+    return { billed: Amount.sumAll(Array.map(items, ({ worth }) => costOf(worth))), minutes: minutesOf(time) };
   };
 });
 
@@ -895,7 +1050,6 @@ const addedBy = (customer: { readonly name: string } | null) => (file: Entered &
 export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member: Member) {
   yield* switchedOn;
   const { read } = yield* Database;
-  const { settings } = yield* Office;
   const project = yield* asked(
     read.query.projects.findFirst({
       where: { id, ...seenBy(member) },
@@ -939,20 +1093,16 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
     .select({ id: projectInvoices.invoiceId })
     .from(projectInvoices)
     .where(eq(projectInvoices.projectId, id));
-  const { customer } = project;
-  const [operator] = yield* Currencies.list;
+  const { customer, terms } = project;
   const money = customer === null ? null : customer.money;
-  const currency = money === null ? null : { code: money.code, decimals: money.decimals };
-  const usual =
-    money === null || settings.projectRate === null || operator === undefined
-      ? null
-      : convert(settings.projectRate, operator, money);
+  const currency = money === null ? null : Struct.pick(money, ["code", "decimals"]);
   return {
     id,
     title: project.title,
     customer: customer === null ? null : Struct.pick(customer, ["id", "name", "group"]),
     assignee: project.assignee,
     status: project.state,
+    startsOn: project.startsOn,
     dueOn: project.dueOn,
     service: project.service === null ? null : serviceName(project.service),
     draft: project.draft,
@@ -986,14 +1136,15 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
             total: { amount: total, currency },
             isLinked: Array.some(linked, (each) => each.id === invoice.id),
           })),
+    costs: { terms, hours: project.hours },
     billing:
-      currency === null
+      money === null || currency === null
         ? null
         : {
             currency,
-            rate: project.rate ?? usual,
-            agreed:
-              project.limit === null ? null : { limit: project.limit, billed: (yield* billedOf([id]))(id).billed },
+            rate: (terms._tag === "Hours" ? terms.rate : null) ?? (yield* usualRate(money)),
+            billed: (yield* billedOf([id]))(id).billed,
+            isPriceBilled: project.billableId !== null,
           },
   } satisfies ProjectView;
 });
@@ -1040,12 +1191,22 @@ const ownEntries = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectId>) {
   const money = yield* asked(
     read.query.currencies.findFirst({ where: { code: customer.currency }, columns: { code: true, decimals: true } }),
   );
-  const feeOf = ({ id, limit, rate }: Project): ProjectFee | null => {
-    const fee = { currency: money, rate, limit, ...billed(id) };
-    return rate === null && fee.billed === Amount.zero ? null : fee;
+  const feeOf = ({ hours, id, terms }: Project): ProjectFee | null => {
+    const fee = {
+      currency: money,
+      price: ProjectTerms.match(terms, {
+        Fixed: ({ amount }) => amount,
+        Hours: () => null,
+        Free: () => Amount.zero,
+      }),
+      rate: terms._tag === "Hours" ? terms.rate : null,
+      limit: limitOf({ hours, terms }),
+      ...billed(id),
+    };
+    return fee.price === null && fee.rate === null && fee.billed === Amount.zero ? null : fee;
   };
   return (project: OwnProject): OwnProjectEntry => ({
-    ...Struct.pick(project, ["id", "title", "dueOn", "createdAt"]),
+    ...Struct.pick(project, ["id", "title", "startsOn", "dueOn"]),
     assignee: project.assignee?.name ?? null,
     service: project.service === null ? null : serviceName(project.service),
     status: project.state,

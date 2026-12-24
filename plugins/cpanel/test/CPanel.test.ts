@@ -163,7 +163,10 @@ layer(database())("cPanel", (it) => {
         enable_overselling_diskspace: "1",
         enable_overselling_bandwidth: "1",
       });
-      assert.isFalse(Schema.is(cpanel.settings)({ ...settings, resellerTrafficGigabytes: null }));
+      const halfLimited = { ...settings, resellerTrafficGigabytes: null };
+      assert.isFalse(Schema.is(cpanel.settings)(halfLimited));
+      // Nobody is asked for the limits of an account that is no reseller, so nothing can be wrong with them.
+      assert.isTrue(Schema.is(cpanel.settings)({ ...halfLimited, reseller: false }));
     }),
   );
 

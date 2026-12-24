@@ -283,6 +283,7 @@ export const hooks: StaffTexts["hooks"] = {
     TimeEdited: "Arbeitszeit bearbeitet",
     TimeRemoved: "Arbeitszeit gelöscht",
     TimeBilled: "Arbeitszeit berechnet",
+    ProjectPriceBilled: "Preis des Projekts berechnet",
     ProjectFileAdded: "Datei zu einem Projekt hinzugefügt",
     ProjectFileRemoved: "Datei eines Projekts gelöscht",
     ProjectNoted: "Nachricht an das Team in einem Projekt",

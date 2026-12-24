@@ -11,6 +11,7 @@ import * as Filing from "../Filing.ts";
 import * as GuestTickets from "../GuestTickets.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as ReadyTexts from "../ReadyTexts.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
 import * as RuleTrial from "../RuleTrial.ts";
 import * as Sendings from "../Sendings.ts";
@@ -118,6 +119,7 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     takeBack: ({ params }) => operation(Sendings.undo(params.id)),
     drafts: ({ params }) => inquiry(Drafts.view(params.id)),
     saveDraft: ({ params, payload }) => operation(Drafts.save(params.id, payload)),
+    readyTexts: ({ params, query }) => inquiry(ReadyTexts.find(params.id, query)),
     takeDraft: ({ params, payload }) => operation(Drafts.take(params.id, payload.adminId)),
     arrive: ({ params }) => operation(Drafts.arrive(params.id)),
     leave: ({ params }) => operation(Drafts.leave(params.id)),

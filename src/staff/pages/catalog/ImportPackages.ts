@@ -14,9 +14,9 @@ import { PatchAddress } from "#components/Searching";
 import { Empty } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import type { CatalogChoices, ServerChoice } from "#domain/Catalog";
+import type { CatalogChoices } from "#domain/Catalog";
 import { ServerId } from "#domain/Ids";
-import { PackageImport, type PackageView } from "#domain/Packages";
+import { PackageImport, type PackageServer, type PackageView } from "#domain/Packages";
 import { limitText } from "#localization/Measures";
 
 import { commands, outside } from "../../Client.ts";
@@ -25,6 +25,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Trouble } from "../setup/ServerConnection.ts";
 import { GetCatalogChoices, ListProductGroups, newShelf, ShelfFields } from "./Parts.ts";
+import { ListPackageServers } from "./ServerPackages.ts";
 
 class GetPackages extends UiHttpApi.QueryService<GetPackages>()("staff/GetPackages", {
   ...outside,
@@ -59,13 +60,19 @@ const Message = UiSchema.TaggedEnum({ Picked: { server: Schema.String }, Importe
 const { Products: list } = Router.navigable(StaffRoute);
 
 /** The servers that can tell which packages they have. */
-const telling = ({ panels, servers }: CatalogChoices) =>
+const telling = ({
+  choices: { panels },
+  servers,
+}: {
+  readonly choices: CatalogChoices;
+  readonly servers: ReadonlyArray<PackageServer>;
+}) =>
   Array.filter(servers, ({ module }) =>
     Array.some(panels, ({ name, tellsPackages }) => tellsPackages && name === module),
   );
 
 /** The server that is meant: the one in the address, or else the first. */
-const meant = (servers: ReadonlyArray<ServerChoice>, wanted: ServerId | undefined) =>
+const meant = (servers: ReadonlyArray<PackageServer>, wanted: ServerId | undefined) =>
   Option.getOrUndefined(
     Option.orElse(
       Array.findFirst(servers, ({ id }) => id === wanted),
@@ -81,11 +88,12 @@ export const ImportPackages = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     choices: { query: GetCatalogChoices, args: () => ({}) },
+    servers: { query: ListPackageServers, args: () => ({}) },
     groups: { query: ListProductGroups, args: () => ({}) },
     packages: {
       query: GetPackages,
-      args: ({ props: { route }, queries: { choices } }) => {
-        const servers = Option.map(AsyncResult.value(choices), telling);
+      args: ({ props: { route }, queries: { choices, servers: all } }) => {
+        const servers = Option.map(AsyncResult.value(AsyncResult.all({ choices, servers: all })), telling);
         const server = meant(
           Option.getOrElse(servers, () => []),
           route.search.server,
@@ -198,9 +206,13 @@ export const ImportPackages = Html.component({
             Loaded(
               h,
               words,
-              AsyncResult.all({ choices: h.queries.choices, groups: h.queries.groups }),
-              ({ choices, groups }) => {
-                const servers = telling(choices);
+              AsyncResult.all({
+                choices: h.queries.choices,
+                groups: h.queries.groups,
+                servers: h.queries.servers,
+              }),
+              ({ choices, groups, servers: all }) => {
+                const servers = telling({ choices, servers: all });
                 const server = meant(servers, h.props.route.search.server);
                 if (server === undefined || !Array.isReadonlyArrayNonEmpty(currencies)) {
                   return Empty(h, {
@@ -210,7 +222,7 @@ export const ImportPackages = Html.component({
                       : null,
                   });
                 }
-                const panelOf = ({ module }: ServerChoice) =>
+                const panelOf = ({ module }: PackageServer) =>
                   Option.match(
                     Array.findFirst(choices.panels, ({ name }) => name === module),
                     { onNone: () => module, onSome: ({ label }) => words.translate(label) },
@@ -276,6 +288,7 @@ export const ImportPackages = Html.component({
   .pipe(
     Component.provide([
       GetCatalogChoices.layer,
+      ListPackageServers.layer,
       ListProductGroups.layer,
       GetPackages.layer,
       ImportChosen.layer,

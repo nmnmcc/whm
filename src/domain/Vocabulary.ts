@@ -295,8 +295,30 @@ export const TaskState = Schema.Literals(["open", "begun", "waiting", "done"]);
 export type TaskState = typeof TaskState.Type;
 
 /** What staff can change about a project, as its log names it. */
-export const ProjectField = Schema.Literals(["title", "customer", "status", "assignee", "dueOn", "service", "draft"]);
+export const ProjectField = Schema.Literals([
+  "title",
+  "customer",
+  "status",
+  "assignee",
+  "startsOn",
+  "dueOn",
+  "service",
+  "draft",
+  "terms",
+  "price",
+  "rate",
+  "invoicing",
+  "hours",
+]);
 export type ProjectField = typeof ProjectField.Type;
+
+/** Whether what staff bill while they work on something else is invoiced at once, with the next invoice, or when they decide. */
+export const Invoicing = Schema.Literals(["now", "next", "held"]);
+export type Invoicing = typeof Invoicing.Type;
+
+/** When the price of a project is invoiced: as soon as it is done, or like anything else that staff bill. */
+export const PriceInvoicing = Schema.Literals(["done", ...Invoicing.literals]);
+export type PriceInvoicing = typeof PriceInvoicing.Type;
 
 /** Until when something planned for a ticket shall happen: in any case, or only if nobody writes or does anything before. */
 export const PlanLimit = Schema.Literals(["always", "until_reply", "until_change"]);

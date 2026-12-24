@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 import { NotFound, Refused } from "../Errors.ts";
 import {
   ActivityId,
+  CustomerId,
   OwnProjectStatusId,
   ProjectFileId,
   ProjectId,
@@ -22,11 +23,13 @@ import {
   OwnProjectMessage,
   OwnProjectSummary,
   OwnProjectView,
+  ProjectCosts,
   ProjectEdit,
   ProjectEntry,
   ProjectFilter,
   ProjectInput,
   ProjectMessageInput,
+  ProjectPayer,
   ProjectStatusEdit,
   ProjectStatusId,
   ProjectStatusInput,
@@ -43,6 +46,7 @@ import {
   TimeBilling,
   TimeInput,
   TimerInput,
+  Workdays,
 } from "../Projects.ts";
 import { Colleague } from "../Support.ts";
 import {
@@ -72,6 +76,8 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
       NeedsOfStaff,
       "projects.create",
     ),
+    /** In which currency a customer pays for projects, and what an hour usually costs them. */
+    HttpApiEndpoint.get("payer", "/project-payers/:id", { params: { id: CustomerId }, success: ProjectPayer, error }),
     /** A project with its tasks, its time, its messages and its files. */
     HttpApiEndpoint.get("get", "/projects/:id", { params, success: ProjectView, error }),
     /** Changes a project. */
@@ -81,6 +87,14 @@ export class ProjectsApi extends HttpApiGroup.make("projects")
     ),
     /** Deletes a project with everything in it, unless time of it was billed. */
     HttpApiEndpoint.delete("remove", "/projects/:id", { params, error }).annotate(NeedsOfStaff, "projects.delete"),
+    /**
+     * Says what a project costs its customer. A price for all of it is billed at once, unless it waits until the project
+     * is done, and cannot change any more then.
+     */
+    HttpApiEndpoint.put("setCosts", "/projects/:id/costs", { params, payload: ProjectCosts, error }).annotate(
+      NeedsOfStaff,
+      "projects.bill",
+    ),
     /** What has happened to it, the latest first. */
     HttpApiEndpoint.get("log", "/projects/:id/log", {
       params,
@@ -241,6 +255,8 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
       query: { successor: Schema.optionalKey(ProjectStatusId) },
       error,
     }).annotate(NeedsOfStaff, "settings.delete"),
+    /** The days on which somebody works. The days of a task list are counted from the start of a project among them. */
+    HttpApiEndpoint.get("workdays", "/workdays", { success: Workdays, error }),
     /** The lists of tasks with which projects can begin. */
     HttpApiEndpoint.get("taskLists", "/task-lists", { success: Schema.Array(TaskListView), error }),
     /** Adds a list of tasks with which projects can begin. */

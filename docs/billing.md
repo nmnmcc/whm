@@ -1367,8 +1367,8 @@ order it, today or later. Until that day its page says so, and **Keep on sale** 
 address of the product in the store leads to that one from then on, so that links and search results go on working. **Put
 on sale** brings a discontinued product back.
 
-- **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are
-  **In stock**, and what it [costs by use](#paying-by-use).
+- **Three things hold at once**, as nobody could wait for them: whether the product is for sale, how many of it are left,
+  which **Change stock** on the page **Setup** changes, and what it [costs by use](#paying-by-use).
 - **Prices** has a row for each billing cycle and a field for each currency. A cycle without a price is not offered. The
   **Factor** fills in a longer cycle for all currencies at once: with 10 beside **Yearly**, a year costs ten times as much
   as a month. What is kept are the prices, so you can round one of them afterwards.

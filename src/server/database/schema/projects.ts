@@ -4,6 +4,7 @@ import {
   bigint,
   boolean,
   check,
+  doublePrecision,
   foreignKey,
   index,
   integer,
@@ -17,7 +18,6 @@ import {
 } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { Amount } from "#domain/Amount";
 import type {
   AdminId,
   BillableId,
@@ -33,7 +33,7 @@ import type {
   TicketId,
   TimeEntryId,
 } from "#domain/Ids";
-import { type ProjectStatusId, TaskAnswer, TaskInput, TaskListItem } from "#domain/Projects";
+import { type ProjectStatusId, ProjectTerms, TaskAnswer, TaskInput, TaskListItem } from "#domain/Projects";
 import { TranslatedNotes } from "#domain/Translated";
 import { type Hue, ProjectMeaning } from "#domain/Vocabulary";
 
@@ -93,10 +93,17 @@ export const projects = snakeCase.table(
       .notNull()
       .default("open")
       .references(() => projectStatuses.id),
+    startsOn: day()
+      .notNull()
+      .default(sql`current_date`),
     dueOn: day(),
-    /** What an hour costs that a customer has accepted in a ticket, and how much may be billed at most. */
-    rate: bigint({ mode: "number" }).$type<Amount>(),
-    limit: bigint({ mode: "number" }).$type<Amount>(),
+    /** What its customer pays, and how many hours are agreed on. */
+    terms: json(ProjectTerms).notNull().default({ _tag: "Hours", rate: null }),
+    hours: doublePrecision(),
+    /** What a price for all of it was billed as. If that is deleted, it can be billed again. */
+    billableId: uuid()
+      .$type<BillableId>()
+      .references(() => billables.id, { onDelete: "set null" }),
     /** What of the customer it is about. */
     serviceId: uuid()
       .$type<ServiceId>()
@@ -108,10 +115,15 @@ export const projects = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [
-    check("projects_agreed", sql`num_nulls(${t.rate}, ${t.limit}) in (0, 2) and coalesce(${t.limit}, 1) > 0`),
+    /** A price is in the currency of whoever pays it. */
+    check(
+      "projects_priced",
+      sql`${t.customerId} is not null or ${t.terms} ->> '_tag' = 'Free' or ${t.terms} = '{"_tag": "Hours", "rate": null}'`,
+    ),
     index().on(t.customerId, t.id),
     index().on(t.assigneeId),
     index().on(t.serviceId),
+    index().on(t.billableId),
     index().on(t.status),
     index("projects_searchable").using("gin", sql`${searchable.project(t)} gin_trgm_ops`),
   ],

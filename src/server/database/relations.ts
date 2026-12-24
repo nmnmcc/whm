@@ -102,6 +102,7 @@ export const relations = defineRelations(schema, (r) => ({
     vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
     comparison: r.one.accountChecks({ from: r.servers.id, to: r.accountChecks.serverId }),
     services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+    packages: r.many.serverPackages({ from: r.servers.id, to: r.serverPackages.serverId }),
     issues: r.many.networkIssues({ from: r.servers.id, to: r.networkIssues.serverId }),
   },
   networkIssues: {
@@ -517,6 +518,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
   ticketSendings: {
+    ticket: r.one.tickets({ from: r.ticketSendings.ticketId, to: r.tickets.id, optional: false }),
     files: r.many.sendingFiles({
       from: [r.ticketSendings.ticketId, r.ticketSendings.adminId],
       to: [r.sendingFiles.ticketId, r.sendingFiles.adminId],
@@ -569,6 +571,7 @@ export const relations = defineRelations(schema, (r) => ({
     assignee: r.one.admins({ from: r.projects.assigneeId, to: r.admins.id }),
     service: r.one.services({ from: r.projects.serviceId, to: r.services.id }),
     state: r.one.projectStatuses({ from: r.projects.status, to: r.projectStatuses.id, optional: false }),
+    billable: r.one.billables({ from: r.projects.billableId, to: r.billables.id }),
     watchers: r.many.admins({
       from: r.projects.id.through(r.projectWatchers.projectId),
       to: r.admins.id.through(r.projectWatchers.adminId),

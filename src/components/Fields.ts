@@ -40,7 +40,7 @@ import { Secret } from "./Secret.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
-import { type Ready, Writing } from "./Writing.ts";
+import { type Ready, type Tools, Writing } from "./Writing.ts";
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -166,7 +166,7 @@ export const of = <M, Whole extends object>(
     path: string,
     { hint, isDemanded = false, label, wrong }: Leading,
     isRequired: boolean,
-    isEmpty = false,
+    isEmpty: boolean,
   ): About => ({
     id: form.id(path),
     label,
@@ -291,17 +291,12 @@ export const of = <M, Whole extends object>(
       : all;
   };
 
-  /** The files that were chosen, with what is wrong with them, and the button for more. */
-  const choosing = (
-    enclosures: Form.Cell<Enclosures, Whole>,
-    { hint, label }: { readonly label: string; readonly hint: string },
-  ) => {
+  /** The files that were chosen, with what is wrong with them. */
+  const chosenIn = (enclosures: Form.Cell<Enclosures, Whole>) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
-    const hintId = form.id(`${chosen.path}-hint`);
     const tooMany = said(problemOfAll(added, limits));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
-    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
     return h.div.class("stack").children(
       h.ul.class("files").children(
         ...Array.map(added, (file, index) =>
@@ -317,22 +312,49 @@ export const of = <M, Whole extends object>(
         ),
       ),
       tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
-      h.div.class("row").children(
-        h.label.class("button").children(
-          Icon(h, "clip"),
-          h.span(label),
-          form.files(
-            h.input.class("unseen").attrs({
-              accept: limits.types === null ? undefined : Array.join(limits.types, ","),
-              "aria-describedby": hintId,
-              "aria-invalid": isWrong ? "true" : undefined,
-            }),
-            roomFor(enclosures),
-          ),
-        ),
-        h.p.class("field-hint").id(hintId).children(hint),
+    );
+  };
+
+  /** The button for more files. What says how many there can be, and of which kind, is beside it. */
+  const fileButton = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hintId, label, look }: { readonly label: string; readonly look: string; readonly hintId: string },
+  ) => {
+    const { files: added, limits } = enclosures.value;
+    const isWrong =
+      problemOfAll(added, limits) !== undefined ||
+      Array.some(added, (file) => Predicate.isNotUndefined(problemOf(file, limits)));
+    return h.label.class(look).children(
+      Icon(h, "clip"),
+      h.span(label),
+      form.files(
+        h.input.class("unseen").attrs({
+          accept: limits.types === null ? undefined : Array.join(limits.types, ","),
+          "aria-describedby": hintId,
+          "aria-invalid": isWrong ? "true" : undefined,
+        }),
+        roomFor(enclosures),
       ),
     );
+  };
+
+  /** The files that were chosen, and the button for more. */
+  const choosing = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hint, label }: { readonly label: string; readonly hint: string },
+  ) => {
+    const hintId = form.id(`${enclosures.path}-hint`);
+    return h.div
+      .class("stack")
+      .children(
+        chosenIn(enclosures),
+        h.div
+          .class("row")
+          .children(
+            fileButton(enclosures, { label, look: "button", hintId }),
+            h.p.class("field-hint").id(hintId).children(hint),
+          ),
+      );
   };
 
   /** How many files can be sent, and of which kind. */
@@ -346,41 +368,74 @@ export const of = <M, Whole extends object>(
   /**
    * A text with the marks of Markdown, with buttons for them and for texts
    * that are ready. If it can have files, those can also be dropped on it, and
-   * a picture can be pasted into the text.
+   * a picture can be pasted into the text. A page that gives the `tools` of a
+   * message has them below the text, in its order.
    */
-  const writing = (
+  const writing = <T extends View.Content<M, any> = never>(
     cell: Form.Cell<string, Whole>,
     {
       enclosures,
+      isAwaited = false,
       isOwn,
       lang,
       ready = [],
+      tools,
       ...options
     }: Leading & {
+      /** Whether somebody has just asked for the field, and writes in it at once. */
+      readonly isAwaited?: boolean;
       readonly rows?: number;
       /** Whether it is a text of the operator, whose links can be followed. */
       readonly isOwn: boolean;
       readonly lang?: Language | undefined;
       readonly ready?: ReadonlyArray<Ready>;
       readonly enclosures?: Form.Cell<Enclosures, Whole>;
+      readonly tools?: (
+        tools: Tools<M> & {
+          /** The button for files, if there can be any. */
+          readonly files: Form.Drawn<M> | null;
+        },
+      ) => ReadonlyArray<Form.Drawn<M> | T | null>;
     },
   ) => {
+    const hintId = form.id(`${cell.path}-room`);
     const sheets = Writing(h, words, form, cell, {
       about: about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value)),
+      isAwaited,
       isOwn,
       lang,
       ready,
       field: (control) => sheet(cell, options, control),
+      ...(tools !== undefined && {
+        tools: (given: Tools<M>) =>
+          tools({
+            ...given,
+            files:
+              enclosures === undefined
+                ? null
+                : fileButton(enclosures, { label: common.files.add, look: "tool", hintId }),
+          }),
+        below:
+          enclosures === undefined
+            ? null
+            : h.div.children(
+                chosenIn(enclosures),
+                h.p
+                  .class(Array.isReadonlyArrayEmpty(enclosures.value.files) ? "unseen" : "field-hint")
+                  .id(hintId)
+                  .children(roomIn(enclosures.value.limits)),
+              ),
+      }),
     });
     return enclosures === undefined
       ? sheets
-      : form.receives(h.div.class("stack"), roomFor(enclosures)).children(
-          sheets,
-          choosing(enclosures, {
-            label: common.files.add,
-            hint: roomIn(enclosures.value.limits),
-          }),
-        );
+      : form
+          .receives(h.div.class("stack"), roomFor(enclosures))
+          .children(
+            sheets,
+            tools === undefined &&
+              choosing(enclosures, { label: common.files.add, hint: roomIn(enclosures.value.limits) }),
+          );
   };
 
   /** Nothing but files, with a name if they are not a part of something that has one. */
@@ -601,7 +656,7 @@ export const of = <M, Whole extends object>(
   ) =>
     form.control(h, path, (within, tell) =>
       Digits(within, {
-        props: { about: about(path, options, true), isNamed, name: path, value },
+        props: { about: about(path, options, true, Redacted.value(value) === ""), isNamed, name: path, value },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
     );
@@ -719,18 +774,15 @@ export const of = <M, Whole extends object>(
     options: Labelled & { readonly autocomplete?: string },
     choices: ReadonlyArray<{ readonly value: A; readonly key: string; readonly label: string }>,
     isRequired: boolean,
-  ) =>
-    form.control(h, cell.path, (within, tell) =>
+  ) => {
+    const made = Array.findFirst(choices, ({ value }) => value === cell.value);
+    return form.control(h, cell.path, (within, tell) =>
       SelectField(within, words, {
-        ...about(cell.path, options, isRequired),
+        // What is not a choice was not made yet, or is none any more.
+        ...about(cell.path, options, isRequired, Option.isNone(made)),
         name: cell.path,
         options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
-        value: pipe(
-          choices,
-          Array.findFirst(({ value }) => value === cell.value),
-          // What is not a choice was not made yet, or is none any more.
-          Option.match({ onNone: () => null, onSome: ({ key }) => key }),
-        ),
+        value: Option.getOrNull(Option.map(made, Struct.get("key"))),
         autocomplete: options.autocomplete,
         onPick: (picked) =>
           pipe(
@@ -740,6 +792,7 @@ export const of = <M, Whole extends object>(
           ),
       }),
     );
+  };
 
   /** Where the form keeps what somebody types to find something. It is no value, as nothing was chosen yet. */
   const searchOf = ({ path }: Form.Cell<string, Whole>) => `${path}-search`;
@@ -761,7 +814,7 @@ export const of = <M, Whole extends object>(
     return form.control(h, cell.path, (within, tell) =>
       Lookup(within, {
         props: {
-          about: about(cell.path, options, isRequired),
+          about: about(cell.path, options, isRequired, cell.value === ""),
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
@@ -824,7 +877,12 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<boolean, Whole>,
     { isOff = false, ...options }: Labelled & { readonly isOff?: boolean },
   ) => {
-    const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
+    const { hint, id, isRequired, label, problem } = about(
+      cell.path,
+      options,
+      form.isRequired(cell, false),
+      !cell.value,
+    );
     const isRow = sheetLook === "rows";
     return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
@@ -907,7 +965,7 @@ export const of = <M, Whole extends object>(
     form.control(h, cell.path, (within, tell) =>
       Radios<Form.Change<Whole>, A & {}>(within, words, {
         // One of them is always chosen, or has to be.
-        ...about(cell.path, labelled, true),
+        ...about(cell.path, labelled, true, cell.value === null),
         ends,
         name: form.id(cell.path),
         options,
@@ -956,18 +1014,20 @@ export const of = <M, Whole extends object>(
   const around =
     (look: string) =>
     <C extends View.Children<M>>(...children: C) => {
-      const root = form.root(h.form.class(look));
-      if (form.maySend) return root.children(...children);
+      if (form.maySend) return form.root(h.form.class(look)).children(...children);
       // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
       return form.isRecord
-        ? root.attr("tabindex", "0").children(
+        ? form.root(h.form.attr("tabindex", "0")).children(
             h.fieldset
               .class(look)
               .attr("disabled", "")
               .children(...children),
           )
-        : root.attr("hidden", "");
+        : form.root(h.form.attr("hidden", ""));
     };
+
+  /** What sends the form, for whoever may do that. */
+  const sending = (label: string, look?: Look) => (form.maySend ? Submit(h, label, form.submission, look) : null);
 
   return {
     /** Whether whoever looks may send the form, or only sees what it holds. */
@@ -981,11 +1041,11 @@ export const of = <M, Whole extends object>(
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string, look?: Look) =>
-      h.div.class("stack").children(outcome, Submit(h, label, form.submission, look)),
+    submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: (look?: Look) => {
-      const { known, submission, unsaved } = form;
+      const { known, maySend, submission, unsaved } = form;
+      if (!maySend) return null;
       const isBehind = form.isRecord && unsaved > 0;
       return h.div
         .class("stack", isBehind && "unsaved")
@@ -1005,9 +1065,7 @@ export const of = <M, Whole extends object>(
       h.div.class("stack").children(outcome, h.div.class("finish").children(Submit(h, label, form.submission), back)),
     /** The end of a form that stands beside what it changes: one way on, and one back. */
     finish: <More extends View.Children<M> = []>(label: string, back: string, look?: Look, ...more: More) =>
-      h.div
-        .class("stack")
-        .children(outcome, Finish(h, words, back, Submit(h, label, form.submission, look), label, ...more)),
+      h.div.class("stack").children(outcome, Finish(h, words, back, sending(label, look), label, ...more)),
     digits,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
@@ -1057,6 +1115,7 @@ export const of = <M, Whole extends object>(
     optionalInteger: written(optionally(integers), null),
     /** A number with any decimals, such as an exchange rate. */
     decimal: written(decimals, noNumber),
+    optionalDecimal: written(optionally(decimals), null),
     rate: (cell: Form.Cell<number, Whole>, options: Labelled) =>
       written(rates, noNumber)(cell, { ...options, unit: "%" }),
     /** How much of what is measured, such as gigabytes. */

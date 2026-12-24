@@ -1048,12 +1048,14 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       order by ${admins.name}, ${admins.id}, ${hoursOf()} desc, ${projects.id}`,
   }),
   project_money: (question) => ({
-    // Each billable item of time belongs to one project.
+    // Each billable item of time or a price belongs to one project.
     given: sql`${entries(question)},
       billed as (
-        select distinct ${timeEntries.billableId} as billable_id, ${timeEntries.projectId} as project_id
+        select ${timeEntries.billableId} as billable_id, ${timeEntries.projectId} as project_id
         from ${timeEntries}
         where ${timeEntries.billableId} is not null
+        union
+        select ${projects.billableId}, ${projects.id} from ${projects} where ${projects.billableId} is not null
       )`,
     columns: {
       project: projects.title,

@@ -290,6 +290,9 @@ export const common: Common = {
     checklist: "清单",
     limit: "上限",
     rate: "单价",
+    hourly: (price) => `${price} / 小时`,
+    price: "价格",
+    start: "开始日期",
     billed: "已计费",
     progress: (done: string, tasks: Count): string => `已完成 ${done}/${tasks.text} 项任务`,
     noTasks: "没有任务",
@@ -313,6 +316,7 @@ export const common: Common = {
     quote: "引用",
     preview: "预览",
     quoteFrom: "引用消息",
+    insert: "插入",
     kept: "草稿保存在此浏览器",
   },
   change: {

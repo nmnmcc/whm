@@ -290,6 +290,9 @@ export const common: Common = {
     checklist: "チェックリスト",
     limit: "上限",
     rate: "単価",
+    hourly: (price) => `1 時間あたり ${price}`,
+    price: "料金",
+    start: "開始日",
     billed: "請求済み",
     progress: (done: string, tasks: Count): string => `${tasks.text} 件中 ${done} 件のタスクが完了`,
     noTasks: "タスクはありません",
@@ -313,6 +316,7 @@ export const common: Common = {
     quote: "引用",
     preview: "プレビュー",
     quoteFrom: "メッセージを引用",
+    insert: "挿入",
     kept: "下書きをこのブラウザーに保存",
   },
   change: {

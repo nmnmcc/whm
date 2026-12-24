@@ -278,6 +278,7 @@ export const hooks: StaffTexts["hooks"] = {
     TimeEdited: "作業時間の編集",
     TimeRemoved: "作業時間の削除",
     TimeBilled: "作業時間の請求",
+    ProjectPriceBilled: "プロジェクト料金の請求",
     ProjectFileAdded: "プロジェクトへのファイルの追加",
     ProjectFileRemoved: "プロジェクトのファイルの削除",
     ProjectNoted: "プロジェクト内のスタッフ宛てメッセージ",

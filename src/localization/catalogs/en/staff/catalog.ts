@@ -42,6 +42,14 @@ export const catalog = {
   packages: {
     package: "Package",
     packages: "Packages",
+    called: (name: string) => `Package ${name}`,
+    again: "Read again",
+    read: "Packages read",
+    unchosen: "No package chosen",
+    unread: "Not read from the servers yet",
+    nowhere: "On none of these servers",
+    missing: "Package missing",
+    silent: "No limits known",
     source: "Server and price list",
     server: "Server",
     accounts: "Accounts",
@@ -141,6 +149,7 @@ export const catalog = {
     ending: "End",
     left: "Units left",
     stockHint: "Applies at once; every order takes one away",
+    changeStock: "Change stock",
     usage: {
       hint: "On top of the price, per calendar month; changes apply from the next month",
       scheme: "Calculation",

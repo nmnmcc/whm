@@ -44,7 +44,7 @@ import { PayoutWish } from "#domain/Payouts";
 import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
-import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
+import { ProjectInput, ProjectMessageInput } from "#domain/Projects";
 import { PromotionInput } from "#domain/Promotions";
 import { QuoteInput } from "#domain/Quotes";
 import { noTargets, ReplyTimesInput } from "#domain/ReplyTimes";
@@ -77,6 +77,7 @@ import type { ExtensionLabel } from "#domain/Vocabulary";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
 
 export const staffEmail = "ada@example.com";
+export const colleagueEmail = "grace@example.com";
 export const lena = "lena@example.com";
 export const hanako = "hanako@example.com";
 export const joao = "joao@example.com";
@@ -1384,11 +1385,10 @@ const helper = Effect.fn("Sample.helper")(function* (
       leavesOut: ["Domain"],
     },
   });
-  const email = "grace@example.com";
   yield* admins.add({
     payload: yield* given(AdminInput, {
       name: "Grace Hopper",
-      email,
+      email: colleagueEmail,
       language: "en",
       timeZone: null,
       notices: [],
@@ -1399,9 +1399,9 @@ const helper = Effect.fn("Sample.helper")(function* (
   });
   // She would choose a password by the link in her mail.
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${email}`;
+  yield* sql`UPDATE admins SET password_hash = (SELECT password_hash FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
   const colleague = yield* open(baseUrl);
-  yield* signIn(colleague, "staff", email);
+  yield* signIn(colleague, "staff", colleagueEmail);
   yield* colleague.staff.staffTickets.answer({
     params: { id: ticketId },
     payload: yield* written(StaffReplyInput, {
@@ -1629,6 +1629,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       tells: { adminIds: [], department: true },
     }),
   });
+  yield* office.staff.desk.addCannedReply({
+    payload: yield* given(CannedReplyInput, {
+      category: "Domains",
+      name: "Domains with umlauts",
+      message: {
+        en: "Hello {{name}},\n\nyes, {{fields.domain_name}} can have umlauts. Mail programs may show another name that begins with `xn--`. Both are the same.",
+        de: "Guten Tag {{name}},\n\nja, {{fields.domain_name}} kann Umlaute haben. In Mailprogrammen steht vielleicht ein anderer Name, der mit `xn--` beginnt. Beide sind derselbe.",
+        ja: "{{name}} 様\n\nはい、{{fields.domain_name}} にはウムラウトをお使いいただけます。メールソフトでは `xn--` で始まる名前が表示されることがありますが、どちらも同じものです。",
+      },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,
@@ -1853,36 +1864,37 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       customerId: id,
       assigneeId: ada?.id ?? null,
       status: "open",
+      startsOn: today,
       dueOn: CalendarDate.addDays(today, 21),
       serviceId: null,
       draft: "https://kopie.toechter.example/",
+      costs: { terms: { _tag: "Hours", rate: null }, hours: 8 },
       ticketId: null,
-      taskListId: null,
+      tasks: Array.map(
+        [
+          { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
+          {
+            title: "Kopie prüfen",
+            dueOn: CalendarDate.addDays(today, 14),
+            assigneeId: "customer",
+            checklist: ["Alle Seiten sind da", "Bilder und Preise stimmen", "Eine Testbestellung kommt an"],
+          },
+          { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
+        ],
+        (task) => ({ assigneeId: ada?.id ?? null, checklist: [], ...task }),
+      ),
     }),
   });
-  const [copied] = yield* Effect.forEach(
-    [
-      { title: "Kopie der Websites einrichten", dueOn: CalendarDate.addDays(today, 7) },
-      {
-        title: "Kopie prüfen",
-        dueOn: CalendarDate.addDays(today, 14),
-        assigneeId: "customer",
-        checklist: ["Alle Seiten sind da", "Bilder und Preise stimmen", "Eine Testbestellung kommt an"],
-      },
-      { title: "Umzug am Wochenende", dueOn: CalendarDate.addDays(today, 21) },
-    ],
-    (task) =>
-      Effect.flatMap(given(TaskInput, { assigneeId: ada?.id ?? null, checklist: [], ...task }), (payload) =>
-        projects.addTask({ params: { id: moving }, payload }),
-      ),
-  );
+  const {
+    tasks: [copied],
+  } = yield* projects.get({ params: { id: moving } });
   if (ada !== undefined && copied !== undefined) {
     const endedAt = yield* DateTime.now;
     yield* projects.enterTime({
       params: { id: moving },
-      payload: { adminId: ada.id, taskId: copied, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
+      payload: { adminId: ada.id, taskId: copied.id, startedAt: DateTime.subtract(endedAt, { minutes: 105 }), endedAt },
     });
-    yield* projects.tick({ params: { id: moving, taskId: copied }, payload: { isDone: true } });
+    yield* projects.tick({ params: { id: moving, taskId: copied.id }, payload: { isDone: true } });
   }
   yield* projects.post({
     params: { id: moving },

@@ -43,6 +43,14 @@ export const catalog: StaffTexts["catalog"] = {
   packages: {
     package: "套餐",
     packages: "套餐",
+    called: (name) => `套餐 ${name}`,
+    again: "重新读取",
+    read: "已读取套餐",
+    unchosen: "未选择套餐",
+    unread: "尚未从服务器读取",
+    nowhere: "这些服务器上都没有此套餐",
+    missing: "缺少套餐",
+    silent: "没有限额信息",
     source: "服务器与价目表",
     server: "服务器",
     accounts: "账户",
@@ -140,6 +148,7 @@ export const catalog: StaffTexts["catalog"] = {
     ending: "终止",
     left: "剩余数量",
     stockHint: "立即生效；每个订单减少一份",
+    changeStock: "修改库存",
     usage: {
       hint: "在价格之外按自然月收取；更改从下个月起生效",
       scheme: "计算方式",

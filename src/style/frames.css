@@ -858,6 +858,7 @@
     appearance: none;
   }
   & > .tag {
+    border: 0;
     cursor: pointer;
   }
 }
@@ -872,7 +873,11 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  inline-size: 100%;
   padding: 0.6875rem 1.25rem;
+  border: 0;
+  background: none;
+  text-align: start;
   cursor: pointer;
 
   &[data-highlighted] {
@@ -901,11 +906,11 @@
   }
 }
 @media (width < 600px) {
-  .palette-entry {
+  .palette-form .palette-entry {
     flex-wrap: wrap;
   }
   /* Below the name, which needs the line for itself. */
-  .palette-about {
+  .palette-form .palette-about {
     order: 1;
     flex-basis: 100%;
     max-inline-size: none;
@@ -930,6 +935,65 @@
 
   &:hover {
     background: var(--field);
+  }
+}
+
+/* What one looks at before it is chosen, beside where it was found. */
+.palette-wide {
+  inline-size: min(100% - 2rem, 55rem);
+}
+.ready {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  max-block-size: calc(100dvb - 2 * min(12dvb, 8rem));
+  overflow-y: auto;
+
+  & > .ready-search {
+    display: contents;
+  }
+}
+.ready-shown {
+  padding: 1.25rem;
+  border-block-start: 1px solid var(--edge);
+
+  & > h2 {
+    font: 700 var(--size-16) var(--face);
+  }
+}
+.ready-text {
+  line-height: 1.875;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+
+  & > mark {
+    background: var(--head);
+    color: inherit;
+
+    /* The ticket has nothing for it, which is easily overlooked otherwise. */
+    &:empty {
+      padding-inline: 0.75rem;
+    }
+  }
+}
+@media (width < 600px) {
+  .ready-shown .button {
+    inline-size: 100%;
+  }
+}
+@media (width >= 840px) {
+  .ready {
+    grid-template: auto minmax(20rem, 1fr) / 20rem minmax(0, 1fr);
+    overflow: hidden;
+
+    & .palette-head {
+      grid-column: 1 / -1;
+    }
+  }
+  .ready-shown {
+    align-content: start;
+    overflow-y: auto;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--line);
   }
 }
 

@@ -1,7 +1,7 @@
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Layer, Redacted, Schema, Stream, String, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Option, Redacted, Schema, Stream, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 import { TestClock } from "effect/testing";
 
@@ -15,13 +15,19 @@ import {
   OwnProjectEntry,
   type OwnProjectFilter,
   OwnProjectView,
+  limitOf,
+  type ProjectCosts,
   type ProjectEdit,
   type ProjectInput,
   type TaskAnswerInput,
 } from "#domain/Projects";
+import { noTargets } from "#domain/ReplyTimes";
 import type { Cell, ReportName } from "#domain/Reports";
-import { Email } from "#domain/Text";
+import { CurrencyCode, Email } from "#domain/Text";
+import type { PriceInvoicing } from "#domain/Vocabulary";
+import { always } from "#domain/WorkTime";
 import * as Attachments from "#server/Attachments";
+import * as Currencies from "#server/Currencies";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
@@ -29,11 +35,13 @@ import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Projects from "#server/Projects";
 import * as ProjectTime from "#server/ProjectTime";
+import * as ReplyTimes from "#server/ReplyTimes";
 import * as Reports from "#server/Reports";
 import * as Sessions from "#server/Sessions";
 
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
+import { blank } from "../support/projects.ts";
 import { proven } from "../support/proof.ts";
 import * as World from "../support/world.ts";
 
@@ -63,23 +71,17 @@ const seen = <A, E, R>(member: Projects.Member, look: (member: Projects.Member) 
   inquiry(look(member)).pipe(Desk.asAdmin(member.id));
 
 const begin = (member: Projects.Member, values: Partial<ProjectInput> = {}) =>
-  by(member, (who) =>
-    Projects.create(
-      {
-        title: "Website relaunch",
-        customerId: null,
-        assigneeId: null,
-        status: "open",
-        dueOn: null,
-        serviceId: null,
-        draft: null,
-        ticketId: null,
-        taskListId: null,
-        ...values,
-      },
-      who,
-    ),
-  );
+  by(member, (who) => Projects.create({ ...blank, ...values }, who));
+
+const fixed = (amount: number, invoicing: PriceInvoicing): ProjectCosts => ({
+  terms: { _tag: "Fixed", amount: Amount.Price.make(amount), invoicing },
+  hours: null,
+});
+
+const hourly = (rate: number | null): ProjectCosts["terms"] => ({
+  _tag: "Hours",
+  rate: rate === null ? null : Amount.Price.make(rate),
+});
 
 const addTask = (member: Projects.Member, id: ProjectId, title: string) =>
   by(member, (who) => Projects.addTask(id, { title, assigneeId: null, dueOn: null, checklist: [] }, who));
@@ -242,6 +244,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
         customerId: sam,
         assigneeId: null,
         status: "open" as const,
+        startsOn: blank.startsOn,
         dueOn: null,
         serviceId: null,
         draft: null,
@@ -427,6 +430,7 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
         customerId: lena,
         assigneeId: null,
         status: "open",
+        startsOn: blank.startsOn,
         dueOn: null,
         serviceId: service,
         draft: new URL("https://draft.example.com/shop"),
@@ -466,31 +470,162 @@ layer(World.layer, { buildPerTest: true })("Projects", (test) => {
     }),
   );
 
-  test.effect("begin with tasks that another project kept, each due some days later", () =>
+  test.effect("begin with their tasks, and whoever is given one watches", () =>
     Effect.gen(function* () {
       yield* switchOn;
       const ada = yield* addMember("Ada");
-      const model = yield* begin(ada, { dueOn: null });
-      const first = yield* addTask(ada, model, "Plan");
-      yield* addTask(ada, model, "Build");
-      const later = DateTime.formatIsoDate(DateTime.add(yield* DateTime.now, { days: 3 }));
-      yield* by(ada, (who) =>
-        Projects.editTask(
-          model,
-          first,
-          { title: "Plan", assigneeId: null, dueOn: CalendarDate.make(later), checklist: [] },
-          who,
-        ),
-      );
-      const listId = yield* by(ada, (who) => Projects.keepList(model, { name: "Websites" }, who));
-      const id = yield* begin(ada, { title: "Another website", taskListId: listId });
-      const { tasks } = yield* seen(ada, (who) => Projects.view(id, who));
+      const grace = yield* addMember("Grace");
+      const { id: customerId } = yield* World.addCustomer();
+      const task = { dueOn: null, checklist: [] };
+      const tasks: ProjectInput["tasks"] = [
+        { ...task, title: "Copy the files", assigneeId: grace.id },
+        { ...task, title: "Look at the copy", assigneeId: "customer" },
+      ];
+      assert.strictEqual(yield* Desk.answerOf(begin(ada, { tasks })), "task_unseen");
+      const id = yield* begin(ada, { customerId, tasks });
+      const view = yield* seen(ada, (who) => Projects.view(id, who));
       assert.deepStrictEqual(
-        Array.map(tasks, ({ dueOn, title }) => [title, dueOn]),
+        Array.map(view.tasks, ({ assignee, isForCustomer, title }) => [title, assignee?.name ?? null, isForCustomer]),
         [
-          ["Plan", later],
-          ["Build", null],
+          ["Copy the files", "Grace", false],
+          ["Look at the copy", null, true],
         ],
+      );
+      assert.sameMembers(Array.map(view.watchers, Struct.get("name")), ["Ada", "Grace"]);
+    }),
+  );
+
+  test.effect("take the tasks that another one kept, each due so many working days after they begin", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      yield* operation(
+        ReplyTimes.save({
+          week: { ...always, saturday: null, sunday: null },
+          restDays: [],
+          targets: noTargets,
+          showsTargets: false,
+          showsHours: false,
+          departments: [],
+          reminders: [],
+        }),
+      );
+      const friday = CalendarDate.make("2025-01-17");
+      const task = { assigneeId: null, checklist: [] };
+      const model = yield* begin(ada, {
+        startsOn: friday,
+        tasks: [
+          { ...task, title: "Plan", dueOn: CalendarDate.make("2025-01-21") },
+          { ...task, title: "Build", dueOn: null },
+        ],
+      });
+      const listId = yield* by(ada, (who) => Projects.keepList(model, { name: "Websites" }, who));
+      const daysOf = (startsOn: CalendarDate) =>
+        Effect.gen(function* () {
+          const id = yield* begin(ada, { startsOn });
+          yield* by(ada, (who) => Projects.takeList(id, listId, who));
+          const { tasks } = yield* seen(ada, (who) => Projects.view(id, who));
+          return Array.map(tasks, ({ dueOn, title }) => [title, dueOn]);
+        });
+      assert.deepStrictEqual(yield* daysOf(CalendarDate.make("2025-02-07")), [
+        ["Plan", "2025-02-11"],
+        ["Build", null],
+      ]);
+      // What has begun long ago has its tasks ahead all the same. Today is a Wednesday.
+      assert.deepStrictEqual(yield* daysOf(CalendarDate.make("2024-12-02")), [
+        ["Plan", "2025-01-17"],
+        ["Build", null],
+      ]);
+    }),
+  );
+
+  test.effect("cost a price, which is billed once, as soon as they are done", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const { id: customerId } = yield* World.addCustomer();
+      const costs = fixed(4900, "done");
+      assert.strictEqual(yield* Desk.answerOf(begin(ada, { costs })), "project_without_customer");
+      const id = yield* begin(ada, { customerId, costs });
+      const entry = yield* enter(ada, id, { minutes: 90 });
+      assert.strictEqual(yield* Desk.answerOf(bill(ada, id, [entry], 6000)), "project_not_hourly");
+      assert.deepStrictEqual(yield* World.unpaid(customerId), []);
+
+      const { costs: _costs, tasks: _tasks, ticketId: _ticketId, ...about } = { ...blank, customerId };
+      const become = (status: "done" | "open") => by(ada, (who) => Projects.edit(id, { ...about, status }, who));
+      yield* become("done");
+      const [invoice, ...others] = yield* World.unpaid(customerId);
+      assert.deepStrictEqual(others, []);
+      assert.deepStrictEqual(Array.map(invoice?.items ?? [], Struct.pick(["amount", "description"])), [
+        { amount: 4900, description: "Website relaunch" },
+      ]);
+      yield* become("open");
+      yield* become("done");
+      assert.lengthOf(yield* World.unpaid(customerId), 1);
+
+      const view = yield* seen(ada, (who) => Projects.view(id, who));
+      World.isWith(view.billing ?? {}, { billed: 4900, isPriceBilled: true });
+      assert.deepStrictEqual(Array.map(view.invoices ?? [], Struct.get("isLinked")), [false]);
+      const refused = [
+        by(ada, (who) => Projects.setCosts(id, fixed(9900, "done"), who)),
+        by(ada, (who) => Projects.remove(id, who)),
+      ];
+      assert.deepStrictEqual(yield* Effect.forEach(refused, Desk.answerOf), ["projects_billed", "projects_billed"]);
+
+      yield* World.pay(yield* known(Effect.succeed(invoice)), "R-1");
+      const [paid] = yield* rowsOf("project_money");
+      assert.deepStrictEqual(
+        Array.last(paid ?? []),
+        Option.some({ _tag: "Money" as const, value: World.dollars(4900) }),
+      );
+    }),
+  );
+
+  test.effect("cost what an hour usually does, and as much for somebody who pays in another currency", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ projects: true, projectsShown: ["tasks"], projectRate: Amount.Price.make(9000) });
+      const ada = yield* addMember("Ada");
+      const { id: lena } = yield* World.addCustomer("Lena");
+      const euro = CurrencyCode.make("EUR");
+      yield* operation(Currencies.add({ code: euro, decimals: 2, rate: 0.5 }));
+      const { id: sam } = yield* World.addCustomer("Sam", { currency: euro });
+      const { costs, ...rest } = blank;
+      const { tasks: _tasks, ticketId: _ticketId, ...about } = rest;
+      const id = yield* begin(ada, { costs: { ...costs, hours: 8 } });
+      const costOf = Effect.map(
+        seen(ada, (who) => Projects.view(id, who)),
+        ({ costs: now }): readonly [ProjectCosts["terms"], number | null] => [now.terms, limitOf(now)],
+      );
+      const give = (customerId: CustomerId | null) =>
+        by(ada, (who) => Projects.edit(id, { ...about, customerId }, who));
+      assert.deepStrictEqual(yield* costOf, [hourly(null), null]);
+      yield* give(lena);
+      assert.deepStrictEqual(yield* costOf, [hourly(9000), 72_000]);
+      World.isWith((yield* ownView(lena, id)).fee ?? {}, { price: null, rate: 9000, limit: 72_000, billed: 0 });
+      yield* give(sam);
+      assert.deepStrictEqual(yield* costOf, [hourly(4500), 36_000]);
+      yield* give(null);
+      assert.deepStrictEqual(yield* costOf, [hourly(null), null]);
+    }),
+  );
+
+  test.effect("cost what whoever may bill them says", () =>
+    Effect.gen(function* () {
+      yield* switchOn;
+      const ada = yield* addMember("Ada");
+      const grace = yield* addMember("Grace", ["projects", "projects.create"]);
+      const { id: customerId } = yield* World.addCustomer();
+      const costs = { terms: { _tag: "Free" }, hours: null } as const;
+      assert.strictEqual(yield* Desk.answerOf(begin(grace, { customerId, costs })), "costs_of_billing");
+      assert.strictEqual(yield* Desk.answerOf(begin(grace, { customerId })), "done");
+      const id = yield* begin(ada, { customerId, costs });
+      World.isWith((yield* ownView(customerId, id)).fee ?? {}, { price: 0, rate: null });
+      yield* by(ada, (who) => Projects.setCosts(id, fixed(2500, "now"), who));
+      assert.lengthOf(yield* World.unpaid(customerId), 1);
+      const { entries } = yield* seen(ada, (who) => Projects.log(id, who));
+      assert.deepStrictEqual(
+        Array.map(Array.take(entries, 2), ({ activity }) => activity._tag),
+        ["ProjectPriceBilled", "ProjectEdited"],
       );
     }),
   );

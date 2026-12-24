@@ -293,6 +293,9 @@ export const common: Common = {
     checklist: "Checkliste",
     limit: "Obergrenze",
     rate: "Stundensatz",
+    hourly: (price) => `${price} pro Stunde`,
+    price: "Preis",
+    start: "Beginn",
     billed: "Abgerechnet",
     progress: (done: string, tasks: Count): string =>
       plural(tasks, {
@@ -320,6 +323,7 @@ export const common: Common = {
     quote: "Zitat",
     preview: "Vorschau",
     quoteFrom: "Nachricht zitieren",
+    insert: "Einfügen",
     kept: "Entwurf in diesem Browser gespeichert",
   },
   change: {

@@ -8,7 +8,14 @@ import type { StaffSession } from "#domain/Access";
 import type { DepartmentId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { fieldPlaceholder, Placeholder } from "#domain/Placeholders";
-import { type CannedReplyView, type Colleague, ColleagueView, DepartmentView, FieldPlaceholder } from "#domain/Support";
+import {
+  type CannedReplyView,
+  type Colleague,
+  ColleagueView,
+  DepartmentView,
+  FieldPlaceholder,
+  type StaffTicketView,
+} from "#domain/Support";
 import { TicketStatusView } from "#domain/TicketStatus";
 import { resolve } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -47,6 +54,9 @@ export class ListStatuses extends UiHttpApi.QueryService<ListStatuses>()("staff/
   group: "desk",
   endpoint: "statuses",
 }) {}
+
+/** The last thing that has happened to a ticket, of those that the page shows. */
+export const latestOf = ({ events }: StaffTicketView) => events[0]?.id ?? null;
 
 /** What a ticket can have and who can take care of it, which forms offer, and what can stand in what they write. */
 export const Choices = Schema.Struct({
@@ -119,6 +129,7 @@ export const mentionsIn = (
   session: StaffSession | null,
 ): Ready => ({
   title: ticket.mention,
+  icon: "customer",
   texts: pipe(
     colleagues,
     Array.filter(

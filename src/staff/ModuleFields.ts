@@ -51,10 +51,13 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
     readonly before?: { readonly setting: string; readonly view: Before } | undefined;
   },
 ) => {
-  // What has to be filled in comes before what can be switched on.
+  // What has to be filled in comes before what can be switched on, and what a switch asks for stays below that switch.
   const inputs = Array.sort(
     module.inputs,
-    Order.mapInput(Order.Boolean, ({ input }: Inputs[number]) => input._tag === "Flag"),
+    Order.mapInput(
+      Order.Boolean,
+      ({ input, occasion }: Inputs[number]) => input._tag === "Flag" || Predicate.isBoolean(occasion?.is),
+    ),
   );
 
   return h.div.class("stack").children(
@@ -67,36 +70,39 @@ export const ModuleFields = <M, Whole extends object, Before extends View.Childr
         set: (next) => cell.set({ ...cell.value, [name]: next }),
       });
       const setting = cell.value[name];
-      const field = h.div.key(name).children(
-        Match.valueTags(input, {
-          Address: () =>
-            fields.text(at(Predicate.isString(setting) ? setting : ""), {
-              ...options,
-              type: "url",
-            }),
-          Choice: ({ choices }) =>
-            fields.select(at(Predicate.isString(setting) ? setting : ""), {
-              ...options,
-              options: Array.map(choices, (value) => ({ value, label: named[value] ?? value })),
-            }),
-          Flag: () => fields.checkbox(at(setting === true), options),
-          Number: () =>
-            fields.optionalInteger(at<number | null>(Predicate.isNumber(setting) ? setting : null), options),
-          Secret: ({ lines }) =>
-            (lines ? fields.secretArea : fields.secret)(
-              {
-                ...at(""),
-                value: Redacted.isRedacted(setting) ? setting : undefined,
-                set: (typed) =>
-                  cell.set(typed === undefined ? Record.remove(cell.value, name) : { ...cell.value, [name]: typed }),
-              },
-              { ...options, isStored: Array.contains(module.stored ?? [], name) },
-            ),
-          Text: ({ lines }) =>
-            (lines ? fields.area : fields.text)(at(Predicate.isString(setting) ? setting : ""), options),
-          Translated: () => fields.translated(at(isTranslated(setting) ? setting : {}), { ...options, rows: 6 }),
-        }),
-      );
+      const field = h.div
+        .key(name)
+        .class("as-is")
+        .children(
+          Match.valueTags(input, {
+            Address: () =>
+              fields.text(at(Predicate.isString(setting) ? setting : ""), {
+                ...options,
+                type: "url",
+              }),
+            Choice: ({ choices }) =>
+              fields.select(at(Predicate.isString(setting) ? setting : ""), {
+                ...options,
+                options: Array.map(choices, (value) => ({ value, label: named[value] ?? value })),
+              }),
+            Flag: () => fields.checkbox(at(setting === true), options),
+            Number: () =>
+              fields.optionalInteger(at<number | null>(Predicate.isNumber(setting) ? setting : null), options),
+            Secret: ({ lines }) =>
+              (lines ? fields.secretArea : fields.secret)(
+                {
+                  ...at(""),
+                  value: Redacted.isRedacted(setting) ? setting : undefined,
+                  set: (typed) =>
+                    cell.set(typed === undefined ? Record.remove(cell.value, name) : { ...cell.value, [name]: typed }),
+                },
+                { ...options, isStored: Array.contains(module.stored ?? [], name) },
+              ),
+            Text: ({ lines }) =>
+              (lines ? fields.area : fields.text)(at(Predicate.isString(setting) ? setting : ""), options),
+            Translated: () => fields.translated(at(isTranslated(setting) ? setting : {}), { ...options, rows: 6 }),
+          }),
+        );
       return module.before?.setting === name
         ? h.div.key(name).class("stack").children(module.before.view, field)
         : field;

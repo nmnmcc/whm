@@ -5,7 +5,7 @@
 import { and, eq, inArray, lte } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
-import { type DraftInput, type Sending, sendsAfter } from "#domain/Drafts";
+import { type DraftInput, sendsAfter } from "#domain/Drafts";
 import { Refused, type Rule } from "#domain/Errors";
 import type { AdminId, TicketId } from "#domain/Ids";
 import type { StaffReplyInput } from "#domain/Support";
@@ -18,7 +18,7 @@ import * as Drafts from "./Drafts.ts";
 import { mailAdmin } from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, first, inquiry, Office, onItsOwn, operation } from "./Operation.ts";
-import { answerAsOrdered, asStaff } from "./Support.ts";
+import { answerAsOrdered, asStaff, requireTaker } from "./Support.ts";
 
 const { sendingFiles, ticketDrafts, ticketSendings } = tables;
 
@@ -59,16 +59,18 @@ export const add = Effect.fn("Sendings.add")(function* (
   const sendsAt = DateTime.addDuration(now, sendsAfter);
   return yield* asStaff(
     id,
-    Effect.fnUntraced(function* (_, adminId) {
+    Effect.fnUntraced(function* (ticket, adminId) {
+      yield* requireTaker(ticket, answer);
       const which = { ticketId: id, adminId };
       const former = yield* take(which);
       if (former !== undefined) yield* send(former);
-      yield* writer.insert(ticketSendings).values({ ...which, actor, answer, orderedAt: now, sendsAt });
+      const row = { ...which, actor, answer, orderedAt: now, sendsAt };
+      yield* writer.insert(ticketSendings).values(row);
       if (Array.isReadonlyArrayNonEmpty(files)) {
         yield* writer.insert(sendingFiles).values(Array.map(files, (file) => ({ ...file, ...which })));
       }
       yield* writer.delete(ticketDrafts).where(and(eq(ticketDrafts.ticketId, id), eq(ticketDrafts.adminId, adminId)));
-      return { ...draftIn(answer), files: files.length, sendsAt } satisfies Sending;
+      return Drafts.sendingOf(ticket, row, files.length);
     }),
     seen,
   );
@@ -76,21 +78,20 @@ export const add = Effect.fn("Sendings.add")(function* (
 
 /** Takes an answer back, as a draft. */
 export const undo = Effect.fn("Sendings.undo")(function* (id: TicketId) {
-  const { read } = yield* Database;
   return yield* asStaff(
     id,
     Effect.fnUntraced(function* (_, adminId) {
       const row = yield* take({ ticketId: id, adminId });
       if (row === undefined) return yield* refuse("answer_sent");
-      yield* Drafts.putBack(id, adminId, draftIn(row.answer));
-      return Drafts.draftOf(yield* asked(read.query.ticketDrafts.findFirst({ where: { ticketId: id, adminId } })));
+      const kept = yield* Drafts.putBack(id, adminId, draftIn(row.answer));
+      return yield* asked(Effect.succeed(kept ?? undefined));
     }),
   );
 });
 
 /** Has an answer wait as a draft, and says so to whoever takes it for sent. */
-const giveBack = Effect.fnUntraced(function* ({ adminId, answer, ticketId }: Row, rule: Rule) {
-  yield* Drafts.putBack(ticketId, adminId, draftIn(answer));
+const giveBack = Effect.fnUntraced(function* ({ adminId, answer, orderedAt, ticketId }: Row, rule: Rule) {
+  yield* Drafts.putBack(ticketId, adminId, draftIn(answer), { rule, since: orderedAt });
   yield* mailAdmin(adminId, { _tag: "StaffAnswerUnsent", ticketId, rule });
 });
 
@@ -99,6 +100,25 @@ export const giveUp = Effect.fnUntraced(function* (ids: ReadonlyArray<TicketId>)
   const writer = yield* Writer;
   const given = yield* writer.delete(ticketSendings).where(inArray(ticketSendings.ticketId, ids)).returning();
   yield* Effect.forEach(given, (row) => giveBack(row, "ticket_changed"), { discard: true });
+});
+
+/** Whoever files a ticket while an answer waits has the last word on it: the answer changes nothing of that any more. */
+export const follow = Effect.fnUntraced(function* (
+  id: TicketId,
+  filing: Pick<StaffReplyInput, "assigneeId" | "status">,
+) {
+  if (Array.isReadonlyArrayEmpty(Struct.keys(filing))) return;
+  const writer = yield* Writer;
+  const waiting = yield* writer.select().from(ticketSendings).where(eq(ticketSendings.ticketId, id));
+  yield* Effect.forEach(
+    waiting,
+    (row) =>
+      writer
+        .update(ticketSendings)
+        .set({ answer: { ...row.answer, ...filing } })
+        .where(isOf(row)),
+    { discard: true },
+  );
 });
 
 const isRefused = Schema.is(Refused);

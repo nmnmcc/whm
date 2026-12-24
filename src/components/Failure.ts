@@ -19,7 +19,8 @@ export const Failure = Schema.Union([
 ]);
 export type Failure = typeof Failure.Type;
 
-const isDenial = Schema.is(Denial);
+/** Whether the server has understood it and does not want it. */
+export const isDenial = Schema.is(Denial);
 
 /** Whether it was one of these rules. */
 export const isRefusal = (failure: Failure, ...rules: ReadonlyArray<Rule>): boolean =>

@@ -1,0 +1,335 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "f997c968-5967-42e1-85c8-e64d2dbb6fac",
+  "prevIds": [
+    "7f11a3e2-cf2a-4a71-a9e6-dc6c7e8f55bc",
+    "715a7aa6-8755-452a-aed4-daa1c7e44235",
+    "50a5a9be-a07c-4993-a6a5-d19848bfa697"
+  ],
+  "footprints": [
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|public.projects.projects_agreed",
+        "n|ck|public.projects.projects_agreed",
+        "e|ck|public.projects.projects_agreed",
+        "n|con|public.projects.projects_agreed"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "e|col|public.projects.rate",
+        "e|col|public.projects.limit"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "starts_on"
+      ],
+      "writes": [
+        "s|col|public.projects.starts_on",
+        "n|col|public.projects.starts_on",
+        "e|col|public.projects.starts_on"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "terms"
+      ],
+      "writes": [
+        "s|col|public.projects.terms",
+        "n|col|public.projects.terms",
+        "e|col|public.projects.terms"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "hours"
+      ],
+      "writes": [
+        "s|col|public.projects.hours",
+        "n|col|public.projects.hours",
+        "e|col|public.projects.hours"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "billable_id"
+      ],
+      "writes": [
+        "s|col|public.projects.billable_id",
+        "n|col|public.projects.billable_id",
+        "e|col|public.projects.billable_id"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "rate"
+      ],
+      "writes": [
+        "s|col|public.projects.rate",
+        "n|col|public.projects.rate",
+        "e|col|public.projects.rate"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "projects",
+        "limit"
+      ],
+      "writes": [
+        "s|col|public.projects.limit",
+        "n|col|public.projects.limit",
+        "e|col|public.projects.limit"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "projects",
+        "projects_billable_id_index"
+      ],
+      "writes": [
+        "s|idx|public.projects_billable_id_index",
+        "n|idx|public.projects_billable_id_index",
+        "e|idx|public.projects_billable_id_index",
+        "n|rel|public.projects_billable_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.projects.billable_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|fk|public.projects.projects_billable_id_billables_id_fkey",
+        "n|fk|public.projects.projects_billable_id_billables_id_fkey",
+        "e|fk|public.projects.projects_billable_id_billables_id_fkey",
+        "n|con|public.projects.projects_billable_id_billables_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|tbl|public.billables",
+        "n|sch|public",
+        "n|col|public.projects.billable_id",
+        "n|col|public.billables.id",
+        "e|uniqueness|public.billables.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "projects"
+      ],
+      "writes": [
+        "s|ck|public.projects.projects_priced",
+        "n|ck|public.projects.projects_priced",
+        "e|ck|public.projects.projects_priced",
+        "n|con|public.projects.projects_priced"
+      ],
+      "reads": [
+        "n|tbl|public.projects",
+        "n|sch|public",
+        "n|col|public.projects.customer_id",
+        "n|col|public.projects.terms"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "starts_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "current_date",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "terms",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{\"_tag\":\"Hours\",\"rate\":null}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "hours",
+        "type": "double precision",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "billable_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_billable_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "billable_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_billable_id_billables_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "billable_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "billables",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "projects",
+        "name": "projects_priced",
+        "value": "\"customer_id\" is not null or \"terms\" ->> '_tag' = 'Free' or \"terms\" = '{\"_tag\": \"Hours\", \"rate\": null}'",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"projects\",\"rate\"]"
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"projects\",\"limit\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"projects\",\"projects_agreed\"]"
+    }
+  ]
+}

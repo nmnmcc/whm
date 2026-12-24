@@ -112,7 +112,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
    matters most:
 
    - **Payment type** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
-   - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
+   - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already:
+     **Read again** asks the servers which ones they have.
    - **Time of setup**: **When ordered**, **When paid**, **When the order is accepted** or **By staff**. **When paid**
      is right for most. With **When ordered**, people get the account before you have their money.
    - **Domain required**. Panels of hosting accounts cannot make one without it.
