@@ -207,7 +207,7 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => main.getByRole("textbox", { name: "Name", exact: true }).fill("ns1"));
       yield* asked(() => main.getByRole("textbox", { name: /^IP address/u }).fill("203.0.113.53"));
       yield* asked(() => main.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => main.getByText("ns1.toechter.de").waitFor());
+      yield* asked(() => main.getByRole("rowheader", { name: "ns1.toechter.de" }).waitFor());
 
       yield* asked(() => link("DNS").click());
       yield* asked(() => main.getByRole("link", { name: "Change: Name servers" }).click());
