@@ -5,8 +5,16 @@
 import { afterAll, assert } from "@effect/vitest";
 import { Array, Record } from "effect";
 
+import { PictureRoute } from "#components/Pictures";
+import { CustomerRoute } from "#customer/routes";
+import { StaffRoute } from "#staff/routes";
+
 const surroundings = () => ({
   ...process.env,
+  "where the links lead": Array.join(
+    Array.map([CustomerRoute, StaffRoute, PictureRoute], ({ base }) => base()),
+    " ",
+  ),
   "the clock": Date.now,
   "the directory": process.cwd(),
   fetch: globalThis.fetch,
