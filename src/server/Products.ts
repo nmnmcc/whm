@@ -1,7 +1,7 @@
 /** The products on sale: what staff see and change of them. */
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, Predicate, Record, Schema, Struct } from "effect";
+import { Array, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
@@ -418,6 +418,38 @@ export const publish = Effect.fn("Products.publish")(function* (id: ProductId, {
   const product = yield* locked(id);
   const { parts: waiting } = yield* ProductDrafts.view(id);
   yield* edit(id, { ...product, ...Struct.pick(waiting, parts) });
+});
+
+type Listed = ReturnType<typeof pricesOf>[number];
+
+/**
+ * Puts other prices of a product into the store. What waits to be published gets them too, where it has the prices of
+ * now, so that publishing it does not bring those back.
+ */
+export const reprice = Effect.fn("Products.reprice")(function* (
+  id: ProductId,
+  prices: ReadonlyArray<Pick<Listed, "currency" | "cycle" | "price">>,
+) {
+  const product = yield* locked(id);
+  const { parts: waiting } = yield* ProductDrafts.view(id);
+  const listed = pricesOf(product.payment);
+  const repriced = (payment: Payment): Payment =>
+    payment._tag === "Recurring"
+      ? {
+          ...payment,
+          prices: Array.map(payment.prices, (own) => {
+            const isOwn = ({ currency, cycle }: Pick<Listed, "currency" | "cycle">) =>
+              currency === own.currency && cycle === own.cycle;
+            const isListed = Array.some(listed, (one) => isOwn(one) && one.price === own.price);
+            return Option.match(Array.findFirst(prices, isOwn), {
+              onNone: () => own,
+              onSome: ({ price }) => (isListed ? { ...own, price } : own),
+            });
+          }),
+        }
+      : payment;
+  yield* edit(id, { ...product, payment: repriced(product.payment) });
+  if (waiting.payment !== undefined) yield* ProductDrafts.put(yield* view(id), { payment: repriced(waiting.payment) });
 });
 
 /** Says whether a product is for sale. That publishes it, if it was a draft. */

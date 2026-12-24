@@ -90,6 +90,7 @@ import * as Modules from "./Modules.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import * as Premiums from "./Premiums.ts";
+import * as PriceChanges from "./PriceChanges.ts";
 import * as Quotes from "./Quotes.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Standing from "./Standing.ts";
@@ -336,6 +337,17 @@ const meterTurns = part({
   find: Metering.turning,
   about: ({ id }) => ({ serviceId: id }),
   act: ({ customerId, id }) => withAccount(customerId)(Metering.beginMonth(id)),
+});
+
+/** Customers are told of new prices, and the store gets them, on the days that were planned, before anything is billed. */
+const priceChanges = atOnce({
+  due: Effect.map(PriceChanges.due, ({ length }) => onlyCounted(length)),
+  act: Effect.flatMap(inquiry(PriceChanges.due), (found) =>
+    Effect.as(
+      Effect.forEach(found, ({ id }) => operation(PriceChanges.advance(id)), { discard: true }),
+      found.length,
+    ),
+  ),
 });
 
 /** What premium names cost follows the margin and the rates of the day, before anything is billed for them. */
@@ -1040,6 +1052,7 @@ const parts = {
   tax_rates: taxRates,
   exchange_rates: exchangeRates,
   reprice: premiumPrices,
+  price_change: priceChanges,
   meter: meterTurns,
   invoice: renewals,
   lapse: missingPayments,

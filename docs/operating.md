@@ -12,37 +12,38 @@ Once a day, from the **Hour of the daily tasks** on, wsctl does this, in this or
 2. takes the [exchange rates](billing.md#several-currencies) of the European Central Bank, if **Take the exchange rates
    of the European Central Bank every day** in **Settings → Automation** is on,
 3. brings the prices of premium names of domains up to date,
-4. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
-5. issues the invoices for renewals,
-6. stops waiting for payments that were promised and did not come,
-7. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
-8. sends reminders and overdue notices,
-9. reminds of quotes that [end soon](billing.md#quotes),
-10. adds late fees,
-11. cancels invoices on which nothing was paid for long, if you have set that,
-12. ends the services whose cancellation is due,
-13. ends the services whose [last day](billing.md#a-last-day) has come,
-14. suspends services,
-15. deletes services, if you have set that,
-16. cancels unpaid orders, if you have set that,
-17. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
-18. sends the notices about domains that expire or have expired,
-19. orders renewals of domains again that were paid and did not happen,
-20. tells staff where registrars knew something else of domains,
-21. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
+4. tells customers of [new prices](billing.md#new-prices-for-what-runs), and puts them into the store on their day,
+5. adds up what services [have used](billing.md#paying-by-use) in the month that is over, on its first day,
+6. issues the invoices for renewals,
+7. stops waiting for payments that were promised and did not come,
+8. charges kept payment methods, tells whose card ends this month, and removes those that have ended,
+9. sends reminders and overdue notices,
+10. reminds of quotes that [end soon](billing.md#quotes),
+11. adds late fees,
+12. cancels invoices on which nothing was paid for long, if you have set that,
+13. ends the services whose cancellation is due,
+14. ends the services whose [last day](billing.md#a-last-day) has come,
+15. suspends services,
+16. deletes services, if you have set that,
+17. cancels unpaid orders, if you have set that,
+18. marks domains as in their grace period, in redemption or expired, and ends their extras that were cancelled,
+19. sends the notices about domains that expire or have expired,
+20. orders renewals of domains again that were paid and did not happen,
+21. tells staff where registrars knew something else of domains,
+22. has the domains looked at, those of hosting services and those that are registered: where their names lead, and which
     certificates their websites show, unless **Check domains every day** in **Settings → Automation** is off,
-22. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
-23. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
-24. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
+23. marks customers as inactive who have nothing running and have not been here for long, if you have set that,
+24. has the [tax authorities](billing.md#reverse-charge) asked about the numbers whose last answer is old,
+25. asks each server what its running services [use](integrations.md#panels), if **Check servers every minute** in
     **Settings → Automation** is on,
-25. sends the [follow-ups](mail.md#follow-ups) that are due,
-26. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
-27. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
+26. sends the [follow-ups](mail.md#follow-ups) that are due,
+27. tells [affiliates](billing.md#affiliates) once a month what the last one has brought,
+28. deletes old entries of the log of calls, old deliveries of notifications, old sessions, the mails that came in long
     ago, and what you have set an age for,
-28. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
-29. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
-30. takes up moves of files that stopped,
-31. makes a [backup](#backups-by-wsctl), if you have set where they go.
+29. [erases](security.md#erasing-a-customer) inactive and closed accounts in which nobody has paid for long, if you have set that,
+30. removes files that belong to nothing, in every [bucket](#where-files-are-kept) as well,
+31. takes up moves of files that stopped,
+32. makes a [backup](#backups-by-wsctl), if you have set where they go.
 
 There is no cron job to set up. Every process looks once a minute whether the hour has come, and the work is still done
 only once. In the same way it orders the questions to registrars about domains whose turn it is, at any hour. If wsctl

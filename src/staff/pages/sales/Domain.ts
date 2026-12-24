@@ -183,6 +183,12 @@ export const Domain = Html.component({
                     [titles.Customer, CustomerLink(h, words, visit, customer)],
                     [domains.expiresOn, expiresOn === null ? null : Day(h, words, expiresOn)],
                     [sales.price, sales.priceFor(format.money(domain.recurring), format.count(domain.years))],
+                    [
+                      sales.priceChange.next,
+                      domain.planned === null
+                        ? null
+                        : sales.planned(format.money(domain.planned.price), format.day(domain.planned.from)),
+                    ],
                     [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
                   ]),
                   timeline: Timeline(h, words, isLive ? vocabulary.domainStatus[domain.status] : null, [

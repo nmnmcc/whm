@@ -236,6 +236,16 @@ export const mail: Messages["mail"] = {
         "サービスの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "{{day}} からの新しい料金",
+      body: letter(
+        "{{day}} から、ご利用中の料金が次のとおり変わります。",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "新しい料金は、この日以降の最初の更新から適用されます。お支払い済みの分は変わりません。",
+        "ご利用中のサービスとドメインはこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `無料分の {{share}} を使用しました：${service}`,
       body: letter(
@@ -661,6 +671,7 @@ export const mail: Messages["mail"] = {
     see_project: "プロジェクトを表示",
     see_quote: "見積書を表示",
     see_service: "サービスを表示",
+    see_services: "サービスを表示",
     see_mail: "メールを表示",
     see_campaign: "キャンペーンを開く",
     see_servers: "サーバーを表示",
@@ -693,6 +704,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "反映済み：", open: "判断待ち：", more: "ほかの差異はページでご覧ください。" },
   fault: "wsctl の内部エラー。詳細はプログラムのログ",
   undelivered: (failed, of) => `${of} 件中 ${failed} 件のメールが未達`,
+  repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（現在 ${now}）` : `${next}（現在 ${now}、${cycle}）`),
   renewal: {
     automatic: (price) => `更新料のお支払いが確認でき次第、更新されます。更新料は ${price} です。`,
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",

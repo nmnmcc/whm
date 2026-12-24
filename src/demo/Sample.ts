@@ -34,6 +34,7 @@ import { BoardNoteInput } from "#domain/Notes";
 import { OptionGroupInput } from "#domain/Options";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
+import { PriceChangeTerms } from "#domain/PriceChanges";
 import { ProductGroupInput } from "#domain/ProductGroups";
 import { ProductChange, ProductInput, ProductStart } from "#domain/Products";
 import { ProjectInput, ProjectMessageInput, TaskInput } from "#domain/Projects";
@@ -1190,6 +1191,37 @@ const mailings = Effect.fn("Sample.mailings")(function* ({ staff }: Browser, sta
   });
 });
 
+/** The smallest plan becomes dearer in a few weeks, and who has it already is told today. */
+const raising = Effect.fn("Sample.raising")(function* (
+  { staff: { catalog, priceChanges } }: Browser,
+  starter: ProductId,
+  today: CalendarDate.CalendarDate,
+) {
+  const { payment } = yield* catalog.product({ params: { id: starter } });
+  if (payment._tag !== "Recurring" || !Array.isReadonlyArrayNonEmpty(payment.prices)) return;
+  const terms = yield* given(PriceChangeTerms, {
+    change: {
+      _tag: "Product",
+      productId: starter,
+      prices: Array.map(payment.prices, ({ currency, cycle, price }) => ({
+        currency,
+        cycle,
+        price: Math.round(price * 0.11) * 10,
+      })),
+      reach: "everybody",
+    },
+    day: CalendarDate.addDays(today, 45),
+    sparesUnlisted: true,
+    sparesPromoted: false,
+  });
+  const { count } = yield* priceChanges.preview({ payload: terms });
+  const reason = {
+    en: "Electricity has become a fifth dearer this year.",
+    de: "Strom ist in diesem Jahr um ein Fünftel teurer geworden.",
+  };
+  yield* priceChanges.plan({ payload: { ...terms, count, notice: { on: today, reason } } });
+});
+
 /**
  * Somebody signs up, and shows that the address is theirs. Nobody here has a mailbox in which to follow the link, so
  * this is written as wsctl would have written it, which only whoever holds its database can do.
@@ -1668,6 +1700,7 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       toCustomer: true,
     }),
   });
+  yield* raising(office, starter, today);
   yield* office.staff.logs.orderDaily({ payload: { tasks: null } });
   // Somebody has moved websites, and looks where their names lead now.
   yield* office.staff.logs.orderDaily({ payload: { tasks: ["look"] } });

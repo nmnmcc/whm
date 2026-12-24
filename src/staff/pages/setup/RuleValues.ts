@@ -162,6 +162,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     afterOrder: named(own.afterOrder),
     mailFirstInvoice: onOff,
     firstInvoiceDays: days,
+    priceNoticeDays: days,
 
     taxes: onOff,
     taxInclusive: onOff,

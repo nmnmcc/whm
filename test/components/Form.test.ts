@@ -122,11 +122,16 @@ const PortPage = Component.provide(
   [{ provider: Words, props: () => reader }, Rights],
 );
 
+const Wait = Schema.TaggedUnion({ None: {}, Days: { days: Schema.Int } });
+const noWait: typeof Wait.Encoded = { _tag: "None" };
+
 /** One field of each kind that has to be filled in, and one that need not. */
 const Order = Schema.Struct({
   size: Schema.Literals(["small", "large"]),
   /** Somebody may have chosen nothing, as a text knows no list. */
   region: OptionalLine,
+  /** What it is decides what else it has. */
+  wait: Wait,
   extras: Schema.Array(Schema.Literals(["backup", "monitoring"])),
   days: Schema.Array(Schema.Literals(["monday", "friday"])).check(Schema.isMinLength(1)),
   startsAt: Schema.toType(Schema.DateTimeUtc),
@@ -176,6 +181,7 @@ const OrderPage = Component.provide(
               initial: {
                 size: "small",
                 region: "",
+                wait: noWait,
                 extras: [],
                 days: ["monday"],
                 startsAt: reader.openedAt,
@@ -190,6 +196,7 @@ const OrderPage = Component.provide(
             },
             view: (form) => {
               const fields = Fields.of(h, words, form);
+              const wait = fields.cell("wait");
               return fields.form(
                 fields.select(fields.cell("size"), {
                   label: "Größe",
@@ -205,6 +212,20 @@ const OrderPage = Component.provide(
                     { value: "north", label: "Nord" },
                   ],
                 }),
+                fields.select(
+                  {
+                    path: `${wait.path}._tag`,
+                    value: wait.value._tag,
+                    set: (tag) => wait.set(tag === "None" ? noWait : { _tag: tag, days: 1 }),
+                  },
+                  {
+                    label: "Frist",
+                    options: [
+                      { value: "None", label: "Keine" },
+                      { value: "Days", label: "Tage" },
+                    ],
+                  },
+                ),
                 fields.checks(fields.cell("extras"), {
                   label: "Extras",
                   options: [{ value: "backup", label: "Sicherung" }],
@@ -325,7 +346,10 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
       const form = play.expect(Locator.tag("form"));
       const optional = (label: string) => form.toHaveText(new RegExp(`${label}\\(optional\\)`));
       const plain = (label: string) => form.toHaveText(new RegExp(`${label}(?!\\(optional\\))`));
-      yield* Effect.forEach(["Größe", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"], plain);
+      yield* Effect.forEach(
+        ["Größe", "Frist", "Tage", "Beginn", "Einverstanden", "Firma", "Titel", "Text", "Schlüssel"],
+        plain,
+      );
       yield* Effect.forEach(["Region", "Extras", "Ende"], optional);
     }),
   );

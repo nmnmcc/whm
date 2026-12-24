@@ -24,6 +24,20 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.passkeys.adminId, to: r.admins.id }),
     user: r.one.users({ from: r.passkeys.userId, to: r.users.id }),
   },
+  priceChanges: {
+    admin: r.one.admins({ from: r.priceChanges.adminId, to: r.admins.id }),
+    items: r.many.repricedItems(),
+    notices: r.many.priceNotices(),
+  },
+  repricedItems: {
+    change: r.one.priceChanges({ from: r.repricedItems.changeId, to: r.priceChanges.id, optional: false }),
+    customer: r.one.customers({ from: r.repricedItems.customerId, to: r.customers.id, optional: false }),
+    service: r.one.services({ from: r.repricedItems.serviceId, to: r.services.id }),
+    domain: r.one.domains({ from: r.repricedItems.domainId, to: r.domains.id }),
+  },
+  priceNotices: {
+    change: r.one.priceChanges({ from: r.priceNotices.changeId, to: r.priceChanges.id, optional: false }),
+  },
   imports: { admin: r.one.admins({ from: r.imports.adminId, to: r.admins.id }) },
   emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
@@ -308,6 +322,13 @@ export const relations = defineRelations(schema, (r) => ({
     addons: r.many.services({ from: r.services.id, to: r.services.parentId }),
     server: r.one.servers({ from: r.services.serverId, to: r.servers.id }),
     promotion: r.one.promotions({ from: r.services.promotionId, to: r.promotions.id }),
+    // There is one at most, as the table of them sees to it.
+    planned: r.one.repricedItems({
+      from: r.services.id,
+      to: r.repricedItems.serviceId,
+      where: { state: "planned" },
+      alias: "planned_service",
+    }),
     cancelRequests: r.many.cancelRequests(),
     referral: r.one.referrals({ from: r.services.id, to: r.referrals.serviceId }),
     upgrades: r.many.upgrades(),
@@ -344,6 +365,12 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     notices: r.many.domainNotices(),
     extras: r.many.domainExtras(),
+    planned: r.one.repricedItems({
+      from: r.domains.id,
+      to: r.repricedItems.domainId,
+      where: { state: "planned" },
+      alias: "planned_domain",
+    }),
   },
   domainFindings: {
     domain: r.one.domains({ from: r.domainFindings.domainId, to: r.domains.id, optional: false }),

@@ -230,6 +230,16 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服务：\n{{link}}",
       ),
     },
+    PricesChanged: {
+      subject: "{{day}} 起的新价格",
+      body: letter(
+        "自 {{day}} 起，以下价格将有调整：",
+        "{{items}}",
+        "{{#reason}}{{reason}}{{/reason}}",
+        "新价格自该日或之后的首次续费起适用。已付费用不受影响。",
+        "您可以在此查看服务和域名：\n{{link}}",
+      ),
+    },
     UsageWarning: {
       subject: `已使用包含用量的 {{share}}：${service}`,
       body: letter(
@@ -612,6 +622,7 @@ export const mail: Messages["mail"] = {
     see_project: "查看项目",
     see_quote: "查看报价单",
     see_service: "查看服务",
+    see_services: "查看服务",
     see_mail: "查看邮件",
     see_campaign: "打开邮件活动",
     see_servers: "查看服务器",
@@ -640,6 +651,7 @@ export const mail: Messages["mail"] = {
   findings: { taken: "已采用：", open: "等待您决定：", more: "页面上还有更多。" },
   fault: "wsctl 出错；详情见程序日志",
   undelivered: (failed, of) => `${of} 封邮件中有 ${failed} 封未送达`,
+  repriced: ({ cycle, next, now }) => (cycle === null ? `${next}（原为 ${now}）` : `${next}（原为 ${now}，${cycle}）`),
   renewal: {
     automatic: (price) => `付款后域名即会续费，费用为 ${price}。`,
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",

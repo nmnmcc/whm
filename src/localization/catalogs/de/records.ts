@@ -294,15 +294,25 @@ export const activity: Messages["activity"] = (format) => ({
   ServiceCorrected: ({ service }) => `Dienst ${service} an seinen Server angeglichen`,
   ServiceEntered: ({ service }) => `Dienst ${service} von Hand eingetragen`,
   ServiceHandedOver: ({ service, from, to }) => `Dienst ${service} von ${from} auf ${to} übertragen`,
-  PricesChanged: ({ of, count }) =>
+  PricesChanged: ({ of, count, day }) =>
     of === "Services"
       ? plural(format.count(count), {
-          one: `Preis von ${format.number(count)} Dienst geändert`,
-          other: `Preise von ${format.number(count)} Diensten geändert`,
+          one: `Neuen Preis für ${format.number(count)} Dienst ab ${format.day(day)} geplant`,
+          other: `Neue Preise für ${format.number(count)} Dienste ab ${format.day(day)} geplant`,
         })
       : plural(format.count(count), {
-          one: `Preis von ${format.number(count)} Domain geändert`,
-          other: `Preise von ${format.number(count)} Domains geändert`,
+          one: `Neuen Preis für ${format.number(count)} Domain ab ${format.day(day)} geplant`,
+          other: `Neue Preise für ${format.number(count)} Domains ab ${format.day(day)} geplant`,
+        }),
+  PriceChangeWithdrawn: ({ of, count, day }) =>
+    of === "Services"
+      ? plural(format.count(count), {
+          one: `Neuen Preis für ${format.number(count)} Dienst ab ${format.day(day)} zurückgezogen`,
+          other: `Neue Preise für ${format.number(count)} Dienste ab ${format.day(day)} zurückgezogen`,
+        })
+      : plural(format.count(count), {
+          one: `Neuen Preis für ${format.number(count)} Domain ab ${format.day(day)} zurückgezogen`,
+          other: `Neue Preise für ${format.number(count)} Domains ab ${format.day(day)} zurückgezogen`,
         }),
   DomainEdited: ({ domain }) => `Domain ${format.host(domain)} bearbeitet`,
   DomainEntered: ({ domain }) => `Domain ${format.host(domain)} von Hand eingetragen`,

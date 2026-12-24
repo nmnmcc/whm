@@ -98,6 +98,7 @@ export const logs: StaffTexts["logs"] = {
       tax_rates: "Aplicar as alíquotas publicadas",
       exchange_rates: "Obter as taxas de câmbio do Banco Central Europeu",
       reprice: "Atualizar os preços de domínios premium",
+      price_change: "Anunciar novos preços e colocá-los na loja",
       meter: "Somar o uso do mês passado",
       invoice: "Emitir faturas",
       lapse: "Encerrar as esperas por pagamentos prometidos",

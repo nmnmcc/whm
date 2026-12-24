@@ -30,6 +30,7 @@ import {
   OrderId,
   PayMethodId,
   PayableId,
+  PriceChangeId,
   ProjectId,
   ProjectMessageId,
   QuoteId,
@@ -133,6 +134,8 @@ export const Message = Schema.TaggedUnion({
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
   ServiceChanged: { serviceId: ServiceId },
+  /** Some of what a customer has costs something else from a day on. */
+  PricesChanged: { customerId: CustomerId, changeId: PriceChangeId },
   /** Most or all is used up of what a month includes. */
   UsageWarning: { meterId: MeterId, percent: Warning },
   /** The use of a month costs as much as the customer has set as its limit. */
@@ -314,6 +317,7 @@ export const kinds: Record<Purpose, MailKind> = {
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",
+  PricesChanged: "product",
   UsageWarning: "product",
   UsageLimitReached: "product",
   CancellationReceived: "product",

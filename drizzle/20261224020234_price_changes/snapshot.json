@@ -1,0 +1,1309 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "352ae4f0-67f5-497f-97d9-8c0a3a5a9ad8",
+  "prevIds": [
+    "c528f53d-a64b-412f-947e-c95cad0d3fb7",
+    "ca260c77-2213-400a-992e-d6a2af939797",
+    "72b7784f-acd0-42bf-8ada-6b5f1dc6fe96"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "repriced_state"
+      ],
+      "writes": [
+        "s|enum|public.repriced_state",
+        "n|enum|public.repriced_state",
+        "e|enum|public.repriced_state",
+        "n|type|public.repriced_state"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "price_changes"
+      ],
+      "writes": [
+        "s|tbl|public.price_changes",
+        "n|tbl|public.price_changes",
+        "e|tbl|public.price_changes",
+        "n|rel|public.price_changes",
+        "n|type|public.price_changes",
+        "n|rel|public.price_changes_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "price_notices"
+      ],
+      "writes": [
+        "s|tbl|public.price_notices",
+        "n|tbl|public.price_notices",
+        "e|tbl|public.price_notices",
+        "n|rel|public.price_notices",
+        "n|type|public.price_notices",
+        "n|rel|public.price_notices_pkey",
+        "n|rel|public.price_notices_mail_id_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "repriced_items"
+      ],
+      "writes": [
+        "s|tbl|public.repriced_items",
+        "n|tbl|public.repriced_items",
+        "e|tbl|public.repriced_items",
+        "n|rel|public.repriced_items",
+        "n|type|public.repriced_items",
+        "n|rel|public.repriced_items_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.repriced_state"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "price_changes",
+        "price_changes_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.price_changes_admin_id_index",
+        "n|idx|public.price_changes_admin_id_index",
+        "e|idx|public.price_changes_admin_id_index",
+        "n|rel|public.price_changes_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.price_changes",
+        "n|sch|public",
+        "n|col|public.price_changes.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "price_notices",
+        "price_notices_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.price_notices_customer_id_index",
+        "n|idx|public.price_notices_customer_id_index",
+        "e|idx|public.price_notices_customer_id_index",
+        "n|rel|public.price_notices_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.price_notices",
+        "n|sch|public",
+        "n|col|public.price_notices.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_change_id_id_index"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_change_id_id_index",
+        "n|idx|public.repriced_items_change_id_id_index",
+        "e|idx|public.repriced_items_change_id_id_index",
+        "n|rel|public.repriced_items_change_id_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.change_id",
+        "n|col|public.repriced_items.id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_customer_id_index",
+        "n|idx|public.repriced_items_customer_id_index",
+        "e|idx|public.repriced_items_customer_id_index",
+        "n|rel|public.repriced_items_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_service"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_service",
+        "n|idx|public.repriced_items_service",
+        "e|idx|public.repriced_items_service",
+        "n|rel|public.repriced_items_service"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_domain"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_domain",
+        "n|idx|public.repriced_items_domain",
+        "e|idx|public.repriced_items_domain",
+        "n|rel|public.repriced_items_domain"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_of_service"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_of_service",
+        "n|idx|public.repriced_items_of_service",
+        "e|idx|public.repriced_items_of_service",
+        "n|rel|public.repriced_items_of_service"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "repriced_items",
+        "repriced_items_of_domain"
+      ],
+      "writes": [
+        "s|idx|public.repriced_items_of_domain",
+        "n|idx|public.repriced_items_of_domain",
+        "e|idx|public.repriced_items_of_domain",
+        "n|rel|public.repriced_items_of_domain"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|col|public.repriced_items.domain_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "price_changes"
+      ],
+      "writes": [
+        "s|fk|public.price_changes.price_changes_admin_id_admins_id_fkey",
+        "n|fk|public.price_changes.price_changes_admin_id_admins_id_fkey",
+        "e|fk|public.price_changes.price_changes_admin_id_admins_id_fkey",
+        "n|con|public.price_changes.price_changes_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.price_changes",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.price_changes.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "price_notices"
+      ],
+      "writes": [
+        "s|fk|public.price_notices.price_notices_change_id_price_changes_id_fkey",
+        "n|fk|public.price_notices.price_notices_change_id_price_changes_id_fkey",
+        "e|fk|public.price_notices.price_notices_change_id_price_changes_id_fkey",
+        "n|con|public.price_notices.price_notices_change_id_price_changes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.price_notices",
+        "n|sch|public",
+        "n|tbl|public.price_changes",
+        "n|sch|public",
+        "n|col|public.price_notices.change_id",
+        "n|col|public.price_changes.id",
+        "e|uniqueness|public.price_changes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "price_notices"
+      ],
+      "writes": [
+        "s|fk|public.price_notices.price_notices_customer_id_customers_id_fkey",
+        "n|fk|public.price_notices.price_notices_customer_id_customers_id_fkey",
+        "e|fk|public.price_notices.price_notices_customer_id_customers_id_fkey",
+        "n|con|public.price_notices.price_notices_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.price_notices",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.price_notices.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "repriced_items"
+      ],
+      "writes": [
+        "s|fk|public.repriced_items.repriced_items_change_id_price_changes_id_fkey",
+        "n|fk|public.repriced_items.repriced_items_change_id_price_changes_id_fkey",
+        "e|fk|public.repriced_items.repriced_items_change_id_price_changes_id_fkey",
+        "n|con|public.repriced_items.repriced_items_change_id_price_changes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|tbl|public.price_changes",
+        "n|sch|public",
+        "n|col|public.repriced_items.change_id",
+        "n|col|public.price_changes.id",
+        "e|uniqueness|public.price_changes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "repriced_items"
+      ],
+      "writes": [
+        "s|fk|public.repriced_items.repriced_items_customer_id_customers_id_fkey",
+        "n|fk|public.repriced_items.repriced_items_customer_id_customers_id_fkey",
+        "e|fk|public.repriced_items.repriced_items_customer_id_customers_id_fkey",
+        "n|con|public.repriced_items.repriced_items_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.repriced_items.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "repriced_items"
+      ],
+      "writes": [
+        "s|fk|public.repriced_items.repriced_items_service_id_services_id_fkey",
+        "n|fk|public.repriced_items.repriced_items_service_id_services_id_fkey",
+        "e|fk|public.repriced_items.repriced_items_service_id_services_id_fkey",
+        "n|con|public.repriced_items.repriced_items_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.repriced_items.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "repriced_items"
+      ],
+      "writes": [
+        "s|fk|public.repriced_items.repriced_items_domain_id_domains_id_fkey",
+        "n|fk|public.repriced_items.repriced_items_domain_id_domains_id_fkey",
+        "e|fk|public.repriced_items.repriced_items_domain_id_domains_id_fkey",
+        "n|con|public.repriced_items.repriced_items_domain_id_domains_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.repriced_items",
+        "n|sch|public",
+        "n|tbl|public.domains",
+        "n|sch|public",
+        "n|col|public.repriced_items.domain_id",
+        "n|col|public.domains.id",
+        "e|uniqueness|public.domains.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "price_changes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "price_notices",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "repriced_items",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "repriced_state",
+        "values": [
+          "planned",
+          "applied",
+          "dropped"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "change",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "day",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "monthly",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "notice_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "reason",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'{}'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "noticed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "listed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "withdrawn_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "change_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "mail_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "change_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "domain_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "now",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "next",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "months",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "first_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "state",
+        "type": "repriced_state",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'planned'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "price_changes_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "price_notices_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_change_id_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "change_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          },
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_service",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"state\" = 'planned'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_domain",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"state\" = 'planned'",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_of_service",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_of_domain",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "domain_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "price_changes_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "price_notices_change_id_price_changes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "change_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "price_changes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "price_notices_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_change_id_price_changes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "change_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "price_changes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_domain_id_domains_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "domain_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "domains",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "price_notices_pkey",
+        "columns": [
+          "change_id",
+          "customer_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "price_changes_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_notices",
+        "name": "price_notices_mail_id_unique",
+        "nameExplicit": false,
+        "columns": [
+          "mail_id"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "price_changes",
+        "name": "price_changes_told",
+        "value": "\"noticed_at\" is null or \"notice_on\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_one",
+        "value": "num_nonnulls(\"service_id\", \"domain_id\") = 1",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "repriced_items",
+        "name": "repriced_items_moved",
+        "value": "\"now\" <> \"next\" and \"next\" >= 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    }
+  ]
+}
