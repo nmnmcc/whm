@@ -36,6 +36,11 @@ export class GetProductGroup extends UiHttpApi.QueryService<GetProductGroup>()("
   group: "catalog",
   endpoint: "group",
 }) {}
+export class GetProductMatches extends UiHttpApi.QueryService<GetProductMatches>()("staff/GetProductMatches", {
+  ...queries,
+  group: "catalog",
+  endpoint: "productMatches",
+}) {}
 export class ListOptionGroups extends UiHttpApi.QueryService<ListOptionGroups>()("staff/ListOptionGroups", {
   ...queries,
   group: "catalog",
@@ -64,7 +69,7 @@ export interface Shelves {
 }
 
 /** The products of each group, and the add-ons after them. Where there are none is left out. */
-const filledShelves = ({ groups, products }: Shelves, { translate }: Wording, { titles }: StaffTexts) =>
+export const filledShelves = ({ groups, products }: Shelves, { translate }: Wording, { titles }: StaffTexts) =>
   pipe(
     [...Array.map(groups, ({ id, name }) => ({ id, name: translate(name) })), { id: undefined, name: titles.Addons }],
     Array.map(({ id, name }) => ({ name, products: Array.filter(products, ({ place }) => place?.groupId === id) })),

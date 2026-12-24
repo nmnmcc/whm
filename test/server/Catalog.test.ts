@@ -219,11 +219,13 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
       const other = yield* World.addProduct({ prices: { monthly: 1000 } });
       const addon = yield* World.addAddon(other, 300, 0);
       const { id: group } = yield* addExtras();
-      const input = yield* plan({ upgrades: [other], addons: [addon], optionGroups: [group] });
+      const upgrades = [{ id: other, by: "staff" }] as const;
+      const addons = [{ id: addon, atOrder: false }];
+      const input = yield* plan({ upgrades, addons, optionGroups: [group] });
       const id = yield* operation(Products.add(input));
       const shown = yield* inquiry(Products.view(id));
       yield* Schema.decodeEffect(Schema.toType(ProductView), { onExcessProperty: "error" })(shown);
-      World.isWith(shown, { name: input.name, delivery: input.delivery, stock: 3, upgrades: [other], addons: [addon] });
+      World.isWith(shown, { name: input.name, delivery: input.delivery, stock: 3, upgrades, addons });
       World.isWith(shown.payment, { _tag: "Recurring", billingDay: 1, chargeNextDays: 5 });
 
       const { stock: _, ...rest } = yield* plan();
@@ -260,7 +262,10 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
   test.effect("refuses what refers to something that is not there", () =>
     Effect.gen(function* () {
       const nothing = ProductId.make("0192f0c1-2b3c-7d4e-8f5a-6b7c8d9e0f1a");
-      assert.strictEqual(yield* refusalOf(Products.add(yield* plan({ upgrades: [nothing] }))), "reference_missing");
+      assert.strictEqual(
+        yield* refusalOf(Products.add(yield* plan({ upgrades: [{ id: nothing, by: "customer" }] }))),
+        "reference_missing",
+      );
       const price = { ...priceOf("onetime", 100), currency: CurrencyCode.make("XTS") };
       const payment = { _tag: "Onetime", prices: [price] } as const;
       assert.strictEqual(yield* refusalOf(Products.add(yield* plan({ payment }))), "reference_missing");
@@ -548,17 +553,21 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         periods: null,
         renewAhead: null,
       } as const;
-      const input = yield* plan({ place: null, name: { en: "Backups" }, delivery: feature, payment, parents: [one] });
+      const parents = [{ id: one, atOrder: false }];
+      const input = yield* plan({ place: null, name: { en: "Backups" }, delivery: feature, payment, parents });
       const addon = yield* operation(Products.add(input));
-      World.isWith(yield* inquiry(Products.view(addon)), { place: null, delivery: feature, parents: [one] });
-      assert.deepStrictEqual((yield* inquiry(Products.view(one))).addons, [addon]);
+      World.isWith(yield* inquiry(Products.view(addon)), { place: null, delivery: feature, parents });
+      assert.deepStrictEqual((yield* inquiry(Products.view(one))).addons, [{ id: addon, atOrder: false }]);
 
       const { stock: _, ...rest } = yield* inquiry(Products.view(other));
-      yield* operation(Products.edit(other, { ...rest, addons: [addon] }));
-      assert.sameMembers([...(yield* inquiry(Products.view(addon))).parents], [one, other]);
+      yield* operation(Products.edit(other, { ...rest, addons: [{ id: addon, atOrder: true }] }));
+      assert.sameDeepMembers(
+        [...(yield* inquiry(Products.view(addon))).parents],
+        [...parents, { id: other, atOrder: true }],
+      );
 
-      yield* World.running(id, one, {
-        products: [{ ...World.cartProduct(one), addons: [{ productId: addon, quantity: 1 }] }],
+      yield* World.running(id, other, {
+        products: [{ ...World.cartProduct(other), addons: [{ productId: addon, quantity: 1 }] }],
       });
       assert.strictEqual(yield* refusalOf(Products.remove(addon)), "in_use");
     }),

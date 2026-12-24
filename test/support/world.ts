@@ -77,7 +77,7 @@ import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from
 import type { Settings } from "#domain/Settings";
 import type { SiteMail } from "#domain/SiteMail";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
-import type { ContactPermission } from "#domain/Vocabulary";
+import type { ContactPermission, ExchangeBy } from "#domain/Vocabulary";
 import type { Plugin } from "#plugin/Plugin";
 import { Actor, system } from "#server/Actor";
 import * as Balances from "#server/Balances";
@@ -1191,13 +1191,13 @@ export const addProduct = ({ prices, setup = "payment", package: plan = "starter
     }),
   );
 
-/** Lets two products be exchanged for each other. */
-export const makeExchangeable = (one: ProductId, other: ProductId) =>
+/** Lets two products be exchanged for each other, by customers too unless it says otherwise. */
+export const makeExchangeable = (one: ProductId, other: ProductId, by: ExchangeBy = "customer") =>
   operation(
     Writer.use((writer) =>
       writer.insert(tables.productUpgrades).values([
-        { productId: one, upgradeId: other },
-        { productId: other, upgradeId: one },
+        { productId: one, upgradeId: other, by },
+        { productId: other, upgradeId: one, by },
       ]),
     ),
   );

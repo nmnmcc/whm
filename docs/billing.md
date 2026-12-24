@@ -1405,8 +1405,10 @@ there waits to be published, like any other change of the product.
 
 ## Changing a plan
 
-On the page **Plan** of a service, customers can switch to the products listed under **Possible changes**, to another cycle,
-and to other options. It shows what is due for that now, and what each period costs from then on. Whoever chooses a
+On the page **Plan** of a service, customers can switch to other products, to another cycle, and to other options. Which
+products these are stands under **Extras and changes** of the product that they have, in **Possible changes**, with what
+each costs more or less, and how often services were changed to it this year. **Changed by** says for each whether
+customers can do that by themselves, or only staff for them. It shows what is due for that now, and what each period costs from then on. Whoever chooses a
 [kept payment method](#kept-payment-methods) there pays with the same button. The service has to be active, with no unpaid renewal and no cancellation. Only products that are set up in the same way can
 be listed there, by the same panel or all by hand, as an account cannot move from one panel to another by itself. For
 the same reason, a product keeps its panel once it has services at servers.
@@ -1578,6 +1580,10 @@ keep what they have, at the price that they have.
 An add-on is a product that is sold with others instead of standing in the store by itself. So it has all that a product
 has: prices, a panel, a moment when it is set up, a welcome mail, options, quantity and stock. For the customer it is a
 service below a service.
+
+**Extras and changes** has the add-ons of a product, and how many of its services have each. At an add-on it has the
+products that it goes with. The store offers it while such a product is ordered, unless **Shown when ordering** is off:
+then customers find it only at a service that they have. Staff can add it to any order.
 
 - What is set up for an add-on is an account of its own, or [a change of the
   account](integrations.md#add-ons-that-change-an-account) of the service, or nothing that wsctl does.

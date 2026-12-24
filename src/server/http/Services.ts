@@ -211,8 +211,7 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     dismissCancellation: ({ params }) => operation(Services.withOwnerOf(params.id)(Endings.dismiss(params.id))),
 
     plans: ({ params: { id } }) => readOwner(id, Upgrades.staffPlans(id)),
-    quoteChange: ({ params: { id }, payload: { starts, ...change } }) =>
-      readOwner(id, Upgrades.quote(id, change, starts)),
+    quoteChange: ({ params: { id }, payload }) => readOwner(id, Upgrades.staffQuote(id, payload)),
     change: ({ params: { id }, payload }) =>
       Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), (invoice) => invoice ?? null),
     withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),

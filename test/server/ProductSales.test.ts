@@ -2,10 +2,12 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect } from "effect";
 
 import { Price } from "#domain/Amount";
+import * as CalendarDate from "#domain/CalendarDate";
 import { Rate } from "#domain/Rate";
 import { inquiry, operation } from "#server/Operation";
 import * as Products from "#server/Products";
 import * as ProductSales from "#server/ProductSales";
+import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
 
@@ -69,6 +71,34 @@ layer(World.layer, { buildPerTest: true })("What a product brings in", (test) =>
           { id: large, services: 1, income: World.dollars(3000) },
         ],
       );
+    }),
+  );
+
+  test.effect("comes with how often its add-ons are had, and what it was changed to in this year", () =>
+    Effect.gen(function* () {
+      yield* World.setDay("2024-12-10");
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const large = yield* World.addProduct({ prices: { monthly: 3000 } });
+      const backups = yield* World.addAddon(small, 200, 0);
+      yield* World.addAddon(small, 300, 0);
+      yield* World.makeExchangeable(small, large);
+      const { id } = yield* World.addCustomer();
+      const withBackups = {
+        products: [{ ...World.cartProduct(small), addons: [{ productId: backups, quantity: 1 }] }],
+      };
+      yield* World.running(id, small, withBackups);
+      const [early, late] = [yield* World.running(id, small), yield* World.running(id, small)];
+      const change = { productId: large, cycle: "monthly", quantity: 1, choices: [], starts: "now" } as const;
+      yield* World.onAccount(id, Upgrades.decide(early.id, change));
+      yield* World.setDay("2025-01-02");
+      World.isWith(yield* inquiry(ProductSales.matches(small)), { since: "2025-01-01", changes: [] });
+      yield* World.onAccount(id, Upgrades.decide(late.id, change));
+      assert.deepStrictEqual(yield* inquiry(ProductSales.matches(small)), {
+        services: 1,
+        addons: [{ id: backups, services: 1 }],
+        since: CalendarDate.CalendarDate.make("2025-01-01"),
+        changes: [{ id: large, changes: 1 }],
+      });
     }),
   );
 

@@ -523,7 +523,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       kind: "hosting",
       requireDomain: true,
       payment: { ...recurring, prices: inEuros(500, 900) },
-      upgrades: [business],
+      upgrades: [{ id: business, by: "customer" }],
     }),
   });
   const trial = yield* catalog.addProduct({
@@ -539,7 +539,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       kind: "hosting",
       payment: { _tag: "Free" },
       termDays: 14,
-      upgrades: [starter],
+      upgrades: [{ id: starter, by: "customer" }],
     }),
   });
   yield* catalog.arrangeProducts({ payload: [trial, starter, business] });
@@ -744,7 +744,12 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       ],
     }),
   });
-  const extra = { ...product, place: null, kind: "other", parents: [starter, business] } as const;
+  const extra = {
+    ...product,
+    place: null,
+    kind: "other",
+    parents: Array.map([starter, business], (id) => ({ id, atOrder: true })),
+  } as const;
   yield* catalog.addProduct({
     payload: yield* given(ProductInput, {
       ...extra,

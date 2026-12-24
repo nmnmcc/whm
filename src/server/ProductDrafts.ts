@@ -25,14 +25,15 @@ export type Written = Readonly<Partial<Record<ProductPart, Schema.Json>>>;
 const bySlot = Order.mapInput(Order.String, ({ currency, cycle }: Prices[number]) => `${currency} ${cycle}`);
 const inOrder = <A extends Prices[number]>(prices: ReadonlyArray<A>) => Array.sort(prices, bySlot);
 const sorted = <A extends string>(ids: ReadonlyArray<A>) => Array.sort(ids, Order.String);
+const byId = Order.mapInput(Order.String, ({ id }: { readonly id: ProductId }) => id);
 
 /** What says the same is the same: neither prices nor what goes with a product have an order that means anything. */
 const settled = ({ addons, optionGroups, parents, payment, upgrades, ...parts }: ProductChange): ProductChange => ({
   ...parts,
-  ...(addons === undefined ? {} : { addons: sorted(addons) }),
+  ...(addons === undefined ? {} : { addons: Array.sort(addons, byId) }),
   ...(optionGroups === undefined ? {} : { optionGroups: sorted(optionGroups) }),
-  ...(parents === undefined ? {} : { parents: sorted(parents) }),
-  ...(upgrades === undefined ? {} : { upgrades: sorted(upgrades) }),
+  ...(parents === undefined ? {} : { parents: Array.sort(parents, byId) }),
+  ...(upgrades === undefined ? {} : { upgrades: Array.sort(upgrades, byId) }),
   ...(payment === undefined
     ? {}
     : {

@@ -313,7 +313,7 @@ const optionOf = (
 
 /** An add-on with the cycles of the product that it can be had in, if there are any. */
 const addonOf = (
-  { status, id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
+  { id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
   offers: Offers,
   buyer: Pricing.Buyer,
 ) => {
@@ -328,7 +328,7 @@ const addonOf = (
     ),
     Array.getSomes,
   );
-  return status === "listed" && stock !== 0 && Array.isReadonlyArrayNonEmpty(priced)
+  return stock !== 0 && Array.isReadonlyArrayNonEmpty(priced)
     ? Option.some({ id, name: textOf(name), description: textOf(description), quantities, offers: priced })
     : Option.none();
 };
@@ -390,7 +390,9 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),
       Array.getSomes,
     ),
-    addons: Array.getSomes(Array.map(found.addons, (addon) => addonOf(addon, entry.offers, buyer))),
+    addons: Array.getSomes(
+      Array.map(Pricing.addonsAtOrder(found, buyer), (addon) => addonOf(addon, entry.offers, buyer)),
+    ),
     usage: yield* UsagePrices.offersFor(found, buyer),
   } satisfies StoreProduct;
 });

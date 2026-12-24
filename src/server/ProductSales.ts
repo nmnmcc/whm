@@ -1,12 +1,14 @@
 /** What products bring in: at which prices they are had, what comes of that in a month, and how many are new. */
-import { and, count, desc, eq, gte, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Option, Struct } from "effect";
+import { and, count, countDistinct, desc, eq, gte, inArray, ne, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import { Array, Effect, HashMap, Option, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { isRecurring as recurs } from "#domain/Cycle";
 import type { ProductId } from "#domain/Ids";
-import type { ProductIncomes, ProductSales } from "#domain/Products";
+import type { ProductIncomes, ProductMatches, ProductSales } from "#domain/Products";
+import { LiveServiceStatus } from "#domain/Vocabulary";
 
 import * as Currencies from "./Currencies.ts";
 import { Database } from "./database/Database.ts";
@@ -123,4 +125,35 @@ export const view = Effect.fn("ProductSales.view")(function* (id: ProductId) {
       };
     }),
   } satisfies ProductSales;
+});
+
+/** How much what goes with a product is used. */
+export const matches = Effect.fn("ProductSales.matches")(function* (id: ProductId) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  yield* asked(read.query.products.findFirst({ where: { id }, columns: { id: true } }));
+  const { upgrades } = tables;
+  const since = CalendarDate.startOfYear(today);
+  const isLive = inArray(services.status, LiveServiceStatus.literals);
+  const isOfProduct = and(eq(services.productId, id), isLive);
+  const addon = alias(services, "addon");
+  const had = yield* read
+    .select({ id: addon.productId, services: countDistinct(services.id) })
+    .from(services)
+    .innerJoin(addon, eq(addon.parentId, services.id))
+    .where(and(isOfProduct, inArray(addon.status, LiveServiceStatus.literals)))
+    .groupBy(addon.productId);
+  const changes = yield* read
+    .select({ id: upgrades.productId, changes: count() })
+    .from(upgrades)
+    .where(and(eq(upgrades.previousProductId, id), ne(upgrades.productId, id), gte(upgrades.appliedOn, since)))
+    .groupBy(upgrades.productId);
+  return {
+    services: yield* read.$count(services, isOfProduct),
+    addons: Array.flatMap(had, ({ id: addonId, services: having }) =>
+      Predicate.isNull(addonId) ? [] : [{ id: addonId, services: having }],
+    ),
+    since,
+    changes,
+  } satisfies ProductMatches;
 });

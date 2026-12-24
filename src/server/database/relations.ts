@@ -131,18 +131,14 @@ export const relations = defineRelations(schema, (r) => ({
     }),
     prices: r.many.prices(),
     usageTerms: r.many.usageTerms(),
-    upgrades: r.many.products({
-      from: r.products.id.through(r.productUpgrades.productId),
-      to: r.products.id.through(r.productUpgrades.upgradeId),
-    }),
+    exchanges: r.many.productUpgrades({ from: r.products.id, to: r.productUpgrades.productId }),
     addons: r.many.products({
       from: r.products.id.through(r.productAddons.productId),
       to: r.products.id.through(r.productAddons.addonId),
     }),
-    parents: r.many.products({
-      from: r.products.id.through(r.productAddons.addonId),
-      to: r.products.id.through(r.productAddons.productId),
-    }),
+    /** What is said of each add-on with this product, and of this one as an add-on with each product. */
+    ownAddons: r.many.productAddons({ from: r.products.id, to: r.productAddons.productId }),
+    ownParents: r.many.productAddons({ from: r.products.id, to: r.productAddons.addonId }),
     optionGroups: r.many.optionGroups({
       from: r.products.id.through(r.optionGroupProducts.productId),
       to: r.optionGroups.id.through(r.optionGroupProducts.groupId),

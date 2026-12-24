@@ -16,7 +16,14 @@ import { DeliveryInputs } from "./DeliveryInputs.ts";
 import { drafted, DraftForm, type Marks, SaveProductDraft, UndoProductDraft, Waiting } from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { MatchInputs } from "./MatchInputs.ts";
-import { GetCatalogChoices, GetProductGroup, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
+import {
+  GetCatalogChoices,
+  GetProductGroup,
+  GetProductMatches,
+  ListCurrencies,
+  ListOptionGroups,
+  ListProducts,
+} from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
 import { SetProductStock, StockForm, StockInputs } from "./Stock.ts";
 import { Trials } from "./Trials.ts";
@@ -38,6 +45,10 @@ export const ProductTab = Html.component({
     products: { query: ListProducts, ...all },
     optionGroups: { query: ListOptionGroups, ...all },
     choices: { query: GetCatalogChoices, ...all },
+    matches: {
+      query: GetProductMatches,
+      args: ({ props: { route } }) => (route._tag === "ProductMatch" ? { params: { id: route.params.id } } : undefined),
+    },
     /** The group in which it stands now, with what it has there. */
     group: {
       query: GetProductGroup,
@@ -100,7 +111,15 @@ export const ProductTab = Html.component({
                       Match.when("ProductPrices", () => PaymentInputs(h, words, texts, form, known.currencies, marks)),
                       Match.when("ProductDelivery", () => DeliveryInputs(h, words, texts, form, known.choices, marks)),
                       Match.when("ProductMatch", () =>
-                        MatchInputs(h, words, texts, form, product, { ...known, groups }, marks),
+                        MatchInputs(
+                          h,
+                          words,
+                          texts,
+                          form,
+                          product,
+                          { ...known, groups, matches: AsyncResult.value(h.queries.matches) },
+                          marks,
+                        ),
                       ),
                       Match.exhaustive,
                     ),
@@ -121,6 +140,7 @@ export const ProductTab = Html.component({
     Component.provide([
       ...frameLayers,
       GetProductGroup.layer,
+      GetProductMatches.layer,
       ListCurrencies.layer,
       ListProducts.layer,
       ListOptionGroups.layer,
