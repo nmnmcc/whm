@@ -13,6 +13,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "the last day",
   sign_in: "the last sign-in",
   entry: "creation",
+  begin: "the beginning",
 };
 
 export const logs = {
@@ -149,6 +150,7 @@ export const logs = {
       usage: "Ask servers for the usage of their services",
       compare: "Compare accounts with services",
       test: "Test connections",
+      announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",
       delete: "Delete old records",

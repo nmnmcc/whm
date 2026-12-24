@@ -13,6 +13,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "le dernier jour",
   sign_in: "la dernière connexion",
   entry: "la création",
+  begin: "le début",
 };
 const onMarks: Readonly<Record<TaskMark, string>> = {
   renewal: "Jour du renouvellement",
@@ -21,6 +22,7 @@ const onMarks: Readonly<Record<TaskMark, string>> = {
   end: "Dernier jour",
   sign_in: "Jour de la dernière connexion",
   entry: "Jour de la création",
+  begin: "Jour du début",
 };
 
 export const logs: StaffTexts["logs"] = {
@@ -157,6 +159,7 @@ export const logs: StaffTexts["logs"] = {
       usage: "Interroger les serveurs sur l’utilisation de leurs services",
       compare: "Comparer les comptes et les services",
       test: "Tester les connexions",
+      announce_work: "Annoncer les travaux planifiés",
       follow_up: "Envoyer les messages de suivi",
       affiliate_month: "Envoyer les bilans mensuels aux affiliés",
       delete: "Supprimer les anciennes données",

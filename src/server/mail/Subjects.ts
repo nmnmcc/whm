@@ -3,7 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import { Array, Effect, Option, pipe, Predicate, Redacted, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -31,7 +31,7 @@ import type {
   TicketReplyId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import type { Language } from "#domain/Language";
+import { Language } from "#domain/Language";
 import { About as Matter, Message, type Purpose, type Returned } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
@@ -41,6 +41,7 @@ import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
 import { type VariableOf, usualDelivery } from "#domain/Templates";
+import type { InEach, Translated } from "#domain/Translated";
 import {
   type DomainStatus,
   type InvoiceStatus,
@@ -88,7 +89,7 @@ import { shared } from "../Support.ts";
 import * as Taxes from "../Taxes.ts";
 import type { Wording } from "../Wording.ts";
 import { type Fact, type Facts, type FactsFor, hidden, itemsOf } from "./Facts.ts";
-import { drawn, passageOf } from "./Passage.ts";
+import { drawn, type Passage, passageOf } from "./Passage.ts";
 import type { Reader } from "./Readers.ts";
 
 export interface Ticket {
@@ -646,6 +647,31 @@ const aboutCustomer = Effect.fnUntraced(function* (id: CustomerId) {
   };
 });
 
+const momentIn = ({ format }: Wording, at: DateTime.Utc | null) =>
+  Predicate.isNull(at) ? "" : format.instantWithZone(at);
+
+/** An issue of the network, with a text about it in every language in which staff have written it. */
+const aboutIssue = Effect.fnUntraced(function* (
+  { id, title }: Pick<typeof tables.networkIssues.$inferSelect, "id" | "title">,
+  body: Translated,
+) {
+  const { href: link } = yield* Site.networkIssuePage(id);
+  const written = Array.flatMap(Language.literals, (language) =>
+    Array.map(Array.fromNullishOr(body[language]), (text) => ({ language, text })),
+  );
+  const passages = yield* Effect.forEach(written, ({ language, text }) =>
+    Effect.map(drawn(text, { isOwn: true }), (passage) => [language, passage] as const),
+  );
+  const message: InEach<Passage> = Record.fromEntries(passages);
+  return {
+    facts: ({ find, translate }: Wording) => ({
+      subject: translate(title),
+      message: find(message)?.text ?? "",
+      link,
+    }),
+  };
+});
+
 /** What a quote says that its reader accepts or has accepted. */
 const termsOf = (quote: QuoteView, wording: Wording) => {
   const lines = Array.map(quote.lines, ({ amount, description, quantity }) => ({
@@ -952,6 +978,54 @@ const abouts = {
     Effect.map(aboutClosed(ticketId), ({ factsOf, ticket }) => ({ ticket, facts: (_, reader) => factsOf(reader) })),
   MailRefused: ({ reason, subject }) =>
     Effect.succeed({ facts: ({ messages }) => ({ subject, reason: messages.mail.refusal[reason] }) }),
+  IssueTold: Effect.fnUntraced(function* ({ updateId: id }) {
+    const { read } = yield* Database;
+    const { body, issue, status } = yield* asked(
+      read.query.issueUpdates.findFirst({ where: { id }, with: { issue: true } }),
+    );
+    const { facts } = yield* aboutIssue(issue, body);
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        status: wording.messages.vocabulary.issueStatus[status],
+        // What is resolved has ended.
+        until: status === "resolved" ? "" : momentIn(wording, issue.endsAt),
+      }),
+    };
+  }),
+  WorkAhead: Effect.fnUntraced(function* ({ issueId: id }) {
+    const { read } = yield* Database;
+    const { now } = yield* Office;
+    const { updates, ...issue } = yield* asked(
+      read.query.networkIssues.findFirst({
+        where: { id, status: "scheduled", startsAt: { gt: now } },
+        with: { updates: { columns: { body: true }, orderBy: { id: "desc" }, limit: 1 } },
+      }),
+    );
+    const { facts } = yield* aboutIssue(issue, updates[0]?.body ?? {});
+    return {
+      facts: (wording) => ({
+        ...facts(wording),
+        at: momentIn(wording, issue.startsAt),
+        until: momentIn(wording, issue.endsAt),
+      }),
+    };
+  }),
+  IssueSummary: Effect.fnUntraced(function* ({ issueId: id }) {
+    const { read } = yield* Database;
+    const { body, issue } = yield* asked(
+      read.query.issueSummaries.findFirst({
+        where: { issueId: id, publishedAt: { isNotNull: true } },
+        with: { issue: true },
+      }),
+    );
+    return yield* aboutIssue(issue, body);
+  }),
+  FollowerInvited: ({ language, link, validUntil }) =>
+    Effect.succeed({
+      language,
+      facts: ({ format }) => ({ validUntil: format.instantWithZone(validUntil), link }),
+    }),
   QuoteDelivered: aboutOpenQuote,
   QuoteEnding: aboutOpenQuote,
   QuoteAccepted: Effect.fnUntraced(function* ({ quoteId: id }) {

@@ -420,6 +420,39 @@ export const mail: Messages["mail"] = {
       subject: "您的邮件未被接收",
       body: letter("您的邮件{{#subject}}“{{subject}}”{{/subject}}未被接收，没有人看到它。", "{{reason}}"),
     },
+    IssueTold: {
+      subject: "{{status}}：{{subject}}",
+      body: letter(
+        "“{{subject}}”有新进展：{{status}}",
+        "{{message}}",
+        given("until", "预计结束：{{until}}"),
+        given("link", "全部进展见此处：\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "计划维护：{{subject}}",
+      body: letter(
+        "我们将在以下时间维护网络。",
+        "开始：{{at}}{{#until}}\n预计结束：{{until}}{{/until}}",
+        "{{message}}",
+        given("link", "详情见此处：\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "事件总结：{{subject}}",
+      body: letter(
+        "该事件已经结束。以下是原因和我们采取的措施：",
+        "{{message}}",
+        given("link", "各项措施和全部进展见此处：\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "请确认：{{company}} 的网络状态通知",
+      body: letter(
+        "有人请我们向此地址发送网络通知。如果是您本人，请在 {{validUntil}} 前打开此链接：\n{{link}}",
+        "如果不是您本人，请忽略此邮件，我们不会再发送。",
+      ),
+    },
     QuoteDelivered: {
       subject: "报价单 {{quote}}：{{subject}}",
       body: letter(
@@ -710,6 +743,7 @@ export const mail: Messages["mail"] = {
     pay: "立即付款",
     rate: "评价服务",
     see_account: "打开账户",
+    see_issue: "查看详情",
     see_blocks: "查看屏蔽的网络",
     see_commissions: "查看佣金",
     see_customer: "打开客户",
@@ -762,7 +796,11 @@ export const mail: Messages["mail"] = {
     paid: "续费款项已支付，我们会为您办理续费，您无需任何操作。",
     off: "自动续费已关闭。如果您想保留该域名，请及时续费。",
   },
-  unsubscribe: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
+  ending: {
+    news: "您收到此邮件，是因为您选择了接收新闻和优惠信息。您可以在此退订：",
+    following: "您可以在此选择发送哪些通知、发给谁：",
+    follower: "您收到此邮件，是因为您订阅了我们的网络状态。您可以在此退订：",
+  },
   signInChange: {
     password: "您的密码已更改",
     authenticator_added: "已设置身份验证器",

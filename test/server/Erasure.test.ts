@@ -2,7 +2,7 @@
 import { assert, layer } from "@effect/vitest";
 import { count, eq, is, sql } from "drizzle-orm";
 import { getTableConfig, PgTable, snakeCase, text, uuid } from "drizzle-orm/pg-core";
-import { Array, Effect, Exit, Option, Order, Record, Redacted, Ref, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Exit, Option, Order, Record, Redacted, Ref, Schema, String, Struct } from "effect";
 import { SecureRandom } from "effect/crypto";
 import { SqlClient } from "effect/sql";
 
@@ -255,6 +255,7 @@ const lived = Effect.gen(function* () {
       yield* Failures.record({ _tag: "TaxId", customerId: id, number: "XI123456789" }, "Zenobia Quill", {
         _tag: "Fault",
       });
+      yield* writer.insert(tables.followers).values({ email, language: "en", since: yield* DateTime.now });
       yield* writer.insert(tables.incomingMails).values({
         sender: contactEmail,
         senderName: "Barnaby Quill",
@@ -315,6 +316,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "email_logs",
         "failures",
         "field_values",
+        "followers",
         "hook_deliveries",
         "incoming_mails",
         "invoices",

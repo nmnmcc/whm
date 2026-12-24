@@ -447,6 +447,39 @@ export const mail: Messages["mail"] = {
         "{{reason}}",
       ),
     },
+    IssueTold: {
+      subject: "{{status}}: {{subject}}",
+      body: letter(
+        "zu „{{subject}}“ gibt es Neues: {{status}}",
+        "{{message}}",
+        given("until", "Voraussichtliches Ende: {{until}}"),
+        given("link", "Hier finden Sie alles, was wir dazu gemeldet haben:\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "Geplante Arbeiten: {{subject}}",
+      body: letter(
+        "wir arbeiten an unserem Netzwerk.",
+        "Beginn: {{at}}{{#until}}\nVoraussichtliches Ende: {{until}}{{/until}}",
+        "{{message}}",
+        given("link", "Mehr dazu finden Sie hier:\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "Was geschehen war: {{subject}}",
+      body: letter(
+        "die Störung ist vorbei. Hier lesen Sie, was geschehen war und was wir dagegen tun:",
+        "{{message}}",
+        given("link", "Die Maßnahmen und den ganzen Verlauf finden Sie hier:\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "Bitte bestätigen: Netzwerkstatus von {{company}}",
+      body: letter(
+        "jemand hat uns gebeten, Meldungen zu unserem Netzwerk an diese Adresse zu senden. Wenn Sie das waren, öffnen Sie bitte bis {{validUntil}} diesen Link:\n{{link}}",
+        "Wenn Sie das nicht waren, ignorieren Sie diese Nachricht. Es kommt dann keine weitere.",
+      ),
+    },
     QuoteDelivered: {
       subject: "Angebot {{quote}}: {{subject}}",
       body: letter(
@@ -766,6 +799,7 @@ export const mail: Messages["mail"] = {
     pay: "Jetzt bezahlen",
     rate: "Hilfe bewerten",
     see_account: "Konto öffnen",
+    see_issue: "Details ansehen",
     see_blocks: "Gesperrte Netze ansehen",
     see_commissions: "Provisionen ansehen",
     see_customer: "Kundenkonto öffnen",
@@ -823,8 +857,12 @@ export const mail: Messages["mail"] = {
     paid: "Die Verlängerung ist bezahlt und wird ausgeführt. Sie müssen nichts tun.",
     off: "Die automatische Verlängerung ist ausgeschaltet. Wenn Sie die Domain behalten möchten, verlängern Sie sie bitte rechtzeitig.",
   },
-  unsubscribe:
-    "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",
+  ending: {
+    news: "Sie erhalten diese Nachricht, weil Sie Neuigkeiten und Angebote wünschen. Hier können Sie sie abbestellen:",
+    following: "Welche dieser Nachrichten an wen gehen, lässt sich hier einstellen:",
+    follower:
+      "Sie erhalten diese Nachricht, weil Sie unseren Netzwerkstatus abonniert haben. Hier können Sie ihn abbestellen:",
+  },
   signInChange: {
     password: "Ihr Passwort wurde geändert",
     authenticator_added: "Eine Authenticator-App wurde eingerichtet",

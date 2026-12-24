@@ -3,11 +3,13 @@
  * servers are. The operator decides who sees it. What the services of a
  * customer suffer from is told to them in any case.
  */
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import { daysShown } from "#domain/Availability";
+import * as CalendarDate from "#domain/CalendarDate";
+import { daysAhead } from "#domain/Following";
 import type { NetworkIssueId, ServerId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import {
@@ -25,6 +27,7 @@ import { actingAdmin } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
 import { issueSummaries, issueUpdates, networkIssues } from "./database/schema/index.ts";
+import * as Following from "./Following.ts";
 import { refuse } from "./Ledger.ts";
 import { Account, asked, audit, first, known, Office, officeWording } from "./Operation.ts";
 import { admission, type Reader, reading } from "./Readers.ts";
@@ -51,18 +54,61 @@ export const tell = Effect.fn("Network.tell")(function* (id: NetworkIssueId, inp
   const writer = yield* Writer;
   const { now } = yield* Office;
   const { translate } = yield* officeWording;
-  const { startsAt, title } = yield* locked(id);
+  const issue = yield* locked(id);
+  const { startsAt, title } = issue;
   const { body, status } = input;
   const isOver = status === "resolved";
   // What was called off before it began has taken no time.
   const endsAt = input.endsAt ?? (isOver ? DateTime.max(startsAt, now) : null);
   yield* inOrder(startsAt, endsAt);
-  yield* writer.insert(issueUpdates).values({ issueId: id, status, body, adminId: yield* actingAdmin, postedAt: now });
+  const update = yield* known(
+    first(
+      writer
+        .insert(issueUpdates)
+        .values({ issueId: id, status, body, adminId: yield* actingAdmin, postedAt: now })
+        .returning({ id: issueUpdates.id }),
+    ),
+  );
   yield* writer
     .update(networkIssues)
     .set({ status, endsAt, nextAt: isOver ? null : input.nextAt, updatedAt: now })
     .where(eq(networkIssues.id, id));
   yield* audit({ _tag: "IssueTold", issueId: id, name: translate(title), status });
+  if (input.isMailed) yield* Following.tellOf(issue, { _tag: "IssueTold", updateId: update.id });
+});
+
+/** On which day something begins where the operator is. */
+const dayOf = (at: DateTime.Utc) =>
+  Effect.map(Office, ({ settings }) => CalendarDate.ofInstant(DateTime.setZone(at, settings.timeZone)));
+
+/** Whether mails about planned work are due: one of the days for that has come, and none were sent since. */
+const isDue = Effect.fnUntraced(function* ({ mailedAt, startsAt }: typeof networkIssues.$inferSelect) {
+  const { today } = yield* Office;
+  const begin = yield* dayOf(startsAt);
+  const last = Predicate.isNull(mailedAt) ? null : yield* dayOf(mailedAt);
+  return Array.some(daysAhead, (days) => {
+    const on = CalendarDate.addDays(begin, -days);
+    return !CalendarDate.isBefore(today, on) && (last === null || CalendarDate.isBefore(last, on));
+  });
+});
+
+/** The planned work of which it is time to tell again. */
+export const unannounced = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const found = yield* read.query.networkIssues.findMany({
+    where: { status: "scheduled", startsAt: { gt: now } },
+    orderBy: { startsAt: "asc", id: "asc" },
+  });
+  return yield* Effect.filter(found, isDue);
+}).pipe(Effect.withSpan("Network.unannounced"));
+
+/** Tells everybody who follows planned work that it begins soon, unless it was called off or told of meanwhile. */
+export const announce = Effect.fn("Network.announce")(function* (id: NetworkIssueId) {
+  const { now } = yield* Office;
+  const issue = yield* locked(id);
+  const isAhead = issue.status === "scheduled" && DateTime.isGreaterThan(issue.startsAt, now);
+  if (isAhead && (yield* isDue(issue))) yield* Following.tellOf(issue, { _tag: "WorkAhead", issueId: id });
 });
 
 export const addIssue = Effect.fn("Network.addIssue")(function* ({ update, ...input }: NetworkIssueInput) {
@@ -92,7 +138,13 @@ export const summarize = Effect.fn("Network.summarize")(function* (
 ) {
   const writer = yield* Writer;
   const { now } = yield* Office;
-  const { title } = yield* locked(id);
+  const issue = yield* locked(id);
+  const published = yield* first(
+    writer
+      .select({ at: issueSummaries.publishedAt })
+      .from(issueSummaries)
+      .where(and(eq(issueSummaries.issueId, id), isNotNull(issueSummaries.publishedAt))),
+  );
   const written = { body, measures, adminId: yield* actingAdmin };
   yield* writer
     .insert(issueSummaries)
@@ -104,7 +156,9 @@ export const summarize = Effect.fn("Network.summarize")(function* (
         publishedAt: isPublished ? sql`coalesce(${issueSummaries.publishedAt}, excluded.published_at)` : null,
       },
     });
-  yield* log("RecordSaved", title);
+  yield* log("RecordSaved", issue.title);
+  // Nobody sees what was learned from a draft, and whoever has read a summary does not get it again.
+  if (isPublished && published === undefined && issue.status !== null) yield* Following.tellSummary(issue);
 });
 
 export const removeIssue = Effect.fn("Network.removeIssue")(function* (id: NetworkIssueId) {
@@ -422,7 +476,7 @@ export const serverList = Effect.fn("Network.serverList")(function* (reader: Rea
 });
 
 /** How many days ahead every page tells of what is planned. */
-const daysAhead = 7;
+const daysNoticed = 7;
 
 /**
  * What every page tells a reader about the network. What has no server is for all who may know the state of it, and
@@ -431,7 +485,7 @@ const daysAhead = 7;
 export const notices = Effect.fn("Network.notices")(function* (reader: Reader) {
   const { now, settings } = yield* Office;
   const isAdmitted = Result.isSuccess(admission(settings.networkReaders, reader));
-  const end = DateTime.add(now, { days: daysAhead });
+  const end = DateTime.add(now, { days: daysNoticed });
   return pipe(
     yield* unfinished(reader),
     Array.filter(

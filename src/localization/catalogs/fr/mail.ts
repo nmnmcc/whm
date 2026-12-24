@@ -445,6 +445,39 @@ export const mail: Messages["mail"] = {
         "{{reason}}",
       ),
     },
+    IssueTold: {
+      subject: "{{status}} : {{subject}}",
+      body: letter(
+        "Voici du nouveau au sujet de « {{subject}} » : {{status}}",
+        "{{message}}",
+        given("until", "Fin prévue : {{until}}"),
+        given("link", "Retrouvez ici tout ce que nous avons indiqué à ce sujet :\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "Travaux planifiés : {{subject}}",
+      body: letter(
+        "Nous allons intervenir sur notre réseau.",
+        "Début : {{at}}{{#until}}\nFin prévue : {{until}}{{/until}}",
+        "{{message}}",
+        given("link", "Pour en savoir plus :\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "Ce qui s’est passé : {{subject}}",
+      body: letter(
+        "L’incident est terminé. Voici ce qui s’est passé et ce que nous faisons pour y remédier :",
+        "{{message}}",
+        given("link", "Les mesures et tout le suivi se trouvent ici :\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "Confirmation : état du réseau de {{company}}",
+      body: letter(
+        "Quelqu’un nous a demandé d’envoyer à cette adresse des informations sur notre réseau. Si c’était vous, ouvrez ce lien avant le {{validUntil}} :\n{{link}}",
+        "Sinon, ignorez ce message. Vous n’en recevrez pas d’autre.",
+      ),
+    },
     QuoteDelivered: {
       subject: "Devis {{quote}} : {{subject}}",
       body: letter(
@@ -768,6 +801,7 @@ export const mail: Messages["mail"] = {
     pay: "Payer maintenant",
     rate: "Évaluer notre aide",
     see_account: "Ouvrir votre compte",
+    see_issue: "Voir les détails",
     see_blocks: "Voir les réseaux bloqués",
     see_commissions: "Voir les commissions",
     see_customer: "Ouvrir le client",
@@ -825,8 +859,11 @@ export const mail: Messages["mail"] = {
     paid: "Le renouvellement est payé et sera effectué. Vous n’avez rien à faire.",
     off: "Le renouvellement automatique est désactivé. Si vous souhaitez conserver le domaine, veuillez le renouveler à temps.",
   },
-  unsubscribe:
-    "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
+  ending: {
+    news: "Vous recevez ce message parce que vous avez demandé nos actualités et nos offres. Vous pouvez vous désabonner ici :",
+    following: "Vous pouvez choisir ici lesquels de ces messages sont envoyés, et à qui :",
+    follower: "Vous recevez ce message parce que vous suivez l’état de notre réseau. Vous pouvez vous désabonner ici :",
+  },
   signInChange: {
     password: "Votre mot de passe a été modifié",
     authenticator_added: "Une application d’authentification a été configurée",

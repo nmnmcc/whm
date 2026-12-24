@@ -46,7 +46,7 @@ import type { Change } from "#domain/Statements";
 import type { FileKind } from "#domain/Stores";
 import type { Rating, TicketTurn } from "#domain/Support";
 import type { Suspension } from "#domain/Suspension";
-import type { MailAction, TemplateName, Variable } from "#domain/Templates";
+import type { Ending, MailAction, TemplateName, Variable } from "#domain/Templates";
 import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
@@ -414,7 +414,8 @@ export interface MailWords {
   /** How many of so many mails did not arrive. */
   readonly undelivered: (failed: string, of: string) => string;
   /** Says why someone gets news and offers. The link that stops them follows. */
-  readonly unsubscribe: string;
+  /** What stands below a mail that somebody can choose not to get, before the address where they do it. */
+  readonly ending: Names<Ending>;
   readonly signInChange: Names<SignInChange>;
   /** What a dispute that is over means for the payment. */
   readonly disputeOutcome: Names<DisputeOutcome>;

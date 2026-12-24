@@ -121,9 +121,10 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
     discard: true,
   });
   // Who wrote or was offered something without an account is known by nothing but the address.
-  const { paymentLinks, quotes, tickets } = tables;
+  const { followers, paymentLinks, quotes, tickets } = tables;
   yield* writer.delete(tickets).where(sql`${tickets.guestEmail} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(quotes).where(sql`mentions(${quotes.prospect}, ${named})`);
+  yield* writer.delete(followers).where(sql`${followers.email} = any(${sql.param([...keys])}::text[])`);
   // A link of somebody else stays good, though nobody knows any more whom it was sent to.
   const without = (address: PgColumn) =>
     sql`case when ${address} = any(${sql.param([...keys])}::text[]) then null else ${address} end`;
@@ -617,7 +618,16 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
   yield* writer
     .delete(ignoredDuplicates)
     .where(or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)));
-  const { campaignRecipients, dailyEntries, fieldValues, payMethods, sessions, tokens } = tables;
+  const {
+    campaignRecipients,
+    dailyEntries,
+    fieldValues,
+    issueFollowings,
+    payMethods,
+    serverFollowings,
+    sessions,
+    tokens,
+  } = tables;
   const [there, methods, entries, values] = [
     alias(campaignRecipients, "there"),
     alias(payMethods, "there"),
@@ -693,6 +703,9 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
       ),
     ),
   );
+  // What is followed of the network is what the account that stays has chosen.
+  yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, mergedId));
+  yield* writer.delete(issueFollowings).where(eq(issueFollowings.customerId, mergedId));
   yield* writer.delete(sessions).where(eq(sessions.customerId, mergedId));
   yield* writer.delete(tokens).where(eq(tokens.customerId, mergedId));
 });

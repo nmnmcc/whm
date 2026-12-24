@@ -2,11 +2,11 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "0cbfa0bd-5812-4ba8-8c44-bb1139d56de2",
+  "id": "46e40eac-afce-475b-8f59-2aefe41f4f8d",
   "prevIds": [
+    "c5d1f5cd-8ca7-49d0-aebc-a0fe8ffcd762",
     "e96530f0-99d9-4d7d-af17-877360dfff9e",
-    "b73a5b8d-6a14-44b8-a561-489549cf3f0c",
-    "d97226e4-40c3-4fb5-b812-df38f7007d7c"
+    "eda29d1c-a591-462d-9bcd-adcd481112aa"
   ],
   "footprints": [
     {
@@ -221,6 +221,7 @@
           "usage",
           "compare",
           "test",
+          "announce_work",
           "follow_up",
           "affiliate_month",
           "delete",

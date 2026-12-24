@@ -1,16 +1,9 @@
 /** What staff write to customers, and the log of everything that was sent. */
 import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, type SQL, sql } from "drizzle-orm";
-import { Array, type DateTime, Effect, Option, Record, Redacted, Result, Schema, Struct } from "effect";
-import { Base64Url } from "effect/encoding";
+import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
-import {
-  type CustomerFileId,
-  type CustomerId,
-  CustomerId as CustomerIds,
-  type EmailLogId,
-  type UserId,
-} from "#domain/Ids";
+import type { CustomerFileId, CustomerId, EmailLogId, UserId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
 import type { MailFilter, MailState, StaffMailFilter } from "#domain/Mail";
@@ -28,12 +21,13 @@ import * as CustomerFiles from "./CustomerFiles.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
+import * as Following from "./Following.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
+import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
-import { Vault } from "./security/Vault.ts";
 import { ownTemplate } from "./Templates.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
@@ -295,12 +289,13 @@ export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId,
   );
 });
 
-/** Ends the news and offers for whoever has the link from one of them. */
+/** Ends the mails to which the link belongs that somebody has from one of them. */
 export const unsubscribe = Effect.fn("Mails.unsubscribe")(function* (token: string) {
-  const vault = yield* Vault;
-  const sealed = Result.getSuccess(Base64Url.decode(token));
-  const opened = Option.isNone(sealed) ? Option.none() : yield* vault.tryOpen("unsubscribe", sealed.value);
-  const id = Option.flatMap(opened, (secret) => Schema.decodeOption(CustomerIds)(Redacted.value(secret)));
-  if (Option.isNone(id)) return yield* refuse("link_expired");
-  return yield* operation(withAccount(id.value)(Accounts.unsubscribe));
+  const subscriber = yield* subscriberOf(token);
+  if (Option.isNone(subscriber)) return yield* refuse("link_expired");
+  return yield* operation(
+    subscriber.value._tag === "Follower"
+      ? Following.leave(subscriber.value.email)
+      : withAccount(subscriber.value.id)(Accounts.unsubscribe),
+  );
 });

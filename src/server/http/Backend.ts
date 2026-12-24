@@ -42,7 +42,11 @@ HttpApi.reflect(Contract, {
 /** The description of the contract is no part of it either. */
 const stranger = Protocol.strangers([...contracted, ...besides, { method: "GET", path: openapiPath }]);
 
+/** The links of mails hold an address, which is longer than what the router takes from a path by itself. */
+const lengths = { maxParamLength: 1000 };
+
 const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, HttpRouter.addAll(besides))).pipe(
+  Effect.provideService(HttpRouter.RouterConfig, lengths),
   Effect.map(
     Effect.catchIf(
       (error) => HttpServerError.isHttpServerError(error) && error.reason._tag === "RouteNotFound",

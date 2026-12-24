@@ -26,8 +26,10 @@ import {
   FailureId,
   HookDeliveryId,
   InvoiceId,
+  IssueUpdateId,
   JointPaymentId,
   MeterId,
+  NetworkIssueId,
   OrderId,
   PayMethodId,
   PayableId,
@@ -47,6 +49,7 @@ import {
   TodoId,
   TransactionId,
 } from "./Ids.ts";
+import { Language } from "./Language.ts";
 import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
@@ -182,6 +185,14 @@ export const Message = Schema.TaggedUnion({
   TicketOpinion: { ticketId: TicketId },
   /** Nobody has got what someone wrote to a department. */
   MailRefused: { subject: Schema.String, reason: RefusedMail },
+  /** What was told of an outage or of planned work. */
+  IssueTold: { updateId: IssueUpdateId },
+  /** Planned work begins in a few days. */
+  WorkAhead: { issueId: NetworkIssueId },
+  /** What was learned from an outage or from work. */
+  IssueSummary: { issueId: NetworkIssueId },
+  /** Asks whether an address belongs to whoever wants mails about the network without having an account. */
+  FollowerInvited: { language: Language, validUntil: Schema.DateTimeUtc, link: Link },
   QuoteDelivered: { quoteId: QuoteId },
   /** It can be accepted for a few more days. */
   QuoteEnding: { quoteId: QuoteId },
@@ -290,6 +301,9 @@ export type ExpiryMessage = typeof ExpiryMessage.Type;
 export type PrivateMessage = Extract<Message, { readonly link: Redacted.Redacted }>;
 export type OpenMessage = Exclude<Message, PrivateMessage>;
 
+/** The messages about the state of the network, which go to whoever follows it. */
+export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
+
 /** The messages that go to whoever among the staff wants them, and what that is. */
 export const noticeOf = {
   StaffNewOrder: "orders",
@@ -377,6 +391,10 @@ export const kinds: Record<Purpose, MailKind> = {
   TicketClosed: "support",
   TicketOpinion: "support",
   MailRefused: "support",
+  IssueTold: "network",
+  WorkAhead: "network",
+  IssueSummary: "network",
+  FollowerInvited: "network",
   QuoteDelivered: "invoice",
   QuoteEnding: "invoice",
   QuoteAccepted: "invoice",

@@ -439,6 +439,39 @@ export const mail: Messages["mail"] = {
         "{{reason}}",
       ),
     },
+    IssueTold: {
+      subject: "{{status}}: {{subject}}",
+      body: letter(
+        "There is news about “{{subject}}”: {{status}}",
+        "{{message}}",
+        given("until", "Expected end: {{until}}"),
+        given("link", "All that we have told of it is here:\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "Planned work: {{subject}}",
+      body: letter(
+        "We are going to work on our network.",
+        "Begin: {{at}}{{#until}}\nExpected end: {{until}}{{/until}}",
+        "{{message}}",
+        given("link", "More about it is here:\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "What had happened: {{subject}}",
+      body: letter(
+        "This is over. Here is what had happened, and what we do about it:",
+        "{{message}}",
+        given("link", "The measures and all updates are here:\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "Please confirm: news about the network of {{company}}",
+      body: letter(
+        "Someone asked us to send news about our network to this address. If that was you, please open this link by {{validUntil}}:\n{{link}}",
+        "If it was not you, ignore this message. No more will come.",
+      ),
+    },
     QuoteDelivered: {
       subject: "Quote {{quote}}: {{subject}}",
       body: letter(
@@ -762,6 +795,7 @@ export const mail: Messages["mail"] = {
     pay: "Pay now",
     rate: "Rate our help",
     see_account: "Open your account",
+    see_issue: "View details",
     see_blocks: "View blocked networks",
     see_commissions: "View commissions",
     see_customer: "Open customer",
@@ -818,7 +852,11 @@ export const mail: Messages["mail"] = {
     paid: "The renewal is paid and will be carried out. You do not need to do anything.",
     off: "Automatic renewal is off. If you want to keep the domain, please renew it in time.",
   },
-  unsubscribe: "You get this message because you asked for news and offers. You can unsubscribe here:",
+  ending: {
+    news: "You get this message because you asked for news and offers. You can unsubscribe here:",
+    following: "Which of these messages come, and to whom, is set here:",
+    follower: "You get this message because you follow our network status. You can unsubscribe here:",
+  },
   signInChange: {
     password: "Your password was changed",
     authenticator_added: "An authenticator was set up",

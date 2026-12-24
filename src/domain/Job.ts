@@ -93,6 +93,8 @@ export const Recipient = Schema.TaggedUnion({
   Payer: { customerId: CustomerId, linkId: JointPaymentId, to: Email },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
+  /** Somebody without an account who follows the network, or is asked whether they want to. */
+  Follower: { email: Email },
   /** Every administrator who wants to be told of such things. */
   Staff: {
     notice: StaffNotice,
