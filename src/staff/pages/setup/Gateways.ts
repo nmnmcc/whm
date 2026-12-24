@@ -17,8 +17,9 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListCurrencies } from "../catalog/Parts.ts";
-import { GatewayAccount, ListGateways } from "./GatewayAccount.ts";
+import { GatewayAccount } from "./GatewayAccount.ts";
 import { Accounts } from "./ModuleForm.ts";
+import { ListGateways } from "./Parts.ts";
 
 class ListWays extends UiHttpApi.QueryService<ListWays>()("staff/ListWays", {
   ...queries,

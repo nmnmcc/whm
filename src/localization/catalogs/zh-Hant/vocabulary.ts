@@ -348,6 +348,7 @@ export const vocabulary: Messages["vocabulary"] = {
     rest: "將客戶標記為未使用",
     tax_ids: "重新核驗稅號",
     usage: "讀取服務用量",
+    test: "測試連接",
     follow_up: "傳送後續郵件",
     affiliate_month: "傳送推廣月報",
     delete: "刪除舊紀錄",

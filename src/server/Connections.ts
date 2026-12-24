@@ -1,0 +1,324 @@
+/** All connections as one list, and the tests of them. */
+import { eq, gte, max, sql } from "drizzle-orm";
+import { Array, DateTime, Effect, Option, Order, Result, Schema } from "effect";
+
+import * as CalendarDate from "#domain/CalendarDate";
+import {
+  Connection,
+  type ConnectionDay,
+  type ConnectionState,
+  type ConnectionTrial,
+  type ConnectionView,
+  daysShown,
+  keyOf,
+  needsSomebody,
+} from "#domain/Connections";
+import type { AccountKind, ModuleName, ModuleView } from "#domain/Modules";
+
+import { dayIn } from "./Books.ts";
+import * as ConnectionTests from "./ConnectionTests.ts";
+import { beyond } from "./database/Changes.ts";
+import { Database } from "./database/Database.ts";
+import * as tables from "./database/schema/index.ts";
+import * as Hooks from "./hooks/Hooks.ts";
+import * as Identities from "./Identities.ts";
+import * as MailAccounts from "./MailAccounts.ts";
+import * as Modules from "./Modules.ts";
+import { ModuleError } from "./modules/ModuleError.ts";
+import { inquiry, Office, operation } from "./Operation.ts";
+
+const { connectionTests, hookDeliveries, identities, moduleLogs } = tables;
+
+/** A connection as it is now. What its days were like is counted only for the list. */
+type Standing = Omit<ConnectionView, "days">;
+
+/** Something that tells whether a connection works. */
+interface Sign {
+  readonly at: DateTime.Utc;
+  readonly trouble: string | null;
+}
+
+const latest = (moments: ReadonlyArray<DateTime.Utc | null>): DateTime.Utc | null => {
+  const known = Array.flatMap(moments, Array.fromNullishOr);
+  return Array.isReadonlyArrayNonEmpty(known) ? Array.max(known, DateTime.Order) : null;
+};
+
+/** What the newest of some signs says is wrong. Of two at once the first one counts. */
+const troubleOf = (signs: ReadonlyArray<Sign | null>): string | null => {
+  const known = Array.flatMap(signs, Array.fromNullishOr);
+  return Array.isReadonlyArrayNonEmpty(known)
+    ? Array.reduce(known, known[0], (newest, sign) => (DateTime.isGreaterThan(sign.at, newest.at) ? sign : newest))
+        .trouble
+    : null;
+};
+
+interface Moment {
+  readonly of: string | null;
+  readonly at: DateTime.Utc | null;
+}
+
+const momentOf = (moments: ReadonlyArray<Moment>, key: string): DateTime.Utc | null =>
+  Option.match(
+    Array.findFirst(moments, ({ of }) => of === key),
+    { onNone: () => null, onSome: ({ at }) => at },
+  );
+
+/** The last test of each connection, and the last one that it has passed. */
+const tests = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { connection, createdAt, id, trouble } = connectionTests;
+  const all = yield* read
+    .selectDistinctOn([connection], { of: connection, at: createdAt, trouble })
+    .from(connectionTests)
+    .orderBy(connection, sql`${id} desc`);
+  const passed = yield* read
+    .select({ of: connection, at: max(createdAt) })
+    .from(connectionTests)
+    .where(sql`${trouble} is null`)
+    .groupBy(connection);
+  return (one: Connection) => ({
+    test: Option.getOrNull(Array.findFirst(all, ({ of }) => of === keyOf(one))),
+    passedAt: momentOf(passed, keyOf(one)),
+  });
+});
+
+/**
+ * The last call of a module that tells whether it works, and the last one that went well. What a system refuses is an
+ * answer: a card that is declined says nothing against the payment provider.
+ */
+const callsOf = Effect.fnUntraced(function* (module: ModuleName) {
+  const { read } = yield* Database;
+  const telling = yield* read.query.moduleLogs.findFirst({
+    where: { module, OR: [{ failed: false }, { response: { like: "Unreachable:%" } }] },
+    columns: { createdAt: true, failed: true, response: true },
+    orderBy: { id: "desc" },
+  });
+  const good = yield* read.query.moduleLogs.findFirst({
+    where: { module, failed: false },
+    columns: { createdAt: true },
+    orderBy: { id: "desc" },
+  });
+  const call: Sign | null =
+    telling === undefined ? null : { at: telling.createdAt, trouble: telling.failed ? telling.response : null };
+  return { call, succeededAt: good?.createdAt ?? null };
+});
+
+type Tested = Effect.Success<typeof tests>;
+
+/** The accounts at modules of a kind. What was never set up is no connection yet. */
+const modules = Effect.fnUntraced(function* <E, R>(
+  kind: AccountKind,
+  list: Effect.Effect<ReadonlyArray<ModuleView>, E, R>,
+  tested: Tested,
+) {
+  return yield* Effect.forEach(
+    Array.filter(yield* list, ({ settings }) => settings !== null),
+    Effect.fnUntraced(function* ({ enabled, label, name }) {
+      const connection = { _tag: "Module", kind, name } as const;
+      const { call, succeededAt } = yield* callsOf(name);
+      const { passedAt, test } = tested(connection);
+      const trouble = troubleOf([test, call]);
+      return {
+        what: { ...connection, label },
+        state: enabled ? (trouble === null ? "good" : "failing") : "off",
+        trouble,
+        succeededAt: latest([passedAt, succeededAt]),
+      } satisfies Standing;
+    }),
+  );
+});
+
+const mails = (tested: Tested) =>
+  Effect.map(
+    MailAccounts.list,
+    Array.map(({ address, departmentId, id, isOpen, readAt, sends, service, trouble: unread }): Standing => {
+      const connection = { _tag: "Mail", id } as const;
+      const { passedAt, test } = tested(connection);
+      const trouble = unread ?? troubleOf([test, readAt === null ? null : { at: readAt, trouble: null }]);
+      return {
+        what: { ...connection, address, service: service._tag },
+        // One that neither reads nor sends does nothing.
+        state: departmentId === null && !sends ? "off" : isOpen ? (trouble === null ? "good" : "failing") : "waits",
+        trouble,
+        succeededAt: latest([passedAt, readAt]),
+      };
+    }),
+  );
+
+const hooks = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const delivered = yield* read
+    .select({ of: hookDeliveries.hookId, at: max(hookDeliveries.createdAt) })
+    .from(hookDeliveries)
+    .where(eq(hookDeliveries.status, "delivered"))
+    .groupBy(hookDeliveries.hookId);
+  return Array.map(yield* Hooks.list, ({ enabled, failingSince, id, name, place }): Standing => ({
+    what: { _tag: "Hook", id, name, channel: place.channel },
+    state: enabled ? (failingSince === null ? "good" : "failing") : "off",
+    trouble: null,
+    succeededAt: momentOf(delivered, id),
+  }));
+});
+
+const signIns = Effect.fnUntraced(function* (tested: Tested) {
+  const { read } = yield* Database;
+  const used = yield* read
+    .select({ of: identities.providerId, at: max(identities.lastUsedAt) })
+    .from(identities)
+    .groupBy(identities.providerId);
+  return Array.map(yield* Identities.providers, ({ enabled, id, kind, name }): Standing => {
+    const connection = { _tag: "SignIn", id } as const;
+    const { passedAt, test } = tested(connection);
+    const usedAt = momentOf(used, id);
+    const trouble = troubleOf([test, usedAt === null ? null : { at: usedAt, trouble: null }]);
+    return {
+      what: { ...connection, name, kind },
+      state: enabled ? (trouble === null ? "good" : "failing") : "off",
+      trouble,
+      succeededAt: latest([passedAt, usedAt]),
+    };
+  });
+});
+
+/** Those that need somebody come first, and the others in the order of their kinds. */
+const urgency: Readonly<Record<ConnectionState, number>> = { failing: 0, waits: 1, good: 2, off: 2 };
+
+const standing = Effect.gen(function* () {
+  const tested = yield* tests;
+  const all = [
+    ...(yield* modules("gateway", Modules.gatewayList, tested)),
+    ...(yield* modules("registrar", Modules.registrarList, tested)),
+    ...(yield* mails(tested)),
+    ...(yield* hooks),
+    ...(yield* signIns(tested)),
+    ...(yield* modules("accessPoint", Modules.accessPointList, tested)),
+    ...(yield* modules("authority", Modules.authorityList, tested)),
+  ];
+  return Array.sortWith(all, ({ state }) => urgency[state], Order.Number);
+});
+
+/** How many need somebody. */
+export const broken = Effect.map(standing, Array.countBy(needsSomebody));
+
+/** How often it was so. */
+const often = (condition: ReturnType<typeof sql>) => sql`count(*) filter (where ${condition})`.mapWith(Number);
+
+/** How each of the last days went: calls and tests, and for a hook what was sent. */
+const counted = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { now, settings, today } = yield* Office;
+  const zone = DateTime.zoneToString(settings.timeZone);
+  // A moment before all these days, wherever they begin.
+  const from = DateTime.subtract(now, { days: daysShown + 1 });
+  const dayOf = (createdAt: Parameters<typeof dayIn>[0]) =>
+    sql<CalendarDate.CalendarDate>`${dayIn(createdAt, zone)}`.as("day");
+
+  const isUnanswered = sql`(${moduleLogs.failed} and starts_with(${moduleLogs.response}, 'Unreachable:'))`;
+  const callDay = dayOf(moduleLogs.createdAt);
+  const calls = yield* read
+    .select({
+      of: moduleLogs.module,
+      day: callDay,
+      worked: often(sql`not ${isUnanswered}`),
+      failed: often(isUnanswered),
+    })
+    .from(moduleLogs)
+    .where(gte(moduleLogs.createdAt, from))
+    .groupBy(moduleLogs.module, callDay);
+  const testDay = dayOf(connectionTests.createdAt);
+  const tried = yield* read
+    .select({
+      of: connectionTests.connection,
+      day: testDay,
+      worked: often(sql`${connectionTests.trouble} is null`),
+      failed: often(sql`${connectionTests.trouble} is not null`),
+    })
+    .from(connectionTests)
+    .where(gte(connectionTests.createdAt, from))
+    .groupBy(connectionTests.connection, testDay);
+  const sentDay = dayOf(hookDeliveries.createdAt);
+  const sent = yield* read
+    .select({
+      of: hookDeliveries.hookId,
+      day: sentDay,
+      worked: often(sql`${hookDeliveries.status} = 'delivered'`),
+      failed: often(sql`${hookDeliveries.status} = 'failed'`),
+    })
+    .from(hookDeliveries)
+    .where(gte(hookDeliveries.createdAt, from))
+    .groupBy(hookDeliveries.hookId, sentDay);
+
+  const days = Array.makeBy(daysShown, (index) => CalendarDate.addDays(today, index + 1 - daysShown));
+  return (what: ConnectionView["what"]): ReadonlyArray<ConnectionDay> => {
+    const own = [
+      ...Array.filter(tried, ({ of }) => of === keyOf(what)),
+      ...(what._tag === "Module" ? Array.filter(calls, ({ of }) => of === what.name) : []),
+      ...(what._tag === "Hook" ? Array.filter(sent, ({ of }) => of === what.id) : []),
+    ];
+    return Array.map(days, (day) => {
+      const then = Array.filter(own, (one) => one.day === day);
+      return {
+        day,
+        worked: Array.reduce(then, 0, (sum, { worked }) => sum + worked),
+        failed: Array.reduce(then, 0, (sum, { failed }) => sum + failed),
+      };
+    });
+  };
+});
+
+/** Every connection that is set up. */
+export const list = Effect.gen(function* () {
+  // The days that are shown go on by themselves.
+  yield* beyond;
+  const daysOf = yield* counted;
+  return Array.map(yield* standing, (one): ConnectionView => ({ ...one, days: daysOf(one.what) }));
+}).pipe(Effect.withSpan("Connections.list"));
+
+/** Keeps what a test has shown. What the other system says against it is a finding, and no failure of the test. */
+const kept = <E, R>(connection: Connection, trial: Effect.Effect<boolean, E | ModuleError, R>) =>
+  Effect.gen(function* () {
+    const result = yield* Effect.result(trial);
+    if (Result.isFailure(result)) {
+      if (!Schema.is(ModuleError)(result.failure)) return yield* Effect.fail(result.failure);
+      const detail = `${result.failure.reason}: ${result.failure.detail}`;
+      yield* ConnectionTests.keep(connection, detail);
+      return { _tag: "Fails", detail } satisfies ConnectionTrial;
+    }
+    if (!result.success) return { _tag: "Untried" } satisfies ConnectionTrial;
+    yield* ConnectionTests.keep(connection, null);
+    return { _tag: "Works" } satisfies ConnectionTrial;
+  });
+
+/** Tests a connection. A mail account that sends writes to whoever asks, and a hook is told of an event. */
+export const test = Effect.fn("Connections.test")((connection: Connection) =>
+  Connection.match(connection, {
+    Module: ({ kind, name }) => kept(connection, inquiry(Modules.test(kind, name))),
+    Mail: ({ id }) => kept(connection, Effect.as(inquiry(MailAccounts.test(id)), true)),
+    Hook: ({ id }) => Effect.as(operation(Hooks.test(id)), { _tag: "Sent" } satisfies ConnectionTrial),
+    SignIn: ({ id }) => kept(connection, Effect.as(inquiry(Identities.check(id)), true)),
+  }),
+);
+
+/** Those that can be tested without anybody getting a mail or a message. */
+const quiet = Effect.map(
+  standing,
+  Array.filterMap(({ state, what }) =>
+    state === "off" || state === "waits" || what._tag === "Hook" ? Result.failVoid : Result.succeed(what),
+  ),
+);
+
+/** How many `testAll` would test. */
+export const testable = Effect.map(quiet, Array.length);
+
+/** Tests all that are in use, without a mail or a message to anybody. Answers how many it has tested. */
+export const testAll = Effect.gen(function* () {
+  const trials = yield* Effect.forEach(
+    yield* inquiry(quiet),
+    (what) =>
+      what._tag === "Mail"
+        ? kept(what, Effect.as(inquiry(MailAccounts.check(what.id)), true))
+        : test(Connection.make(what)),
+    { concurrency: 4 },
+  );
+  return Array.countBy(trials, ({ _tag }) => _tag !== "Untried");
+}).pipe(Effect.withSpan("Connections.testAll"));

@@ -1975,3 +1975,25 @@ summary {
 #app:has(~ .early) [aria-busy="true"] {
   cursor: progress;
 }
+
+/* The last days, each as a small bar: black where all went well, red where not, and grey where nothing happened. */
+.days {
+  display: inline-flex;
+  gap: 3px;
+  vertical-align: middle;
+
+  & > span {
+    inline-size: 5px;
+    block-size: 1rem;
+    background: var(--ink);
+  }
+  & > .day-unused {
+    background: var(--line);
+  }
+  & > .day-failed {
+    background: var(--red);
+  }
+  & > .day-mixed {
+    background: linear-gradient(var(--ink) 50%, var(--red) 50%);
+  }
+}

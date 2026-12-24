@@ -57,6 +57,7 @@ export const currentValues = (
     ...Array.map(rules.domainNoticesAfter, (day) => `+${number(day)}`),
   ];
   return {
+    Connections: state.broken === 0 ? "" : own.hub.broken(format.count(state.broken)),
     Gateways: named(state.gateways),
     Registrars: named(state.registrars),
     AccessPoints: named(state.accessPoints),

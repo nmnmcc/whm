@@ -279,6 +279,12 @@ export const pages = {
   MailAccount: Component.lazy("MailAccount", () =>
     import("./pages/setup/MailAccount.ts").then((file) => file.MailAccount),
   ),
+  Connections: Component.lazy("Connections", () =>
+    import("./pages/setup/Connections.ts").then((file) => file.Connections),
+  ),
+  NewConnection: Component.lazy("NewConnection", () =>
+    import("./pages/setup/NewConnection.ts").then((file) => file.NewConnection),
+  ),
   Gateways: Component.lazy("Gateways", () => import("./pages/setup/Gateways.ts").then((file) => file.Gateways)),
   Registrars: Component.lazy("Registrars", () => import("./pages/setup/Registrars.ts").then((file) => file.Registrars)),
   Currencies: Component.lazy("Currencies", () => import("./pages/setup/Currencies.ts").then((file) => file.Currencies)),
@@ -521,6 +527,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     MailAccounts: (route) => pages.MailAccounts(h, of(route)),
     NewMailAccount: (route) => pages.NewMailAccount(h, of(route)),
     MailAccount: (route) => pages.MailAccount(h, of(route)),
+    Connections: (route) => pages.Connections(h, of(route)),
+    NewConnection: (route) => pages.NewConnection(h, of(route)),
     Gateways: (route) => pages.Gateways(h, of(route)),
     Registrars: (route) => pages.Registrars(h, of(route)),
     Currencies: (route) => pages.Currencies(h, of(route)),

@@ -134,6 +134,8 @@ export const titles = {
   NewServer: "New server",
   Server: "Server",
   ServerAccounts: "Accounts on the server",
+  Connections: "All connections",
+  NewConnection: "New connection",
   Gateways: "Payment providers",
   Registrars: "Registrars",
   Currencies: "Currencies",

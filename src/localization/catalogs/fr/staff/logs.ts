@@ -123,6 +123,7 @@ export const logs: StaffTexts["logs"] = {
       rest: "Marquer les clients inactifs",
       tax_ids: "Vérifier à nouveau les numéros fiscaux",
       usage: "Interroger les serveurs sur l’utilisation de leurs services",
+      test: "Tester les connexions",
       follow_up: "Envoyer les messages de suivi",
       affiliate_month: "Envoyer les bilans mensuels aux affiliés",
       delete: "Supprimer les anciennes données",

@@ -17,6 +17,7 @@ import { Email, Slug } from "#domain/Text";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, asThemselves, columns } from "./Actor.ts";
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
@@ -132,6 +133,15 @@ const located = <A extends ProviderEdit>(input: A) =>
     },
   );
 
+/** Looks once more whether a service is where the operator says. */
+export const check = Effect.fn("Identities.check")(function* (id: IdentityProviderId) {
+  const { read } = yield* Database;
+  const service = yield* asked(
+    read.query.identityProviders.findFirst({ where: { id }, columns: { kind: true, issuer: true } }),
+  );
+  yield* OpenId.use((openId) => openId.check(service));
+});
+
 export const addProvider = Effect.fn("Identities.addProvider")(function* (input: ProviderInput) {
   const { secret, ...values } = yield* located(input);
   return yield* operation(
@@ -147,6 +157,7 @@ export const addProvider = Effect.fn("Identities.addProvider")(function* (input:
         ),
       );
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
+      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null);
       return id;
     }),
   );
@@ -170,6 +181,7 @@ export const editProvider = Effect.fn("Identities.editProvider")(function* (
         .set({ ...values, ...changed })
         .where(eq(identityProviders.id, id));
       yield* audit({ _tag: "RecordSaved", record: "identity_provider", name: values.name });
+      yield* ConnectionTests.keep({ _tag: "SignIn", id }, null);
     }),
   );
 });

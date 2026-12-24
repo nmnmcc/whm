@@ -1,9 +1,9 @@
-/** What modules were asked by wsctl, and what they answered. */
+/** What modules were asked by wsctl and what they answered, and the tests of all connections. */
 import { sql } from "drizzle-orm";
 import { boolean, index, snakeCase, text, uuid } from "drizzle-orm/pg-core";
 import { Schema } from "effect";
 
-import type { CustomerId, ModuleLogId } from "#domain/Ids";
+import type { ConnectionTestId, CustomerId, ModuleLogId } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import { Matter } from "#domain/Matter";
 
@@ -34,5 +34,24 @@ export const moduleLogs = snakeCase.table(
       .notNull()
       .default(sql`now()`),
   },
-  (t) => [index().on(t.customerId), index().on(t.createdAt), index("module_logs_names").using("gin", t.names)],
+  (t) => [
+    index().on(t.customerId),
+    index().on(t.createdAt),
+    index().on(t.module, t.id),
+    index("module_logs_names").using("gin", t.names),
+  ],
+);
+
+/** Whether a connection has let wsctl in when it was tested, or saved, which tests it too. */
+export const connectionTests = snakeCase.table(
+  "connection_tests",
+  {
+    id: id<ConnectionTestId>(),
+    /** Which one, as `keyOf` says it. */
+    connection: text().notNull(),
+    /** What the other system said if it did not. */
+    trouble: text(),
+    createdAt: instant().notNull(),
+  },
+  (t) => [index().on(t.createdAt)],
 );

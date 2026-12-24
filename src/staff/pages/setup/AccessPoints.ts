@@ -9,17 +9,13 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { ModuleInput } from "#domain/Modules";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
+import { ListAccessPoints } from "./Parts.ts";
 
-class ListAccessPoints extends UiHttpApi.QueryService<ListAccessPoints>()("staff/ListAccessPoints", {
-  ...queries,
-  group: "setup",
-  endpoint: "accessPoints",
-}) {}
 class SaveAccessPoint extends UiHttpApi.CommandService<SaveAccessPoint>()("staff/SaveAccessPoint", {
   ...commands,
   group: "setup",

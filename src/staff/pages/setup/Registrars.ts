@@ -9,17 +9,13 @@ import { Head } from "#components/Record";
 import { Words } from "#components/Words";
 import { ModuleInput } from "#domain/Modules";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { brought } from "../../ModuleFields.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { AccountInputs, Accounts, valuesOf, withoutSecrets } from "./ModuleForm.ts";
+import { ListRegistrars } from "./Parts.ts";
 
-class ListRegistrars extends UiHttpApi.QueryService<ListRegistrars>()("staff/ListRegistrars", {
-  ...queries,
-  group: "setup",
-  endpoint: "registrars",
-}) {}
 class SaveRegistrar extends UiHttpApi.CommandService<SaveRegistrar>()("staff/SaveRegistrar", {
   ...commands,
   group: "setup",

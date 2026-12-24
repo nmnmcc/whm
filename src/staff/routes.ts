@@ -9,6 +9,7 @@ import { EntryKind } from "#domain/Calendar";
 import { CalendarDate } from "#domain/CalendarDate";
 import { MailState, ReceiptState } from "#domain/Campaigns";
 import { ComparisonView } from "#domain/Comparison";
+import { ConnectionKind } from "#domain/Connections";
 import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
@@ -554,6 +555,17 @@ export const StaffRoute = Route.union({
   MailAccounts: Route.make("/admin/mail-accounts"),
   NewMailAccount: Route.make("/admin/mail-accounts/new"),
   MailAccount: Route.make("/admin/mail-accounts/:id", { params: { id: MailAccountId } }),
+  Connections: Route.make("/admin/connections", {
+    search: {
+      /** Only those that need somebody, or that are off. */
+      only: Schema.optionalKey(Schema.Literals(["problems", "off"])),
+      kind: Schema.optionalKey(ConnectionKind),
+      find: Schema.optionalKey(Schema.String),
+    },
+  }),
+  NewConnection: Route.make("/admin/connections/new", {
+    search: { kind: Schema.optionalKey(ConnectionKind), find: Schema.optionalKey(Schema.String) },
+  }),
   Gateways: Route.make("/admin/gateways", { search: { edit: Schema.optionalKey(GatewayName) } }),
   Registrars: Route.make("/admin/registrars", { search: { edit: Schema.optionalKey(RegistrarName) } }),
   Files: Route.make("/admin/files", { search: { edit: editing(StoreId) } }),
@@ -844,6 +856,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   MailAccounts: "settings",
   NewMailAccount: "all",
   MailAccount: "settings",
+  Connections: "settings",
+  NewConnection: "settings.change",
   Gateways: "settings",
   Registrars: "settings",
   Currencies: "settings",

@@ -135,6 +135,8 @@ export const titles: StaffTexts["titles"] = {
   NewServer: "新增伺服器",
   Server: "伺服器",
   ServerAccounts: "伺服器上的帳戶",
+  Connections: "全部連接",
+  NewConnection: "新增連接",
   Gateways: "付款平台",
   Registrars: "註冊商",
   Currencies: "貨幣",

@@ -135,6 +135,8 @@ export const titles: StaffTexts["titles"] = {
   NewServer: "サーバーの登録",
   Server: "サーバー",
   ServerAccounts: "サーバー上のアカウント",
+  Connections: "すべての接続",
+  NewConnection: "新しい接続",
   Gateways: "決済サービス",
   Registrars: "レジストラ",
   Currencies: "通貨",

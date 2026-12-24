@@ -9,17 +9,12 @@ import { Words } from "#components/Words";
 import { GatewayView, ModuleInput, notificationsPath, type Told } from "#domain/Modules";
 import { addressIn } from "#domain/Site";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { brought } from "../../ModuleFields.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { AccountInputs, valuesOf, withoutSecrets } from "./ModuleForm.ts";
 
-export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
-  ...queries,
-  group: "setup",
-  endpoint: "gateways",
-}) {}
 class SaveGateway extends UiHttpApi.CommandService<SaveGateway>()("staff/SaveGateway", {
   ...commands,
   group: "setup",

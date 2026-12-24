@@ -135,6 +135,8 @@ export const titles: StaffTexts["titles"] = {
   NewServer: "Neuer Server",
   Server: "Server",
   ServerAccounts: "Konten auf dem Server",
+  Connections: "Alle Verbindungen",
+  NewConnection: "Neue Verbindung",
   Gateways: "Zahlungsanbieter",
   Registrars: "Registrare",
   Currencies: "Währungen",

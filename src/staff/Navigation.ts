@@ -97,6 +97,7 @@ const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "connections",
     places: [
+      place("Connections", StaffRoute.Connections, "plug"),
       place("Gateways", StaffRoute.Gateways, "payment"),
       place("Registrars", StaffRoute.Registrars, "domain"),
       place("MailAccounts", StaffRoute.MailAccounts, "mail"),

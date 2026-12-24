@@ -20,6 +20,7 @@ import {
 } from "#domain/MailAccounts";
 import type { Email } from "#domain/Text";
 
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { readMailbox } from "./Jobs.ts";
@@ -186,11 +187,17 @@ const reachable = Effect.fnUntraced(function* (address: Email, id: DepartmentId)
 });
 
 /** What follows when an account has been saved. */
-const saved = Effect.fnUntraced(function* (id: MailAccountId, { address, departmentId }: Plain, canRead: boolean) {
+const saved = Effect.fnUntraced(function* (
+  id: MailAccountId,
+  { address, departmentId, sends }: Plain,
+  wasTried: boolean,
+) {
   if (Predicate.isNotNull(departmentId)) {
     yield* reachable(address, departmentId);
-    if (canRead) yield* readMailbox(id);
+    if (wasTried) yield* readMailbox(id);
   }
+  // One that neither reads nor sends has not been asked for anything.
+  if (wasTried && (sends || Predicate.isNotNull(departmentId))) yield* ConnectionTests.keep({ _tag: "Mail", id }, null);
   yield* audit({ _tag: "RecordSaved", record: "mailAccount", name: address });
 });
 
@@ -264,6 +271,12 @@ export const remove = Effect.fn("MailAccounts.remove")(function* (id: MailAccoun
     first(writer.delete(mailAccounts).where(eq(mailAccounts.id, id)).returning({ address: mailAccounts.address })),
   );
   yield* audit({ _tag: "RecordDeleted", record: "mailAccount", name: address });
+});
+
+/** Signs in once more, and does nothing else. */
+export const check = Effect.fn("MailAccounts.check")(function* (id: MailAccountId) {
+  const account = yield* find(id);
+  yield* tried(account, yield* proofOf(account));
 });
 
 /** Signs in once more. An account that sends also sends a mail to whoever asks, and the mailbox of one that reads is read. */

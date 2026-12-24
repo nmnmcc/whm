@@ -348,6 +348,7 @@ export const vocabulary: Messages["vocabulary"] = {
     rest: "未利用の顧客の記録",
     tax_ids: "税番号の再確認",
     usage: "サービスの使用状況の取得",
+    test: "接続のテスト",
     follow_up: "フォローアップメールの送信",
     affiliate_month: "アフィリエイト月次報告の送信",
     delete: "古い記録の削除",

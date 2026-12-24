@@ -41,3 +41,29 @@ export class GetUnionRules extends UiHttpApi.QueryService<GetUnionRules>()("staf
   group: "setup",
   endpoint: "unionTaxRules",
 }) {}
+export class ListRegistrars extends UiHttpApi.QueryService<ListRegistrars>()("staff/ListRegistrars", {
+  ...queries,
+  group: "setup",
+  endpoint: "registrars",
+}) {}
+export class ListAuthorities extends UiHttpApi.QueryService<ListAuthorities>()("staff/ListAuthorities", {
+  ...queries,
+  group: "setup",
+  endpoint: "authorities",
+}) {}
+export class ListAccessPoints extends UiHttpApi.QueryService<ListAccessPoints>()("staff/ListAccessPoints", {
+  ...queries,
+  group: "setup",
+  endpoint: "accessPoints",
+}) {}
+export class ListGateways extends UiHttpApi.QueryService<ListGateways>()("staff/ListGateways", {
+  ...queries,
+  group: "setup",
+  endpoint: "gateways",
+}) {}
+/** Every connection with another system, whatever kind it is of. */
+export class ListConnections extends UiHttpApi.QueryService<ListConnections>()("staff/ListConnections", {
+  ...queries,
+  group: "connections",
+  endpoint: "list",
+}) {}

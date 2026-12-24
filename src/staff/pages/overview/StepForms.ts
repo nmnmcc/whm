@@ -14,10 +14,10 @@ import { GatewayName, type GatewayView } from "#domain/Modules";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { GatewayAccount, ListGateways } from "../setup/GatewayAccount.ts";
+import { GatewayAccount } from "../setup/GatewayAccount.ts";
 import { AddForm, AddMailAccount, blankSender, MailAccountInputs, wantsConsent } from "../setup/MailAccountForm.ts";
 import { GetMailSending, MailSending } from "../setup/MailSending.ts";
-import { GetSettings } from "../setup/Parts.ts";
+import { GetSettings, ListGateways } from "../setup/Parts.ts";
 import { filled, identityFields, SaveSettings, StepForm } from "../setup/SectionForm.ts";
 
 /** The list of the steps without a form in front of it. */

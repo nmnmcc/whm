@@ -30,11 +30,15 @@ import * as Problem from "#domain/Problem";
 import { HostName } from "#domain/Text";
 import { moduleName } from "#localization/Cells";
 
+import * as ConnectionTests from "./ConnectionTests.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { refuse } from "./Ledger.ts";
+import type { AccessPoint } from "./modules/AccessPoint.ts";
+import type { Authority } from "./modules/Authority.ts";
 import type { Gateway } from "./modules/Gateway.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
+import type { Registrar } from "./modules/Registrar.ts";
 import { audit, inquiry, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
@@ -135,6 +139,25 @@ const completed = (before: Effect.Success<ReturnType<typeof unsealed>>, given: S
 const moduleIn = <M>(modules: ReadonlyMap<ModuleName, M>, name: ModuleName) =>
   Effect.fromOption(Option.fromNullishOr(modules.get(name)), () => new NotFound());
 
+/** What an account at a module can be asked to find out whether it works, if there is anything. It changes nothing. */
+type TrialOf<Opened> = (opened: Opened) => Effect.Effect<void, ModuleError> | undefined;
+
+/** Any name will do to ask a registrar. */
+const anyName = HostName.make("example.com");
+
+const trials = {
+  gateway: ({ trial }: Gateway) => trial,
+  registrar: ({ check }: Registrar) => Effect.asVoid(check([anyName])),
+  authority: ({ trial }: Authority) => trial,
+  accessPoint: ({ trial }: AccessPoint) => trial,
+} as const;
+
+/** Says whether there was something to try. */
+const tried = (trial: Effect.Effect<void, ModuleError> | undefined): Effect.Effect<boolean, ModuleError> =>
+  trial === undefined ? Effect.succeed(false) : Effect.as(trial, true);
+
+const nothingMore = () => Effect.void;
+
 /**
  * Seals the settings of a form. An account that is to be used is tried first:
  * one that does not work is not saved, so that nobody learns of it from a
@@ -144,14 +167,17 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, E, R>(
   record: AccountKind,
   modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
   { enabled, name, settings: entered }: ModuleInput,
-  trial: (opened: Opened) => Effect.Effect<void, E, R>,
+  trialOf: TrialOf<Opened>,
+  fits: (opened: Opened) => Effect.Effect<void, E, R>,
 ) {
   const module = yield* moduleIn(modules, name);
   const key: Key = `${record}:${name}`;
   const given = yield* jsonOf(entered);
-  if (enabled) {
-    yield* Effect.flatMap(module.open(yield* completed(yield* settingsOf(key), given, module)), trial);
-  }
+  const isTested = enabled
+    ? yield* Effect.flatMap(module.open(yield* completed(yield* settingsOf(key), given, module)), (opened) =>
+        Effect.tap(tried(trialOf(opened)), fits(opened)),
+      )
+    : false;
   yield* operation(
     Effect.gen(function* () {
       const writer = yield* Writer;
@@ -166,6 +192,7 @@ const saveModule = Effect.fnUntraced(function* <Nature, Opened, E, R>(
         .onConflictDoUpdate({ target: tables.settings.key, set: { value } });
       const { language } = yield* officeWording;
       yield* audit({ _tag: "RecordSaved", record, name: labelOf(module.label, name, language) });
+      if (isTested) yield* ConnectionTests.keep({ _tag: "Module", kind: record, name }, null);
     }),
   );
 });
@@ -176,25 +203,22 @@ export const saveGateway = Effect.fn("Modules.saveGateway")(function* <E, R>(
   fits: (opened: Gateway) => Effect.Effect<void, E, R>,
 ) {
   const { gateway: modules } = yield* Registry;
-  yield* saveModule("gateway", modules, input, (opened) => Effect.andThen(opened.trial ?? Effect.void, fits(opened)));
+  yield* saveModule("gateway", modules, input, trials.gateway, fits);
 });
-
-/** Any name will do to ask a registrar for something that changes nothing. */
-const anyName = HostName.make("example.com");
 
 export const saveRegistrar = Effect.fn("Modules.saveRegistrar")(function* (input: ModuleInput) {
   const { registrar: modules } = yield* Registry;
-  yield* saveModule("registrar", modules, input, ({ check }) => Effect.asVoid(check([anyName])));
+  yield* saveModule("registrar", modules, input, trials.registrar, nothingMore);
 });
 
 export const saveAuthority = Effect.fn("Modules.saveAuthority")(function* (input: ModuleInput) {
   const { authority: modules } = yield* Registry;
-  yield* saveModule("authority", modules, input, ({ trial = Effect.void }) => trial);
+  yield* saveModule("authority", modules, input, trials.authority, nothingMore);
 });
 
 export const saveAccessPoint = Effect.fn("Modules.saveAccessPoint")(function* (input: ModuleInput) {
   const { accessPoint: modules } = yield* Registry;
-  yield* saveModule("accessPoint", modules, input, ({ trial }) => trial);
+  yield* saveModule("accessPoint", modules, input, trials.accessPoint, nothingMore);
 });
 
 /**
@@ -546,3 +570,26 @@ export const logged =
       ),
       Effect.tap(() => log(concern, { module, action, request, response: "", failed: false })),
     );
+
+const testOf = Effect.fnUntraced(function* <Nature, Opened>(
+  record: AccountKind,
+  modules: ReadonlyMap<ModuleName, AccountModule<Nature, Opened>>,
+  name: ModuleName,
+  trialOf: TrialOf<Opened>,
+) {
+  const module = yield* moduleIn(modules, name);
+  const { settings } = yield* Effect.fromOption(yield* settingsOf(`${record}:${name}`), () => new NotFound());
+  return yield* Effect.flatMap(module.open(settings), (opened) => tried(trialOf(opened)));
+});
+
+/** Tries an account as it is stored, in use or not. Says whether there was something to try. */
+export const test = Effect.fn("Modules.test")(function* (kind: AccountKind, name: ModuleName) {
+  const registry = yield* Registry;
+  const tests = {
+    gateway: () => testOf(kind, registry.gateway, name, trials.gateway),
+    registrar: () => testOf(kind, registry.registrar, name, trials.registrar),
+    authority: () => testOf(kind, registry.authority, name, trials.authority),
+    accessPoint: () => testOf(kind, registry.accessPoint, name, trials.accessPoint),
+  };
+  return yield* tests[kind]();
+});
