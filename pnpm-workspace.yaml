@@ -58,7 +58,7 @@ catalog:
   "@peculiar/asn1-x509": ^3.1.1
   bcryptjs: ^3.0.3
 
-# It only starts the compiler, which any version allows.
+# Its parser brings a compiler of its own.
 peerDependencyRules:
   allowedVersions:
     "@effect/docgen>typescript": "7"
