@@ -11,7 +11,7 @@ import * as tables from "#server/database/schema/index";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Selling from "#server/Selling";
-import * as Services from "#server/Services";
+import * as ServiceList from "#server/ServiceList";
 
 import * as World from "../support/world.ts";
 
@@ -51,7 +51,7 @@ const sold = (
 ) => ({ ...World.cartProduct(productId, cycle), addons: [], fees: null, ...values });
 
 const servicesOf = (customerId: CustomerId) =>
-  Effect.map(inquiry(Services.staffList({ customerId })), Struct.get("entries"));
+  Effect.map(inquiry(ServiceList.list({ customerId })), Struct.get("entries"));
 
 layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
   test.effect("can cost what was agreed, in a cycle that the catalogue does not have", () =>

@@ -212,7 +212,10 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "ドメインまたはユーザー名",
+    search: "顧客、ドメインまたはユーザー名",
+    /** Where services are that have the status of others. */
+    states: { failed: "開設に失敗", suspending: "停止予定", ending: "終了予定" },
+    stops: "停止日または終了日",
   },
   service: {
     account: "アカウント",

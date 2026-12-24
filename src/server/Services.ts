@@ -21,12 +21,9 @@ import {
   type ServiceEntry,
   type ServicePlaces,
   type ServiceView,
-  type StaffServiceEntry,
-  type StaffServiceFilter,
   type StaffServiceView,
   type Usage,
 } from "#domain/Services";
-import type { Taxation } from "#domain/TaxRules";
 import {
   isBilledService,
   isLiveService,
@@ -42,7 +39,7 @@ import { Actor } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching, searchable } from "./database/Search.ts";
+import { after, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
@@ -607,59 +604,6 @@ export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFr
   ...serviceName(service),
   recurring: due(service.recurringAmount, itemTaxable(service)),
   nextDue: nextPayment(service),
-});
-
-type ServiceSelection = Omit<StaffServiceFilter, "before">;
-
-/** What a filter asks of services. */
-const meant = ({ customerId, orderId, productId, search, serverId, status }: ServiceSelection) =>
-  ({
-    customerId: given(customerId),
-    orderId: given(orderId),
-    productId: given(productId),
-    serverId: given(serverId),
-    status: given(status),
-    RAW: (service: Parameters<typeof searchable.service>[0]) => given(matching(search, searchable.service(service))),
-  }) as const;
-
-/** The IDs of the services that match, those of the latest first. */
-export const idsOf = Effect.fn("Services.idsOf")(function* (filter: ServiceSelection, most: number) {
-  const { read } = yield* Database;
-  return yield* read.query.services.findMany({
-    where: meant(filter),
-    columns: { id: true },
-    orderBy: { id: "desc" },
-    limit: most,
-  });
-});
-
-const select = Effect.fnUntraced(function* ({ before, ...filter }: StaffServiceFilter) {
-  const { read } = yield* Database;
-  return yield* read.query.services.findMany({
-    where: { ...meant(filter), id: after(before) },
-    columns: { ...ofEntry.columns, username: true, gateway: true, spareUntil: true },
-    with: { ...ofEntry.with, customer: ofPayer },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-});
-
-const staffEntryOf =
-  (taxation: Taxation) =>
-  ({
-    customer: payer,
-    gateway,
-    spareUntil,
-    username,
-    ...service
-  }: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
-    const { customer, ...paying } = payerFrom(payer, taxation);
-    return { ...entryOf(service, paying), username, gateway, spareUntil, customer };
-  };
-
-/** The services that match, the newest first. */
-export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
-  return pageOf(Array.map(yield* select(filter), staffEntryOf(yield* Taxes.now)));
 });
 
 /** What was chosen, in the words of the catalogue. */

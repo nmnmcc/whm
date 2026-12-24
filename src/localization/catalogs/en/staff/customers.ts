@@ -178,18 +178,13 @@ export const customers = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "Choose action",
     go: "Apply",
     deeds: {
-      NextDue: "Set next due date",
-      Price: "Set price per period",
-      Cycle: "Set billing cycle",
-      Gateway: "Set payment method",
       Spare: "Put off suspension",
-      ServiceStatus: "Set status of services",
-      DomainStatus: "Set status of domains",
-      Panel: "Work at the panel",
-      Registrar: "Work at the registrar",
+      Gateway: "Payment method",
+      ServiceStatus: "Status of services",
+      DomainStatus: "Status of domains",
+      Registrar: "Registrar",
       Remove: "Delete records",
     },
     nextDueHint: "Skipped days are not invoiced",

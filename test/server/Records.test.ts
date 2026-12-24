@@ -12,6 +12,7 @@ import * as Domains from "#server/Domains";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as OwnServices from "#server/OwnServices";
+import * as ServiceList from "#server/ServiceList";
 import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
@@ -28,7 +29,7 @@ const furnished = (name: string, host: string) =>
     });
     yield* World.pay(invoice, host);
     yield* World.work;
-    const { entries } = yield* inquiry(Services.staffList({ orderId: order.id }));
+    const { entries } = yield* inquiry(ServiceList.list({ orderId: order.id }));
     const service = yield* known(Effect.succeed(entries[0]));
     const registered = yield* known(
       Database.use(({ read }) => read.query.domains.findFirst({ where: { orderId: order.id } })),
@@ -133,7 +134,7 @@ layer(World.layer, { buildPerTest: true })("Services, domains and orders", (test
       yield* operation(World.addExtension(".net", { registrar: "resellerclub" }));
       const ada = yield* furnished("Ada", "xn--bcher-kva.net");
       const bob = yield* furnished("Bob", "bob.com");
-      const services = (filter: StaffServiceFilter) => Effect.map(inquiry(Services.staffList(filter)), idsOf);
+      const services = (filter: StaffServiceFilter) => Effect.map(inquiry(ServiceList.list(filter)), idsOf);
 
       assert.deepStrictEqual(yield* services({}), [bob.service.id, ada.service.id]);
       assert.deepStrictEqual(yield* services({ before: bob.service.id }), [ada.service.id]);

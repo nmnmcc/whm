@@ -1,15 +1,18 @@
-import { Effect } from "effect";
+import { inArray, or } from "drizzle-orm";
+import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
 import { isRecurring } from "#domain/Cycle";
 import { agree } from "#domain/Discount";
-import { type HoldingsOrder, HoldingsWork, needOfWork } from "#domain/Holdings";
-import type { CustomerId, DomainId, ServiceId } from "#domain/Ids";
+import { type HoldingsOrder, type HoldingsRefusals, HoldingsWork, needOfWork } from "#domain/Holdings";
+import type { DomainId, ServiceId } from "#domain/Ids";
 
+import { Database } from "../database/Database.ts";
+import * as tables from "../database/schema/index.ts";
 import * as Domains from "../Domains.ts";
 import { refuse } from "../Ledger.ts";
-import { operation, withAccount } from "../Operation.ts";
+import { inquiry, operation } from "../Operation.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Registration from "../Registration.ts";
 import * as Services from "../Services.ts";
@@ -20,9 +23,9 @@ import { explained } from "./Elsewhere.ts";
 
 const unfit = refuse("work_not_fitting");
 
-/** Does it to a service of the customer. */
-const onService = (customerId: CustomerId, wanted: HoldingsWork) => (id: ServiceId) => {
-  const own = withAccount(customerId);
+/** Does it to a service. */
+const onService = (wanted: HoldingsWork) => (id: ServiceId) => {
+  const own = Services.withOwnerOf(id);
   const revise = <E, R>(change: (service: Services.Service) => Effect.Effect<Services.Values, E, R>) =>
     operation(
       own(
@@ -49,16 +52,17 @@ const onService = (customerId: CustomerId, wanted: HoldingsWork) => (id: Service
         ),
       NextDue: ({ on }) => ofRecurring(() => Effect.succeed(Services.dueOn(on))),
       Spare: ({ until }) => revise(() => Effect.succeed({ spareUntil: until })),
-      Panel: ({ work }) => explained(Provisioning.work({ customerId, id }, work)),
+      Panel: ({ work }) =>
+        Effect.flatMap(inquiry(Services.subjectOf(id)), (subject) => explained(Provisioning.work(subject, work))),
       Registrar: () => unfit,
       Remove: () => operation(own(Services.remove(id))),
     });
   });
 };
 
-/** Does it to a domain of the customer. */
-const onDomain = (customerId: CustomerId, wanted: HoldingsWork) => (id: DomainId) => {
-  const own = withAccount(customerId);
+/** Does it to a domain. */
+const onDomain = (wanted: HoldingsWork) => (id: DomainId) => {
+  const own = Domains.withOwnerOf(id);
   const revise = (values: Domains.Values) =>
     operation(own(Effect.flatMap(Domains.domainOf(id), (domain) => Domains.revise(domain, values))));
   // oxlint-disable-next-line effecttsgo/unnecessary-effect-gen -- Each kind of work fails and needs differently, and only a generator joins that.
@@ -72,21 +76,44 @@ const onDomain = (customerId: CustomerId, wanted: HoldingsWork) => (id: DomainId
       NextDue: ({ on }) => revise(Domains.dueOn(on)),
       Spare: () => unfit,
       Panel: () => unfit,
-      Registrar: ({ work }) => explained(Registration.run({ customerId, id }, work)),
+      Registrar: ({ work }) =>
+        Effect.flatMap(inquiry(Domains.subjectOf(id)), (subject) => explained(Registration.run(subject, work))),
       Remove: () => operation(own(Domains.remove(id))),
     });
   });
 };
 
+/** Whether it says what something costs, in a currency that nobody has named. */
+const hasAmount = (wanted: HoldingsWork) =>
+  wanted._tag === "Price" || (wanted._tag === "Cycle" && wanted.amount !== null);
+
+/** An amount is in the currency of the accounts, so they must have the same one. */
+const inOneCurrency = Effect.fnUntraced(function* (chosen: Pick<HoldingsOrder, "domains" | "services">) {
+  const { read } = yield* Database;
+  const { customers, domains, services } = tables;
+  const ownersOf = [
+    read.select({ id: services.customerId }).from(services).where(inArray(services.id, chosen.services)),
+    read.select({ id: domains.customerId }).from(domains).where(inArray(domains.id, chosen.domains)),
+  ];
+  const found = yield* read
+    .selectDistinct({ currency: customers.currency })
+    .from(customers)
+    .where(or(...Array.map(ownersOf, (owners) => inArray(customers.id, owners))));
+  return found.length > 1 ? yield* refuse("accounts_currency_differs") : undefined;
+});
+
 /** Each one is an operation by itself, so that one that refuses keeps no other from it. */
-export const work = (customerId: CustomerId, { domains, services, work: wanted }: HoldingsOrder) =>
-  Effect.all({
-    services: Several.each(services, onService(customerId, wanted)),
-    domains: Several.each(domains, onDomain(customerId, wanted)),
-  });
+export const work = Effect.fn("Holdings.work")(function* ({ domains, services, work: wanted }: HoldingsOrder) {
+  if (hasAmount(wanted)) yield* inquiry(inOneCurrency({ domains, services }));
+  const refused: HoldingsRefusals = [
+    ...(yield* Several.each(services, onService(wanted))),
+    ...(yield* Several.each(domains, onDomain(wanted))),
+  ];
+  return refused;
+});
 
 export const HoldingsLive = HttpApiBuilder.group(Api, "holdings", (handlers) =>
   handlers.handleAll({
-    work: ({ params, payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(params.id, payload)),
+    work: ({ payload }) => Effect.andThen(permitted(needOfWork(payload.work)), work(payload)),
   }),
 );

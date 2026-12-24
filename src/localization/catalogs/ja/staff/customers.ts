@@ -178,18 +178,13 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "操作を選ぶ",
     go: "実行",
     deeds: {
-      NextDue: "次回のお支払い期限を設定する",
-      Price: "期間ごとの料金を設定する",
-      Cycle: "請求サイクルを設定する",
-      Gateway: "お支払い方法を設定する",
       Spare: "停止を猶予する",
-      ServiceStatus: "サービスのステータスを変更する",
-      DomainStatus: "ドメインのステータスを変更する",
-      Panel: "コントロールパネルで操作する",
-      Registrar: "レジストラで操作する",
+      Gateway: "お支払い方法",
+      ServiceStatus: "サービスのステータス",
+      DomainStatus: "ドメインのステータス",
+      Registrar: "レジストラ",
       Remove: "記録を削除する",
     },
     nextDueHint: "飛ばした日数分の請求なし",

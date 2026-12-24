@@ -1,4 +1,4 @@
-/** What a customer has, when it is given to another one, or when staff deal with several things of it at once. */
+/** What a customer has, when it is given to another one, or when staff deal with several things at once. */
 import { Schema } from "effect";
 
 import { Price } from "./Amount.ts";
@@ -17,15 +17,15 @@ export const Handover = Schema.Struct({ customerId: CustomerId });
 export type Handover = typeof Handover.Type;
 
 /**
- * What staff do with several services and domains of a customer. A change of
- * the records does nothing at a panel or a registrar.
+ * What staff do with several services and domains. A change of the records does
+ * nothing at a panel or a registrar.
  */
 export const HoldingsWork = Schema.TaggedUnion({
   ServiceStatus: { status: ServiceStatus },
   DomainStatus: { status: DomainStatus },
   /** How the customer likes to pay for it. */
   Gateway: { gateway: Schema.NullOr(GatewayName) },
-  /** What each period costs before the discount of the customer's group. */
+  /** What each period costs before the discount of a customer's group. */
   Price: { amount: Price },
   /** Without an amount each service costs what the catalogue asks for in the cycle. */
   Cycle: { cycle: Recurring, amount: Schema.NullOr(Price) },
@@ -39,6 +39,22 @@ export const HoldingsWork = Schema.TaggedUnion({
   Remove: {},
 });
 export type HoldingsWork = typeof HoldingsWork.Type;
+
+/** What staff say more about before it is done to several things. */
+export const HoldingsDeed = Schema.Literals([
+  "Price",
+  "Cycle",
+  "NextDue",
+  "Spare",
+  "Suspend",
+  "Terminate",
+  "Gateway",
+  "ServiceStatus",
+  "DomainStatus",
+  "Registrar",
+  "Remove",
+]);
+export type HoldingsDeed = typeof HoldingsDeed.Type;
 
 /** What staff need besides to do it. Whoever may only change records has no panel and no registrar do something. */
 export const needOfWork = ({ _tag }: Pick<HoldingsWork, "_tag">): Permission =>
@@ -58,5 +74,5 @@ export const HoldingsOrder = Schema.Struct({
 );
 export type HoldingsOrder = typeof HoldingsOrder.Type;
 
-export const HoldingsRefusals = Schema.Struct({ services: Refusals(ServiceId), domains: Refusals(DomainId) });
+export const HoldingsRefusals = Refusals(Schema.Union([ServiceId, DomainId]));
 export type HoldingsRefusals = typeof HoldingsRefusals.Type;

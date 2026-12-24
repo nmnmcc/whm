@@ -208,7 +208,10 @@ export const sales: StaffTexts["sales"] = {
     },
   },
   services: {
-    search: "網域或使用者名稱",
+    search: "客戶、網域或使用者名稱",
+    /** Where services are that have the status of others. */
+    states: { failed: "開通失敗", suspending: "將暫停", ending: "將終止" },
+    stops: "暫停或終止",
   },
   service: {
     account: "帳戶",
