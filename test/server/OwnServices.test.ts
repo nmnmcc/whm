@@ -1,14 +1,16 @@
 import { assert, layer } from "@effect/vitest";
-import { DateTime, Effect, Schema } from "effect";
+import { Array, DateTime, Effect, Schema, Struct } from "effect";
 
-import type { CustomerId } from "#domain/Ids";
-import { OwnServiceEntry } from "#domain/Services";
+import { CalendarDate } from "#domain/CalendarDate";
+import type { CustomerId, ServiceId } from "#domain/Ids";
+import { type Cancellation, OwnServiceEntry, OwnServiceView } from "#domain/Services";
 import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as OwnServices from "#server/OwnServices";
 import * as Services from "#server/Services";
+import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
 
@@ -22,6 +24,16 @@ const only = (id: CustomerId) =>
     assert.strictEqual(entries.length, 1);
     return yield* Effect.fromNullishOr(entries[0]);
   });
+
+/** What the page of a service tells its customer. */
+const page = (customerId: CustomerId, id: ServiceId) =>
+  Effect.gen(function* () {
+    const view = yield* inquiry(ofAccount(customerId)(OwnServices.view(id)));
+    return yield* Schema.decodeEffect(Schema.toType(OwnServiceView), exact)(view);
+  });
+
+const cancel = (customerId: CustomerId, id: ServiceId, kind: Cancellation["kind"]) =>
+  World.onAccount(customerId, Services.requestCancellation(id, { kind, reason: "Too slow", stopDomain: false }));
 
 const validUntil = DateTime.makeUnsafe("2025-04-15T00:00:00Z");
 
@@ -104,5 +116,104 @@ layer(World.layer, { buildPerTest: true })("The services that a customer has", (
       yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 }, values: { kind: "server" } }));
       World.isWith(yield* only(id), { isWebsite: false });
     }),
+  );
+
+  test.effect("say on their page what comes next, and which changes there have been", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const big = yield* World.addProduct({ prices: { monthly: 4000 } });
+      yield* World.makeExchangeable(small, big);
+      const { id } = yield* World.running(customerId, small);
+      World.isWith(yield* page(customerId, id), {
+        site: "example.com",
+        owed: null,
+        changes: [],
+        suspendedOn: null,
+        deletedOn: null,
+        cancellation: null,
+      });
+      const change = { productId: big, cycle: "monthly", quantity: 1, choices: [] } as const;
+      const invoice = yield* Effect.fromNullishOr(yield* World.onAccount(customerId, Upgrades.order(id, change)));
+      assert.deepStrictEqual((yield* page(customerId, id)).changes, []);
+      yield* World.setDay("2025-01-16");
+      yield* World.pay(invoice, "change");
+      yield* World.work;
+      assert.deepStrictEqual((yield* page(customerId, id)).changes, [
+        { on: CalendarDate.make("2025-01-16"), product: { en: "Plan 2" }, quantity: 1, cycle: "monthly" },
+      ]);
+    }),
+  );
+
+  test.effect("say what is owed for them, since when they are suspended for it, and when they are deleted", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ suspendAfter: 3, terminateAfter: 10 });
+      const { id: customerId } = yield* World.addCustomer();
+      const { id } = yield* World.running(customerId, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.liveThrough("2025-02-15");
+      const [invoice] = yield* World.unpaid(customerId);
+      const owed = { id: invoice?.id, dueOn: "2025-02-15", balance: World.dollars(1000), hold: null, isWaived: true };
+      const late = yield* page(customerId, id);
+      World.isWith(late, { status: "active", suspendedOn: null, deletedOn: null });
+      World.isWith(late.owed ?? undefined, owed);
+      yield* World.liveThrough("2025-02-18");
+      const stopped = yield* page(customerId, id);
+      World.isWith(stopped, { status: "suspended", suspendedOn: "2025-02-18", deletedOn: "2025-02-25" });
+      World.isWith(stopped.owed ?? undefined, owed);
+      yield* World.liveThrough("2025-02-25");
+      World.isWith(yield* World.serviceNow(id), { status: "terminated" });
+    }),
+  );
+
+  test.effect("say whether their invoice falls with them when they are cancelled", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const domains = Array.map(["one.example", "two.example"], (name) => HostName.make(name));
+      const [one, two] = yield* Effect.forEach(domains, (domain) =>
+        World.running(customerId, product, { products: [{ ...World.cartProduct(product), domain }] }),
+      );
+      assert(one !== undefined && two !== undefined);
+      yield* World.liveThrough("2025-02-15");
+      const [invoice, ...others] = yield* World.unpaid(customerId);
+      assert(invoice !== undefined);
+      assert.isEmpty(others);
+      World.isWith((yield* page(customerId, one.id)).owed ?? undefined, { isWaived: false });
+
+      yield* cancel(customerId, one.id, "end_of_period");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "unpaid", payable: 1000 });
+      const left = yield* page(customerId, one.id);
+      assert.isNull(left.owed);
+      World.isWith(left.cancellation ?? undefined, { kind: "end_of_period", reason: "Too slow" });
+
+      World.isWith((yield* page(customerId, two.id)).owed ?? undefined, { isWaived: true });
+      yield* cancel(customerId, two.id, "end_of_period");
+      World.isWith(yield* World.invoiceNow(invoice.id), { status: "cancelled" });
+    }),
+  );
+
+  test.effect(
+    "are found by their domain, the one that goes on before those that ended, and only by their customer",
+    () =>
+      Effect.gen(function* () {
+        const { id: customerId } = yield* World.addCustomer();
+        const product = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const domain = HostName.make("example.com");
+        const siteOf = (id: CustomerId) =>
+          Effect.map(inquiry(ofAccount(id)(OwnServices.site(domain))), Struct.get("id"));
+        const { id: first } = yield* World.running(customerId, product);
+        const { id: second } = yield* World.running(customerId, product);
+        assert.strictEqual(yield* siteOf(customerId), second);
+        yield* cancel(customerId, second, "immediate");
+        yield* World.work;
+        World.isWith(yield* World.serviceNow(second), { status: "cancelled" });
+        assert.strictEqual(yield* siteOf(customerId), first);
+        assert.strictEqual((yield* page(customerId, first)).site, domain);
+        assert.isNull((yield* page(customerId, second)).site);
+
+        const other = yield* World.addCustomer("Mallory");
+        World.isWith(yield* Effect.flip(siteOf(other.id)), { _tag: "NotFound" });
+        World.isWith(yield* Effect.flip(page(other.id, first)), { _tag: "NotFound" });
+      }),
   );
 });

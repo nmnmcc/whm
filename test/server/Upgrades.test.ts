@@ -109,6 +109,37 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
     }),
   );
 
+  test.effect("are offered plan by plan, the one that the service has first, each with its own options", () =>
+    Effect.gen(function* () {
+      yield* World.setRules({ taxes: true });
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.taxRules).values({ name: { en: "VAT" }, level: 1, rate: Rate.Rate.make(20_000) }),
+        ),
+      );
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      // Nobody can buy this one in a cycle that has no price.
+      const yearly = yield* World.addProduct({ prices: { annually: 9000 } });
+      yield* World.makeExchangeable(small, yearly);
+      const service = yield* World.running(id, small);
+      const offered = yield* World.onAccount(id, Upgrades.plans(service.id));
+      assert.deepStrictEqual(
+        Array.map(offered, ({ cycle, product, recurring }) => [product.id, cycle, recurring]),
+        [
+          [small, "monthly", World.dollars(1000)],
+          [big, "monthly", World.dollars(4000)],
+          [yearly, "annually", World.dollars(9000)],
+        ],
+      );
+      World.isWith(yield* quote(id, service.id, { productId: big }), {
+        subtotal: World.dollars(3000),
+        due: World.dollars(3600),
+        taxInclusive: false,
+      });
+    }),
+  );
+
   test.effect("that nobody has paid for lapse when the renewal is billed", () =>
     Effect.gen(function* () {
       yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });

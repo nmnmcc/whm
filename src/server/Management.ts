@@ -2,11 +2,11 @@
  * What customers and staff manage of a domain at its registrar while it runs.
  * The registrar has the only record of most of it, and is asked each time.
  */
-import { Array, Effect, Match, Option, Predicate, Record, Schema, Struct } from "effect";
+import { Array, Effect, Equal, Match, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { Answers } from "#domain/CustomFields";
 import type { Delegation, DomainOutcome, DomainsChange } from "#domain/Domains";
-import type { Refused } from "#domain/Errors";
+import { Refused } from "#domain/Errors";
 import {
   apart,
   Contacts,
@@ -20,14 +20,22 @@ import {
 import type { HostName } from "#domain/Text";
 import type { DomainExtra } from "#domain/Vocabulary";
 import {
+  changed,
+  differenceOf,
+  type Forward,
+  type ForwardsChange,
   type ForwardsInput,
+  hindering,
   hostBelow,
   type HostInput,
   type HostLabel,
   labelOf,
   type OwnHosts,
   type RegistryTag,
+  shortly,
+  type ZoneChange,
   type ZoneInput,
+  type ZoneRecord,
   type ZoneView,
 } from "#domain/Zone";
 
@@ -35,7 +43,7 @@ import { Actor } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
-import { inquiry, Office, operation, withAccount } from "./Operation.ts";
+import { inquiry, ofAccount, Office, operation, withAccount } from "./Operation.ts";
 import { type PlacedRegistrant, verifyRegistrant } from "./Places.ts";
 import { abilitiesOf } from "./plugins/Registry.ts";
 import { allow, byHand, consult, domainAt, offered, perform, type Subject } from "./Registrars.ts";
@@ -208,14 +216,46 @@ export const records = (subject: Subject) =>
     }),
   );
 
-/** Has the registrar keep these records for a domain, and no others of their kinds. */
-export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
+/** Has the registrar keep other records for a domain, by those that it has now. */
+const writeRecords = (
+  subject: Subject,
+  wanted: (now: ReadonlyArray<ZoneRecord>) => Effect.Effect<ReadonlyArray<ZoneRecord>, Refused>,
+) =>
   perform(subject, {
     name: "records",
     begin: (domain) => Effect.as(owned("records")(domain), domain.name),
-    ask: (registrar, name) => Effect.flatMap(offered(registrar.records), ({ set }) => set(name, wanted)),
+    ask: (registrar, name) =>
+      Effect.gen(function* () {
+        const { get, set } = yield* offered(registrar.records);
+        const now = (yield* get(name)).records ?? [];
+        const next = yield* wanted(now);
+        const change = differenceOf(now, next);
+        const isNews = change.added.length > 0 || change.removed.length > 0;
+        if (isNews) yield* set(name, next);
+        return isNews ? change : null;
+      }),
     record: () => Effect.void,
-  });
+    noted: (domain, change) =>
+      change === null ? null : { _tag: "ZoneChanged", ...Domains.reference(domain), ...change },
+  }).pipe(Effect.asVoid);
+
+/** Has the registrar keep these records for a domain, and no others of their kinds. */
+export const setRecords = (subject: Subject, { records: wanted }: ZoneInput) =>
+  writeRecords(subject, () => Effect.succeed(wanted));
+
+/** Puts records in the place of others. Whoever wants that may have looked at them a while ago, so it is refused if they are not there any more. */
+export const changeRecords = (subject: Subject, change: ZoneChange) =>
+  writeRecords(subject, (now) =>
+    Effect.gen(function* () {
+      const isThere = (record: ZoneRecord) => Array.some(now, (other) => Equal.equals(other, record));
+      if (!Array.every(change.removed, isThere)) return yield* refuse("zone_changed");
+      const next = changed(now, change);
+      const inTheWay = Array.findFirst(change.added, (record) => hindering(next, record).length > 1);
+      return Option.isSome(inTheWay)
+        ? yield* new Refused({ rule: "zone_hindered", detail: shortly(inTheWay.value) })
+        : next;
+    }),
+  );
 
 /** To whom the mail of a domain goes on. */
 export const forwards = (subject: Subject) =>
@@ -223,13 +263,35 @@ export const forwards = (subject: Subject) =>
     Effect.flatMap(offered(registrar.forwards), ({ get }) => get(name)),
   );
 
-/** Has the registrar send the mail of a domain to these addresses, and to no others. */
-export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>
+/** Has the registrar send the mail of a domain to other addresses, by those that it has now. */
+const writeForwards = (
+  subject: Subject,
+  wanted: (now: ReadonlyArray<Forward>) => Effect.Effect<ReadonlyArray<Forward>, Refused>,
+) =>
   perform(subject, {
     name: "forwards",
     begin: (domain) => Effect.as(owned("forwards")(domain), domain.name),
-    ask: (registrar, name) => Effect.flatMap(offered(registrar.forwards), ({ set }) => set(name, wanted)),
+    ask: (registrar, name) =>
+      Effect.gen(function* () {
+        const { get, set } = yield* offered(registrar.forwards);
+        const { forwards: now } = yield* get(name);
+        yield* set(name, yield* wanted(now ?? []));
+      }),
     record: () => Effect.void,
+  });
+
+/** Has the registrar send the mail of a domain to these addresses, and to no others. */
+export const setForwards = (subject: Subject, { forwards: wanted }: ForwardsInput) =>
+  writeForwards(subject, () => Effect.succeed(wanted));
+
+const isAmong = (all: ReadonlyArray<Forward>, one: Forward) => Array.some(all, (other) => Equal.equals(other, one));
+
+/** Puts forwards in the place of others, as with records. */
+export const changeForwards = (subject: Subject, { added, removed }: ForwardsChange) =>
+  writeForwards(subject, (now) => {
+    if (!Array.every(removed, (forward) => isAmong(now, forward))) return refuse("zone_changed");
+    const kept = Array.filter(now, (forward) => !isAmong(removed, forward));
+    return Effect.succeed([...kept, ...Array.filter(added, (forward) => !isAmong(kept, forward))]);
   });
 
 /** Has the registrar hide the registrant of a domain that has this as an extra, and show whoever else has one. */
@@ -267,21 +329,25 @@ export const resendVerification = (subject: Subject) =>
   });
 
 /** The name servers below a domain. */
-export const hosts = (subject: Subject) =>
-  consult(subject, "list hosts", allow("hosts"), (registrar, { name }) =>
-    Effect.flatMap(offered(registrar.hosts), ({ list }) =>
-      Effect.map(list(name), (all): OwnHosts => ({
-        hosts:
-          all === null
-            ? null
-            : Array.getSomes(
-                Array.map(all, ({ addresses, name: host }) =>
-                  Option.map(labelOf(host, name), (label) => ({ label, addresses })),
-                ),
-              ),
-      })),
-    ),
+export const hosts = Effect.fn("Management.hosts")(function* (subject: Subject) {
+  const { name } = yield* domainAt(subject);
+  const all = yield* consult(subject, "list hosts", allow("hosts"), (registrar) =>
+    Effect.flatMap(offered(registrar.hosts), ({ list }) => list(name)),
   );
+  if (all === null) return { hosts: null } satisfies OwnHosts;
+  const served = yield* inquiry(ofAccount(subject.customerId)(Domains.ledTo(Array.map(all, Struct.get("name")))));
+  return {
+    hosts: Array.getSomes(
+      Array.map(all, ({ addresses, name: host }) =>
+        Option.map(labelOf(host, name), (label) => ({
+          label,
+          addresses,
+          domains: Array.countBy(served, ({ nameservers }) => Array.contains(nameservers, host)),
+        })),
+      ),
+    ),
+  } satisfies OwnHosts;
+});
 
 /** Registers a name server below a domain, or gives it other addresses. */
 export const setHost = (subject: Subject, { addresses, label }: HostInput) =>
@@ -293,10 +359,15 @@ export const setHost = (subject: Subject, { addresses, label }: HostInput) =>
     record: () => Effect.void,
   });
 
+/** Deletes a name server below a domain. The registry would not find those domains any more that use it. */
 export const removeHost = (subject: Subject, label: HostLabel) =>
   perform(subject, {
     name: "hosts",
-    begin: ({ name }) => Effect.succeed(name),
+    begin: ({ name }) =>
+      Effect.gen(function* () {
+        const served = yield* Domains.ledTo([hostBelow(label, name)]);
+        return Array.isReadonlyArrayEmpty(served) ? name : yield* refuse("in_use");
+      }),
     ask: (registrar, name) =>
       Effect.flatMap(offered(registrar.hosts), ({ remove }) => remove(name, hostBelow(label, name))),
     record: () => Effect.void,

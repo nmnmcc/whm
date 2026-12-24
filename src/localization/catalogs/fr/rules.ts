@@ -83,6 +83,8 @@ export const rule: Messages["rule"] = {
   ticket_without_customer: "Demande sans client",
   projects_disabled: "Projets désactivés",
   work_of_others: "Saisie d’une autre personne ; droit de modifier les projets manquant",
+  zone_changed: "Enregistrements DNS modifiés entre-temps",
+  zone_hindered: "Impossible à côté d’un autre enregistrement : un CNAME est seul sous son nom",
   time_in_future: "Temps situé dans le futur",
   time_running: "Chronomètre encore en marche sur ce temps",
   amount_exceeds_balance: "Montant supérieur au reste",

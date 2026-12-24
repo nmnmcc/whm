@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect } from "effect";
+import { Array, Effect, Stream, String } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import type { Usage as UseOfServer } from "#domain/Services";
@@ -8,7 +8,7 @@ import { Database, Writer } from "#server/database/Database";
 import { services } from "#server/database/schema/index";
 import * as Logs from "#server/Logs";
 import * as Metering from "#server/Metering";
-import { inquiry, known, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
 import * as Reports from "#server/Reports";
 import * as Usage from "#server/Usage";
@@ -68,6 +68,50 @@ layer(World.layer, { buildPerTest: true })("What a service uses", (test) => {
         { day: second, diskMegabytes: 200, diskLimit: 2000, trafficMegabytes: 60, trafficLimit: null },
         { day: third, diskMegabytes: null, diskLimit: null, trafficMegabytes: 70, trafficLimit: null },
       ]);
+    }),
+  );
+
+  test.effect("is told to its customer by month, and day by day in a file", () =>
+    Effect.gen(function* () {
+      const { customerId, id } = yield* World.runningMachine;
+      const tell = (day: string, diskMegabytes: number, trafficMegabytes: number | null) =>
+        Effect.andThen(
+          World.setDay(day),
+          World.onAccount(
+            customerId,
+            Metering.record(id, { diskMegabytes, diskLimit: 1000, trafficMegabytes, trafficLimit: 5000 }),
+          ),
+        );
+      const own = ofAccount(customerId);
+      assert.deepStrictEqual(yield* inquiry(own(Usage.history(id))), { last: null, months: [] });
+      // What the counter says the first time went through before anybody counted.
+      yield* tell("2025-02-27", 100, 10);
+      yield* tell("2025-02-28", 200, 30);
+      // The panel counts anew in each month, and does not always tell the traffic.
+      yield* tell("2025-03-01", 300, 5);
+      yield* tell("2025-03-02", 400, null);
+      const { last, months } = yield* inquiry(own(Usage.history(id)));
+      World.isWith(last ?? undefined, {
+        diskMegabytes: 400,
+        diskLimit: 1000,
+        trafficMegabytes: 5,
+        trafficLimit: 5000,
+      });
+      assert.deepStrictEqual(months, [
+        { from: CalendarDate.make("2025-02-27"), diskMegabytes: 200, trafficMegabytes: 20 },
+        { from: first, diskMegabytes: 400, trafficMegabytes: 5 },
+      ]);
+
+      const file = yield* inquiry(own(Usage.file(World.contactOf(customerId, ["services"]), id)));
+      const text = yield* Stream.mkString(Stream.decodeText(file.content));
+      assert.deepStrictEqual(Array.drop(String.split(String.trim(text), "\r\n"), 1), [
+        "2025-02-27,100,10",
+        "2025-02-28,200,30",
+        "2025-03-01,300,5",
+        "2025-03-02,400,",
+      ]);
+      const { id: other } = yield* World.addCustomer("Mallory");
+      World.isWith(yield* Effect.flip(inquiry(ofAccount(other)(Usage.history(id)))), { _tag: "NotFound" });
     }),
   );
 

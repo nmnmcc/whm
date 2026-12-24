@@ -1,0 +1,137 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "72b7784f-acd0-42bf-8ada-6b5f1dc6fe96",
+  "prevIds": [
+    "26211d7c-0bdf-4576-a655-b41aed0f3f75"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "services",
+        "suspended_on"
+      ],
+      "writes": [
+        "s|col|public.services.suspended_on",
+        "n|col|public.services.suspended_on",
+        "e|col|public.services.suspended_on"
+      ],
+      "reads": [
+        "n|tbl|public.services",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "applied_on"
+      ],
+      "writes": [
+        "s|col|public.upgrades.applied_on",
+        "n|col|public.upgrades.applied_on",
+        "e|col|public.upgrades.applied_on"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "usage_days",
+        "read_at"
+      ],
+      "writes": [
+        "s|col|public.usage_days.read_at",
+        "n|col|public.usage_days.read_at",
+        "e|col|public.usage_days.read_at"
+      ],
+      "reads": [
+        "n|tbl|public.usage_days",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "applied"
+      ],
+      "writes": [
+        "s|col|public.upgrades.applied",
+        "n|col|public.upgrades.applied",
+        "e|col|public.upgrades.applied"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "services",
+        "name": "suspended_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "applied_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "usage_days",
+        "name": "read_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"upgrades\",\"applied\"]"
+    }
+  ]
+}

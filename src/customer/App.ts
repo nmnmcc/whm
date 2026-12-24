@@ -364,7 +364,11 @@ const Frame = Html.component({
         Ways(h, {
           props: waysOn,
           view: () =>
-            main.children(Path(h, words, Navigation.above(texts, places, route)), unconfirmed, show(h, words, route)),
+            main.children(
+              Path(h, words, Navigation.above(words, texts, places, route)),
+              unconfirmed,
+              show(h, words, route),
+            ),
         }),
         foot,
         Confirm(h, { props: { realm: "customer" } }),

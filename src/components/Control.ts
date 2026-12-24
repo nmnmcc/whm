@@ -405,21 +405,31 @@ export const SearchInput = <M>(
     Icon(h, "search"),
   );
 
-/** How much of something there is, in words and as a bar. */
+/** How much of something there is, in words and as a bar. Of what has no limit there is no bar. */
 export const Meter = <M>(
   h: Html.H<M>,
   {
+    end = "",
     isBad = false,
     label,
     most,
     value,
-  }: { readonly label: string; readonly value: number; readonly most: number; readonly isBad?: boolean },
+  }: {
+    readonly label: string;
+    /** How much it is, if the label does not say that. */
+    readonly end?: string;
+    readonly value: number;
+    readonly most: number | null;
+    readonly isBad?: boolean;
+  },
 ) =>
-  h.div
-    .class("meter")
-    .children(
-      h.span(label),
-      h.progress
-        .class(isBad && "meter-bad")
-        .attrs({ value: `${value}`, max: `${Math.max(most, 1)}`, "aria-label": label, "aria-valuetext": label }),
-    );
+  h.div.class("meter").children(
+    h.div.class("row-apart").children(h.span(label), end !== "" && h.span(end)),
+    most !== null &&
+      h.progress.class(isBad && "meter-bad").attrs({
+        value: `${value}`,
+        max: `${Math.max(most, 1)}`,
+        "aria-label": label,
+        "aria-valuetext": end === "" ? label : end,
+      }),
+  );

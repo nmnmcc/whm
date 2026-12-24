@@ -114,8 +114,8 @@ so changes made in WHM last only until then. The name servers of a reseller are 
 
 Customers go from the page of their service to cPanel, or directly to its mailboxes, files, databases, backups or
 domains, or to webmail, without a password. They also see there the mailboxes of the account, with the space that each
-uses and whether cPanel suspended it, and make a mailbox for the domain of the service, with its password and, if they
-like, its space.
+uses and whether cPanel suspended it, with the servers and ports that mail programs need, and make a mailbox for the
+domain of the service, with its password and, if they like, its space.
 
 Staff whose role has **Server panels** go from the page of the server to WHM with **Sign in to the
 panel**, as the user of the token, without its password. The log says who did.
@@ -426,7 +426,8 @@ variables stay those that the server was made with.
 ### What services use
 
 Once a day, wsctl asks each server what its running services use, and keeps the answer of each day. The page of a
-service shows what it uses now and the most of the last 30 days. The report **Fullest accounts** in **Reports** has every service that
+service shows staff what it uses now and the most of the last 30 days, and its customer each of the last twelve months. The
+report **Fullest accounts** in **Reports** has every service that
 answered in the last week, those nearest to their limits first. Without **Check servers every minute** in
 **Settings → Automation**, only what follows is asked for.
 
@@ -550,7 +551,8 @@ the kinds A and AAAA are wrong, or its websites are somewhere else on purpose. w
 website shows at the first of the addresses, and tells whether browsers trust it and until when it is valid.
 
 The page of a service and that of a domain show this to staff and to the customer. If the domain of a service leads
-astray, its customer reads there which name servers to enter, and where. A domain whose website is not here only shows
+astray, its customer reads there what the domain should have and what was found, and has it looked at again with
+**Check** after a change, without waiting for the next day. A domain whose website is not here only shows
 what was seen, as nothing is wrong with that. **Sales → Domains → Hosted domains** has those of all services, or those
 that lead astray or whose certificates need care, and **Check all again** has them looked at within minutes, at most
 once an hour. The report **Hosted domains** in **Reports** has the same as a file. Only public addresses are asked, on
@@ -690,6 +692,10 @@ offer to switch. At Namecheap nothing can be prepared before that.
 
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
+
+The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
+single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any
+more as it was, wsctl refuses the call and changes nothing.
 
 - **Namecheap** forwards mail only for domains that have no MX records.
 - **ResellerClub** makes every record valid for at least two hours, and Namecheap for less than 17.

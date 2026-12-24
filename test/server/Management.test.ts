@@ -1,12 +1,12 @@
 import { assert, describe, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Ref } from "effect";
+import { Array, Effect, Ref, Schema, Struct } from "effect";
 
 import { Amount } from "#domain/Amount";
 import { Agreed } from "#domain/Discount";
 import { onlyRegistrant, type Registrant } from "#domain/Registrant";
 import { Email, HostName } from "#domain/Text";
-import { HostInput, Ipv4, RegistryTag, ZoneInput } from "#domain/Zone";
+import { HostInput, Ipv4, RegistryTag, ZoneInput, ZoneRecord } from "#domain/Zone";
 import { Actor } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
@@ -32,6 +32,9 @@ const asCustomer =
 
 const host = (label: string, address: string) =>
   HostInput.make({ label: HostInput.fields.label.make(label), addresses: [Ipv4.make(address)] });
+
+// oxlint-disable-next-line effecttsgo/schema-sync -- What tests write here is a record.
+const record = Schema.decodeSync(ZoneRecord);
 
 const person = (email: string): Registrant => ({ ...World.registrant, email: Email.make(email) });
 
@@ -120,7 +123,9 @@ describe("Domains at their registrar", () => {
         yield* Management.setHost(domain, host("ns2", "203.0.113.2"));
         yield* Management.setHost(domain, host("ns1", "203.0.113.3"));
         yield* Management.removeHost(domain, HostInput.fields.label.make("ns2"));
-        assert.deepStrictEqual(yield* Management.hosts(domain), { hosts: [host("ns1", "203.0.113.3")] });
+        assert.deepStrictEqual(yield* Management.hosts(domain), {
+          hosts: [{ ...host("ns1", "203.0.113.3"), domains: 0 }],
+        });
         assert.deepStrictEqual((yield* World.knownAt(name)).hosts, [
           { name: HostName.make("ns1.example.com"), addresses: [Ipv4.make("203.0.113.3")] },
         ]);
@@ -159,6 +164,66 @@ describe("Domains at their registrar", () => {
         const foreign = { customerId: other.id, id: domain.id };
         assert.strictEqual(yield* ruleOf(Management.forwards(foreign)), "NotFound");
         assert.strictEqual(yield* ruleOf(Management.setRecords(foreign, { records })), "NotFound");
+      }),
+    );
+
+    test.effect("change single records, as long as nobody else has changed them", () =>
+      Effect.gen(function* () {
+        yield* World.charge({ records: Amount.make(100), forwards: Amount.make(100) });
+        const { domain } = yield* World.holding({ extras: ["records", "forwards"] });
+        const web = record({ _tag: "A", host: "@", ttl: 3600, address: "203.0.113.7" });
+        const mail = record({ _tag: "MX", host: "@", ttl: 3600, target: "mail.example.net", priority: 10 });
+        const moved = record({ _tag: "A", host: "@", ttl: 3600, address: "203.0.113.8" });
+        const alias = record({ _tag: "CNAME", host: "@", ttl: 3600, target: "example.net" });
+        yield* Management.setRecords(domain, ZoneInput.make({ records: [web, mail] }));
+        const change = (removed: ReadonlyArray<ZoneRecord>, added: ReadonlyArray<ZoneRecord>) =>
+          Management.changeRecords(domain, { removed, added }).pipe(asCustomer(domain));
+
+        yield* change([web], [moved]);
+        World.isWith(yield* World.knownAt(name), { records: [mail, moved] });
+        assert.strictEqual(yield* ruleOf(change([web], [])), "zone_changed");
+        assert.strictEqual(yield* ruleOf(change([], [alias])), "zone_hindered");
+        assert.strictEqual(yield* ruleOf(change([], [moved])), "zone_hindered");
+        World.isWith(yield* World.knownAt(name), { records: [mail, moved] });
+
+        const said = yield* Database.use(({ read }) =>
+          read.query.activities.findMany({ columns: { activity: true }, orderBy: { id: "asc" } }),
+        );
+        assert.deepStrictEqual(
+          Array.filter(Array.map(said, Struct.get("activity")), ({ _tag }) => _tag === "ZoneChanged"),
+          [
+            { _tag: "ZoneChanged", ...Domains.reference(domain), removed: [], added: [web, mail] },
+            { _tag: "ZoneChanged", ...Domains.reference(domain), removed: [web], added: [moved] },
+          ],
+        );
+
+        const toAda = { mailbox: "info", target: Email.make("ada@example.org") };
+        const toGrace = { mailbox: "info", target: Email.make("grace@example.org") };
+        yield* Management.changeForwards(domain, { removed: [], added: [toAda] });
+        yield* Management.changeForwards(domain, { removed: [toAda], added: [toGrace] });
+        World.isWith(yield* Management.forwards(domain), { forwards: [toGrace] });
+        assert.strictEqual(
+          yield* ruleOf(Management.changeForwards(domain, { removed: [toAda], added: [] })),
+          "zone_changed",
+        );
+      }),
+    );
+
+    test.effect("keep a name server that other domains of the account use", () =>
+      Effect.gen(function* () {
+        const { domain } = yield* World.holding();
+        yield* Management.setHost(domain, host("ns1", "203.0.113.1"));
+        yield* Management.setHost(domain, host("ns2", "203.0.113.2"));
+        yield* Management.setNameservers(domain, [HostName.make("ns1.example.com"), HostName.make("ns.example.net")]);
+        const { hosts } = yield* Management.hosts(domain);
+        assert.sameDeepMembers(
+          [...(hosts ?? [])],
+          [
+            { ...host("ns1", "203.0.113.1"), domains: 1 },
+            { ...host("ns2", "203.0.113.2"), domains: 0 },
+          ],
+        );
+        assert.strictEqual(yield* ruleOf(Management.removeHost(domain, HostInput.fields.label.make("ns1"))), "in_use");
       }),
     );
 

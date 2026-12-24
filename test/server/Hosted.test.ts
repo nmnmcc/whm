@@ -208,6 +208,31 @@ layer(World.layer, { buildPerTest: true })("Hosted domains", (test) => {
     }),
   );
 
+  test.effect("are looked at again when their customer asks, who sees nothing of a domain from before", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const service = yield* hosting(id, yield* World.addProduct({ prices: { monthly: 1000 } }), "moved.example");
+      const seen = Effect.map(inquiry(ofAccount(id)(Hosted.ofService(service.id))), (look) => look?.leading ?? null);
+      assert.isNull(yield* seen);
+      yield* elsewhere({ "moved.example": { addresses: ["198.51.100.7"], shows: trusted } });
+      yield* Hosted.lookFor(id, service.id);
+      assert.strictEqual(yield* seen, "elsewhere");
+      yield* elsewhere({});
+      yield* Hosted.lookFor(id, service.id);
+      assert.strictEqual(yield* seen, "here");
+
+      const other = yield* World.addCustomer("Mallory");
+      assert.strictEqual(yield* ruleOf(Hosted.lookFor(other.id, service.id)), "NotFound");
+      yield* World.setRules({ lookAtDomains: false });
+      assert.strictEqual(yield* ruleOf(Hosted.lookFor(id, service.id)), "module_unavailable");
+
+      yield* operation(
+        Writer.use((writer) => writer.update(tables.services).set({ domain: HostName.make("new.example") })),
+      );
+      assert.isNull(yield* seen);
+    }),
+  );
+
   test.effect("are not looked at while the operator does not want it", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

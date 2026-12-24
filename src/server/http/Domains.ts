@@ -9,7 +9,15 @@ import { type Delegation, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
 import type { ContactsInput } from "#domain/Registrant";
-import type { ForwardsInput, HostInput, HostLabel, RegistryTag, ZoneInput } from "#domain/Zone";
+import type {
+  ForwardsChange,
+  ForwardsInput,
+  HostInput,
+  HostLabel,
+  RegistryTag,
+  ZoneChange,
+  ZoneInput,
+} from "#domain/Zone";
 
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
@@ -56,9 +64,13 @@ const atRegistrar = <E2, R2>(
     records: ({ params: { id } }: Asked) => at(id, Management.records),
     setRecords: ({ params: { id }, payload }: Told<ZoneInput>) =>
       at(id, (subject) => Management.setRecords(subject, payload)),
+    changeRecords: ({ params: { id }, payload }: Told<ZoneChange>) =>
+      at(id, (subject) => Management.changeRecords(subject, payload)),
     forwards: ({ params: { id } }: Asked) => at(id, Management.forwards),
     setForwards: ({ params: { id }, payload }: Told<ForwardsInput>) =>
       at(id, (subject) => Management.setForwards(subject, payload)),
+    changeForwards: ({ params: { id }, payload }: Told<ForwardsChange>) =>
+      at(id, (subject) => Management.changeForwards(subject, payload)),
     hosts: ({ params: { id } }: Asked) => at(id, Management.hosts),
     setHost: ({ params: { id }, payload }: Told<HostInput>) =>
       at(id, (subject) => Management.setHost(subject, payload)),
@@ -140,12 +152,6 @@ export const StaffDomainsLive = HttpApiBuilder.group(Api, "staffDomains", (handl
       ),
     setAutoRenew: ({ params, payload }) =>
       operation(Domains.withOwnerOf(params.id)(Domains.setAutoRenew(params.id, payload.isAutomatic))),
-  }),
-);
-
-export const HostedLive = HttpApiBuilder.group(Api, "hosted", (handlers) =>
-  handlers.handleAll({
-    look: ({ params }) => readOwn(Hosted.ofService(params.id)),
   }),
 );
 

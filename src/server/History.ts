@@ -14,10 +14,15 @@ import { Account } from "./Operation.ts";
 const isTold = Schema.is(HistoryEntry.fields.activity);
 
 /** What happened to a record of the account, the latest first, as far as whoever asks may see it. */
-export const of = Effect.fn("History.of")(function* (session: CustomerSession, { about, before }: HistoryOfOwn) {
+export const of = Effect.fn("History.of")(function* (
+  session: CustomerSession,
+  { about, before, kind: only }: HistoryOfOwn,
+) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const kinds = Array.filter(HistoryKind.literals, (kind) => mayAccess(session, needsOfHistory[kind]));
+  const kinds = Array.filter(only === undefined ? HistoryKind.literals : [only], (kind) =>
+    mayAccess(session, needsOfHistory[kind]),
+  );
   // The invoice of an order is part of what happens to it.
   const order = yield* read.query.orders.findFirst({
     where: { id: OrderId.make(about), customerId: customer.id },

@@ -1,6 +1,7 @@
 /** Changes of running services: what can be changed, and what that costs. */
 import { Schema } from "effect";
 
+import { CalendarDate } from "./CalendarDate.ts";
 import { Quantity } from "./Cart.ts";
 import { Choices } from "./Choice.ts";
 import { Cycle, Period } from "./Cycle.ts";
@@ -8,6 +9,7 @@ import { CustomerId, OptionId, OptionValueId, ProductId, ServiceId, UpgradeId } 
 import { UsageOffer } from "./Metering.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ProductName, ServiceName } from "./Reference.ts";
+import { Charged } from "./Tax.ts";
 import { TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { OptionKind, Quantities } from "./Vocabulary.ts";
 
@@ -33,6 +35,19 @@ export const ServiceOption = Schema.Struct({
 });
 export type ServiceOption = typeof ServiceOption.Type;
 
+/** A plan in one of its cycles, as a running service has it or can have it instead. */
+export const PlanOffer = Schema.Struct({
+  product: ProductName,
+  cycle: Cycle,
+  quantities: Quantities,
+  /** What each period costs with the options below. */
+  recurring: Money,
+  /** The options of the service as it is, as far as this plan has them too. */
+  choices: Choices,
+  options: Schema.Array(ServiceOption),
+});
+export type PlanOffer = typeof PlanOffer.Type;
+
 /** What a change costs. */
 export const ChangeQuote = Schema.Struct({
   product: ProductName,
@@ -48,6 +63,10 @@ export const ChangeQuote = Schema.Struct({
   charge: Money,
   /** What is to be paid for the change, with the taxes on it. If it is negative, the customer gets it as credit. */
   due: Money,
+  /** The same less the taxes, if the prices contain them. */
+  subtotal: Money,
+  taxes: Schema.Array(Charged),
+  taxInclusive: Schema.Boolean,
   /** The time that is paid for. */
   period: Schema.NullOr(Period),
   /** What it costs from then on by how much of it is used, on top of the price. */
@@ -79,7 +98,8 @@ export const StaffUpgradeEntry = Schema.Struct({
   product: ProductName,
   cycle: Cycle,
   recurring: Money,
-  applied: Schema.Boolean,
+  /** The day on which it was made. */
+  appliedOn: Schema.NullOr(CalendarDate),
   invoice: Schema.NullOr(InvoiceName),
   createdAt: Schema.DateTimeUtc,
   customer: CustomerName,

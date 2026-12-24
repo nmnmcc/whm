@@ -4,7 +4,6 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
 import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
@@ -17,40 +16,25 @@ import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import { mayAccess } from "#domain/Access";
 import * as Amount from "#domain/Amount";
-import { OrderId } from "#domain/Ids";
 import type { OrderContent, OrderView } from "#domain/Orders";
 import { contentName } from "#localization/Ordered";
 import { sumsOf } from "#localization/Sums";
 
-import { commands, queries } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Ask } from "../support/Ask.ts";
+import { CancelButton, GetOrder } from "./GetOrder.ts";
 import { NotesForm } from "./NotesForm.ts";
 import { OrderState } from "./OrderState.ts";
 
-class GetOrder extends UiHttpApi.QueryService<GetOrder>()("customer/GetOrder", {
-  ...queries,
-  group: "orders",
-  endpoint: "get",
-}) {}
 class GetInvoiceOfOrder extends UiHttpApi.QueryService<GetInvoiceOfOrder>()("customer/GetInvoiceOfOrder", {
   ...queries,
   group: "billing",
   endpoint: "invoice",
 }) {}
-class CancelOrder extends UiHttpApi.CommandService<CancelOrder>()("customer/CancelOrder", {
-  ...commands,
-  group: "orders",
-  endpoint: "cancel",
-}) {}
-
-const CancelButton = Action.make("CancelOrder", OrderId, {
-  command: CancelOrder,
-  args: (id) => ({ params: { id } }),
-});
 
 /** Everything in an order alike: what it is, what it is for, and how that stands. */
 const thingsIn = ({ change, domains, renewals, renewedServices, services }: OrderView) => [
@@ -287,4 +271,4 @@ export const Order = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetOrder.layer, GetInvoiceOfOrder.layer, CancelOrder.layer]));
+  .pipe(Component.provide([GetOrder.layer, GetInvoiceOfOrder.layer]));

@@ -4,6 +4,7 @@ import { Array, Option, pipe, Record, String } from "effect";
 import type { IconName } from "#components/Icon";
 import { above as nearestAbove, type WaysOn, wordsIn } from "#components/Missing";
 import type { Step } from "#components/Place";
+import type { Wording } from "#components/Words";
 import { type CustomerNeed, type CustomerSession, mayAccess } from "#domain/Access";
 import type { MenuPage } from "#domain/Front";
 import type { CustomerVisit, SiteView } from "#domain/Site";
@@ -71,8 +72,10 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Products: { area: "products", of: "Products" },
   Sites: { area: "products", of: "Sites" },
   Services: { area: "products", of: "Services" },
-  Service: { area: "products", of: "Products" },
-  ServiceUpgrade: { area: "products", of: "Products" },
+  Site: { area: "products", of: "Sites" },
+  SitePart: { area: "products", of: "Sites" },
+  Service: { area: "products", of: "Services" },
+  ServicePart: { area: "products", of: "Services" },
   Domains: { area: "products", of: "Domains" },
   Domain: { area: "products", of: "Domains" },
   DomainPart: { area: "products", of: "Domains" },
@@ -156,20 +159,36 @@ export const placesFor = (session: CustomerSession, site: SiteView, { _tag }: Cu
   });
 };
 
+/** The page of the one thing that a page is a part of. */
+const whole = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRoute): ReadonlyArray<Step> =>
+  route._tag === "SitePart"
+    ? [
+        {
+          label: format.host(route.params.domain),
+          href: CustomerRoute.Site.href({ params: { domain: route.params.domain } }),
+        },
+      ]
+    : route._tag === "ServicePart"
+      ? [{ label: titles.Service, href: CustomerRoute.Service.href({ params: { id: route.params.id } }) }]
+      : [];
+
 /** The pages above one that has no place in the menu itself. */
 export const above = (
-  { frame, titles }: CustomerTexts,
+  words: Wording,
+  texts: CustomerTexts,
   places: ReadonlyArray<Place>,
-  { _tag }: CustomerRoute,
+  route: CustomerRoute,
 ): ReadonlyArray<Step> => {
+  const { frame, titles } = texts;
   const here = Option.getOrNull(Array.findFirst(places, ({ isCurrent }) => isCurrent));
   const page = here === null ? null : Option.getOrNull(Array.findFirst(here.pages, ({ isCurrent }) => isCurrent));
-  return here === null || page === null || page.tag === _tag
+  return here === null || page === null || page.tag === route._tag
     ? []
     : Array.dedupeWith(
         [
           { label: frame.areas[here.area], href: here.href },
           { label: titles[page.tag], href: page.href() },
+          ...whole(words, texts, route),
         ],
         (one, other) => one.label === other.label,
       );

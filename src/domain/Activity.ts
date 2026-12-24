@@ -35,6 +35,7 @@ import {
   ServerCheck,
   TicketField,
 } from "./Vocabulary.ts";
+import { ZoneChange } from "./Zone.ts";
 
 /** What is done to the account of a service at its panel, including what its module offers for machines. */
 export const ServiceAction = Schema.Literals([
@@ -289,6 +290,8 @@ export const Activity = Schema.TaggedUnion({
 
   DomainEdited: Domain,
   DomainActed: { ...Domain, action: DomainAction },
+  /** The records tell what a domain had before, so that it can be had again. */
+  ZoneChanged: { ...Domain, ...ZoneChange.fields },
   DomainEntered: Domain,
   DomainHandedOver: { ...Domain, from: Text, to: Text },
   AutoRenewChanged: { ...Domain, on: Schema.Boolean },

@@ -5,12 +5,14 @@
  */
 import { and, asc, between, countDistinct, eq, exists, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Cause, DateTime, Effect, Option, Predicate, Ref, Result, Struct } from "effect";
+import { Array, Cause, DateTime, Effect, Number, Option, Predicate, Record, Ref, Result, Struct } from "effect";
 
+import type { CustomerSession } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Refused } from "#domain/Errors";
 import type { ServerId, ServiceId } from "#domain/Ids";
-import type { UsageDay } from "#domain/Services";
+import type { Cell } from "#domain/Reports";
+import type { UsageDay, UsageHistory, UsageMonth } from "#domain/Services";
 import type { Span } from "#domain/Spans";
 import { LiveServiceStatus, type Metric, RunningServiceStatus } from "#domain/Vocabulary";
 
@@ -19,6 +21,7 @@ import * as tables from "./database/schema/index.ts";
 import { askUsage } from "./Jobs.ts";
 import type { ModuleError } from "./modules/ModuleError.ts";
 import { inquiry, Office, office, operation } from "./Operation.ts";
+import * as OwnFiles from "./OwnFiles.ts";
 import * as Provisioning from "./Provisioning.ts";
 import * as Services from "./Services.ts";
 import { troubleOf } from "./Trouble.ts";
@@ -51,6 +54,63 @@ export const lately = Effect.fn("Usage.lately")(function* (serviceId: ServiceId)
   const { today } = yield* Office;
   yield* Services.subjectOf(serviceId);
   return yield* during(serviceId, { from: CalendarDate.addDays(today, -29), until: today });
+});
+
+/** The first day of the eleventh month before this one. */
+const yearAgo = Effect.map(Office, ({ today }) => CalendarDate.addMonths(today, -11, 1));
+
+/** What a service of the account uses, and has used in the last twelve months. */
+export const history = Effect.fn("Usage.history")(function* (serviceId: ServiceId) {
+  const { read } = yield* Database;
+  yield* Services.serviceOf(serviceId);
+  const days = yield* read.query.usageDays.findMany({
+    where: { serviceId, day: { gte: yield* yearAgo } },
+    orderBy: { day: "asc" },
+  });
+  type Day = (typeof days)[number];
+  const of = (metric: Metric, all: ReadonlyArray<Day>) => Array.filter(all, (day) => day.metric === metric);
+  const [disk, traffic] = [Array.last(of("disk", days)), Array.last(of("traffic", days))];
+  const readAt = Array.map(Array.getSomes([disk, traffic]), Struct.get("readAt"));
+  return {
+    last: Array.isReadonlyArrayNonEmpty(readAt)
+      ? {
+          readAt: Array.max(readAt, DateTime.Order),
+          diskMegabytes: Option.getOrNull(Option.map(disk, Struct.get("amount"))),
+          diskLimit: Option.getOrNull(Option.map(disk, Struct.get("quota"))),
+          trafficMegabytes: Option.getOrNull(Option.map(traffic, Struct.get("counter"))),
+          trafficLimit: Option.getOrNull(Option.map(traffic, Struct.get("quota"))),
+        }
+      : null,
+    months: Array.map(
+      Record.values(Array.groupBy(days, ({ day }) => CalendarDate.startOfMonth(day))),
+      (month): UsageMonth => {
+        const through = of("traffic", month);
+        return {
+          from: month[0].day,
+          diskMegabytes: Option.getOrNull(Option.map(Array.last(of("disk", month)), Struct.get("amount"))),
+          trafficMegabytes: Array.isReadonlyArrayEmpty(through)
+            ? null
+            : Number.sumAll(Array.map(through, Struct.get("amount"))),
+        };
+      },
+    ),
+  } satisfies UsageHistory;
+});
+
+const megabytes = (value: number | null): Cell => (value === null ? { _tag: "Nothing" } : { _tag: "Count", value });
+
+/** The same day by day, as a file for a spreadsheet. */
+export const file = Effect.fn("Usage.file")(function* (session: CustomerSession, serviceId: ServiceId) {
+  const { today } = yield* Office;
+  yield* Services.serviceOf(serviceId);
+  const days = yield* during(serviceId, { from: yield* yearAgo, until: today });
+  return yield* OwnFiles.table(session, "usage", ["day", "disk", "traffic"], () =>
+    Array.map(days, ({ day, diskMegabytes, trafficMegabytes }) => ({
+      day: { _tag: "Day", value: day },
+      disk: megabytes(diskMegabytes),
+      traffic: megabytes(trafficMegabytes),
+    })),
+  );
 });
 
 /** Writes down that nobody can tell what services use, and why. It stays known since when. */

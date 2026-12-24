@@ -2,7 +2,7 @@
 import type { Array } from "effect";
 import type { Html } from "effect/ui/html";
 
-import { type Column, Table } from "./Table.ts";
+import { type Column, Rows } from "./Table.ts";
 import type { Wording } from "./Words.ts";
 
 export const RadioRows = <M, A extends string, Row extends { readonly value: A; readonly label: string }>(
@@ -27,7 +27,7 @@ export const RadioRows = <M, A extends string, Row extends { readonly value: A; 
   },
 ) =>
   h.div.attrs({ role: "radiogroup", "aria-label": label }).children(
-    Table(h, words, {
+    Rows(h, words, {
       rows,
       isFixed: true,
       key: (row) => row.value,

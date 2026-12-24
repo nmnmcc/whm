@@ -32,7 +32,6 @@ export const titles: CustomerTexts["titles"] = {
   Sites: "Sites",
   Services: "Serviços",
   Service: "Serviço",
-  ServiceUpgrade: "Alterar serviço",
   Orders: "Pedidos",
   Order: "Pedido",
   Projects: "Projetos",

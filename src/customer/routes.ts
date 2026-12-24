@@ -31,6 +31,7 @@ import { OrderFilter } from "#domain/Orders";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
+import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
@@ -63,9 +64,8 @@ const SecurityPart = Schema.Literals([
 ]);
 export type SecurityPart = typeof SecurityPart.Type;
 
-/** The forms of a service, which stand in front of its page. */
-const ServiceForm = Schema.Literals(["password", "mailbox", "cancel"]);
-export type ServiceForm = typeof ServiceForm.Type;
+/** The pages about a service beside its first one, some of which have a form in front of them. */
+const servicePart = { form: Schema.optionalKey(Schema.Literal("mailbox")) };
 
 /** What a list of products shows of its part, and the form for those that are ticked, which stands in front of it. */
 const productSearch = {
@@ -149,15 +149,21 @@ export const CustomerRoute = Route.union({
   }),
   Sites: Route.make("/sites", { search: productSearch }),
   Services: Route.make("/services", { search: productSearch }),
-  Service: Route.make("/services/:id", {
-    params: { id: ServiceId },
-    search: { form: Schema.optionalKey(ServiceForm) },
+  /** A website is found by its domain, and also by its ID, as any other service is. */
+  Site: Route.make("/sites/:domain", { params: { domain: HostName } }),
+  SitePart: Route.make("/sites/:domain/:part", {
+    params: { domain: HostName, part: ServicePart },
+    search: servicePart,
+  }),
+  Service: Route.make("/services/:id", { params: { id: ServiceId } }),
+  ServicePart: Route.make("/services/:id/:part", {
+    params: { id: ServiceId, part: ServicePart },
+    search: servicePart,
   }),
   /** All that is paid for again and again. The form is open for those that the address names. */
   Renewals: Route.make("/renewals", {
     search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
   }),
-  ServiceUpgrade: Route.make("/services/:id/upgrade", { params: { id: ServiceId } }),
   Domains: Route.make("/domains", { search: productSearch }),
   Domain: Route.make("/domains/:id", {
     params: { id: DomainId },

@@ -37,15 +37,17 @@ export const History = Html.component({
         h,
         { title: texts.frame.history },
         Loaded(h, words, h.queries.history, ({ entries }) =>
-          Log(
-            h,
-            Array.map(entries, ({ activity, by, createdAt, id }) => ({
-              key: id,
-              when: format.instant(createdAt),
-              who: by.name ?? messages.vocabulary.actorKind[by.kind],
-              what: activityText(words, activity),
-            })),
-          ),
+          Array.isReadonlyArrayNonEmpty(entries)
+            ? Log(
+                h,
+                Array.map(entries, ({ activity, by, createdAt, id }) => ({
+                  key: id,
+                  when: format.instant(createdAt),
+                  who: by.name ?? messages.vocabulary.actorKind[by.kind],
+                  what: activityText(words, activity),
+                })),
+              )
+            : h.p.class("faint").children(messages.common.nothing),
         ),
       );
     },

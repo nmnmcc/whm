@@ -1,10 +1,11 @@
 /** What programs, and those who write them, are told of the API. */
 import { NodeServices } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Function, type Predicate, Record, Schema, String } from "effect";
+import { Array, Effect, Function, Option, type Predicate, Record, Schema, String, Struct } from "effect";
 import { HttpEffect, HttpRouter } from "effect/http";
 import { HttpApi } from "effect/http-api";
 
+import { CustomerAccess, needOfCustomer, needOfStaff, StaffAccess } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { openapiPath } from "#domain/api/StaffSide";
 import * as Contract from "#server/http/Contract";
@@ -83,6 +84,21 @@ layer(NodeServices.layer)("The description of the API", (it) => {
       );
     }),
   );
+
+  it("says who may make a call that takes somebody who is signed in, as it is closed to everyone otherwise", () => {
+    const closed = Array.empty<string>();
+    HttpApi.reflect(Api, {
+      onGroup: Function.constVoid,
+      onEndpoint: ({ endpoint: { identifier, method, middlewares }, group, mergedAnnotations }) => {
+        const keys = Array.map(Array.fromIterable(middlewares), Struct.get("key"));
+        const isOpen =
+          (!Array.contains(keys, StaffAccess.key) || Option.isSome(needOfStaff(method, mergedAnnotations))) &&
+          (!Array.contains(keys, CustomerAccess.key) || Option.isSome(needOfCustomer(method, mergedAnnotations)));
+        if (!isOpen) closed.push(`${group.identifier}.${identifier}`);
+      },
+    });
+    assert.deepStrictEqual(closed, []);
+  });
 
   it.effect("has the words and the names of the source", () =>
     Effect.gen(function* () {

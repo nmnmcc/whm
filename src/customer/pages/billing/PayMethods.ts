@@ -26,12 +26,8 @@ import { commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { ListPayMethods } from "./Way.ts";
 
-class ListPayMethods extends UiHttpApi.QueryService<ListPayMethods>()("customer/ListPayMethods", {
-  ...queries,
-  group: "billing",
-  endpoint: "payMethods",
-}) {}
 class ListKeepers extends UiHttpApi.QueryService<ListKeepers>()("customer/ListKeepers", {
   ...queries,
   group: "billing",

@@ -859,11 +859,24 @@ const mayDo = Effect.fnUntraced(function* (action: MachineAction) {
   return actor._tag !== "User" || Array.contains(settings.customerActions, action);
 });
 
-/** What can be done with the panel of a service, by whoever asks. */
-export const abilities = Effect.fn("Provisioning.abilities")(function* (subject: Subject) {
-  return yield* running(subject).pipe(
-    Effect.flatMap(({ module, panel }) =>
+const none: PanelAbilities = {
+  login: false,
+  mailboxes: false,
+  listsMailboxes: false,
+  shortcuts: [],
+  usage: false,
+  password: null,
+  actions: [],
+};
+
+/** What can be done with the panel of a service, by whoever asks. Of one that does not run, nothing. */
+export const abilitiesOf = Effect.fn("Provisioning.abilitiesOf")(function* (service: Services.Service) {
+  if (!isRunningService(service.status)) return none;
+  return yield* panelOf(service).pipe(
+    Effect.flatMap(({ place }) =>
       Effect.gen(function* () {
+        if (place === undefined) return none;
+        const { module, panel } = place;
         const { nature } = yield* Registry.panelOf(module);
         return {
           login: panel.login !== undefined,
@@ -876,19 +889,12 @@ export const abilities = Effect.fn("Provisioning.abilities")(function* (subject:
         } satisfies PanelAbilities;
       }),
     ),
-    Effect.catchTag(["ModuleError", "Refused"], () =>
-      Effect.succeed({
-        login: false,
-        mailboxes: false,
-        listsMailboxes: false,
-        shortcuts: [],
-        usage: false,
-        password: null,
-        actions: [],
-      }),
-    ),
+    Effect.catchTag("ModuleError", () => Effect.succeed(none)),
   );
 });
+
+export const abilities = ({ customerId, id }: Subject) =>
+  inquiry(ofAccount(customerId)(Effect.flatMap(Services.serviceOf(id), abilitiesOf)));
 
 /** Which of some services have a panel that someone can be signed in to. Those of one plan at one server are alike. */
 export const openTo = Effect.fn("Provisioning.openTo")(function* (

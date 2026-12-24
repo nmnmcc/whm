@@ -23,7 +23,7 @@ export const Effects = <M>(
   effects: ReadonlyArray<Effect>,
 ) =>
   h.section.class("effects").children(
-    h.h3(common.effects),
+    h.h2(common.effects),
     h.ul.children(
       ...Array.map(Array.take(effects, most), ({ before, end = "", icon, name }, index) =>
         h.li
