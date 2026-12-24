@@ -6,11 +6,12 @@
  */
 import { Array, Option, pipe, Predicate, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { UiHttpApi, UiSchema } from "effect/ui";
+import { Mount, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { Combobox } from "effect/ui/kit";
 
 import { Icon, type IconName } from "#components/Icon";
+import { SentByKey } from "#components/SentByKey";
 import { Words } from "#components/Words";
 import { type HitKind, isEnough } from "#domain/Search";
 
@@ -94,14 +95,10 @@ export const SearchField = Html.component({
       Submitted: () => leave(StaffRoute.Search.href({ search: { q: String.trim($.model.text) } })),
     });
   },
-  subscriptions: ({ model: { isOpen } }) => [
+  subscriptions: () => [
     HtmlSubscription.shortcuts([
       { key: "/", message: Message.Opened() },
       { key: "k", mod: true, message: Message.Opened(), whileTyping: true },
-      // The field has keys of its own, and the form around it hears none of them.
-      ...(isOpen
-        ? [{ key: "Enter", mod: true, message: Message.Submitted(), whileTyping: true, whileModal: true }]
-        : []),
     ]),
   ],
   view: (h, { isOpen, text }) => {
@@ -215,6 +212,7 @@ export const SearchField = Html.component({
               h.form
                 .class("palette-form")
                 .attrs({ method: "get", action: StaffRoute.Search.href() })
+                .onMount(SentByKey().pipe(Mount.map(() => Message.Submitted())))
                 .on("submit", Message.Submitted())
                 .children(
                   h.div.class("palette-head").children(

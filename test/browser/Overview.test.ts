@@ -198,6 +198,42 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("send a form by a key from any of its fields, also from one with keys of its own", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const sent: Array<string> = [];
+      page.on("request", (request) => {
+        if (request.method() !== "GET") sent.push(`${request.method()} ${new URL(request.url()).pathname}`);
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/todos"), { waitUntil: "networkidle" }));
+      for (const [title, role, name] of [
+        ["Write to the owner", "textbox", "To-do"],
+        ["Look at the invoice", "combobox", "Related to"],
+      ] as const) {
+        yield* asked(() => page.locator("main").getByRole("link", { name: "New to-do" }).click());
+        yield* asked(() => inFront.getByLabel("To-do", { exact: true }).fill(title));
+        yield* asked(() => inFront.getByRole(role, { name, exact: true }).focus());
+        yield* asked(() => page.keyboard.press("Control+Enter"));
+        yield* asked(() => page.locator("main table tbody tr", { hasText: title }).waitFor());
+      }
+      // In the search among the texts that are ready, Enter alone is not meant for the form.
+      yield* asked(() => page.goto(at("/admin/tickets/new"), { waitUntil: "networkidle" }));
+      const wrong = page.locator("main [aria-invalid=true]");
+      yield* asked(() => page.getByRole("button", { name: "Placeholders" }).click());
+      yield* asked(() => page.getByRole("searchbox", { name: "Search by name" }).focus());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* settled(page);
+      assert.strictEqual(yield* asked(() => wrong.count()), 0);
+      yield* asked(() => page.keyboard.press("Control+Enter"));
+      yield* asked(() => wrong.first().waitFor());
+      assert.deepStrictEqual(sent, Array.replicate(`POST ${at("/api/staff/todos")}`, 2));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("list all that a search finds, by kind, and make what is new for the customer whose page is open", () =>
     Effect.gen(function* () {
       const page = yield* opened(yield* Office);

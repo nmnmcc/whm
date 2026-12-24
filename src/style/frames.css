@@ -900,6 +900,23 @@
     color: inherit;
   }
 }
+@media (width < 600px) {
+  .palette-entry {
+    flex-wrap: wrap;
+  }
+  /* Below the name, which needs the line for itself. */
+  .palette-about {
+    order: 1;
+    flex-basis: 100%;
+    max-inline-size: none;
+    padding-inline-start: 2rem;
+    text-align: start;
+
+    &:empty {
+      display: none;
+    }
+  }
+}
 .palette-all {
   display: flex;
   justify-content: space-between;
