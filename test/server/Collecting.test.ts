@@ -162,7 +162,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       const [failure] = (yield* inquiry(Failures.list({}))).entries;
       World.isWith(failure ?? {}, { task: "file", subject: desk, matter: { _tag: "MailAccount", id: accountId } });
       yield* sql`alter table tickets drop constraint whole`;
-      yield* operation(Failures.retryAll);
+      yield* operation(Failures.retryAll({}));
       yield* World.work;
       yield* rounds;
       assert.deepStrictEqual(yield* subjects, ["One", "Two", "Broken"]);

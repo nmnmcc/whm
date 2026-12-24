@@ -521,6 +521,7 @@ const bookOrKeep = Effect.fnUntraced(function* (gateway: GatewayName, event: Eve
           request: referenceOf(event),
           response: error._tag === "Refused" ? error.rule : "There is no such invoice or payment.",
           failed: true,
+          took: null,
         });
         if (hasMoved(event)) yield* keepUnbooked(gateway, event, error, toldAt);
         return Option.none();
@@ -881,7 +882,7 @@ export const scanned = Effect.fn("Payments.scanned")(function* (subject: Subject
 const turnedAway = (gateway: GatewayName) =>
   Effect.fnUntraced(function* ({ detail }: ModuleError) {
     if (!(yield* Limits.isFirst(["turned away", gateway], "1 hour"))) return;
-    const call = { module: gateway, action: "notification", request: "", response: detail, failed: true };
+    const call = { module: gateway, action: "notification", request: "", response: detail, failed: true, took: null };
     yield* Modules.log(Modules.nothing, call);
   });
 
@@ -899,7 +900,14 @@ const noteTold = Effect.fnUntraced(function* (
   const isNews = yield* Limits.isFirst(["told", gateway, request, response], event === null ? "1 hour" : "1 minute");
   if (!isNews) return;
   const concern = event === null ? Modules.nothing : yield* concernOf(gateway, event);
-  yield* Modules.log(concern, { module: gateway, action: "notification", request, response, failed: false });
+  yield* Modules.log(concern, {
+    module: gateway,
+    action: "notification",
+    request,
+    response,
+    failed: false,
+    took: null,
+  });
 });
 
 /** Whether the money of which a processor tells is in the books already. */

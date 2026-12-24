@@ -1,10 +1,8 @@
 /** All that an account has and had in one list: its services with their add-ons, and its domains. */
-import { sql, type SQLWrapper } from "drizzle-orm";
-import { Array, Effect, Order, String, Struct } from "effect";
+import { Array, Effect, Struct } from "effect";
 
 import { type CustomerSession, mayAccess } from "#domain/Access";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { DomainId, ServiceId } from "#domain/Ids";
 import {
   type OwnPlan,
   type OwnProduct,
@@ -12,126 +10,42 @@ import {
   type OwnProductFilter,
   type OwnProductPart,
   type OwnProductSelection,
-  type OwnProductStatus,
   type OwnProductSummary,
   soonDays,
 } from "#domain/OwnProducts";
-import { pageOf, size } from "#domain/Page";
+import { size } from "#domain/Page";
 import type { Cell } from "#domain/Reports";
-import type { Extension } from "#domain/Text";
-import { DomainStatus, isLiveDomain, isOpenDomain, isOpenService, ServiceStatus } from "#domain/Vocabulary";
+import { DomainStatus, isLiveDomain, ServiceStatus } from "#domain/Vocabulary";
 
-import { Database } from "./database/Database.ts";
-import { folded, given, matching, searchable } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
+import * as Held from "./Held.ts";
 import { Account, Office } from "./Operation.ts";
 import * as OwnFiles from "./OwnFiles.ts";
 import * as OwnServices from "./OwnServices.ts";
-import { ofProduct } from "./Reference.ts";
-import * as Services from "./Services.ts";
 
-/** What decides about the place of something in the list, and whether it is in it at all. */
-interface Held {
-  readonly what:
-    | { readonly _tag: "Service"; readonly id: ServiceId }
-    | { readonly _tag: "Domain"; readonly id: DomainId; readonly extension: Extension };
-  readonly part: OwnProductPart;
-  readonly product: OwnProductSummary["products"][number] | null;
-  readonly status: OwnProductStatus;
-  /** The first day that is not paid for, unless it is never due again. */
-  readonly due: { readonly day: CalendarDate.CalendarDate; readonly isAutomatic: boolean } | null;
-  readonly endedOn: CalendarDate.CalendarDate | null;
-}
-
-/** The names that something has in every language. */
-const names = (translated: SQLWrapper) => folded(sql`jsonb_path_query_array(${translated}, '$.*')::text`);
-
-const services = Effect.fnUntraced(function* (search: string) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const found = yield* read.query.services.findMany({
-    where: {
-      customerId: customer.id,
-      // An add-on is shown with the service that it is for.
-      parentId: { isNull: true },
-      ...(String.isEmpty(search)
-        ? {}
-        : {
-            OR: [
-              { RAW: (service) => given(matching(search, searchable.service(service))) },
-              { RAW: ({ custom }) => given(matching(search, names(sql`${custom} -> 'name'`))) },
-              { product: { RAW: ({ name }) => given(matching(search, names(name))) } },
-            ],
-          }),
-    },
-    columns: {
-      id: true,
-      domain: true,
-      status: true,
-      nextDue: true,
-      completesOn: true,
-      endsOn: true,
-      terminatedOn: true,
-    },
-    with: {
-      product: { columns: { ...ofProduct.columns, kind: true } },
-      cancelRequests: { where: { done: false }, columns: { id: true } },
-    },
-  });
-  return Array.map(found, ({ cancelRequests, id, product, terminatedOn, ...service }): Held => {
-    const day = Services.nextPayment(service);
-    return {
-      what: { _tag: "Service", id },
-      part: !isOpenService(service.status)
-        ? "ended"
-        : OwnServices.isWebsite({ domain: service.domain, product })
-          ? "website"
-          : "service",
-      product: product === null ? null : Struct.pick(product, ["id", "name"]),
-      status: service.status,
-      due: day === null ? null : { day, isAutomatic: Array.isReadonlyArrayEmpty(cancelRequests) },
-      endedOn: terminatedOn,
-    };
-  });
-});
-
-const domains = Effect.fnUntraced(function* (search: string) {
-  const { read } = yield* Database;
-  const { customer } = yield* Account;
-  const found = yield* read.query.domains.findMany({
-    where: { customerId: customer.id, RAW: (domain) => given(matching(search, searchable.domain(domain))) },
-    columns: { id: true, extension: true, status: true, nextDue: true, autoRenew: true, endedOn: true },
-  });
-  return Array.map(found, ({ autoRenew, endedOn, extension, id, nextDue, status }): Held => ({
-    what: { _tag: "Domain", id, extension },
-    part: isOpenDomain(status) ? "domain" : "ended",
-    product: null,
-    status,
-    // Nobody gets a domain back from redemption without saying so, as that costs much more.
-    due: isLiveDomain(status) ? { day: nextDue, isAutomatic: autoRenew && status !== "redemption" } : null,
-    endedOn,
-  }));
-});
-
-/** What goes on stands before what has ended, and the newest is the first of both. */
-const inOrder = Order.combine(
-  Order.mapInput(Order.Boolean, ({ part }: Held) => part === "ended"),
-  Order.flip(Order.mapInput(Order.String, ({ what }: Held) => what.id)),
-);
+/** In which part of the list something is. */
+const partOf = (held: Held.Held): OwnProductPart => {
+  if (held.isOver) return "ended";
+  if (held._tag === "Domain") return "domain";
+  return OwnServices.isWebsite(held) ? "website" : "service";
+};
 
 /** All that the account has and had, as far as whoever asks may see it. */
 const all = Effect.fnUntraced(function* (session: CustomerSession, search = "") {
+  const { customer } = yield* Account;
+  const services = mayAccess(session, "services") ? yield* Held.services(customer.id, search) : [];
   return Array.sort(
     [
-      ...(mayAccess(session, "services") ? yield* services(search) : []),
-      ...(mayAccess(session, "domains") ? yield* domains(search) : []),
+      // An add-on is shown with the service that it is for.
+      ...Array.filter(services, ({ parentId }) => parentId === null),
+      ...(mayAccess(session, "domains") ? yield* Held.domains(customer.id, search) : []),
     ],
-    inOrder,
+    Held.inOrder,
   );
 });
 
-const planOf = ({ product, what }: Held): OwnPlan | null =>
-  what._tag === "Domain" ? what.extension : (product?.id ?? null);
+const planOf = (held: Held.Held): OwnPlan | null =>
+  held._tag === "Domain" ? held.extension : (held.product?.id ?? null);
 
 const select = Effect.fnUntraced(function* (
   session: CustomerSession,
@@ -139,13 +53,13 @@ const select = Effect.fnUntraced(function* (
 ) {
   const { today } = yield* Office;
   const soon = CalendarDate.addDays(today, soonDays);
-  const isRenewed = ({ due }: Held) =>
+  const isRenewed = ({ due }: Held.Held) =>
     renewal === undefined ||
     (due !== null && (renewal === "soon" ? due.day <= soon : due.isAutomatic === (renewal === "automatic")));
   return Array.filter(
     yield* all(session, search),
     (held) =>
-      (part === undefined || held.part === part) &&
+      (part === undefined || partOf(held) === part) &&
       (plan === undefined || planOf(held) === plan) &&
       (status === undefined || held.status === status) &&
       isRenewed(held),
@@ -153,19 +67,20 @@ const select = Effect.fnUntraced(function* (
 });
 
 /** Reads what the list tells of each. */
-const told = Effect.fnUntraced(function* (part: ReadonlyArray<Held>) {
-  const ids = Array.map(part, Struct.get("what"));
-  const ofServices = yield* OwnServices.those(Array.flatMap(ids, (what) => (what._tag === "Service" ? [what.id] : [])));
-  const ofDomains = yield* Domains.those(Array.flatMap(ids, (what) => (what._tag === "Domain" ? [what.id] : [])));
-  return Array.flatMap(part, ({ endedOn, what }): ReadonlyArray<OwnProduct> =>
-    what._tag === "Service"
+const told = Effect.fnUntraced(function* (part: ReadonlyArray<Held.Held>) {
+  const ofServices = yield* OwnServices.those(
+    Array.flatMap(part, (held) => (held._tag === "Service" ? [held.id] : [])),
+  );
+  const ofDomains = yield* Domains.those(Array.flatMap(part, (held) => (held._tag === "Domain" ? [held.id] : [])));
+  return Array.flatMap(part, (held): ReadonlyArray<OwnProduct> =>
+    held._tag === "Service"
       ? Array.map(
-          Array.filter(ofServices, ({ id }) => id === what.id),
-          (service) => ({ _tag: "Service", ...service, endedOn }),
+          Array.filter(ofServices, ({ id }) => id === held.id),
+          (service) => ({ _tag: "Service", ...service, endedOn: held.endedOn }),
         )
       : Array.map(
-          Array.filter(ofDomains, ({ id }) => id === what.id),
-          (domain) => ({ _tag: "Domain", ...domain, extension: what.extension, endedOn }),
+          Array.filter(ofDomains, ({ id }) => id === held.id),
+          (domain) => ({ _tag: "Domain", ...domain, extension: held.extension, endedOn: held.endedOn }),
         ),
   );
 });
@@ -174,15 +89,7 @@ export const list = Effect.fn("OwnProducts.list")(function* (
   session: CustomerSession,
   { before, ...selection }: OwnProductFilter,
 ) {
-  const found = yield* select(session, selection);
-  const rest =
-    before === undefined
-      ? found
-      : Array.drop(
-          Array.dropWhile(found, ({ what }) => what.id !== before),
-          1,
-        );
-  const { entries, isLast } = pageOf(rest);
+  const { entries, isLast } = Held.partAfter(yield* select(session, selection), before);
   return { entries: yield* told(entries), isLast };
 });
 
@@ -194,7 +101,7 @@ const statuses = Array.filter(
 
 export const summary = Effect.fn("OwnProducts.summary")(function* (session: CustomerSession) {
   const found = yield* all(session);
-  const count = (part: OwnProductPart) => Array.countBy(found, (held) => held.part === part);
+  const count = (part: OwnProductPart) => Array.countBy(found, (held) => partOf(held) === part);
   return {
     all: found.length,
     parts: {
@@ -204,10 +111,12 @@ export const summary = Effect.fn("OwnProducts.summary")(function* (session: Cust
       ended: count("ended"),
     },
     products: Array.dedupeWith(
-      Array.flatMap(found, ({ product }) => (product === null ? [] : [product])),
+      Array.flatMap(found, (held) =>
+        held._tag === "Service" && held.product !== null ? [Struct.pick(held.product, ["id", "name"])] : [],
+      ),
       (one, other) => one.id === other.id,
     ),
-    extensions: Array.dedupe(Array.flatMap(found, ({ what }) => (what._tag === "Domain" ? [what.extension] : []))),
+    extensions: Array.dedupe(Array.flatMap(found, (held) => (held._tag === "Domain" ? [held.extension] : []))),
     statuses: Array.filter(statuses, (each) => Array.some(found, ({ status }) => status === each)),
   } satisfies OwnProductSummary;
 });

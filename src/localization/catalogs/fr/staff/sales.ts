@@ -232,6 +232,22 @@ export const sales: StaffTexts["sales"] = {
     stops: "Suspension ou fin",
   },
   service: {
+    /** One that its panel could not set up. */
+    failed: {
+      attempts: "Tentatives",
+      all: (count: string) => `Toutes (${count})`,
+      last: "Dernière tentative",
+      answer: "Réponse",
+      took: "Durée",
+      next: "Prochain serveur disponible",
+      usernameHint: "Vide : un nouveau nom est choisi",
+      byHand: "Marquer comme mis en place",
+      byHandQuestion: (name: string) => `Marquer ${name} comme mis en place`,
+      byHandConsequence: "Ne change rien sur le serveur",
+      test: "Tester la connexion",
+      work: "Échecs sur le serveur",
+      some: (count: string) => `Réessayer (${count})`,
+    },
     account: "Compte",
     since: "Depuis le",
     options: "Options",

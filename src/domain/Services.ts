@@ -11,7 +11,7 @@ import { Cycle, Recurring } from "./Cycle.ts";
 import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
-import { CancelRequestId, CustomerId, DomainId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
+import { CancelRequestId, CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
 import { InvoiceEntry } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
@@ -387,6 +387,41 @@ export const StaffServiceEntry = Schema.Struct({
 });
 export type StaffServiceEntry = typeof StaffServiceEntry.Type;
 
+/** One time that the panel was asked for the account of a service, and did not make it. */
+export const SetupAttempt = Schema.Struct({
+  id: ModuleLogId,
+  /** The server that was asked, unless it was deleted since. */
+  server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String })),
+  /** What it said, in its own words. */
+  detail: Schema.String,
+  /** How long the answer took, in milliseconds. */
+  took: Schema.NullOr(Schema.Int),
+  createdAt: Schema.DateTimeUtc,
+});
+export type SetupAttempt = typeof SetupAttempt.Type;
+
+/** Why a service is not set up although that was tried. */
+export const FailedSetup = Schema.Struct({
+  trouble: Trouble,
+  triedAt: Schema.DateTimeUtc,
+  /** How often its panel was asked. What wsctl refuses by itself asks no panel. */
+  attempts: Schema.Int,
+  /** The last of them, the latest first. */
+  latest: Schema.Array(SetupAttempt),
+});
+export type FailedSetup = typeof FailedSetup.Type;
+
+/** What is tried when a service is set up once more, in place of what was tried before. */
+export const SetupInput = Schema.Struct({
+  /** Without one, the next server that has room for it is taken. */
+  serverId: Schema.NullOr(ServerId),
+  /** The name of the account. Without one, a new one is made up. */
+  username: OptionalLine,
+  /** Left out if it shall stay. */
+  password: Schema.optionalKey(Secret),
+});
+export type SetupInput = typeof SetupInput.Type;
+
 /** A service as staff see it. */
 export const StaffServiceView = Schema.Struct({
   ...ServiceView.fields,
@@ -412,6 +447,8 @@ export const StaffServiceView = Schema.Struct({
   move: Schema.NullOr(Schema.Struct({ day: CalendarDate, invoice: InvoiceName })),
   /** The panel that its product is for. Staff do the work themselves if there is none. */
   panel: Schema.NullOr(PanelName),
+  /** Why it is not set up although that was tried. */
+  failedSetup: Schema.NullOr(FailedSetup),
   /** What can be done as it is now, at its panel or without one. */
   actions: Schema.Array(ServiceAction),
 });

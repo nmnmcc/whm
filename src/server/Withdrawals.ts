@@ -13,6 +13,7 @@ import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Domains from "./Domains.ts";
+import * as Failures from "./Failures.ts";
 import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
 import { provision } from "./Jobs.ts";
@@ -75,6 +76,7 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
       quantity: services.quantity,
       serverId: services.serverId,
     });
+  yield* Failures.settleSetup(Array.map(ended, Struct.get("id")));
   yield* Effect.forEach(ended, Services.endAddons, { discard: true });
   // An attempt to set it up may have left something at its server.
   const begun = Array.filter(ended, ({ serverId }) => Predicate.isNotNull(serverId));
@@ -214,16 +216,21 @@ const extraAgain = ({ amount, description, domainExtraId, periodEnd, periodStart
         } satisfies Invoices.Line,
       ];
 
+/** Whether nothing is to be paid for an order any more, as its invoice was withdrawn or taken back. */
+const isBillOver = ({ invoice }: Found) => invoice?.status === "cancelled" || invoice?.status === "refunded";
+
 /** Invoices what has come back with its order, unless that was sold without an invoice or is still billed there. */
 const billAgain = Effect.fnUntraced(function* (
-  { id, invoice }: Found,
+  order: Found,
   services: ReadonlyArray<Services.Service>,
   domains: ReadonlyArray<typeof tables.domains.$inferSelect>,
 ) {
+  const writer = yield* Writer;
+  const { id, invoice } = order;
   const extras = yield* extrasBack(Array.map(domains, Struct.get("id")));
   if (Predicate.isNullish(invoice)) return;
   // An order has one invoice, which is the new one if the old one is for nothing any more.
-  const isFirst = invoice.status === "cancelled" || invoice.status === "refunded";
+  const isFirst = isBillOver(order);
   const old = yield* Ledger.invoiceOf(invoice.id);
   const billed = isFirst ? [] : Corrections.billedOf(old);
   const isBilled = (subject: DomainId | ServiceId) =>
@@ -244,22 +251,32 @@ const billAgain = Effect.fnUntraced(function* (
   ];
   if (Array.isReadonlyArrayEmpty(lines)) return;
   const { settings, today } = yield* Office;
-  yield* Invoices.raise({
+  const { total } = yield* Invoices.raise({
     lines,
     due: CalendarDate.addDays(today, settings.firstInvoiceDays),
     orderId: isFirst ? id : undefined,
     announce: settings.mailFirstInvoice,
   });
+  // What was only renewed with it is billed as usual, and no part of it any more.
+  if (isFirst) yield* writer.update(tables.orders).set({ total }).where(eq(tables.orders.id, id));
 });
 
-/** Has an order wait for staff again. What was withdrawn with it waits as well, and is invoiced again unless it is paid. */
+/**
+ * Has an order wait for staff again. What was withdrawn with it waits as well, and is invoiced again unless it is paid.
+ * An order of which nothing is left to wait for, such as one that only renewed something, is over together with its invoice.
+ */
 export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   const writer = yield* Writer;
   const { domains, orders, services } = tables;
   const order = yield* asked(find(id));
   if (order.status === "pending") return yield* Ledger.refuse("order_is_pending");
-  yield* writer.update(orders).set({ status: "pending", labelId: null }).where(eq(orders.id, id));
   const returning = Array.filter(withdrawnWith(order), (service) => hasHome(order, service));
+  const expected = domainsWith(order);
+  const isAwaited =
+    returning.length + expected.length > 0 ||
+    Array.some([...order.services, ...order.domains], ({ status }) => status === "pending");
+  if (isBillOver(order) && !isAwaited) return yield* Ledger.refuse("order_brings_nothing_back");
+  yield* writer.update(orders).set({ status: "pending", labelId: null }).where(eq(orders.id, id));
   const waiting = yield* writer
     .update(services)
     .set({ status: "pending" })
@@ -269,7 +286,7 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
   const wanted = yield* writer
     .update(domains)
     .set({ status: "pending" })
-    .where(inArray(domains.id, Array.map(domainsWith(order), Struct.get("id"))))
+    .where(inArray(domains.id, Array.map(expected, Struct.get("id"))))
     .returning();
   yield* billAgain(order, waiting, wanted);
   return yield* auditAccount({ _tag: "OrderReopened", ...reference(order) });

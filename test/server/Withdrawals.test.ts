@@ -21,6 +21,7 @@ import * as Orders from "#server/Orders";
 import * as Registration from "#server/Registration";
 import * as Services from "#server/Services";
 import * as Several from "#server/Several";
+import * as Upgrades from "#server/Upgrades";
 import * as Withdrawals from "#server/Withdrawals";
 
 import * as World from "../support/world.ts";
@@ -388,6 +389,70 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* accept(order.id);
       yield* World.work;
       assert.deepStrictEqual(yield* statesOf(order.id), ["active"]);
+    }),
+  );
+
+  test.effect("are over with their invoice if nothing of them can come back", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const large = yield* World.addProduct({ prices: { monthly: 3000 } });
+      yield* World.makeExchangeable(small, large);
+      const service = yield* World.running(customer.id, small);
+      const backups = yield* World.addAddon(small, 300, 0);
+
+      const renewal = yield* World.order(customer.id, { renewals: [{ domainId: domain.id, years: 1 }] });
+      const addon = yield* World.order(customer.id, {
+        products: [{ ...World.cartProduct(backups), parentId: service.id, domain: null }],
+      });
+      yield* World.onAccount(
+        customer.id,
+        Upgrades.order(service.id, { productId: large, cycle: "monthly", quantity: 1, choices: [] }),
+      );
+      const change = yield* firstOf(
+        yield* Database.use(({ read }) =>
+          read.query.orders.findMany({ where: { customerId: customer.id, upgrade: true }, columns: { id: true } }),
+        ),
+      );
+      const orders = [renewal.order.id, change.id, addon.order.id];
+      yield* Effect.forEach(orders, (id) => withdraw(id));
+      yield* operation(Services.withOwnerOf(service.id)(Services.update(service.id, { status: "terminated" })));
+
+      assert.deepStrictEqual(yield* Effect.forEach(orders, (id) => ruleOf(reopen(id))), [
+        "order_brings_nothing_back",
+        "order_brings_nothing_back",
+        "order_brings_nothing_back",
+      ]);
+      const now = yield* Effect.forEach(orders, orderNow);
+      assert.deepStrictEqual(
+        Array.map(now, ({ invoice, status }) => [status, invoice?.status]),
+        [
+          ["cancelled", "cancelled"],
+          ["cancelled", "cancelled"],
+          ["cancelled", "cancelled"],
+        ],
+      );
+    }),
+  );
+
+  test.effect("come back for what is new in them alone, as renewals are billed as usual again", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 }, setup: "accept" });
+      const { order } = yield* World.order(customer.id, {
+        products: [World.cartProduct(plan)],
+        renewals: [{ domainId: domain.id, years: 1 }],
+      });
+      World.isWith((yield* orderNow(order.id)).total, { amount: 2200 });
+      yield* withdraw(order.id);
+      yield* reopen(order.id);
+      const again = yield* orderNow(order.id);
+      World.isWith(again.invoice ?? undefined, { status: "unpaid" });
+      World.isWith(again.total, { amount: 1000 });
+      assert.deepStrictEqual(
+        Array.map(yield* World.unpaid(customer.id), ({ total }): number => total),
+        [1000],
+      );
     }),
   );
 

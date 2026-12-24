@@ -165,8 +165,9 @@ goes, and a credit note takes back what was unpaid for it:
   from the payment.
 
 **Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
-not paid is invoiced once more. Accounts that were deleted do not come back. An accepted order can be set back too, which
-changes nothing but the status.
+not paid is invoiced once more. Accounts that were deleted do not come back. What the order was to renew or change does not
+either: renewals are billed as usual, and a change has to be ordered anew. An order of nothing else therefore stays
+cancelled. An accepted order can be set back too, which changes nothing but the status.
 
 **Delete order** is for orders that are cancelled or fraud. The services and domains in it that never ran disappear with it.
 Invoices stay, and so does everything that a paid one names.
@@ -279,10 +280,20 @@ customers](mail.md#write-to-customers).
 **Suspension or end** is the day on which that happens if nobody pays and you change nothing. The search finds services by
 customer, domain, address and user name, and **Export** makes a file of what the list has just then.
 
+### Products of a customer
+
+**Products** on the page of a customer has everything that they have and had in one list: services, add-ons and domains, with
+what is in use before what has ended. You can narrow it down by type, server or registrar, and billing cycle. A domain that is
+renewed for a year counts as yearly.
+
+**Total** adds up what renews by itself, for each cycle and for 12 months. What is cancelled, was not set up yet or does not
+renew is not in it. Prices are those of the list, before taxes that are added on the invoice. Beside it are the billable
+items that wait for an invoice.
+
 ### Several services at once
 
-Tick services in **Sales → Services**, or services and domains under **Services and domains** on the page of a customer, and
-choose below the list what is to be done with all of them:
+Tick services in **Sales → Services**, or services and domains under **Products** on the page of a customer, and choose
+below the list what is to be done with all of them:
 
 - set the price for each period, the billing cycle, the next due date or the payment method, put off the suspension, or set
   another status. This changes the records and nothing at the panel or registrar. Without a price of your own, another cycle
@@ -769,16 +780,16 @@ charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices       | What happens                                                         |
-| --------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| **Send reminder**           | unpaid, not in collection | As [below](#reminders-of-your-own)                                   |
-| **Send again**              | unpaid or paid            | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                    | All get the same later day                                           |
-| **Await payment**           | unpaid                    | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold    | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid          | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer   | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number    | One file with all of them                                            |
+| What                        | With which invoices     | What happens                                                         |
+| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
+| **Send reminder**           | unpaid, with exceptions | As [below](#reminders-of-your-own)                                   |
+| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
+| **Extend due date**         | unpaid                  | All get the same later day                                           |
+| **Await payment**           | unpaid                  | All wait until the same day                                          |
+| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
+| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
+| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
+| **Open as PDF**             | all that have a number  | One file with all of them                                            |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
 
@@ -800,7 +811,8 @@ If the money is not there by then, everything goes on the next day, and the log 
 
 Before you send it, the form shows the **Effects**: how many mails go out, and which services are suspended on another day than
 before. wsctl finds them out by doing all of it and taking it back again, so they are what will happen, as long as nothing else
-changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of.
+changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
+customer objects to or whose charge they have postponed.
 
 ### Debts that somebody else collects
 

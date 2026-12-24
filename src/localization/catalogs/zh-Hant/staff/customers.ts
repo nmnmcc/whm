@@ -176,6 +176,15 @@ export const customers: StaffTexts["customers"] = {
     title: "約定條款",
     byGroup: (name: string) => `來自群組「${name}」`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "產品、網域或使用者名稱",
+    kind: "類型",
+    addon: "附加服務",
+    parts: { used: "使用中", ended: "已終止" },
+    startedOn: "開始",
+    yearly: "12 個月",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "套用",
@@ -192,7 +201,6 @@ export const customers: StaffTexts["customers"] = {
     work: "操作",
     certain: "確認對所有所選項目執行",
     removeHint: "僅限已終止且無未付或已付帳單的項目，含附加服務；無法復原",
-    sparedUntil: "在此之前不暫停",
   },
   access: {
     title: "登入",

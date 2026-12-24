@@ -176,6 +176,15 @@ export const customers: StaffTexts["customers"] = {
     title: "取引条件",
     byGroup: (name: string) => `グループ「${name}」の条件`,
   },
+  /** All that a customer has and had in one list. */
+  products: {
+    search: "商品、ドメイン、ユーザー名",
+    kind: "種類",
+    addon: "追加オプション",
+    parts: { used: "利用中", ended: "終了" },
+    startedOn: "開始日",
+    yearly: "12か月",
+  },
   /** Work on several services and domains at once. */
   holdings: {
     go: "実行",
@@ -192,7 +201,6 @@ export const customers: StaffTexts["customers"] = {
     work: "操作",
     certain: "選択した全項目への実行を確認",
     removeHint: "終了済みで未払い・支払い済みの請求書がないもののみ、追加オプションも含めて削除、元に戻せません",
-    sparedUntil: "停止の猶予期限",
   },
   access: {
     title: "ログイン",
