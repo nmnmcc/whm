@@ -67,13 +67,13 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       const { customerId, job, service } = yield* paid;
       const known = read.query.attempts.findMany();
       // The mails to staff do not get away either.
-      const retried = read.query.attempts.findFirst({ where: { job: { like: "again:%" } } });
+      const retried = read.query.attempts.findFirst({ where: { jobId: { like: "again:%" } } });
       const turn = (id: string, attempt: number) => Effect.exit(Worker.handle(job, { id, attempt }));
       yield* Ref.set(trouble, World.unreachable);
       yield* turn("setup", 1);
       yield* turn("setup", 2);
       const [noted] = yield* known;
-      World.isWith(noted, { job: "setup", names: [service.id] });
+      World.isWith(noted, { jobId: "setup", names: [service.id] });
       assert.lengthOf(noted?.made ?? [], 2);
 
       yield* turn("setup", 8);
@@ -95,7 +95,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       yield* World.work;
       const again = yield* retried;
       assert.lengthOf(again?.made ?? [], 4);
-      yield* turn(again?.job ?? "", 8);
+      yield* turn(again?.jobId ?? "", 8);
       const [last] = yield* failures;
       assert(last !== undefined);
       assert.lengthOf((yield* failureOf(last.id)).attempts, 5);

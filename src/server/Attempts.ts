@@ -22,17 +22,17 @@ export const again = (id: FailureId): string => `${prefix}${id}`;
 export const isTried = ({ attempt, id }: Turn): boolean => attempt > 1 || String.startsWith(prefix)(id);
 
 /** Adds some tries to those of a job. */
-export const add = Effect.fn("Attempts.add")(function* (job: string, names: Names, made: ReadonlyArray<JobAttempt>) {
+export const add = Effect.fn("Attempts.add")(function* (jobId: string, names: Names, made: ReadonlyArray<JobAttempt>) {
   const writer = yield* Writer;
   yield* writer
     .insert(attempts)
-    .values({ job, names, made })
-    .onConflictDoUpdate({ target: attempts.job, set: { made: sql`${attempts.made} || excluded.made` } });
+    .values({ jobId, names, made })
+    .onConflictDoUpdate({ target: attempts.jobId, set: { made: sql`${attempts.made} || excluded.made` } });
 });
 
 /** Takes out what is known of the tries of a job, as it will not be tried again. */
 export const take = Effect.fn("Attempts.take")(function* ({ id }: Turn) {
   const writer = yield* Writer;
-  const taken = yield* writer.delete(attempts).where(eq(attempts.job, id)).returning({ made: attempts.made });
+  const taken = yield* writer.delete(attempts).where(eq(attempts.jobId, id)).returning({ made: attempts.made });
   return Array.flatMap(taken, ({ made }) => made);
 });
