@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema, Stream } from "effect";
+import { Array, Effect, Option, Schema, Stream, Struct } from "effect";
 
 import { Amount, Positive } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -8,6 +8,7 @@ import { InvoiceSumsFilter, StaffInvoiceFilter } from "#domain/Invoices";
 import { size } from "#domain/Page";
 import { CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
+import { Database } from "#server/database/Database";
 import * as Holds from "#server/Holds";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
@@ -129,6 +130,21 @@ layer(World.layer, { buildPerTest: true })("The list of invoices", (test) => {
       const { number } = yield* World.invoiceNow(two);
       assert.deepStrictEqual(yield* found({ search: number ?? "" }), [two]);
       assert.deepStrictEqual(yield* found({ search: "" }), [two, one]);
+    }),
+  );
+
+  test.effect("is narrowed down to what a service has cost", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { id } = yield* World.running(customerId, plan);
+      yield* World.running(customerId, plan);
+      const [invoice] = yield* found({ serviceId: id });
+      assert.lengthOf(yield* found({ serviceId: id }), 1);
+      assert.lengthOf(yield* found({}), 2);
+      const { read } = yield* Database;
+      const lines = yield* read.query.invoiceItems.findMany({ where: { serviceId: id }, columns: { invoiceId: true } });
+      assert.deepStrictEqual(Array.dedupe(Array.map(lines, Struct.get("invoiceId"))), [invoice]);
     }),
   );
 

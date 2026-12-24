@@ -12,7 +12,9 @@ import { Page } from "../Page.ts";
 import { NewPassword, ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
+import { ServiceCourse } from "../ServiceCourse.ts";
 import {
+  Leniency,
   Cancellation,
   CancelRequestEntry,
   CancelRequestFilter,
@@ -61,6 +63,16 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       payload: ServiceEdit,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "services.change"),
+    /** What it costs with its taxes, how it is paid, what was done about its last invoice, and what comes next. */
+    HttpApiEndpoint.get("course", "/services/:id/course", { params, success: ServiceCourse, error }),
+    /**
+     * Decides what is done if nobody pays for it and its add-ons: whether they are ever suspended for that, until which
+     * day they are not, and whether the customer is reminded meanwhile.
+     */
+    HttpApiEndpoint.put("spare", "/services/:id/leniency", { params, payload: Leniency, error }).annotate(
+      NeedsOfStaff,
+      "services.change",
+    ),
     /** Fills in custom fields of its product. Those that are not named stay as they are. */
     HttpApiEndpoint.put("answer", "/services/:id/fields", { params, payload: Answers, error }).annotate(
       NeedsOfStaff,

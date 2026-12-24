@@ -1,54 +1,58 @@
-/** A service: what it is, what state it is in, and what can be done with it here and at its panel. */
-import { Array, Schema } from "effect";
+/**
+ * A service: how it stands and what comes next, what it consists of, its account, and what was agreed about it. One that
+ * is late or suspended says first what that is about.
+ */
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
 import { keptFactsWith, withGaps } from "#components/CustomFields";
+import { Leave } from "#components/Leave";
 import { LoadedPage } from "#components/Loaded";
-import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import * as Revealed from "#components/Revealed";
 import { Day, Facts, Status } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
-import { Table } from "#components/Table";
 import { Timeline } from "#components/Timeline";
-import { Words } from "#components/Words";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { type Wording, Words } from "#components/Words";
+import { type CalendarDate, daysUntil } from "#domain/CalendarDate";
 import { FieldKey } from "#domain/CustomFields";
+import { isRecurring } from "#domain/Cycle";
 import { ServiceId } from "#domain/Ids";
+import type { ServiceStep } from "#domain/ServiceCourse";
 import { Suspension } from "#domain/Suspension";
-import { isLiveService, isOpenService } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
+import { isOpenService } from "#domain/Vocabulary";
+import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { leaving } from "../../Going.ts";
-import { CustomerLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
+import { History } from "../../History.ts";
+import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ListWatched, watchEntryOf, watching, WatchRecord } from "../../Watch.ts";
+import { ListWatched, watchEntryOf } from "../../Watch.ts";
+import { wayText } from "../billing/InvoiceState.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { AtServer, Attempts, ByHandButton, FailedFigures } from "./FailedSetup.ts";
+import { Machine } from "./Machine.ts";
 import { Metering } from "./Metering.ts";
-import { Panel } from "./Panel.ts";
 import { Recurring } from "./Recurring.ts";
+import { ServiceAccount } from "./ServiceAccount.ts";
+import { ServiceContents } from "./ServiceContents.ts";
 import { ServiceForms } from "./ServiceForms.ts";
-import { ServiceLook } from "./ServiceLook.ts";
+import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMenu.ts";
+import { ServiceLeniency, UnpaidInvoices } from "./ServiceOverdue.ts";
 
 export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
   ...queries,
   group: "staffServices",
   endpoint: "get",
-}) {}
-class ShowPassword extends UiHttpApi.CommandService<ShowPassword>()("staff/ShowPassword", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "showPassword",
 }) {}
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
   ...commands,
@@ -56,10 +60,10 @@ class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServi
   group: "staffServices",
   endpoint: "showAnswer",
 }) {}
-class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
-  ...commands,
+class GetCourse extends UiHttpApi.QueryService<GetCourse>()("staff/GetServiceCourse", {
+  ...queries,
   group: "staffServices",
-  endpoint: "remove",
+  endpoint: "course",
 }) {}
 class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>()("staff/DismissCancellation", {
   ...commands,
@@ -67,12 +71,6 @@ class DismissCancellation extends UiHttpApi.CommandService<DismissCancellation>(
   endpoint: "dismissCancellation",
 }) {}
 
-const StoredPassword = Revealed.make("StoredPassword", ServiceId, {
-  command: ShowPassword,
-  needs: "services.passwords",
-  args: (id) => ({ params: { id } }),
-  secretOf: ({ password }) => password,
-});
 const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
   command: ShowAnswer,
   needs: "services.passwords",
@@ -84,23 +82,44 @@ const DismissButton = Action.make("DismissButton", ServiceId, {
   args: (id) => ({ params: { id } }),
 });
 
-const Deeds = More.make("ServiceDeeds", ServiceId, {
-  ...watching((id: ServiceId) => ({ _tag: "Service", id })),
-  remove: More.doing({ command: RemoveService, args: (id: ServiceId) => ({ params: { id } }) }),
-});
+const Message = UiSchema.TaggedEnum({ Finished: {}, SignedIn: { url: Schema.URLFromString } });
 
-const Message = UiSchema.TaggedEnum({ Finished: {}, Removed: {} });
+const { Service: address } = Router.navigable(StaffRoute);
 
-const { Service: address, Services: list } = Router.navigable(StaffRoute);
+/** What happens on a day of the course. */
+const stepText = (
+  { format, messages: { document, vocabulary } }: Wording,
+  { sales: { service: own } }: StaffTexts,
+  { amount, invoice, kind }: ServiceStep,
+): string => {
+  const { charge, declined, due, renewal } = own.steps;
+  const { invoice: numbered } = vocabulary.documentKind;
+  switch (kind) {
+    case "invoice":
+      return typeof invoice?.number === "string" ? document.numbered(numbered, invoice.number) : numbered;
+    case "charge":
+      return amount === null ? vocabulary.pursuitStep.charge : charge(format.money(amount));
+    case "due":
+      return amount === null ? own.steps.payment : due(format.money(amount));
+    case "declined":
+      return declined;
+    case "renewal":
+      return renewal;
+    default:
+      return vocabulary.pursuitStep[kind];
+  }
+};
 
 export const Service = Html.component({
   name: "Service",
   props: Schema.Struct({ route: StaffRoute.subset(["Service"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { around: Around, words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     service: { query: GetService, args: ({ props: { route } }) => ({ params: route.params }) },
+    abilities: { query: GetAbilities, args: ({ props: { route } }) => ({ params: route.params }) },
+    course: { query: GetCourse, args: ({ props: { route } }) => ({ params: route.params }) },
     watched: { query: ListWatched, args: () => ({}) },
   },
 })
@@ -108,111 +127,180 @@ export const Service = Html.component({
     init: () => null,
     update: {
       Finished: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(leaving($.reads.around, list())),
+      SignedIn: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
       const { common, vocabulary } = messages;
-      const { frame, sales, titles } = texts;
+      const { billing, frame, sales, titles } = texts;
       const own = sales.service;
       const { form = null } = h.props.route.search;
       // How much of it is used has forms of its own.
       const isAboutUse = form === "reading" || form === "limit";
+      const found = AsyncResult.all({
+        service: h.queries.service,
+        abilities: h.queries.abilities,
+        course: h.queries.course,
+      });
 
-      return LoadedPage(h, words, h.queries.service, (service) => {
-        const { addons, cancellation, customer, domain, failedSetup, id, nextDue, options, order, parent, status } =
+      return LoadedPage(h, words, found, ({ abilities, course, service }) => {
+        const { cancellation, customer, domain, failedSetup, id, nextDue, order, parent, registration, status } =
           service;
         const { suspension } = service;
+        const { cost, overdueSince, paidUntil, steps, suspendAfter, suspendedBy, tickets, way } = course;
         const product = counted(words, translate(service.product), service.quantity);
         const title = domain === null ? product : sales.named(product, format.host(domain));
-        const asking = (
-          which: "cancel" | "edit" | "fields" | "handover" | "move",
-          entry: Pick<More.Entry, "icon" | "isBad" | "label">,
-        ) => ({ ...entry, href: StaffRoute.Service.href({ params: { id }, search: { form: which } }) });
+        const isSuspended = status === "suspended";
+        const isLate = overdueSince !== null && !isSuspended;
+        const signsIn = abilities.login && Array.contains(service.actions, "login");
         const mayChange = visit.may("services.change");
-        const entries: ReadonlyArray<More.Entry | false> = [
-          mayChange && asking("edit", { label: common.edit, icon: "edit" }),
-          mayChange &&
-            status === "active" &&
-            service.productId !== null && {
-              label: sales.change.link,
-              icon: "switch",
-              href: StaffRoute.ServiceChange.href({ params: { id } }),
-            },
-          mayChange &&
-            isOpenService(status) &&
-            parent === null && {
-              label: titles.NewAddon,
-              icon: "add",
-              href: StaffRoute.NewService.href({ params: { id: customer.id }, search: { parent: id } }),
-            },
-          mayChange &&
-            status === "active" &&
-            nextDue !== null &&
-            cancellation === null &&
-            asking("move", { label: own.move, icon: "schedule" }),
-          visit.may("services.passwords") &&
-            isLiveService(status) &&
-            parent === null &&
-            asking("handover", { label: sales.handover.link, icon: "team" }),
-          visit.sees("Mailings") && {
-            label: texts.customers.customer.write,
-            icon: "mail",
-            href: StaffRoute.Mailings.href({ search: { service: id } }),
-          },
-          {
-            label: titles.NewTodo,
-            icon: "check",
-            href: StaffRoute.Todos.href({ search: { edit: "new", of: "Service", about: id } }),
-          },
-          watchEntryOf(texts, h.queries.watched, id),
-          mayChange &&
-            isLiveService(status) &&
-            cancellation === null &&
-            asking("cancel", { label: own.cancel, icon: "close", isBad: true }),
-          !isOpenService(status) && {
-            name: "remove",
-            label: sales.record.remove,
-            icon: "delete",
-            isBad: true,
-            doubt: { question: sales.record.question(title), consequence: sales.record.consequence },
-          },
-        ];
+        const { front, rest } = entriesOf(h.reads, service, {
+          abilities,
+          isLate,
+          title,
+          watched: watchEntryOf(texts, h.queries.watched, id),
+        });
 
         const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
+        const none = h.span.class("faint").children("–");
+        const editing = (which: "edit" | "fields") =>
+          mayChange &&
+          h.a.attr("href", StaffRoute.Service.href({ params: { id }, search: { form: which } })).children(common.edit);
 
-        const account = [
-          [titles.Server, service.server === null ? null : format.host(service.server.hostname)],
-          [sales.ip, service.ip],
-          [sales.username, service.username === "" ? null : h.code(service.username)],
+        const whose = [titles.Customer, CustomerLink(h, words, visit, customer)] as const;
+        const where = [
+          titles.Server,
+          service.server === null
+            ? null
+            : service.serverId !== null && visit.sees("Server")
+              ? h.a
+                  .attr("href", StaffRoute.Server.href({ params: { id: service.serverId } }))
+                  .children(format.host(service.server.hostname))
+              : format.host(service.server.hostname),
+        ] as const;
+        const price = [
+          sales.price,
+          cost === null ? null : Recurring(h, words, cost.total, vocabulary.cycle[service.cycle]),
+        ] as const;
+        const howPaid = [
+          common.payMethods.method,
+          way === null
+            ? null
+            : way.method?.isEnded === true
+              ? h.span.class("late").children(wayText(words, texts, way))
+              : wayText(words, texts, way),
+        ] as const;
+        const stop = Array.findFirst(steps, ({ kind }) => kind === "suspension");
+
+        const figures = isSuspended
+          ? Figures(h, [
+              whose,
+              [own.suspendedOn, dayOf(service.suspendedOn)],
+              [
+                own.suspendedBy,
+                suspendedBy === null ? null : (suspendedBy.name ?? vocabulary.actorKind[suspendedBy.kind]),
+              ],
+              [sales.reason, suspension === null ? null : Suspension.match(suspension, messages.suspension)],
+              [own.resumes, suspension === null ? null : Suspension.match(suspension, own.resumesWhen)],
+              price,
+            ])
+          : isLate
+            ? Figures(h, [
+                whose,
+                where,
+                [own.paidUntil, dayOf(paidUntil)],
+                [
+                  vocabulary.pursuitStep.suspension,
+                  Option.match(stop, {
+                    onNone: () => own.never,
+                    onSome: ({ on }) => h.span.class("late").children(Day(h, words, on)),
+                  }),
+                ],
+                howPaid,
+                price,
+              ])
+            : Figures(h, [whose, where, [sales.nextDue, dayOf(nextDue)], howPaid, price]);
+
+        // One that staff have suspended stays so whatever is paid.
+        const isGoingOn = isOpenService(status) && (!isSuspended || suspension?._tag === "Overdue");
+        const now = isLate
+          ? billing.invoices.late(format.count(daysUntil(overdueSince, words.today)))
+          : vocabulary.serviceStatus[status];
+        const timeline = Timeline(h, words, isGoingOn ? now : null, [
+          ...(isLate ? [] : [[own.since, service.registeredOn] as const]),
+          ...(isGoingOn ? Array.map(steps, (step) => [stepText(words, texts, step), step.on] as const) : []),
+          [own.moves, service.move?.day ?? null],
+          [own.lastDay, service.endsOn],
+          [own.completesOn, service.completesOn],
+          [sales.endedOn, service.terminatedOn],
+        ]);
+
+        const agreed = Part(
+          h,
+          { title: frame.areas.billing, more: editing("edit") },
+          Facts(h, [
+            [own.cycle, vocabulary.cycle[service.cycle]],
+            [own.paidUntil, dayOf(paidUntil) ?? none],
+            [sales.first, format.money(service.first)],
+            [
+              sales.priceChange.next,
+              service.planned === null
+                ? null
+                : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
+            ],
+            [own.moves, service.move === null ? null : InvoiceLink(h, words, visit, service.move.invoice)],
+            [own.subscription, service.subscription],
+            [titles.Promotion, service.promotion ?? none],
+            [own.completesOn, dayOf(service.completesOn)],
+            [own.lastDay, dayOf(service.endsOn) ?? none],
+            [
+              own.whenUnpaid,
+              suspendAfter === null
+                ? own.never
+                : isRecurring(service.cycle)
+                  ? own.suspendedAfter(format.count(suspendAfter))
+                  : null,
+            ],
+            [own.spareUntil, dayOf(service.spareUntil)],
+          ]),
+        );
+        const related = [
           [
-            own.storedPassword,
-            service.hasPassword ? StoredPassword(h, { props: { id, label: own.showPassword } }) : null,
+            titles.Domain,
+            registration === null || domain === null
+              ? null
+              : DomainLink(h, words, visit, { id: registration.id, name: domain }),
+          ],
+          [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
+          [titles.Order, order === null ? null : OrderLink(h, visit, order)],
+          [
+            titles.Invoices,
+            course.invoices === 0
+              ? null
+              : visit.sees("Invoices")
+                ? h.a
+                    .attr("href", StaffRoute.Invoices.href({ search: { serviceId: id } }))
+                    .children(billing.invoices.count(format.count(course.invoices)))
+                : billing.invoices.count(format.count(course.invoices)),
+          ],
+          [
+            titles.Tickets,
+            Array.isReadonlyArrayEmpty(tickets)
+              ? null
+              : h.div.children(
+                  ...Array.map(tickets, (ticket) =>
+                    h.div
+                      .key(ticket.id)
+                      .children(
+                        h.a.attr("href", StaffRoute.Ticket.href({ params: { id: ticket.id } })).children(ticket.number),
+                      ),
+                  ),
+                ),
           ],
         ] as const;
-        const hasAccount = Array.some(account, ([, value]) => value !== null && value !== "");
-
-        const figures = Figures(h, [
-          [titles.Customer, CustomerLink(h, words, visit, customer)],
-          [sales.nextDue, dayOf(nextDue)],
-          [common.payMethods.way, service.gateway === null ? null : moduleName(service.gateway, words.naming)],
-          [
-            sales.price,
-            service.billing?._tag === "Once"
-              ? null
-              : Recurring(h, words, service.recurring, vocabulary.cycle[service.cycle]),
-          ],
-          [
-            sales.priceChange.next,
-            service.planned === null
-              ? null
-              : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
-          ],
-        ]);
-        // Another try has a form of its own.
-        const actions =
-          failedSetup === null ? service.actions : Array.filter(service.actions, (action) => action !== "create");
+        const history = History(h, { props: { kind: "Service", id } });
+        const isInTrouble = isLate || isSuspended;
 
         return Page(h, {
           props: { title },
@@ -223,9 +311,11 @@ export const Service = Html.component({
                 {
                   title: page.title(h.h1),
                   state:
-                    failedSetup === null
-                      ? ServiceBadge(h, words, status)
-                      : Status(h, "bad", sales.services.states.failed),
+                    failedSetup !== null
+                      ? Status(h, "bad", sales.services.states.failed)
+                      : isLate
+                        ? Status(h, "bad", now)
+                        : ServiceBadge(h, words, status),
                   actions: [
                     failedSetup !== null &&
                       ByHandButton(h, {
@@ -238,16 +328,25 @@ export const Service = Html.component({
                           },
                         },
                       }),
-                    Deeds(h, { props: { subject: id, entries, shown: 2 }, onEmit: { Done: () => Message.Removed() } }),
+                    isLate &&
+                      visit.may("billing.change") &&
+                      LinkButton(h, {
+                        label: billing.invoice.enter,
+                        look: "main",
+                        href: StaffRoute.NewTransaction.href({ params: { id: customer.id } }),
+                      }),
+                    signsIn &&
+                      SignInButton(h, {
+                        props: { subject: id, label: own.signIn, look: isLate ? "side" : "main" },
+                        onEmit: { Done: ({ result }) => Message.SignedIn({ url: result }) },
+                      }),
+                    ServiceDeeds(h, {
+                      props: { subject: id, entries: [...front, ...rest], shown: front.length },
+                    }),
                   ],
                   notices: [
                     failedSetup !== null &&
                       h.div.class("notice notice-bad").children(TroubleText(h, { texts, words }, failedSetup.trouble)),
-                    status === "suspended" &&
-                      suspension !== null &&
-                      h.p
-                        .class("notice notice-warn")
-                        .children(own.suspended(Suspension.match(suspension, messages.suspension))),
                     cancellation !== null &&
                       h.section.class("notice notice-warn stack").children(
                         h.h2(own.requested),
@@ -266,115 +365,47 @@ export const Service = Html.component({
                       ),
                   ],
                   figures: failedSetup === null ? figures : FailedFigures(h, h.reads, service, failedSetup),
-                  timeline:
-                    failedSetup === null
-                      ? Timeline(h, words, isOpenService(status) ? vocabulary.serviceStatus[status] : null, [
-                          [own.since, service.registeredOn],
-                          [own.moves, service.move?.day ?? null],
-                          [sales.nextDue, nextDue],
-                          [own.lastDay, service.endsOn],
-                          [own.completesOn, service.completesOn],
-                          [sales.endedOn, service.terminatedOn],
-                        ])
-                      : null,
+                  timeline: failedSetup === null && !(isSuspended && !isGoingOn) ? timeline : null,
                   aside: [
                     failedSetup !== null &&
                       service.serverId !== null &&
                       AtServer(h, { props: { id: service.serverId } }),
+                    isLate && mayChange && ServiceLeniency(h, { props: { service } }),
+                    agreed,
+                    Array.some(related, ([, value]) => value !== null) &&
+                      Part(h, { title: frame.related }, Facts(h, related)),
                     Part(
                       h,
-                      { title: frame.areas.billing },
-                      Facts(h, [
-                        [sales.first, format.money(service.first)],
-                        [own.moves, service.move === null ? null : InvoiceLink(h, words, visit, service.move.invoice)],
-                        [own.subscription, service.subscription],
-                        [titles.Promotion, service.promotion],
-                        [own.overdueExempt, service.overdueExempt ? common.yes : null],
-                        [own.spareUntil, dayOf(service.spareUntil)],
-                      ]),
+                      { title: sales.notes, more: editing("edit") },
+                      service.notes === "" ? h.p(none) : h.p.class("written").children(service.notes),
                     ),
-                    (parent !== null || order !== null) &&
-                      Part(
-                        h,
-                        { title: frame.related },
-                        Facts(h, [
-                          [own.parent, parent === null ? null : ServiceLink(h, words, visit, parent)],
-                          [titles.Order, order === null ? null : OrderLink(h, visit, order)],
-                        ]),
-                      ),
                     CustomerBeside(h, { props: { customer } }),
-                    service.notes !== "" &&
-                      Part(h, { title: sales.notes }, h.p.class("written").children(service.notes)),
+                    isInTrouble && history,
                   ],
                 },
                 failedSetup !== null && Attempts(h, { props: { service } }),
-                failedSetup === null && hasAccount && Part(h, { title: own.account }, Facts(h, account)),
-                Array.isReadonlyArrayNonEmpty(addons) &&
-                  h.section.class("stack").children(
-                    h.h2(titles.Addons),
-                    Table(h, words, {
-                      rows: addons,
-                      key: (addon) => addon.id,
-                      empty: { add: null },
-                      columns: [
-                        {
-                          name: titles.Service,
-                          cell: (addon) => ServiceLink(h, words, visit, { ...addon, domain: null }),
-                        },
-                        { name: sales.state, cell: (addon) => ServiceBadge(h, words, addon.status) },
-                        { name: own.cycle, cell: ({ cycle }) => vocabulary.cycle[cycle] },
-                        {
-                          name: sales.nextDue,
-                          cell: (addon) => (addon.nextDue === null ? null : Day(h, words, addon.nextDue)),
-                        },
-                        { name: sales.price, isNumber: true, cell: ({ recurring }) => format.money(recurring) },
-                      ],
-                    }),
-                  ),
-                Array.isReadonlyArrayNonEmpty(actions) &&
-                  (service.panel !== null || visit.may("services.commands")) &&
-                  Panel(h, { props: { id, name: title, actions, panel: service.panel } }),
+                isLate && visit.sees("Invoices") && UnpaidInvoices(h, { props: { customerId: customer.id } }),
+                ServiceContents(h, h.reads, service, cost),
+                failedSetup === null && ServiceAccount(h, { props: { service, abilities } }),
+                visit.may("services.commands") &&
+                  Array.isReadonlyArrayNonEmpty(abilities.actions) &&
+                  Machine(h, { props: { id, title, actions: abilities.actions } }),
                 service.productId !== null && Metering(h, { props: { service, form: isAboutUse ? form : null } }),
-                // Only the domains of services that run are looked at.
-                status === "active" &&
-                  domain !== null &&
-                  visit.site.looksAtDomains &&
-                  ServiceLook(h, { props: { id } }),
-                Array.isReadonlyArrayNonEmpty(options) &&
-                  h.section.class("stack").children(
-                    h.h2(own.options),
-                    Facts(
-                      h,
-                      Array.map(
-                        options,
-                        ({ kind, name, quantity, value }) =>
-                          [translate(name), kind === "quantity" ? format.number(quantity) : translate(value)] as const,
-                      ),
-                    ),
-                  ),
                 Array.isReadonlyArrayNonEmpty(service.fields) &&
-                  h.section.class("stack").children(
-                    h.div
-                      .class("row-apart")
-                      .children(
-                        h.h2(titles.CustomFields),
-                        mayChange &&
-                          h.a
-                            .attr("href", StaffRoute.Service.href({ params: { id }, search: { form: "fields" } }))
-                            .children(common.edit),
-                      ),
+                  Part(
+                    h,
+                    { title: titles.CustomFields, more: editing("fields") },
                     Facts(
                       h,
                       withGaps(
                         words,
                         keptFactsWith(words, service.fields, ({ key }) =>
-                          FieldPassword(h, {
-                            props: { id: { id, key }, label: own.showPassword },
-                          }),
+                          FieldPassword(h, { props: { id: { id, key }, label: own.showPassword } }),
                         ),
                       ),
                     ),
                   ),
+                !isInTrouble && history,
               ),
               ServiceForms(h, {
                 props: { service, form: isAboutUse ? null : form },
@@ -388,11 +419,10 @@ export const Service = Html.component({
   .pipe(
     Component.provide([
       GetService.layer,
+      GetAbilities.layer,
+      GetCourse.layer,
       ListWatched.layer,
-      WatchRecord.layer,
-      ShowPassword.layer,
       ShowAnswer.layer,
       DismissCancellation.layer,
-      RemoveService.layer,
     ]),
   );

@@ -39,7 +39,7 @@ import * as tables from "./database/schema/index.ts";
 import { containing, matching, searchable } from "./database/Search.ts";
 import { Office } from "./Operation.ts";
 
-const { allocations, currencies, customerGroups, customers, invoices, transactions } = tables;
+const { allocations, currencies, customerGroups, customers, invoiceItems, invoices, transactions } = tables;
 
 const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
   sql`(${payable} - ${paid} - ${credit})`;
@@ -84,7 +84,7 @@ const being = (status: InvoiceSumsFilter["status"], today: CalendarDate): SQL | 
 export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
   const { read } = yield* Database;
   const { today } = yield* Office;
-  const { currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search } = filter;
+  const { currency, customerId, gateway, issuedFrom, issuedUntil, lateBy, search, serviceId } = filter;
   const paidWith = (name: string) =>
     exists(
       read
@@ -115,6 +115,12 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
     );
   return and(
     customerId === undefined ? undefined : eq(invoices.customerId, customerId),
+    serviceId === undefined
+      ? undefined
+      : inArray(
+          invoices.id,
+          read.select({ id: invoiceItems.invoiceId }).from(invoiceItems).where(eq(invoiceItems.serviceId, serviceId)),
+        ),
     issuedFrom === undefined ? undefined : gte(invoices.issuedOn, issuedFrom),
     issuedUntil === undefined ? undefined : lte(invoices.issuedOn, issuedUntil),
     lateBy === undefined ? undefined : lte(invoices.dueOn, addDays(today, -lateBy)),

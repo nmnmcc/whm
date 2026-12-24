@@ -11,7 +11,6 @@ import { Log } from "#components/Log";
 import * as More from "#components/More";
 import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Around } from "#components/Place";
 import { Detail, Figures, Part } from "#components/Record";
 import { Day, Moment, Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
@@ -23,7 +22,6 @@ import { TodoInput, type TodoView } from "#domain/Todos";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
-import { leaving } from "../../Going.ts";
 import { HitLink, relatedOf } from "../../Hits.ts";
 import { recordQueries } from "../../RecordField.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -66,18 +64,22 @@ const EditForm = Form.about("EditForm", TodoId, {
 });
 const filled = Form.filled(TodoInput);
 const Entries = More.make("TodoEntries", TodoId, {
-  remove: More.doing({ command: RemoveTodo, args: (id: TodoId) => ({ params: { id } }) }),
+  remove: More.doing({
+    command: RemoveTodo,
+    args: (id: TodoId) => ({ params: { id } }),
+    backTo: () => StaffRoute.Todos.href(),
+  }),
 });
 
-const Message = UiSchema.TaggedEnum({ Saved: {}, Removed: {} });
-const { Todo: address, Todos: list } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({ Saved: {} });
+const { Todo: address } = Router.navigable(StaffRoute);
 
 export const Todo = Html.component({
   name: "Todo",
   props: Schema.Struct({ route: StaffRoute.subset(["Todo"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { around: Around, words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts },
   queries: {
     todo: { query: GetTodo, args: ({ props: { route } }) => ({ params: route.params }) },
     log: {
@@ -97,7 +99,6 @@ export const Todo = Html.component({
     init: () => null,
     update: {
       Saved: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(leaving($.reads.around, list())),
     },
     view: (h) => {
       const { texts, words } = h.reads;
@@ -222,7 +223,6 @@ export const Todo = Html.component({
                           },
                         ],
                       },
-                      onEmit: { Done: () => Message.Removed() },
                     }),
                   ],
                   figures: figures(todo),

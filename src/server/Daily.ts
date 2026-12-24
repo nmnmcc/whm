@@ -83,7 +83,7 @@ import {
   provision,
   registrar,
 } from "./Jobs.ts";
-import { suspendedAfter, unpaidFor } from "./LateServices.ts";
+import { quietUntil, serviceIn, suspendedAfter, unpaidFor } from "./LateServices.ts";
 import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
@@ -529,12 +529,21 @@ const endedMethods = forEach({
     Effect.andThen(Payments.forget(customerId, id), operation(note(task, { customerId }))),
 });
 
+/** Whether the lines of an invoice are for services that staff spare without a word. */
+const spared = { service: { columns: { remindsWhileSpared: true, spareUntil: true } } } as const;
+const ofSpared = {
+  where: { standing: "billed" },
+  columns: { id: true },
+  with: { ...spared, upgrade: { columns: { id: true }, with: spared }, meter: { columns: { id: true }, with: spared } },
+} as const;
+
 const reminders = part({
   find: Effect.gen(function* () {
     const { read } = yield* Database;
     const { settings, today } = yield* Office;
     const invoices = yield* read.query.invoices.findMany({
       columns: { id: true, customerId: true, issuedOn: true, dueOn: true, remindersSent: true },
+      with: { items: ofSpared },
       where: {
         ...pursued,
         dueOn: { lte: CalendarDate.addDays(today, settings.remindDaysBefore ?? 0) },
@@ -543,14 +552,19 @@ const reminders = part({
     });
     return pipe(
       invoices,
-      Array.map(({ issuedOn, remindersSent, ...invoice }) => {
-        const days = noticeDays(invoice.dueOn, settings);
+      Array.filter(({ items }) => {
+        const until = quietUntil(Array.map(items, serviceIn));
+        return until === null || until < today;
+      }),
+      Array.map(({ customerId, dueOn, id, issuedOn, remindersSent }) => {
+        const days = noticeDays(dueOn, settings);
         return {
-          ...invoice,
+          id,
+          customerId,
           reached: reachedBy(days, today),
           // The mail with the invoice stands for the notices of the days before.
           sent: Math.max(remindersSent, reachedBy(days, issuedOn)),
-          isOverdue: CalendarDate.isBefore(invoice.dueOn, today),
+          isOverdue: CalendarDate.isBefore(dueOn, today),
         };
       }),
       Array.filter(({ reached, sent }) => reached > sent),

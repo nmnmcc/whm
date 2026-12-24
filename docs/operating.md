@@ -314,10 +314,12 @@ Addresses are there without what is behind the question mark. `--log-level` afte
 asked (**Module calls**), which mails were sent (**Sent mails**), and [which came in](mail.md#what-became-of-a-mail)
 (**Received mails**).
 
-**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID.
+**What happened to one record**, such as a service whose panel did not create it, is in all of these under its ID. What
+happened to an invoice is also among what happened to the services and domains on it.
 [The API](api.md) has it as one list, the latest first: `GET /api/staff/history/Service/<ID>` says who did what with the
 service, what its panel was asked and answered, which mails went out about it, and which work for it was given up. It
-answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`.
+answers the same for a `Customer`, `Domain`, `Invoice`, `Order`, `Quote`, `Ticket`, `Project`, `Payment` or `Server`. With
+`?only=deeds` it leaves out what other systems were asked, as the page of a service does.
 `GET /api/staff/timeline` has everything of everyone, by days or by words. Whoever may not read the logs gets from a
 history only what was done, as far as they may see such things.
 

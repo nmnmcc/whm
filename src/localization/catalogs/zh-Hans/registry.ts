@@ -164,6 +164,7 @@ export const registry: RegistryWords = {
     certificate: "证书",
     issuer: "颁发者",
     validUntil: "有效期至",
+    until: (day: string) => `至 ${day}`,
     problem: "证书问题",
     why: "原因",
     detail: "连接",

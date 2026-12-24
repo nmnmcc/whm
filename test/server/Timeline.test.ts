@@ -8,13 +8,14 @@ import type { ActivityFilter, HistoryFilter, TimelineEntry, TimelineFilter } fro
 import type { RelatedKind } from "#domain/Matter";
 import { Network } from "#domain/Network";
 import type { Permission } from "#domain/Permission";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
+import * as Ledger from "#server/Ledger";
 import * as Logs from "#server/Logs";
 import * as Modules from "#server/Modules";
 import { refused } from "#server/modules/ModuleError";
-import { auditAccount, inquiry, operation } from "#server/Operation";
+import { auditAccount, inquiry, known, operation } from "#server/Operation";
 import * as Staff from "#server/Staff";
 import * as Timeline from "#server/Timeline";
 
@@ -59,6 +60,28 @@ const troubled = Effect.gen(function* () {
 });
 
 layer(World.layer, { buildPerTest: true })("What happened", (test) => {
+  test.effect("to an invoice has happened to the services on it, for those who may know of invoices", () =>
+    Effect.gen(function* () {
+      const { other, service } = yield* troubled;
+      const { read } = yield* Database;
+      const invoice = yield* known(
+        read.query.invoices.findFirst({ where: { items: { serviceId: service.id } }, columns: { id: true } }),
+      );
+      yield* World.onAccount(
+        service.customerId,
+        Effect.flatMap(Ledger.invoiceOf(invoice.id), (found) =>
+          auditAccount({ _tag: "InvoiceDeferred", ...Ledger.reference(found), due: CalendarDate.make("2025-03-01") }),
+        ),
+      );
+      const [latest] = yield* timeline({ about: service.id });
+      assert.strictEqual(latest, "InvoiceDeferred");
+      assert.notInclude(yield* timeline({ about: other.id }), "InvoiceDeferred");
+      yield* Desk.addAdmin("Grete");
+      const seller = yield* addClerk("Seller", ["services"]);
+      assert.notInclude(yield* history("Service", service.id).pipe(Desk.asAdmin(seller)), "InvoiceDeferred");
+    }),
+  );
+
   test.effect("to a record is found in every log by its ID", () =>
     Effect.gen(function* () {
       const { customerId, other, service } = yield* troubled;
@@ -101,6 +124,11 @@ layer(World.layer, { buildPerTest: true })("What happened", (test) => {
         "suspendOverdue",
         "change password",
       ]);
+      // What was asked of a panel is no deed by itself, and what went wrong is worth a look.
+      const deeds = yield* history("Service", service.id, { only: "deeds" }).pipe(Desk.asAdmin(all));
+      assert.include(deeds, "suspendOverdue");
+      assert.include(deeds, "ServiceActed");
+      assert.notInclude(deeds, "change password");
       const seen = yield* asked.pipe(Desk.asAdmin(clerk));
       assert.include(seen, "ServiceActed");
       assert.notInclude(seen, "change password");

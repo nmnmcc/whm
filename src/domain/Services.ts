@@ -87,6 +87,14 @@ export const ServiceEdit = Schema.Struct({
 });
 export type ServiceEdit = typeof ServiceEdit.Type;
 
+/** What is done about a service that nobody pays. */
+export const Leniency = Schema.Struct({
+  ...Struct.pick(ServiceEdit.fields, ["overdueExempt", "spareUntil"]),
+  /** Whether its customer is reminded of what is unpaid as at any other time until the day up to which it is spared. */
+  remindsWhileSpared: Schema.Boolean,
+});
+export type Leniency = typeof Leniency.Type;
+
 /** Which account at which server a record stands for. */
 type Placed = Pick<ServiceEdit, "serverId" | "username">;
 
@@ -436,8 +444,9 @@ export const StaffServiceView = Schema.Struct({
   promotion: Schema.NullOr(Schema.String),
   terminatedOn: Schema.NullOr(CalendarDate),
   hasPassword: Schema.Boolean,
-  overdueExempt: Schema.Boolean,
-  spareUntil: Schema.NullOr(CalendarDate),
+  ...Leniency.fields,
+  /** Since when it is suspended, if it is and that is known. */
+  suspendedOn: Schema.NullOr(CalendarDate),
   subscription: Schema.String,
   gateway: Schema.NullOr(GatewayName),
   notes: Schema.String,

@@ -26,9 +26,9 @@ import { CustomerField, customerQueries } from "../../CustomerField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { WorkAtPanel } from "./Panel.ts";
 import { RecordGroups } from "./RecordGroups.ts";
 import { ServiceFields } from "./ServiceFields.ts";
+import { WorkAtPanel } from "./ServiceMenu.ts";
 
 export class ListPlaces extends UiHttpApi.QueryService<ListPlaces>()("staff/ListPlaces", {
   ...queries,

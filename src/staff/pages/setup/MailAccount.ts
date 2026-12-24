@@ -1,5 +1,5 @@
 import { Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -46,12 +46,15 @@ const args = (id: MailAccountId) => ({ params: { id } });
 const ConsentButton = Action.make("ConsentButton", MailAccountId, { command: AskConsent, args });
 const TestButton = Action.make("TestButton", MailAccountId, { command: TestMailAccount, args });
 const Menu = More.make("Menu", MailAccountId, {
-  remove: More.doing({ command: RemoveMailAccount, needs: "settings.delete", args }),
+  remove: More.doing({
+    command: RemoveMailAccount,
+    needs: "settings.delete",
+    args,
+    backTo: () => StaffRoute.MailAccounts.href(),
+  }),
 });
 
-const { MailAccounts: list } = Router.navigable(StaffRoute);
-
-const Message = UiSchema.TaggedEnum({ Asked: { url: Schema.URLFromString }, Removed: {} });
+const Message = UiSchema.TaggedEnum({ Asked: { url: Schema.URLFromString } });
 
 export const MailAccount = Html.component({
   name: "MailAccount",
@@ -68,7 +71,6 @@ export const MailAccount = Html.component({
     init: () => null,
     update: {
       Asked: ($, { url }) => $.run(Leave.make({ to: url.href }).pipe(Command.asNoop)),
-      Removed: ($) => $.run(list.push().pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -109,7 +111,6 @@ export const MailAccount = Html.component({
                         },
                       ],
                     },
-                    onEmit: { Done: () => Message.Removed() },
                   }),
                 ],
               }),
