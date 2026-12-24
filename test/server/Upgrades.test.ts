@@ -10,6 +10,7 @@ import type { ServiceChange } from "#domain/Upgrades";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { first, known, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
@@ -103,12 +104,14 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       assert(order !== undefined);
       assert.deepStrictEqual(due, World.dollars(order.total));
       assert.strictEqual(order.total, 3600);
+      const [listed] = (yield* World.onAccount(id, Orders.list({}))).entries;
+      assert.deepStrictEqual(listed?.total, due);
     }),
   );
 
   test.effect("that nobody has paid for lapse when the renewal is billed", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ invoiceDaysBefore: 5 });
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });
       const { id } = yield* World.addCustomer();
       const { small, big } = yield* plans;
       const service = yield* World.running(id, small);
@@ -253,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
       yield* World.pay(order, "options");
       World.isWith(yield* World.serviceNow(service.id), { recurringAmount: 1600, choices: choose(3) });
 
-      yield* World.setRules({ invoiceDaysBefore: 5 });
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });
       yield* World.setDay("2025-02-05");
       const added = yield* orderAddon(id, service.id, backups);
       World.isWith(added, { total: 90 + 45 });

@@ -75,6 +75,11 @@ interface Digits {
 
 const build = (reader: Reader) => {
   const locale = localeOf(reader);
+  /** So many of a unit of time, in words. Few pages need them, so that nobody else waits for their making. */
+  const lasting =
+    (unit: "day" | "hour" | "month" | "year") =>
+    (count: number): string =>
+      new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(count);
   const timeZone = DateTime.zoneToString(reader.timeZone);
   const numbers = new Intl.NumberFormat(locale);
   const percents = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 3 });
@@ -156,13 +161,18 @@ const build = (reader: Reader) => {
     amount: ({ amount, currency: { decimals } }: Money): string => written(amount, { decimals, finer: 0 }, null),
     day: (day: CalendarDate.CalendarDate): string => days.format(midnight(day)),
     /** How long some days are, such as "30 days". */
-    days: (count: number): string =>
-      new Intl.NumberFormat(locale, { style: "unit", unit: "day", unitDisplay: "long" }).format(count),
+    days: lasting("day"),
+    /** How many days before or after another day something is, such as "−7 days" or "+3 days". */
+    offset: (count: number): string =>
+      new Intl.NumberFormat(locale, {
+        style: "unit",
+        unit: "day",
+        unitDisplay: "long",
+        signDisplay: "exceptZero",
+      }).format(count),
+    hours: lasting("hour"),
     /** How long some months are, in years if they are whole ones, such as "3 months" or "1 year". */
-    months: (count: number): string => {
-      const [value, unit] = count % 12 === 0 ? [count / 12, "year"] : [count, "month"];
-      return new Intl.NumberFormat(locale, { style: "unit", unit, unitDisplay: "long" }).format(value);
-    },
+    months: (count: number): string => (count % 12 === 0 ? lasting("year")(count / 12) : lasting("month")(count)),
     /** A full hour of the day. Only a setting needs it, so that nobody else waits for its making. */
     hour: (hour: number): string =>
       new Intl.DateTimeFormat(locale, { timeStyle: "short", ...utc }).format(Date.UTC(2000, 0, 1, hour)),

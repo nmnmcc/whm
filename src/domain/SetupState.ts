@@ -3,11 +3,16 @@ import { Schema } from "effect";
 
 import { CaptchaKind } from "./Captcha.ts";
 import { ModuleName } from "./Modules.ts";
+import { SettingsVersion } from "./SettingsVersions.ts";
 import { CurrencyCode } from "./Text.ts";
 
 const Names = Schema.Array(ModuleName);
 
 export const SetupState = Schema.Struct({
+  /** The version of the rules that holds, and how many rules wait in the draft. */
+  version: SettingsVersion,
+  drafts: Schema.Int,
+
   /** The payment providers, registrars, tax authorities and access points that are in use. */
   gateways: Names,
   registrars: Names,

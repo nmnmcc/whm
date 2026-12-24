@@ -114,7 +114,7 @@ export const SearchField = Html.component({
             [
               ...Array.flatMap(Navigation.sectionsFor(visit.session, visit.site), ({ area, icon, pages: open }) =>
                 Array.flatMap(open, (one) =>
-                  Array.map([one, ...one.beside], ({ href, tag }) => ({
+                  Array.map(Navigation.allOf(one), ({ href, tag }) => ({
                     href,
                     icon,
                     label: texts.titles[tag],

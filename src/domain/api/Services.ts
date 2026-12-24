@@ -24,7 +24,7 @@ import {
   SignInTo,
   Usage,
 } from "../Services.ts";
-import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption, UpgradeEntry, UpgradeFilter } from "../Upgrades.ts";
+import { AddonOffer, ChangeQuote, ServiceChange, ServiceOption } from "../Upgrades.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -119,8 +119,6 @@ export class ServicesApi extends HttpApiGroup.make("services")
       error: limited,
     }).annotate(NeedsOfCustomer, "services.access"),
 
-    /** The changes of services that were ordered, the newest first. */
-    HttpApiEndpoint.get("upgrades", "/upgrades", { query: UpgradeFilter, success: Page(UpgradeEntry), error }),
     /** What the service can be changed to as it is, with what each change costs. */
     HttpApiEndpoint.get("changes", "/services/:id/changes", {
       params,

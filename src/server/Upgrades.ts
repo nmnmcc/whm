@@ -17,6 +17,7 @@ import * as Cycle from "#domain/Cycle";
 import { agree, charged, due } from "#domain/Discount";
 import type { ProductId, ServiceId, UpgradeId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
+import type { PlanInOrder } from "#domain/Orders";
 import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
 import * as Tax from "#domain/Tax";
@@ -28,9 +29,9 @@ import type {
   ServiceOption,
   StaffUpgradeEntry,
   StaffUpgradeFilter,
-  UpgradeFilter,
 } from "#domain/Upgrades";
-import { counted, during, named } from "#localization/Counted";
+import { during, named } from "#localization/Counted";
+import { changeName } from "#localization/Ordered";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -40,6 +41,7 @@ import { changePlan, mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import { Account, accountMoney, accountWording, auditAccount, first, known, Office } from "./Operation.ts";
+import * as Ordering from "./Ordering.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofInvoice, ofPayer, ofProduct, ofService, payerFrom, serviceName } from "./Reference.ts";
 import * as Services from "./Services.ts";
@@ -408,31 +410,22 @@ export const paid = Effect.fn("Upgrades.paid")(function* (id: UpgradeId, lines: 
   if (!(yield* apply(id, line?.periodEnd ?? null))) yield* Services.relieve(lines);
 });
 
-const describe = Effect.fnUntraced(function* (service: Services.Service, old: Pricing.Product, to: Priced) {
-  const wording = yield* accountWording;
-  const { invoice, vocabulary } = wording.messages;
-  const isAsMany = to.quantity === service.quantity;
-  const name = (product: Pricing.Product, { cycle, quantity }: Pick<Services.Service, "cycle" | "quantity">) => {
-    const all = counted(wording, wording.translate(product.name), isAsMany ? 1 : quantity);
-    return to.cycle === service.cycle ? all : `${all}, ${vocabulary.cycle[cycle]}`;
-  };
-  const what =
-    to.product.id === old.id && to.cycle === service.cycle && isAsMany
-      ? invoice.changedOptions(wording.translate(old.name))
-      : invoice.change(name(old, service), name(to.product, to));
-  return during(wording, named(wording, what, { domain: service.domain, quantity: 1 }), to.period);
-});
+const planOf = (
+  { name: product }: Pricing.Product,
+  { cycle, quantity }: Pick<Services.Service, "cycle" | "quantity">,
+): PlanInOrder => ({ product, cycle, quantity });
 
 /** Orders a change. It is made when its invoice is paid, or at once if nothing is due. */
-export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId, change: ServiceChange) {
+export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId, asked: ServiceChange) {
   const writer = yield* Writer;
   const { today } = yield* Office;
   const service = yield* Services.serviceOf(serviceId);
   yield* Limits.allowOrder(service.customerId);
   const situation = yield* situationOf(service);
-  const wanted = yield* price(situation, yield* targetOf(situation, change.productId), change);
+  const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked);
   yield* withdraw(service.id);
   const { product, period, due: owed } = wanted;
+  const change = { from: planOf(situation.product, service), to: planOf(product, wanted) };
   const { id } = yield* known(
     first(
       writer
@@ -441,20 +434,32 @@ export const order = Effect.fn("Upgrades.order")(function* (serviceId: ServiceId
           ...Struct.pick(wanted, ["cycle", "quantity", "choices", "recurringAmount", "anchorDay"]),
           serviceId: service.id,
           productId: product.id,
+          previousProductId: situation.product.id,
+          previousCycle: service.cycle,
+          previousQuantity: service.quantity,
         })
         .returning({ id: tables.upgrades.id }),
     ),
   );
   if (owed <= 0) {
+    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, status: "active" });
     yield* apply(id, period?.end ?? null);
     const { service: name } = yield* Services.reference(service);
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
     return undefined;
   }
-  const description = yield* describe(service, situation.product, wanted);
+  const wording = yield* accountWording;
+  const description = during(
+    wording,
+    named(wording, changeName(wording, change), { domain: service.domain, quantity: 1 }),
+    period,
+  );
+  const { amount: total } = yield* invoiced(situation, owed, product);
+  const placed = yield* Ordering.enter({ upgradeId: id, total });
   return yield* Invoices.raise({
     lines: [{ kind: "upgrade", upgradeId: id, description, amount: owed, taxable: product.taxable, period }],
     due: today,
+    orderId: placed.id,
     gateway: service.gateway ?? undefined,
     announce: true,
   });
@@ -541,11 +546,4 @@ const entryOf =
 /** The changes that were ordered, the newest first. */
 export const staffList = Effect.fn("Upgrades.staffList")(function* (filter: StaffUpgradeFilter) {
   return pageOf(Array.map(yield* select(filter), entryOf(yield* Taxes.now)));
-});
-
-/** The changes that were ordered in the account, the newest first. */
-export const list = Effect.fn("Upgrades.list")(function* (filter: UpgradeFilter) {
-  const { customer } = yield* Account;
-  const entries = Array.map(yield* select({ ...filter, customerId: customer.id }), entryOf(yield* Taxes.now));
-  return pageOf(Array.map(entries, Struct.omit(["customer"])));
 });

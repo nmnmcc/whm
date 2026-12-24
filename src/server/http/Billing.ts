@@ -21,6 +21,7 @@ import * as Peppol from "../Peppol.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
+import * as Simulation from "../Simulation.ts";
 import * as Transactions from "../Transactions.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
@@ -77,6 +78,8 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     invoiceSums: ({ query }) => inquiry(InvoiceList.sums(query)),
     addInvoice: (request) => change(Billing.write(request.payload))(request),
     invoice: ({ params }) => inquiry(Billing.staffView(params.id)),
+    simulateInvoice: ({ params }) => inquiry(Simulation.simulateInvoice(params.id)),
+    movedSuspensions: ({ query }) => inquiry(Simulation.movedSuspensions(query)),
     invoiceLog: ({ params, query }) => inquiry(Billing.log(params.id, query.before)),
     deliveries: ({ params }) => inquiry(Peppol.deliveriesOf(params.id)),
     editInvoice: ({ params, payload }) => operation(Billing.withOwnerOf(params.id)(Billing.edit(params.id, payload))),

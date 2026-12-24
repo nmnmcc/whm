@@ -121,6 +121,7 @@ import { Passwords } from "#server/security/Passwords";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import { Reach } from "#server/security/Reach";
 import { Vault } from "#server/security/Vault";
+import { keep as keepVersion } from "#server/Settings";
 import { Site } from "#server/Site";
 import * as Ssh from "#server/stores/Ssh";
 import { Storage } from "#server/stores/Storage";
@@ -822,6 +823,8 @@ const furnish = Effect.gen(function* () {
         nameservers: [],
       });
       yield* addExtension(".com", { registrar: "namesilo" });
+      // As with every installation, there is a first version of the rules.
+      yield* keepVersion({}, { author: null });
     }),
   );
   yield* Payments.saveGateway({

@@ -11,13 +11,13 @@ import { Head } from "#components/Record";
 import { Pager } from "#components/Show";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { ListAssignees } from "../planning/Assignees.ts";
 import { Shelves } from "./Shelves.ts";
 
@@ -77,7 +77,7 @@ export const Done = Html.component({
                       cell: ({ createdAt }) =>
                         h.time.attr("datetime", DateTime.formatIso(createdAt)).children(words.format.time(createdAt)),
                     },
-                    { name: own.action, cell: ({ activity }) => activityText({ texts, words }, activity) },
+                    { name: own.action, cell: ({ activity }) => activityText(words, activity) },
                     {
                       name: texts.titles.Customer,
                       cell: ({ customer }) => customer !== null && CustomerLink(h, words, visit, customer),

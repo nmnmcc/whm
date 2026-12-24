@@ -11,10 +11,23 @@ import { MailAccountEdit, MailAccountInput, MailAccountView, MailSending } from 
 import { MailDomainInput, MailDomainView } from "../MailDomains.ts";
 import { GatewayName, GatewayView, ModuleInput, ModuleView, PanelView, ModuleName } from "../Modules.ts";
 import { NextNumber, NumberChange } from "../Numbering.ts";
+import { Page } from "../Page.ts";
 import { WaySettings, WayView } from "../Payments.ts";
 import { PluginsView, Remains } from "../Plugins.ts";
 import { Fingerprint, ServerConnection, ServerEdit, ServerGroup, ServerInput, ServerView } from "../Servers.ts";
-import { SafeguardsChange, SettingsChange, SettingsForm } from "../Settings.ts";
+import { SettingsChange, SettingsForm } from "../Settings.ts";
+import {
+  GuardedPublication,
+  Publication,
+  RuleName,
+  RulesChange,
+  SettingsDraft,
+  SettingsVersion,
+  SettingsVersionFilter,
+  SettingsVersionView,
+  VersionInAddress,
+  VersionNumber,
+} from "../SettingsVersions.ts";
 import { SetupState } from "../SetupState.ts";
 import { TaxRuleInput, TaxRuleView, UnionProposal, UnionRules } from "../TaxRules.ts";
 import { CurrencyCode, HostName } from "../Text.ts";
@@ -34,18 +47,56 @@ export class SetupApi extends HttpApiGroup.make("setup")
     HttpApiEndpoint.get("state", "/setup", { success: SetupState, error }),
     /** The rules of the operator. */
     HttpApiEndpoint.get("settings", "/settings", { success: SettingsForm, error }),
-    /** Saves the rules that are sent. The others stay as they are. */
-    HttpApiEndpoint.put("saveSettings", "/settings", { payload: SettingsChange, error }).annotate(
+    /**
+     * Has the rules that are sent hold from now on. The others stay as they are. If any is another than before, there is
+     * a new version of all rules. The answer is the number of the version that holds now.
+     */
+    HttpApiEndpoint.put("saveSettings", "/settings", { payload: Publication, success: VersionNumber, error }).annotate(
       NeedsOfStaff,
       "settings.change",
     ),
     /**
-     * The same for the rules that decide who gets in and which scripts of others run on the pages. Whoever could change
-     * them could get in as anybody.
+     * The same for all rules, also those that decide who gets in, which scripts of others run on the pages and what is
+     * deleted for good. Whoever could change them could get in as anybody.
      */
-    HttpApiEndpoint.put("saveSafeguards", "/settings/safeguards", { payload: SafeguardsChange, error })
+    HttpApiEndpoint.put("saveSafeguards", "/settings/safeguards", {
+      payload: GuardedPublication,
+      success: VersionNumber,
+      error,
+    })
       .annotate(NeedsOfStaff, "all")
       .middleware(Confirmed),
+    /** The rules that administrators have changed on the pages and not published. They do not hold yet. */
+    HttpApiEndpoint.get("settingsDraft", "/settings/draft", { success: SettingsDraft, error }),
+    /** Puts the rules that are sent into the draft, or takes them out of it if they are what holds already. */
+    HttpApiEndpoint.put("draftSettings", "/settings/draft", { payload: SettingsChange, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** The same for all rules, as when they are saved. */
+    HttpApiEndpoint.put("draftSafeguards", "/settings/draft/safeguards", { payload: RulesChange, error }).annotate(
+      NeedsOfStaff,
+      "all",
+    ),
+    /** Takes a rule out of the draft. */
+    HttpApiEndpoint.delete("undoDraft", "/settings/draft/:rule", { params: { rule: RuleName }, error }).annotate(
+      NeedsOfStaff,
+      "settings.change",
+    ),
+    /** Takes everything out of the draft. */
+    HttpApiEndpoint.delete("discardDraft", "/settings/draft", { error }).annotate(NeedsOfStaff, "settings.change"),
+    /** The versions of the rules, the newest first. That is the one that holds. */
+    HttpApiEndpoint.get("settingsVersions", "/settings/versions", {
+      query: SettingsVersionFilter,
+      success: Page(SettingsVersion),
+      error,
+    }),
+    /** All rules as they were in a version. Whoever saves some of them again has a new version with those. */
+    HttpApiEndpoint.get("settingsVersion", "/settings/versions/:number", {
+      params: { number: VersionInAddress },
+      success: SettingsVersionView,
+      error,
+    }),
 
     /** The next number of each kind of document that has numbers of its own. */
     HttpApiEndpoint.get("numbers", "/numbers", { success: Schema.Array(NextNumber), error }),

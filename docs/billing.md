@@ -27,6 +27,19 @@ All of this is done by the [daily work](operating.md#the-daily-work), at 3 in th
 the daily tasks**. It looks at the state of the records and not at the calendar. If wsctl did not run for a week, the
 next daily work does what is left, and a customer who missed several notices gets one mail.
 
+**Settings → Billing flow** has all these days on one page. A line shows each step at its distance from the due date, and
+below it every step has its days, the mail that goes with it and a switch. There can be as many overdue notices as you add, up
+to twenty. What you save waits in the [draft](operating.md#changing-the-settings): on the line a step of the draft is filled,
+and where it is now is hollow. Before you publish it, look at what it would do:
+
+- **Invoices with another suspension date** lists the unpaid invoices whose services would be suspended earlier, later or not
+  at all, each with both days.
+- **Simulation** shows for one unpaid invoice what is done about it on which day if nobody ever pays it, by the rules that hold
+  and by those of the draft. It knows what is agreed with that customer, such as **No late fees**, and whether there is anything
+  to charge. **By date** does the same for any renewal that is due on a day that you choose.
+
+Neither sends a mail, charges anything or suspends a service.
+
 ## What an invoice is
 
 An invoice begins with staff as a **Draft**, which only staff see and can edit, or wsctl issues it at once. When it is
@@ -291,8 +304,8 @@ Every day wsctl looks for what begins within the days of **Invoice renewals**: s
 automatic renewal. All of one customer comes on one invoice, which is due on the first day that one of them begins.
 
 The payment method that the customer chose when ordering is the first that the invoice offers, if everything on it agrees.
-Below that setting you can give another number of days to each cycle and to domains, for example 30 days for what is paid
-yearly. Cycles without a number use the general one.
+There are three such numbers: for what is paid for one to six months at once, for what is paid for a year or longer, and for
+domains. Who pays for a year may need more time, for example 30 days.
 
 Without **One unpaid invoice per service**, each period is invoiced at its time, also while earlier ones are unpaid. With it, a
 service, an add-on or a domain gets no further invoice while one for it is unpaid. As soon as that is paid, the periods that
@@ -466,6 +479,21 @@ down by plan, status and renewal, searched, and kept as a CSV file.
 Several that are ticked are renewed together with one invoice and one payment, or have their automatic renewal switched on or
 off. Whatever cannot be changed stays ticked, with the reason. Domains that are ticked have
 [more settings](integrations.md#registrars) that are changed together.
+
+### The orders of a customer
+
+**Orders** has everything that a customer has ordered: new products and domains, renewals paid ahead, and
+[changes of a plan](#changing-a-plan). Each says what was ordered, what it is for, and how it stands: unpaid, in progress,
+completed or cancelled. Customers do not read that an order was marked as fraud, but that it is cancelled. The list can be
+narrowed down by status, product and day, searched by number and by what is in an order, and kept as a CSV file.
+
+The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
+and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
+invoice with it. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
+What the customer wrote can be changed until the order is accepted.
+
+What happened names those who sign in to the account. Of your staff it says only that it was staff. Contacts read about
+invoices, services and domains what they may see of them.
 
 ### All renewals of a customer
 
@@ -1093,8 +1121,9 @@ the same reason, a product keeps its panel once it has services at servers.
   the difference now and the new price from the next renewal on.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
-The change is made as soon as it is paid, or at once if nothing is due. If a renewal is invoiced before that, the unpaid
-change is withdrawn, as its price no longer fits.
+A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
+made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. If a renewal is invoiced before that,
+the order is cancelled, as its price no longer fits.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and

@@ -28,6 +28,8 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `ドメイン更新 ${domain}（${n.text}年）`,
   change: (from, to) => `${from} から ${to} への変更`,
   changedOptions: (name) => `${name} のオプション変更`,
+  serviceGoesOn: (name) => `${name}の更新`,
+  domainGoesOn: "更新",
   usage: (metric, what) => `${metric}：${what}`,
   used: {
     average: (used, included) => `1 日あたりの平均：${used}${included === null ? "" : `（うち ${included} まで無料）`}`,
@@ -237,6 +239,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCancelled: ({ order }) => `注文 ${order} を取消`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
   OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
+  OrderNoted: ({ order }) => `注文 ${order} の備考を変更`,
   OrderLabelled: ({ order, label }) =>
     label === null ? `注文 ${order} のステータスを解除` : `注文 ${order} のステータスを「${label}」に設定`,
   OrderReferred: ({ order, affiliate }) => `注文 ${order} の紹介者を「${affiliate}」に設定`,

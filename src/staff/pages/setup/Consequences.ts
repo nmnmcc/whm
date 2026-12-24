@@ -1,23 +1,20 @@
 /** What the rules of a form lead to, as they stand there at the moment. */
-import { Array, Option, Order, pipe, Schema, Struct } from "effect";
+import { Array, Option, Schema, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
-import { Icon, type IconName } from "#components/Icon";
 import { Loaded } from "#components/Loaded";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
-import type { Wording } from "#components/Words";
 import { Address } from "#domain/Address";
 import { Amount } from "#domain/Amount";
 import { Currency } from "#domain/Money";
-import { Renewed, type SettingsForm } from "#domain/Settings";
+import type { SettingsForm } from "#domain/Settings";
 import { charges, compute, isFree } from "#domain/Tax";
 import { taxation } from "#domain/TaxRules";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
-import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListTaxRules } from "./Parts.ts";
 
@@ -42,76 +39,6 @@ export const Letterhead = <M>(
       companyTaxId !== "" && h.p(companyTaxId),
     ),
   );
-
-/** Something that happens some days before or after a day. Nothing happens on a day that nobody has written yet. */
-const on = (day: number | null, icon: IconName, text: string) =>
-  day === null || !Number.isFinite(day) ? [] : [{ day, icon, text }];
-
-/** What becomes of a renewal that stays unpaid, day by day around the day on which it is due. */
-export const DueDates = <M>(
-  h: Html.H<M>,
-  { format, messages }: Wording,
-  { settings, setup, titles }: StaffTexts,
-  values: Values,
-  /** The page with the other rules that take part in it. */
-  other: "invoices" | "services",
-) => {
-  const own = setup.settings.timeline;
-  // Cycles with days of their own are invoiced on those, and are named.
-  const ownDays = Array.flatMap(Renewed.literals, (kind) => {
-    const days = values.invoiceDaysFor[kind];
-    const name = kind === "domains" ? titles.Domains : messages.vocabulary.cycle[kind];
-    const text = values.applyCredit ? own.invoicedWithCreditFor(name) : own.invoicedFor(name);
-    return on(days === null ? null : 0 - days, "invoice", text);
-  });
-  const othersAlike = Array.some(Renewed.literals, (kind) => values.invoiceDaysFor[kind] === null);
-  // What is being typed may not be a number yet.
-  const again = values.chargeAgain ?? { every: 0, times: 0 };
-  const retries = Number.isInteger(again.times) && again.times > 0 ? Array.range(1, Math.min(again.times, 20)) : [];
-  const events = [
-    ...on(
-      othersAlike ? 0 - values.invoiceDaysBefore : null,
-      "invoice",
-      values.applyCredit ? own.invoicedWithCredit : own.invoiced,
-    ),
-    ...ownDays,
-    ...on(values.remindDaysBefore === null ? null : 0 - values.remindDaysBefore, "mail", own.reminded),
-    ...on(0 - values.chargeDaysBefore, "payment", own.charged),
-    ...Array.flatMap(retries, (time) => on(time * again.every - values.chargeDaysBefore, "payment", own.chargedAgain)),
-    ...Array.flatMap(values.overdueNoticeDays, (day) => on(day, "bell", own.noticed)),
-    ...on(values.lateFee === null ? null : values.lateFee.after, "add", own.fee),
-    ...on(values.suspendAfter, "suspend", own.suspended),
-    ...on(values.terminateAfter, "delete", own.terminated),
-  ];
-  const days = Array.sort(Array.dedupe(Array.map(events, Struct.get("day"))), Order.Number);
-  return h.aside.class("card stack stays").children(
-    h.h2(own.title),
-    h.ol.class("timeline timeline-below").children(
-      ...Array.map(days, (day) =>
-        h.li
-          .key(`${day}`)
-          .class(day < 0 ? "timeline-past" : day === 0 ? "timeline-now" : "timeline-next")
-          .children(
-            h.p
-              .class("timeline-day")
-              .children(
-                day === 0 ? own.due : day < 0 ? own.before(format.count(0 - day)) : own.after(format.count(day)),
-              ),
-            h.div.children(
-              ...pipe(
-                events,
-                Array.filter((event) => event.day === day),
-                Array.map(({ icon, text }) =>
-                  h.p.key(text).class("timeline-event").children(Icon(h, icon), h.span(text)),
-                ),
-              ),
-            ),
-          ),
-      ),
-    ),
-    h.p(h.a.attr("href", StaffRoute.Settings.href({ params: { section: other } })).children(settings.section[other])),
-  );
-};
 
 /** What somebody pays at home for something that costs a hundred, with the tax rules that there are. */
 export const TaxExample = Html.component({

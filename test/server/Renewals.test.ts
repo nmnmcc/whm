@@ -195,8 +195,7 @@ layer(World.layer, { buildPerTest: true })("Renewals", (test) => {
 
   test.effect("what is paid yearly and what are domains can be invoiced earlier than the rest", () =>
     Effect.gen(function* () {
-      const none = { quarterly: null, semiannually: null, biennially: null, triennially: null };
-      yield* World.setRules({ invoiceDaysFor: { ...none, monthly: 0, annually: 60, domains: 30 } });
+      yield* World.setRules({ invoiceDaysBefore: { months: 0, years: 60, domains: 30 } });
       const { id } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });
       yield* World.running(id, product, { domains: [World.cartDomain("example.com")] });

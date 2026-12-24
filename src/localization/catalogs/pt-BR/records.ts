@@ -32,6 +32,8 @@ export const invoice: Messages["invoice"] = {
   renewal: (domain, n) => `Renovação de ${domain} por ${years(n)}`,
   change: (from, to) => `Mudança de ${from} para ${to}`,
   changedOptions: (name) => `Alteração das opções de ${name}`,
+  serviceGoesOn: (name) => `Renovação: ${name}`,
+  domainGoesOn: "Renovação",
   usage: (metric, what) => `${metric}: ${what}`,
   used: {
     average: (used, included) => `Média dos dias: ${used}${included === null ? "" : `, incluído: ${included}`}`,
@@ -241,6 +243,7 @@ export const activity: Messages["activity"] = (format) => ({
   OrderCancelled: ({ order }) => `Pedido ${order} cancelado`,
   OrderMarkedFraud: ({ order }) => `Pedido ${order} marcado como fraude`,
   OrderReopened: ({ order }) => `Pedido ${order} devolvido para pendente`,
+  OrderNoted: ({ order }) => `Observações do pedido ${order} alteradas`,
   OrderLabelled: ({ order, label }) =>
     label === null ? `Status do pedido ${order} retirado` : `Status “${label}” atribuído ao pedido ${order}`,
   OrderReferred: ({ order, affiliate }) => `Pedido ${order} atribuído ao afiliado ${affiliate}`,

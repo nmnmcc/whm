@@ -1,6 +1,7 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import type { OrderId } from "#domain/Ids";
 import type { Withdrawal } from "#domain/Orders";
@@ -16,6 +17,7 @@ import * as Withdrawals from "../Withdrawals.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { explained } from "./Elsewhere.ts";
+import { send } from "./Reports.ts";
 
 /** What whoever orders is told of it. */
 export const told = ({ invoice, order: { id, number } }: Effect.Success<ReturnType<typeof Orders.place>>) => ({
@@ -27,10 +29,15 @@ export const told = ({ invoice, order: { id, number } }: Effect.Success<ReturnTy
 export const OrdersLive = HttpApiBuilder.group(Api, "orders", (handlers) =>
   handlers.handleAll({
     list: ({ query }) => readOwn(Orders.list(query)),
+    summary: () => readOwn(Orders.summary),
+    file: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(Orders.file(session, query)), send)),
     place: ({ payload }) =>
       Store.confirm(payload.cart).pipe(Effect.andThen(changeOwn(Orders.place(payload))), Effect.map(told)),
     renew: ({ payload }) => Effect.map(changeOwn(Orders.renew(payload)), told),
     get: ({ params }) => readOwn(Orders.view(params.id)),
+    note: ({ params, payload }) => changeOwn(Orders.note(params.id, payload)),
+    cancel: ({ params }) => changeOwn(Withdrawals.cancel(params.id)),
     tellPaid: () => changeOwn(Orders.tellPaid),
   }),
 );

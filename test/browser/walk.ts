@@ -16,6 +16,7 @@ import {
   Layer,
   Option,
   pipe,
+  Predicate,
   Record,
   Ref,
   Schema,
@@ -46,6 +47,7 @@ import {
 
 interface Route {
   readonly _tag: string;
+  readonly params?: Readonly<Record<string, unknown>>;
   readonly search: Readonly<Record<string, unknown>>;
 }
 interface Side {
@@ -58,13 +60,16 @@ export const at = (page: string): string => `${path}${page}`;
 CustomerRoute.setBase(path);
 StaffRoute.setBase(path);
 
-/** Pages are the same if they differ in what they are about. A form for something new is another than one for a change. */
-const kindOf = ({ _tag, search }: Route): string =>
+/**
+ * Pages are the same if they differ in what they are about. A form for something new is another than one for a change,
+ * and each section of the settings has rules of its own.
+ */
+const kindOf = ({ _tag, params: { section } = {}, search }: Route): string =>
   pipe(
     Record.toEntries(search),
     Array.filter(([, value]) => value !== undefined),
     Array.map(([name, value]) => (value === "new" ? `${name}=new` : name)),
-    Array.join("&"),
+    (names) => Array.join(Predicate.isString(section) ? [section, ...names] : names, "&"),
     (names) => (names === "" ? _tag : `${_tag}?${names}`),
   );
 

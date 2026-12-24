@@ -1,0 +1,28 @@
+import type { CustomerTexts } from "../../en/customer/index.ts";
+
+export const orders: CustomerTexts["orders"] = {
+  order: "Nummer",
+  all: "Alle",
+  part: "Status",
+  parts: { open: "In Bearbeitung", done: "Abgeschlossen", withdrawn: "Storniert" },
+  search: "Nummer, Inhalt",
+  contents: "Inhalt",
+  product: "Produkt",
+  placed: "Bestellt",
+  placedBy: "Bestellt von",
+  cycle: "Laufzeit",
+  invoice: "Rechnung",
+  empty: "Keine Bestellungen",
+  title: (number: string) => `Bestellung ${number}`,
+  checking: "Bezahlt, in Prüfung",
+  promotion: "Aktionscode",
+  notes: "Anmerkungen",
+  edit: "Bearbeiten",
+  saved: "Anmerkungen gespeichert",
+  cancel: "Bestellung stornieren",
+  withInvoice: "Die Rechnung wird ebenfalls storniert",
+  cancelled: "Bestellung storniert",
+  givenUp: "Automatisch storniert",
+  made: "Umgesetzt",
+  unmade: "Noch nicht umgesetzt",
+};

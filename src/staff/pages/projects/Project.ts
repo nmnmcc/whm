@@ -22,6 +22,7 @@ import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { InvoiceId, ProjectId, TicketId } from "#domain/Ids";
 import type { ProjectView } from "#domain/Projects";
+import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
@@ -29,7 +30,6 @@ import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { ProjectFiles } from "./ProjectFiles.ts";
 import { ProjectForms } from "./ProjectForms.ts";
 import { ProjectMenu } from "./ProjectMenu.ts";
@@ -227,7 +227,7 @@ export const Project = Html.component({
                     key: id,
                     when: format.instant(createdAt),
                     who: name ?? messages.vocabulary.actorKind[actor],
-                    what: activityText(h.reads, activity),
+                    what: activityText(h.reads.words, activity),
                   })),
                 ),
             Pager(h, words, search.log, nextOf(found), (more) =>

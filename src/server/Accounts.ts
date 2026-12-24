@@ -305,12 +305,6 @@ export const answeredPassword = Effect.fn("Accounts.answeredPassword")(function*
   );
 });
 
-/** Opens an account again, or marks one that is open as no longer in use. */
-export const mark = Effect.fn("Accounts.mark")(function* (status: "active" | "inactive") {
-  yield* update({ status });
-  yield* auditAccount({ _tag: "AccountMarked", status });
-});
-
 /** A contact of the account. */
 const contactOf = Effect.fnUntraced(function* (id: ContactId) {
   const { read } = yield* Database;

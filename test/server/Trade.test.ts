@@ -138,7 +138,9 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
         `/services/${service.id}/abilities`,
         `/services/${service.id}/changes`,
         `/services/${service.id}/addons`,
-        "/upgrades",
+        "/orders/summary",
+        `/orders?part=done&about=${service.id}&from=2025-01-01`,
+        `/account/history?about=${placed.id}`,
         `/domains/${domain.id}`,
         `/domains/${domain.id}/information`,
         "/account/products?part=website",
@@ -196,7 +198,7 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       yield* Effect.forEach(editable, (path) =>
         Effect.gen(function* () {
           const { body } = yield* answerOf(`/staff${path}`, admin);
-          assert.strictEqual(yield* statusOf(`/staff${path}`, admin, "PUT", body), 204, path);
+          assert.include([200, 204], yield* statusOf(`/staff${path}`, admin, "PUT", body), path);
         }),
       );
     }),

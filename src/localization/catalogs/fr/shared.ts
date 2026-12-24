@@ -3,18 +3,20 @@ import type { SharedMessages } from "../../Messages.ts";
 import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
-import { credit, suspension } from "./records.ts";
+import { activity, credit, invoice, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
 import { vocabulary } from "./vocabulary.ts";
 
 export const shared: SharedMessages = {
+  activity,
   common,
   credit,
   denial,
   document,
   entrance,
+  invoice,
   machine: {
     title: "Machine",
     reinstallQuestion: (name) => `Réinstaller ${name}`,

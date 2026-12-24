@@ -7,6 +7,7 @@ import { Database } from "#server/database/Database";
 import * as Domains from "#server/Domains";
 import * as Holdings from "#server/Holdings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
 
@@ -88,8 +89,11 @@ layer(World.layer, { buildPerTest: true })("What another customer takes over", (
       yield* World.work;
       const bob = yield* World.addCustomer("Bob");
       yield* operation(Holdings.giveService(service.id, bob.id));
-      const listed = yield* inquiry(ofAccount(bob.id)(Upgrades.list({})));
-      assert.deepStrictEqual(Array.map(listed.entries, Struct.get("invoice")), [null]);
+      assert.deepStrictEqual((yield* inquiry(ofAccount(bob.id)(Orders.list({})))).entries, []);
+      // Whoever had it still sees what they paid for, and nothing of what it is now.
+      const { entries } = yield* inquiry(ofAccount(id)(Orders.list({})));
+      const named = Array.flatMap(entries, ({ about, contents }) => [...about.first, ...contents.first]);
+      assert.notIncludeMembers(Array.map(named, Struct.get("_tag")), ["Service", "Change"]);
       const forStaff = yield* inquiry(Upgrades.staffList({ serviceId: service.id }));
       assert.isNotNull(forStaff.entries[0]?.invoice);
     }),

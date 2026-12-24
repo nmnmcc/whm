@@ -27,6 +27,8 @@ export const relations = defineRelations(schema, (r) => ({
   imports: { admin: r.one.admins({ from: r.imports.adminId, to: r.admins.id }) },
   emailLogs: { customer: r.one.customers({ from: r.emailLogs.customerId, to: r.customers.id }) },
   dailyRuns: { admin: r.one.admins({ from: r.dailyRuns.adminId, to: r.admins.id }) },
+  settingDrafts: { admin: r.one.admins({ from: r.settingDrafts.adminId, to: r.admins.id }) },
+  settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
   dailyEntries: {
     customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
     invoice: r.one.invoices({ from: r.dailyEntries.invoiceId, to: r.invoices.id }),
@@ -291,6 +293,7 @@ export const relations = defineRelations(schema, (r) => ({
     user: r.one.users({ from: r.orders.userId, to: r.users.id }),
     services: r.many.services(),
     domains: r.many.domains(),
+    upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
@@ -323,6 +326,7 @@ export const relations = defineRelations(schema, (r) => ({
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),
     product: r.one.products({ from: r.upgrades.productId, to: r.products.id, optional: false }),
+    previousProduct: r.one.products({ from: r.upgrades.previousProductId, to: r.products.id, optional: false }),
     lines: r.many.invoiceItems(),
   },
   cancelRequests: {

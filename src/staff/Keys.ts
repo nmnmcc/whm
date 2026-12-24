@@ -4,7 +4,7 @@ import { IpNetwork } from "effect/net";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
-import { Status, Moment } from "#components/Show";
+import { Day, Status } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import type { ApiKeyId } from "#domain/Ids";
@@ -45,6 +45,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
 ) => {
   const { profile, setup } = texts;
   const { keys: own } = profile;
+  const { dayOf } = words.format;
   return Table(h, words, {
     rows: keys,
     key: ({ id }) => id,
@@ -54,7 +55,7 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
       // Whose it is counts more than since when, and there is no room for both.
       hasOwners
         ? { name: setup.keys.admin, cell: ({ admin }: ApiKeyView) => admin.name }
-        : { name: own.createdAt, cell: ({ createdAt }: ApiKeyView) => Moment(h, words, createdAt) },
+        : { name: own.createdAt, cell: ({ createdAt }: ApiKeyView) => Day(h, words, dayOf(createdAt)), isShort: true },
       {
         name: own.permissions,
         cell: ({ permissions }: ApiKeyView) => PermissionList(h, words, texts, permissions, own.asOwner),
@@ -68,10 +69,11 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
       },
       {
         name: own.expiresAt,
+        isShort: true,
         cell: ({ expiresAt }: ApiKeyView) => {
           const state = keyStateAt(words.openedAt, expiresAt);
           return h.div(
-            expiresAt === null ? own.endless : Moment(h, words, expiresAt),
+            expiresAt === null ? own.endless : Day(h, words, dayOf(expiresAt)),
             state === "expiring" && h.div(Status(h, "warn", own.ending)),
             state === "expired" && h.div(Status(h, "bad", own.ended)),
           );
@@ -79,14 +81,16 @@ export const KeyTable = <M, C extends View.Content<M, any>>(
       },
       {
         name: own.lastUsedAt,
+        isShort: true,
         cell: (key: ApiKeyView) =>
           h.div(
-            key.lastUsedAt === null ? own.never : Moment(h, words, key.lastUsedAt),
+            key.lastUsedAt === null ? own.never : Day(h, words, dayOf(key.lastUsedAt)),
             hasLog && h.div(h.a.attr("href", usesOf(key)).children(own.uses)),
           ),
       },
       {
         name: null,
+        isShort: true,
         cell: ({ description, id }: ApiKeyView) =>
           remove(id, {
             label: words.messages.common.remove,

@@ -10,9 +10,9 @@ import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
 import type { Owed, OwedInvoice } from "#domain/Invoices";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
+import { purchasesName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
-import { purchasesName } from "../../Purchases.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Charged } from "./Charged.ts";
 

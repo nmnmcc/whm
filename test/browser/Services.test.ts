@@ -6,7 +6,7 @@ import { Digest } from "effect/crypto";
 import type { BrowserContextOptions, Locator, Page } from "playwright-core";
 
 import { given, open, password, signIn as enter } from "#demo/Browser";
-import { hanako, lena } from "#demo/Sample";
+import { hanako, joao, lena } from "#demo/Sample";
 import { Registration } from "#domain/Accounts";
 
 import { Installation, path } from "./installation.ts";
@@ -52,13 +52,21 @@ const leadsOf = (links: Locator) =>
     links.evaluateAll((all) => all.map((link) => link.getAttribute("href") ?? "")),
   );
 
-/** The sample, whose customer reads English here, as this file does. */
+/** The sample, whose customers read English here, as this file does. */
 const reading = Layer.effectDiscard(
   Effect.gen(function* () {
     const { url } = yield* Installation;
-    const client = yield* open(url);
-    yield* enter(client, "customer", lena);
-    yield* client.customer.self.edit({ payload: { name: "Lena Schmidt", language: "en" } });
+    yield* Effect.forEach(
+      [
+        { email: lena, name: "Lena Schmidt" },
+        { email: joao, name: "João Souza" },
+      ],
+      Effect.fnUntraced(function* ({ email, name }) {
+        const client = yield* open(url);
+        yield* enter(client, "customer", email);
+        yield* client.customer.self.edit({ payload: { name, language: "en" } });
+      }),
+    );
   }),
 );
 
@@ -313,6 +321,30 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("Customers"
       assert.strictEqual(yield* asked(() => page.locator("main .empty a").getAttribute("href")), at("/invoices"));
       assert.strictEqual(yield* asked(() => page.getByRole("link", { name: "Payment methods" }).count()), 0);
       assert.deepStrictEqual([...problems, ...(yield* obstacles(page))], []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("say something about an order that waits for its payment, and cancel it with its invoice", () =>
+    Effect.gen(function* () {
+      const { page, problems } = yield* arriving(joao);
+      yield* go(page, "/orders?part=open");
+      yield* asked(() => page.locator("body:not(:has(.loading)) main tbody a").first().click());
+      yield* follow(page, "Edit");
+      const inFront = page.getByRole("dialog");
+      yield* asked(() => inFront.getByRole("textbox", { name: "Notes" }).fill("Not before Monday."));
+      yield* asked(() => inFront.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => inFront.waitFor({ state: "hidden" }));
+      yield* asked(() => page.locator("main").getByText("Not before Monday.").waitFor());
+      yield* asked(() => page.locator(".log").getByText("Changed the notes").waitFor());
+
+      yield* press(page, "Cancel order");
+      yield* asked(() => page.getByRole("alertdialog").getByRole("button", { name: "Cancel order" }).click());
+      yield* asked(() => page.locator("main .status").getByText("Cancelled").first().waitFor());
+      // Without the message that says so, which lies above the page for a moment.
+      yield* asked(() => page.reload());
+      yield* asked(() => page.locator("body:not(:has(.loading)) .log").waitFor());
+      assert.strictEqual(yield* asked(() => page.getByRole("button", { name: "Cancel order" }).count()), 0);
+      assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], []);
     }).pipe(Effect.scoped),
   );
 });

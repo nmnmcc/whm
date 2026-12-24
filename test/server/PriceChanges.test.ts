@@ -44,7 +44,7 @@ const priceOf = (service: Parameters<typeof World.serviceNow>[0]) =>
 layer(World.layer, { buildPerTest: true })("New prices for what runs", (test) => {
   test.effect("are told before, and count from the next invoice on", () =>
     Effect.gen(function* () {
-      yield* World.setRules({ invoiceDaysBefore: 5 });
+      yield* World.setRules({ invoiceDaysBefore: { months: 5, years: 5, domains: 5 } });
       const ada = yield* World.addCustomer("Ada");
       const bob = yield* World.addCustomer("Bob");
       const small = yield* World.addProduct({ prices: { monthly: 1000, annually: 10_000 } });

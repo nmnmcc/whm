@@ -169,7 +169,7 @@ This is so for
   applications and web hooks, how a customer gets in, or whose a service or a domain is, who
   [merge](billing.md#two-accounts-of-one-customer) or [erase](#erasing-a-customer) accounts or delete a person, who set
   up what wsctl gets into (servers, registrars, payment, mail and storage), who switch [plugins](plugins.md) on or off
-  or have wsctl forget what they left, who change the settings under **Sign-in and security**, **Search, statistics,
+  or have wsctl forget what they left, who publish changes of **Sign-in and security**, **Search, statistics,
   scripts** and **Data retention**, and who take a copy of the database or of all that is kept about a customer.
 
 The [reference of the API](api.md) says it at each call. A program with a key is not asked, as whoever made the key was. Who

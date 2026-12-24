@@ -15,6 +15,7 @@ import { Breaking, Day, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { activityText } from "#localization/ActivityText";
 import { moduleName } from "#localization/Cells";
 
 import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
@@ -24,7 +25,6 @@ import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { DueInvoices } from "../billing/DueInvoices.ts";
 import { InvoiceState } from "../billing/InvoiceState.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
@@ -394,7 +394,7 @@ export const Customer = Html.component({
                     key: id,
                     when: format.instant(createdAt),
                     who: name ?? messages.vocabulary.actorKind[actor],
-                    what: activityText(h.reads, activity),
+                    what: activityText(h.reads.words, activity),
                   })),
                 ),
               ),

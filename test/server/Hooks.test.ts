@@ -15,6 +15,7 @@ import * as Ledger from "#server/Ledger";
 import { audit, inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
+import * as Upgrades from "#server/Upgrades";
 import * as Worker from "#server/Worker";
 
 import * as Desk from "../support/desk.ts";
@@ -367,6 +368,13 @@ layer(World.layer, { buildPerTest: true })("The conditions of a hook", (test) =>
       yield* World.order(customer.id, { products: [World.cartProduct(plan)] });
       yield* World.work;
       assert.lengthOf(yield* told, 1);
+      // Whoever changes to a product orders it as well.
+      const { id: service } = yield* World.running(customer.id, other);
+      yield* World.makeExchangeable(other, plan);
+      const change = { productId: plan, cycle: "monthly", quantity: 1, choices: [] } as const;
+      yield* World.onAccount(customer.id, Upgrades.order(service, change));
+      yield* World.work;
+      assert.lengthOf(yield* told, 2);
 
       const removal = operation(Writer.use((writer) => writer.delete(tables.customerGroups)));
       assert.strictEqual(yield* Desk.answerOf(removal), "in_use");

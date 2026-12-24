@@ -210,7 +210,8 @@ describe("The contract", () => {
       const isOpening = need !== "any" && need !== "self" && Array.some(opening, (one) => Array.contains(need, one));
       return called.method !== "GET" && isOpening && !called.isGuarded;
     });
-    // What takes access away opens nothing, and neither does what tells only whether something heard is right.
+    // What takes access away opens nothing, and neither does what tells only whether something heard is right, or what
+    // waits in a draft until somebody publishes it, who is asked then.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "admins.endSessions",
       "admins.endSession",
@@ -218,6 +219,7 @@ describe("The contract", () => {
       "users.endSessions",
       "users.endSession",
       "users.comparePhonePin",
+      "setup.draftSafeguards",
       "backups.makeCopy",
     ]);
   });
@@ -701,10 +703,7 @@ layer(services, { buildPerTest: true })("The API", (test) => {
         yield* statuses(weighty, clerk),
         Array.map(weighty, () => 403),
       );
-      assert.deepStrictEqual(
-        yield* statuses(usual, clerk),
-        Array.map(usual, () => 204),
-      );
+      assert.isEmpty(Array.filter(yield* statuses(usual, clerk), (status) => status >= 300));
       assert.notInclude(yield* statuses(weighty, owner), 403);
     }),
   );

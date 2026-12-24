@@ -14,6 +14,7 @@ import * as Modules from "./Modules.ts";
 import * as Numbers from "./Numbers.ts";
 import { Office } from "./Operation.ts";
 import { Plugins } from "./plugins/Loader.ts";
+import * as Settings from "./Settings.ts";
 import { self } from "./Staff.ts";
 import * as Stores from "./stores/Stores.ts";
 
@@ -56,6 +57,7 @@ export const view = Effect.gen(function* () {
     ...(yield* Modules.inUse),
     ...(yield* Effect.all(
       {
+        drafts: read.$count(tables.settingDrafts),
         hooks: read.$count(hooks, eq(hooks.enabled, true)),
         customFields: read.$count(tables.fields),
         taxRules: read.$count(tables.taxRules),
@@ -80,6 +82,7 @@ export const view = Effect.gen(function* () {
       changed: read.$count(mailTemplates, isChanged),
       own: read.$count(mailTemplates, isNull(mailTemplates.message)),
     }),
+    version: yield* Settings.newest,
     sendsMails: settings.sendMails,
     signInServices: Array.map(services, Struct.get("name")),
     broken: yield* broken,

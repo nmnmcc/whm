@@ -143,8 +143,8 @@ tick away again. Colleagues do not see that you have read what they wrote.
 
 ### Who is online
 
-Below the list stands which colleagues are online, each with the way to what they look after. **Customers → Customers online**
-has the customers. Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last
+Below the list stands which colleagues are online, each with the way to what they look after. The view **Customers online** in
+**Customers → Customers** has the customers. Someone is online if they asked for a page in the last 15 minutes. wsctl writes down when a session was last
 used, to about five minutes, and nothing about what they looked at.
 
 ### How the business goes
@@ -169,6 +169,29 @@ the arrows choose, and Enter opens. It knows
 Parts of words are enough, and capitals and accents do not matter. Everyone finds only what their role may see, and tickets
 only of their departments. If you press Enter before something is chosen, or have no scripts, a page with more results comes.
 
+## Changing the settings
+
+What you **Save** on a page of rules, such as **Settings → Invoices**, waits in the **Draft**, which all administrators share.
+Nothing of it holds yet: customers see the pages as they were, and the daily work goes by the rules as they were. The first
+page of **Settings** and every page of rules say how much waits, and **Publish** there leads to the draft. It has a line for
+each rule: where it is set, what it is **Before** and **After**, who wanted it so and when. **Undo** takes one out, and
+**Discard** all of them. The rules with a tick are published together:
+
+- A rule that does not fit another, such as services that would be terminated before they are suspended, is an error. It cannot
+  be published until one of both is changed, and the others can.
+- The rules of **Sign-in and security**, **Search, statistics, scripts** and **Data retention** have no tick at first. Whoever
+  publishes them needs full access and [shows again who they are](security.md#before-what-weighs-much).
+
+Each time a **Version** of all rules is kept, with its day, whoever published it, and your **Note** on what it is about. The page
+**Versions** shows for each what it changed and how it differs from what holds now. **Restore** has some or all of that as it
+was, which makes a new version and leaves the old ones as they are. It changes the rules and nothing that was done by them: a mail
+that has gone out and a service that was terminated stay so. **Undo** in the message after you published does the same for what
+has just been changed.
+
+Some of what is under **Settings** is no rule but a list, such as currencies, tax rules, departments, mail accounts, roles and
+page texts, and the files of the look. That holds as soon as it is saved, and is in no version. So does what the first steps
+ask for, and what [another program](api.md) saves, which makes a version as well.
+
 ## What the staff plan
 
 The other pages of **Workbench** are for the staff themselves. Everyone who can sign in as staff has them:
@@ -177,7 +200,8 @@ The other pages of **Workbench** are for the staff themselves. Everyone who can 
   and domains whose next period begins then. Whoever may not see services does not see these. An event takes a day or several,
   with times or without, and can come again from every day to every year. What begins on the 31st begins on the last day of a
   shorter month. The times are on the clocks of the operator, and all staff see and change the same events.
-- **To-do list** is what has to be done, until when and by whom. Whoever is given something gets a mail. wsctl adds what it
+- **To-do list** is what has to be done, until when and by whom. It opens with **All to-dos** in the view of that name in
+  [**To do**](#what-waits). Whoever is given something gets a mail. wsctl adds what it
   cannot do about a domain, and takes it off the list once the domain says that it is done. A program can add one about any
   record, such as a customer, a service or a ticket, and divide it into steps. Whoever may not see such records finds it only
   if it was given to them.

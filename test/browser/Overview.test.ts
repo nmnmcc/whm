@@ -100,6 +100,13 @@ layer(services, {
       // It waits again, as it did before.
       assert.isTrue(yield* isPending);
 
+      // All to-dos are found by the name of their page, which is not in the menu.
+      yield* asked(() => page.keyboard.press("Control+k"));
+      yield* asked(() => page.keyboard.type("to-do list"));
+      yield* asked(() => page.getByRole("option", { name: "To-do list" }).click());
+      yield* asked(() => page.waitForURL("**/admin/todos"));
+      yield* asked(() => page.getByRole("navigation", { name: "Path" }).getByRole("link", { name: "To do" }).click());
+
       yield* asked(() => page.locator("main .views").first().getByRole("link", { name: "Done" }).click());
       yield* asked(() => page.waitForURL("**/admin/done"));
       yield* asked(() => page.locator("main table").getByText(title).first().waitFor());
@@ -214,7 +221,10 @@ layer(services, {
       yield* asked(() => page.goto(at("/admin/settings/taxes")));
       yield* asked(() => page.getByLabel("Tax lines written by hand").uncheck());
       yield* asked(() => page.getByRole("button", { name: "Save" }).click());
-      yield* asked(() => page.getByText("Saved").waitFor());
+      // It holds once it is published, and the others that wait in the sample do not matter here.
+      yield* asked(() => page.getByRole("link", { name: /^Publish \d+ changes$/ }).click());
+      yield* asked(() => page.getByRole("button", { name: /^Publish \d+ changes$/ }).click());
+      yield* asked(() => page.getByText(/^Version \d+ published$/).waitFor());
       yield* asked(() => page.goto(at("/admin/quotes/new")));
       yield* forProspect;
       assert.isFalse(yield* asked(() => taxed.isChecked()));

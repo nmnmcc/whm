@@ -10,7 +10,7 @@ import { Nameservers } from "./Cart.ts";
 import { Charge } from "./Charge.ts";
 import { completed } from "./Completed.ts";
 import { PremiumPricing } from "./Costs.ts";
-import { Recurring } from "./Cycle.ts";
+import { monthsOf, type Recurring } from "./Cycle.ts";
 import { FileNamePattern, PaperChoice } from "./Documents.ts";
 import { BankAccount, Bic, Format, Untaxed } from "./Electronic.ts";
 import { Menu, OwnLink, SocialAccount, StartPanel, StartPart } from "./Front.ts";
@@ -59,20 +59,10 @@ const Hours = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 8760 }));
 /** A day that every month has. */
 const DayOfMonth = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 28 }));
 
-/** What is renewed, as far as it can be invoiced earlier or later than the rest. */
-export const Renewed = Schema.Literals([...Recurring.literals, "domains"]);
+/** What is renewed, as far as it is invoiced earlier or later: what is paid several times a year, once in one or more, and domains. */
+export const Renewed = Schema.Literals(["months", "years", "domains"]);
 export type Renewed = typeof Renewed.Type;
-
-const OwnDays = Schema.Record(Renewed, Schema.NullOr(Days));
-const noOwnDays = {
-  monthly: null,
-  quarterly: null,
-  semiannually: null,
-  annually: null,
-  biennially: null,
-  triennially: null,
-  domains: null,
-};
+export const renewedAs = (cycle: Recurring): Renewed => (monthsOf(cycle) < 12 ? "months" : "years");
 
 const FileExtension = Schema.String.check(Schema.isPattern(/^\.[a-z0-9]{1,10}$/, expects("file_extension")));
 
@@ -138,9 +128,8 @@ interface Ending {
 }
 
 /** Nobody's services are deleted without a warning. */
-export const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
+const warnsFirst = ({ suspendAfter, terminateAfter }: Ending): boolean =>
   Predicate.isNull(terminateAfter) || (Predicate.isNotNull(suspendAfter) && terminateAfter > suspendAfter);
-const suspendsFirst = fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst);
 
 /** How the numbers of each kind of document look if the operator wants nothing else. */
 export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> = {
@@ -150,25 +139,59 @@ export const usualSeries: Readonly<Record<DocumentKind, typeof Series.Encoded>> 
   debit_note: { format: "DN-{NUMBER}", restarts: "never" },
 };
 
-/** An exemption has to be explained, as the standard has no code for each reason. */
-const explainsExemption = fitting<{
+interface Exemption {
   readonly untaxedCategory: Untaxed | null;
   readonly untaxedReason: Readonly<Record<string, string>>;
-}>(
-  "untaxedReason",
-  "some_language",
-  ({ untaxedCategory, untaxedReason }) =>
-    untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== ""),
-);
+}
+
+/** An exemption has to be explained, as the standard has no code for each reason. */
+const explainsExemption = ({ untaxedCategory, untaxedReason }: Exemption): boolean =>
+  untaxedCategory !== "E" || Array.some(Record.values(untaxedReason), (reason) => reason !== "");
+
+type Numbering = Readonly<
+  Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>
+> & {
+  readonly invoiceNumbers: Pick<Series, "format">;
+};
 
 /** Two documents with the same number would be taken for one. */
-const numbersDiffer = fitting<
-  Readonly<Record<"creditNoteNumbers" | "debitNoteNumbers" | "proformaNumbers", Pick<Series, "format"> | null>> & {
-    readonly invoiceNumbers: Pick<Series, "format">;
-  }
->("invoiceNumbers", "number_formats", ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }) =>
-  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]),
-);
+const numbersDiffer = ({ creditNoteNumbers, debitNoteNumbers, invoiceNumbers, proformaNumbers }: Numbering): boolean =>
+  areDistinct([invoiceNumbers, proformaNumbers, creditNoteNumbers, debitNoteNumbers]);
+
+const fits = [
+  fitting<Ending>("terminateAfter", "termination_after_suspension", warnsFirst),
+  fitting<Numbering>("invoiceNumbers", "number_formats", numbersDiffer),
+  fitting<Exemption>("untaxedReason", "some_language", explainsExemption),
+] as const;
+
+/**
+ * Which rules do not fit others. A form does not send such rules, but some of those that wait in the draft may not fit
+ * without the rest.
+ */
+export const misfits = (rules: Ending & Exemption & Numbering) =>
+  Array.filter(
+    [
+      {
+        rule: "terminateAfter",
+        others: ["suspendAfter"],
+        shape: "termination_after_suspension",
+        isRight: warnsFirst(rules),
+      },
+      {
+        rule: "invoiceNumbers",
+        others: ["proformaNumbers", "creditNoteNumbers", "debitNoteNumbers"],
+        shape: "number_formats",
+        isRight: numbersDiffer(rules),
+      },
+      {
+        rule: "untaxedReason",
+        others: ["untaxedCategory"],
+        shape: "some_language",
+        isRight: explainsExemption(rules),
+      },
+    ] as const,
+    ({ isRight }) => !isRight,
+  );
 
 /**
  * What decides who gets in, what of others runs on the pages, and what is deleted for good. Whoever could change that
@@ -292,13 +315,13 @@ const usual = {
   /** Without numbers of their own, corrections count on with the invoices. */
   creditNoteNumbers: setting(Schema.NullOr(Series), usualSeries.credit_note),
   debitNoteNumbers: setting(Schema.NullOr(Series), usualSeries.debit_note),
-  invoiceDaysBefore: setting(Days, 14),
+  /** Who pays for a year needs more time than who pays for a month. */
+  invoiceDaysBefore: setting(Schema.Record(Renewed, Days), { months: 14, years: 14, domains: 14 }),
   /** Whether every customer pays for everything on the day of the month on which they have registered. */
   billOnRegistrationDay: setting(Schema.Boolean, false),
   /** Whether customers can renew their services before they get the invoice for it, and how early. */
   renewAhead: setting(Schema.Boolean, false),
   renewAheadDays: setting(DaysAhead, earliest),
-  invoiceDaysFor: setting(OwnDays, noOwnDays),
   /** A service has no second unpaid invoice. What was missed is invoiced later, one period a day. */
   onlyOneUnpaid: setting(Schema.Boolean, false),
   remindDaysBefore: setting(Schema.NullOr(Days), 7),
@@ -508,7 +531,6 @@ const usual = {
 };
 
 const rules = { ...usual, ...safeguards };
-export type RuleName = keyof typeof rules;
 
 export const Settings = Schema.Struct({
   ...rules,
@@ -524,7 +546,7 @@ export const Settings = Schema.Struct({
     icon: null,
     typeface: null,
   }),
-}).check(suspendsFirst, numbersDiffer, explainsExemption);
+}).check(...fits);
 export type Settings = typeof Settings.Type;
 
 /** The country of the company, whose addresses are written without its name. */
@@ -540,13 +562,10 @@ const whole = Struct.lambda<WithoutDefault>(Struct.get("to"));
 const written = Struct.map(rules, whole);
 
 /** The rules in a form, where each of them has a value. The telephone may be written as it is dialled where the company is. */
-export const SettingsForm = completed(
-  Schema.Struct(written).check(suspendsFirst, numbersDiffer, explainsExemption),
-  (form) => ({
-    ...form,
-    invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
-  }),
-);
+export const SettingsForm = completed(Schema.Struct(written).check(...fits), (form) => ({
+  ...form,
+  invoicePhone: form.invoicePhone === null ? null : dialledIn(form.companyAddress?.country, form.invoicePhone),
+}));
 export type SettingsForm = typeof SettingsForm.Type;
 
 /** Some of the rules. Those that are not among them stay as they are. */
@@ -566,6 +585,7 @@ export const Section = Schema.Literals([
   "web",
   "documents",
   "maintenance",
+  "flow",
   "invoices",
   "services",
   "domains",
@@ -633,15 +653,14 @@ export const sectionOf: Readonly<
   proformaNumbers: "invoices",
   creditNoteNumbers: "invoices",
   debitNoteNumbers: "invoices",
-  invoiceDaysBefore: "invoices",
+  invoiceDaysBefore: "flow",
   billOnRegistrationDay: "invoices",
   renewAhead: "invoices",
   renewAheadDays: "invoices",
-  invoiceDaysFor: "invoices",
   onlyOneUnpaid: "invoices",
-  remindDaysBefore: "invoices",
+  remindDaysBefore: "flow",
   remindQuotes: "invoices",
-  overdueNoticeDays: "invoices",
+  overdueNoticeDays: "flow",
   applyCredit: "invoices",
   creditMinimum: "invoices",
   creditMaximum: "invoices",
@@ -649,17 +668,17 @@ export const sectionOf: Readonly<
   creditNeedsOrder: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",
-  chargeDaysBefore: "invoices",
-  chargeAgain: "invoices",
+  chargeDaysBefore: "flow",
+  chargeAgain: "flow",
   gatewayChoice: "invoices",
   payMethodsRemovable: "invoices",
   endingNoticeDay: "invoices",
   keepExpiredMethods: "invoices",
-  lateFee: "invoices",
-  cancelInvoicesAfter: "invoices",
-  suspendAfter: "services",
-  unsuspendWhenPaid: "services",
-  terminateAfter: "services",
+  lateFee: "flow",
+  cancelInvoicesAfter: "flow",
+  suspendAfter: "flow",
+  unsuspendWhenPaid: "flow",
+  terminateAfter: "flow",
   cancelOrdersAfter: "services",
   restAfter: "accounts",
   creditDowngrades: "services",

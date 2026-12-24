@@ -99,17 +99,4 @@ export const services = {
     asCredit: (amount: string) => `Change at once; ${amount} as credit`,
     apply: "Change",
   },
-  orders: {
-    order: "Order",
-    invoice: "Invoice",
-    empty: "No orders",
-    title: (number: string) => `Order ${number}`,
-    unpaid: "Payment outstanding",
-    toInvoice: "Invoice",
-    checking: "Paid, under review",
-    promotion: "Promotion code",
-    notes: "Notes",
-    items: "Items",
-    renewed: (period: string) => `renewed for ${period}`,
-  },
 };

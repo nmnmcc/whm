@@ -8,6 +8,12 @@ export class GetSettings extends UiHttpApi.QueryService<GetSettings>()("staff/Ge
   group: "setup",
   endpoint: "settings",
 }) {}
+/** What of the rules waits to be published. */
+export class GetSettingsDraft extends UiHttpApi.QueryService<GetSettingsDraft>()("staff/GetSettingsDraft", {
+  ...queries,
+  group: "setup",
+  endpoint: "settingsDraft",
+}) {}
 /** What is set up besides the rules. */
 export class GetSetupState extends UiHttpApi.QueryService<GetSetupState>()("staff/GetSetupState", {
   ...queries,

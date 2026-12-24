@@ -40,7 +40,7 @@ export interface Page extends Entry {
   /** Itself and the others, if there are any. */
   readonly beside: ReadonlyArray<Entry>;
   /** Pages below it, to which it leads by itself although their addresses do not say so. */
-  readonly below?: ReadonlyArray<Entry>;
+  readonly below: ReadonlyArray<Entry>;
 }
 
 export interface Section {
@@ -132,6 +132,7 @@ const setup: ReadonlyArray<SetupGroup> = [
   {
     group: "money",
     places: [
+      rules("flow", "schedule"),
       rules("invoices", "invoice"),
       place("Numbers", StaffRoute.Numbers, "order"),
       place("Currencies", StaffRoute.Currencies, "currency"),
@@ -190,6 +191,7 @@ const setup: ReadonlyArray<SetupGroup> = [
 const page = (tag: Entry["tag"], route: { readonly href: () => string }): Page => ({
   ...entry(tag, route),
   beside: [],
+  below: [],
 });
 
 /** Pages about the same, of which the menu has the first. From each of them one gets to the others. */
@@ -197,7 +199,11 @@ const pages = (group: Page["group"] | null, first: Entry, ...others: Array.NonEm
   ...first,
   ...(group === null ? {} : { group }),
   beside: [first, ...others],
+  below: [],
 });
+
+/** A page of the menu with all to which it leads. */
+export const allOf = (one: Page): Array.NonEmptyReadonlyArray<Entry> => [one, ...one.beside, ...one.below];
 
 const all: ReadonlyArray<Section> = [
   {
@@ -350,7 +356,13 @@ export const sectionsFor = (session: Session, site: Installation): ReadonlyArray
       pages: Array.flatMap(section.pages, (one) => {
         const beside = Array.filter(one.beside, isOpen);
         const first = Array.isReadonlyArrayEmpty(one.beside) ? Array.filter([one], isOpen) : Array.take(beside, 1);
-        return Array.map(first, ({ href, tag }) => ({ ...one, href, tag, beside }));
+        return Array.map(first, ({ href, tag }) => ({
+          ...one,
+          href,
+          tag,
+          beside,
+          below: Array.filter(one.below, isOpen),
+        }));
       }),
     })),
     Array.filter(({ pages: open }) => Array.isReadonlyArrayNonEmpty(open)),
@@ -474,18 +486,17 @@ export const currentFor = ({ href }: Entry, path: string): "page" | "true" | und
       ? "true"
       : undefined;
 
+const placesOfSetup = Array.flatMap(setup, ({ group, places }) => Array.map(places, (at) => ({ group, place: at })));
+
+/** Where a section of the rules is among the places of the setup. */
+export const placeOfRules = (section: Rules) =>
+  Array.findFirst(placesOfSetup, ({ place: { name } }) => name === section);
+
 /** Where a page is among those of the setup, which have no place in the menu. */
 export const setupOf = (route: StaffRoute) => {
+  if (route._tag === "Settings") return placeOfRules(route.params.section);
   const path = StaffRoute.printPath(route);
-  return pipe(
-    setup,
-    Array.flatMap(({ group, places }) => Array.map(places, (at) => ({ group, place: at }))),
-    Array.findFirst(({ place: one }) =>
-      one.tag === "Settings" && route._tag === "Settings"
-        ? one.name === route.params.section
-        : currentFor(one, path) !== undefined,
-    ),
-  );
+  return Array.findFirst(placesOfSetup, ({ place: one }) => currentFor(one, path) !== undefined);
 };
 
 export interface Here {
@@ -498,7 +509,7 @@ export interface Here {
 export const hereIn = (sections: ReadonlyArray<Section>, route: StaffRoute): Here | null => {
   const path = StaffRoute.printPath(route);
   const isAt = (one: Page) =>
-    Array.some([one, ...one.beside, ...(one.below ?? [])], (each) => currentFor(each, path) !== undefined) ||
+    Array.some(allOf(one), (each) => currentFor(each, path) !== undefined) ||
     (one.tag === "Setup" && Option.isSome(setupOf(route)));
   return pipe(
     sections,
@@ -568,7 +579,7 @@ export const waysOn = (
   const near = nearestAbove(
     [
       ...Array.flatMap(sectionsFor(session, site), ({ icon, pages: open }) =>
-        Array.flatMap(open, (one) => Array.map([one, ...one.beside], (each) => ({ ...each, icon }))),
+        Array.flatMap(open, (one) => Array.map(allOf(one), (each) => ({ ...each, icon }))),
       ),
       ...Array.flatMap(setupFor(session, site), ({ places }) => places),
     ],

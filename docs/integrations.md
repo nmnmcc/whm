@@ -707,7 +707,7 @@ Other names are proposed for such an extension too, as long as its registry tell
 wsctl reaches these servers only at addresses on the internet. A name that leads into your own network is not asked, nor
 an address that a server redirects to there.
 
-When such a domain is paid, wsctl writes what is to be done into **Workbench → To do → To-do list**, and who chooses **Domain work to do by hand** in their profile gets a mail. Register the domain, then choose **Edit domain** and
+When such a domain is paid, wsctl writes what is to be done into the **To-do list** of **Workbench → To do**, and who chooses **Domain work to do by hand** in their profile gets a mail. Register the domain, then choose **Edit domain** and
 enter the status and the day when it expires. The to-do is done then. For a renewal that was paid, it comes back every
 day until the new day is entered.
 

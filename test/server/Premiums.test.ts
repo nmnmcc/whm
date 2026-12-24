@@ -144,7 +144,7 @@ layer(World.layer, { buildPerTest: true })("Names for which the registry wants m
       const { customer, domain } = yield* World.holding({ name: "premium.com" });
       yield* World.setRules({
         premiumDomains: { ranges: [], beyond: { _tag: "Share", rate: 50_000 } },
-        invoiceDaysBefore: 14,
+        invoiceDaysBefore: { months: 14, years: 14, domains: 14 },
       });
       yield* World.liveThrough("2026-01-02");
       const [invoice] = yield* World.unpaid(customer.id);
