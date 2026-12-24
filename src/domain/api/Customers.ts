@@ -8,6 +8,8 @@ import {
   ContactInput,
   CustomerCard,
   CustomerChoices,
+  CustomerCounts,
+  CustomerCountsFilter,
   CustomerEdit,
   CustomerEntry,
   CustomerFilter,
@@ -15,25 +17,28 @@ import {
   CustomersInFile,
   CustomerTotals,
   CustomerView,
-  Grouping,
   GroupInput,
   GroupView,
   NewCustomer,
   PayerChoice,
+  Regrouped,
+  Regrouping,
   StaffContactView,
 } from "../Accounts.ts";
 import { EmailChange } from "../Credentials.ts";
 import { AskedField, FieldKey } from "../CustomFields.ts";
+import { DuplicateFilter, DuplicatePage } from "../Duplicates.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
-import { Refusals } from "../Several.ts";
+import { Refusals, some } from "../Several.ts";
 import { TaxIdCheck, TaxIdCheckFilter } from "../TaxId.ts";
 import { TermsChange } from "../Terms.ts";
 import { OptionalLine } from "../Text.ts";
 import { EntryLink, EntryRequest } from "../Users.ts";
+import { OpenCustomerStatus } from "../Vocabulary.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -53,13 +58,47 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: CustomerOrder.Part(CustomerEntry),
       error,
     }),
+    /** How many customers match in each part of the list. */
+    HttpApiEndpoint.get("counts", "/customer-counts", {
+      query: CustomerCountsFilter,
+      success: CustomerCounts,
+      error,
+    }),
+    /** Accounts that may belong to the same customer, two by two, the latest of the newer ones first. */
+    HttpApiEndpoint.get("duplicates", "/duplicate-customers", {
+      query: DuplicateFilter,
+      success: DuplicatePage,
+      error,
+    }),
+    /** Says that two accounts do not belong to the same customer, so that they are not listed as duplicates any more. */
+    HttpApiEndpoint.put("ignoreDuplicate", "/customers/:id/ignored-duplicates/:otherId", {
+      params: { ...params, otherId: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Lists two accounts as duplicates again. */
+    HttpApiEndpoint.delete("restoreDuplicate", "/customers/:id/ignored-duplicates/:otherId", {
+      params: { ...params, otherId: CustomerId },
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
     /** The countries and the products by which the list of customers can be narrowed down. */
     HttpApiEndpoint.get("choices", "/customer-choices", { success: CustomerChoices, error }),
-    /** Some customers for a spreadsheet, in the language of whoever asks. */
+    /** Some customers, or all that match, for a spreadsheet, in the language of whoever asks. */
     HttpApiEndpoint.get("file", "/customer-file", { query: CustomersInFile, success: csv, error }),
     /** Puts several customers into a group, or takes them out of theirs. The answer names those that were refused. */
     HttpApiEndpoint.post("group", "/customer-groupings", {
-      payload: Grouping,
+      payload: Schema.Struct({ customers: some(CustomerId), ...Regrouping.fields }),
+      success: Refusals(CustomerId),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Changes nothing. It says what customers would pay in another group, or in none, and which terms would end. */
+    HttpApiEndpoint.post("foreseeGrouping", "/customer-groupings/consequences", {
+      payload: Schema.Struct({ customers: some(CustomerId), groupId: Regrouping.fields.groupId }),
+      success: Schema.Array(Regrouped),
+      error,
+    }).annotate(NeedsOfStaff, "customers.change"),
+    /** Marks several customers as active or inactive. The answer names those that were refused. */
+    HttpApiEndpoint.post("markSeveral", "/customer-statuses", {
+      payload: Schema.Struct({ customers: some(CustomerId), status: OpenCustomerStatus }),
       success: Refusals(CustomerId),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
@@ -100,7 +139,7 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     /** Marks a customer as active or inactive. An account that was closed is open again then. */
     HttpApiEndpoint.post("mark", "/customers/:id/status", {
       params,
-      payload: Schema.Struct({ status: Schema.Literals(["active", "inactive"]) }),
+      payload: Schema.Struct({ status: OpenCustomerStatus }),
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
     /** Closes the account: what it owes is cancelled, and what it has ends here. Nothing on servers is ended. */

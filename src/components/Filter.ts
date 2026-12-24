@@ -20,7 +20,7 @@ const about = { label: Schema.String, name: Schema.String, value: Schema.Undefin
 const Day = Schema.Struct({ name: Schema.String, value: Schema.UndefinedOr(CalendarDate) });
 
 /** A part of a filter. Its name is the one in the search of the route. */
-const Part = Schema.TaggedUnion({
+export const Part = Schema.TaggedUnion({
   Text: about,
   Day: {
     label: Schema.String,
@@ -39,11 +39,14 @@ const Part = Schema.TaggedUnion({
   /** The order that the list is in. On a wide screen the heads of its columns have that. */
   Order: { now: Schema.String, columns: Schema.Array(Schema.Struct({ by: Schema.String, label: Schema.String })) },
 });
-type Part = typeof Part.Type;
+export type Part = typeof Part.Type;
 
 /** What the address has of it that leaves something out of the list: one name, or two for the ends of a span. */
 const entriesOf = (part: Part): ReadonlyArray<{ readonly name: string; readonly value: string | undefined }> =>
   part._tag === "Order" ? [] : part._tag === "Span" ? [part.from, part.until] : [part];
+
+/** Whether the address says something of it. */
+export const isSaid = (part: Part): boolean => Array.some(entriesOf(part), ({ value }) => value !== undefined);
 
 interface Named<A extends string> {
   readonly label: string;

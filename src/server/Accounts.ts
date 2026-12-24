@@ -1,5 +1,23 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  max,
+  min,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -7,6 +25,8 @@ import {
   type ContactInput,
   contactName,
   type CustomerCard,
+  type CustomerCounts,
+  type CustomerCountsFilter,
   type CustomerEdit,
   type CustomerFilter,
   CustomerOrder,
@@ -14,13 +34,14 @@ import {
   isComplete,
   isTold,
   type NewCustomer,
+  newFor,
   type OnlineCustomers,
   type Profile,
   type ProfileChange,
   type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
@@ -38,19 +59,21 @@ import {
   type ContactMailKind,
   ContactPermission,
   type ContactState,
+  LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
   OpenCustomerStatus,
 } from "#domain/Vocabulary";
 
 import { Actor, asThemselves, columns, contactId } from "./Actor.ts";
+import { dayIn } from "./Books.ts";
 import * as Credentials from "./Credentials.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { ordered } from "./database/Ordered.ts";
 import * as tables from "./database/schema/index.ts";
-import { containing } from "./database/Search.ts";
+import { containing, matching, searchable } from "./database/Search.ts";
 import { mail, mailCustomer, mailStaff } from "./Jobs.ts";
 import { balanceOf, refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
@@ -66,7 +89,7 @@ import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 
-const { contacts, currencies, customerGroups, customers, invoices, services, sessions } = tables;
+const { contacts, currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -576,7 +599,7 @@ export const contactList = Effect.gen(function* () {
   }));
 }).pipe(Effect.withSpan("Accounts.contactList"));
 
-/** What each customer still has to pay, if it is anything, and whether some of it is late. */
+/** What each customer still has to pay, if it is anything, and since when some of it is late. */
 const debtsOn = (today: CalendarDate) =>
   Effect.map(Database, ({ read }) =>
     read
@@ -585,7 +608,9 @@ const debtsOn = (today: CalendarDate) =>
         owed: sql`sum(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`
           .mapWith(invoices.payable)
           .as("owed"),
-        isOverdue: sql<boolean>`bool_or(${invoices.dueOn} < ${today})`.as("is_overdue"),
+        overdueSince: sql`min(${invoices.dueOn}) filter (where ${invoices.dueOn} < ${today})`
+          .mapWith(invoices.dueOn)
+          .as("overdue_since"),
       })
       .from(invoices)
       .where(eq(invoices.status, "unpaid"))
@@ -624,21 +649,144 @@ export const present = Effect.gen(function* () {
   } satisfies OnlineCustomers;
 }).pipe(Effect.withSpan("Accounts.present"));
 
+type CustomerSelection = Omit<CustomerFilter, "before" | "order">;
+
+const running = inArray(services.status, LiveServiceStatus.literals);
+const held = inArray(domains.status, LiveDomainStatus.literals);
+
+/** The customers that match, with what they have to pay on a day. */
+const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
+  const { read } = yield* Database;
+  const { settings, today } = yield* Office;
+  const { country, dueWithin, groupId, joinedWithin, owing, productId, renewal, search, status } = filter;
+  const joinedOn = dayIn(customers.createdAt, DateTime.zoneToString(settings.timeZone));
+  const debts = yield* debtsOn(today);
+  const pattern = search === undefined || search === "" ? undefined : containing(search);
+  const serving = (condition: SQL | undefined) =>
+    inArray(customers.id, read.select({ id: services.customerId }).from(services).where(and(running, condition)));
+  const naming = (condition: SQL | undefined) =>
+    inArray(customers.id, read.select({ id: domains.customerId }).from(domains).where(and(held, condition)));
+  return {
+    debts,
+    where: and(
+      status === undefined
+        ? ne(customers.status, "erased")
+        : status === "open"
+          ? inArray(customers.status, OpenCustomerStatus.literals)
+          : eq(customers.status, status),
+      groupId === undefined ? undefined : eq(customers.groupId, groupId),
+      owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : isNotNull(debts.overdueSince),
+      joinedWithin === undefined ? undefined : sql`${joinedOn} > ${addDays(today, -joinedWithin)}::date`,
+      country === undefined ? undefined : sql`${countryOf} = ${country}`,
+      productId === undefined ? undefined : serving(eq(services.productId, productId)),
+      dueWithin === undefined
+        ? undefined
+        : or(
+            serving(lte(services.nextDue, addDays(today, dueWithin))),
+            naming(lte(domains.nextDue, addDays(today, dueWithin))),
+          ),
+      renewal === undefined ? undefined : naming(eq(domains.autoRenew, false)),
+      pattern === undefined
+        ? undefined
+        : or(
+            matching(search, searchable.customer(customers)),
+            inArray(
+              customers.id,
+              read
+                .select({ id: domains.customerId })
+                .from(domains)
+                .where(matching(search, searchable.domain(domains))),
+            ),
+            inArray(
+              customers.id,
+              read
+                .select({ id: services.customerId })
+                .from(services)
+                .where(matching(search, searchable.service(services))),
+            ),
+            // What customers have filled in of their custom fields, which passwords are not.
+            exists(
+              read
+                .select({ one: sql`1` })
+                .from(tables.fieldValues)
+                .where(
+                  and(
+                    eq(tables.fieldValues.customerId, customers.id),
+                    ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
+                  ),
+                ),
+            ),
+          ),
+    ),
+  };
+});
+
+/** The IDs of the customers that match, for a query about something else of them. */
+export const whoMatch = Effect.fn("Accounts.whoMatch")(function* (filter: CustomerSelection) {
+  const { read } = yield* Database;
+  const { debts, where } = yield* meant(filter);
+  return read
+    .select({ id: customers.id })
+    .from(customers)
+    .leftJoin(debts, eq(debts.customerId, customers.id))
+    .where(where);
+});
+
+/** The same as they are, those of the latest first. */
+export const idsOf = Effect.fn("Accounts.idsOf")(function* (filter: CustomerSelection, most: number) {
+  const found = yield* whoMatch(filter);
+  return yield* found.orderBy(desc(customers.id)).limit(most);
+});
+
+/** How many customers match in each part of the list. */
+export const counts = Effect.fn("Accounts.counts")(function* (filter: CustomerCountsFilter) {
+  const { read } = yield* Database;
+  const inPart = (part: CustomerSelection) =>
+    Effect.flatMap(whoMatch({ ...filter, ...part }), (found) => read.$count(found.as("found")));
+  return yield* Effect.all(
+    {
+      all: inPart({}),
+      overdue: inPart({ owing: "overdue" }),
+      recent: inPart({ joinedWithin: newFor }),
+      inactive: inPart({ status: "inactive" }),
+      closed: inPart({ status: "closed" }),
+    } satisfies Record<keyof Omit<CustomerCounts, "duplicates">, unknown>,
+    { concurrency: 3 },
+  );
+});
+
+/** What some customers have of each product, without what they have added to it. */
+export const productsOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
+  const { read } = yield* Database;
+  const { products } = tables;
+  const found = yield* read
+    .select({ customerId: services.customerId, name: products.name, count: count() })
+    .from(services)
+    .innerJoin(products, eq(products.id, services.productId))
+    .where(and(inArray(services.customerId, ids), running, isNull(services.parentId)))
+    .groupBy(services.customerId, products.id)
+    .orderBy(products.position, products.id);
+  return Array.groupBy(found, Struct.get("customerId"));
+});
+
 /** The customers that match, in the order that staff ask for. */
 export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter) {
   const { read } = yield* Database;
-  const { today } = yield* Office;
-  const debts = yield* debtsOn(today);
-  const { country, groupId, owing, productId, search, status } = filter;
-  const pattern = search === undefined || search === "" ? undefined : containing(search);
-  const running = inArray(services.status, LiveServiceStatus.literals);
+  const { debts, where } = yield* meant(filter);
+  const nextOf = (table: typeof domains | typeof services, isLive: SQL) =>
+    read
+      .select({ day: min(table.nextDue) })
+      .from(table)
+      .where(and(eq(table.customerId, customers.id), isLive));
+  const nextDue = sql`least(${nextOf(services, running)}, ${nextOf(domains, held)})`;
   const order = ordered(CustomerOrder, filter, customers.id, {
     name: customers.name,
-    // Amounts of several currencies are compared by what they are worth in the one of the operator.
-    owed: sql`coalesce(${debts.owed}, 0) / 10 ^ ${currencies.decimals} / ${currencies.rate}`,
+    // Whoever has nothing to pay again comes after all others.
+    nextDue: sql`coalesce(extract(epoch from ${nextDue}), 1e12)`,
     // Whoever has never come in is away the longest.
     lastSignIn: sql`coalesce(extract(epoch from ${customers.lastLoginAt}), 0)`,
-    since: null,
+    // Amounts of several currencies are compared by what they are worth in the one of the operator.
+    owed: sql`coalesce(${debts.owed}, 0) / 10 ^ ${currencies.decimals} / ${currencies.rate}`,
   });
   const found = yield* read
     .select({
@@ -651,58 +799,23 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
       status: customers.status,
       createdAt: customers.createdAt,
       lastLoginAt: customers.lastLoginAt,
-      services: read.$count(services, and(eq(services.customerId, customers.id), running)),
+      nextDue: nextDue.mapWith(services.nextDue),
       currency: { code: currencies.code, decimals: currencies.decimals },
       owed: debts.owed,
-      isOverdue: debts.isOverdue,
+      overdueSince: debts.overdueSince,
       place: order.place,
     })
     .from(customers)
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .leftJoin(debts, eq(debts.customerId, customers.id))
-    .where(
-      and(
-        order.where,
-        status === undefined ? ne(customers.status, "erased") : eq(customers.status, status),
-        groupId === undefined ? undefined : eq(customers.groupId, groupId),
-        owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : eq(debts.isOverdue, true),
-        country === undefined ? undefined : sql`${countryOf} = ${country}`,
-        productId === undefined
-          ? undefined
-          : inArray(
-              customers.id,
-              read
-                .select({ id: services.customerId })
-                .from(services)
-                .where(and(running, eq(services.productId, productId))),
-            ),
-        pattern === undefined
-          ? undefined
-          : or(
-              ilike(customers.name, pattern),
-              ilike(customers.company, pattern),
-              ilike(customers.email, pattern),
-              // What customers have filled in of their custom fields, which passwords are not.
-              exists(
-                read
-                  .select({ one: sql`1` })
-                  .from(tables.fieldValues)
-                  .where(
-                    and(
-                      eq(tables.fieldValues.customerId, customers.id),
-                      ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
-                    ),
-                  ),
-              ),
-            ),
-      ),
-    )
+    .where(and(order.where, where))
     .orderBy(...order.orderBy)
     .limit(size + 1);
   const { entries, next } = order.partOf(found);
+  const products = yield* productsOf(Array.map(entries, Struct.get("id")));
   return {
-    entries: Array.flatMap(entries, ({ address, currency, email, isOverdue, owed, status: state, ...entry }) =>
+    entries: Array.flatMap(entries, ({ address, currency, email, owed, status: state, ...entry }) =>
       email === null || state === "erased"
         ? []
         : [
@@ -712,7 +825,7 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
               status: state,
               country: address?.country ?? null,
               owed: { amount: owed ?? Amount.zero, currency },
-              isOverdue: isOverdue ?? false,
+              products: Array.map(products[entry.id] ?? [], Struct.pick(["name", "count"])),
             },
           ],
     ),

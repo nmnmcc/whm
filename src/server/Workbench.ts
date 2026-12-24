@@ -16,7 +16,7 @@ import { size } from "#domain/Page";
 import { grants } from "#domain/Permission";
 import { Hit } from "#domain/Search";
 import { Colleague } from "#domain/Support";
-import { QueueKind } from "#domain/Vocabulary";
+import { QueueKind, type QueueLook } from "#domain/Vocabulary";
 import {
   type Assigning,
   type DoneFilter,
@@ -231,6 +231,8 @@ const kindsFor = (who: Self, only?: QueueKind) =>
     (kind) => maySee(who, kind) && !Array.contains(who.leavesOut, kind),
   );
 
+type QueueSelection = Omit<QueueFilter, "before" | "order">;
+
 interface Wanted extends QueueCountsFilter {
   readonly kinds: ReadonlyArray<QueueKind>;
   /** Only what has this ID. */
@@ -342,7 +344,7 @@ const rowsOf = Effect.fnUntraced(function* (wanted: Wanted, part: Pick<QueueFilt
 });
 
 /** The records that some entries are about, as far as the one who asks may see them. */
-const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>) =>
+export const recordsOf = (entries: ReadonlyArray<Pick<typeof Row.Type, "about">>) =>
   Search.shownAll(Array.flatMap(entries, ({ about }) => (about !== null && isRelated(about) ? [about] : [])));
 
 /** What waits for the one who asks: what is due first, and then what waits longest. */
@@ -386,7 +388,7 @@ export const counts = Effect.fn("Workbench.counts")(function* (filter: QueueCoun
 });
 
 /** What a record is called in the log. */
-const nameOf = Effect.fnUntraced(function* (record: Hit) {
+export const nameOf = Effect.fnUntraced(function* (record: Hit) {
   const { translate } = yield* officeWording;
   return Hit.match(record, {
     Customer: ({ customer }) => customer.name,
@@ -404,6 +406,22 @@ const nameOf = Effect.fnUntraced(function* (record: Hit) {
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,
   });
+});
+
+const Match = Schema.Struct({ id: RecordId, about: Schema.NullOr(Matter), title: Schema.NullOr(Schema.String) });
+const decodeMatches = Schema.decodeUnknownEffect(Schema.Array(Match));
+
+/** What waits for the one who asks and matches, each by itself, that with the latest ID first. */
+export const matches = Effect.fn("Workbench.matches")(function* ({ kind, ...filter }: QueueSelection, most: number) {
+  const { stream } = yield* Database;
+  const kinds = kindsFor(yield* self, kind);
+  if (Array.isReadonlyArrayEmpty(kinds)) return [];
+  const rows = yield* Stream.runCollect(
+    stream(sql`with ${yield* waiting({ ...filter, kinds })}
+      select id, about, coalesce(what ->> 'title', what ->> 'subject') as title from waiting
+      order by id desc limit ${most}`),
+  );
+  return yield* Effect.orDie(decodeMatches(rows));
 });
 
 type Entry = Assigning["entries"][number];
@@ -466,6 +484,13 @@ export const schedule = Effect.fn("Workbench.schedule")(({ dueOn, entries }: Pla
     kind === "Todo" ? operation(Todos.schedule(TodoId.make(id), dueOn)) : operation(plan({ id, kind }, dueOn)),
   ),
 );
+
+/** Keeps how the one who asks goes through what waits. */
+export const lookAt = Effect.fn("Workbench.lookAt")(function* (queueLook: QueueLook) {
+  const writer = yield* Writer;
+  const { id } = yield* self;
+  yield* writer.update(admins).set({ queueLook }).where(eq(admins.id, id));
+});
 
 /** What was said of something that does not wait any more. */
 export const settled = Effect.gen(function* () {

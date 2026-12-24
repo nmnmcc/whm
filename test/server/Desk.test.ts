@@ -1,64 +1,28 @@
-/** What staff see before them: the numbers of their desk, and the lists that they keep. */
+/** What staff see before them: the numbers of their desk, and the tickets that they work on. */
 import { assert, layer } from "@effect/vitest";
-import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { AdminId, TicketViewId } from "#domain/Ids";
-import type { Permission } from "#domain/Permission";
+import type { AdminId } from "#domain/Ids";
 import { noTargets } from "#domain/ReplyTimes";
 import type { ListCondition, ListConditions } from "#domain/TicketConditions";
-import type { TicketViewInput } from "#domain/TicketViews";
 import { always } from "#domain/WorkTime";
-import { Writer } from "#server/database/Database";
-import { admins, roles } from "#server/database/schema/index";
 import * as Desk from "#server/Desk";
 import * as Filing from "#server/Filing";
-import { first, inquiry, known, operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Support from "#server/Support";
-import * as TicketStatuses from "#server/TicketStatuses";
-import * as TicketViews from "#server/TicketViews";
 
-import { addAdmin, addDepartment, addStatus, answer, answerOf, asAdmin, open, reply } from "../support/desk.ts";
+import { addAdmin, addDepartment, answer, asAdmin, open, reply } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const isNot = false;
 
 const allOf = (...of: ReadonlyArray<ListCondition>): ListConditions => ({ needs: "all", of });
 
-const listOf = (values: Partial<TicketViewInput>): TicketViewInput => ({
-  name: "List",
-  conditions: allOf(),
-  reader: { _tag: "Self" },
-  ...values,
-});
-
-const keep = (admin: AdminId, values: Partial<TicketViewInput>) =>
-  operation(TicketViews.add(listOf(values))).pipe(asAdmin(admin));
-
-const countsFor = (admin: AdminId) =>
-  Effect.map(
-    inquiry(Desk.views).pipe(asAdmin(admin)),
-    Array.map(({ count, name }) => [name, count]),
-  );
-
-const remove = (admin: AdminId, view: TicketViewId) => operation(TicketViews.remove(view)).pipe(asAdmin(admin));
-
 const idsIn = (admin: AdminId, filter: Parameters<typeof Support.staffList>[0]) =>
   Effect.map(inquiry(Support.staffList(filter)).pipe(asAdmin(admin)), ({ entries }) =>
     Array.map(entries, Struct.get("id")),
-  );
-
-/** Gives an administrator a role of their own that may do only this. */
-const restrict = (admin: AdminId, ...permissions: ReadonlyArray<Permission>) =>
-  operation(
-    Effect.gen(function* () {
-      const writer = yield* Writer;
-      const role = yield* known(first(writer.insert(roles).values({ name: "Desk", permissions }).returning()));
-      yield* writer.update(admins).set({ roleId: role.id }).where(eq(admins.id, admin));
-      return role.id;
-    }),
   );
 
 layer(World.layer, { buildPerTest: true })("The desk", (test) => {
@@ -127,10 +91,10 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
     }),
   );
 
-  test.effect("keeps lists that ask several things at once, and counts what is in them", () =>
+  test.effect("shows the tickets of which several things are asked at once, in the order of the work", () =>
     Effect.gen(function* () {
       const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
-      const [ann, ben] = [yield* addAdmin("Ann"), yield* addAdmin("Ben", [sales])];
+      const ann = yield* addAdmin("Ann");
       const { id } = yield* World.addCustomer();
       const earliest = yield* open(id, desk);
       yield* TestClock.adjust("1 minute");
@@ -138,86 +102,17 @@ layer(World.layer, { buildPerTest: true })("The desk", (test) => {
       yield* TestClock.adjust("1 minute");
       const third = yield* open(id, sales);
       yield* answer(ann, third.id);
-      yield* operation(Support.watch(second.id, true)).pipe(asAdmin(ann));
-
-      const both = allOf(
+      const conditions = allOf(
         { _tag: "Department", isNot, departments: [desk, sales] },
         { _tag: "Meaning", isNot, meanings: ["waiting"] },
       );
-      const view = yield* keep(ann, { name: "Waiting", conditions: both });
-      yield* keep(ann, { name: "Own", conditions: allOf({ _tag: "Own", isNot }) });
-      yield* keep(ann, { name: "Of others", conditions: allOf({ _tag: "Own", isNot: true }) });
-      yield* keep(ann, { name: "Watched", conditions: allOf({ _tag: "Watched", isNot }) });
-      yield* keep(ann, { name: "Done", conditions: allOf({ _tag: "Meaning", isNot, meanings: ["done"] }) });
-      assert.deepStrictEqual(yield* countsFor(ann), [
-        ["Done", 0],
-        ["Of others", 2],
-        ["Own", 1],
-        ["Waiting", 2],
-        ["Watched", 1],
-      ]);
       // Whoever has waited longest comes first, as in every queue.
-      assert.deepStrictEqual(yield* idsIn(ann, { view }), [earliest.id, second.id]);
-      assert.deepStrictEqual(yield* idsIn(ann, { view, before: earliest.id }), [second.id]);
-      assert.deepStrictEqual(yield* idsIn(ann, { view, departmentId: sales }), [second.id]);
-      // One can look before one keeps it.
+      assert.deepStrictEqual(yield* idsIn(ann, { conditions }), [earliest.id, second.id]);
+      assert.deepStrictEqual(yield* idsIn(ann, { conditions, before: earliest.id }), [second.id]);
+      assert.deepStrictEqual(yield* idsIn(ann, { conditions, departmentId: sales }), [second.id]);
       assert.deepStrictEqual(yield* idsIn(ann, { conditions: allOf({ _tag: "Own", isNot }) }), [third.id]);
       yield* reply(id, third.number);
-      assert.deepStrictEqual(yield* idsIn(ann, { view }), [third.id, earliest.id, second.id]);
-
-      // What somebody keeps for themselves is nobody else's.
-      assert.deepStrictEqual(yield* countsFor(ben), []);
-      assert.strictEqual(yield* answerOf(idsIn(ben, { view })), "NotFound");
-      assert.strictEqual(yield* answerOf(remove(ben, view)), "NotFound");
-      yield* remove(ann, view);
-      assert.strictEqual(yield* answerOf(idsIn(ann, { view })), "NotFound");
-    }),
-  );
-
-  test.effect("has lists for a role or for everyone, which only whoever may change settings makes", () =>
-    Effect.gen(function* () {
-      const [desk, sales] = [yield* addDepartment("Desk"), yield* addDepartment("Sales")];
-      const [ann, ben] = [yield* addAdmin("Ann"), yield* addAdmin("Ben", [desk])];
-      const roleId = yield* restrict(ben, "support", "support.change");
-      const { id } = yield* World.addCustomer();
-      yield* open(id, desk);
-      yield* open(id, sales);
-      const everyone = yield* keep(ann, { name: "All", reader: { _tag: "Everyone" } });
-      yield* keep(ann, { name: "Role", reader: { _tag: "Role", roleId } });
-      assert.deepStrictEqual(yield* countsFor(ben), [
-        ["All", 1],
-        ["Role", 1],
-      ]);
-      assert.strictEqual(yield* answerOf(keep(ben, { reader: { _tag: "Everyone" } })), "list_for_others");
-      const change = operation(TicketViews.edit(everyone, listOf({ name: "Mine" }))).pipe(asAdmin(ben));
-      assert.strictEqual(yield* answerOf(change), "list_for_others");
-      const own = yield* keep(ben, { name: "Own" });
-      assert.strictEqual(
-        yield* answerOf(operation(TicketViews.edit(own, listOf({ reader: { _tag: "Everyone" } }))).pipe(asAdmin(ben))),
-        "list_for_others",
-      );
-      yield* operation(TicketViews.edit(own, listOf({ name: "Renamed" }))).pipe(asAdmin(ben));
-      assert.deepStrictEqual(
-        Array.map(yield* countsFor(ben), ([name]) => name),
-        ["All", "Renamed", "Role"],
-      );
-    }),
-  );
-
-  test.effect("goes on with a list that names something that is gone", () =>
-    Effect.gen(function* () {
-      const desk = yield* addDepartment("Desk");
-      const ann = yield* addAdmin("Ann");
-      const [gone, kept] = [yield* addStatus("Waiting for parts", "waiting"), yield* addStatus("Later", "waiting")];
-      const { id } = yield* World.addCustomer();
-      const ticket = yield* open(id, desk);
-      yield* keep(ann, { conditions: allOf({ _tag: "Status", isNot, ticketStatuses: [gone] }) });
-      yield* operation(Filing.edit(ticket.id, { status: gone })).pipe(asAdmin(ann));
-      yield* operation(TicketStatuses.remove(gone, { successor: kept }));
-      assert.deepStrictEqual(yield* countsFor(ann), [["List", 1]]);
-      yield* operation(Filing.edit(ticket.id, { status: "open" })).pipe(asAdmin(ann));
-      yield* operation(TicketStatuses.remove(kept, {}));
-      assert.deepStrictEqual(yield* countsFor(ann), [["List", 0]]);
+      assert.deepStrictEqual(yield* idsIn(ann, { conditions }), [third.id, earliest.id, second.id]);
     }),
   );
 });

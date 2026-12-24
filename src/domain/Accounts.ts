@@ -3,6 +3,7 @@ import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Address } from "./Address.ts";
 import { Amount } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
 import { PermissionChoice, Permissions } from "./ContactRights.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
@@ -18,7 +19,7 @@ import { Share } from "./Rate.ts";
 import { CustomerName, GroupName } from "./Reference.ts";
 import { some } from "./Several.ts";
 import { TaxIdState } from "./TaxId.ts";
-import { GroupTerms, Terms } from "./Terms.ts";
+import { GroupTerm, GroupTerms, Terms } from "./Terms.ts";
 import { CountryCode, CurrencyCode, Email, Line, OptionalCode, OptionalLine, ZoneName } from "./Text.ts";
 import { TranslatedLine } from "./Translated.ts";
 import {
@@ -218,10 +219,12 @@ export const CustomerEntry = Schema.Struct({
   status: CustomerStatus,
   /** What is still to be paid for the invoices that were issued. */
   owed: Money,
-  /** Whether some of it should have been paid by now. */
-  isOverdue: Schema.Boolean,
-  /** How many services run. */
-  services: Schema.Int,
+  /** The day until which the first of it should have been paid, once that is over. */
+  overdueSince: Schema.NullOr(CalendarDate),
+  /** Of which products they have services that run, and how many. Add-ons and what is no product are left out. */
+  products: Schema.Array(Schema.Struct({ name: TranslatedLine, count: Schema.Int })),
+  /** The next day on which one of their services or domains costs something again. */
+  nextDue: Schema.NullOr(CalendarDate),
   createdAt: Schema.DateTimeUtc,
   /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
@@ -237,10 +240,22 @@ export const CustomerChoices = Schema.Struct({
 });
 
 /** The group into which staff put several customers at once, or none. */
-export const Grouping = Schema.Struct({ customers: some(CustomerId), groupId: Schema.NullOr(CustomerGroupId) });
+export const Regrouping = Schema.Struct({
+  groupId: Schema.NullOr(CustomerGroupId),
+  /** Whether what they lose with their former group is agreed with each of them from then on. */
+  keepsTerms: Schema.Boolean,
+});
 
-/** Customers whom staff have chosen from the list, for a file. */
-export const CustomersInFile = Schema.Struct({ customers: some(CustomerId) });
+/** What another group would change for a customer. */
+export const Regrouped = Schema.Struct({
+  id: CustomerId,
+  /** What they pay in a month for all services and domains that renew. */
+  before: Money,
+  /** The same with the discount of the other group. */
+  after: Money,
+  /** What holds for them only because of the group that they are in. */
+  lost: Schema.Array(GroupTerm),
+});
 
 /** What staff need to know of a customer to whom they write an invoice, a quote or a ticket. */
 export const CustomerCard = Schema.Struct({
@@ -252,25 +267,67 @@ export const CustomerCard = Schema.Struct({
 });
 export type CustomerCard = typeof CustomerCard.Type;
 
-/** What the list of customers can be put in order by. Without a wish the newest come first. */
+const someDays = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }));
+
+/** What the list of customers can be put in order by. Without a wish those come first who signed in last. */
 export const CustomerOrder = ordering({
-  traits: { name: "text", owed: "number", lastSignIn: "number", since: "age" },
-  usual: { by: "since", isDescending: true },
+  traits: { name: "text", nextDue: "number", lastSignIn: "number", owed: "number" },
+  usual: { by: "lastSignIn", isDescending: true },
 });
 
-export const CustomerFilter = Schema.Struct({
-  /** Part of a name, a company or an address. */
+/** What the list and the numbers above it are narrowed down to together. */
+const described = {
+  /** Parts of a name, a company, an address, a phone or tax number, a domain or what a service is called on its server. */
   search: Schema.optionalKey(OptionalLine),
-  status: Schema.optionalKey(CustomerStatus),
   groupId: Schema.optionalKey(CustomerGroupId),
-  /** Those who have something to pay, or only those who should have paid by now. */
-  owing: Schema.optionalKey(Schema.Literals(["any", "overdue"])),
   country: Schema.optionalKey(CountryCode),
   /** Those with a service of the product that runs. */
   productId: Schema.optionalKey(ProductId),
+  /** Those with a service or a domain that costs something again within so many days. */
+  dueWithin: Schema.optionalKey(someDays),
+  /** Those with a domain that is not renewed by itself. */
+  renewal: Schema.optionalKey(Schema.Literal("off")),
+};
+
+export const CustomerFilter = Schema.Struct({
+  ...described,
+  /** `open` stands for all that are not closed. */
+  status: Schema.optionalKey(Schema.Literals([...CustomerStatus.literals, "open"])),
+  /** Those who have something to pay, or only those who should have paid by now. */
+  owing: Schema.optionalKey(Schema.Literals(["any", "overdue"])),
+  /** Those who became customers within so many days. */
+  joinedWithin: Schema.optionalKey(someDays),
   ...CustomerOrder.fields,
 });
 export type CustomerFilter = typeof CustomerFilter.Type;
+
+/** Which customers a file is about: those whom staff have chosen, or all that match. */
+export const CustomersInFile = Schema.Struct({
+  ...Struct.omit(CustomerFilter.fields, ["before", "order"]),
+  customers: Schema.optionalKey(some(CustomerId)),
+});
+export type CustomersInFile = typeof CustomersInFile.Type;
+
+/** Which customers are counted. */
+export const CustomerCountsFilter = Schema.Struct(described);
+export type CustomerCountsFilter = typeof CustomerCountsFilter.Type;
+
+/** For so many days staff call somebody a new customer. */
+export const newFor = 30;
+
+/** How many customers match in each part of the list, whichever of them is shown. */
+export const CustomerCounts = Schema.Struct({
+  all: Schema.Int,
+  /** Those who should have paid something by now. */
+  overdue: Schema.Int,
+  /** Those who became customers within the last 30 days. */
+  recent: Schema.Int,
+  inactive: Schema.Int,
+  closed: Schema.Int,
+  /** Pairs of accounts that may belong to the same customer, and of which one matches. */
+  duplicates: Schema.Int,
+});
+export type CustomerCounts = typeof CustomerCounts.Type;
 
 /** The customers who were there in the last quarter of an hour. */
 export const OnlineCustomers = Schema.Struct({

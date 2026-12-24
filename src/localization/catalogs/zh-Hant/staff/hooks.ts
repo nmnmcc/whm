@@ -253,6 +253,8 @@ export const hooks: StaffTexts["hooks"] = {
     ProjectTicketUnlinked: "已取消工單與專案的連結",
     ProjectInvoiceLinked: "已將帳單連結到專案",
     ProjectInvoiceUnlinked: "已取消帳單與專案的連結",
+    DuplicateIgnored: "已忽略疑似重複客戶",
+    DuplicateRestored: "已還原疑似重複客戶",
     AccountMarked: "客戶已標為活躍或未使用",
     AccountEntered: "已進入帳戶",
     AccountJoined: "已接受帳戶邀請",

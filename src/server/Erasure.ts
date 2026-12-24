@@ -6,7 +6,7 @@
  * it that wsctl holds: in the log, in jobs, in mails that were sent, in what hooks were told. Nothing on servers is
  * ended, and no registrar or panel is asked.
  */
-import { and, eq, exists, getTableName, inArray, isNotNull, isNull, notExists, type SQL, sql } from "drizzle-orm";
+import { and, eq, exists, getTableName, inArray, isNotNull, isNull, notExists, or, type SQL, sql } from "drizzle-orm";
 import { alias, type PgColumn, type PgTable } from "drizzle-orm/pg-core";
 import { Array, Context, Effect, Option, Predicate, Struct } from "effect";
 
@@ -568,6 +568,11 @@ const bringAffiliate = Effect.fnUntraced(function* (mergedId: CustomerId, remain
  */
 const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
+  const { ignoredDuplicates } = tables;
+  // Whom they were not the same as is to be asked anew of the one that they are now.
+  yield* writer
+    .delete(ignoredDuplicates)
+    .where(or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)));
   const { campaignRecipients, dailyEntries, fieldValues, payMethods, sessions, tokens } = tables;
   const [there, methods, entries, values] = [
     alias(campaignRecipients, "there"),

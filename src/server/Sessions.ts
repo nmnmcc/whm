@@ -358,6 +358,7 @@ export const staffColumns = {
   notices: admins.notices,
   signature: admins.signature,
   afterAnswer: admins.afterAnswer,
+  queueLook: admins.queueLook,
   picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };
 

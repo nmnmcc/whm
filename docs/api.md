@@ -153,7 +153,7 @@ curl "$WSCTL/api/staff/transactions?before=$LAST" --header "Authorization: Beare
 ```
 
 The list of customers can be put in order: `?order=name` begins with A, and `?order=-name` with Z. The same goes for `owed`,
-`lastSignIn` and `since`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. These lists
+`lastSignIn` and `nextDue`, and in the list of invoices for `number`, `issuedOn`, `dueOn`, `total` and `balance`. These lists
 answer `next` in place of `isLast`, which is `null` at the end, and otherwise the text to put into `before` for the next page.
 That text names the order as well.
 

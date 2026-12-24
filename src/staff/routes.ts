@@ -20,7 +20,9 @@ import { DisputeFilter } from "#domain/Disputes";
 import { InvoicesInFile } from "#domain/Documents";
 import { DomainFindingFilter, DomainPart, StaffDomainFilter } from "#domain/Domains";
 import { DownloadFilter } from "#domain/Downloads";
+import { DuplicateFilter } from "#domain/Duplicates";
 import { RequiredStep } from "#domain/Health";
+import { HoldingsDeed } from "#domain/Holdings";
 import { DeliveryFilter } from "#domain/Hooks";
 import { HostedFilter } from "#domain/Hosted";
 import {
@@ -75,6 +77,7 @@ import {
   QuoteId,
   RepricedItemId,
   RoleId,
+  SavedViewId,
   ServerId,
   StoreId,
   ServiceId,
@@ -120,8 +123,8 @@ import { TodoFilter } from "#domain/Todos";
 import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, PayType, ProductStatus, QueueKind, Setup } from "#domain/Vocabulary";
-import { DoneFilter, QueueFilter } from "#domain/Workbench";
+import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
+import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
 
@@ -135,6 +138,9 @@ const asked = Schema.optionalKey(New);
 
 /** Short lists have the form for one of their entries, or for a new one, on the same page. */
 const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.optionalKey(Schema.Union([New, id]));
+
+/** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
+const saving = editing(SavedViewId);
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -163,18 +169,6 @@ export type OrderForm = typeof OrderForm.Type;
 export const QueueForm = Schema.Literals(["assign", "plan"]);
 export type QueueForm = typeof QueueForm.Type;
 
-/** What the queue lists by itself. To-dos have a page of their own, with all that there is to say of each. */
-const ListedKind = QueueKind.pick([
-  "Ticket",
-  "Order",
-  "Service",
-  "Cancellation",
-  "Invoice",
-  "Domain",
-  "Dispute",
-  "Failure",
-]);
-
 /** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
 const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
 
@@ -185,6 +179,9 @@ export const StaffRoute = Route.union({
       assignee: whoseWork,
       kind: Schema.optionalKey(ListedKind),
       form: Schema.optionalKey(QueueForm),
+      /** The entry that stands beside the list. */
+      open: Schema.optionalKey(RecordId),
+      saving,
     },
   }),
   Done: Route.make("/admin/done", { search: DoneFilter.fields }),
@@ -203,14 +200,26 @@ export const StaffRoute = Route.union({
   Customers: Route.make("/admin/customers", {
     search: {
       ...CustomerFilter.fields,
-      /** Those who are there now, in place of the list. */
-      view: Schema.optionalKey(Schema.Literal("online")),
+      /** Those who are there now, or those who may be there twice, in place of the list. */
+      view: Schema.optionalKey(Schema.Literals(["online", "double"])),
+      /** Which of the duplicates, and where their part of the list begins. */
+      trait: DuplicateFilter.fields.trait,
+      state: DuplicateFilter.fields.state,
+      past: DuplicateFilter.fields.before,
+      /** The form about those that are chosen, which is open in front of the list. */
+      form: Schema.optionalKey(Schema.Literal("group")),
+      saving,
     },
   }),
-  NewCustomer: Route.make("/admin/customers/new"),
+  /** With the address of whoever staff have looked for in vain. */
+  NewCustomer: Route.make("/admin/customers/new", { search: { email: text } }),
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
-    search: { form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])) },
+    search: {
+      form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])),
+      /** The account with which it is to be merged, if that is known already. */
+      other: Schema.optionalKey(CustomerId),
+    },
   }),
   CustomerProfile: Route.make("/admin/customers/:id/profile", {
     params: { id: CustomerId },
@@ -231,8 +240,8 @@ export const StaffRoute = Route.union({
     search: {
       services: Schema.optionalKey(ServiceId),
       domains: Schema.optionalKey(DomainId),
-      /** Whether staff say what is to be done with what they have chosen. */
-      form: Schema.optionalKey(Schema.Literal("several")),
+      /** What is asked about what staff have chosen, before it is done. */
+      form: Schema.optionalKey(HoldingsDeed),
     },
   }),
   CustomerStatement: Route.make("/admin/customers/:id/statement", {
@@ -299,6 +308,7 @@ export const StaffRoute = Route.union({
       open: Schema.optionalKey(OrderId),
       form: Schema.optionalKey(OrderForm),
       edit: asked,
+      saving,
     },
   }),
   NewOrder: Route.make("/admin/customers/:id/new-order", { params: { id: CustomerId } }),
@@ -307,7 +317,9 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(OrderForm) },
   }),
   OrderLabels: Route.make("/admin/order-statuses", { search: { edit: editing(OrderLabelId) } }),
-  Services: Route.make("/admin/services", { search: { ...StaffServiceFilter.fields, edit: asked } }),
+  Services: Route.make("/admin/services", {
+    search: { ...StaffServiceFilter.fields, edit: asked, form: Schema.optionalKey(HoldingsDeed), saving },
+  }),
   /** One that the customer has already, below another one if that is named. */
   NewService: Route.make("/admin/customers/:id/new-service", {
     params: { id: CustomerId },
@@ -357,6 +369,7 @@ export const StaffRoute = Route.union({
       group: Schema.optionalKey(Schema.Literal("customer")),
       /** The form about those that are chosen, which is open in front of the list. */
       form: Schema.optionalKey(Schema.Literals(["remind", "defer", "await", "cancel"])),
+      saving,
     },
   }),
   InvoicesFile: Route.make("/admin/invoices/file", { search: InvoicesInFile.fields }),
@@ -423,7 +436,14 @@ export const StaffRoute = Route.union({
     },
   }),
 
-  Tickets: Route.make("/admin/tickets", { search: TicketFilter.fields }),
+  Tickets: Route.make("/admin/tickets", {
+    search: {
+      ...TicketFilter.fields,
+      /** Without one, those are shown that are not done, unless something is looked for. `any` shows them all. */
+      status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), TicketFilter.fields.status.schema])),
+      saving,
+    },
+  }),
   NewTicket: Route.make("/admin/tickets/new", { search: { customer: Schema.optionalKey(CustomerId) } }),
   Ticket: Route.make("/admin/tickets/:id", {
     params: { id: TicketId },

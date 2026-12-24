@@ -11,6 +11,7 @@ import { DomainBadge, ServiceBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import type { DomainId, ServiceId } from "#domain/Ids";
+import type { ServiceStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 import { counted } from "#localization/Counted";
 
@@ -18,13 +19,13 @@ import { serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { HoldingsActions } from "../sales/ManyHoldings.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { CustomerPage, GetCustomer } from "./Frame.ts";
-import { HoldingsDeed } from "./HoldingsForm.ts";
 import { ListCustomerDomains, ListCustomerServices } from "./Records.ts";
 
 type Held =
-  | { readonly _tag: "Service"; readonly id: ServiceId; readonly name: string }
+  | { readonly _tag: "Service"; readonly id: ServiceId; readonly name: string; readonly status: ServiceStatus }
   | { readonly _tag: "Domain"; readonly id: DomainId; readonly name: string };
 
 export const CustomerHoldings = Html.component({
@@ -76,7 +77,7 @@ export const CustomerHoldings = Html.component({
             const held: ReadonlyArray<Held> = [
               ...Array.map(services.entries, (service) => ({
                 _tag: "Service" as const,
-                id: service.id,
+                ...Struct.pick(service, ["id", "status"]),
                 name: titleOf(service),
               })),
               ...Array.map(domains.entries, ({ id, name }) => ({
@@ -94,10 +95,11 @@ export const CustomerHoldings = Html.component({
                 actions:
                   visit.may("services.change") &&
                   ((chosen) => [
-                    HoldingsDeed(h, {
+                    HoldingsActions(h, {
                       props: {
                         route: h.props.route,
-                        services: Array.flatMap(chosen, (each) => (each._tag === "Service" ? [each.id] : [])),
+                        customers: [],
+                        services: Array.filter(chosen, (each) => each._tag === "Service"),
                         domains: Array.flatMap(chosen, (each) => (each._tag === "Domain" ? [each.id] : [])),
                         currency: customer.credit.currency,
                       },

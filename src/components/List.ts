@@ -15,7 +15,7 @@ import { Icon } from "./Icon.ts";
 import { opening, opensBeside } from "./Panes.ts";
 import { PatchAddress } from "./Searching.ts";
 import { Chosen, Chose } from "./Several.ts";
-import { Empty } from "./Show.ts";
+import { Empty, type Way } from "./Show.ts";
 import { Totals } from "./Totals.ts";
 import type { Wording } from "./Words.ts";
 
@@ -167,6 +167,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   words: Wording,
   {
     about,
+    add,
     canChoose = () => true,
     columns: possible,
     empty,
@@ -178,6 +179,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     open,
     rows,
     sorting,
+    title = name,
     total = [],
     totalName,
   }: {
@@ -186,6 +188,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly rows: ReadonlyArray<A>;
     /** What a row is called. */
     readonly name: (row: A) => string;
+    /** What stands for that where `about` says the rest of it. */
+    readonly title?: (row: A) => string;
     /** The page of a row, unless whoever looks may not open it. */
     readonly href: (row: A) => string | null;
     /** Whether something can be done with it in the bar. Without that it has no box. */
@@ -202,6 +206,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly columns: ReadonlyArray<Column<A, By> | false>;
     /** What is said when there are no rows. */
     readonly empty?: string;
+    /** The way on when there are none. */
+    readonly add?: Way | null;
     /** For a list that people can put in order. */
     readonly sorting?: Sorting<By>;
     /**
@@ -215,7 +221,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly totalName?: string;
   },
 ) => {
-  if (!Array.isReadonlyArrayNonEmpty(rows)) return Empty(h, { text: empty ?? words.messages.common.nothing });
+  if (!Array.isReadonlyArrayNonEmpty(rows))
+    return Empty(h, { text: empty ?? words.messages.common.nothing, add: add ?? null });
   const { several } = words.messages.common;
   const ids = Array.map(rows, Struct.get("id"));
   const choosable = Array.map(Array.filter(rows, canChoose), Struct.get("id"));
@@ -292,12 +299,12 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                     ),
                   within.th.attr("scope", "row").children(
                     page === null
-                      ? name(row)
+                      ? title(row)
                       : (open === undefined ? within.a : opensBeside(within.a, () => Message.Opened({ id: row.id })))
                           .ref(Row.at(row.id))
                           .attrs({ href: page, "aria-current": row.id === open ? "true" : undefined })
                           .on("focus", () => Message.Reached({ id: row.id }))
-                          .children(name(row)),
+                          .children(title(row)),
                     ...(about?.(within, row) ?? []),
                   ),
                   ...Array.map(columns, ({ cell, isNumber = false, isSaid, name: column }, index) =>

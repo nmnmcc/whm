@@ -50,6 +50,7 @@ export const reports = {
     value: "Value",
     amountHint: "In the currency of each row",
     download: "Download (CSV)",
+    export: "Export",
   },
   present: (value: string) => `As of ${value}`,
   download: "Download table (CSV)",

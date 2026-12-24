@@ -1,5 +1,5 @@
 /** From a cart to services, domains and the invoice that pays for them. */
-import { and, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
+import { and, desc, eq, exists, inArray, isNull, or, type SQL, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, Effect, Equal, Option, pipe, Predicate, Redacted, Result, String, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
@@ -704,10 +704,39 @@ const mentioning = Effect.fnUntraced(function* (search: string) {
   );
 });
 
+type StaffOrderSelection = Omit<StaffOrderFilter, "before" | "order">;
+
+/** What a filter asks of orders and their invoices. */
+const meant = Effect.fnUntraced(function* (filter: StaffOrderSelection) {
+  const { customerId, labelId, network, payment, promotionId, search, status } = filter;
+  const { orders } = tables;
+  return and(
+    status === undefined ? undefined : eq(orders.status, status),
+    customerId === undefined ? undefined : eq(orders.customerId, customerId),
+    labelId === undefined ? undefined : eq(orders.labelId, labelId),
+    promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
+    payment === undefined ? undefined : paying[payment],
+    network === undefined ? undefined : isFrom(orders.ip, network),
+    search === undefined ? undefined : yield* mentioning(search),
+  );
+});
+
+/** The IDs of the orders that match, those of the latest first. */
+export const idsOf = Effect.fn("Orders.idsOf")(function* (filter: StaffOrderSelection, most: number) {
+  const { read } = yield* Database;
+  const { invoices, orders } = tables;
+  return yield* read
+    .select({ id: orders.id })
+    .from(orders)
+    .leftJoin(invoices, eq(invoices.id, orders.invoiceId))
+    .where(yield* meant(filter))
+    .orderBy(desc(orders.id))
+    .limit(most);
+});
+
 /** The orders that match, in the order that staff ask for. */
 export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffOrderFilter) {
   const { read } = yield* Database;
-  const { customerId, labelId, network, payment, promotionId, search, status } = filter;
   const { admins, currencies, customerGroups, customers, invoices, orderLabels, orders, users } = tables;
   const sequence = inSequence(OrderSequence, filter, orders.id, {
     customer: customers.name,
@@ -741,18 +770,7 @@ export const staffList = Effect.fn("Orders.staffList")(function* (filter: StaffO
     .leftJoin(orderLabels, eq(orderLabels.id, orders.labelId))
     .leftJoin(admins, eq(admins.id, orders.adminId))
     .leftJoin(users, eq(users.id, orders.userId))
-    .where(
-      and(
-        sequence.where,
-        status === undefined ? undefined : eq(orders.status, status),
-        customerId === undefined ? undefined : eq(orders.customerId, customerId),
-        labelId === undefined ? undefined : eq(orders.labelId, labelId),
-        promotionId === undefined ? undefined : eq(orders.promotionId, promotionId),
-        payment === undefined ? undefined : paying[payment],
-        network === undefined ? undefined : isFrom(orders.ip, network),
-        search === undefined ? undefined : yield* mentioning(search),
-      ),
-    )
+    .where(and(sequence.where, yield* meant(filter)))
     .orderBy(...sequence.orderBy)
     .limit(size + 1);
   return sequence.partOf(

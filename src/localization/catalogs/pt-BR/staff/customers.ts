@@ -63,13 +63,60 @@ export const customers: StaffTexts["customers"] = {
     done: "Endereço alterado",
   },
   list: {
-    search: "Nome, empresa ou e-mail",
+    search: "Nome, empresa, e-mail, domínio ou registro fiscal",
     status: "Situação",
-    running: "Serviços ativos",
+    fresh: "Novos",
+    late: (n: Count) =>
+      plural(n, {
+        one: `${n.text} dia de atraso`,
+        many: `${n.text} de dias de atraso`,
+        other: `${n.text} dias de atraso`,
+      }),
     owing: "Com valor a pagar",
     product: "Usa o produto",
     join: "Adicionar a um grupo",
     noGroup: "Nenhum grupo",
+    open: "Não encerrado",
+    due: "Vencimento",
+    dueIn: (n: Count) =>
+      plural(n, { one: `em até ${n.text} dia`, many: `em até ${n.text} de dias`, other: `em até ${n.text} dias` }),
+    joinedIn: (n: Count) =>
+      plural(n, {
+        one: `há no máximo ${n.text} dia`,
+        many: `há no máximo ${n.text} de dias`,
+        other: `há no máximo ${n.text} dias`,
+      }),
+  },
+  /** Accounts that may belong to the same customer. */
+  duplicates: {
+    title: "Duplicatas",
+    field: "Campo",
+    older: "Mais antiga",
+    newer: "Mais recente",
+    found: "Campos iguais",
+    foundBy: (fields: string) => `Campos iguais: ${fields}`,
+    traits: { email: "E-mail", phone: "Telefone", address: "Endereço" },
+    domains: (n: Count) =>
+      plural(n, { one: `${n.text} domínio`, many: `${n.text} de domínios`, other: `${n.text} domínios` }),
+    compared: "Comparação",
+    same: "Igual",
+    differs: "Diferente",
+    merge: "Unir",
+    ignore: "Ignorar",
+    ignored: "Ignoradas",
+    open: "Pendentes",
+    restore: "Restaurar",
+    by: "Por",
+    at: "Data",
+    none: "Nenhuma duplicata",
+  },
+  /** Putting customers into another group, with what that changes for them. */
+  regrouping: {
+    group: (name: string, discount: string) => `${name}, ${discount}`,
+    former: "Grupo anterior",
+    before: "Mensal antes",
+    after: "Mensal depois",
+    keep: "Manter as condições do grupo anterior",
   },
   add: {
     save: "Criar e convidar",
@@ -143,18 +190,13 @@ export const customers: StaffTexts["customers"] = {
   },
   /** Work on several services and domains at once. */
   holdings: {
-    begin: "Escolher uma ação",
     go: "Aplicar",
     deeds: {
-      NextDue: "Definir próximo vencimento",
-      Price: "Definir preço por período",
-      Cycle: "Definir ciclo de cobrança",
-      Gateway: "Definir forma de pagamento",
       Spare: "Adiar suspensão",
-      ServiceStatus: "Alterar situação dos serviços",
-      DomainStatus: "Alterar situação dos domínios",
-      Panel: "Ação no painel",
-      Registrar: "Ação no registrador",
+      Gateway: "Forma de pagamento",
+      ServiceStatus: "Situação dos serviços",
+      DomainStatus: "Situação dos domínios",
+      Registrar: "Registrador",
       Remove: "Excluir registros",
     },
     nextDueHint: "Dias pulados não são cobrados",

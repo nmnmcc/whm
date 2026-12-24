@@ -4,12 +4,14 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { CalendarEventInput, CalendarEventView, CalendarWindow, DayEntries } from "../Calendar.ts";
 import { Forbidden, NotFound, Refused } from "../Errors.ts";
-import { ActivityId, AdminId, BoardNoteId, CalendarEventId, RoleId, TodoId, TodoStepId } from "../Ids.ts";
+import { ActivityId, AdminId, BoardNoteId, CalendarEventId, RoleId, SavedViewId, TodoId, TodoStepId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
 import { BoardFilter, BoardNoteInput, BoardNoteView, Notebook } from "../Notes.ts";
 import { Page } from "../Page.ts";
+import { SavedViewEntry, SavedViewInput, ViewConditions, ViewedList, ViewMatches } from "../SavedViews.ts";
 import { Colleague } from "../Support.ts";
 import { StepDone, TodoFilter, TodoInput, TodosDone, TodoView } from "../Todos.ts";
+import { QueueLook } from "../Vocabulary.ts";
 import {
   AssigneeFilter,
   Assigning,
@@ -28,6 +30,7 @@ const error = [Refused, NotFound];
 const todo = { id: TodoId };
 const event = { id: CalendarEventId };
 const note = { id: BoardNoteId };
+const view = { id: SavedViewId };
 
 export class PlanningApi extends HttpApiGroup.make("planning")
   .add(
@@ -125,10 +128,44 @@ export class PlanningApi extends HttpApiGroup.make("planning")
       success: QueueRefusals,
       error: [...error, Forbidden],
     }).annotate(NeedsOfStaff, "any"),
+    /** Whether the one who asks goes through what waits as a list alone, or with the entry that they are at beside it. */
+    HttpApiEndpoint.put("lookAtQueue", "/queue/look", { payload: Schema.Struct({ look: QueueLook }), error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
+    /**
+     * The views of a list that the one who asks has kept, and those that others have made for them, with how many entries
+     * they see in each. Whoever may not see the list may not see its views.
+     */
+    HttpApiEndpoint.get("views", "/views", {
+      query: { list: ViewedList },
+      success: Schema.Array(SavedViewEntry),
+      error: [...error, Forbidden],
+    }),
+    /** Keeps what a list is narrowed down to under a name. It needs the right to see the list. */
+    HttpApiEndpoint.post("addView", "/views", {
+      payload: SavedViewInput,
+      success: SavedViewId,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
+    /** Changes a view. */
+    HttpApiEndpoint.put("editView", "/views/:id", {
+      params: view,
+      payload: SavedViewInput,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
+    /** Deletes a view, and nothing of what is in it. */
+    HttpApiEndpoint.delete("removeView", "/views/:id", { params: view, error }).annotate(NeedsOfStaff, "any"),
+    /** How many entries a view would have. It changes nothing. */
+    HttpApiEndpoint.post("matches", "/view-matches", {
+      payload: ViewConditions,
+      success: ViewMatches,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "any"),
     /** The notes on the board that the one who asks may read. */
     HttpApiEndpoint.get("board", "/board", { query: BoardFilter, success: Schema.Array(BoardNoteView), error }),
-    /** The roles that notes can be for. */
-    HttpApiEndpoint.get("boardRoles", "/board-roles", {
+    /** The names of all roles, as a note or a view can be for those who have one of them. */
+    HttpApiEndpoint.get("roleNames", "/role-names", {
       success: Schema.Array(Schema.Struct({ id: RoleId, name: Schema.String })),
       error,
     }),

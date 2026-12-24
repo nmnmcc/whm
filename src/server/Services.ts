@@ -21,12 +21,9 @@ import {
   type ServiceEntry,
   type ServicePlaces,
   type ServiceView,
-  type StaffServiceEntry,
-  type StaffServiceFilter,
   type StaffServiceView,
   type Usage,
 } from "#domain/Services";
-import type { Taxation } from "#domain/TaxRules";
 import {
   isBilledService,
   isLiveService,
@@ -42,7 +39,7 @@ import { Actor } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, given, matching, searchable } from "./database/Search.ts";
+import { after, given } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
@@ -607,44 +604,6 @@ export const entryOf = (service: Listed, { due }: Pick<ReturnType<typeof payerFr
   ...serviceName(service),
   recurring: due(service.recurringAmount, itemTaxable(service)),
   nextDue: nextPayment(service),
-});
-
-const select = Effect.fnUntraced(function* (filter: StaffServiceFilter) {
-  const { read } = yield* Database;
-  const { before, customerId, orderId, productId, search, serverId, status } = filter;
-  return yield* read.query.services.findMany({
-    where: {
-      id: after(before),
-      customerId: given(customerId),
-      orderId: given(orderId),
-      productId: given(productId),
-      serverId: given(serverId),
-      status: given(status),
-      RAW: (service) => given(matching(search, searchable.service(service))),
-    },
-    columns: { ...ofEntry.columns, username: true, gateway: true, spareUntil: true },
-    with: { ...ofEntry.with, customer: ofPayer },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-});
-
-const staffEntryOf =
-  (taxation: Taxation) =>
-  ({
-    customer: payer,
-    gateway,
-    spareUntil,
-    username,
-    ...service
-  }: Effect.Success<ReturnType<typeof select>>[number]): StaffServiceEntry => {
-    const { customer, ...paying } = payerFrom(payer, taxation);
-    return { ...entryOf(service, paying), username, gateway, spareUntil, customer };
-  };
-
-/** The services that match, the newest first. */
-export const staffList = Effect.fn("Services.staffList")(function* (filter: StaffServiceFilter) {
-  return pageOf(Array.map(yield* select(filter), staffEntryOf(yield* Taxes.now)));
 });
 
 /** What was chosen, in the words of the catalogue. */

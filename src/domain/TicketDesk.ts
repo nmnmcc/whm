@@ -1,29 +1,7 @@
-/** Lists of tickets that staff keep under a name, for themselves or for others. */
+/** What is on the desks of those who answer tickets. */
 import { Schema } from "effect";
 
-import { AdminId, RoleId, TicketViewId } from "./Ids.ts";
-import { Line } from "./Text.ts";
-import { ListConditions } from "./TicketConditions.ts";
-
-/** Who has a list. */
-export const ViewReader = Schema.TaggedUnion({ Self: {}, Role: { roleId: RoleId }, Everyone: {} });
-export type ViewReader = typeof ViewReader.Type;
-
-export const TicketViewInput = Schema.Struct({
-  name: Line,
-  conditions: ListConditions,
-  /** Only whoever may change settings makes a list for others, and changes it. */
-  reader: ViewReader,
-});
-export type TicketViewInput = typeof TicketViewInput.Type;
-
-export const TicketViewEntry = Schema.Struct({
-  ...TicketViewInput.fields,
-  id: TicketViewId,
-  /** How many tickets the one who asks sees there. */
-  count: Schema.Int,
-});
-export type TicketViewEntry = typeof TicketViewEntry.Type;
+import { AdminId } from "./Ids.ts";
 
 /** What is on the desk of the one who asks: the tickets that wait for staff, among those that they see. */
 export const TicketDesk = Schema.Struct({

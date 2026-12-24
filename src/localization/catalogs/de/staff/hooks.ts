@@ -258,6 +258,8 @@ export const hooks: StaffTexts["hooks"] = {
     ProjectTicketUnlinked: "Anfrage von einem Projekt gelöst",
     ProjectInvoiceLinked: "Rechnung mit einem Projekt verknüpft",
     ProjectInvoiceUnlinked: "Rechnung von einem Projekt gelöst",
+    DuplicateIgnored: "Mögliche Dublette ignoriert",
+    DuplicateRestored: "Mögliche Dublette wiederhergestellt",
     AccountMarked: "Kunde als aktiv oder inaktiv markiert",
     AccountEntered: "Konto betreten",
     AccountJoined: "Einladung in ein Konto angenommen",

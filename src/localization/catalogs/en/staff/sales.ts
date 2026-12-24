@@ -214,7 +214,10 @@ export const sales = {
     },
   },
   services: {
-    search: "Domain or user name",
+    search: "Customer, domain or user name",
+    /** Where services are that have the status of others. */
+    states: { failed: "Set-up failed", suspending: "To be suspended", ending: "To end" },
+    stops: "Suspension or end",
   },
   service: {
     account: "Account",

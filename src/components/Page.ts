@@ -23,7 +23,7 @@ export const Page = Html.component({
   }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { shared: Around },
+  reads: { around: Around },
 }).make({
   init: () => null,
   update: ($) => $.model,
@@ -33,5 +33,13 @@ export const Page = Html.component({
     ...(isPrivate === true ? [HtmlHead.meta({ name: "robots", content: "noindex" })] : []),
     ...(about === undefined ? [] : [HtmlHead.jsonLd({ "@context": "https://schema.org", ...about })]),
   ],
-  parts: (p) => ({ title: p.part("h1", (b) => b.children(p.reads.shared?.name ?? p.props.title)) }),
+  parts: (p) => {
+    const { beside, shared } = p.reads.around;
+    return {
+      title: p.part("h1", (b) =>
+        // Beside a list it is one of the parts of the page with the list.
+        b.attr("aria-level", beside === null ? undefined : "2").children(shared?.name ?? p.props.title),
+      ),
+    };
+  },
 });

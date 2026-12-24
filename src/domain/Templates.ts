@@ -20,6 +20,7 @@ export const Variable = Schema.Literals([
   "changes",
   "closing",
   "company",
+  "count",
   "customer",
   "cycle",
   "day",
@@ -96,6 +97,7 @@ export const Variable = Schema.Literals([
   "used",
   "username",
   "validUntil",
+  "view",
 ]);
 export type Variable = typeof Variable.Type;
 
@@ -250,6 +252,7 @@ const ofMessages = {
   StaffNoteMention: ["actor", "customer", "message", "link"],
   StaffFailure: ["task", "subject", "reason", "link"],
   StaffTodo: ["todo", "details", "dueOn", "link"],
+  StaffView: ["view", "count", "details", "link"],
   StaffSummary: ["day", "details", "failures", "link"],
   StaffEvent: ["event", "details", "link"],
   StaffDispute: ["customer", "amount", "payment", "provider", "reason", "dueBy", "link"],
@@ -367,6 +370,7 @@ const actions = {
   StaffNoteMention: "see_notes",
   StaffFailure: "see_failures",
   StaffTodo: "see_todo",
+  StaffView: "see_view",
   StaffSummary: "see_day",
   StaffEvent: "open",
   StaffDispute: "see_dispute",

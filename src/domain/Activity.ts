@@ -134,6 +134,7 @@ export const RecordKind = Schema.Literals([
   "quote",
   "registrar",
   "role",
+  "savedView",
   "server",
   "serverGroup",
   "service",
@@ -143,7 +144,6 @@ export const RecordKind = Schema.Literals([
   "taxRule",
   "template",
   "ticketRule",
-  "ticketView",
   "ticketStatus",
   "tld",
   "user",
@@ -394,6 +394,10 @@ export const Activity = Schema.TaggedUnion({
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */
   CustomersMerged: { from: Text, fromId: CustomerId },
+  /** Staff have said that another account belongs to somebody else, although something of the two is alike. */
+  DuplicateIgnored: { otherId: CustomerId },
+  /** Staff list the two as possible duplicates again. */
+  DuplicateRestored: { otherId: CustomerId },
   /** Staff, the daily work or an order has changed whether the customer counts as one that is there. */
   AccountMarked: { status: CustomerStatus.pick(["active", "inactive"]) },
   /** Someone who can get into several accounts went on in this one. */

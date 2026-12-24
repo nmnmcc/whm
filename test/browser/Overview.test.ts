@@ -80,6 +80,91 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("go through what waits with each of it beside the list", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      const title = "Try the new backup";
+      const other = "Delete the old backup";
+      for (const [name, dueOn] of [
+        [title, "2026-12-01"],
+        [other, null],
+      ] as const) {
+        const added = yield* asked(() =>
+          office.request.post(at("/api/staff/todos"), {
+            headers: { "sec-fetch-site": "same-origin" },
+            data: { title: name, text: "", dueOn, assigneeId: null, about: null, steps: [] },
+          }),
+        );
+        assert.isTrue(added.ok());
+      }
+      const looks = page.getByRole("group", { name: "View" });
+      const rows = page.locator(".pane-list tbody tr");
+      const current = page.locator(".pane-list tbody [aria-current]");
+      const beside = page.locator(".pane-entry");
+      const showing = (name: string) => asked(() => beside.getByRole("heading", { name }).waitFor());
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List with preview" }).click());
+
+      // The first entry is there at once, and the page is still that of the queue.
+      const first = yield* asked(() => rows.first().getByRole("link").innerText());
+      yield* showing(first);
+      assert.strictEqual(yield* asked(() => current.innerText()), first);
+      assert.deepStrictEqual(yield* asked(() => page.locator("h1:not([aria-level])").allInnerTexts()), ["To do"]);
+      assert.match(yield* asked(() => page.title()), /^To do /u);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      // They find it like that again, and go through it with the keys.
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* showing(first);
+      yield* asked(() => page.keyboard.press("j"));
+      const second = yield* asked(() => rows.nth(1).getByRole("link").innerText());
+      yield* showing(second);
+
+      // What is done leaves the list, and stays beside it for whoever wants to take that back.
+      yield* asked(() => page.getByRole("link", { name: title }).click());
+      yield* showing(title);
+      yield* asked(() => beside.getByRole("button", { name: "Mark as done" }).click());
+      yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
+      yield* asked(() => beside.getByRole("button", { name: "Mark as not done" }).click());
+      yield* asked(() => rows.getByText(title).waitFor());
+      assert.strictEqual(yield* asked(() => current.innerText()), title);
+
+      // On a phone nothing has room beside the list, and a row leads to the thing itself.
+      yield* asked(() => page.setViewportSize({ width: 390, height: 844 }));
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => rows.getByRole("link", { name: "Renew the contract with the data centre" }).click());
+      yield* asked(() => page.waitForURL("**/admin/todos/*"));
+
+      assert.deepStrictEqual(problems, []);
+
+      // Whoever removes something goes on with the next, and has nothing left after the last. The page of what is
+      // gone asks for it once more before it goes, which the browser writes down.
+      const remove = Effect.gen(function* () {
+        yield* asked(() => beside.getByRole("button", { name: "More" }).click());
+        yield* asked(() => beside.getByRole("button", { name: "Delete" }).click());
+        yield* asked(() => page.locator("dialog[open]").getByRole("button", { name: "Delete" }).click());
+      });
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin?search=backup"), { waitUntil: "networkidle" }));
+      yield* showing(title);
+      yield* remove;
+      yield* showing(other);
+      yield* asked(() => rows.getByText(title).waitFor({ state: "detached" }));
+      yield* remove;
+      yield* asked(() => beside.getByText("Nothing waiting").waitFor());
+
+      yield* asked(() => page.goto(at("/admin"), { waitUntil: "networkidle" }));
+      yield* asked(() => looks.getByRole("button", { name: "List", exact: true }).click());
+      yield* asked(() => beside.waitFor({ state: "detached" }));
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => beside.count()), 0);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("mark a to-do as done where it waits, and take that back", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -381,6 +466,95 @@ layer(services, {
       // It was a colleague who was named.
       yield* asked(() => theirs.getByRole("button", { name: "Notifications" }).waitFor());
       assert.strictEqual(yield* asked(() => theirs.locator(".told .count").count()), 0);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("keep a list under a name as it is narrowed down, for oneself or for everyone who may see it", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      const inFront = page.locator("dialog[open]");
+      const views = page.locator("main .views").first();
+      const conditions = inFront.getByLabel("Condition", { exact: true });
+      const values = inFront.getByLabel("Value", { exact: true });
+      const matches = inFront.getByRole("status");
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at("/admin/customers?owing=any"), { waitUntil: "networkidle" }));
+      const owing = yield* asked(() => page.locator(".records tbody tr").count());
+
+      yield* asked(() => views.getByRole("link", { name: "Save current view" }).click());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("In debt"));
+      yield* asked(() => matches.getByText(`${owing}`, { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => conditions.locator("option:checked").innerText()), "To be paid");
+      yield* asked(() => inFront.getByRole("button", { name: "New condition" }).click());
+      // As long as it says nothing, nobody can count what it leaves.
+      yield* asked(() => matches.getByText("–").waitFor());
+      yield* asked(() => conditions.last().selectOption({ label: "Status" }));
+      yield* asked(() => values.last().selectOption({ label: "Not closed" }));
+      yield* asked(() => matches.getByText(`${owing}`, { exact: true }).waitFor());
+      yield* asked(() => inFront.getByLabel("All staff").check());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+
+      // It leads to what was saved, and is the view that is open now.
+      const open = views.locator("[aria-current]");
+      yield* asked(() => open.getByText("In debt").waitFor());
+      const { searchParams } = new URL(page.url());
+      assert.sameMembers([...searchParams.keys()], ["owing", "status"]);
+      assert.strictEqual(yield* asked(() => open.locator(".views-count").innerText()), `${owing}`);
+      assert.strictEqual(yield* asked(() => open.count()), 1);
+
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "staff", "grace@example.com");
+      const theirs = yield* opened(context);
+      yield* asked(() => theirs.setViewportSize(wide));
+      yield* asked(() => theirs.goto(at("/admin/tickets?tag=dns"), { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByRole("link", { name: "Save current view" }).click());
+      // Only whoever may change settings makes views for others.
+      yield* asked(() => theirs.locator("dialog[open]").getByLabel("Name", { exact: true }).waitFor());
+      assert.strictEqual(yield* asked(() => theirs.locator("dialog[open]").getByLabel("All staff").count()), 0);
+
+      yield* asked(() => views.getByRole("link", { name: "Edit view" }).click());
+      // What is saved stands in the order in which the list knows it.
+      assert.deepStrictEqual(yield* asked(() => conditions.locator("option:checked").allInnerTexts()), [
+        "Status",
+        "To be paid",
+      ]);
+      yield* asked(() => inFront.getByRole("button", { name: "Remove" }).last().click());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("All but closed"));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => open.getByText("All but closed").waitFor());
+      yield* asked(() => page.waitForURL((address) => address.search === "?status=open"));
+
+      yield* asked(() => views.getByRole("link", { name: "Edit view" }).click());
+      yield* asked(() => inFront.getByRole("button", { name: "Delete", exact: true }).click());
+      yield* asked(() =>
+        page
+          .getByRole("alertdialog", { name: /All but closed/u })
+          .getByRole("button", { name: "Delete" })
+          .click(),
+      );
+      yield* asked(() => views.getByText("All but closed").waitFor({ state: "detached" }));
+
+      // The form has no field for a customer, and what it cannot show stays in the view.
+      const lena = page.locator("main").getByRole("link", { name: "Lena Schmidt" }).first();
+      const customerId = String.replace(
+        /^.*\//u,
+        "",
+      )(yield* asked(() => lena.evaluate((link: HTMLAnchorElement) => link.href)));
+      yield* asked(() => page.goto(at(`/admin/invoices?customerId=${customerId}`), { waitUntil: "networkidle" }));
+      yield* asked(() => views.getByRole("link", { name: "Save current view" }).click());
+      yield* asked(() => inFront.getByText("Also limited to one record, such as a customer").waitFor());
+      yield* asked(() => inFront.getByLabel("Name", { exact: true }).fill("Of Lena"));
+      yield* asked(() => inFront.getByRole("button", { name: "New condition" }).click());
+      yield* asked(() => conditions.selectOption({ label: "Status" }));
+      yield* asked(() => values.selectOption({ label: "Unpaid" }));
+      yield* asked(() => inFront.getByRole("button", { name: "Save", exact: true }).click());
+      yield* asked(() => open.getByText("Of Lena").waitFor());
+      assert.strictEqual(new URL(page.url()).searchParams.get("customerId"), customerId);
+      assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
 

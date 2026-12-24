@@ -541,6 +541,10 @@ export const mail: Messages["mail"] = {
         "{{link}}",
       ),
     },
+    StaffView: {
+      subject: "{{view}}: novidades ({{count}})",
+      body: paragraphs("Novidades na visualização “{{view}}”: {{count}}", given("details", "{{details}}"), "{{link}}"),
+    },
     StaffSummary: {
       subject: "Tarefas diárias de {{day}}{{#failures}}: {{failures}} com falha{{/failures}}",
       body: paragraphs(
@@ -664,6 +668,7 @@ export const mail: Messages["mail"] = {
     see_statement: "Ver extrato",
     see_ticket: "Abrir chamado",
     see_todo: "Abrir tarefa",
+    see_view: "Abrir visualização",
     sign_in: "Entrar",
     see_sign_ins: "Ver seus acessos",
   },

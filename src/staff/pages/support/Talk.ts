@@ -16,6 +16,7 @@ import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Log } from "#components/Log";
 import { Page } from "#components/Page";
+import { Around } from "#components/Place";
 import { Unlinked } from "#components/Prose";
 import { Detail, Figures, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
@@ -31,6 +32,7 @@ import { type StaffReplyView, StaffTicketView, TicketEdit, type TicketEvent, typ
 import { activityText } from "#localization/ActivityText";
 
 import { addresses, commands } from "../../Client.ts";
+import { leaving } from "../../Going.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -109,7 +111,7 @@ export const Talk = Html.component({
     isGone: Schema.Boolean,
   }),
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit, rights: Rights },
+  reads: { around: Around, words: Words, texts: Texts, visit: Visit, rights: Rights },
   queries: choices,
 })
   .make({
@@ -125,10 +127,10 @@ export const Talk = Html.component({
     update: ($, message) => {
       const { model } = $;
       const { ticket } = $.props;
-      const { visit, words } = $.reads;
+      const { around, visit, words } = $.reads;
       const { id } = ticket;
       const filed: TicketFiling = { ...filingOf(ticket), ...model.changed };
-      const away = list.push().pipe(Command.asNoop);
+      const away = leaving(around, list());
 
       /** Whether somebody who files it like that sees it no more, as neither it nor its department is theirs. */
       const isAway = ({ assigneeId, departmentId }: TicketFiling) =>
@@ -181,7 +183,8 @@ export const Talk = Html.component({
         Noticed: () => ({ ...model, seen: latestOf(ticket) }),
         Finished: () => $.run(address.push({ params: { id } }).pipe(Command.asNoop)),
         Written: ({ isNote }) => {
-          const then = isNote ? "stay" : (visit.session?.afterAnswer ?? "stay");
+          // Beside a list, whoever has answered goes on in that list.
+          const then = isNote || around.beside !== null ? "stay" : (visit.session?.afterAnswer ?? "stay");
           return then === "stay"
             ? model
             : then === "list"

@@ -229,6 +229,15 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   }
 }
 /* Whoever may only read a form has all of its tabs in view, as nothing in it takes the focus to scroll them. */
+/* No view of its own, but the way to keep one. */
+.views-more {
+  color: var(--dim);
+
+  & > .icon {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
 fieldset[disabled] .views {
   flex-wrap: wrap;
   gap: 0 1.75rem;
@@ -279,6 +288,23 @@ fieldset[disabled] .views {
 @media (width >= 1200px) {
   .beside {
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+}
+
+/* Beside a list, a page has two halves or one column, and names with little room before what they stand for. */
+@media (width >= 840px) {
+  .pane-entry {
+    & .beside {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .facts {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
+  }
+}
+@media (width >= 1400px) {
+  .pane-entry .beside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -826,11 +852,11 @@ div.empty {
   & tbody tr + tr {
     border-block-start: 1px solid var(--line);
   }
-  & tbody tr:has(> th a[href]):hover {
-    background: var(--field);
-  }
   & tbody tr:is(.row-chosen, .row-open) {
     background: var(--chosen);
+  }
+  & tbody tr:not(.row-chosen, .row-open):has(> th a[href]):hover {
+    background: var(--field);
   }
   & tbody th {
     min-inline-size: 8rem;
@@ -1207,7 +1233,7 @@ div.empty {
 }
 .filter-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
   gap: 0.75rem;
   align-items: end;
 
@@ -1323,6 +1349,15 @@ div.empty {
   .chosen-all {
     display: block;
   }
+  /* It covers the list, so the buttons without words take no lines of their own. */
+  .chosen > .icon-button {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0.25rem;
+  }
+  .chosen .menu > .icon-button {
+    margin-block: -0.5rem;
+  }
 }
 :root:has(.chosen) {
   scroll-padding-block-end: 12rem;
@@ -1409,6 +1444,21 @@ div.empty {
 .entry-fields {
   display: grid;
   gap: var(--gap-m);
+}
+/* What a list is asked, and the value that it is asked for, in one line for each. */
+.condition {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--gap-s);
+  align-items: start;
+}
+.entry:has(.condition) {
+  padding-block: 0 var(--gap-s);
+  border: 0;
+
+  & > .entry-changes {
+    margin-block-start: 0.25rem;
+  }
 }
 .entry-changes {
   display: flex;

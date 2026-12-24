@@ -414,6 +414,37 @@
   }
 }
 
+/* All keys, in front of the page. Each stands at the end of the line that says what it does. */
+.shortcuts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--gap-l) var(--gap-xl);
+  align-items: start;
+
+  & h3 {
+    margin-block-end: var(--gap-s);
+  }
+  & dl > div {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-m);
+    padding-block: var(--gap-s);
+  }
+  & dl > div + div {
+    border-block-start: 1px solid var(--line);
+  }
+  & dt {
+    flex: 1;
+    color: var(--ink);
+    font: 400 var(--size-16) var(--face);
+  }
+  & dd {
+    display: flex;
+    gap: var(--gap-xs);
+  }
+}
+
+/* The keys for what can be done here, for whoever has some. */
 .keys {
   display: none;
   flex-wrap: wrap;

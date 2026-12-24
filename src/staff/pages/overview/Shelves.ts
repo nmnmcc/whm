@@ -4,14 +4,15 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Views } from "#components/Views";
+import { FilterChoice, Part } from "#components/Filter";
 import { Words } from "#components/Words";
 import type { QueueKind } from "#domain/Vocabulary";
-import type { QueueFilter } from "#domain/Workbench";
+import { ListedKind } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
 import { whoseOf } from "./Narrowing.ts";
 
@@ -31,7 +32,7 @@ class CountShown extends UiHttpApi.QueryService<CountShown>()("staff/CountShown"
 }) {}
 
 /** What the address asks for, as the server is asked for it. */
-export const askedOf = ({ assignee, ...search }: Omit<Search, "form">): QueueFilter => ({
+export const askedOf = ({ assignee, ...search }: Omit<Search, "form" | "open" | "saving">) => ({
   ...search,
   ...whoseOf(assignee),
 });
@@ -57,12 +58,25 @@ const names = ({ titles }: StaffTexts): Readonly<Record<QueueKind, string>> => (
   Failure: titles.Failures,
 });
 
+/** The kind of what waits, as a condition of a view. */
+export const KindChoice = (texts: StaffTexts, value: ListedKind | undefined) =>
+  FilterChoice({
+    label: texts.overview.queue.kind,
+    name: "kind",
+    value,
+    options: Array.map(ListedKind.literals, (kind) => ({ value: kind, label: names(texts)[kind] })),
+  });
+
 /** What should not be there at all has a place only as long as some of it is. */
 const rare: ReadonlyArray<QueueKind> = ["Domain", "Dispute", "Failure"];
 
 export const Shelves = Html.component({
   name: "Shelves",
-  props: Schema.Struct({ route: Listing }),
+  props: Schema.Struct({
+    route: Listing,
+    /** What the queue can be asked, for a view of it. */
+    parts: Schema.optionalKey(Schema.Array(Part)),
+  }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
@@ -78,11 +92,11 @@ export const Shelves = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
-      const { route } = h.props;
+      const { parts = [], route } = h.props;
       const counts = AsyncResult.value(h.queries.counts);
       const search = sameIn(route);
       const now = route._tag === "Queue" ? route.search.kind : route._tag === "Todos" ? "Todo" : undefined;
-      return Views(h, texts.titles.Queue, [
+      const tabs = [
         {
           label: words.messages.common.all,
           count: Option.getOrUndefined(
@@ -111,7 +125,20 @@ export const Shelves = Html.component({
                 ],
         ),
         { label: texts.titles.Done, isCurrent: route._tag === "Done", href: StaffRoute.Done.href() },
-      ]);
+      ];
+      return SavedViews(h, {
+        props: {
+          label: texts.titles.Queue,
+          tabs,
+          list: "Queue",
+          asked:
+            route._tag === "Queue"
+              ? { _tag: "Queue", filter: askedOf(Struct.omit(route.search, ["before", "form", "open", "saving"])) }
+              : null,
+          parts,
+          saving: route._tag === "Queue" ? route.search.saving : undefined,
+        },
+      });
     },
   })
   .pipe(Component.provide(CountShown.layer));

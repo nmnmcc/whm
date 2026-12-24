@@ -1,0 +1,344 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "294c638d-a840-4a10-9e94-ab742175011c",
+  "prevIds": [
+    "613b6256-cf07-42f7-ab53-910d8a4f15ea"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "ignored_duplicates"
+      ],
+      "writes": [
+        "s|tbl|public.ignored_duplicates",
+        "n|tbl|public.ignored_duplicates",
+        "e|tbl|public.ignored_duplicates",
+        "n|rel|public.ignored_duplicates",
+        "n|type|public.ignored_duplicates",
+        "n|rel|public.ignored_duplicates_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ignored_duplicates",
+        "ignored_duplicates_newer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ignored_duplicates_newer_id_index",
+        "n|idx|public.ignored_duplicates_newer_id_index",
+        "e|idx|public.ignored_duplicates_newer_id_index",
+        "n|rel|public.ignored_duplicates_newer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ignored_duplicates",
+        "n|sch|public",
+        "n|col|public.ignored_duplicates.newer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "ignored_duplicates",
+        "ignored_duplicates_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.ignored_duplicates_admin_id_index",
+        "n|idx|public.ignored_duplicates_admin_id_index",
+        "e|idx|public.ignored_duplicates_admin_id_index",
+        "n|rel|public.ignored_duplicates_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.ignored_duplicates",
+        "n|sch|public",
+        "n|col|public.ignored_duplicates.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ignored_duplicates"
+      ],
+      "writes": [
+        "s|fk|public.ignored_duplicates.ignored_duplicates_older_id_customers_id_fkey",
+        "n|fk|public.ignored_duplicates.ignored_duplicates_older_id_customers_id_fkey",
+        "e|fk|public.ignored_duplicates.ignored_duplicates_older_id_customers_id_fkey",
+        "n|con|public.ignored_duplicates.ignored_duplicates_older_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ignored_duplicates",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.ignored_duplicates.older_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ignored_duplicates"
+      ],
+      "writes": [
+        "s|fk|public.ignored_duplicates.ignored_duplicates_newer_id_customers_id_fkey",
+        "n|fk|public.ignored_duplicates.ignored_duplicates_newer_id_customers_id_fkey",
+        "e|fk|public.ignored_duplicates.ignored_duplicates_newer_id_customers_id_fkey",
+        "n|con|public.ignored_duplicates.ignored_duplicates_newer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ignored_duplicates",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.ignored_duplicates.newer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "ignored_duplicates"
+      ],
+      "writes": [
+        "s|fk|public.ignored_duplicates.ignored_duplicates_admin_id_admins_id_fkey",
+        "n|fk|public.ignored_duplicates.ignored_duplicates_admin_id_admins_id_fkey",
+        "e|fk|public.ignored_duplicates.ignored_duplicates_admin_id_admins_id_fkey",
+        "n|con|public.ignored_duplicates.ignored_duplicates_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.ignored_duplicates",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.ignored_duplicates.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "ignored_duplicates",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "older_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "newer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_newer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "newer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_older_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "older_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_newer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "newer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_pkey",
+        "columns": [
+          "older_id",
+          "newer_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "ignored_duplicates",
+        "name": "ignored_duplicates_order",
+        "value": "\"older_id\" < \"newer_id\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

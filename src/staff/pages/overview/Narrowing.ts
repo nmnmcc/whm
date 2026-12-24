@@ -31,6 +31,19 @@ export const ChoiceOfWhose = (
     ],
   });
 
+/** The same as a condition of a view. A view without it has the work of everybody. */
+export const WhoseCondition = ({ planning: { todos } }: StaffTexts, colleagues: ReadonlyArray<Colleague>) =>
+  FilterChoice<WhoseWork>({
+    label: todos.assignee,
+    name: "assignee",
+    value: undefined,
+    options: [
+      { value: "mine", label: todos.mine },
+      { value: "nobody", label: todos.nobody },
+      ...Array.map(colleagues, ({ id, name }) => ({ value: id, label: name })),
+    ],
+  });
+
 export const ChoiceOfDue = ({ overview, planning: { todos } }: StaffTexts, value: DueBy | undefined) =>
   FilterChoice({
     label: todos.dueOn,

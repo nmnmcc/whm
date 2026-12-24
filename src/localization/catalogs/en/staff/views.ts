@@ -1,0 +1,20 @@
+/** Lists that staff narrow down and keep under a name. */
+export const views = {
+  save: "Save current view",
+  add: "Save view",
+  edit: "Edit view",
+  name: "Name",
+  conditions: "Conditions",
+  condition: "Condition",
+  value: "Value",
+  more: "New condition",
+  others: "Also limited to one record, such as a customer",
+  matches: "Matches",
+  readers: "Visible to",
+  reader: { Self: "Only me", Everyone: "All staff", Role: "One role" },
+  role: "Role",
+  watch: "Mail me about new matches",
+  watchHint: "Once an hour at most",
+  question: (name: string): string => `Delete view “${name}”`,
+  consequence: "The records in it stay",
+};

@@ -2,12 +2,14 @@ import { Array, Effect, Result } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { Api } from "#domain/api/Api";
+import { needsOfView, type ViewedList } from "#domain/SavedViews";
 import { type Assigning, needsOfHanding } from "#domain/Workbench";
 
 import * as Calendar from "../Calendar.ts";
 import * as Colleagues from "../Colleagues.ts";
 import * as Notes from "../Notes.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as SavedViews from "../SavedViews.ts";
 import * as Todos from "../Todos.ts";
 import * as Workbench from "../Workbench.ts";
 import { permitted } from "./Access.ts";
@@ -20,6 +22,12 @@ const mayHand = ({ entries }: Pick<Assigning, "entries">) =>
       return need === "any" ? Result.failVoid : Result.succeed(need);
     }),
   );
+
+/** Makes sure that somebody may see a list of which they have or make views. */
+const maySee = (list: ViewedList) => {
+  const needs = needsOfView[list];
+  return needs === "any" ? permitted() : permitted(needs);
+};
 
 export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
   handlers.handleAll({
@@ -42,8 +50,19 @@ export const PlanningLive = HttpApiBuilder.group(Api, "planning", (handlers) =>
     queueDone: ({ query }) => inquiry(Workbench.done(query)),
     assignWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.assign(payload)),
     scheduleWork: ({ payload }) => Effect.andThen(mayHand(payload), Workbench.schedule(payload)),
+    lookAtQueue: ({ payload }) => operation(Workbench.lookAt(payload.look)),
+    views: ({ query: { list } }) => Effect.andThen(maySee(list), inquiry(SavedViews.all(list))),
+    addView: ({ payload }) => Effect.andThen(maySee(payload.conditions._tag), operation(SavedViews.add(payload))),
+    editView: ({ params, payload }) =>
+      Effect.andThen(maySee(payload.conditions._tag), operation(SavedViews.edit(params.id, payload))),
+    removeView: ({ params }) => operation(SavedViews.remove(params.id)),
+    matches: ({ payload }) =>
+      Effect.andThen(
+        maySee(payload._tag),
+        Effect.map(inquiry(SavedViews.count(payload)), (count) => ({ count })),
+      ),
     board: ({ query }) => inquiry(Notes.board(query)),
-    boardRoles: () => inquiry(Notes.roles),
+    roleNames: () => inquiry(Notes.roles),
     addNote: ({ payload }) => operation(Notes.add(payload)),
     editNote: ({ params, payload }) => operation(Notes.edit(params.id, payload)),
     removeNote: ({ params }) => operation(Notes.remove(params.id)),

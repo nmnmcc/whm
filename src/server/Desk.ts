@@ -1,17 +1,15 @@
 /** What is on the desks of those who answer tickets. */
 import { and, asc, count, eq, isNull, min, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Number, Record } from "effect";
+import { Array, DateTime, Effect, Number } from "effect";
 
-import { asReadBy } from "#domain/TicketConditions";
-import type { DeskOfColleague, TicketDesk, TicketViewEntry } from "#domain/TicketViews";
+import type { DeskOfColleague, TicketDesk } from "#domain/TicketDesk";
 
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { first, known, Office } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import { colleague, isSeen } from "./Support.ts";
-import { isPending, ofOpenTickets } from "./TicketConditions.ts";
-import * as TicketViews from "./TicketViews.ts";
+import { isPending } from "./TicketConditions.ts";
 
 const { admins, ticketReplies, tickets, ticketStatuses } = tables;
 
@@ -105,26 +103,3 @@ export const ofColleagues = Effect.gen(function* () {
     firstAnswerMinutes: each.firstAnswerMinutes === null ? null : Number.round(each.firstAnswerMinutes, 0),
   }));
 }).pipe(Effect.withSpan("Desk.ofColleagues"));
-
-/** The lists that the one who asks may read, with how many tickets are in each. */
-export const views = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { adminId } = yield* colleague;
-  const kept = yield* TicketViews.all;
-  if (Array.isReadonlyArrayEmpty(kept)) return [];
-  const counted = yield* Effect.forEach(kept, ({ conditions, id }) =>
-    Effect.map(
-      ofOpenTickets(asReadBy(adminId)(conditions)),
-      (isListed) => [id, sql`count(*) filter (where ${isListed(tickets)})`.mapWith(globalThis.Number)] as const,
-    ),
-  );
-  const counts = yield* known(
-    first(
-      read
-        .select(Record.fromEntries(counted))
-        .from(tickets)
-        .where(yield* isSeen),
-    ),
-  );
-  return Array.map(kept, (view): TicketViewEntry => ({ ...view, count: counts[view.id] ?? 0 }));
-}).pipe(Effect.withSpan("Desk.views"));

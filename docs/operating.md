@@ -124,6 +124,11 @@ nobody has to put anything into the list. It leads to the page on which it is do
 own with how many there are, and disputes, failed work and what registrars say have one only while there are some. The list
 renews itself while it is open, and the number beside **Workbench** is what waits for you.
 
+In a window that has room for it, **List with preview** at the top of the page puts the page of an entry beside the list, so that
+you can do what is to be done without leaving it. `J` and `K` or the arrow keys go through the list, and **Open** leads to the
+page itself. Once something is done it leaves the list, and stays beside it until you go on. wsctl remembers the choice for you
+on every device. On a phone each entry opens its own page.
+
 At first the list has what you look after and what nobody does. **Assigned to** shows that of a colleague, or of everyone.
 Everyone gets only what their role may see. Whoever may change administrators can also take kinds off the list for a role, in
 **Settings → Roles** on the page of a role, under **Workbench**, so that a colleague in support begins with what support needs.
@@ -136,6 +141,19 @@ and **Undo** in the message below puts them back. Their own view has [more of ea
 
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.
+
+### Saved views
+
+**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
+services, invoices and tickets have such views. In the form you give the view a name, change its conditions and add others, and
+see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
+
+A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
+finds in it what their role may see, no more. **Mine and unassigned** means the work of whoever looks at it.
+
+Turn on **Mail me about new matches** to hear of what comes into a view. wsctl looks once an hour and writes one mail with the names
+of what is new, and none while there is nothing. What is in the view when you turn it on is not new. wsctl counts the entries
+of a view up to 1,000, and looks for new ones among the 1,000 that were made last.
 
 ### To-dos
 

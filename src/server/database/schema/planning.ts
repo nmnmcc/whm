@@ -24,11 +24,13 @@ import type {
   MentionId,
   ProjectMessageId,
   RoleId,
+  SavedViewId,
   TicketReplyId,
   TodoId,
   TodoStepId,
 } from "#domain/Ids";
 import { Related, Watchable } from "#domain/Matter";
+import { ViewConditions } from "#domain/SavedViews";
 import { HandWork } from "#domain/Todos";
 import { type Hue, QueueKind } from "#domain/Vocabulary";
 
@@ -227,3 +229,50 @@ export const notebooks = snakeCase.table("notebooks", {
     .references(() => admins.id, { onDelete: "cascade" }),
   text: text().notNull(),
 });
+
+/**
+ * A list that somebody has narrowed down and kept: for themselves, for a role, or for everyone if it names neither. What
+ * it asks may name something that is gone since. Then it finds nothing by that, and keeps nobody from deleting.
+ */
+export const savedViews = snakeCase.table(
+  "saved_views",
+  {
+    id: id<SavedViewId>(),
+    name: text().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    roleId: uuid()
+      .$type<RoleId>()
+      .references(() => roles.id, { onDelete: "cascade" }),
+    conditions: json(ViewConditions).notNull(),
+  },
+  (t) => [
+    check("saved_views_reader", sql`num_nonnulls(${t.adminId}, ${t.roleId}) < 2`),
+    index().on(t.adminId),
+    index().on(t.roleId),
+  ],
+);
+
+/** Who gets a mail about what comes into a view, and what was in it when it was last looked through for them. */
+export const viewWatches = snakeCase.table(
+  "view_watches",
+  {
+    viewId: uuid()
+      .$type<SavedViewId>()
+      .notNull()
+      .references(() => savedViews.id, { onDelete: "cascade" }),
+    adminId: uuid()
+      .$type<AdminId>()
+      .notNull()
+      .references(() => admins.id, { onDelete: "cascade" }),
+    /** The IDs of its entries. */
+    seen: uuid()
+      .array()
+      .notNull()
+      .default(sql`'{}'`),
+    /** Until somebody has looked, nothing in it is new. */
+    lookedAt: instant(),
+  },
+  (t) => [primaryKey({ columns: [t.viewId, t.adminId] }), index().on(t.adminId)],
+);

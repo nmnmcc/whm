@@ -1,7 +1,7 @@
 /** What customers and staff do over HTTP in the store, and with orders, services and domains. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String } from "effect";
+import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, String, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
 import { customerCookie, staffCookie } from "#domain/api/Access";
@@ -270,18 +270,17 @@ layer(services, { buildPerTest: true })("The trade over HTTP", (test) => {
       const kim = yield* contact(customerId, ["services", "domains.change"]);
       assert.strictEqual(yield* statusOf(path, kim, "PUT", off), 403);
       const stranger = yield* customer((yield* World.addCustomer("Mallory")).id);
-      assert.deepStrictEqual(yield* refusals(path, stranger, "PUT", off), { services: [], domains: [] });
+      assert.deepStrictEqual(yield* refusals(path, stranger, "PUT", off), []);
       assert.deepStrictEqual(yield* isAutomatic, { service: true, domain: true });
 
-      assert.deepStrictEqual(yield* refusals(path, cookie, "PUT", off), { services: [], domains: [] });
+      assert.deepStrictEqual(yield* refusals(path, cookie, "PUT", off), []);
       assert.deepStrictEqual(yield* isAutomatic, { service: false, domain: false });
 
       yield* World.setRules({ cancellation: false });
-      const { domains, services: kept } = yield* refusals(path, cookie, "PUT", { ...both, isAutomatic: true });
-      assert.deepStrictEqual(
-        [domains, Array.map(kept, ({ id, rule }) => [id, rule])],
-        [[], [[service.id, "cancellation_not_offered"]]],
-      );
+      const kept = yield* refusals(path, cookie, "PUT", { ...both, isAutomatic: true });
+      assert.deepStrictEqual(Array.map(kept, Struct.pick(["id", "rule"])), [
+        { id: service.id, rule: "cancellation_not_offered" },
+      ]);
       assert.deepStrictEqual(yield* isAutomatic, { service: false, domain: true });
     }),
   );
