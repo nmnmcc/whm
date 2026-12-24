@@ -1027,14 +1027,45 @@ const articles = [
 
 const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser) {
   const { desk, setup, staffContent } = staff;
-  yield* staffContent.addAnnouncement({
-    payload: yield* given(AnnouncementInput, {
-      title: { en: "A second data centre", de: "Ein zweites Rechenzentrum", ja: "新しいデータセンターのお知らせ" },
-      body: { en: "From today, new servers can also be placed in Osaka.\n\nNothing changes for yours." },
-      published: true,
-      publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
-    }),
-  });
+  yield* Effect.forEach(
+    [
+      {
+        title: {
+          en: "Backups kept for 30 days",
+          de: "Sicherungen für 30 Tage",
+          ja: "バックアップの保存期間を 30 日に延長",
+        },
+        body: {
+          en: "Every backup now stays for 30 days instead of 14.\n\nThe price stays the same.",
+          de: "Jede Sicherung bleibt jetzt 30 statt 14 Tage erhalten.\n\nDer Preis bleibt gleich.",
+          ja: "バックアップの保存期間が 14 日から 30 日になりました。\n\n料金は変わりません。",
+        },
+        publishedAt: DateTime.makeUnsafe("2025-11-04T09:00:00Z"),
+      },
+      {
+        title: { en: "Support on holidays", de: "Support an den Feiertagen", ja: "年末年始のサポート" },
+        body: {
+          en: "From 29 December to 3 January we answer outages only.\n\nThe servers are watched all the time.",
+          de: "Vom 29. Dezember bis zum 3. Januar beantworten wir nur Störungen.\n\nDie Server werden durchgehend überwacht.",
+          ja: "12 月 29 日から 1 月 3 日までは、障害に関するお問い合わせのみ受け付けます。\n\nサーバーの監視は休まず続けます。",
+        },
+        publishedAt: DateTime.makeUnsafe("2025-12-15T09:00:00Z"),
+      },
+      {
+        title: { en: "A second data centre", de: "Ein zweites Rechenzentrum", ja: "新しいデータセンターのお知らせ" },
+        body: {
+          en: "From today, new servers can also be placed in Osaka.\n\nNothing changes for yours.",
+          de: "Ab heute können neue Server auch in Osaka stehen.\n\nFür bestehende Server ändert sich nichts.",
+          ja: "本日より、新しいサーバーを大阪にも設置できます。\n\nご利用中のサーバーに変更はありません。",
+        },
+        publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
+      },
+    ],
+    (news) =>
+      Effect.flatMap(given(AnnouncementInput, { ...news, published: true }), (payload) =>
+        staffContent.addAnnouncement({ payload }),
+      ),
+  );
   const basics = yield* staffContent.addCategory({
     payload: yield* given(CategoryInput, {
       parentId: null,

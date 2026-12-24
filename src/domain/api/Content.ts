@@ -5,6 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import {
   AnnouncementFilter,
   AnnouncementMonth,
+  AnnouncementPage,
   AnnouncementView,
   ArticleView,
   Findings,
@@ -46,11 +47,11 @@ export class ContentApi extends HttpApiGroup.make("content")
     }),
     /** The latest news for feed readers, as Atom. */
     HttpApiEndpoint.get("newsFeed", "/feeds/news", { query, success: Feed, error }),
-    /** An announcement. */
+    /** An announcement, who has written it, and those around it. */
     HttpApiEndpoint.get("announcement", "/announcements/:id", {
       params: { id: AnnouncementId },
       query,
-      success: AnnouncementView,
+      success: AnnouncementPage,
       error,
     }),
     /** The categories of the knowledge base that the reader may see, with the articles and files in each. */

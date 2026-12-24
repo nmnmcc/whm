@@ -266,12 +266,12 @@ export const changeProfile = Effect.fn("Accounts.changeProfile")(function* ({
     : undefined;
 });
 
-/** Ends the news and offers. */
-export const unsubscribe = Effect.gen(function* () {
+/** Begins or ends the news and offers. */
+export const chooseNews = Effect.fn("Accounts.chooseNews")(function* (isWanted: boolean) {
   const { customer } = yield* Account;
-  yield* update({ marketing: false });
-  yield* noteConsent(customer.id, false, customer.marketing, customer.language);
-}).pipe(Effect.withSpan("Accounts.unsubscribe"));
+  yield* update({ marketing: isWanted });
+  yield* noteConsent(customer.id, isWanted, customer.marketing, customer.language);
+});
 
 /** Has everything about the account go to another address, and tells whoever reads the one before. */
 export const moveTo = Effect.fn("Accounts.moveTo")(function* (email: Email) {

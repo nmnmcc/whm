@@ -65,8 +65,8 @@ export const open: Readonly<Record<MenuPage, { readonly icon: IconName; readonly
 export const isOpenTo = (page: MenuPage, session: CustomerSession | null, site: SiteView): boolean =>
   page === "Status" ? mayRead(site.networkReaders, session !== null) : page === "DomainSearch" ? site.domains : true;
 
-/** The area of each page that is in one, and the page of the menu to which it belongs. */
-const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
+/** The area of each page and the page of the menu to which it belongs, or null for those that are in no area. */
+const home: Readonly<Record<Tag, { readonly area: Area; readonly of: Tag } | null>> = {
   Products: { area: "products", of: "Products" },
   Sites: { area: "products", of: "Sites" },
   Services: { area: "products", of: "Services" },
@@ -103,6 +103,7 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   HelpCategory: { area: "support", of: "Help" },
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
+  Announcement: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
   ConfirmFollowing: { area: "support", of: "Status" },
   NetworkIssue: { area: "support", of: "Status" },
@@ -114,6 +115,29 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Files: { area: "account", of: "Files" },
   Accounts: { area: "account", of: "Accounts" },
   NewAccount: { area: "account", of: "Accounts" },
+  Home: null,
+  Store: null,
+  ProductGroup: null,
+  Product: null,
+  DomainSearch: null,
+  Whois: null,
+  Cart: null,
+  Checkout: null,
+  Referral: null,
+  SharedPayment: null,
+  SharedTransfer: null,
+  SignIn: null,
+  SignInWith: null,
+  Enter: null,
+  Register: null,
+  VerifyEmail: null,
+  ForgotPassword: null,
+  ChoosePassword: null,
+  ServicePassword: null,
+  Invitation: null,
+  Consent: null,
+  Unsubscribe: null,
+  NotFound: null,
 };
 
 const areas = ["products", "billing", "support", "account"] as const satisfies ReadonlyArray<Area>;

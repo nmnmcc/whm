@@ -605,5 +605,6 @@ export const relations = defineRelations(schema, (r) => ({
     admin: r.one.admins({ from: r.projectFiles.adminId, to: r.admins.id }),
   },
   categories: { articles: r.many.articles() },
+  announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },
   articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
 }));

@@ -21,11 +21,17 @@ const networks = {
 export const ShareNetwork = Schema.Literals(Struct.keys(networks));
 export type ShareNetwork = typeof ShareNetwork.Type;
 
+interface Shared {
+  readonly title: string;
+  readonly url: string;
+}
+
+/** Begins a mail about a page in the program of the reader. */
+export const mailAddress = ({ title, url }: Shared): string =>
+  `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(url)}`;
+
 /** Where somebody tells others on a network about a page. */
-export const shareAddress = (
-  network: ShareNetwork,
-  { title, url }: { readonly title: string; readonly url: string },
-) => {
+export const shareAddress = (network: ShareNetwork, { title, url }: Shared) => {
   const to = networks[network];
   const address = new URL(to.page);
   address.searchParams.set(to.url, url);

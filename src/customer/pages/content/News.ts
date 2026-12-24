@@ -1,15 +1,18 @@
 /** What the operator has to tell, the newest first. */
-import { Array, Option, Schema, String } from "effect";
+import { Array, Number, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { foreign } from "#components/Prose";
-import { Moment, Pager } from "#components/Show";
+import { beginningOf, foreign } from "#components/Prose";
+import { Beside, Head, Part } from "#components/Record";
+import { Day, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { type Wording, Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import { CalendarDate } from "#domain/CalendarDate";
 import { addressIn } from "#domain/Site";
 
@@ -18,6 +21,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Feed } from "./Feed.ts";
+import { NewsByMail } from "./NewsByMail.ts";
 
 class ReadNews extends UiHttpApi.QueryService<ReadNews>()("customer/ReadNews", {
   ...queries,
@@ -51,67 +55,75 @@ export const News = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
+      const { format } = words;
       const { news: own } = texts.content;
+      const { session, site } = visit;
       const { before, month } = h.props.route.search;
       const months = Option.getOrElse(AsyncResult.value(h.queries.months), Array.empty);
-      const href = addressIn(visit.site, addresses.content.newsFeed({ query: { language: words.language } }));
+      const href = addressIn(site, addresses.content.newsFeed({ query: { language: words.language } }));
+      const choice = (key: string, name: string, count: number, search: { readonly month?: string }) => ({
+        key,
+        name,
+        href: CustomerRoute.News.href({ search }),
+        isCurrent: search.month === month,
+        end: h.span.class("faint small").children(format.number(count)),
+      });
       return Page(h, {
         props: { title: texts.titles.News },
         view: (page) =>
-          h.section.class("stack").children(
-            page.title(h.h1),
-            month !== undefined &&
-              h.div
-                .class("row")
-                .children(h.h2(monthName(words, month)), h.a.attr("href", CustomerRoute.News.href()).children(own.all)),
-            Loaded(h, words, h.queries.news, (news) =>
-              Array.isReadonlyArrayEmpty(news.entries)
-                ? h.p.class("empty").children(own.empty)
-                : h.div.class("stack-l stack").children(
-                    ...Array.map(news.entries, ({ body, id, publishedAt, title }) =>
-                      h.article
-                        .key(id)
-                        .class("stack narrow")
-                        .children(
-                          h.div(
-                            h.h2
-                              .attr("lang", foreign(words, title))
-                              .children(
-                                h.a
-                                  .attr("href", CustomerRoute.Announcement.href({ params: { id } }))
-                                  .children(title.text),
-                              ),
-                            h.div.class("faint small").children(Moment(h, words, publishedAt)),
-                          ),
-                          h.p.class("glimpse").attr("lang", foreign(words, body)).children(String.trim(body.text)),
-                        ),
-                    ),
-                    Pager(h, words, before, nextOf(news), (search) =>
-                      CustomerRoute.News.href({ search: { ...(month === undefined ? {} : { month }), ...search } }),
-                    ),
-                  ),
-            ),
-            months.length > 1 &&
-              h.section
-                .class("stack")
-                .children(
-                  h.h2(own.archive),
-                  h.ul
-                    .class("row choices")
-                    .children(
+          h.section.class("stack stack-l").children(
+            Head(h, {
+              title: page.title(h.h1),
+              about: month === undefined ? null : monthName(words, month),
+              actions: [Feed(h, { props: { href, label: own.feed } })],
+            }),
+            Beside(
+              h,
+              [
+                months.length > 1 &&
+                  Part(
+                    h,
+                    { title: own.archive },
+                    Lines(h, own.archive, [
+                      choice("all", own.all, Number.sumAll(Array.map(months, (each) => each.announcements)), {}),
                       ...Array.map(months, (each) =>
-                        h.li
-                          .key(each.month)
-                          .children(
-                            h.a
-                              .attr("href", CustomerRoute.News.href({ search: { month: each.month } }))
-                              .children(monthName(words, each.month)),
-                            h.span.class("faint small").children(` ${words.format.number(each.announcements)}`),
+                        choice(each.month, monthName(words, each.month), each.announcements, { month: each.month }),
+                      ),
+                    ]),
+                  ),
+                session !== null && mayAccess(session, "profile") && NewsByMail(h, {}),
+              ],
+              Loaded(h, words, h.queries.news, (news) =>
+                Array.isReadonlyArrayEmpty(news.entries)
+                  ? h.p.class("empty").children(own.empty)
+                  : h.section.class("stack").children(
+                      h.ol
+                        .class("announcements")
+                        .children(
+                          ...Array.map(news.entries, ({ body, id, publishedAt, title }) =>
+                            h.li
+                              .key(id)
+                              .children(
+                                h.div.class("announcements-day").children(Day(h, words, format.dayOf(publishedAt))),
+                                h.div.children(
+                                  h.h2
+                                    .attr("lang", foreign(words, title))
+                                    .children(
+                                      h.a
+                                        .attr("href", CustomerRoute.Announcement.href({ params: { id } }))
+                                        .children(title.text),
+                                    ),
+                                  h.p.attr("lang", foreign(words, body)).children(beginningOf(body.text)),
+                                ),
+                              ),
                           ),
+                        ),
+                      Pager(h, words, before, nextOf(news), (search) =>
+                        CustomerRoute.News.href({ search: { ...(month === undefined ? {} : { month }), ...search } }),
                       ),
                     ),
-                ),
-            h.p(Feed(h, { props: { href, label: own.feed } })),
+              ),
+            ),
           ),
       });
     },
