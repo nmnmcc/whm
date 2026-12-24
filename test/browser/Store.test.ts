@@ -180,6 +180,8 @@ layer(services, {
           yield* asked(() => page.goto(at("/store/web-hosting/starter"), { waitUntil: "networkidle" }));
           // The sum is on the page before it has its amount.
           yield* asked(() => total.getByText("€15.40").waitFor());
+          // What is paid for by use is said before an order.
+          yield* asked(() => page.getByRole("row", { name: /^Disk space.*10 GB.*€0\.10/su }).waitFor());
           assert.deepStrictEqual(yield* inSight, [true, true]);
 
           yield* asked(() => page.getByRole("radio", { name: /\/ year/u }).check());

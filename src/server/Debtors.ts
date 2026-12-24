@@ -191,7 +191,7 @@ export const list = Effect.fn("Debtors.list")(function* (filter: DebtorFilter) {
 /** Refuses to remind of what is settled, is being paid, or is asked for by somebody else. */
 const refuseClosed = ({ hold, status }: Ledger.Invoice) => {
   if (status !== "unpaid") return Ledger.refuse("invoice_not_unpaid");
-  if (isPaying(hold)) return Ledger.refuse("payment_under_way");
+  if (isPaying(hold?._tag)) return Ledger.refuse("payment_under_way");
   return hold?._tag === "Collections" ? Ledger.refuse("invoice_on_hold") : Effect.void;
 };
 

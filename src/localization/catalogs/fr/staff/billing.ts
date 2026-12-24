@@ -37,16 +37,6 @@ export const billing: StaffTexts["billing"] = {
         many: `${n.text} de jours ou plus`,
         other: `${n.text} jours ou plus`,
       }),
-    step: {
-      charge: "Prélèvement",
-      reminder: "Rappel",
-      notice: "Relance",
-      late_fee: "Frais de retard",
-      suspension: "Suspension",
-      termination: "Suppression",
-      cancellation: "Annulation",
-      expiry: "Expiration du nom de domaine",
-    },
     group: "Regrouper par",
     ungrouped: "Ne pas regrouper",
     contents: "Pour",
@@ -107,6 +97,12 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "Nouvelle échéance",
     await: "Attendre un paiement",
     awaitHint: "Ni rappel, ni frais de retard, ni suspension avant l’arrivée du paiement",
+    transferHint: (day: string) =>
+      `Virement annoncé par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
+    postponedHint: (day: string) =>
+      `Prélèvement reporté par le client ; ni rappel ni suspension jusqu’au ${day} inclus`,
+    objectionHint: (day: string) =>
+      `Contestée par le client ; ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     promiseHint: (day: string) => `Ni rappel, ni prélèvement, ni suspension jusqu’au ${day} inclus`,
     awaitUntil: "Attendre jusqu’au",
     awaitNoMore: "Ne plus attendre",

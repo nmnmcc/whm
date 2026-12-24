@@ -182,6 +182,7 @@ export const common: Common = {
     pending: "等待银行确认",
     failed: "付款方式未保存",
   },
+  priceFrom: (price: string, day: string) => `${day} 起 ${price}`,
   /** Which days something is about. */
   spans: {
     label: "时间段",

@@ -1,0 +1,215 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a6981776-718e-4f46-8e37-10b29540c08e",
+  "prevIds": [
+    "ea6d5d1e-5125-44b1-b53f-492e2429831e"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "objections"
+      ],
+      "writes": [
+        "s|tbl|public.objections",
+        "n|tbl|public.objections",
+        "e|tbl|public.objections",
+        "n|rel|public.objections",
+        "n|type|public.objections",
+        "n|rel|public.objections_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "objections",
+        "objections_ticket_id_index"
+      ],
+      "writes": [
+        "s|idx|public.objections_ticket_id_index",
+        "n|idx|public.objections_ticket_id_index",
+        "e|idx|public.objections_ticket_id_index",
+        "n|rel|public.objections_ticket_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.objections",
+        "n|sch|public",
+        "n|col|public.objections.ticket_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "objections"
+      ],
+      "writes": [
+        "s|fk|public.objections.objections_invoice_id_invoices_id_fkey",
+        "n|fk|public.objections.objections_invoice_id_invoices_id_fkey",
+        "e|fk|public.objections.objections_invoice_id_invoices_id_fkey",
+        "n|con|public.objections.objections_invoice_id_invoices_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.objections",
+        "n|sch|public",
+        "n|tbl|public.invoices",
+        "n|sch|public",
+        "n|col|public.objections.invoice_id",
+        "n|col|public.invoices.id",
+        "e|uniqueness|public.invoices.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "objections"
+      ],
+      "writes": [
+        "s|fk|public.objections.objections_ticket_id_tickets_id_fkey",
+        "n|fk|public.objections.objections_ticket_id_tickets_id_fkey",
+        "e|fk|public.objections.objections_ticket_id_tickets_id_fkey",
+        "n|con|public.objections.objections_ticket_id_tickets_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.objections",
+        "n|sch|public",
+        "n|tbl|public.tickets",
+        "n|sch|public",
+        "n|col|public.objections.ticket_id",
+        "n|col|public.tickets.id",
+        "e|uniqueness|public.tickets.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "objections",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "invoice_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "ticket_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "objections_ticket_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "ticket_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "objections_invoice_id_invoices_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "invoice_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "invoices",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "objections_ticket_id_tickets_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "ticket_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "tickets",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "objections",
+        "name": "objections_pkey",
+        "columns": [
+          "invoice_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

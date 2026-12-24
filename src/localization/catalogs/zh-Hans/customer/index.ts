@@ -8,6 +8,7 @@ import { frame } from "./frame.ts";
 import { home } from "./home.ts";
 import { orders } from "./orders.ts";
 import { products } from "./products.ts";
+import { progress } from "./progress.ts";
 import { projects } from "./projects.ts";
 import { renewals } from "./renewals.ts";
 import { services } from "./services.ts";
@@ -27,6 +28,7 @@ export const texts: CustomerTexts = {
   home,
   orders,
   products,
+  progress,
   projects,
   renewals,
   services,

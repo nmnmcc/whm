@@ -10,7 +10,10 @@ import { ActorKind, type ContactPermission } from "./Vocabulary.ts";
 export const Doer = Schema.Struct({ kind: ActorKind, name: Schema.NullOr(Schema.String) });
 export type Doer = typeof Doer.Type;
 
-/** What a customer is told of, and what someone must be allowed to see in the account to be told of it. */
+/**
+ * What a customer is told of, and what someone must be allowed to see in the account to be told of it. Payments that
+ * failed are not among it, as they have the words of the provider, which are for staff.
+ */
 export const needsOfHistory = {
   OrderPlaced: "orders",
   OrderAccepted: "orders",
@@ -31,8 +34,6 @@ export const needsOfHistory = {
   DebitNoteIssued: "billing",
   PaymentReceived: "billing",
   PaymentRefunded: "billing",
-  PaymentFailed: "billing",
-  ChargeFailed: "billing",
 
   ServiceActed: "services",
   MailboxMade: "services",

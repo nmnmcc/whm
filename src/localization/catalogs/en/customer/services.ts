@@ -82,16 +82,8 @@ export const services = {
   },
   /** What has to happen before a service that was ordered runs. */
   setup: {
-    title: "Setup",
-    steps: { payment: "Payment", review: "Review", setup: "Setup", done: "Done" },
-    task: "Task",
-    by: "By",
-    payment: (amount: string) => `Payment of ${amount}`,
-    review: (order: string) => `Review of order ${order}`,
+    step: "Setup",
     create: (product: string) => `Setup of ${product}`,
-    waiting: "Not begun",
-    underWay: "Under way",
-    done: "Done",
   },
   panel: {
     open: "Control panel",

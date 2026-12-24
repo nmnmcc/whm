@@ -449,7 +449,7 @@ export const OrderWork = Html.component({
               .children(
                 h.strong(failure.subject),
                 TroubleText(h, { texts, words }, failure.trouble),
-                RetryButton(h, { props: { subject: failure.id, label: common.retry } }),
+                RetryButton(h, { key: failure.id, props: { subject: failure.id, label: common.retry } }),
               ),
           ),
         );

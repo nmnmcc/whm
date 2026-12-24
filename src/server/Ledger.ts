@@ -17,7 +17,7 @@ import { type CalendarDate, max } from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
 import type { CreditReason } from "#domain/Credit";
 import { Refused, type Rule } from "#domain/Errors";
-import type { InvoiceId, TransactionId } from "#domain/Ids";
+import type { CorrectionId, InvoiceId, TransactionId } from "#domain/Ids";
 import { inDecimals, type Money } from "#domain/Money";
 import * as Tax from "#domain/Tax";
 import type { CountryCode, CurrencyCode } from "#domain/Text";
@@ -149,13 +149,19 @@ export const creditNow = Effect.gen(function* () {
 });
 
 /** Moves credit from the customer to an invoice, or back if the amount is negative. */
-const move = Effect.fn("Ledger.move")(function* (invoice: Invoice, amount: Amount.Amount, reason: CreditReason) {
+const move = Effect.fn("Ledger.move")(function* (
+  invoice: Invoice,
+  amount: Amount.Amount,
+  reason: CreditReason,
+  /** The credit note for which it is given back. */
+  correctionId: CorrectionId | null = null,
+) {
   if (amount === 0) return invoice;
   const writer = yield* Writer;
   const { customer } = yield* Account;
   yield* writer
     .insert(tables.creditEntries)
-    .values({ customerId: customer.id, invoiceId: invoice.id, amount: Amount.negate(amount), reason });
+    .values({ customerId: customer.id, invoiceId: invoice.id, correctionId, amount: Amount.negate(amount), reason });
   return yield* again(invoice);
 });
 
@@ -203,6 +209,13 @@ const finalised = Effect.fnUntraced(function* (invoice: Invoice) {
   return yield* again(invoice);
 });
 
+/** The credit note that took something back last. */
+const lastNoteOf = ({ corrections }: Invoice): CorrectionId | null =>
+  Option.match(
+    Array.findLast(corrections, ({ kind }) => kind === "credit_note"),
+    { onNone: () => null, onSome: Struct.get("id") },
+  );
+
 /**
  * Makes an invoice agree with what it holds, after either has changed. An
  * unpaid invoice that holds what there is to pay is paid, and what it was for
@@ -225,10 +238,12 @@ export const settle = Effect.fn("Ledger.settle")(function* (
     invoice: nameOf(invoice),
   });
   const surplus = Amount.max(Amount.zero, Amount.subtract(heldBy(withoutFunds), priceOf(withoutFunds)));
-  const settled = yield* move(withoutFunds, Amount.negate(surplus), {
-    _tag: excess,
-    invoice: nameOf(invoice),
-  });
+  const settled = yield* move(
+    withoutFunds,
+    Amount.negate(surplus),
+    { _tag: excess, invoice: nameOf(invoice) },
+    excess === "Overpaid" ? null : lastNoteOf(invoice),
+  );
   if (!isPaid) return settled;
   const { deliver } = yield* Delivery;
   yield* deliver(settled);
@@ -286,6 +301,8 @@ export interface Taking {
 
 export interface Payment {
   readonly gateway: string;
+  /** What was charged or debited, if that is known. */
+  readonly method?: string | undefined;
   /** The gateway's name for the payment. One that is known already is not booked again. It is empty if there is none. */
   readonly reference: string;
   readonly amount: Amount.Amount;
@@ -384,6 +401,7 @@ const enter = Effect.fn("Ledger.enter")(function* ({
   ...entry
 }: Payment & {
   readonly refundOf?: TransactionId;
+  readonly reason?: string;
   readonly strikeOf?: TransactionId;
   readonly restoreOf?: TransactionId;
 }) {
@@ -409,13 +427,19 @@ const enter = Effect.fn("Ledger.enter")(function* ({
 });
 
 /** Gives a part of some money to an invoice, or takes it back if the amount is negative. */
-const allocate = ({ id: transactionId }: Transaction, { id: invoiceId }: Invoice, amount: Amount.Amount) =>
-  Writer.use((writer) => writer.insert(tables.allocations).values({ transactionId, invoiceId, amount }));
+const allocate = (
+  { id: transactionId }: Transaction,
+  { id: invoiceId }: Invoice,
+  amount: Amount.Amount,
+  correctionId: CorrectionId | null = null,
+) =>
+  Writer.use((writer) => writer.insert(tables.allocations).values({ transactionId, invoiceId, amount, correctionId }));
 
-/** Whether it is the payment that the invoice waits for. Staff who wait for one do not know its name. */
+/** Whether it is the payment that the invoice waits for. Staff and customers who wait for one do not know its name. */
 const isAwaited = ({ hold }: Invoice, payment: Pick<Payment, "gateway" | "reference">) =>
-  hold?._tag === "Payment" &&
-  (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference));
+  hold?._tag === "Transfer" ||
+  (hold?._tag === "Payment" &&
+    (hold.reference === null || (hold.gateway === payment.gateway && hold.reference === payment.reference)));
 
 /** Pays an invoice with a part of a payment, and settles it. */
 const give = Effect.fn("Ledger.give")(function* (payment: Transaction, invoice: Invoice, amount: Amount.Amount) {
@@ -534,7 +558,8 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
 ) {
   if (amount > heldBy(invoice)) return yield* refuse("amount_exceeds_balance");
   const correctionId = invoice.status === "paid" ? yield* Corrections.creditAmount(invoice, amount, reason) : null;
-  yield* move(invoice, Amount.negate(amount), { _tag: "PaymentCredited", payment: payment.reference });
+  const asCredit = { _tag: "PaymentCredited", payment: payment.reference } as const;
+  yield* move(invoice, Amount.negate(amount), asCredit, correctionId);
   yield* auditAccount({
     _tag: "PaymentCredited",
     ...reference(invoice),
@@ -552,7 +577,7 @@ export const refundToCredit = Effect.fn("Ledger.refundToCredit")(function* (
 export const giveBack = Effect.fn("Ledger.giveBack")(function* (invoice: Invoice, order: string) {
   const surplus = Amount.max(Amount.zero, Amount.subtract(heldBy(invoice), priceOf(invoice)));
   if (surplus === 0) return surplus;
-  yield* move(invoice, Amount.negate(surplus), { _tag: "OrderWithdrawn", order });
+  yield* move(invoice, Amount.negate(surplus), { _tag: "OrderWithdrawn", order }, lastNoteOf(invoice));
   yield* auditAccount({ _tag: "OrderCredited", ...reference(invoice), order, amount: yield* accountMoney(surplus) });
   return surplus;
 });
@@ -582,7 +607,7 @@ const takeFrom = Effect.fnUntraced(function* (
   const short = Amount.subtract(Amount.max(isPaid ? priceOf(corrected) : Amount.zero, after), after);
   yield* writeOff(short, refund);
   yield* move(corrected, short, { _tag: "RefundTaken", refund: refund.reference });
-  yield* allocate(refund, corrected, Amount.negate(amount));
+  yield* allocate(refund, corrected, Amount.negate(amount), correctionId);
   yield* auditAccount({
     _tag: "PaymentRefunded",
     ...reference(invoice),
@@ -619,10 +644,11 @@ export const payBack = Effect.fn("Ledger.payBack")(function* (
   if (yield* isKnown(payment.gateway, name)) return Option.none();
   const returned = Amount.negate(Amount.sumAll(Array.map(sources, Struct.get("amount"))));
   const refund = yield* enter({
-    gateway: payment.gateway,
+    ...Struct.pick(payment, ["gateway", "method"]),
     reference: name,
     amount: returned,
     refundOf: payment.id,
+    reason,
     taken: takingOf(payment, returned),
   });
   const made = yield* Effect.forEach(sources, ({ amount, invoiceId }) =>
@@ -721,8 +747,7 @@ export const strike = Effect.fn("Ledger.strike")(function* (payment: Booked, fee
   const { parts, rest, total } = leftOf(payment);
   if (total === 0) return yield* refuse("amount_exceeds_balance");
   const struck = yield* enter({
-    gateway: payment.gateway,
-    reference: payment.reference,
+    ...Struct.pick(payment, ["gateway", "method", "reference"]),
     amount: Amount.negate(total),
     taken: takingOf(payment, Amount.negate(total)),
     fee,
@@ -751,8 +776,12 @@ export const restore = Effect.fn("Ledger.restore")(function* (payment: Transacti
     }),
   );
   const amount = Amount.negate(struck.amount);
-  const { gateway, id, reference: name } = payment;
-  const back = yield* enter({ gateway, reference: name, amount, taken: takingOf(payment, amount), restoreOf: id });
+  const back = yield* enter({
+    ...Struct.pick(payment, ["gateway", "method", "reference"]),
+    amount,
+    taken: takingOf(payment, amount),
+    restoreOf: payment.id,
+  });
   for (const { amount: part, invoiceId } of struck.allocations) {
     yield* give(back, yield* invoiceOf(invoiceId), Amount.negate(part));
   }

@@ -445,7 +445,9 @@ export const nextCharge = (
   { settings, today }: Pick<Office["Service"], "settings" | "today">,
 ): CalendarDate.CalendarDate | null => {
   const day = following(chargeDays(dueOn, settings), chargesTried);
-  return day === null || !owed || Predicate.isNotNull(hold) ? null : CalendarDate.max(today, day);
+  if (day === null || !owed) return null;
+  if (hold?._tag === "Postponed") return CalendarDate.addDays(hold.until, 1);
+  return Predicate.isNotNull(hold) ? null : CalendarDate.max(today, day);
 };
 
 /** What can be renewed. */

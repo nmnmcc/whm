@@ -93,11 +93,8 @@ export const catalog: StaffTexts["catalog"] = {
     left: "Unidades restantes",
     stockHint: "Vale na hora; cada pedido retira uma unidade",
     usage: {
-      title: "Cobrança por uso",
       hint: "Além do preço, por mês civil; as alterações valem a partir do mês seguinte",
-      included: "Incluído por mês",
       scheme: "Cálculo",
-      schemes: { graduated: "Cada faixa pelo próprio preço", reached: "Tudo pelo preço da faixa alcançada" },
       from: "Acima de",
       perUnit: (currency) => `Por GB, ${currency}`,
       byRate: "Pela taxa de câmbio",

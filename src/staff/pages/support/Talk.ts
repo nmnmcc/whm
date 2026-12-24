@@ -33,7 +33,7 @@ import { activityText } from "#localization/ActivityText";
 
 import { addresses, commands } from "../../Client.ts";
 import { leaving } from "../../Going.ts";
-import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute, TicketForm } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -452,6 +452,18 @@ export const Talk = Html.component({
                   [texts.support.newTicket.email, h.a.attr("href", `mailto:${asking.email}`).children(asking.email)],
                   [own.opened, Moment(h, words, ticket.createdAt)],
                   [own.service, ticket.service === null ? null : ServiceLink(h, words, visit, ticket.service)],
+                  [
+                    texts.titles.Invoice,
+                    Array.isReadonlyArrayEmpty(ticket.invoices)
+                      ? null
+                      : h.div
+                          .class("row")
+                          .children(
+                            Array.map(ticket.invoices, (invoice) =>
+                              h.span.key(invoice.id).children(InvoiceLink(h, words, visit, invoice)),
+                            ),
+                          ),
+                  ],
                   [own.language, endonyms[language]],
                   [own.number, ticket.number],
                 ]),

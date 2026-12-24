@@ -12,6 +12,7 @@ import { type Effect, Effects } from "#components/Effects";
 import type { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { OfferedUse } from "#components/Metering";
 import { Page } from "#components/Page";
 import { RadioRows } from "#components/RadioRows";
 import { Head } from "#components/Record";
@@ -29,6 +30,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { Payment } from "../billing/PayNow.ts";
 import { ListPayMethods, methodOf, otherWay, usableIn, WayField } from "../billing/Way.ts";
 import { Additions, Entry, Total } from "../store/Quoted.ts";
@@ -169,6 +171,7 @@ const Difference = <M, Way extends View.Children<M>[number]>(
             isPaid && way,
           ),
         Effects(h, words, effects),
+        Array.isReadonlyArrayNonEmpty(quote.usage) && OfferedUse(h, words, currency, quote.usage),
         Outcome(h, words, submission),
         Submit(h, isPaid ? texts.billing.invoice.payAmount(format.money(due)) : own.apply, submission),
       );
@@ -371,7 +374,7 @@ export const Plan = Html.component({
               h.div.children(
                 LinkButton(h, {
                   label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-                  href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+                  href: payLink(owed.id),
                   look: "main",
                 }),
               ),

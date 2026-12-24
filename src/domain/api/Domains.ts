@@ -2,19 +2,13 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import {
-  DomainEntry,
-  DomainFilter,
-  DomainView,
-  ExtraOffer,
-  needOfDomainAction,
-  Renewable,
-  RenewableFilter,
-} from "../Domains.ts";
+import { DomainEntry, DomainFilter, ExtraOffer, needOfDomainAction, Renewable, RenewableFilter } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
+import { OwnDomainView } from "../OwnDomains.ts";
 import { Page } from "../Page.ts";
 import { InvoiceName } from "../Reference.ts";
+import { HostName } from "../Text.ts";
 import { DomainExtra } from "../Vocabulary.ts";
 import { AreaOfCustomer, Confirmed, CustomerAccess, NeedsOfCustomer } from "./Access.ts";
 import { lookOfDomain } from "./Hosted.ts";
@@ -39,7 +33,9 @@ export class DomainsApi extends HttpApiGroup.make("domains")
     /** The domains of the account. */
     HttpApiEndpoint.get("list", "/domains", { query: DomainFilter, success: Page(DomainEntry), error }),
     /** A domain, and what can be done with it. */
-    HttpApiEndpoint.get("get", "/domains/:id", { params, success: DomainView, error }),
+    HttpApiEndpoint.get("get", "/domains/:id", { params, success: OwnDomainView, error }),
+    /** The same by its name. If the account had it more than once, the one that goes on. */
+    HttpApiEndpoint.get("named", "/domains/named/:name", { params: { name: HostName }, success: OwnDomainView, error }),
     /** What can be renewed, the domains that expire first before the others. A renewal is ordered by itself or in a cart. */
     HttpApiEndpoint.get("renewals", "/domains/renewals", {
       query: RenewableFilter,

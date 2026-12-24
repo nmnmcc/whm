@@ -106,6 +106,7 @@ export const setup = {
     amount: "Amount",
     afterOrder: { order: "The order", invoice: "The invoice", payment: "The payment provider" },
     when: "When",
+    objectionDays: "Invoice on hold for",
     lateFeeMinimum: "Minimum",
     lateFeeMinimumHint: "In the default currency",
     againEvery: "Every",

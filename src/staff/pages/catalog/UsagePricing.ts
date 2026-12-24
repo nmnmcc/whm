@@ -64,7 +64,7 @@ const UsageInputs = <M>(
   currencies: Currencies,
 ) => {
   const fields = Fields.of(h, words, form);
-  const { metric: names } = words.messages.vocabulary;
+  const { metering, vocabulary } = words.messages;
   const [standard, ...others] = currencies;
 
   const steps = (usage: Form.Cell<Usage, Values>) => {
@@ -131,25 +131,25 @@ const UsageInputs = <M>(
   return fields.sheet(
     fields.group(
       "usage",
-      { label: own.usage.title, hint: own.usage.hint },
+      { label: metering.title, hint: own.usage.hint },
       ...Array.map(Metric.literals, (metric) =>
         h.div.key(metric).children(
           fields.switched(
             fields.cell(metric),
             {
-              label: names[metric],
+              label: vocabulary.metric[metric],
               start: { included: 0, scheme: "graduated", steps: [stepFrom(0, currencies)] },
             },
             (usage) =>
               h.div.class("stack").children(
                 h.div.class("columns").children(
                   fields.quantity(Form.at(usage, "included"), {
-                    label: own.usage.included,
+                    label: metering.includedMonthly,
                     unit: own.usage.gigabytes,
                   }),
                   fields.select(Form.at(usage, "scheme"), {
                     label: own.usage.scheme,
-                    options: Array.map(Scheme.literals, (value) => ({ value, label: own.usage.schemes[value] })),
+                    options: Array.map(Scheme.literals, (value) => ({ value, label: metering.schemes[value] })),
                   }),
                 ),
                 steps(usage),

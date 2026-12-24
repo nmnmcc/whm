@@ -19,6 +19,7 @@
 import { type AnyColumn, type SQL, sql } from "drizzle-orm";
 import { Array, DateTime, Effect, Schema, Stream } from "effect";
 
+import type { CustomerSession } from "#domain/Access";
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
@@ -29,6 +30,7 @@ import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mailCustomer } from "./Jobs.ts";
 import { Account, auditAccount, Office } from "./Operation.ts";
+import * as OwnFiles from "./OwnFiles.ts";
 
 const { allocations, corrections, creditedItems, creditEntries, currencies, invoiceItems, invoices, transactions } =
   tables;
@@ -181,6 +183,19 @@ export const statement = Effect.fn("Books.statement")(function* (filter: SpanFil
   });
   const [closing, written] = lines;
   return { span, opening: money(opening), lines: written, closing: money(closing) } satisfies Statement;
+});
+
+/** The statement for a spreadsheet. */
+export const file = Effect.fn("Books.file")(function* (session: CustomerSession, filter: SpanFilter) {
+  const { lines } = yield* statement(filter);
+  return yield* OwnFiles.table(session, "statement", ["day", "description", "amount", "balance"], (words) =>
+    Array.map(lines, ({ amount, balance, change, day }) => ({
+      day: { _tag: "Day", value: day },
+      description: { _tag: "Text", value: Change.match(change, words.messages.statement.change(words.format)) },
+      amount: { _tag: "Money", value: amount },
+      balance: { _tag: "Money", value: balance },
+    })),
+  );
 });
 
 /** Mails the statement of some days to the customer, with its document. */

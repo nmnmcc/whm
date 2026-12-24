@@ -182,6 +182,7 @@ export const common: Common = {
     pending: "銀行の確認待ち",
     failed: "お支払い方法を保存できませんでした",
   },
+  priceFrom: (price: string, day: string) => `${day} から ${price}`,
   /** Which days something is about. */
   spans: {
     label: "期間",

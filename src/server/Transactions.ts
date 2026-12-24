@@ -34,7 +34,7 @@ const isNew = <A>(made: Option.Option<A>) =>
 
 /** Money that moved, or the part of it that an invoice got. */
 export const movementFrom = (transaction: Ledger.Transaction, amount: Amount.Amount): PaymentView => ({
-  ...Struct.pick(transaction, ["id", "gateway", "reference", "paidOn"]),
+  ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn"]),
   kind: kindOf(transaction),
   amount,
 });
@@ -192,7 +192,7 @@ export const list = Effect.fn("Transactions.list")(function* ({ before, ...filte
   });
   return pageOf(
     Array.map(found, ({ allocations, amount, customer: { money: currency, ...customer }, fee, ...transaction }) => ({
-      ...Struct.pick(transaction, ["id", "gateway", "reference", "paidOn", "note", "isStruck"]),
+      ...Struct.pick(transaction, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck"]),
       kind: kindOf({ ...transaction, amount }),
       amount: { amount, currency },
       fee: { amount: fee, currency },
@@ -233,7 +233,7 @@ export const view = Effect.fn("Transactions.view")(function* (id: TransactionId)
   const left = Ledger.leftOf(found);
   const credited = Amount.sumAll(Array.map(credit, Struct.get("amount")));
   return {
-    ...Struct.pick(found, ["id", "gateway", "reference", "paidOn", "note", "isStruck", "createdAt"]),
+    ...Struct.pick(found, ["id", "gateway", "method", "reference", "paidOn", "note", "isStruck", "createdAt"]),
     kind,
     amount: { amount, currency },
     fee: { amount: fee, currency },

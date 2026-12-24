@@ -4,17 +4,19 @@ import { UiHttpApi } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
 import { Day, Status } from "#components/Show";
-import { HoldBadge } from "#components/Status";
+import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
-import type { Owed, OwedInvoice } from "#domain/Invoices";
+import { isPaying } from "#domain/Hold";
+import type { OwnInvoiceEntry } from "#domain/Invoices";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { purchasesName } from "#localization/Purchases";
 
 import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Charged } from "./Charged.ts";
+import { payLink } from "./PayLink.ts";
 
 export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed", {
   ...queries,
@@ -22,17 +24,32 @@ export class GetOwed extends UiHttpApi.QueryService<GetOwed>()("customer/GetOwed
   endpoint: "owed",
 }) {}
 
-export const isLate = ({ today }: Pick<Wording, "today">, { dueOn }: Pick<OwedInvoice, "dueOn">): boolean =>
-  CalendarDate.isBefore(dueOn, today);
+export const isLate = (
+  { today }: Pick<Wording, "today">,
+  { dueOn, status }: Pick<OwnInvoiceEntry, "dueOn" | "status">,
+): boolean => status === "unpaid" && CalendarDate.isBefore(dueOn, today);
 
 /** Nobody pays again while a payment is under way. */
-const isPayable = ({ hold }: OwedInvoice): boolean => hold !== "Payment";
+export const isPayable = ({ hold, status }: OwnInvoiceEntry): boolean => status === "unpaid" && !isPaying(hold);
 
-const payLink = <M>(
+/** How an invoice stands: what is unpaid is late from the day after it was due. */
+export const StandingOf = <M>(
+  h: Html.H<M>,
+  words: Wording,
+  { billing: { owed: own } }: CustomerTexts,
+  invoice: OwnInvoiceEntry,
+) =>
+  invoice.hold !== null
+    ? HoldBadge(h, words, invoice.hold)
+    : isLate(words, invoice)
+      ? Status(h, "bad", own.late(words.format.count(CalendarDate.daysUntil(invoice.dueOn, words.today))))
+      : InvoiceBadge(h, words, invoice.status);
+
+const PayLink = <M>(
   h: Html.H<M>,
   { messages: { common } }: Wording,
   { billing: { invoices } }: CustomerTexts,
-  invoice: OwedInvoice,
+  invoice: OwnInvoiceEntry,
 ) => {
   const { id, number } = invoice;
   return (
@@ -40,7 +57,7 @@ const payLink = <M>(
     h.strong(
       h.a
         .attrs({
-          href: CustomerRoute.Invoice.href({ params: { id } }),
+          href: payLink(id),
           "aria-label": common.about(invoices.pay, number ?? ""),
         })
         .children(invoices.pay),
@@ -48,17 +65,7 @@ const payLink = <M>(
   );
 };
 
-/** The way to pay all at once, where there are several. */
-export const PayAll = <M>(
-  h: Html.H<M>,
-  { format }: Wording,
-  { billing: { invoice } }: CustomerTexts,
-  { balance, invoices }: Owed,
-) =>
-  Array.countBy(invoices, isPayable) > 1 &&
-  h.strong(h.a.attr("href", CustomerRoute.GatherInvoices.href()).children(invoice.payAmount(format.money(balance))));
-
-const numberLink = <M>(h: Html.H<M>, { id, number }: OwedInvoice) =>
+const numberLink = <M>(h: Html.H<M>, { id, number }: OwnInvoiceEntry) =>
   h.a
     .class("number")
     .attr("href", CustomerRoute.Invoice.href({ params: { id } }))
@@ -69,16 +76,10 @@ export const OwedTable = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
-  invoices: ReadonlyArray<OwedInvoice>,
+  invoices: ReadonlyArray<OwnInvoiceEntry>,
 ) => {
   const { format, messages } = words;
   const { owed: own, invoices: listed } = texts.billing;
-  const state = (invoice: OwedInvoice) =>
-    invoice.hold !== null
-      ? HoldBadge(h, words, invoice.hold)
-      : isLate(words, invoice)
-        ? Status(h, "bad", own.late(format.count(CalendarDate.daysUntil(invoice.dueOn, words.today))))
-        : Status(h, "warn", messages.vocabulary.invoiceStatus.unpaid);
   return Table(h, words, {
     rows: invoices,
     key: ({ id }) => id,
@@ -87,14 +88,14 @@ export const OwedTable = <M>(
       { name: own.number, cell: (invoice) => numberLink(h, invoice) },
       { name: own.contents, cell: ({ about }) => purchasesName(words, about) },
       { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn) },
-      { name: listed.status, cell: state },
+      { name: listed.status, cell: (invoice) => StandingOf(h, words, texts, invoice) },
       { name: own.charge, cell: ({ charge }) => charge !== null && Charged(h, words, charge.method, charge.day) },
       {
         name: own.suspension,
         cell: ({ suspendsOn }) => suspendsOn !== null && Day(h, words, suspendsOn),
       },
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => payLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
     ],
   });
 };
@@ -104,7 +105,7 @@ export const OwedBrief = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: CustomerTexts,
-  invoices: ReadonlyArray<OwedInvoice>,
+  invoices: ReadonlyArray<OwnInvoiceEntry>,
 ) => {
   const { format, messages } = words;
   const own = texts.billing.owed;
@@ -117,11 +118,11 @@ export const OwedBrief = <M>(
       { name: own.due, cell: ({ dueOn }) => Day(h, words, dueOn) },
       { name: own.charge, cell: ({ charge }) => charge !== null && Charged(h, words, charge.method, charge.day) },
       { name: messages.document.amount, cell: ({ balance }) => format.money(balance), isNumber: true },
-      { name: null, cell: (invoice) => payLink(h, words, texts, invoice) },
+      { name: null, cell: (invoice) => PayLink(h, words, texts, invoice) },
     ],
   });
 };
 
 /** Whether any of what is owed is late. */
-export const areLate = (words: Pick<Wording, "today">, invoices: ReadonlyArray<OwedInvoice>): boolean =>
+export const areLate = (words: Pick<Wording, "today">, invoices: ReadonlyArray<OwnInvoiceEntry>): boolean =>
   Array.some(invoices, (invoice) => isLate(words, invoice));

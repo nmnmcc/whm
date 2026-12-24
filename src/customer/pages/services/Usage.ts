@@ -5,7 +5,7 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
+import { DownloadButton } from "#components/Button";
 import { Columns } from "#components/Chart";
 import { Segments } from "#components/Control";
 import { Loaded } from "#components/Loaded";
@@ -14,13 +14,13 @@ import { Head, Part } from "#components/Record";
 import { Words } from "#components/Words";
 import { ServiceId } from "#domain/Ids";
 import { OwnServiceView, type UsageMonth } from "#domain/Services";
-import { addressIn } from "#domain/Site";
 import { Metric } from "#domain/Vocabulary";
 
 import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Tabs, titleOf } from "./Frame.ts";
+import { Metering } from "./Metering.ts";
 import { GetUsage } from "./Queries.ts";
 import { rightsOf } from "./Rights.ts";
 import { sizeOf } from "./Used.ts";
@@ -48,7 +48,11 @@ const Message = UiSchema.TaggedEnum({ Chose: { metric: Metric } });
 
 export const UsagePage = Html.component({
   name: "UsagePage",
-  props: Schema.Struct({ service: OwnServiceView }),
+  props: Schema.Struct({
+    service: OwnServiceView,
+    /** Whether the form with what its use may cost is open. */
+    isLimiting: Schema.Boolean,
+  }),
   model: Schema.Struct({ metric: Metric }),
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
@@ -61,7 +65,7 @@ export const UsagePage = Html.component({
       const { texts, visit, words } = h.reads;
       const { format } = words;
       const { parts, title, usage: own } = texts.services;
-      const { service } = h.props;
+      const { isLimiting, service } = h.props;
       const rights = rightsOf(visit, service);
       const names = { disk: own.space, traffic: own.traffic };
       const last = Option.getOrNull(AsyncResult.value(h.queries.usage))?.last ?? null;
@@ -89,11 +93,10 @@ export const UsagePage = Html.component({
                   rights.may("services.change") &&
                   RefreshButton(h, { props: { subject: service.id, label: own.refresh, success: own.refreshed } }),
                 last !== null &&
-                  LinkButton(h, {
+                  DownloadButton(h, visit.site, {
                     label: "CSV",
-                    icon: "download",
-                    href: addressIn(visit.site, addresses.services.usageFile({ params: { id: service.id } })),
-                  }).attrs({ rel: "external", download: "" }),
+                    path: addresses.services.usageFile({ params: { id: service.id } }),
+                  }),
               ],
             }),
             service.isWebsite && Tabs(h, words, texts, rights, service, "usage"),
@@ -137,6 +140,7 @@ export const UsagePage = Html.component({
                   ),
               );
             }),
+            Metering(h, { props: { service, isLimiting } }),
           ),
       });
     },

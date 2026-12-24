@@ -6,6 +6,7 @@ import * as Amount from "#domain/Amount";
 import type { InvoiceId } from "#domain/Ids";
 import { Change, invoiceOf, type Statement } from "#domain/Statements";
 
+import { Figures } from "./Record.ts";
 import { Day } from "./Show.ts";
 import { Table } from "./Table.ts";
 import type { Wording } from "./Words.ts";
@@ -22,20 +23,15 @@ export const StatementTable = <M>(
   const said = own.change(format);
   const money = (amount: Amount.Amount) => (amount <= 0 ? "" : format.money({ ...closing, amount }));
   const rows = Array.map(lines, (line, index) => ({ ...line, index }));
+  const sum = (part: (amount: Amount.Amount) => Amount.Amount) =>
+    format.money({ ...closing, amount: Amount.sumAll(Array.map(lines, ({ amount: { amount } }) => part(amount))) });
   return h.div.class("stack").children(
-    h.ul.class("tiles").children(
-      ...Array.map(
-        [
-          [own.opening, opening],
-          [own.closing, closing],
-        ] as const,
-        ([label, value]) =>
-          h.li
-            .key(label)
-            .class("tile")
-            .children(h.span.class("faint").children(label), h.div.class("figure").children(format.money(value))),
-      ),
-    ),
+    Figures(h, [
+      [own.opening, format.money(opening)],
+      [own.debit, sum((amount) => Amount.max(Amount.zero, amount))],
+      [own.credit, sum((amount) => Amount.max(Amount.zero, Amount.negate(amount)))],
+      [own.closing, format.money(closing)],
+    ]),
     Table(h, words, {
       rows,
       key: ({ index }) => `${index}`,

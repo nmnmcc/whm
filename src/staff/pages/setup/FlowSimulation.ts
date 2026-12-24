@@ -152,7 +152,7 @@ export const FlowSimulation = Html.component({
           return on === null ? setup.never : Day(h, words, on);
         };
         const steps = (all: ReadonlyArray<FlowStep>, isOther: boolean) => {
-          const named = format.list(Array.map(all, (step) => stepName(texts, step)));
+          const named = format.list(Array.map(all, (step) => stepName(words, texts, step)));
           return isOther ? h.strong(named) : named;
         };
         return h.div.class("stack").children(

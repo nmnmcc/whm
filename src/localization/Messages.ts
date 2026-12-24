@@ -10,6 +10,7 @@ import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
 import type { CaptchaKind, CaptchaPlace } from "#domain/Captcha";
+import type { OwnCorrectionColumn } from "#domain/Corrections";
 import type { CreditReason } from "#domain/Credit";
 import type { DataPart } from "#domain/CustomerData";
 import type { Cycle } from "#domain/Cycle";
@@ -26,10 +27,12 @@ import type { Task } from "#domain/Job";
 import type { LookFileKind } from "#domain/Look";
 import type { Draft, MessageName } from "#domain/Message";
 import type { Limit, MachineAction } from "#domain/Modules";
+import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { DeliveryState } from "#domain/Peppol";
+import type { PursuitStep } from "#domain/Pursuit";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
@@ -92,6 +95,7 @@ import type {
 
 import type { Common } from "./catalogs/en/common.ts";
 import type { Entrance } from "./catalogs/en/entrance.ts";
+import type { MeteringWords } from "./catalogs/en/metering.ts";
 import type { RegistryWords } from "./catalogs/en/registry.ts";
 import type { Format } from "./Format.ts";
 import type { Count } from "./Plural.ts";
@@ -214,6 +218,8 @@ export interface DocumentWords {
   /** The part of a quote that is due when it is accepted, and what is due some days later. */
   readonly deposit: (share: string) => string;
   readonly rest: (days: Count) => string;
+  /** The credit of the account, as a way to pay. */
+  readonly credit: string;
   /** What the credit of the account paid, and what was paid in excess and is credit now. */
   readonly fromCredit: string;
   readonly toCredit: string;
@@ -284,6 +290,8 @@ export interface Vocabulary {
   readonly metric: Names<Metric>;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
+  readonly objectionKind: Names<ObjectionKind>;
+  readonly pursuitStep: Names<PursuitStep>;
   readonly documentKind: Names<DocumentKind>;
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
@@ -414,7 +422,9 @@ interface FeedWords {
 export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
-  readonly column: Names<ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnProductColumn>;
+  readonly column: Names<
+    ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnCorrectionColumn | OwnProductColumn
+  >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;
   readonly answer: Names<"no" | "yes">;
@@ -484,6 +494,16 @@ export interface Messages {
   };
   /** Why a service is suspended. */
   readonly suspension: Cases<Suspension>;
+  /** The ticket in which a customer says what is wrong with an invoice. */
+  readonly objection: {
+    readonly subject: (invoice: string) => string;
+    /** One of the lines before what they have written. */
+    readonly fact: (name: string, value: string) => string;
+    /** What is wrong: the amount, the contents, and so on. */
+    readonly kind: string;
+    /** What the customer says it should come to. */
+    readonly expected: string;
+  };
   /** The ticket that tells staff what to do by hand for a service without a panel. */
   readonly handWork: {
     /** In the language of the customer, who sees the ticket. */
@@ -512,7 +532,16 @@ export interface Messages {
 /** What the pages for customers and those for staff have in common. */
 export interface SharedMessages extends Pick<
   Messages,
-  "activity" | "credit" | "denial" | "document" | "invoice" | "rule" | "statement" | "suspension" | "vocabulary"
+  | "activity"
+  | "credit"
+  | "denial"
+  | "document"
+  | "invoice"
+  | "objection"
+  | "rule"
+  | "statement"
+  | "suspension"
+  | "vocabulary"
 > {
   readonly common: Common;
   readonly entrance: Entrance;
@@ -522,5 +551,6 @@ export interface SharedMessages extends Pick<
     readonly reinstallQuestion: (name: string) => string;
     readonly reinstallConsequence: string;
   };
+  readonly metering: MeteringWords;
   readonly registry: RegistryWords;
 }

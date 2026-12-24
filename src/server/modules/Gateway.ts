@@ -12,6 +12,7 @@ import type { Headers } from "effect/http";
 
 import type { Address } from "#domain/Address";
 import type { Balance } from "#domain/Balances";
+import type { Payee } from "#domain/BankTransfers";
 import type { Evidence } from "#domain/Disputes";
 import type { CustomerId, PayableId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
@@ -159,16 +160,22 @@ export type Scan = {
   readonly expiresAt: DateTime.Utc | null;
 };
 
+/** Nobody can pay through the provider from this browser. The text says in every language from which they can. */
+export type Elsewhere = { readonly _tag: "Elsewhere"; readonly text: Translated };
+
 /**
  * What the customer does to pay: goes to a page of the provider, fills in its
- * form on the page, scans a code, or reads how to.
+ * form on the page, scans a code, or opens the page in another browser.
  */
-export type Checkout =
-  | Redirect
-  | Posted
-  | Embedded
-  | Scan
-  | { readonly _tag: "Instructions"; readonly text: Translated };
+export type Checkout = Redirect | Posted | Embedded | Scan | Elsewhere;
+
+/** How customers pay by themselves. */
+export interface Instructions {
+  /** The account that they send the money to. Nothing if it goes to no bank, such as cash at a counter. */
+  readonly payee: Payee | null;
+  /** What else there is to say, in as many languages as the operator wants. */
+  readonly text: Translated;
+}
 
 /** Who is about to pay, as the browser shows them. Providers have pages for computers and for telephones. */
 export interface Visitor {
@@ -193,8 +200,8 @@ export interface Notification {
   readonly body: string;
 }
 
-/** A processor, opened with the account of the operator. */
-export interface Gateway {
+/** What an account at a provider can do besides having the customer pay now. */
+export interface Abilities {
   /** The form of the provider that it shows on the pages, if it does. wsctl knows what each loads. */
   readonly element?: Element["_tag"];
   /** What the account takes, if not any currency. What is owed in another is converted as the way says. */
@@ -203,7 +210,6 @@ export interface Gateway {
   readonly isTest?: boolean;
   /** Finds out whether the account works, by asking for something that changes nothing. */
   readonly trial?: Effect.Effect<void, ModuleError>;
-  readonly checkout: (payable: Payable, visitor: Visitor) => Effect.Effect<Checkout, ModuleError>;
   /** Verifies a notification and tells what it reports. What is of no interest reports nothing. */
   readonly notified?: (notification: Notification) => Effect.Effect<ReadonlyArray<Event>, ModuleError>;
   /**
@@ -266,6 +272,19 @@ export interface Gateway {
   /** What it holds for the operator now, in each currency. */
   readonly balance?: Effect.Effect<ReadonlyArray<Balance>, ModuleError>;
 }
+
+/** A processor, opened with the account of the operator. */
+export interface Processor extends Abilities {
+  /** Begins a payment of the customer. */
+  readonly checkout: (payable: Payable, visitor: Visitor) => Effect.Effect<Checkout, ModuleError>;
+}
+
+/** A way to pay in which no processor takes part, so that staff enter the money when it is there. */
+export interface ByHand extends Abilities {
+  readonly instructions: Instructions;
+}
+
+export type Gateway = Processor | ByHand;
 
 export type { Means };
 

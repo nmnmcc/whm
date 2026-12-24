@@ -1,13 +1,32 @@
 /** The invoices of the account, and how the customer pays them. */
 import { Schema } from "effect";
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { CorrectionEntry, CorrectionFilter } from "../Corrections.ts";
+import { Positive } from "../Amount.ts";
+import { BankTransfer } from "../BankTransfers.ts";
+import { CalendarDate } from "../CalendarDate.ts";
+import {
+  OwnCorrectionEntry,
+  OwnCorrectionFilter,
+  OwnCorrectionSelection,
+  OwnCorrectionSummary,
+  OwnCorrectionView,
+} from "../Corrections.ts";
 import { CreditFilter, CreditPurchase, CreditView } from "../Credit.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
-import { InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
-import { InvoiceEntry, InvoiceFilter, InvoiceView, JointPaymentView, Owed } from "../Invoices.ts";
+import { CorrectionId, InvoiceId, JointPaymentId, PayableId, PayMethodId } from "../Ids.ts";
+import {
+  JointPaymentView,
+  Owed,
+  OwnInvoiceEntry,
+  OwnInvoiceFilter,
+  OwnInvoiceSelection,
+  OwnInvoiceSummary,
+  OwnInvoiceView,
+  Scheduled,
+} from "../Invoices.ts";
 import { GatewayName } from "../Modules.ts";
+import { Objection } from "../Objections.ts";
 import { Page } from "../Page.ts";
 import {
   Checkout,
@@ -19,26 +38,58 @@ import {
   PayMethodView,
   WayToPay,
 } from "../Payments.ts";
+import { MadeTicket } from "../Support.ts";
 import { AreaOfCustomer, CustomerAccess, NeedsOfCustomer, VisitorAccess } from "./Access.ts";
+import { UploadLimit, withFiles } from "./Files.ts";
 
 const error = [Refused, NotFound];
 const limited = [...error, TooMany];
 const invoice = { id: InvoiceId };
 const payable = { id: PayableId };
+const transfer = { ...payable, gateway: GatewayName };
+/** How much the credit of the account pays first, so that this way pays only the rest. */
+const credit = Schema.optionalKey(Positive);
 const payMethod = { id: PayMethodId };
 
 export class BillingApi extends HttpApiGroup.make("billing")
   .add(
     /** The invoices of the account, the newest first. */
-    HttpApiEndpoint.get("invoices", "/invoices", { query: InvoiceFilter, success: Page(InvoiceEntry), error }),
+    HttpApiEndpoint.get("invoices", "/invoices", { query: OwnInvoiceFilter, success: Page(OwnInvoiceEntry), error }),
+    /** By what that list can be narrowed down, with the credit and what was paid this year. */
+    HttpApiEndpoint.get("invoiceSummary", "/invoices/summary", { success: OwnInvoiceSummary, error }),
+    /** The same list for a spreadsheet, all of it at once. */
+    HttpApiEndpoint.get("invoicesFile", "/invoices/file", {
+      query: OwnInvoiceSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
+    /**
+     * What comes next by itself: the invoices that will be issued for what renews itself, and what is charged or due.
+     * It holds the services and the domains that whoever asks may see.
+     */
+    HttpApiEndpoint.get("scheduled", "/scheduled-payments", { success: Schema.Array(Scheduled), error }),
     /** What is to be paid, with what is charged by itself and when, and what is suspended if nobody pays. */
     HttpApiEndpoint.get("owed", "/owed-invoices", { success: Owed, error }),
-    /** An invoice with its lines, its payments, and the ways to pay it. */
-    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: InvoiceView, error }),
-    /** The credit notes and debit notes to them. */
+    /** An invoice with its lines, its payments, the ways to pay it, and what comes next if nobody does. */
+    HttpApiEndpoint.get("invoice", "/invoices/:id", { params: invoice, success: OwnInvoiceView, error }),
+    /** The credit notes and debit notes to them, and money that went back without one, the latest first. */
     HttpApiEndpoint.get("corrections", "/corrections", {
-      query: CorrectionFilter,
-      success: Page(CorrectionEntry),
+      query: OwnCorrectionFilter,
+      success: Page(OwnCorrectionEntry),
+      error,
+    }),
+    /** What the credit notes, the debit notes and the refunds of this year come to. */
+    HttpApiEndpoint.get("correctionSummary", "/corrections/summary", { success: OwnCorrectionSummary, error }),
+    /** The same list for a spreadsheet, all of it at once. */
+    HttpApiEndpoint.get("correctionsFile", "/corrections/file", {
+      query: OwnCorrectionSelection,
+      success: HttpApiSchema.StreamUint8Array({ contentType: "text/csv" }),
+      error,
+    }),
+    /** A credit note or debit note with its lines, and what it changed about its invoice. */
+    HttpApiEndpoint.get("correction", "/corrections/:id", {
+      params: { id: CorrectionId },
+      success: OwnCorrectionView,
       error,
     }),
     /** Has several unpaid invoices be paid at once. Answers with what is to be paid for them. */
@@ -56,8 +107,49 @@ export class BillingApi extends HttpApiGroup.make("billing")
     /** Begins a payment with a processor, of an invoice or of several at once. */
     HttpApiEndpoint.post("checkOut", "/payables/:id/checkouts", {
       params: payable,
-      payload: Schema.Struct({ gateway: GatewayName }),
+      payload: Schema.Struct({ gateway: GatewayName, credit }),
       success: Checkout,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /** Where the customer sends the money who pays by transfer, how much, and what to write on it. */
+    HttpApiEndpoint.get("transfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
+      success: BankTransfer,
+      error,
+    }),
+    /**
+     * Announces that the money is on its way. For some days the invoices are left alone, and nobody can pay them another
+     * time. The operator sets how many days, and they are given once for each invoice.
+     */
+    HttpApiEndpoint.post("announceTransfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Moves the next automatic charge of an invoice to another day. `movable` of the invoice has the days that there are
+     * to choose from. The first of them is the one on which it would be by itself.
+     */
+    HttpApiEndpoint.put("moveCharge", "/invoices/:id/charge-day", {
+      params: invoice,
+      payload: Schema.Struct({ on: CalendarDate }),
+      error: limited,
+    }).annotate(NeedsOfCustomer, "billing"),
+    /**
+     * Says what is wrong with an invoice. That opens a ticket with the department that `objecting` of the invoice names,
+     * and until the day that stands there the customer gets no reminders and is not charged. Each invoice can be objected
+     * to once: what comes after that is said in the ticket.
+     */
+    HttpApiEndpoint.post("object", "/invoices/:id/objections", {
+      params: invoice,
+      payload: withFiles(Objection),
+      success: MadeTicket,
+      error,
+    })
+      .middleware(UploadLimit)
+      .annotate(NeedsOfCustomer, "billing"),
+    /** Takes the announcement back, so that the invoices can be paid in another way. */
+    HttpApiEndpoint.delete("withdrawTransfer", "/payables/:id/transfers/:gateway", {
+      params: transfer,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),
     /**
@@ -75,7 +167,7 @@ export class BillingApi extends HttpApiGroup.make("billing")
      */
     HttpApiEndpoint.post("pay", "/payables/:id/payments", {
       params: payable,
-      payload: Schema.Struct({ payMethodId: PayMethodId }),
+      payload: Schema.Struct({ payMethodId: PayMethodId, credit }),
       success: Outcome,
       error: limited,
     }).annotate(NeedsOfCustomer, "billing"),

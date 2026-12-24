@@ -35,6 +35,9 @@ import type { DocumentKind } from "./Vocabulary.ts";
 export const Format = Schema.Literals(["pdf", "facturx", "xrechnung", "peppol"]);
 export type Format = typeof Format.Type;
 
+/** Whether a customer has an e-invoice of a document. Those of an account that receives the PDF alone are for staff. */
+export const isReceived = (einvoice: Format | null): boolean => einvoice !== null && einvoice !== "pdf";
+
 /** What accounts can choose. Peppol sends from a Peppol ID of the operator, which it needs first. */
 export const offeredFormats = ({ peppolId }: { readonly peppolId: ParticipantId | null }): ReadonlyArray<Format> =>
   peppolId === null ? Format.pick(["pdf", "facturx", "xrechnung"]).literals : Format.literals;

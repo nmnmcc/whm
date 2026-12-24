@@ -80,7 +80,7 @@ layer(World.layer, { buildPerTest: true })("Ways to pay", (test) => {
       yield* Payments.saveGateway({
         name: "banktransfer",
         enabled: true,
-        settings: { instructions: { en: "Send it." } },
+        settings: World.bankAccount,
       });
       assert.deepStrictEqual(yield* inquiry(Payments.available), ["banktransfer", "stripe"]);
       yield* operation(Ways.save("stripe", { ...usual, position: -1, name: { en: "Card", de: "Karte" } }));

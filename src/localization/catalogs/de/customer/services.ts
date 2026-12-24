@@ -76,16 +76,8 @@ export const services: CustomerTexts["services"] = {
     wrong: "Abweichungen",
   },
   setup: {
-    title: "Einrichtung",
-    steps: { payment: "Zahlung", review: "Prüfung", setup: "Einrichtung", done: "Fertig" },
-    task: "Aufgabe",
-    by: "Durch",
-    payment: (amount: string) => `Zahlung von ${amount}`,
-    review: (order: string) => `Prüfung der Bestellung ${order}`,
+    step: "Einrichtung",
     create: (product: string) => `Einrichtung von ${product}`,
-    waiting: "Nicht begonnen",
-    underWay: "Läuft",
-    done: "Erledigt",
   },
   panel: {
     open: "Verwaltungsoberfläche",

@@ -11,6 +11,7 @@ import { Page } from "#components/Page";
 import { Facts } from "#components/Show";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
+import { isPaying } from "#domain/Hold";
 import { CustomerId } from "#domain/Ids";
 import { PaymentLink, StaffInvoiceGathering } from "#domain/Payments";
 
@@ -62,7 +63,7 @@ export const GatherInvoices = Html.component({
       const own = billing.gathering;
       const { params, search } = h.props.route;
       return LoadedPage(h, words, h.queries.unpaid, ({ entries }) => {
-        const payable = Array.filter(entries, ({ hold }) => hold !== "Payment");
+        const payable = Array.filter(entries, ({ hold }) => !isPaying(hold));
         const form = (first: (typeof payable)[number]) =>
           GatheringForm(h, {
             props: {

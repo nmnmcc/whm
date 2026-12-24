@@ -43,6 +43,7 @@ export const document: Messages["document"] = {
   total: "合计",
   deposit: (share) => `预付款 ${share}，接受报价时支付`,
   rest: ({ text }) => `余款，${text} 天后支付`,
+  credit: "余额",
   fromCredit: "余额抵扣",
   toCredit: "转入余额",
   refunded: "已退款",

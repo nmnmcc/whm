@@ -296,6 +296,7 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
   // books have no place for one in another currency than the payment.
   const balance = intent.latest_charge?.balance_transaction;
   const fee = balance?.currency === intent.currency ? fromStripe(balance.fee, balance.currency) : null;
+  const paidWith = intent.payment_method === null ? null : describe(intent.payment_method);
   return [
     {
       _tag: "Paid",
@@ -303,6 +304,7 @@ const outcomeOf = (intent: typeof DetailedIntent.Type): ReadonlyArray<Gateway.Ev
       amount: fromStripe(intent.amount_received, intent.currency),
       fee,
       kept: keptBy(intent),
+      ...(paidWith === null ? {} : { method: paidWith.label }),
       ...Gateway.cardFrom(intent.payment_method?.card?.country),
     },
   ];

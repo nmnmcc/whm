@@ -29,7 +29,13 @@ export const Part = Schema.TaggedUnion({
     usual: Schema.UndefinedOr(CalendarDate),
   },
   /** The days between two, one of the usual spans or any. */
-  Span: { label: Schema.String, from: Day, until: Day },
+  Span: {
+    label: Schema.String,
+    from: Day,
+    until: Day,
+    /** The usual span that is meant without a choice, if that is not every day. */
+    none: Schema.UndefinedOr(SpanName),
+  },
   Choice: {
     ...about,
     options: Schema.Array(Schema.Struct({ value: Schema.String, label: Schema.String })),
@@ -62,8 +68,14 @@ export const FilterDay = ({ usual, ...named }: Named<CalendarDate> & { readonly 
   ...named,
 });
 
-export const FilterSpan = (span: Omit<Extract<Part, { readonly _tag: "Span" }>, "_tag">): Part => ({
+type Span = Extract<Part, { readonly _tag: "Span" }>;
+
+export const FilterSpan = ({
+  none,
+  ...span
+}: Pick<Span, "from" | "label" | "until"> & { readonly none?: SpanName }): Part => ({
   _tag: "Span",
+  none,
   ...span,
 });
 
@@ -214,7 +226,7 @@ const Bar = Html.component({
               }),
             ),
         Day: ({ label, usual, ...each }) => day(label, each, usual),
-        Span: ({ from, label, until }) => {
+        Span: ({ from, label, none, until }) => {
           const usual = usualSpans(today);
           const isAsked = from.value !== undefined || until.value !== undefined;
           const chosen = Array.findFirst(
@@ -228,8 +240,11 @@ const Bar = Html.component({
               label,
               {
                 value: isByDays ? days : Option.getOrUndefined(chosen),
+                none: none === undefined ? undefined : common.spans.names[none],
                 options: [
-                  ...Array.map(SpanName.literals, (value) => ({ value, label: common.spans.names[value] })),
+                  ...Array.flatMap(SpanName.literals, (value) =>
+                    value === none ? [] : [{ value, label: common.spans.names[value] }],
+                  ),
                   { value: days, label: common.spans.byDays },
                 ],
               },

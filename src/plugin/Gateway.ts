@@ -18,23 +18,28 @@ import type { ModuleError } from "#server/modules/ModuleError";
 import { type GatewayKind, opening, type Services, type Settings } from "./Kinds.ts";
 
 export type { Balance } from "#domain/Balances";
+export type { Payee } from "#domain/BankTransfers";
 export type { DisputeState, Evidence } from "#domain/Disputes";
 export { CustomerId, PayableId } from "#domain/Ids";
 export { type Element, Month, type StripeLocale } from "#domain/Payments";
 export type {
   Begun,
+  ByHand,
   Change,
   Checkout,
+  Elsewhere,
   Embedded,
   Event,
   Gateway,
   Holder,
+  Instructions,
   Keeping,
   Kept,
   Means,
   Notification,
   Payable,
   Posted,
+  Processor,
   Redirect,
   Scan,
   Started,
@@ -56,7 +61,7 @@ export { cardFrom, failure, localeOf, named, notice, Page, payableIn } from "#se
  * const cash = Gateway.make({
  *   settings: Schema.Struct({ instructions: Setting.Translated }),
  *   means: "transfer",
- *   open: ({ instructions }) => Effect.succeed({ checkout: () => Effect.succeed({ _tag: "Instructions", text: instructions }) })
+ *   open: ({ instructions }) => Effect.succeed({ instructions: { payee: null, text: instructions } })
  * })
  *
  * deepStrictEqual(cash.means, "transfer")

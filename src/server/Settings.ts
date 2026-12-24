@@ -8,7 +8,7 @@ import { Array, Effect, Equal, Option, Record, Schema, Struct } from "effect";
 import type { AdminId } from "#domain/Ids";
 import { isWithin } from "#domain/Network";
 import { pageOf, size } from "#domain/Page";
-import { misfits } from "#domain/Settings";
+import { departmentsIn, misfits } from "#domain/Settings";
 import {
   type GuardedPublication,
   RuleName,
@@ -45,7 +45,7 @@ const encodeSome = Schema.encodeEffect(RulesChange);
 const decodeSome = Schema.decodeUnknownEffect(RulesChange);
 type Written = Readonly<Partial<Record<RuleName, Schema.Json>>>;
 
-const { settingDrafts, settings, settingVersions } = tables;
+const { departments, settingDrafts, settings, settingVersions } = tables;
 
 /** The rules as they are now. */
 export const view = Effect.map(Office, ({ settings: rules }) => rules);
@@ -137,6 +137,18 @@ export const change = Effect.fn("Settings.change")(function* (modify: (settings:
   return before;
 });
 
+/** Refuses rules that newly name a department which is gone, as some that wait, or held once, may do. */
+const staffed = Effect.fnUntraced(function* (before: KeptSettings, next: KeptSettings) {
+  const writer = yield* Writer;
+  const named = Array.difference(departmentsIn(next), departmentsIn(before));
+  const there = yield* writer
+    .select({ id: departments.id })
+    .from(departments)
+    .where(inArray(departments.id, [...named]));
+  const gone = Array.difference(named, Array.map(there, Struct.get("id")));
+  return yield* Array.isReadonlyArrayEmpty(gone) ? Effect.void : refuse("reference_missing");
+});
+
 /** A change of the rules, with areas of their countries in its addresses. */
 const placed = Effect.fnUntraced(function* ({ companyAddress, domainContact, ...given }: RulesChange) {
   return {
@@ -215,6 +227,7 @@ export const save = Effect.fn("Settings.save")(function* ({ note = "", ...given 
   const before = yield* Effect.orDie(encode(now));
   const next = { ...now, ...(yield* placed(given)) };
   yield* verified(next);
+  yield* staffed(now, next);
   const after = yield* store(next);
   const changed = differing(before, after);
   if (Array.isReadonlyArrayEmpty(changed)) return yield* latest;

@@ -189,7 +189,7 @@ export const Domain = Html.component({
                       sales.priceChange.next,
                       domain.planned === null
                         ? null
-                        : sales.planned(format.money(domain.planned.price), format.day(domain.planned.from)),
+                        : common.priceFrom(format.money(domain.planned.price), format.day(domain.planned.from)),
                     ],
                     [domains.registrar, registrar === null ? null : moduleName(registrar, words.naming)],
                   ]),

@@ -176,6 +176,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     href,
     label,
     name,
+    next,
     open,
     rows,
     sorting,
@@ -204,6 +205,8 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly about?: (h: H, row: A) => ReadonlyArray<Shown>;
     /** The last of them, an amount or a state, stands beside the name of its row on a narrow screen. */
     readonly columns: ReadonlyArray<Column<A, By> | false>;
+    /** What is done with a row next, such as to pay it: the way there, at the end of the row. */
+    readonly next?: (row: A) => { readonly label: string; readonly href: string } | null;
     /** What is said when there are no rows. */
     readonly empty?: string;
     /** The way on when there are none. */
@@ -271,6 +274,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
               ),
             Title(within, first, sorting),
             ...Array.map(columns, (column) => Title(within, column, sorting)),
+            next !== undefined && within.td(),
           ),
         ),
         ...Array.map(blocks, (block) =>
@@ -281,6 +285,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
             ...Array.map(block.rows, (row) => {
               const page = href(row);
               const isChosen = chosen !== null && Array.contains(chosen, row.id);
+              const way = next?.(row) ?? null;
               return within.tr
                 .key(row.id)
                 .class(isChosen && "row-chosen", row.id === open && "row-open")
@@ -318,6 +323,16 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                       .attr("data-name", column)
                       .children(cell(within, row)),
                   ),
+                  next !== undefined &&
+                    within.td
+                      .key("next")
+                      .class("next")
+                      .children(
+                        way !== null &&
+                          within.a
+                            .attrs({ href: way.href, "aria-label": words.messages.common.about(way.label, name(row)) })
+                            .children(way.label),
+                      ),
                 );
             }),
           ),

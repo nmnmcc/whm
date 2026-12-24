@@ -22,7 +22,6 @@ export const registry: RegistryWords = {
     hosts: (domain) => `${domain} 之下的名稱伺服器`,
   },
   contacts: {
-    hint: "變更註冊人可能需要同意，並鎖定移轉 60 天",
     role: {
       registrant: "註冊人",
       admin: "管理聯絡人",
@@ -34,6 +33,9 @@ export const registry: RegistryWords = {
       tech: "另設技術聯絡人",
       billing: "另設帳單聯絡人",
     },
+    others: "其他聯絡人",
+    changes: { title: "變更", field: "欄位", before: "原值", after: "新值" },
+    effects: { consent: "確認（如有要求）", lock: "移轉鎖定", lockedFor: "最長 60 天" },
     saved: "聯絡人已儲存",
   },
   verification: {
@@ -50,7 +52,7 @@ export const registry: RegistryWords = {
   },
   records: {
     label: "記錄",
-    hostHint: (domain: string) => `.${domain} 之前的部分；@ 為網域本身，* 為其他所有名稱`,
+    hostHint: "@ 為網域本身，* 為其他所有名稱",
     kind: "類型",
     kinds: {
       A: "A（IPv4 位址）",
@@ -72,7 +74,7 @@ export const registry: RegistryWords = {
     text: "文字",
     url: "網址",
     isPermanent: "永久",
-    ttl: "有效期（秒）",
+    ttl: "TTL（秒）",
     add: "新增記錄",
     others: "其他記錄",
     saved: "記錄已儲存；數小時內生效",
@@ -86,12 +88,11 @@ export const registry: RegistryWords = {
     saved: "轉寄已儲存",
   },
   hosts: {
-    hint: (example) => `如 ${example}`,
+    list: "伺服器",
     none: "無",
     name: "名稱",
     addresses: "位址",
     add: "新增名稱伺服器",
-    label: (domain) => `.${domain} 前面的名稱`,
     labelHint: "既有的將更新地址",
     addressLines: "IP 位址，每行一個",
     addressHint: "IPv4 或 IPv6 位址，例如 203.0.113.10 和 2001:db8::10",

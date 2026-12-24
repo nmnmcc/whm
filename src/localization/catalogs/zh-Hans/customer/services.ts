@@ -73,16 +73,8 @@ export const services: CustomerTexts["services"] = {
     wrong: "不一致",
   },
   setup: {
-    title: "开通",
-    steps: { payment: "付款", review: "审核", setup: "开通", done: "完成" },
-    task: "任务",
-    by: "执行",
-    payment: (amount: string) => `付款 ${amount}`,
-    review: (order: string) => `审核订单 ${order}`,
+    step: "开通",
     create: (product: string) => `开通 ${product}`,
-    waiting: "未开始",
-    underWay: "进行中",
-    done: "完成",
   },
   panel: {
     open: "控制面板",

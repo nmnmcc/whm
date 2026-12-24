@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { LinkButton } from "#components/Button";
 import { keptFacts } from "#components/CustomFields";
 import { Loaded } from "#components/Loaded";
+import { limitIn } from "#components/Metering";
 import { Page } from "#components/Page";
 import { Figures, Head, Part } from "#components/Record";
 import { Day, Facts, Moment, Status } from "#components/Show";
@@ -14,6 +15,7 @@ import { LeadingBadge, ServiceBadge } from "#components/Status";
 import { type Event, Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
 import type { CalendarDate } from "#domain/CalendarDate";
+import { isPaying } from "#domain/Hold";
 import { MachineAction } from "#domain/Modules";
 import { OwnServiceView } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
@@ -25,6 +27,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Charged } from "../billing/Charged.ts";
 import { GetOwed, OwedTable } from "../billing/Owed.ts";
+import { payLink } from "../billing/PayLink.ts";
 import { Prices } from "../products/Cells.ts";
 import { Access, addressOf } from "./Access.ts";
 import { Addons } from "./Addons.ts";
@@ -34,7 +37,7 @@ import { KeepButton, LookButton, ServiceMenu } from "./Deeds.ts";
 import { planOf, Tabs, titleOf } from "./Frame.ts";
 import { OpenPanel } from "./OpenPanel.ts";
 import { Pieces } from "./Pieces.ts";
-import { GetUsage } from "./Queries.ts";
+import { GetMetering, GetUsage } from "./Queries.ts";
 import { partsOf, rightsOf } from "./Rights.ts";
 import { ServiceFiles } from "./ServiceFiles.ts";
 import { ServiceIssues } from "./ServiceIssues.ts";
@@ -54,6 +57,10 @@ export const Summary = Html.component({
       args: ({ props: { service } }) =>
         service.abilities.usage || service.space !== null ? { params: { id: service.id } } : undefined,
     },
+    metering: {
+      query: GetMetering,
+      args: ({ props: { service } }) => (service.isMetered ? { params: { id: service.id } } : undefined),
+    },
     owed: {
       query: GetOwed,
       args: ({ props: { service }, reads: { visit } }) =>
@@ -67,12 +74,13 @@ export const Summary = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages } = words;
-      const { machine, vocabulary } = messages;
+      const { machine, metering, vocabulary } = messages;
       const { list, pieces, service: own, times, usage: usageTexts } = texts.services;
       const { service } = h.props;
       const { addons, cancellation, changes, completesOn, deletedOn, domain, endsOn, id, isWebsite, look, nextDue } =
         service;
-      const { options, order, outlook, owed, parent, registration, server, status, suspendedOn, suspension } = service;
+      const { options, order, outlook, owed, parent, planned, registration, server, status } = service;
+      const { suspendedOn, suspension } = service;
       const rights = rightsOf(visit, service);
       const { isAstray, may } = rights;
       const parts = partsOf(rights, service);
@@ -83,7 +91,10 @@ export const Summary = Html.component({
       /** The day of its end, unless that is under way already. */
       const lastDay = cancellation?.kind === "end_of_period" ? nextDue : null;
       const dayOf = (day: CalendarDate | null) => (day === null ? null : Day(h, words, day));
-      const isPayable = owed !== null && owed.hold !== "Payment" && may("billing");
+      /** What it costs from another day on, if that is planned. */
+      const later =
+        planned === null ? null : { ...planned, price: texts.store.price[service.cycle](format.money(planned.price)) };
+      const isPayable = owed !== null && !isPaying(owed.hold) && may("billing");
 
       const state = isEnding
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
@@ -96,22 +107,25 @@ export const Summary = Html.component({
         status === "suspended" && suspension?._tag === "Overdue" && isPayable
           ? LinkButton(h, {
               label: texts.billing.invoice.payAmount(format.money(owed.balance)),
-              href: CustomerRoute.Invoice.href({ params: { id: owed.id } }),
+              href: payLink(owed.id),
               look: "main",
             })
           : isEnding && cancellation.kind === "end_of_period" && rights.ends
             ? KeepButton(h, { props: { subject: id, label: own.withdraw, look: "main", success: own.withdrawn } })
-            : isAstray && registration !== null && may("domains.change")
+            : status === "suspended" && suspension?._tag === "Limit" && may("services.change")
               ? LinkButton(h, {
-                  label: texts.domains.nameservers.change,
-                  href: CustomerRoute.Domain.href({
-                    params: { id: registration.id },
-                    search: { edit: "nameservers" },
-                  }),
+                  label: metering.setLimit,
+                  href: hrefOf(service, "usage", { form: "limit" }),
                   look: "main",
                 })
-              : rights.signsIn &&
-                OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
+              : isAstray && registration !== null && may("domains.change")
+                ? LinkButton(h, {
+                    label: texts.domains.servers.change,
+                    href: CustomerRoute.DomainServers.href({ params: { name: registration.name } }),
+                    look: "main",
+                  })
+                : rights.signsIn &&
+                  OpenPanel(h, { props: { id, to: null, label: texts.services.panel.open, look: "main" } });
 
       const menu = ServiceMenu(h, {
         props: {
@@ -205,7 +219,16 @@ export const Summary = Html.component({
                       ? null
                       : Charged(h, words, outlook.method, outlook.day),
                   ],
-                  [list.price, Prices(h, words, texts, service)],
+                  [
+                    list.price,
+                    h.div(
+                      Prices(h, words, texts, service),
+                      later !== null &&
+                        h.div
+                          .class("small faint")
+                          .children(messages.common.priceFrom(later.price, format.day(later.from))),
+                    ),
+                  ],
                 ]);
 
       const goesOn = isLive && cancellation === null;
@@ -222,6 +245,7 @@ export const Summary = Html.component({
               ] satisfies Event,
             ]
           : []),
+        ...(goesOn && later !== null ? [[texts.products.newPrice(later.price), later.from] satisfies Event] : []),
         [own.ends, isEnding ? lastDay : endsOn],
         [times.paidInFull, goesOn ? completesOn : null],
         [times.certificate, certificate === null ? null : format.dayOf(certificate.validUntil)],
@@ -236,7 +260,7 @@ export const Summary = Html.component({
       ];
 
       const usage =
-        (service.abilities.usage || service.space !== null) &&
+        has("usage") &&
         Part(
           h,
           {
@@ -248,9 +272,17 @@ export const Summary = Html.component({
               })
               .children(texts.home.allOffers),
           },
-          Loaded(h, words, h.queries.usage, ({ last }) =>
-            last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
-          ),
+          (service.abilities.usage || service.space !== null) &&
+            Loaded(h, words, h.queries.usage, ({ last }) =>
+              last === null ? h.p.class("faint").children(usageTexts.unknown) : Meters(h, words, texts, last),
+            ),
+          service.isMetered &&
+            Loaded(h, words, h.queries.metering, ({ cost, limit }) =>
+              Facts(h, [
+                [metering.untilNow, format.money(cost)],
+                [metering.limit, limitIn(words, cost.currency, limit)],
+              ]),
+            ),
         );
 
       const access =
@@ -343,4 +375,4 @@ export const Summary = Html.component({
       });
     },
   })
-  .pipe(Component.provide([GetUsage.layer, GetOwed.layer]));
+  .pipe(Component.provide([GetUsage.layer, GetMetering.layer, GetOwed.layer]));

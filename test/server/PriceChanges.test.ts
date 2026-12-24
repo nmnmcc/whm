@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Exit, Schema } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { agree } from "#domain/Discount";
 import type { ProductId, ServiceId } from "#domain/Ids";
 import { type PriceChange, PriceChangeOrder, PriceChangePreview, PriceChangeView } from "#domain/PriceChanges";
@@ -10,7 +11,8 @@ import { HostName } from "#domain/Text";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Domains from "#server/Domains";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as OwnServices from "#server/OwnServices";
 import * as PriceChanges from "#server/PriceChanges";
 import * as Products from "#server/Products";
 import * as Renewals from "#server/Renewals";
@@ -133,10 +135,9 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         states: { planned: 3, applied: 0, dropped: 0 },
       });
       assert.deepStrictEqual(yield* Effect.forEach(all, (one) => priceOf(one.id)), [1000, 10_000, 1000, 1050]);
-      assert.deepStrictEqual((yield* inquiry(Services.staffView(own.id))).planned, {
-        price: World.dollars(1050),
-        from: "2025-03-15",
-      });
+      const planned = { price: World.dollars(1050), from: CalendarDate.make("2025-03-15") };
+      World.isWith(yield* inquiry(Services.staffView(own.id)), { planned });
+      World.isWith(yield* inquiry(ofAccount(ada.id)(OwnServices.view(own.id))), { planned });
       assert.deepStrictEqual(yield* billed(ada.id), [1000], "what is invoiced already stays");
 
       yield* World.onAccount(bob.id, Renewals.invoice);

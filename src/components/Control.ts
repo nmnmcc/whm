@@ -258,13 +258,15 @@ export const SelectField = <M, A extends string>(h: Html.H<M>, words: Texts, cho
 
 /** The parts of a line that can be chosen: its name, a line about it, and what stands at its end. */
 interface Line {
+  readonly icon?: IconName | undefined;
   readonly label: string;
   readonly about?: string | undefined;
   readonly end?: string | undefined;
 }
 
-const LineText = <M>(h: Html.H<M>, { about = "", end = "", label }: Line) =>
+const LineText = <M>(h: Html.H<M>, { about = "", end = "", icon, label }: Line) =>
   [
+    icon !== undefined && Icon(h, icon),
     h.span.class("check-text").children(label, about !== "" && h.span.class("field-hint").children(about)),
     end !== "" && h.span.class("check-end").children(end),
   ] as const;

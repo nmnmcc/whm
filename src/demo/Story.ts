@@ -14,7 +14,8 @@ import { Agreed } from "#domain/Discount";
 import { ModuleInput } from "#domain/Modules";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
-import { CurrencyCode, Slug } from "#domain/Text";
+import { CurrencyCode, type HostName, Slug } from "#domain/Text";
+import { ForwardsChange, ZoneChange } from "#domain/Zone";
 import * as Inbound from "#server/Inbound";
 
 import { type Browser, given, open, signIn } from "./Browser.ts";
@@ -279,6 +280,18 @@ const connect = Effect.fnUntraced(function* ({ staff: { catalog, setup } }: Brow
   );
 });
 
+/** Where a domain leads: to a website, and to the mail beside it. */
+const recordsOf = (name: HostName) => {
+  const all = { ttl: 14_400 };
+  return [
+    { _tag: "A", host: "@", ...all, address: "203.0.113.10" },
+    { _tag: "CNAME", host: "www", ...all, target: name },
+    { _tag: "MX", host: "@", ...all, target: `mail.${name}`, priority: 10 },
+    { _tag: "A", host: "mail", ...all, address: "203.0.113.11" },
+    { _tag: "TXT", host: "@", ...all, text: "v=spf1 mx -all" },
+  ] as const;
+};
+
 /** The domain that Lena ordered before there was a registrar is registered now. */
 const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: Browser) {
   const { entries } = yield* staffDomains.list({ query: {} });
@@ -288,10 +301,22 @@ const catchUp = Effect.fnUntraced(function* ({ staff: { logs, staffDomains } }: 
       Effect.gen(function* () {
         const params = { id };
         const domain = yield* staffDomains.get({ params });
-        const agreedExtras = [{ extra: "records", agreed: Agreed.make(0) } as const];
+        const agreedExtras = Array.map(["records", "forwards"] as const, (extra) => ({
+          extra,
+          agreed: Agreed.make(0),
+        }));
         yield* staffDomains.edit({ params, payload: { ...domain, agreedExtras, registrar: "namesilo" } });
         // As the to-do that wsctl wrote asks.
         yield* staffDomains.work({ params, payload: { work: "register" } });
+        yield* staffDomains.changeRecords({
+          params,
+          payload: yield* given(ZoneChange, { removed: [], added: recordsOf(domain.name) }),
+        });
+        const added = [
+          { mailbox: "info", target: domain.registrant.email },
+          { mailbox: "*", target: domain.registrant.email },
+        ];
+        yield* staffDomains.changeForwards({ params, payload: yield* given(ForwardsChange, { removed: [], added }) });
       }),
   );
   const { entries: failures } = yield* logs.failures({ query: {} });
