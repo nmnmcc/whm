@@ -1,61 +1,36 @@
-/** What every page of the site has above and below what it is about. */
+/** What every page of the manual has above, beside and below its text. */
 import { Array, Record } from "effect";
 
-import { IconButton, LinkButton } from "#components/Button";
+import { IconButton } from "#components/Button";
 import { Icon } from "#components/Icon";
-import { Sign } from "#components/Sign";
+import { name, Sign } from "#components/Sign";
 import { homeIn } from "#demo/Texts";
 import { endonyms, Language } from "#domain/Language";
 
-import { repository } from "./Project.ts";
+import { fileAt, repository } from "./Project.ts";
 import type { Markup, Shown, To } from "./Sheet.ts";
-
-export interface Labels {
-  readonly skip: string;
-  readonly menu: string;
-  readonly manual: string;
-  readonly demo: string;
-  readonly source: string;
-  readonly languages: string;
-  readonly license: string;
-}
+import { texts } from "./Texts.ts";
 
 export const demo = (language: Language): string => `demo/?language=${language}`;
 
 /** Where the first page is in each language. */
 export const homes = Record.fromIterableWith(Language.literals, (language) => [language, homeIn(language)]);
 
-interface Place {
-  readonly language: Language;
-  readonly labels: Labels;
-  /** What the drawer has besides the ways to the other parts of the site. Wide windows show it beside the page. */
-  readonly drawer?: Shown;
-  /** What stands in the bar, such as a search. */
-  readonly search?: Shown;
-  /** What is said above the languages. */
-  readonly hint?: string;
-}
-
 /** The languages open in front of the page, which a browser does by itself. */
-const tongues = (h: Markup, to: To, { hint, labels, language }: Place) => [
-  IconButton(h, { icon: "globe", label: labels.languages }).attr("popovertarget", "languages"),
+const tongues = (h: Markup, to: To) => [
+  IconButton(h, { icon: "globe", label: "Language" }).attr("popovertarget", "languages"),
   h.nav
     .id("languages")
     .class("sheet tongues")
-    .attrs({ popover: "", "aria-label": labels.languages })
+    .attrs({ popover: "", "aria-label": "Language" })
     .children(
-      hint !== undefined && h.p(hint),
+      h.p("The manual is in English. The first page and wsctl itself speak all of these:"),
       h.ul.children(
         Array.map(Language.literals, (other) =>
           h.li.children(
             h.a
               .class("drawer-link")
-              .attrs({
-                href: to(homeIn(other)),
-                hreflang: other,
-                lang: other,
-                "aria-current": other === language ? "true" : undefined,
-              })
+              .attrs({ href: to(homeIn(other)), hreflang: other, lang: other })
               .children(endonyms[other]),
           ),
         ),
@@ -63,36 +38,43 @@ const tongues = (h: Markup, to: To, { hint, labels, language }: Place) => [
     ),
 ];
 
-const ways = (to: To, { drawer, labels }: Place) => [
-  { href: to("docs/"), label: labels.manual, icon: "book" as const, isHere: drawer !== undefined },
-  { href: repository, label: labels.source, icon: "webhook" as const, isHere: false },
+/** The same ways, by the same names, as the first page has. */
+const ways = (to: To) => [
+  { href: to("docs/"), label: texts.en.docs, icon: "book" as const, isHere: true },
+  { href: repository, label: texts.en.source, icon: "webhook" as const, isHere: false },
+  { href: to(demo("en")), label: texts.en.demo, icon: "play" as const, isHere: false },
 ];
 
-export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown => {
-  const { drawer, labels, language, search } = place;
-  return h.div.class(drawer === undefined ? "site" : "site site-manual").children(
-    h.a.class("skip").attr("href", "#content").children(labels.skip),
+/** The drawer has what leads to the other pages. Wide windows show it beside the text. */
+export const framed = (
+  h: Markup,
+  to: To,
+  { drawer, search }: { readonly drawer: Shown; readonly search: Shown },
+  content: Shown,
+): Shown =>
+  h.div.class("site").children(
+    h.a.class("skip").attr("href", "#content").children("Skip to the content"),
     h.header.class("top").children(
-      IconButton(h, { icon: "menu", label: labels.menu }).class("top-menu").attr("popovertarget", "drawer"),
+      IconButton(h, { icon: "menu", label: "Menu" }).class("top-menu").attr("popovertarget", "drawer"),
       h.a
         .class("top-brand")
-        .attr("href", to(homeIn(language)))
-        .children(Sign(h), h.span("wsctl")),
-      h.nav
-        .class("top-ways")
-        .attr("aria-label", "wsctl")
-        .children(
-          ...Array.map(ways(to, place), ({ href, isHere, label }) =>
-            h.a.attrs({ href, "aria-current": isHere ? "true" : undefined }).children(label),
+        .attr("href", to(homeIn("en")))
+        .children(Sign(h), h.span(name)),
+      h.div.class("top-end").children(
+        search,
+        h.nav
+          .class("top-ways")
+          .attr("aria-label", texts.en.menu)
+          .children(
+            ...Array.map(ways(to), ({ href, icon, isHere, label }) =>
+              h.a
+                .class(icon === "play" ? "demo" : "")
+                .attrs({ href, "aria-current": isHere ? "true" : undefined })
+                .children(label),
+            ),
           ),
-        ),
-      h.div
-        .class("top-end")
-        .children(
-          search,
-          ...tongues(h, to, place),
-          LinkButton(h, { label: labels.demo, icon: "play", href: to(demo(language)) }),
-        ),
+        ...tongues(h, to),
+      ),
     ),
     h.div
       .id("drawer")
@@ -101,9 +83,9 @@ export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown =
       .children(
         h.nav
           .class("drawer-ways")
-          .attr("aria-label", labels.menu)
+          .attr("aria-label", texts.en.menu)
           .children(
-            ...Array.map(ways(to, place), ({ href, icon, isHere, label }) =>
+            ...Array.map(ways(to), ({ href, icon, isHere, label }) =>
               h.a
                 .class("drawer-link")
                 .attrs({ href, "aria-current": isHere ? "true" : undefined })
@@ -113,6 +95,5 @@ export const framed = (h: Markup, to: To, place: Place, content: Shown): Shown =
         drawer,
       ),
     content,
-    h.footer.class("bottom").children(h.a.attr("href", `${repository}/blob/main/LICENSE`).children(labels.license)),
+    h.footer.class("bottom").children(h.a.attr("href", fileAt("LICENSE")).children("Free software under the AGPL 3.0")),
   );
-};

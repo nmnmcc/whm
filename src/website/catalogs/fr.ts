@@ -2,145 +2,99 @@ import { fullName } from "../Project.ts";
 import type { Texts } from "../Texts.ts";
 
 export const texts: Texts = {
-  labels: {
-    skip: "Aller au contenu",
-    menu: "Menu",
-    manual: "Manuel (en anglais)",
-    demo: "Démo",
-    source: "Code source",
-    languages: "Langue",
-    license: "Logiciel libre sous AGPL 3.0",
-  },
-  title: `${fullName} : facturation, mise en service et assistance pour hébergeurs`,
-  description: `${fullName} est un logiciel libre qui facture vos clients, met leurs serveurs en service, renouvelle leurs noms de domaine et reçoit leurs demandes. Essayez-le en entier dans votre navigateur.`,
+  title: fullName,
+  description: `${fullName} est un logiciel libre de facturation et d’automatisation pour les hébergeurs web, une alternative à WHMCS sur votre propre serveur.`,
+  kind: "Logiciel pour hébergeurs",
+  docs: "Documentation",
+  source: "Code source",
+  demo: "Ouvrir la démo",
+  menu: "Site",
+  status: (version) => `Version ${version} en développement`,
   opening: {
-    kind: "Facturation, mise en service et assistance pour hébergeurs",
-    title: "L’équipe de nuit de votre hébergement",
-    about:
-      "wsctl établit les factures, débite les cartes, met les serveurs en service, renouvelle les noms de domaine et relance les personnes qui ont oublié. Au matin, les comptes sont justes, au centime près.",
-    tryIt: "Essayer dans le navigateur",
-    read: "Lire le manuel",
-    promise: "Logiciel libre. Pas de clé de licence, pas de prix par client, et rien n’est transmis à personne.",
+    heading: ["Votre hébergement.", "Vos règles."],
+    about: [
+      "L’alternative libre à WHMCS. ",
+      "Factures, paiements, mise en service et assistance, sur votre propre serveur.",
+    ],
   },
-  night: {
-    title: "Pendant que vous dormez",
-    about:
-      "Chaque nuit, wsctl passe en revue tous les comptes, noms de domaine et factures, et fait ce qu’il y a à faire.",
-    invoices: "Factures établies pour les renouvellements",
-    payments: "Cartes débitées, reçus envoyés",
-    reminders: "Rappels aimables en cas d’oubli",
-    suspended: "Services suspendus, une semaine de retard",
-    reactivated: "Finalement payé, aussitôt réactivé",
-    domains: "Noms de domaine renouvelés",
-    orders: "Nouvelles commandes en service, mots de passe envoyés",
-    tickets: "E-mails de clients devenus des demandes",
-    byHand: "Fait à la main",
+  workbench: {
+    income: "Revenu récurrent",
+    customers: "Clients",
+    services: "Services",
+    type: "Type",
+    subject: "Objet",
+    customer: "Client",
+    status: "État",
+    ticket: "Demande",
+    order: "Commande",
+    service: "Service",
+    invoice: "Facture",
+    cancellation: "Résiliation",
+    unanswered: "Sans réponse",
+    paid: "Payée",
+    failed: "Échec",
+    overdue: "En retard",
+    requested: "Demandée",
   },
-  parts: {
-    title: "Tout, de la commande au renouvellement",
-    billing: {
-      name: "Facturation",
-      about:
-        "Factures, devis, crédit, remboursements, frais de retard, périodes au prorata et taxes par pays et par région, dans autant de devises que vous voulez.",
-    },
-    store: {
-      name: "Boutique",
-      about:
-        "Produits avec options configurables et supplémentaires, promotions, stock. Vos clients changent d’offre et résilient sans vous écrire.",
-    },
-    taxes: {
-      name: "Taxes",
-      about:
-        "Les taux de l’Union européenne se tiennent à jour tout seuls. Les numéros de TVA sont vérifiés auprès de l’administration fiscale. Et quand c’est au client de payer la taxe, la facture le dit, avec les mots de la loi et dans sa langue.",
-    },
-    servers: {
-      name: "Serveurs",
-      about: "Les comptes de vos panneaux sont créés, suspendus, réactivés et supprimés selon vos règles.",
-    },
-    domains: {
-      name: "Domaines",
-      about: "Recherche, enregistrement, transfert et renouvellement, avec votre propre prix pour chaque extension.",
-    },
-    payments: {
-      name: "Paiements",
-      about: "Les cartes enregistrées paient d’elles-mêmes le jour de l’échéance.",
-    },
-    support: {
-      name: "Assistance",
-      about: "Demandes sur le web et par e-mail, réponses types, base de connaissances et état de votre réseau.",
-    },
-    staff: {
-      name: "Équipe",
-      about: "Rôles, connexion en deux étapes, rapports, et un journal qui sait qui a fait quoi.",
-    },
-  },
-  books: {
-    title: "Les chiffres faux n’entrent pas",
+  money: {
+    heading: ["Une facture est payée", "quand l’argent est là."],
     about:
-      "La plupart des logiciels vérifient l’argent dans leur code en espérant n’avoir oublié aucun chemin. Chez wsctl, les règles sont dans la base de données elle-même, et rien ne la contourne.",
-    refused: "PostgreSQL refuse",
-    sum: "une facture dont le total n’est pas la somme de ses lignes",
-    final: "la modification d’une facture payée",
-    refund: "un remboursement supérieur au paiement",
-    twice: "le même paiement une deuxième fois",
-    balance: "un crédit qui n’est pas la somme de ses mouvements",
-    gap: "la suppression d’une facture émise",
-    end: "Même si quelqu’un écrit du SQL à la main à trois heures du matin.",
+      "Le serveur recalcule chaque prix. Une facture n’est payée que par les paiements et le crédit enregistrés. Cette règle est dans la base de données, et même du SQL écrit à la main ne la contourne pas.",
+    attempts: {
+      free: "Commande de 120,00 € envoyée avec un total de 0,00 €",
+      marked: "Facture passée à payée sans paiement enregistré",
+      twice: "Le même paiement enregistré deux fois",
+      refund: "Remboursement de 50,00 € sur un paiement de 45,00 €",
+    },
+    refused: "Refusé",
+  },
+  connections: {
+    heading: ["Compatible avec", "ce que vous utilisez."],
+    about:
+      "S’il manque un panneau, un prestataire de paiement ou un bureau d’enregistrement, une extension l’ajoute. Tous ceux ci-dessus sont aussi des extensions.",
+    kinds: {
+      panels: "Panneaux d’hébergement",
+      machines: "Serveurs virtuels et de jeu",
+      payments: "Paiements",
+      domains: "Domaines",
+      taxes: "Taxes et factures électroniques",
+    },
+    untried: "Ces connexions sont testées avec des systèmes simulés, et pas encore avec des comptes réels.",
+  },
+  move: {
+    heading: ["Répétez la migration.", "L’ancien système ne bouge pas."],
+    about:
+      "Clients, services, domaines, factures et demandes sont lus par l’API de WHMCS ou depuis des fichiers CSV. La répétition rend compte de chaque enregistrement, puis annule tout. Les mots de passe hachés avec bcrypt, argon2id ou PBKDF2 restent valables.",
+    columns: { records: "Données", read: "Lus", ready: "Prêts", wrong: "À corriger" },
+    records: {
+      customers: "Clients",
+      services: "Services",
+      domains: "Domaines",
+      invoices: "Factures",
+      tickets: "Demandes",
+    },
+    done: "Répétition terminée. Rien n’a été conservé.",
+    sample: "Données d’exemple",
+    untried:
+      "L’import WHMCS suit la documentation publique de son API et n’a pas encore rencontré d’installation réelle.",
+  },
+  licence: {
+    heading: ["Autant de clients", "que vous voulez, licence gratuite."],
+    about:
+      "Tout le code source est publié sous AGPL. Vous pouvez le lire, le modifier et continuer à l’utiliser, même sans nous.",
+    counts: { customers: "Clients", services: "Services", invoices: "Factures", fee: "Votre licence" },
   },
   speed: {
-    title: "Si rapide qu’on recharge pour vérifier",
-    about: (customers, invoices) =>
-      `Pages terminées par seconde, sur un seul cœur, avec ${customers} clients et ${invoices} factures dans la base de données.`,
-    first: "Une facture que personne n’a encore ouverte",
-    again: "La même facture, ouverte à nouveau",
-    day: "Une journée chargée : toutes sortes de pages, pendant que des factures changent",
-    how: "La mesure et ses limites",
-  },
-  api: {
-    title: "Ce que vous cliquez, un programme peut l’appeler",
-    about: "Ce que l’équipe fait sur les pages, votre programme peut le faire aussi. Les pages utilisent la même API.",
-    calls: ({ text }) => `${text} appels, un seul contrat`,
-    write: "Établir une facture",
-    issue: "L’émettre",
-    print: "La garder en PDF",
-    read: "Consulter les appels",
-  },
-  languages: {
-    title: "Chez lui en sept langues",
+    heading: "Plus de dix fois plus rapide.",
     about:
-      "Les noms, les adresses, les dates, les montants et les pluriels suivent la personne qui lit, dans les pages, les e-mails et les PDF. Aucun pays n’est celui par défaut.",
+      "Les pages variées d’une journée, avec un seul cœur par programme, sur la même machine et avec les mêmes données.",
+    unit: "pages/s",
+    method: "Méthode",
   },
-  demo: {
-    title: "Pas de rendez-vous commercial. Ouvrez-la.",
+  end: {
+    heading: ["Ne nous croyez pas.", "Vérifiez."],
     about:
-      "La démo n’est ni une vidéo, ni le serveur de quelqu’un d’autre. C’est wsctl tout entier, avec sa base de données PostgreSQL, qui tourne dans votre navigateur.",
-    shop: "Commandez quelque chose et payez, avec une carte qui n’existe pas.",
-    office: "Répondez à une demande, consultez les comptes, changez n’importe quel paramètre.",
-    mails: "Lisez ce que wsctl écrit, exactement comme cela arrive.",
-    time: "Laissez passer un mois, et voyez qui a payé.",
-    open: "Ouvrir la démo",
-    note: "Sans inscription. Ce que vous y faites reste sur votre ordinateur.",
+      "Il est récent, et aucun hébergeur ne l’utilise encore en production. Le système entier s’ouvre dans votre navigateur, et le code source est lisible.",
   },
-  freedom: {
-    title: "À vous, pour de bon",
-    about:
-      "wsctl est un logiciel libre. Lisez-le, modifiez-le, faites-le tourner pour dix clients ou pour un million. Aucun serveur de licences ne peut vous couper, aucun fichier n’est chiffré, et aucune grille tarifaire n’augmente chaque mois de janvier.",
-  },
-  start: {
-    title: "Commencez ce soir",
-    about: "Un programme, une base de données PostgreSQL. Ni Redis, ni cron.",
-    young:
-      "wsctl est jeune : tout est là et testé, mais personne ne l’utilise encore en production. Vous pourriez être les premiers.",
-    install: "Comment l’installer",
-    source: "Lire le code source",
-  },
-  pictures: {
-    invoices: "La liste des factures, vue par l’équipe",
-    report: "Les recettes par mois, vues par l’équipe sur un téléphone",
-    ticket: "Un échange avec un client, vu par l’équipe",
-    store: "La boutique",
-    home: "La page d’accueil d’un client sur un téléphone",
-    invoice: "Une facture sur un téléphone",
-  },
-  missing: { title: "Il n’y a rien ici", about: "La page que vous cherchez n’existe pas, ou n’existe plus." },
+  missing: "La page que vous cherchez n’existe pas, ou n’existe plus.",
 };

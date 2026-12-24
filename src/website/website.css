@@ -1,9 +1,0 @@
-/*
- * The look of the website, which is that of wsctl itself. What no page of the
- * site uses is left out of the file that visitors get (`Style.ts`).
- */
-@import "../style/index.css";
-@import "./frame.css";
-@import "./bars.css";
-@import "./landing.css";
-@import "./manual.css";

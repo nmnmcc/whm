@@ -25,8 +25,9 @@ export interface Sheet {
   readonly translations?: Record<Language, string>;
   /** What stands for it where someone shares its address. */
   readonly picture?: string;
-  /** What it loads besides the style that all have in common. */
-  readonly styles?: ReadonlyArray<string>;
+  readonly styles: ReadonlyArray<string>;
+  /** The fonts that it shows for certain, which a browser would else find only once it has read the styles. */
+  readonly fonts: ReadonlyArray<string>;
   readonly scripts?: ReadonlyArray<string>;
   readonly view: (h: Markup, to: To) => Shown;
 }
@@ -41,14 +42,11 @@ export const from =
 export const missing = "404.html";
 const anywhere: To = (target) => `${site.pathname}${target}`;
 
-/** The fonts of every page, which a browser would else find only once it has read the style. */
-const fonts = ["inter-latin-opsz-normal.woff2"];
-
 export const fileOf = (path: string): string => (path === missing ? path : `${path}index.html`);
 
 /** The part of a page that shows what it is about. The rest is the same on every page. */
 export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
-  const { description, language, path, picture, scripts = [], styles = [], title, translations, view } = sheet;
+  const { description, fonts, language, path, picture, scripts = [], styles, title, translations, view } = sheet;
   const to = path === missing ? anywhere : from(path);
   const Still = Html.component({ name: "Still", model: Schema.Struct({}), message: Schema.Never }).make({
     init: () => ({}),
@@ -70,8 +68,6 @@ export const render = Effect.fn("Sheet.render")(function* (sheet: Sheet) {
       ...Array.map(fonts, (file) =>
         HtmlHead.link({ rel: "preload", as: "font", type: "font/woff2", crossorigin: "", href: to(file) }),
       ),
-      HtmlHead.link({ rel: "stylesheet", href: to("website.css") }),
-      HtmlHead.link({ rel: "stylesheet", href: to("colors.css") }),
       ...Array.map(styles, (file) => HtmlHead.link({ rel: "stylesheet", href: to(file) })),
       ...(path === missing ? [] : [HtmlHead.link({ rel: "canonical", href: new URL(path, site).href })]),
       ...(translations === undefined

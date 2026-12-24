@@ -12,6 +12,7 @@ import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { health } from "./health.ts";
 import { hooks } from "./hooks.ts";
+import { imports } from "./imports.ts";
 import { logs } from "./logs.ts";
 import { overview } from "./overview.ts";
 import { permissions } from "./permissions.ts";
@@ -50,6 +51,7 @@ export const texts = {
   support,
   titles,
   hooks,
+  imports,
   planning,
   health,
   campaigns,

@@ -7,9 +7,10 @@
  * there already.
  */
 import { and, desc, eq, lt } from "drizzle-orm";
-import { Array, Data, Effect, Option, Struct } from "effect";
+import { Array, Data, Effect, Option, Record, String, Struct } from "effect";
 
 import {
+  choiceIn,
   type ImportCount,
   type ImportEntry,
   ImportKind,
@@ -36,6 +37,7 @@ import { throughout } from "./Lease.ts";
 import * as Numbers from "./Numbers.ts";
 import { audit, Office, operation } from "./Operation.ts";
 
+export { names } from "./imports/Ground.ts";
 export type { Files } from "./imports/Reading.ts";
 
 /** Ends the transaction of an import that was only tried, so that nothing of it stays. */
@@ -70,6 +72,29 @@ const countsOf = (entries: ReadonlyArray<ImportEntry>): ReadonlyArray<ImportCoun
     return { kind, added: count("added"), known: count("known"), changed: count("changed"), refused: count("refused") };
   });
 
+/**
+ * What stands in the files where one of a few things belongs, and is none of them. A record is refused for it, or goes
+ * without it.
+ */
+const unassignedIn = (files: Tables, entries: ReadonlyArray<ImportEntry>): ImportReport["unassigned"] => {
+  const cells = Record.map(files, (rows) => new Map(Array.map(rows, (row) => [row.line, row.cells])));
+  const wrong = Array.flatMap(entries, ({ kind, line: own, problems, remarks }) => [
+    ...Array.flatMap(problems, ({ column, fault, file, line }) =>
+      fault._tag === "Unassigned" || fault._tag === "Field" ? [{ file, line, column }] : [],
+    ),
+    ...Array.flatMap(remarks, (remark) =>
+      remark._tag === "LeftOut" && own !== null ? [{ file: kind, line: own, column: remark.column }] : [],
+    ),
+  ]);
+  const found = Array.flatMap(wrong, ({ column, file, line }) => {
+    if (column === null || Option.isNone(choiceIn(file, column))) return [];
+    const value = String.trim(cells[file].get(line)?.[column] ?? "");
+    return String.isEmpty(value) ? [] : [{ file, column, value }];
+  });
+  const each = new Map(Array.map(found, (one) => [`${one.file}.${one.column}.${one.value}`, one]));
+  return Array.fromIterable(each.values());
+};
+
 const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mode: ImportMode) {
   const { settings } = yield* Office;
   const { source, timeZone = settings.timeZone } = plan;
@@ -81,6 +106,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
     id: null,
     faults,
     ignored,
+    unassigned: [],
     counts: [],
     sums: [],
     numbers: [],
@@ -92,7 +118,7 @@ const attempt = Effect.fnUntraced(function* (files: Files, plan: ImportPlan, mod
   const judged = yield* judge(ground, rows, source);
   const entries = entriesOf(judged);
   const counts = countsOf(entries);
-  const seen = { ...nothing, counts, entries };
+  const seen = { ...nothing, counts, entries, unassigned: unassignedIn(rows, entries) };
   const isWhole = Array.every(counts, ({ refused }) => refused === 0);
   if (!isWhole && !mode.isPartial && !mode.isTrial) return seen;
 

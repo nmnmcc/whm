@@ -1,18 +1,5 @@
 /** The pages of the manual about the API, made from its contract. */
-import {
-  Array,
-  Effect,
-  Function,
-  Number,
-  Option,
-  Order,
-  pipe,
-  Predicate,
-  Record,
-  Schema,
-  String,
-  Struct,
-} from "effect";
+import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
 import { HttpApi } from "effect/http-api";
 import { type Html, Markdown } from "effect/ui/html";
 
@@ -85,11 +72,6 @@ const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
           ),
         ),
       ];
-
-/** How many calls there are. */
-export const calls = Number.sumAll(
-  Array.map(Record.values(Api.groups), ({ endpoints: own }) => Struct.keys(own).length),
-);
 
 /** All that can be called, in the order of the contract. */
 const endpoints = Effect.gen(function* () {

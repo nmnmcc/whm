@@ -131,6 +131,8 @@ export const titles = {
   Currencies: "Currencies",
   Files: "File storage",
   Backups: "Backups",
+  Imports: "Imports",
+  NewImport: "New import",
   TaxRules: "Tax rules",
   Blocks: "Blocked networks",
   MailDomains: "Blocked mail domains",

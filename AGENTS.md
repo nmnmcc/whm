@@ -86,7 +86,9 @@ reference and `/api/openapi.json` say of it: write it for whoever reads only tha
 does one for which `src/server/http/Examples.ts` finds no example. A link that leads nowhere, or an example in a comment that is wrong, stops
 it. An example imports what it shows as any other code does, and checks with `deepStrictEqual` what comes out.
 
-What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have.
+What the first page promises is true. It may be loud, but it names no number that `bench/results` does not have. The
+page is `Landing.ts` with `landing.css`, its pictures and fonts lie in `src/website/public`, and what proves its claims is
+tried in `test/website`.
 
 ## Style
 

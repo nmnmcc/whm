@@ -8,6 +8,14 @@ whichever place they are from, so a word that only one of them uses is not in it
 WebSystem Control, in short `wsctl`: in small letters, also where a sentence begins. Neither is translated. A page or a document
 that introduces it says the whole name once, and everything else says `wsctl`.
 
+## Where the website leads
+
+| en            | de            | fr            | pt-BR        | ja           | zh-Hans | zh-Hant |
+| ------------- | ------------- | ------------- | ------------ | ------------ | ------- | ------- |
+| documentation | Dokumentation | documentation | documentação | ドキュメント | 文档    | 文件    |
+| demo          | Demo          | démo          | demonstração | デモ         | 演示    | 展示    |
+| source        | Quellcode     | code source   | código-fonte | ソースコード | 源代码  | 原始碼  |
+
 ## What customers have
 
 | en                                   | de                          | fr                             | pt-BR                   | ja               | zh-Hans     | zh-Hant       |
@@ -102,6 +110,7 @@ that introduces it says the whole name once, and everything else says `wsctl`.
 | campaign                                         | Kampagne                   | campagne                            | campanha                   | キャンペーン                | 邮件活动                | 郵件活動                |
 | follow-up (a mail)                               | Folgemail                  | message de suivi                    | mensagem de acompanhamento | フォローアップメール        | 跟进邮件                | 後續郵件                |
 | take over (records of another system)            | übernehmen                 | reprendre                           | trazer                     | 引き継ぐ                    | 导入                    | 匯入                    |
+| import (of such records)                         | Datenübernahme             | reprise de données                  | importação                 | データの引き継ぎ            | 导入                    | 匯入                    |
 | earlier system                                   | früheres System            | ancien système                      | sistema anterior           | 以前のシステム              | 原有系统                | 原有系統                |
 
 ## What happens to a service

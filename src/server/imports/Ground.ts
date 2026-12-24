@@ -6,7 +6,7 @@ import { and, eq, inArray, isNotNull, type SQL, type SQLWrapper, sql } from "dri
 import { Array, Effect, Function, Option, Record, Result, String, Struct } from "effect";
 
 import type { CustomerId } from "#domain/Ids";
-import { type ImportFault, type ImportFile, ImportKind } from "#domain/Imports";
+import { type ImportFault, type ImportFile, ImportKind, type ImportNames } from "#domain/Imports";
 import { Language } from "#domain/Language";
 import type { Translated } from "#domain/Translated";
 import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
@@ -14,6 +14,7 @@ import { OpenDomainStatus, OpenServiceStatus } from "#domain/Vocabulary";
 import { Database } from "../database/Database.ts";
 import * as tables from "../database/schema/index.ts";
 import * as Logins from "../Logins.ts";
+import { officeWording } from "../Operation.ts";
 import { readIn, type Row, type Tables } from "./Reading.ts";
 
 /** Whether a column has one of some values, of which there can be more than a query may have parameters. */
@@ -22,24 +23,36 @@ export const oneOf = (column: SQLWrapper, values: Iterable<string>, type: "text"
 
 const folded = (name: string): string => String.toLowerCase(String.trim(name));
 
-/** Finds what somebody names. What two are called names neither of them. */
-const byName = <A>(all: ReadonlyArray<A>, namesOf: (one: A) => Iterable<string>) => {
-  const named = Array.flatMap(all, (one) =>
-    Array.map(Array.dedupe(Array.map(Array.fromIterable(namesOf(one)), folded)), (name) => [name, one] as const),
-  );
-  const found = Record.map(
-    Array.groupBy(named, ([name]) => name),
+/** Something with the names that it goes by. People know it by the first. */
+interface Named<A> {
+  readonly one: A;
+  readonly names: ReadonlyArray<string>;
+}
+
+const withNames = <A>(all: ReadonlyArray<A>, namesOf: (one: A) => ReadonlyArray<string>): ReadonlyArray<Named<A>> =>
+  Array.map(all, (one) => ({ one, names: namesOf(one) }));
+
+/** What each name means. What two are called names neither of them. */
+const meanings = <A>(all: ReadonlyArray<Named<A>>): Readonly<Record<string, Option.Option<A>>> =>
+  Record.map(
+    Array.groupBy(
+      Array.flatMap(all, ({ names, one }) =>
+        Array.map(Array.dedupe(Array.map(names, folded)), (name) => [name, one] as const),
+      ),
+      ([name]) => name,
+    ),
     ([[, first], ...others]) => (Array.isReadonlyArrayEmpty(others) ? Option.some(first) : Option.none<A>()),
   );
+
+/** Finds what somebody names. */
+const byName = <A>(all: ReadonlyArray<Named<A>>) => {
+  const found = meanings(all);
   return (name: string): Result.Result<A, ImportFault> =>
     Record.get(found, folded(name)).pipe(
       Option.flatten,
       Result.fromOption((): ImportFault => ({ _tag: "Unassigned", value: name })),
     );
 };
-
-const inEveryLanguage = (name: Translated): ReadonlyArray<string> =>
-  Array.filterMap(Language.literals, (language) => Result.fromNullishOr(name[language], Function.constVoid));
 
 /** What an origin is called among all of a source. */
 export const originName = (kind: ImportKind, id: string): string => `${kind}:${id}`;
@@ -83,8 +96,14 @@ const byId = <A extends { readonly id: string }>(records: ReadonlyArray<A>): Rea
   new Map(Array.map(records, (record) => [record.id, record] as const));
 
 /** What the operator has set up that records of another system can be told to be. */
-const catalog = Effect.gen(function* () {
+const things = Effect.gen(function* () {
   const { read } = yield* Database;
+  const { translate } = yield* officeWording;
+  /** The operator's own language comes first. */
+  const translations = (name: Translated): ReadonlyArray<string> => [
+    translate(name),
+    ...Array.filterMap(Language.literals, (language) => Result.fromNullishOr(name[language], Function.constVoid)),
+  ];
   const groups = yield* read
     .select({ id: tables.customerGroups.id, name: tables.customerGroups.name })
     .from(tables.customerGroups);
@@ -103,20 +122,47 @@ const catalog = Effect.gen(function* () {
   const registrars = yield* read.select({ name: tables.registrars.name }).from(tables.registrars);
   const gateways = yield* read.select({ name: tables.gateways.name }).from(tables.gateways);
   return {
-    group: byName(groups, ({ name }) => [name]),
-    product: byName(products, ({ name, slug }) => [...Array.fromNullishOr(slug), ...inEveryLanguage(name)]),
-    server: byName(servers, ({ hostname, name }) => [name, hostname]),
-    department: byName(departments, ({ email, name }) => [...Array.fromNullishOr(email), ...inEveryLanguage(name)]),
-    status: byName(statuses, ({ id, name }) => [id, ...inEveryLanguage(name)]),
-    admin: byName(admins, ({ email, name }) => [email, name]),
-    currency: byName(currencies, ({ code }) => [code]),
-    /** That of customers of whom no currency is told. */
-    ownCurrency: Array.findFirst(currencies, Struct.get("isDefault")),
-    extension: byName(extensions, ({ tld }) => [tld]),
-    registrar: byName(Array.map(registrars, Struct.get("name")), (name) => [name]),
-    gateway: byName(Array.map(gateways, Struct.get("name")), (name) => [name]),
+    group: withNames(groups, ({ name }) => [name]),
+    product: withNames(products, ({ name, slug }) => [...translations(name), ...Array.fromNullishOr(slug)]),
+    server: withNames(servers, ({ hostname, name }) => [name, hostname]),
+    department: withNames(departments, ({ email, name }) => [...translations(name), ...Array.fromNullishOr(email)]),
+    status: withNames(statuses, ({ id, name }) => [...translations(name), id]),
+    admin: withNames(admins, ({ email, name }) => [name, email]),
+    currency: withNames(currencies, ({ code }) => [code]),
+    extension: withNames(extensions, ({ tld }) => [tld]),
+    registrar: withNames(Array.map(registrars, Struct.get("name")), (name) => [name]),
+    gateway: withNames(Array.map(gateways, Struct.get("name")), (name) => [name]),
   };
 });
+
+const catalog = Effect.map(things, (all) => ({
+  group: byName(all.group),
+  product: byName(all.product),
+  server: byName(all.server),
+  department: byName(all.department),
+  status: byName(all.status),
+  admin: byName(all.admin),
+  currency: byName(all.currency),
+  /** That of customers of whom no currency is told. */
+  ownCurrency: Array.findFirst(Array.map(all.currency, Struct.get("one")), Struct.get("isDefault")),
+  extension: byName(all.extension),
+  registrar: byName(all.registrar),
+  gateway: byName(all.gateway),
+}));
+
+/** What each is called that has a name of its own: the first that nothing else of its kind has. */
+const ownNames = (all: ReadonlyArray<Named<unknown>>): ReadonlyArray<string> => {
+  const found = meanings(all);
+  const isOwn = (name: string) => Option.isSome(Option.flatten(Record.get(found, folded(name))));
+  return Array.filterMap(all, ({ names: those }) =>
+    Result.fromOption(Array.findFirst(those, isOwn), Function.constVoid),
+  );
+};
+
+/** The names by which files can name what is here. */
+export const names = Effect.map(things, (all): ImportNames =>
+  Record.map(Struct.omit(all, ["extension"]), ownNames),
+).pipe(Effect.withSpan("Ground.names"));
 
 /** What became of a record of the other system with an earlier import. */
 export interface Origin {
