@@ -389,6 +389,7 @@ export const relations = defineRelations(schema, (r) => ({
     lines: r.many.invoiceItems(),
     usageDays: r.many.usageDays(),
     look: r.one.hostedLooks({ from: r.services.id, to: r.hostedLooks.serviceId }),
+    projects: r.many.projects(),
     tickets: r.many.tickets(),
     postponements: r.many.postponements(),
   },
@@ -588,6 +589,7 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.invoices.id.through(r.projectInvoices.invoiceId),
     }),
   },
+  taskLists: { product: r.one.products({ from: r.taskLists.productId, to: r.products.id }) },
   projectTasks: {
     project: r.one.projects({ from: r.projectTasks.projectId, to: r.projects.id, optional: false }),
     assignee: r.one.admins({ from: r.projectTasks.assigneeId, to: r.admins.id }),

@@ -40,6 +40,7 @@ import {
   TaskListChoice,
   TaskListInput,
   TaskListOfProject,
+  TaskListProduct,
   TaskListView,
   TaskOrder,
   TicketLink,
@@ -259,6 +260,8 @@ export class ProjectSetupApi extends HttpApiGroup.make("projectSetup")
     HttpApiEndpoint.get("workdays", "/workdays", { success: Workdays, error }),
     /** The lists of tasks with which projects can begin. */
     HttpApiEndpoint.get("taskLists", "/task-lists", { success: Schema.Array(TaskListView), error }),
+    /** The products that a list can belong to, so that a project begins with it once one of them is ordered. */
+    HttpApiEndpoint.get("taskListProducts", "/task-list-products", { success: Schema.Array(TaskListProduct), error }),
     /** Adds a list of tasks with which projects can begin. */
     HttpApiEndpoint.post("addTaskList", "/task-lists", { payload: TaskListInput, success: TaskListId, error }).annotate(
       NeedsOfStaff,

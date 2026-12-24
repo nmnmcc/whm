@@ -177,7 +177,10 @@ export const ProjectForms = Html.component({
           onEmit: finished,
           view: (sent) =>
             Fields.of(h, words, sent).form(
-              CostsFields(h, { texts, words }, sent, sent.whole, billing),
+              CostsFields(h, { texts, words }, sent, sent.whole, {
+                payer: billing,
+                isOrdered: costs.terms._tag === "Ordered",
+              }),
               Fields.of(h, words, sent).finish(common.save, back),
             ),
         });

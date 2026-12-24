@@ -29,8 +29,8 @@ import {
   seenBy,
   switchedOn,
   taskOf,
-  worker,
 } from "./Projects.ts";
+import { worker } from "./ProjectStaff.ts";
 import * as Renewals from "./Renewals.ts";
 
 const { timeEntries } = tables;
