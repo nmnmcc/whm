@@ -71,7 +71,6 @@ export const planning: StaffTexts["planning"] = {
     consequence: "对所有人移除",
   },
   board: {
-    add: "新建便笺",
     edit: "编辑便笺",
     title: "标题",
     text: "内容",

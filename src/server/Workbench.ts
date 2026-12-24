@@ -400,6 +400,7 @@ const nameOf = Effect.fnUntraced(function* (record: Hit) {
     Project: ({ title }) => title,
     Server: ({ name }) => name,
     Payment: ({ reference }) => reference,
+    Dispute: ({ reference }) => reference,
     Card: ({ label }) => label,
     Mistake: ({ trace }) => trace,
   });

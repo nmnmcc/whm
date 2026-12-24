@@ -36,6 +36,8 @@ export const searchable = {
   contact: ({ email, name, phone }: Columns<"email" | "name" | "phone">) => joined(name, email, phone),
   customer: ({ company, email, name, phone, taxId }: Columns<"company" | "email" | "name" | "phone" | "taxId">) =>
     joined(name, company, email, phone, taxId),
+  /** The provider writes it in a mail about the dispute. */
+  dispute: ({ reference }: Columns<"reference">) => joined(reference),
   domain: ({ name }: Columns<"name">) => joined(name),
   invoice: ({ number }: Columns<"number">) => joined(number),
   mistake: ({ trace }: Columns<"trace">) => joined(trace),

@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
@@ -17,6 +18,7 @@ import { DomainStatus } from "#domain/Vocabulary";
 import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
+import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, DomainLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Selection } from "../../Selection.ts";
@@ -39,7 +41,7 @@ export const Domains = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: route.search }) },
+    domains: { query: ListDomains, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }) },
     counts: { query: GetCounts, args: () => ({}) },
   },
 })
@@ -51,13 +53,28 @@ export const Domains = Html.component({
       const { vocabulary } = words.messages;
       const { sales, titles } = texts;
       const own = sales.domains;
-      const { search } = h.props.route;
+      const { edit, ...search } = h.props.route.search;
 
       return Page(h, {
         props: { title: titles.Domains },
         view: (page) =>
           h.section.class("stack").children(
-            Head(h, { title: page.title(h.h1) }),
+            Head(h, {
+              title: page.title(h.h1),
+              actions: [
+                Opening(h, {
+                  props: {
+                    label: titles.NewDomain,
+                    needs: "services.change",
+                    href:
+                      search.customerId === undefined
+                        ? StaffRoute.Domains.href({ search: { ...search, edit: "new" } })
+                        : StaffRoute.NewDomain.href({ params: { id: search.customerId } }),
+                  },
+                }),
+              ],
+            }),
+            ForWhom(h, { props: { of: "NewDomain", isOpen: edit === "new" } }),
             Within(
               h,
               sales.state,

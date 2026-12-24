@@ -161,9 +161,11 @@ Entries that are added meanwhile do not shift the pages. Most lists have filters
 `?search=` for customers.
 
 `/api/staff/search?q=lovelace` looks in everything at once: customers, contacts, services, domains, invoices, orders, quotes,
-tickets, payments, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has
+tickets, projects, servers, payments, disputes, cards and errors of wsctl. It answers with the best of each kind, and only with kinds that the key may see. Every word has
 to be in the record, capitals and accents do not matter, and one word must have at least three letters, or two in Chinese,
-Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is left out.
+Japanese and Korean. `each` is how many of each kind are wanted, 20 if it is left out. A key that may see customers also finds what
+they have by them. `/api/staff/search/list?q=lovelace` has the same in one list, in parts like any other, with the number of
+results of each kind, and `kind=Invoice` takes one kind out of it.
 
 ## Errors
 

@@ -51,7 +51,8 @@ const Message = UiSchema.TaggedEnum({
   Unfolded: { area: Area },
   ToggledKeys: { isOpen: Schema.Boolean },
   /** Keys lead to a page. */
-  Went: { href: Schema.String },
+  /** Keys were pressed that lead somewhere from the page that is open then. */
+  Pressed: { tag: Schema.String },
   ChoseMode: { mode: Mode },
   SignedOut: {},
   /** Somebody takes back what they were just told of. */
@@ -112,7 +113,14 @@ const Frame = Html.component({
     ToggledMenu: ($, { isOpen }) => ({ ...$.model, isMenuOpen: isOpen }),
     Unfolded: ($, { area }) => ({ ...$.model, unfolded: $.model.unfolded === area ? null : area }),
     ToggledKeys: ($, { isOpen }) => ({ ...$.model, areKeysOpen: isOpen }),
-    Went: ($, { href }) => Option.match(going(href), { onNone: () => $.model, onSome: (command) => $.run(command) }),
+    Pressed: ($, { tag }) => {
+      const { session } = $.props.visit;
+      const to = session === null ? [] : leadingFor(session, $.model.route);
+      return Array.findFirst(to, (one) => one.tag === tag).pipe(
+        Option.flatMap(({ href }) => going(href())),
+        Option.match({ onNone: () => $.model, onSome: (command) => $.run(command) }),
+      );
+    },
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
     TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
@@ -122,7 +130,10 @@ const Frame = Html.component({
     visit.session !== null &&
       HtmlSubscription.keySequences([
         { key: "/", mod: true, whileTyping: true, message: Message.ToggledKeys({ isOpen: true }) },
-        ...Array.map(leadingFor(visit.session), ({ href, keys }) => ({ keys, message: Message.Went({ href }) })),
+        ...Array.map(leadingFor(visit.session, model.route), ({ keys, tag }) => ({
+          keys,
+          message: Message.Pressed({ tag }),
+        })),
       ]),
   ],
   head: ({ model: { mode }, props: { visit } }) => [
@@ -239,8 +250,8 @@ const Frame = Html.component({
         );
     };
 
-    const { entered, made } = Navigation.madeBy(session);
-    const making = (some: ReadonlyArray<Navigation.Making>) =>
+    const { entered, made } = Navigation.madeBy(session, route);
+    const making = (some: typeof made) =>
       Array.isReadonlyArrayNonEmpty(some) &&
       MenuPart(
         h,
@@ -384,10 +395,16 @@ const Frame = Html.component({
               }),
           }),
         ),
-        KeyList(h, words, texts, session, {
-          isOpen: areKeysOpen,
-          onClosed: Message.ToggledKeys({ isOpen: false }),
-        }),
+        KeyList(
+          h,
+          words,
+          texts,
+          { route, session },
+          {
+            isOpen: areKeysOpen,
+            onClosed: Message.ToggledKeys({ isOpen: false }),
+          },
+        ),
         Confirm(h, { props: { realm: "staff" } }),
       );
     return Telling(h, words, office, (id) => Message.TookBack({ id }));

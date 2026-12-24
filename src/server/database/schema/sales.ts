@@ -1138,6 +1138,7 @@ export const disputes = snakeCase.table(
     unique().on(t.gateway, t.reference),
     index().on(t.customerId, t.id),
     index().on(t.transactionId),
+    index("disputes_searchable").using("gin", sql`${searchable.dispute(t)} gin_trgm_ops`),
     check("disputes_amount", sql`${t.amount} > 0`),
   ],
 );

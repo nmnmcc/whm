@@ -6,7 +6,8 @@ import { Html } from "effect/ui/html";
 import { Filter, FilterChoice } from "#components/Filter";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Status, Moment, Pager } from "#components/Show";
+import { Moment, Pager } from "#components/Show";
+import { DisputeBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { DisputeState } from "#domain/Disputes";
@@ -24,9 +25,6 @@ class ListDisputes extends UiHttpApi.QueryService<ListDisputes>()("staff/ListDis
   group: "staffBilling",
   endpoint: "disputes",
 }) {}
-
-/** How much a state asks for attention. */
-export const lookOf = { answer: "bad", waits: "warn", won: "good", lost: "quiet" } as const;
 
 export const Disputes = Html.component({
   name: "Disputes",
@@ -88,7 +86,7 @@ export const Disputes = Html.component({
                         h.div
                           .class("row")
                           .children(
-                            Status(h, lookOf[state], vocabulary.disputeState[state]),
+                            DisputeBadge(h, words, state),
                             dueBy !== null && h.span.class("faint small").children(own.until(format.instant(dueBy))),
                           ),
                     },

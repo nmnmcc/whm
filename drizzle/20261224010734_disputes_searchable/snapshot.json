@@ -1,0 +1,55 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "fcca4982-2330-4bd2-8705-e981f4cfcee7",
+  "prevIds": [
+    "c528f53d-a64b-412f-947e-c95cad0d3fb7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "disputes",
+        "disputes_searchable"
+      ],
+      "writes": [
+        "s|idx|public.disputes_searchable",
+        "n|idx|public.disputes_searchable",
+        "e|idx|public.disputes_searchable",
+        "n|rel|public.disputes_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.disputes",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "disputes",
+        "name": "disputes_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"reference\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    }
+  ]
+}

@@ -1,10 +1,13 @@
 import { assert, layer } from "@effect/vitest";
 import { eq, sql } from "drizzle-orm";
-import { Array, Effect, Record, Redacted, Schema, Stream } from "effect";
+import { Array, DateTime, Effect, Record, Redacted, Schema, Stream, String } from "effect";
 import { SqlClient } from "effect/sql";
 
+import { Amount } from "#domain/Amount";
+import { size } from "#domain/Page";
 import type { Permission } from "#domain/Permission";
 import { Phone } from "#domain/Phone";
+import type { SearchFilter } from "#domain/Search";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { matching } from "#server/database/Search";
@@ -22,6 +25,9 @@ const counted = (q: string) =>
   Effect.map(inquiry(Search.find({ q })), (groups) =>
     Array.map(groups, ({ entries, kind }) => [kind, entries.length] as const),
   );
+
+/** All that is found, in one list. */
+const searched = (filter: SearchFilter) => inquiry(Search.list(filter));
 
 /** The names of customers who are found, in their order. */
 const named = (q: string) =>
@@ -84,6 +90,23 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         domains: [World.cartDomain("cobol.com")],
       });
       yield* World.pay(invoice, "ch_cobol_1");
+      const { read } = yield* Database;
+      const { id: transactionId } = yield* Effect.fromNullishOr(
+        yield* read.query.transactions.findFirst({ columns: { id: true }, where: { reference: "ch_cobol_1" } }),
+      );
+      yield* operation(
+        Writer.use((writer) =>
+          writer.insert(tables.disputes).values({
+            customerId,
+            transactionId,
+            gateway: "stripe",
+            reference: "dp_cobol_1",
+            amount: Amount.make(1000),
+            reason: "",
+            state: "answer",
+          }),
+        ),
+      );
       yield* Desk.addContact(customerId, { name: "Cobol Friend" });
       const stored = yield* PaymentTokens.stored(Redacted.make("pm_1"));
       yield* operation(
@@ -113,6 +136,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         ["Domain", 1],
         ["Ticket", 2],
         ["Payment", 1],
+        ["Dispute", 1],
       ]);
       assert.deepStrictEqual(yield* ada(counted(order.number)), [["Order", 1]]);
       assert.deepStrictEqual(yield* ada(counted("4242")), [["Card", 1]]);
@@ -120,12 +144,20 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         ["Service", 1],
         ["Customer", 1],
         ["Contact", 1],
+        ["Domain", 1],
+        ["Invoice", 1],
+        ["Order", 1],
+        ["Ticket", 2],
+        ["Dispute", 1],
       ]);
 
       const desk = yield* as("Helper", ["support"], [help]);
       assert.deepStrictEqual(yield* desk(counted("cobol")), [["Ticket", 1]]);
       const clerk = yield* as("Clerk", ["billing"]);
-      assert.deepStrictEqual(yield* clerk(counted("cobol")), [["Payment", 1]]);
+      assert.deepStrictEqual(yield* clerk(counted("cobol")), [
+        ["Payment", 1],
+        ["Dispute", 1],
+      ]);
       const writer = yield* as("Writer", ["content"]);
       assert.deepStrictEqual(yield* writer(counted("cobol")), []);
 
@@ -134,6 +166,90 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       );
       assert.lengthOf(tickets?.entries ?? [], 1);
       assert.isFalse(tickets?.isLast);
+    }),
+  );
+
+  test.effect("finds what customers have by the customer, after all that says it itself", () =>
+    Effect.gen(function* () {
+      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const lena = yield* someone("Lena Schmidt");
+      const jonas = yield* someone("Jonas Weber");
+      const { order } = yield* World.order(lena, { products: [World.cartProduct(plan)] });
+      yield* World.order(jonas, { domains: [World.cartDomain("schmidt-weber.com")] });
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+
+      const all = yield* ada(searched({ q: "schmidt" }));
+      assert.deepStrictEqual(
+        Array.map(all.entries, ({ hit }) => hit._tag),
+        ["Domain", "Customer", "Service", "Invoice", "Order"],
+      );
+      assert.deepStrictEqual(all.counts, [
+        { kind: "Customer", count: 1 },
+        { kind: "Service", count: 1 },
+        { kind: "Domain", count: 1 },
+        { kind: "Invoice", count: 1 },
+        { kind: "Order", count: 1 },
+      ]);
+      assert.isNull(all.next);
+      // The quick search has the same.
+      assert.deepStrictEqual(
+        Array.map(yield* ada(counted("schmidt")), ([kind]) => kind),
+        ["Domain", "Customer", "Service", "Invoice", "Order"],
+      );
+
+      // One kind alone leaves the numbers of the others as they are.
+      const orders = yield* ada(searched({ q: "schmidt", kind: "Order" }));
+      assert.deepStrictEqual(orders.counts, all.counts);
+      assert.deepStrictEqual(
+        Array.map(orders.entries, ({ hit }) => (hit._tag === "Order" ? [hit.order.number, hit.total.amount] : [])),
+        [[order.number, 1000]],
+      );
+    }),
+  );
+
+  test.effect("goes on in parts where the one before has ended, and tells when something was last done", () =>
+    Effect.gen(function* () {
+      const ada = Desk.asAdmin(yield* Desk.addAdmin("Ada"));
+      const names = Array.makeBy(size + 5, (place) => `Schmidt ${String.padStart(3, "0")(`${place}`)}`);
+      const ids = yield* Effect.forEach(names, (name) => someone(name));
+      const first = yield* ada(searched({ q: "schmidt" }));
+      assert.lengthOf(first.entries, size);
+      assert.deepStrictEqual(first.counts, [{ kind: "Customer", count: names.length }]);
+      const before = yield* Effect.fromNullishOr(first.next);
+      const second = yield* ada(searched({ q: "schmidt", before }));
+      assert.isNull(second.next);
+      const found = Array.flatMap([...first.entries, ...second.entries], ({ hit }) =>
+        hit._tag === "Customer" ? [hit.customer.id] : [],
+      );
+      assert.deepStrictEqual(found, Array.reverse(ids));
+
+      const [newest] = first.entries;
+      const id = yield* Effect.fromOption(Array.last(ids));
+      yield* World.setDay("2031-05-06");
+      yield* World.order(id, { domains: [World.cartDomain("later.com")] });
+      const { entries } = yield* ada(searched({ q: "schmidt" }));
+      assert.isTrue(
+        DateTime.isLessThanOrEqualTo(
+          yield* Effect.fromNullishOr(newest?.changedAt),
+          yield* Effect.fromNullishOr(entries[0]?.changedAt),
+        ),
+      );
+    }),
+  );
+
+  test.effect("does not say by the numbers of a customer whose something is, to whoever may not see customers", () =>
+    Effect.gen(function* () {
+      const customerId = yield* someone("Lena Schmidt", { phone: Phone.make("+4930123456") });
+      yield* World.order(customerId, { domains: [World.cartDomain("cobol.com")] });
+      // The first one may do everything.
+      yield* Desk.addAdmin("Ada");
+      const roleId = yield* operation(
+        Staff.addRole({ name: "Sellers", permissions: ["orders", "services"], leavesOut: [] }),
+      );
+      const seller = Desk.asAdmin(yield* Desk.addAdmin("Bob", [], { roleId }));
+      assert.deepStrictEqual(yield* seller(counted("schmidt")), []);
+      assert.deepStrictEqual(yield* seller(counted("30123456")), []);
+      assert.deepStrictEqual(yield* seller(counted("cobol")), [["Domain", 1]]);
     }),
   );
 
@@ -166,6 +282,7 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
         "tickets_searchable",
         "projects_searchable",
         "transactions_searchable",
+        "disputes_searchable",
         "pay_methods_searchable",
         "mistakes_searchable",
       ]);

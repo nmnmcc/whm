@@ -12,5 +12,9 @@ export const search = {
   tooShort: "At least three letters",
   nothing: "No results",
   all: "Show all results",
-  list: "Show whole list",
+  /** What one of a kind is called that has no page of its own. */
+  nouns: { contact: "Contact", payment: "Payment", card: "Stored card", mistake: "Error of wsctl" },
+  changed: "Last activity",
+  /** How many there are at least, if they were not all counted. */
+  atLeast: (count: string) => `${count}+`,
 };

@@ -72,7 +72,6 @@ export const planning = {
     consequence: "Gone for everyone",
   },
   board: {
-    add: "New note",
     edit: "Edit note",
     title: "Title",
     text: "Text",

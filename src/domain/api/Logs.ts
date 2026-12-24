@@ -34,7 +34,7 @@ import { RecordId, RelatedKind } from "../Matter.ts";
 import { MentionHandling, MentionView } from "../Mentions.ts";
 import { Page } from "../Page.ts";
 import { Income, Overview } from "../Reports.ts";
-import { Found, Hit, Search } from "../Search.ts";
+import { Found, Hit, Search, SearchFilter, SearchList } from "../Search.ts";
 import { Present } from "../Staff.ts";
 import { Step, Trend } from "../Trend.ts";
 import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
@@ -103,6 +103,11 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     HttpApiEndpoint.get("counts", "/overview", { success: Overview, error }).annotate(NeedsOfStaff, "any"),
     /** Records of any kind that have each word of what is looked for, as far as the one who asks may see them. */
     HttpApiEndpoint.get("search", "/search", { query: Search, success: Found, error }).annotate(NeedsOfStaff, "any"),
+    /** The same in one list, with what fits best first, in parts, and how many records there are of each kind. */
+    HttpApiEndpoint.get("searchList", "/search/list", { query: SearchFilter, success: SearchList, error }).annotate(
+      NeedsOfStaff,
+      "any",
+    ),
     /** One record as the search shows it, by its kind and its ID. */
     HttpApiEndpoint.get("record", "/records/:kind/:id", {
       params: { kind: RelatedKind, id: RecordId },

@@ -47,6 +47,7 @@ export const frame: StaffTexts["frame"] = {
   nouns: {
     todo: "タスク",
     event: "予定",
+    note: "メモ",
   },
   forbidden: {
     needed: "必要な権限",

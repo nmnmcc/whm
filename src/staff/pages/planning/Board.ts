@@ -108,7 +108,10 @@ export const Board = Html.component({
         props: { title: texts.titles.Board },
         view: (page) =>
           h.section.class("stack").children(
-            Heading(h, page.title(h.h1), { label: own.add, href: StaffRoute.Board.href({ search: { edit: "new" } }) }),
+            Heading(h, page.title(h.h1), {
+              label: texts.titles.NewNote,
+              href: StaffRoute.Board.href({ search: { edit: "new" } }),
+            }),
             Loaded(h, words, AsyncResult.all({ notes: h.queries.notes, roles: h.queries.roles }), ({ notes, roles }) =>
               h.div.class("stack").children(
                 Editing(
@@ -117,7 +120,7 @@ export const Board = Html.component({
                   Array.filter(notes, ({ mayChange }) => mayChange),
                   {
                     adding: {
-                      title: own.add,
+                      title: texts.titles.NewNote,
                       form: () =>
                         AddForm(h, {
                           props: {

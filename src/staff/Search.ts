@@ -16,7 +16,7 @@ import { type HitKind, isEnough } from "#domain/Search";
 
 import { queries } from "./Client.ts";
 import { going } from "./Going.ts";
-import { HitBadge, kindNames, shown } from "./Hits.ts";
+import { HitBadge, kindNames, shown, summaryOf } from "./Hits.ts";
 import * as Navigation from "./Navigation.ts";
 import { StaffRoute } from "./routes.ts";
 import { Texts } from "./Texts.ts";
@@ -61,6 +61,7 @@ const icons: Readonly<Record<HitKind, IconName>> = {
   Project: "board",
   Server: "server",
   Payment: "payment",
+  Dispute: "warning",
   Card: "payment",
   Mistake: "bug",
 };
@@ -73,7 +74,7 @@ export const SearchField = Html.component({
   queries: {
     found: {
       query: FindEverything,
-      args: ({ model: { text } }) => (isEnough(text) ? { query: { q: String.trim(text), each: 5 } } : undefined),
+      args: ({ model: { text } }) => (isEnough(text) ? { query: { q: String.trim(text), each: 3 } } : undefined),
       debounce: "150 millis",
     },
   },
@@ -93,10 +94,14 @@ export const SearchField = Html.component({
       Submitted: () => leave(StaffRoute.Search.href({ search: { q: String.trim($.model.text) } })),
     });
   },
-  subscriptions: () => [
+  subscriptions: ({ model: { isOpen } }) => [
     HtmlSubscription.shortcuts([
       { key: "/", message: Message.Opened() },
       { key: "k", mod: true, message: Message.Opened(), whileTyping: true },
+      // The field has keys of its own, and the form around it hears none of them.
+      ...(isOpen
+        ? [{ key: "Enter", mod: true, message: Message.Submitted(), whileTyping: true, whileModal: true }]
+        : []),
     ]),
   ],
   view: (h, { isOpen, text }) => {
@@ -156,13 +161,13 @@ export const SearchField = Html.component({
       kinds,
       Array.flatMap(({ entries, kind }) =>
         Array.map(entries, (hit) => {
-          const { about, href, name } = show(hit);
+          const { href, name } = show(hit);
           return {
             value: href,
             label: name,
             group: names[kind],
             icon: icons[kind],
-            about,
+            about: summaryOf(words, hit),
             state: HitBadge(h, words, hit),
           };
         }),
@@ -208,11 +213,9 @@ export const SearchField = Html.component({
             },
             view: (combobox) =>
               h.form
+                .class("palette-form")
                 .attrs({ method: "get", action: StaffRoute.Search.href() })
                 .on("submit", Message.Submitted())
-                .on("keydown", ({ ctrl, key, meta }) =>
-                  key === "Enter" && (ctrl || meta) ? Message.Submitted() : undefined,
-                )
                 .children(
                   h.div.class("palette-head").children(
                     Icon(h, "search"),
