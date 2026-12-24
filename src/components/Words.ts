@@ -28,6 +28,26 @@ export interface Wording extends Reader.Words<SharedMessages> {
   readonly naming: Naming;
 }
 
+/** What the words for a reader are made of. */
+interface Read {
+  readonly site: SiteView;
+  readonly reading: Reading;
+  readonly openedAt: DateTime.Utc;
+  readonly messages: SharedMessages;
+}
+
+export const wordingOf = ({ messages, openedAt, reading, site }: Read): Wording => {
+  const reader = Reader.make(reading, site, messages);
+  return {
+    ...reader,
+    openedAt,
+    today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
+    companyCountry: site.companyCountry,
+    passwordLength: site.passwordLength,
+    naming: { modules: site.modules, translate: reader.translate },
+  };
+};
+
 export const Words = Component.define({
   name: "Words",
   props: Schema.Struct({
@@ -38,15 +58,5 @@ export const Words = Component.define({
   }),
   model: Schema.Null,
   message: Schema.Never,
-  shares: ({ props: { messages, openedAt, reading, site } }): Wording => {
-    const reader = Reader.make(reading, site, messages);
-    return {
-      ...reader,
-      openedAt,
-      today: CalendarDate.ofInstant(DateTime.setZone(openedAt, site.timeZone)),
-      companyCountry: site.companyCountry,
-      passwordLength: site.passwordLength,
-      naming: { modules: site.modules, translate: reader.translate },
-    };
-  },
+  shares: ({ props }): Wording => wordingOf(props),
 }).make({ init: () => null, update: ($) => $.model });

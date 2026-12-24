@@ -131,21 +131,19 @@ layer(services)("A page", (test) => {
         const departmentId = yield* addDepartment("Desk");
         const asking = yield* openAsGuest(departmentId);
         yield* operation(
-          CustomFields.add(
-            { _tag: "Department", departmentId },
-            {
-              key: FieldKey.make("server_name"),
-              name: { en: "Name of the server" },
-              description: {},
-              shape: { _tag: "Line", most: 40, pattern: null },
-              staffOnly: false,
-              required: false,
-              asked: true,
-              onInvoice: false,
-              origin: false,
-              position: 0,
-            },
-          ),
+          CustomFields.add({
+            owner: { _tag: "Department", departmentId },
+            key: FieldKey.make("server_name"),
+            name: { en: "Name of the server" },
+            description: {},
+            shape: { _tag: "Line", most: 40, pattern: null },
+            staffOnly: false,
+            required: false,
+            asked: true,
+            onInvoice: false,
+            origin: false,
+            enabled: true,
+          }),
         ).pipe(asAdmin(admin));
         const page = yield* shownTo(admin, `/admin/tickets/${asking.id}`);
         assert.include(page, "Custom fields</h2>");

@@ -147,7 +147,7 @@
 }
 /* Several of them that belong together, with their name above. */
 fieldset.field:has(> .field),
-.form-sheet > fieldset.field {
+:is(.form-sheet, .form-sheet > .parts) > fieldset.field {
   gap: var(--gap-l);
 
   & > legend {

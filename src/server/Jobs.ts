@@ -56,6 +56,7 @@ const laneOf = Job.match({
   Usage: (): Lane => "upkeep",
   Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
+  Publish: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
   // Files take long to move, and nothing else waits for that.
@@ -280,6 +281,10 @@ export const askAccounts = (serverId: ServerId) =>
 /** Has the account of a trial of a product deleted. */
 export const endTrial = (trialId: TrialId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
+
+/** Has parts of a product published that were to be so by now. */
+export const publishProduct = (due: Omit<Extract<Job, { _tag: "Publish" }>, "_tag">) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Publish", ...due }));
 
 /** Has the tax rules follow the rates that are published. */
 export const askTaxRates = Jobs.use((jobs) => jobs.offer({ _tag: "TaxRates" }, { id: "taxRates" }));

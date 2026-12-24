@@ -349,6 +349,10 @@
   align-items: center;
   gap: var(--gap-xs);
 }
+/* Beside text it is no higher than a line. */
+.row > .action > .order {
+  margin-block: -0.5rem;
+}
 .order-place {
   min-inline-size: 1.25rem;
   font-weight: 700;
@@ -768,6 +772,9 @@
 }
 .form-beside .form {
   max-inline-size: none;
+}
+.form-beside > .over {
+  grid-column: 1 / -1;
 }
 .sum,
 .sum-bar {

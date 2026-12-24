@@ -14,19 +14,27 @@ keeps it and shows it.
 | a product    | **Order fields** on the page of the product | at the checkout               | each service of it       |
 | a department | **Settings → Custom fields**                | when a ticket is opened there | [the ticket](support.md) |
 
+**Settings → Custom fields** lists all of them, those of products too, and says how many customers, services or tickets have
+filled each one in.
+
 ## A field
 
 - **Name** and **Description** are what people read, in as many languages as you like, as the names of products are.
 - **Key** is how everything else names the field, such as `tax_office`: placeholders, modules, links and
-  [the API](api.md). It is there once among the fields of customers, of one product or of one department.
+  [the API](api.md). It follows the name until you write another, is there once among the fields of customers, of one
+  product or of one department, and cannot change once the field is saved, as a mail or a program would not find it any more.
 - **Type** says what can be filled in: a line or several lines of text, a link, a password, a choice, a tick box or a
-  country. Each choice has a value for programs and a text for people. Once something is filled in, the kind cannot
-  change any more.
+  country. Each choice has a value for programs and a text for people, and the table says how many have chosen it. Once
+  something is filled in, the kind cannot change any more.
 - **Required** fields cannot be left empty by customers, neither on the pages nor through the API. A required box has to be
   ticked. Staff can leave everything empty, as they may not know it yet. A ticket that comes [by mail](#fields-of-departments)
   begins without them.
 - **Staff only**: customers neither see it nor learn that it is there, unless you have it printed **On invoices**.
-- **Position** decides the order.
+- **In use** is off for a field that you do not need for now. Nobody is asked it, and it is on no page, in no mail and on no
+  invoice. What was filled in is kept, and is there again once you switch the field on. A field that a
+  [rule for tickets](support.md#tickets-left-waiting) sets stays on until the rule does something else.
+
+New fields stand behind the others. The buttons beside a field move it up or down.
 
 If you remove a field, everything that was filled in for it is gone as well. A field that a campaign or a follow-up
 [names in its conditions](mail.md#conditions) cannot be removed before. One that a
@@ -34,11 +42,13 @@ If you remove a field, everything that was filled in for it is gone as well. A f
 
 ### Patterns
 
-A line, a text, a link and a password can have a **Pattern**, a regular expression that the whole value has to match, such as
+A line, a text and a password can have a **Pattern**, a regular expression that the whole value has to match, such as
 `[A-Z]{2}[0-9]{6}`. The syntax is that of [RE2](https://github.com/google/re2/wiki/Syntax). It has no back-references and no
 look-around, and a pattern with those is refused when you save it. In return, checking a value takes time in proportion to its
 length. A pattern that repeats something hundreds of times would still make each character costly, so it is refused as well:
 how long a line can be is a setting of its own. So nobody can stop wsctl with a value made for that.
+
+Once there is a pattern, **Test value** takes an example and says whether it fits, before you save anything.
 
 ### Passwords
 
@@ -68,6 +78,9 @@ One field can be the one that is marked **Origin of customers**. Its answers mak
 that name.
 
 ## Fields of products
+
+**Order fields** on the page of the product has them at the left, after those that wsctl asks by itself, and **Preview** shows
+what the checkout asks with them.
 
 They are asked at the checkout, for each product in the cart, and not while a product is configured: browsers keep the
 cart, and what is typed here can be a password. For the same reason, whoever fills them in before signing in at the

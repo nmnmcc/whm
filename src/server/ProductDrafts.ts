@@ -2,10 +2,10 @@
  * What staff want to change of products and have not published. All of them share it. Until somebody publishes it, it
  * changes nothing: the log says nothing of it, and the draft itself who wanted what.
  */
-import { and, eq, inArray, sql } from "drizzle-orm";
-import { Array, Effect, Equal, Order, pipe, Record, Schema, Struct } from "effect";
+import { and, asc, eq, inArray, lte, sql } from "drizzle-orm";
+import { Array, type DateTime, Effect, Equal, Order, pipe, Record, Schema, Struct } from "effect";
 
-import type { ProductId } from "#domain/Ids";
+import type { AdminId, ProductId } from "#domain/Ids";
 import type { Prices } from "#domain/Prices";
 import { Payment, ProductChange, type ProductDraft, ProductPart, type ProductView } from "#domain/Products";
 
@@ -77,7 +77,8 @@ export const put = Effect.fn("ProductDrafts.put")(function* (product: ProductVie
     .values(Array.map(others, (part) => ({ productId: product.id, part, value: wanted[part], adminId, changedAt })))
     .onConflictDoUpdate({
       target: [productDrafts.productId, productDrafts.part],
-      set: { value: sql`excluded.value`, adminId, changedAt },
+      // Whoever wanted it published at a time had not seen this.
+      set: { value: sql`excluded.value`, adminId, changedAt, publishAt: null, publisherId: null },
       // Who saves the same again has changed nothing.
       setWhere: sql`${productDrafts.value} is distinct from excluded.value`,
     });
@@ -87,6 +88,52 @@ export const put = Effect.fn("ProductDrafts.put")(function* (product: ProductVie
 export const undo = Effect.fn("ProductDrafts.undo")(function* (id: ProductId, part: ProductPart | null) {
   yield* drop(id, part === null ? ProductPart.literals : [part]);
 });
+
+/** Has parts that wait be published by themselves at a time, or without a time only by somebody. */
+export const schedule = Effect.fn("ProductDrafts.schedule")(function* (
+  id: ProductId,
+  parts: ReadonlyArray<ProductPart>,
+  publishAt: DateTime.Utc | null,
+) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(productDrafts)
+    .set({ publishAt, publisherId: publishAt === null ? null : yield* actingAdmin })
+    .where(and(eq(productDrafts.productId, id), inArray(productDrafts.part, [...parts])));
+});
+
+/** What of some product is to be published together. */
+interface Due {
+  readonly productId: ProductId;
+  readonly parts: ReadonlyArray<ProductPart>;
+  readonly dueAt: DateTime.Utc;
+  readonly adminId: AdminId | null;
+}
+
+/** Takes the parts whose time has come. They go on waiting, but not for a time any more. */
+export const takeDue = Effect.gen(function* () {
+  const writer = yield* Writer;
+  const { now } = yield* Office;
+  const rows = yield* writer
+    .select(Struct.pick(productDrafts, ["part", "productId", "publisherId"]))
+    .from(productDrafts)
+    .where(lte(productDrafts.publishAt, now))
+    .orderBy(asc(productDrafts.productId), asc(productDrafts.part))
+    .for("update");
+  const due = pipe(
+    rows,
+    Array.groupBy(({ productId, publisherId }): string => `${productId} ${publisherId}`),
+    Record.values,
+    Array.map(([first, ...others]): Due => ({
+      productId: first.productId,
+      parts: Array.map([first, ...others], Struct.get("part")),
+      dueAt: now,
+      adminId: first.publisherId,
+    })),
+  );
+  yield* Effect.forEach(due, ({ parts, productId }) => schedule(productId, parts, null), { discard: true });
+  return due;
+}).pipe(Effect.withSpan("ProductDrafts.takeDue"));
 
 /** What waits of a product, and who wanted it. */
 export const view = Effect.fn("ProductDrafts.view")(function* (id: ProductId) {
@@ -99,7 +146,12 @@ export const view = Effect.fn("ProductDrafts.view")(function* (id: ProductId) {
   });
   return {
     parts: yield* Effect.orDie(decode(Record.fromEntries(Array.map(rows, ({ part, value }) => [part, value])))),
-    changes: Array.map(rows, ({ admin, changedAt, part }) => ({ part, changedAt, admin: admin?.name ?? null })),
+    changes: Array.map(rows, ({ admin, changedAt, part, publishAt }) => ({
+      part,
+      changedAt,
+      publishAt,
+      admin: admin?.name ?? null,
+    })),
   } satisfies ProductDraft;
 });
 
@@ -118,4 +170,15 @@ export const settle = Effect.fn("ProductDrafts.settle")(function* (id: ProductId
       Array.map(Struct.get("part")),
     ),
   );
+});
+
+/** Has the prices that wait follow those of the product. They stay what somebody wanted, and for the same time. */
+export const follow = Effect.fn("ProductDrafts.follow")(function* (product: ProductView, payment: Payment) {
+  const writer = yield* Writer;
+  const { payment: value } = yield* written({ payment });
+  yield* writer
+    .update(productDrafts)
+    .set({ value })
+    .where(and(eq(productDrafts.productId, product.id), eq(productDrafts.part, "payment")));
+  yield* settle(product.id, yield* written(product));
 });

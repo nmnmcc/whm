@@ -1,11 +1,12 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Redacted, Ref, Struct } from "effect";
+import { Array, Effect, HashMap, Layer, Redacted, Ref, Schema, Struct } from "effect";
+import { HttpServer } from "effect/http";
 
 import { NewCustomer, Profile } from "#domain/Accounts";
 import type { CartProduct } from "#domain/Cart";
 import { anyCustomer, type FieldCondition } from "#domain/Conditions";
-import { type Answers, FieldKey, type FieldInput, type FieldOwner } from "#domain/CustomFields";
+import { type Answers, FieldInput, FieldKey, type FieldOwner, type NewField } from "#domain/CustomFields";
 import type { AdminId, CustomerId, FieldId, ProductId, ServiceId } from "#domain/Ids";
 import { Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
@@ -14,17 +15,20 @@ import * as CustomerData from "#server/CustomerData";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import { Backend } from "#server/http/Backend";
 import { inquiry, known, ofAccount, operation, withAccount } from "#server/Operation";
 import * as Services from "#server/Services";
+import * as Staff from "#server/Staff";
 import * as Templates from "#server/Templates";
 
+import { send } from "../support/calls.ts";
 import * as Desk from "../support/desk.ts";
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
 const customers: FieldOwner = { _tag: "Customers" };
 
-const field = (key: string, values: Partial<FieldInput> = {}): FieldInput => ({
+const field = (key: string, values: Partial<FieldInput> = {}): Omit<NewField, "owner"> => ({
   key: FieldKey.make(key),
   name: { en: key },
   description: {},
@@ -34,12 +38,15 @@ const field = (key: string, values: Partial<FieldInput> = {}): FieldInput => ({
   asked: true,
   onInvoice: false,
   origin: false,
-  position: 0,
+  enabled: true,
   ...values,
 });
 
-const define = (admin: AdminId, input: FieldInput, owner: FieldOwner = customers) =>
-  operation(CustomFields.add(owner, input)).pipe(Desk.asAdmin(admin));
+const define = (admin: AdminId, input: ReturnType<typeof field>, owner: FieldOwner = customers) =>
+  operation(CustomFields.add({ ...input, owner })).pipe(Desk.asAdmin(admin));
+
+const edit = (admin: AdminId, id: FieldId, input: ReturnType<typeof field>) =>
+  Desk.answerOf(operation(CustomFields.edit(id, Struct.omit(input, ["key"]))).pipe(Desk.asAdmin(admin)));
 
 const answer = (id: CustomerId, answers: Answers, asking: CustomFields.Asking = "customer") =>
   World.onAccount(id, CustomFields.answer({ _tag: "Customer", customerId: id }, answers, asking));
@@ -57,12 +64,12 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
   test.effect("keep what customers fill in by the rules of the field, and seal passwords", () =>
     Effect.gen(function* () {
       const ada = yield* Desk.addAdmin("Ada");
+      yield* define(ada, field("newsletter", { shape: { _tag: "Tick" } }));
+      yield* define(ada, field("old_panel", { shape: { _tag: "Password", pattern: null } }));
       yield* define(
         ada,
         field("tax_office", { required: true, shape: { _tag: "Line", most: 40, pattern: "[A-Z].*" } }),
       );
-      yield* define(ada, field("old_panel", { shape: { _tag: "Password", pattern: null } }));
-      yield* define(ada, field("newsletter", { shape: { _tag: "Tick" } }));
       const { id } = yield* World.addCustomer();
       assert.strictEqual(yield* Desk.answerOf(answer(id, { tax_office: text("berlin") })), "field_answer");
       const changed = yield* answer(id, { tax_office: text("Berlin"), old_panel: text("hunter2"), newsletter: true });
@@ -118,21 +125,73 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const ada = yield* Desk.addAdmin("Ada");
       const fieldId = yield* define(ada, field("tax_office"));
       assert.strictEqual(yield* Desk.answerOf(define(ada, field("tax_office"))), "fields_key_taken");
-      const change = (input: FieldInput) =>
-        Desk.answerOf(operation(CustomFields.edit(customers, fieldId, input)).pipe(Desk.asAdmin(ada)));
-      assert.strictEqual(yield* change(field("tax_office", { shape: { _tag: "Tick" } })), "done");
+      assert.strictEqual(yield* edit(ada, fieldId, field("tax_office", { shape: { _tag: "Tick" } })), "done");
       const { id } = yield* World.addCustomer();
       yield* answer(id, { tax_office: true });
-      assert.strictEqual(yield* change(field("tax_office")), "field_kind_kept");
-      const department = yield* Desk.addDepartment("Sales");
-      assert.strictEqual(
-        yield* Desk.answerOf(
-          operation(CustomFields.edit({ _tag: "Department", departmentId: department }, fieldId, field("x"))).pipe(
-            Desk.asAdmin(ada),
-          ),
-        ),
-        "NotFound",
+      assert.strictEqual(yield* edit(ada, fieldId, field("tax_office")), "field_kind_kept");
+    }),
+  );
+
+  test.effect("tell how much is filled in, and stand in the order that staff give them", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const small = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ofSmall: FieldOwner = { _tag: "Product", productId: small };
+      const source = yield* define(
+        ada,
+        field("source", {
+          shape: {
+            _tag: "Choice",
+            choices: Array.map(["friend", "search"] as const, (value) => ({ value, text: {} })),
+          },
+        }),
       );
+      const office = yield* define(ada, field("tax_office"));
+      yield* define(ada, field("purpose"), ofSmall);
+      const { id } = yield* World.addCustomer();
+      yield* World.addCustomer("Grace Hopper");
+      yield* answer(id, { source: text("friend") });
+      yield* ordered(id, small, { answers: { purpose: text("Shop") } });
+      const listed = Effect.map(
+        inquiry(CustomFields.list()),
+        Array.map(({ among, chosen, filled, key, ownerName }) => ({ key, filled, among, chosen, name: ownerName?.en })),
+      );
+      const nothing = { chosen: {}, name: undefined };
+      const [first, second, third] = [
+        { ...nothing, key: "source", filled: 1, among: 2, chosen: { friend: 1 } },
+        { ...nothing, key: "tax_office", filled: 0, among: 2 },
+        { ...nothing, key: "purpose", filled: 1, among: 1, name: "Plan 1" },
+      ];
+      assert.deepStrictEqual(yield* listed, [first, second, third]);
+      yield* operation(CustomFields.arrange([office, source])).pipe(Desk.asAdmin(ada));
+      assert.deepStrictEqual(yield* listed, [second, first, third]);
+      const ofProduct = yield* inquiry(CustomFields.list({ product: small }));
+      assert.deepStrictEqual(Array.map(ofProduct, Struct.get("key")), ["purpose"]);
+    }),
+  );
+
+  test.effect("are asked and shown nowhere while they are off, and keep what was filled in", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const office = yield* define(ada, field("tax_office", { required: true, onInvoice: true }));
+      const { id } = yield* World.addCustomer();
+      yield* answer(id, { tax_office: text("Mitte") });
+      const shown = Effect.map(
+        inquiry(CustomFields.filledFields({ _tag: "Customer", customerId: id }, "staff")),
+        Array.map(Struct.get("value")),
+      );
+      const printed = Effect.map(inquiry(CustomFields.printed(id, [])), ({ ofCustomer }) => ofCustomer.length);
+      const turn = (enabled: boolean) =>
+        edit(ada, office, field("tax_office", { required: true, onInvoice: true, enabled }));
+      assert.deepStrictEqual([yield* shown, yield* printed], [["Mitte"], 1]);
+      assert.strictEqual(yield* turn(false), "done");
+      assert.deepStrictEqual([yield* shown, yield* printed], [[], 0]);
+      assert.deepStrictEqual(yield* inquiry(CustomFields.askedFields(customers, "first")), []);
+      // Nobody can be made to fill it in then, and nobody can.
+      assert.strictEqual(yield* Desk.answerOf(answer(id, {})), "done");
+      assert.strictEqual(yield* Desk.answerOf(answer(id, { tax_office: text("Altona") })), "field_unknown");
+      assert.strictEqual(yield* turn(true), "done");
+      assert.deepStrictEqual([yield* shown, yield* printed], [["Mitte"], 1]);
     }),
   );
 
@@ -142,9 +201,8 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const behind = field("tax_office", { shape: { _tag: "Lines", pattern: "(?=a)a" } });
       assert.strictEqual(yield* Desk.answerOf(define(ada, behind)), "field_pattern_unreadable");
       const fieldId = yield* define(ada, field("tax_office"));
-      const edited = operation(CustomFields.edit(customers, fieldId, behind)).pipe(Desk.asAdmin(ada));
-      assert.strictEqual(yield* Desk.answerOf(edited), "field_pattern_unreadable");
-      const [kept] = yield* inquiry(CustomFields.list(customers));
+      assert.strictEqual(yield* edit(ada, fieldId, behind), "field_pattern_unreadable");
+      const [kept] = yield* inquiry(CustomFields.list());
       assert.deepStrictEqual(kept?.shape, field("tax_office").shape);
     }),
   );
@@ -154,7 +212,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
       const ada = yield* Desk.addAdmin("Ada");
       yield* define(ada, field("found_us", { origin: true }));
       yield* define(ada, field("heard_of_us", { origin: true }));
-      const origins = Array.filter(yield* inquiry(CustomFields.list(customers)), ({ origin }) => origin);
+      const origins = Array.filter(yield* inquiry(CustomFields.list()), ({ origin }) => origin);
       assert.deepStrictEqual(
         Array.map(origins, ({ key }) => key),
         ["heard_of_us"],
@@ -240,8 +298,7 @@ layer(World.layer, { buildPerTest: true })("Custom fields", (test) => {
           failureLimit: null,
         }),
       ).pipe(Desk.asAdmin(ada));
-      const remove = (one: FieldId) =>
-        Desk.answerOf(operation(CustomFields.remove({ _tag: "Customers" }, one)).pipe(Desk.asAdmin(ada)));
+      const remove = (one: FieldId) => Desk.answerOf(operation(CustomFields.remove(one)).pipe(Desk.asAdmin(ada)));
       assert.strictEqual(yield* remove(office), "in_use");
       assert.strictEqual(yield* remove(news), "done");
     }),
@@ -286,9 +343,9 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
       const ada = yield* Desk.addAdmin("Ada");
       const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
       const owner: FieldOwner = { _tag: "Product", productId };
-      yield* define(ada, field("project", { required: true }), owner);
-      yield* define(ada, field("old_panel", { shape: { _tag: "Password", pattern: null } }), owner);
       yield* define(ada, field("backups", { shape: { _tag: "Tick" } }), owner);
+      yield* define(ada, field("old_panel", { shape: { _tag: "Password", pattern: null } }), owner);
+      yield* define(ada, field("project", { required: true }), owner);
       yield* define(ada, field("rack", { staffOnly: true }), owner);
       const { id } = yield* World.addCustomer();
       assert.strictEqual(yield* Desk.answerOf(ordered(id, productId, {})), "field_answer");
@@ -338,8 +395,8 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
       ];
       yield* define(ada, field("project"), { _tag: "Product", productId: small });
       yield* define(ada, field("color"), { _tag: "Product", productId: small });
-      yield* define(ada, field("project", { position: 1 }), { _tag: "Product", productId: large });
       yield* define(ada, field("color", { shape: { _tag: "Tick" } }), { _tag: "Product", productId: large });
+      yield* define(ada, field("project"), { _tag: "Product", productId: large });
       const { id } = yield* World.addCustomer();
       const service = yield* ordered(id, small, { answers: { project: text("Loom"), color: text("red") } });
       yield* World.onAccount(id, Services.update(service.id, { productId: large }));
@@ -404,6 +461,53 @@ layer(Post.layer, { buildPerTest: true })("Custom fields of products", (test) =>
       yield* Post.clear;
       yield* Post.deliver({ _tag: "Customer", id }, { _tag: "InvoiceCreated", invoiceId: invoice.id });
       assert.include((yield* Post.onlyLetter).text, "At Mitte.");
+    }),
+  );
+});
+
+layer(Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer)), {
+  buildPerTest: true,
+})("Custom fields of the API", (test) => {
+  test.effect("are seen and changed by those who may do that with what the fields belong to", () =>
+    Effect.gen(function* () {
+      const ada = yield* Desk.addAdmin("Ada");
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const ofProduct: FieldOwner = { _tag: "Product", productId };
+      const office = yield* define(ada, field("tax_office"));
+      const project = yield* define(ada, field("project"), ofProduct);
+      const { key } = yield* operation(
+        Staff.addKey(ada, {
+          description: "Shop",
+          permissions: ["catalog", "catalog.change"],
+          networks: [],
+          days: null,
+        }),
+      );
+      const call = (method: string, path = "", body?: Schema.Json) =>
+        send(`/api/staff/fields${path}`, {
+          method,
+          isProgram: true,
+          headers: { authorization: `Bearer ${Redacted.value(key)}` },
+          ...(body === undefined ? {} : { body }),
+        });
+      const statusOf = (...request: Parameters<typeof call>) => Effect.map(call(...request), ({ status }) => status);
+
+      const listed = yield* call("GET");
+      const all = yield* Effect.flatMap(
+        Effect.promise(() => listed.json()),
+        Schema.decodeUnknownEffect(Schema.Array(Schema.Struct({ key: Schema.String }))),
+      );
+      assert.deepStrictEqual(all, [{ key: "project" }]);
+
+      const input = yield* Schema.encodeEffect(FieldInput)(Struct.omit(field("purpose"), ["key"]));
+      const added = (owner: Schema.Json) => ({ ...input, key: "purpose", owner });
+      assert.strictEqual(yield* statusOf("POST", "", added({ _tag: "Product", productId })), 200);
+      assert.strictEqual(yield* statusOf("POST", "", added({ _tag: "Customers" })), 403);
+      assert.strictEqual(yield* statusOf("PUT", `/${project}`, input), 204);
+      assert.strictEqual(yield* statusOf("PUT", `/${office}`, input), 403);
+      assert.strictEqual(yield* statusOf("PUT", "", [project, office]), 403);
+      // To delete one is a right of its own.
+      assert.strictEqual(yield* statusOf("DELETE", `/${project}`), 403);
     }),
   );
 });

@@ -65,7 +65,7 @@
   .calendar,
   :is(.form, form.stack):has(> :not(section, fieldset, .parts, .unsaved, .finish, .notice, * + .stack)),
   :is(.form, form.stack):not(:has(section, fieldset)),
-  :is(.form, form.stack) > fieldset
+  :is(.form, form.stack, .form > .parts) > fieldset
 ):not(
   :where(
       section:not(:has(h1)),
@@ -89,7 +89,7 @@
       .calendar,
       :is(.form, form.stack):has(> :not(section, fieldset, .parts, .unsaved, .finish, .notice, * + .stack)),
       :is(.form, form.stack):not(:has(section, fieldset)),
-      :is(.form, form.stack) > fieldset,
+      :is(.form, form.stack, .form > .parts) > fieldset,
       dialog,
       [popover],
       .entrance-page,

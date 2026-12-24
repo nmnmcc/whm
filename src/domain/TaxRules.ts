@@ -120,6 +120,8 @@ export const taxation = (
     isReversed(who) ? reversed : who.taxExempt ? exempt : at(who.address ?? home);
 
   return {
+    /** The taxes of a company in another country, once its number is confirmed. */
+    ofCompanyAbroad: taxes ? reversed : exempt,
     /** The taxes that prices contain, if they do: those of the country of the operator, where the prices were made. */
     contained,
     /** The taxes someone pays. */

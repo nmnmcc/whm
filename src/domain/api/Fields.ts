@@ -2,90 +2,53 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { FieldInput, FieldView } from "../CustomFields.ts";
+import { FieldInput, FieldView, NewField } from "../CustomFields.ts";
 import { NotFound, Refused } from "../Errors.ts";
-import { DepartmentId, FieldId, ProductId } from "../Ids.ts";
-import { AreaOfStaff, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { FieldId, ProductId } from "../Ids.ts";
+import { NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
+import { orderOf } from "./Catalog.ts";
 
 const error = [Refused, NotFound];
-const success = Schema.Array(FieldView);
-const field = { field: FieldId };
-const product = { id: ProductId };
-const department = { id: DepartmentId };
+const params = { field: FieldId };
 
-/** The custom fields of customers and of the tickets of departments. */
+/** Those of products belong to the catalog, which other staff may change than the settings. */
+const changes = { oneOf: ["settings.change", "catalog.change"] } as const;
+
+/** The custom fields of customers, of products and of the tickets of departments. */
 export class FieldsApi extends HttpApiGroup.make("fields")
   .add(
-    /** The custom fields of customers. */
-    HttpApiEndpoint.get("customerFields", "/customer-fields", { success, error }),
-    /** Adds a custom field to customers. */
-    HttpApiEndpoint.post("addCustomerField", "/customer-fields", {
-      payload: FieldInput,
-      success: FieldId,
+    /**
+     * The custom fields that you may see: those of customers and departments with the permission for the settings, those of
+     * products with the one for the catalog. They come by whom they belong to, in the order in which they are asked.
+     */
+    HttpApiEndpoint.get("fields", "/fields", {
+      query: {
+        /** Only those of this product. */
+        product: Schema.optionalKey(ProductId),
+      },
+      success: Schema.Array(FieldView),
       error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    /** Changes a custom field of customers. What was filled in stays. */
-    HttpApiEndpoint.put("editCustomerField", "/customer-fields/:field", {
-      params: field,
-      payload: FieldInput,
-      error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    /** Deletes a custom field of customers with everything that was filled in. */
-    HttpApiEndpoint.delete("removeCustomerField", "/customer-fields/:field", { params: field, error }).annotate(
+    }).annotate(NeedsOfStaff, { oneOf: ["settings", "catalog"] }),
+    /** Adds a custom field, behind the others of its owner. */
+    HttpApiEndpoint.post("addField", "/fields", { payload: NewField, success: FieldId, error }).annotate(
       NeedsOfStaff,
-      "settings.delete",
+      changes,
     ),
-    /** The custom fields of the tickets of a department. */
-    HttpApiEndpoint.get("departmentFields", "/departments/:id/fields", { params: department, success, error }),
-    /** Adds a custom field to the tickets of a department. */
-    HttpApiEndpoint.post("addDepartmentField", "/departments/:id/fields", {
-      params: department,
-      payload: FieldInput,
-      success: FieldId,
-      error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    /** Changes a custom field of the tickets of a department. What was filled in stays. */
-    HttpApiEndpoint.put("editDepartmentField", "/departments/:id/fields/:field", {
-      params: { ...department, ...field },
-      payload: FieldInput,
-      error,
-    }).annotate(NeedsOfStaff, "settings.change"),
-    /** Deletes a custom field of the tickets of a department with everything that was filled in. */
-    HttpApiEndpoint.delete("removeDepartmentField", "/departments/:id/fields/:field", {
-      params: { ...department, ...field },
-      error,
-    }).annotate(NeedsOfStaff, "settings.delete"),
+    /** Puts custom fields of the same owner in another order. */
+    HttpApiEndpoint.put("arrangeFields", "/fields", { payload: orderOf(FieldId), error }).annotate(
+      NeedsOfStaff,
+      changes,
+    ),
+    /** Changes a custom field. What was filled in stays. */
+    HttpApiEndpoint.put("editField", "/fields/:field", { params, payload: FieldInput, error }).annotate(
+      NeedsOfStaff,
+      changes,
+    ),
+    /** Deletes a custom field with everything that was filled in. */
+    HttpApiEndpoint.delete("removeField", "/fields/:field", { params, error }).annotate(NeedsOfStaff, {
+      oneOf: ["settings.delete", "catalog.delete"],
+    }),
   )
   .middleware(StaffAccess)
   .middleware(StaffIdentity)
-  .annotate(AreaOfStaff, "settings")
-  .prefix("/staff") {}
-
-/** The custom fields of products. They belong to the catalog, which other staff may change than the settings. */
-export class ProductFieldsApi extends HttpApiGroup.make("productFields")
-  .add(
-    /** The custom fields for which a product asks. */
-    HttpApiEndpoint.get("list", "/products/:id/fields", { params: product, success, error }),
-    /** Adds a custom field to a product. */
-    HttpApiEndpoint.post("add", "/products/:id/fields", {
-      params: product,
-      payload: FieldInput,
-      success: FieldId,
-      error,
-    }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Changes a custom field of a product. What was filled in stays. */
-    HttpApiEndpoint.put("edit", "/products/:id/fields/:field", {
-      params: { ...product, ...field },
-      payload: FieldInput,
-      error,
-    }).annotate(NeedsOfStaff, "catalog.change"),
-    /** Deletes a custom field of a product with everything that was filled in. */
-    HttpApiEndpoint.delete("remove", "/products/:id/fields/:field", {
-      params: { ...product, ...field },
-      error,
-    }).annotate(NeedsOfStaff, "catalog.delete"),
-  )
-  .middleware(StaffAccess)
-  .middleware(StaffIdentity)
-  .annotate(AreaOfStaff, "catalog")
   .prefix("/staff") {}

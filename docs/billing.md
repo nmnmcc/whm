@@ -1355,6 +1355,10 @@ when, and **Undo** forgets it. **Publish** shows each of these changes with what
 which of them go to the store. The others go on waiting. Everything that was published is a **version**: the page of the
 product lists them with who published them, and with the price if that was another.
 
+With a time in **Publish at**, the changes go to the store then, by themselves and in your name. Until that time each of
+them says for when it is **Planned**, and **Cancel schedule** has it wait for somebody again. Whoever changes it once more
+takes its time away, as you have not seen what it says now.
+
 | State            | What it means                                                                          |
 | ---------------- | -------------------------------------------------------------------------------------- |
 | **Draft**        | was never published; nobody can order it                                               |
@@ -1374,13 +1378,46 @@ on sale** brings a discontinued product back.
   as a month. What is kept are the prices, so you can round one of them afterwards.
 - **A new price is for new orders.** Who has the product keeps the price that was agreed, until you [change
   that as well](#new-prices-for-what-runs).
-- A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting.
+- A change that needs what is gone by now, such as a group that was deleted, is not published, and goes on waiting. If it
+  had a time, it is [failed work](operating.md#work-in-the-background) as well.
 
-The page of the product also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
+The page of the product lists all its **Unpublished changes**. It also tells at which prices it is had, and its **Monthly revenue**: what its services with recurring
 payment pay, with their discounts, for a month and in the default currency. Who may not see the reports does not see that.
 
 Programs can do both: `PUT /products/{id}` changes a product at once, `PUT /products/{id}/draft` has a change wait, and
-`POST /products/{id}/publications` [publishes](api.md) what waits.
+`POST /products/{id}/publications` [publishes](api.md) what waits, at once or `at` a time.
+
+### Texts of a product in each language
+
+The page **Content** of a product shows one language at a time. In every language but the original, the original stands with
+each text. The original is your **Default language**, or another one if the product has no name in that. **Translation**
+says how far a language is, with what is still **Unpublished**:
+
+| Translation    | What it means                                                    |
+| -------------- | ---------------------------------------------------------------- |
+| **Up to date** | has every text that the original has                             |
+| **Incomplete** | lacks a text that the original has                               |
+| **Outdated**   | the original of one of its texts was changed after that text was |
+| **Missing**    | has no text; customers read the original                         |
+
+**Preview** shows the product as the store will in that language, with what you are typing and with the prices that wait to be
+published. It is there in each of your currencies.
+
+`GET /products/{id}/translations` tells the same of all languages, and `GET /products/{id}/preview` what the store will show.
+
+### What customers pay
+
+**What customers pay** on the page **Prices** is the price of the product as it will be once everything is published, with
+the taxes and discounts of some typical customers, for each billing cycle and currency:
+
+- a private customer in your country, and one far away,
+- a private customer in another member state, if you are in the European Union,
+- a company in another country whose tax number was [confirmed](#reverse-charge),
+- a private customer in your country, for each customer group that has a discount.
+
+The taxes are those of your [tax rules](#taxes). If a private customer in another country pays none there, there is no rule for
+that country. The table does not know of promotions, nor of prices that you agreed with one customer. Programs read it at
+`GET /products/{id}/charges`.
 
 ### Testing the setup of a product
 

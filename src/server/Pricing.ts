@@ -161,8 +161,13 @@ export const charged = (
   setup: Discount.charged(setup, terms, what),
 });
 
+/** What something is paid for with, and what it costs then. */
+export interface Sold extends Pick<Product, "payType"> {
+  readonly prices: ReadonlyArray<Pick<Product["prices"][number], "cycle" | "price" | "setupFee">>;
+}
+
 /** What something costs in a cycle, if it is offered for it. */
-export const feesIn = (prices: Product["prices"], cycle: Cycle.Cycle): Option.Option<Discount.Fees> =>
+export const feesIn = (prices: Sold["prices"], cycle: Cycle.Cycle): Option.Option<Discount.Fees> =>
   pipe(
     prices,
     Array.findFirst((price) => price.cycle === cycle),
@@ -230,7 +235,7 @@ const choose = Effect.fnUntraced(function* (
  * is paid once or never, whatever the cycle of what it is ordered with.
  */
 export const offerIn = (
-  { payType, prices }: Pick<Product, "payType" | "prices">,
+  { payType, prices }: Sold,
   wanted: Cycle.Cycle,
 ): Option.Option<{ readonly cycle: Cycle.Cycle; readonly fees: Discount.Fees }> => {
   const cycle = payType === "recurring" ? wanted : payType;

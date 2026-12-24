@@ -191,7 +191,7 @@ export const pages = {
     import("./pages/setup/CustomFields.ts").then((file) => file.CustomFields),
   ),
   ProductFields: Component.lazy("ProductFields", () =>
-    import("./pages/setup/CustomFields.ts").then((file) => file.ProductFields),
+    import("./pages/catalog/ProductFields.ts").then((file) => file.ProductFields),
   ),
   Departments: Component.lazy("Departments", () =>
     import("./pages/support/Departments.ts").then((file) => file.Departments),
@@ -247,6 +247,9 @@ export const pages = {
   Products: Component.lazy("Products", () => import("./pages/catalog/Products.ts").then((file) => file.Products)),
   ProductDelivery: Component.lazy("ProductDelivery", () =>
     import("./pages/catalog/ProductDelivery.ts").then((file) => file.ProductDelivery),
+  ),
+  ProductContent: Component.lazy("ProductContent", () =>
+    import("./pages/catalog/ProductContent.ts").then((file) => file.ProductContent),
   ),
   ProductTab: Component.lazy("ProductTab", () =>
     import("./pages/catalog/ProductTab.ts").then((file) => file.ProductTab),
@@ -521,7 +524,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NetworkIssue: (route) => pages.NetworkIssue(h, of(route)),
     Products: (route) => pages.Products(h, of(route)),
     Product: (route) => pages.Product(h, of(route)),
-    ProductContent: (route) => pages.ProductTab(h, of(route)),
+    ProductContent: (route) => pages.ProductContent(h, of(route)),
     ProductPrices: (route) => pages.ProductTab(h, of(route)),
     ProductDelivery: (route) => pages.ProductDelivery(h, of(route)),
     ProductTrial: (route) => pages.ProductTrial(h, of(route)),

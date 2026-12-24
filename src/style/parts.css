@@ -1235,6 +1235,10 @@ div.empty {
     & .cut {
       max-inline-size: 100%;
     }
+    /* No column stands beside it. */
+    & :is(.cell-name, .cell-name .cell-field) {
+      max-inline-size: none;
+    }
   }
 }
 .pager {

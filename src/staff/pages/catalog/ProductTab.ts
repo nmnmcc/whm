@@ -1,5 +1,5 @@
 /** The pages on which a product is changed. What is saved on them waits until somebody publishes it. */
-import { Match, Option, pipe, Schema } from "effect";
+import { Match, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -11,19 +11,20 @@ import { Words } from "#components/Words";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { ContentInputs } from "./ContentInputs.ts";
-import { drafted, DraftForm, type Marks, SaveProductDraft, UndoProductDraft, Waiting } from "./Drafts.ts";
+import {
+  drafted,
+  DraftForm,
+  type Marks,
+  PostponeProductPart,
+  SaveProductDraft,
+  UndoProductDraft,
+  Waiting,
+} from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { MatchInputs } from "./MatchInputs.ts";
-import {
-  GetCatalogChoices,
-  GetProductGroup,
-  GetProductMatches,
-  ListCurrencies,
-  ListOptionGroups,
-  ListProducts,
-} from "./Parts.ts";
+import { GetCatalogChoices, GetProductMatches, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
+import { ProductCharges } from "./ProductCharges.ts";
 import { UsagePricing } from "./UsagePricing.ts";
 
 const all = { args: () => ({}) };
@@ -31,7 +32,7 @@ const all = { args: () => ({}) };
 export const ProductTab = Html.component({
   name: "ProductTab",
   props: Schema.Struct({
-    route: StaffRoute.subset(["ProductContent", "ProductPrices", "ProductMatch"]),
+    route: StaffRoute.subset(["ProductPrices", "ProductMatch"]),
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -45,18 +46,6 @@ export const ProductTab = Html.component({
     matches: {
       query: GetProductMatches,
       args: ({ props: { route } }) => (route._tag === "ProductMatch" ? { params: { id: route.params.id } } : undefined),
-    },
-    /** The group in which it stands now, with what it has there. */
-    group: {
-      query: GetProductGroup,
-      args: ({ props: { route }, queries: { product } }) =>
-        route._tag === "ProductContent"
-          ? pipe(
-              AsyncResult.value(product),
-              Option.flatMapNullishOr(({ place }) => place),
-              Option.match({ onNone: () => undefined, onSome: ({ groupId: id }) => ({ params: { id } }) }),
-            )
-          : undefined,
     },
   },
 })
@@ -88,18 +77,19 @@ export const ProductTab = Html.component({
                   const fields = Fields.of(h, words, form);
                   return fields.sheet(
                     ...Match.value(tab).pipe(
-                      Match.when("ProductContent", () =>
-                        ContentInputs(
+                      Match.when("ProductPrices", () =>
+                        PaymentInputs(
                           h,
                           words,
                           texts,
                           form,
-                          product,
-                          { groups, group: Option.getOrNull(AsyncResult.value(h.queries.group)) },
+                          known.currencies,
                           marks,
+                          route._tag === "ProductPrices" &&
+                            values.payment._tag !== "Free" &&
+                            ProductCharges(h, { props: { id, search: route.search } }),
                         ),
                       ),
-                      Match.when("ProductPrices", () => PaymentInputs(h, words, texts, form, known.currencies, marks)),
                       Match.when("ProductMatch", () =>
                         MatchInputs(
                           h,
@@ -126,7 +116,6 @@ export const ProductTab = Html.component({
   .pipe(
     Component.provide([
       ...frameLayers,
-      GetProductGroup.layer,
       GetProductMatches.layer,
       ListCurrencies.layer,
       ListProducts.layer,
@@ -134,5 +123,6 @@ export const ProductTab = Html.component({
       GetCatalogChoices.layer,
       SaveProductDraft.layer,
       UndoProductDraft.layer,
+      PostponeProductPart.layer,
     ]),
   );

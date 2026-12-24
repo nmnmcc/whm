@@ -84,20 +84,6 @@ export const OptionInputs = <M>(
     (found) => (Array.isReadonlyArrayNonEmpty(found) ? found : usualCycles),
   );
 
-  const changesOf = <A>(list: Form.Cell<ReadonlyArray<A>, Values>, index: number, isNeeded: boolean) =>
-    h.div
-      .class("entry-changes")
-      .children(
-        fields.changesBeside("up", messages.common.moveUp, Form.moved(list, index, -1), index > 0),
-        fields.changesBeside(
-          "down",
-          messages.common.moveDown,
-          Form.moved(list, index, 1),
-          index < list.value.length - 1,
-        ),
-        fields.changesBeside("delete", messages.common.takeOut, Form.removed(list, index), !isNeeded),
-      );
-
   /** How many services have a value. */
   const servicesOf = ({ id }: Value): number =>
     id === null ? 0 : Option.getOrElse(Record.get<string, number>(group.services, id), () => 0);
@@ -206,7 +192,7 @@ export const OptionInputs = <M>(
               name: null,
               cell: ({ cell, index }) =>
                 // Who has it keeps it, so it can only be hidden.
-                changesOf(values, index, rows.length === 1 || servicesOf(cell.value) > 0),
+                fields.placing(values, index, rows.length > 1 && servicesOf(cell.value) === 0),
             },
           ],
         }),
@@ -315,7 +301,7 @@ export const OptionInputs = <M>(
       h,
       {
         title: messages.common.about(messages.vocabulary.optionKind[kind], translate(name) || own.unnamed),
-        more: form.maySend && changesOf(options, index, false),
+        more: form.maySend && fields.placing(options, index, true),
       },
       h.div
         .class("stack")

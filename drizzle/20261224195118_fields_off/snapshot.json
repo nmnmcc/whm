@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "13ca4632-9b4e-460d-803e-f907596d383e",
+  "prevIds": [
+    "6f014762-0e35-4c1a-b60d-45a0316e7266"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "fields",
+        "enabled"
+      ],
+      "writes": [
+        "s|col|public.fields.enabled",
+        "n|col|public.fields.enabled",
+        "e|col|public.fields.enabled"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "fields",
+        "name": "enabled",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

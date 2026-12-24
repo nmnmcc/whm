@@ -536,6 +536,7 @@ export const vocabulary: Messages["vocabulary"] = {
     usage: "Ler o uso dos serviços",
     compare: "Comparar as contas de um servidor",
     endTrial: "Excluir a conta de um teste de ativação",
+    publish: "Publicar as alterações de um produto",
     daily: "Tarefas diárias",
     move: "Mover arquivos",
     backup: "Fazer backup",
