@@ -16,6 +16,7 @@ import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
+import { Cycle } from "#domain/Cycle";
 import { TaskTopic } from "#domain/DailyRules";
 import { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
 import { DailyEntryFilter, DailyFilter, DailyTask } from "#domain/DailyWork";
@@ -567,8 +568,16 @@ export const StaffRoute = Route.union({
       do: Schema.optionalKey(Schema.Literals(["publish", "retire"])),
     },
   }),
-  ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
-  ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
+  ProductContent: Route.make("/admin/products/:id/content", {
+    params: { id: ProductId },
+    /** In which language the texts are, and in which currency the preview is. */
+    search: { language: Schema.optionalKey(Language), currency: Schema.optionalKey(CurrencyCode) },
+  }),
+  ProductPrices: Route.make("/admin/products/:id/prices", {
+    params: { id: ProductId },
+    /** For which cycle and in which currency it is shown what customers pay. */
+    search: { cycle: Schema.optionalKey(Cycle), currency: Schema.optionalKey(CurrencyCode) },
+  }),
   ProductDelivery: Route.make("/admin/products/:id/delivery", {
     params: { id: ProductId },
     search: { do: Schema.optionalKey(Schema.Literals(["try", "stock"])) },

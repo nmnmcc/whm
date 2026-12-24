@@ -7,10 +7,13 @@ import * as Costs from "../Costs.ts";
 import * as Extensions from "../Extensions.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Options from "../Options.ts";
+import * as ProductCharges from "../ProductCharges.ts";
 import * as ProductDrafts from "../ProductDrafts.ts";
 import * as ProductGroups from "../ProductGroups.ts";
+import * as ProductPreview from "../ProductPreview.ts";
 import * as Products from "../Products.ts";
 import * as ProductSales from "../ProductSales.ts";
+import * as ProductTranslations from "../ProductTranslations.ts";
 import * as ProductVersions from "../ProductVersions.ts";
 import * as Promotions from "../Promotions.ts";
 import * as UsagePrices from "../UsagePrices.ts";
@@ -37,11 +40,15 @@ export const CatalogLive = HttpApiBuilder.group(Api, "catalog", (handlers) =>
     retireProduct: ({ params, payload }) => operation(Products.retire(params.id, payload)),
     keepProduct: ({ params }) => operation(Products.keep(params.id)),
     setProductStock: ({ params, payload }) => operation(Products.setStock(params.id, payload.stock)),
+    productPreview: ({ params, query }) => inquiry(ProductPreview.view(params.id, query)),
+    productCharges: ({ params, query }) => inquiry(ProductCharges.view(params.id, query.currency)),
+    productTranslations: ({ params }) => inquiry(ProductTranslations.list(params.id)),
     productDraft: ({ params }) => inquiry(ProductDrafts.view(params.id)),
     saveProductDraft: ({ params, payload }) => operation(Products.draft(params.id, payload)),
     discardProductDraft: ({ params }) => operation(ProductDrafts.undo(params.id, null)),
     undoProductDraft: ({ params }) => operation(ProductDrafts.undo(params.id, params.part)),
     publishProduct: ({ params, payload }) => operation(Products.publish(params.id, payload)),
+    postponeProductPart: ({ params }) => operation(Products.postpone(params.id, params.part)),
     productIncomes: () => inquiry(ProductSales.incomes),
     productSales: ({ params }) => inquiry(ProductSales.view(params.id)),
     productMatches: ({ params }) => inquiry(ProductSales.matches(params.id)),

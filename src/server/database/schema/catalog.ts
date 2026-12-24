@@ -414,8 +414,18 @@ export const productDrafts = snakeCase.table(
       .$type<AdminId>()
       .references(() => admins.id, { onDelete: "set null" }),
     changedAt: instant().notNull(),
+    /** When it is published by itself, and who wanted that. */
+    publishAt: instant(),
+    publisherId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
   },
-  (t) => [primaryKey({ columns: [t.productId, t.part] }), index().on(t.adminId)],
+  (t) => [
+    primaryKey({ columns: [t.productId, t.part] }),
+    index().on(t.adminId),
+    index().on(t.publisherId),
+    index().on(t.publishAt),
+  ],
 );
 
 /** Products as they once were, with all of their parts each time. One that was never published has none. */

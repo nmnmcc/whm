@@ -23,6 +23,11 @@ export class SaveProductDraft extends UiHttpApi.CommandService<SaveProductDraft>
   group: "catalog",
   endpoint: "saveProductDraft",
 }) {}
+export class PostponeProductPart extends UiHttpApi.CommandService<PostponeProductPart>()("staff/PostponeProductPart", {
+  ...commands,
+  group: "catalog",
+  endpoint: "postponeProductPart",
+}) {}
 export class UndoProductDraft extends UiHttpApi.CommandService<UndoProductDraft>()("staff/UndoProductDraft", {
   ...commands,
   group: "catalog",
@@ -68,6 +73,11 @@ const Undo = Action.make("UndoProductDraft", Schema.Struct({ id: ProductId, part
   args: (params) => ({ params }),
 });
 
+const Postpone = Action.make("PostponeProductPart", Schema.Struct({ id: ProductId, part: ProductPart }), {
+  command: PostponeProductPart,
+  args: (params) => ({ params }),
+});
+
 /** What each part is called where it is changed. */
 export const partNames = ({ catalog, titles }: StaffTexts): { readonly [Part in ProductPart]: string } => {
   const own = catalog.products;
@@ -94,10 +104,28 @@ export const partNames = ({ catalog, titles }: StaffTexts): { readonly [Part in 
   };
 };
 
+/** Who wanted a part so and when, and when customers will see it. */
+export const saidOf = (
+  { format }: Wording,
+  { catalog }: StaffTexts,
+  { admin, changedAt, publishAt }: ProductDraft["changes"][number],
+) =>
+  Array.join(
+    Array.filter(
+      [
+        admin,
+        format.instant(changedAt),
+        publishAt === null ? null : catalog.products.planned(format.instant(publishAt)),
+      ],
+      Predicate.isNotNull,
+    ),
+    " · ",
+  );
+
 /** Which of some parts wait, each with the way back to how it is. */
 export const Waiting = <M>(
   h: Html.H<M>,
-  { format, messages }: Wording,
+  words: Wording,
   texts: StaffTexts,
   id: ProductId,
   { changes }: ProductDraft,
@@ -110,19 +138,21 @@ export const Waiting = <M>(
     onNone: () => null,
     onSome: (all) =>
       h.ul.class("waiting").children(
-        ...Array.map(all, ({ admin, changedAt, part }) =>
-          h.li
+        ...Array.map(all, (change) => {
+          const { part, publishAt } = change;
+          const subject = { id, part };
+          return h.li
             .key(part)
             .class("row")
             .children(
               Tag(h, null, own.unpublished),
               h.span(names[part]),
-              h.span
-                .class("faint")
-                .children(Array.join(Array.filter([admin, format.instant(changedAt)], Predicate.isNotNull), " · ")),
-              Undo(h, { key: part, props: { subject: { id, part }, label: messages.common.undo, look: "text" } }),
-            ),
-        ),
+              h.span.class("faint").children(saidOf(words, texts, change)),
+              publishAt !== null &&
+                Postpone(h, { key: `time-${part}`, props: { subject, label: own.unschedule, look: "text" } }),
+              Undo(h, { key: part, props: { subject, label: words.messages.common.undo, look: "text" } }),
+            );
+        }),
       ),
   });
 };

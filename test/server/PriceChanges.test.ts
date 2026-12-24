@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, Exit, Schema } from "effect";
+import { Array, DateTime, Effect, Exit, Schema } from "effect";
 
 import { Amount, zero } from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -331,9 +331,15 @@ layer(World.layer, { buildPerTest: true })("New prices", (test) => {
         }),
       );
       assert.deepStrictEqual(yield* storePrice(product), [1000]);
+      // Its time stays, as nobody has changed what they want.
+      yield* operation(
+        Products.publish(product, { parts: ["payment"], at: DateTime.makeUnsafe("2025-02-28T12:00:00Z") }),
+      );
       yield* World.liveThrough(day);
       assert.deepStrictEqual(yield* storePrice(product), [1200]);
-      yield* operation(Products.publish(product, { parts: ["payment"] }));
+      yield* World.setDay("2025-03-01");
+      yield* Products.orderPublications;
+      yield* World.work;
       assert.deepStrictEqual(yield* storePrice(product), [1200, 9000]);
       assert.strictEqual(yield* priceOf(usual.id), 1200);
     }),

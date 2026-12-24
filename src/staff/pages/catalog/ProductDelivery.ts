@@ -14,7 +14,15 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { DeliveryInputs } from "./DeliveryInputs.ts";
-import { drafted, DraftForm, type Marks, SaveProductDraft, UndoProductDraft, Waiting } from "./Drafts.ts";
+import {
+  drafted,
+  DraftForm,
+  type Marks,
+  PostponeProductPart,
+  SaveProductDraft,
+  UndoProductDraft,
+  Waiting,
+} from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { GetCatalogChoices } from "./Parts.ts";
 import { ListPackageServers, Placement, ReadPackages } from "./ServerPackages.ts";
@@ -122,5 +130,6 @@ export const ProductDelivery = Html.component({
       ListTrials.layer,
       SaveProductDraft.layer,
       UndoProductDraft.layer,
+      PostponeProductPart.layer,
     ]),
   );

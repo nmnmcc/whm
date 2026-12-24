@@ -51,6 +51,16 @@ export const list = remembering<ReadonlyArray<typeof currencies.$inferSelect>>()
 
 type Currency = Effect.Success<typeof list>[number];
 
+/** The currency in which somebody wants to see prices, if it is on offer, or else the default one. */
+export const chosen = Effect.fn("Currencies.chosen")(function* (wanted: CurrencyCode | undefined) {
+  const all = yield* list;
+  const found = Option.orElse(
+    Array.findFirst(all, ({ code }) => code === wanted),
+    () => Array.head(all),
+  );
+  return yield* known(Effect.succeed(Option.getOrUndefined(found)));
+});
+
 /** Those beside the default one. */
 export const others = Effect.map(
   list,

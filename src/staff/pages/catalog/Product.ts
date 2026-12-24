@@ -20,7 +20,7 @@ import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { partNames } from "./Drafts.ts";
+import { partNames, PostponeProductPart, UndoProductDraft, Waiting } from "./Drafts.ts";
 import { frameLayers, frameQueries, inStore, ProductPage } from "./Frame.ts";
 import { ListProducts } from "./Parts.ts";
 import { Publishing } from "./Publishing.ts";
@@ -156,6 +156,19 @@ export const Product = Html.component({
             [own.stock, stock === null ? own.unlimited : format.number(stock)],
             [own.unpublishedChanges, waiting === 0 ? null : format.number(waiting)],
           ]),
+          waiting > 0 &&
+            Part(
+              h,
+              { title: own.unpublishedChanges },
+              Waiting(
+                h,
+                words,
+                texts,
+                id,
+                draft,
+                Array.map(draft.changes, ({ part }) => part),
+              ),
+            ),
           Option.match(AsyncResult.value(h.queries.versions), {
             onNone: () => null,
             onSome: (versions) =>
@@ -255,5 +268,7 @@ export const Product = Html.component({
       ListProductVersions.layer,
       GetProductSales.layer,
       RetireProduct.layer,
+      UndoProductDraft.layer,
+      PostponeProductPart.layer,
     ]),
   );

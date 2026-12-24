@@ -1,13 +1,14 @@
 /** The products on sale: what staff see and change of them. */
 import { and, asc, eq, inArray, isNotNull, isNull, lte, ne, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { Array, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Predicate, Record, Schema, Struct } from "effect";
 
 import type { ProductCommissionChoice } from "#domain/Affiliates";
 import * as Amount from "#domain/Amount";
 import type { CurrencyView } from "#domain/Currencies";
 import type { Cycle, Recurring } from "#domain/Cycle";
 import type { ProductGroupId, ProductId } from "#domain/Ids";
+import type { Job } from "#domain/Job";
 import { PanelPlan } from "#domain/Modules";
 import { convert } from "#domain/Money";
 import type { Measure } from "#domain/Packages";
@@ -20,6 +21,7 @@ import {
   type ProductEdit,
   type ProductEntry,
   type ProductInput,
+  type ProductPart,
   type ProductPublication,
   type ProductStart,
   type ProductView,
@@ -44,8 +46,10 @@ import {
   productUpgrades,
   services,
 } from "./database/schema/index.ts";
+import * as Jobs from "./Jobs.ts";
+import { refuse } from "./Ledger.ts";
 import * as Modules from "./Modules.ts";
-import { asked, audit, first, inquiry, known, Office, operation } from "./Operation.ts";
+import { asked, audit, first, inquiry, known, Office, officeWording, operation } from "./Operation.ts";
 import * as ProductDrafts from "./ProductDrafts.ts";
 import * as ProductGroups from "./ProductGroups.ts";
 import * as ProductVersions from "./ProductVersions.ts";
@@ -130,7 +134,7 @@ const deliveryOf = Effect.fnUntraced(function* ({
 /** When a product is paid, unless its payments say more about that. */
 const usualTerms = { billingDay: null, chargeNextDays: 0, periods: null, renewAhead: null };
 
-const paymentColumns = Payment.match({
+export const paymentColumns = Payment.match({
   Free: () => ({ payType: "free", ...usualTerms }) as const,
   Onetime: () => ({ payType: "onetime", ...usualTerms }) as const,
   Recurring: ({ billingDay, chargeNextDays, periods, renewAhead }) =>
@@ -434,11 +438,56 @@ export const draft = Effect.fn("Products.draft")(function* (id: ProductId, chang
   yield* ProductDrafts.put(product, change);
 });
 
-/** Publishes some of what waits. */
-export const publish = Effect.fn("Products.publish")(function* (id: ProductId, { parts }: ProductPublication) {
+/** Publishes some of what waits, now or at a time that is still to come. */
+export const publish = Effect.fn("Products.publish")(function* (id: ProductId, { at, parts }: ProductPublication) {
+  const { now } = yield* Office;
   const product = yield* locked(id);
-  const { parts: waiting } = yield* ProductDrafts.view(id);
-  yield* edit(id, { ...product, ...Struct.pick(waiting, parts) });
+  if (at !== null && DateTime.isGreaterThan(at, now)) {
+    yield* ProductDrafts.schedule(id, parts, at);
+  } else {
+    const { parts: waiting } = yield* ProductDrafts.view(id);
+    yield* edit(id, { ...product, ...Struct.pick(waiting, parts) });
+  }
+});
+
+/** Has a part that was to be published at a time wait until somebody publishes it. */
+export const postpone = Effect.fn("Products.postpone")(function* (id: ProductId, part: ProductPart) {
+  yield* locked(id);
+  yield* ProductDrafts.schedule(id, [part], null);
+});
+
+/** Orders that what is due is published. Whoever wanted that is the one who does it. */
+export const orderPublications = operation(
+  Effect.flatMap(ProductDrafts.takeDue, Effect.forEach(Jobs.publishProduct, { discard: true })),
+).pipe(Effect.provideService(Actor, system), Effect.withSpan("Products.orderPublications"));
+
+/** Publishes what was due. What somebody has changed since then goes on waiting, as nobody has said when it shall hold. */
+export const publishDue = ({ adminId, dueAt, parts, productId }: Extract<Job, { _tag: "Publish" }>) =>
+  operation(
+    Effect.gen(function* () {
+      yield* locked(productId);
+      const { changes } = yield* ProductDrafts.view(productId);
+      const due = Array.filter(
+        changes,
+        ({ changedAt, part }) => Array.contains(parts, part) && DateTime.isLessThanOrEqualTo(changedAt, dueAt),
+      );
+      if (Array.isReadonlyArrayEmpty(due)) return;
+      yield* publish(productId, { parts: Array.map(due, Struct.get("part")), at: null }).pipe(
+        // The product is there, so it is something that a part names.
+        Effect.catchTag("NotFound", () => refuse("reference_missing")),
+      );
+    }),
+  ).pipe(
+    Effect.provideService(Actor, adminId === null ? system : { _tag: "Admin", id: adminId, ip: "", program: null }),
+    Effect.withSpan("Products.publishDue"),
+  );
+
+/** The name of a product, by which staff know it. */
+export const nameOf = Effect.fn("Products.nameOf")(function* (id: ProductId) {
+  const { read } = yield* Database;
+  const { translate } = yield* officeWording;
+  const { name } = yield* asked(read.query.products.findFirst({ where: { id }, columns: { name: true } }));
+  return translate(name);
 });
 
 type Listed = ReturnType<typeof pricesOf>[number];
@@ -470,7 +519,7 @@ export const reprice = Effect.fn("Products.reprice")(function* (
         }
       : payment;
   yield* edit(id, { ...product, payment: repriced(product.payment) });
-  if (waiting.payment !== undefined) yield* ProductDrafts.put(yield* view(id), { payment: repriced(waiting.payment) });
+  if (waiting.payment !== undefined) yield* ProductDrafts.follow(yield* view(id), repriced(waiting.payment));
 });
 
 const endless = { retiresOn: null, replacementId: null };

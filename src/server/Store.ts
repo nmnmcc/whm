@@ -19,7 +19,7 @@ import { charged, due, type Fees } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, lengthOf } from "#domain/Extensions";
-import type { CustomerId } from "#domain/Ids";
+import type { CustomerId, ProductGroupId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import * as Rate from "#domain/Rate";
 import type { SearchTexts } from "#domain/SearchTexts";
@@ -40,11 +40,19 @@ import {
   type StoreSection,
 } from "#domain/Store";
 import type { Taxed } from "#domain/TaxRules";
-import { type Extension, extensionOf, type HostName, isInternational, type Slug } from "#domain/Text";
+import {
+  type CurrencyCode,
+  type Extension,
+  extensionOf,
+  type HostName,
+  isInternational,
+  type Slug,
+} from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
 import { SoldProductStatus } from "#domain/Vocabulary";
 
 import { Actor, columns } from "./Actor.ts";
+import * as Currencies from "./Currencies.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -98,13 +106,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       taxed: customer,
     } satisfies Shopper;
   }
-  const currency = yield* known(
-    read.query.currencies.findFirst({
-      columns: { code: true, decimals: true },
-      where: wanted === undefined ? { isDefault: true } : { OR: [{ isDefault: true }, { code: wanted }] },
-      orderBy: { isDefault: "asc" },
-    }),
-  );
+  const currency = Struct.pick(yield* Currencies.chosen(wanted), ["code", "decimals"]);
   const { relief, taxes } = yield* Taxes.of(stranger);
   return {
     buyer: {
@@ -145,7 +147,7 @@ const offerIn = (cycle: Cycle.Cycle, { price, setup }: Fees): Offer => ({ cycle,
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
 const offersOf = (
-  product: Pick<Pricing.Product, "payType" | "prices" | "taxable">,
+  product: Pick<Pricing.Product, "taxable"> & Pricing.Sold,
   buyer: Pricing.Buyer,
 ): ReadonlyArray<Offer> =>
   pipe(
@@ -161,18 +163,9 @@ const offersOf = (
 const entryOf = (
   product: Pick<
     Pricing.Product,
-    | "description"
-    | "id"
-    | "name"
-    | "payType"
-    | "periods"
-    | "prices"
-    | "quantities"
-    | "slug"
-    | "stock"
-    | "taxable"
-    | "termDays"
-  >,
+    "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxable" | "termDays"
+  > &
+    Pricing.Sold,
   buyer: Pricing.Buyer,
 ) => {
   const textOf = textsFor(buyer);
@@ -200,16 +193,66 @@ const renewalOf = (item: Pricing.PricedItem, buyer: Pricing.Buyer) => {
   );
 };
 
+type Entry = Parameters<typeof entryOf>[0];
+type Compared = Effect.Success<ReturnType<typeof Traits.inGroups>>;
+
+/** A section with some products, each with what it has of what the section compares them by. */
+const sectionOf = (
+  {
+    headline,
+    id,
+    name,
+    products: sold,
+    searchTexts,
+    slug,
+  }: Pick<typeof tables.productGroups.$inferSelect, "headline" | "id" | "name" | "searchTexts" | "slug"> & {
+    readonly products: ReadonlyArray<Entry>;
+  },
+  compared: Compared,
+  buyer: Pricing.Buyer,
+): StoreGroup => {
+  const textOf = textsFor(buyer);
+  const maybeTextOf = maybeTextFor(buyer);
+  const traits = Array.filter(compared, ({ groupId }) => groupId === id);
+  const products = Array.getSomes(
+    Array.map(sold, (product) =>
+      Option.map(entryOf(product, buyer), (entry) => ({
+        ...entry,
+        traits: Record.fromEntries(
+          Array.flatMap(traits, ({ had, id: trait }) =>
+            Option.match(Record.get(had, product.id), {
+              onNone: () => [],
+              onSome: (value) => [[trait, maybeTextOf(value)] as const],
+            }),
+          ),
+        ),
+      })),
+    ),
+  );
+  return {
+    id,
+    slug,
+    name: textOf(name),
+    headline: textOf(headline),
+    searchTexts: searchTextsFor(buyer, searchTexts),
+    traits: comparedBy({
+      products,
+      traits: Array.map(traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
+    }),
+    products,
+  };
+};
+
+const sectionColumns = { id: true, slug: true, name: true, headline: true, searchTexts: true } as const;
+
 /** Sections with the products that are for sale there in the currency of the buyer. */
 const sections = Effect.fnUntraced(function* (
   where: { readonly hidden: false } | { readonly slug: Slug },
   buyer: Pricing.Buyer,
 ) {
   const { read } = yield* Database;
-  const textOf = textsFor(buyer);
-  const maybeTextOf = maybeTextFor(buyer);
   const found = yield* read.query.productGroups.findMany({
-    columns: { id: true, slug: true, name: true, headline: true, searchTexts: true },
+    columns: sectionColumns,
     where,
     orderBy: { position: "asc", id: "asc" },
     with: {
@@ -235,36 +278,23 @@ const sections = Effect.fnUntraced(function* (
     },
   });
   const compared = yield* Traits.inGroups(Array.map(found, Struct.get("id")));
-  return Array.map(found, ({ headline, id, name, searchTexts, slug, ...group }): StoreGroup => {
-    const traits = Array.filter(compared, ({ groupId }) => groupId === id);
-    const products = Array.getSomes(
-      Array.map(group.products, (product) =>
-        Option.map(entryOf(product, buyer), (entry) => ({
-          ...entry,
-          traits: Record.fromEntries(
-            Array.flatMap(traits, ({ had, id: trait }) =>
-              Option.match(Record.get(had, product.id), {
-                onNone: () => [],
-                onSome: (value) => [[trait, maybeTextOf(value)] as const],
-              }),
-            ),
-          ),
-        })),
-      ),
-    );
-    return {
-      id,
-      slug,
-      name: textOf(name),
-      headline: textOf(headline),
-      searchTexts: searchTextsFor(buyer, searchTexts),
-      traits: comparedBy({
-        products,
-        traits: Array.map(traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
-      }),
-      products,
-    };
-  });
+  return Array.map(found, (group) => sectionOf(group, compared, buyer));
+});
+
+/** The section in which a product is to stand, with nothing else in it, as a visitor would see it. */
+export const sectionWith = Effect.fn("Store.sectionWith")(function* (
+  id: ProductGroupId,
+  /** The product with its prices in the currency in which it is seen. */
+  priced: (currency: CurrencyCode) => Entry,
+  look: Look,
+) {
+  const { read } = yield* Database;
+  const { buyer, currency } = yield* shopperOf({ ...look, customerId: null });
+  const found = yield* asked(read.query.productGroups.findFirst({ columns: sectionColumns, where: { id } }));
+  return {
+    currency,
+    group: sectionOf({ ...found, products: [priced(buyer.currency)] }, yield* Traits.inGroups([id]), buyer),
+  } satisfies StoreSection;
 });
 
 /** The front of the store: every section that is not hidden and has something for sale. */
