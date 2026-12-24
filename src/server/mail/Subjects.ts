@@ -1101,6 +1101,12 @@ const abouts = {
       facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),
     };
   }),
+  StaffView: Effect.fnUntraced(function* ({ count, names, viewId: id }) {
+    const { read } = yield* Database;
+    const { conditions, name: view } = yield* asked(read.query.savedViews.findFirst({ where: { id } }));
+    const { href: link } = yield* Site.staffViewPage(conditions);
+    return { facts: ({ format }) => ({ view, count: format.number(count), details: Array.join(names, "\n"), link }) };
+  }),
   StaffSummary: Effect.fnUntraced(function* ({ runId }) {
     const { counts, run } = yield* DailyHistory.summary(runId);
     const { href: link } = yield* Site.staffDailyRunPage(runId);

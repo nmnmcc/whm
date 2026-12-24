@@ -12,7 +12,6 @@ import { Head } from "#components/Record";
 import { Day, Pager } from "#components/Show";
 import { ServiceBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import { ServiceStatus } from "#domain/Vocabulary";
 
@@ -20,6 +19,7 @@ import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { stateViews } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
@@ -40,7 +40,10 @@ export const Services = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    services: { query: ListServices, args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit"]) }) },
+    services: {
+      query: ListServices,
+      args: ({ props: { route } }) => ({ query: Struct.omit(route.search, ["edit", "saving"]) }),
+    },
     counts: { query: GetCounts, args: () => ({}) },
   },
 })
@@ -51,8 +54,17 @@ export const Services = Html.component({
       const { texts, visit, words } = h.reads;
       const { vocabulary } = words.messages;
       const { sales: own, titles } = texts;
-      const { edit, ...search } = h.props.route.search;
+      const { edit, saving, ...search } = h.props.route.search;
       const { customerId, orderId, productId, serverId } = search;
+      const parts = [
+        FilterText({ label: own.services.search, name: "search", value: search.search }),
+        FilterChoice({
+          label: own.state,
+          name: "status",
+          value: search.status,
+          options: Array.map(ServiceStatus.literals, (value) => ({ value, label: vocabulary.serviceStatus[value] })),
+        }),
+      ];
 
       return Page(h, {
         props: { title: titles.Services },
@@ -74,41 +86,34 @@ export const Services = Html.component({
               ],
             }),
             ForWhom(h, { props: { of: "NewService", isOpen: edit === "new" } }),
-            Views(
-              h,
-              own.state,
-              stateViews(words, {
-                names: { pending: vocabulary.serviceStatus.pending, active: vocabulary.serviceStatus.active },
-                counts: Option.match(AsyncResult.value(h.queries.counts), {
-                  onNone: () => ({}),
-                  onSome: ({ activeServices, pendingServices }) => ({
-                    active: activeServices,
-                    pending: pendingServices,
-                  }),
-                }),
-                now: search.status,
-                href: (status) =>
-                  StaffRoute.Services.href({
-                    search: {
-                      ...Struct.omit(search, ["before", "status"]),
-                      ...(status === undefined ? {} : { status }),
-                    },
-                  }),
-              }),
-            ),
-            Filter(
-              h,
-              FilterText({ label: own.services.search, name: "search", value: search.search }),
-              FilterChoice({
+            SavedViews(h, {
+              props: {
                 label: own.state,
-                name: "status",
-                value: search.status,
-                options: Array.map(ServiceStatus.literals, (value) => ({
-                  value,
-                  label: vocabulary.serviceStatus[value],
-                })),
-              }),
-            ),
+                tabs: stateViews(words, {
+                  names: { pending: vocabulary.serviceStatus.pending, active: vocabulary.serviceStatus.active },
+                  counts: Option.match(AsyncResult.value(h.queries.counts), {
+                    onNone: () => ({}),
+                    onSome: ({ activeServices, pendingServices }) => ({
+                      active: activeServices,
+                      pending: pendingServices,
+                    }),
+                  }),
+                  now: search.status,
+                  href: (status) =>
+                    StaffRoute.Services.href({
+                      search: {
+                        ...Struct.omit(search, ["before", "status"]),
+                        ...(status === undefined ? {} : { status }),
+                      },
+                    }),
+                }),
+                list: "Services",
+                asked: { _tag: "Services", filter: Struct.omit(search, ["before"]) },
+                parts,
+                saving,
+              },
+            }),
+            Filter(h, ...parts),
             Selection(h, texts, [customerId, orderId, productId, serverId], StaffRoute.Services.href()),
             Loaded(h, words, h.queries.services, (services) =>
               h.div.class("stack").children(

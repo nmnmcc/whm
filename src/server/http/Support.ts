@@ -17,7 +17,6 @@ import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
 import * as TicketFields from "../TicketFields.ts";
 import * as TicketStatuses from "../TicketStatuses.ts";
-import * as TicketViews from "../TicketViews.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { download, keeping, uploadsOf } from "./Files.ts";
@@ -76,10 +75,6 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     counts: () => inquiry(Support.counts),
     desk: () => inquiry(Desk.own),
     desks: () => inquiry(Desk.ofColleagues),
-    views: () => inquiry(Desk.views),
-    addView: ({ payload }) => operation(TicketViews.add(payload)),
-    editView: ({ params, payload }) => operation(TicketViews.edit(params.id, payload)),
-    removeView: ({ params }) => operation(TicketViews.remove(params.id)),
     openFor: ({ params, payload }) =>
       keeping(
         payload,

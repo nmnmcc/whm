@@ -70,6 +70,10 @@ export const customers: StaffTexts["customers"] = {
     product: "Utilise le produit",
     join: "Ajouter à un groupe",
     noGroup: "Aucun groupe",
+    open: "Non fermé",
+    due: "Échéance",
+    dueIn: (n: Count) =>
+      plural(n, { one: `sous ${n.text} jour`, many: `sous ${n.text} de jours`, other: `sous ${n.text} jours` }),
   },
   add: {
     save: "Créer et inviter",

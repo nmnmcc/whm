@@ -141,6 +141,19 @@ and **Undo** in the message below puts them back. Their own view has [more of ea
 **Done** lists what the staff did on a day, from the activity log. Programs have the same in the [API](api.md):
 `GET /api/staff/queue` and `GET /api/staff/queue/done`.
 
+### Saved views
+
+**Save current view** beside the views of a list keeps it under a name as you have narrowed it down. What waits, customers, orders,
+services, invoices and tickets have such views. In the form you give the view a name, change its conditions and add others, and
+see how many entries it has. The order of the list is kept as well. **Edit view** changes the one that is open.
+
+A view is yours alone unless you may change settings: then you can also make one for everybody with a role, or for all staff. Everyone
+finds in it what their role may see, no more. **Mine and unassigned** means the work of whoever looks at it.
+
+Turn on **Mail me about new matches** to hear of what comes into a view. wsctl looks once an hour and writes one mail with the names
+of what is new, and none while there is nothing. What is in the view when you turn it on is not new. wsctl counts the entries
+of a view up to 1,000, and looks for new ones among the 1,000 that were made last.
+
 ### To-dos
 
 The view **To-do list** has all that is to be done with who does it, how many of its steps are done, and who wrote it down. Tick a

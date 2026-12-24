@@ -76,6 +76,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     StaffNoteMention: "致員工：客戶備註中提到了您",
     StaffFailure: "致員工：工作失敗",
     StaffTodo: "給員工：待辦事項",
+    StaffView: "給員工：已儲存的檢視中有新內容",
     StaffSummary: "給員工：每日工作摘要",
     StaffEvent: "致指定地址：事件通知",
     StaffDispute: "致員工：有爭議的付款",
@@ -96,6 +97,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     changes: "變更的內容及變更前的內容，每行一項",
     closing: "對帳單的期末應付金額（負數表示餘額）",
     company: "貴公司的名稱",
+    count: "數量",
     customer: "客戶或訪客的姓名",
     cycle: "服務的計費週期",
     day: "訊息所涉及的日期",
@@ -173,5 +175,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     unpaid: "所有帳單的待付金額",
     username: "服務的使用者名稱",
     validUntil: "可接受報價單的最後日期",
+    view: "已儲存檢視的名稱",
   },
 };

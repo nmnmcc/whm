@@ -5,13 +5,13 @@ import { Effect } from "effect";
 import { Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 
-const { hooks, ticketRules, ticketViews } = tables;
+const { hooks, savedViews, ticketRules } = tables;
 
 /** Names `successor` wherever a condition names `id`. IDs are the same nowhere else, whatever kind of record they are of. */
 export const replace = Effect.fnUntraced(function* (id: string, successor: string) {
   const writer = yield* Writer;
   yield* Effect.forEach(
-    [hooks, ticketRules, ticketViews],
+    [hooks, savedViews, ticketRules],
     (table) =>
       writer
         .update(table)

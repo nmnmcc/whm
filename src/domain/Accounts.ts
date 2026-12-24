@@ -261,13 +261,18 @@ export const CustomerOrder = ordering({
 export const CustomerFilter = Schema.Struct({
   /** Part of a name, a company or an address. */
   search: Schema.optionalKey(OptionalLine),
-  status: Schema.optionalKey(CustomerStatus),
+  /** `open` stands for all that are not closed. */
+  status: Schema.optionalKey(Schema.Literals([...CustomerStatus.literals, "open"])),
   groupId: Schema.optionalKey(CustomerGroupId),
   /** Those who have something to pay, or only those who should have paid by now. */
   owing: Schema.optionalKey(Schema.Literals(["any", "overdue"])),
   country: Schema.optionalKey(CountryCode),
   /** Those with a service of the product that runs. */
   productId: Schema.optionalKey(ProductId),
+  /** Those with a service or a domain that costs something again within so many days. */
+  dueWithin: Schema.optionalKey(Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))),
+  /** Those with a domain that is not renewed by itself. */
+  renewal: Schema.optionalKey(Schema.Literal("off")),
   ...CustomerOrder.fields,
 });
 export type CustomerFilter = typeof CustomerFilter.Type;

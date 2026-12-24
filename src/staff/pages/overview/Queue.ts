@@ -34,10 +34,10 @@ import { ListAssignees } from "../planning/Assignees.ts";
 import { FinishButton, Finishing, SettleTodos } from "../planning/Finishing.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
-import { ChoiceOfDue, ChoiceOfWhose } from "./Narrowing.ts";
+import { ChoiceOfDue, ChoiceOfWhose, WhoseCondition } from "./Narrowing.ts";
 import { Preview } from "./Preview.ts";
 import { QueueActions } from "./QueueActions.ts";
-import { askedOf, refetchInterval, Shelves } from "./Shelves.ts";
+import { askedOf, KindChoice, refetchInterval, Shelves } from "./Shelves.ts";
 import { StaffOnline } from "./StaffOnline.ts";
 
 class ListQueue extends UiHttpApi.QueryService<ListQueue>()("staff/ListQueue", {
@@ -79,7 +79,7 @@ export const Queue = Html.component({
   queries: {
     queue: {
       query: ListQueue,
-      args: ({ props: { route } }) => ({ query: askedOf(Struct.omit(route.search, ["form", "open"])) }),
+      args: ({ props: { route } }) => ({ query: askedOf(Struct.omit(route.search, ["form", "open", "saving"])) }),
     },
     colleagues: {
       query: ListAssignees,
@@ -137,7 +137,7 @@ export const Queue = Html.component({
       const { queue: own } = overview;
       const { todos } = planning;
       const { route } = h.props;
-      const { before, form: _, open: opened, ...filter } = route.search;
+      const { before, form: _, open: opened, saving: __, ...filter } = route.search;
       // Whoever comes by a link to an entry sees that one, whatever they have chosen for themselves.
       const look = opened === undefined ? (wished ?? visit.session?.queueLook ?? "list") : "beside";
       const sorting = QueueOrder.sorting(route.search);
@@ -159,20 +159,28 @@ export const Queue = Html.component({
         });
       const nameOf = (entry: QueueEntry) => placeOf(reads, entry).name;
 
+      const search = FilterText({ label: own.search, name: "search", value: filter.search });
+      const rest = [
+        ChoiceOfDue(texts, filter.due),
+        ...(Array.isReadonlyArrayNonEmpty(groups)
+          ? [
+              FilterChoice({
+                label: texts.customers.fields.group,
+                name: "groupId",
+                value: filter.groupId,
+                options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
+              }),
+            ]
+          : []),
+      ];
       const narrowing = Filter(
         h,
-        FilterText({ label: own.search, name: "search", value: filter.search }),
+        search,
         ChoiceOfWhose(texts, colleagues, filter.assignee),
-        ChoiceOfDue(texts, filter.due),
-        Array.isReadonlyArrayNonEmpty(groups) &&
-          FilterChoice({
-            label: texts.customers.fields.group,
-            name: "groupId",
-            value: filter.groupId,
-            options: Array.map(groups, ({ id, name }) => ({ value: id, label: name })),
-          }),
+        ...rest,
         FilterOrder(sorting, { due: todos.dueOn }),
       );
+      const conditions = [search, KindChoice(texts, filter.kind), WhoseCondition(texts, colleagues), ...rest];
 
       const actions = (chosen: ReadonlyArray<QueueEntry>) => {
         const references = Array.getSomes(Array.map(chosen, referenceOf));
@@ -185,7 +193,7 @@ export const Queue = Html.component({
         ];
       };
 
-      const shown = Struct.omit(route.search, ["form", "open"]);
+      const shown = Struct.omit(route.search, ["form", "open", "saving"]);
       const { queue: result } = h.queries;
       const waiting = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: ({ entries }) => entries });
       // Somebody may just be done with the first one, as long as the list is asked for anew.
@@ -290,7 +298,7 @@ export const Queue = Html.component({
                   visit.sees("DailyWork") &&
                     h.a.attr("href", StaffRoute.DailyWork.href()).children(texts.logs.daily.see),
                 ),
-            Shelves(h, { props: { route } }),
+            Shelves(h, { props: { route, parts: conditions } }),
             look === "list" && narrowing,
             filter.kind === "Invoice" &&
               visit.sees("Invoices") &&

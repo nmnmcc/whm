@@ -13,7 +13,6 @@ import { Several } from "#components/Several";
 import { Status, Moment, Pager } from "#components/Show";
 import { TicketBadge } from "#components/Status";
 import { nextOf } from "#components/Table";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { Requester, TicketFilter } from "#domain/Support";
 import { statusName } from "#localization/Statuses";
@@ -21,9 +20,11 @@ import { statusName } from "#localization/Statuses";
 import { queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Texts } from "../../Texts.ts";
+import { ticketsAsked } from "../../Viewed.ts";
 import { Visit } from "../../Visit.ts";
-import { choices, choicesLayer, colleaguesIn, departmentsIn } from "./Desk.ts";
+import { choices, choicesLayer, colleaguesIn, departmentsIn, statusesIn } from "./Desk.ts";
 import { TicketsActions } from "./Many.ts";
 
 /** Customers write at any time, and colleagues answer. */
@@ -48,16 +49,6 @@ class ListTags extends UiHttpApi.QueryService<ListTags>()("staff/ListTags", {
   endpoint: "tags",
 }) {}
 
-/** Whoever looks for something, or for the tickets of a customer, also wants the closed ones. Others see what is open. */
-const searchOf = (search: TicketFilter): TicketFilter =>
-  search.status === undefined &&
-  search.search === undefined &&
-  search.customerId === undefined &&
-  search.view === undefined &&
-  search.conditions === undefined
-    ? { ...search, status: "pending" }
-    : search;
-
 export const Tickets = Html.component({
   name: "Tickets",
   props: Schema.Struct({ route: StaffRoute.subset(["Tickets"]) }),
@@ -65,7 +56,7 @@ export const Tickets = Html.component({
   message: Schema.Never,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: searchOf(route.search) }) },
+    tickets: { query: ListTickets, args: ({ props: { route } }) => ({ query: ticketsAsked(route.search) }) },
     counts: { query: CountStates, args: () => ({}) },
     tags: { query: ListTags, args: () => ({}) },
     ...choices,
@@ -78,7 +69,7 @@ export const Tickets = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
       const { tickets: own } = texts.support;
-      const filter = searchOf(h.props.route.search);
+      const filter = ticketsAsked(h.props.route.search);
       const { assigneeId, before, customerId, departmentId, search, status, tag } = filter;
       const kept = Struct.omit(filter, ["before", "status"]);
       const isNarrowed = Array.isReadonlyArrayNonEmpty(Struct.keys(kept));
@@ -95,7 +86,7 @@ export const Tickets = Html.component({
         // The numbers are those of all tickets, and would be wrong beside a list that is narrowed down.
         count: count > 0 && !isNarrowed ? format.number(count) : undefined,
         isCurrent: value === status,
-        href: StaffRoute.Tickets.href({ search: value === undefined ? kept : { ...kept, status: value } }),
+        href: StaffRoute.Tickets.href({ search: { ...kept, status: value ?? "any" } }),
       });
       const Asking = <M>(row: Html.H<M>, asking: Requester) =>
         asking._tag === "Guest"
@@ -104,6 +95,43 @@ export const Tickets = Html.component({
               CustomerLink(row, words, visit, asking),
               asking.contact !== null && row.div.class("faint small").children(asking.contact.name),
             );
+
+      const parts = [
+        FilterText({ label: messages.common.search, name: "search", value: search }),
+        FilterChoice({
+          label: own.department,
+          name: "departmentId",
+          value: departmentId,
+          options: departmentsIn(words, departments),
+        }),
+        FilterChoice({
+          label: own.assignee,
+          name: "assigneeId",
+          value: assigneeId,
+          options: colleaguesIn(colleagues, visit.session, own.me),
+        }),
+        ...(tag !== undefined || Array.isReadonlyArrayNonEmpty(usual)
+          ? [
+              FilterChoice({
+                label: own.tag,
+                name: "tag",
+                value: tag,
+                options: Array.map(Array.union(usual, Array.fromNullishOr(tag)), (value) => ({ value, label: value })),
+              }),
+            ]
+          : []),
+      ];
+      // The tabs above the list are the same choice.
+      const stateChoice = FilterChoice({
+        label: own.state,
+        name: "status",
+        value: status,
+        options: [
+          { value: "waiting", label: own.waiting },
+          { value: "pending", label: own.pending },
+          ...statusesIn(words, statuses),
+        ],
+      });
 
       const add = {
         label: texts.titles.NewTicket,
@@ -114,54 +142,41 @@ export const Tickets = Html.component({
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            Views(h, own.states, [
-              view(
-                "waiting",
-                own.waiting,
-                countOf(({ meaning }) => meaning === "waiting"),
-              ),
-              view(
-                "pending",
-                own.pending,
-                countOf(() => true),
-              ),
-              ...pipe(
-                statuses,
-                Array.map((each) => ({ ...each, count: countOf((counted) => counted.status === each.id) })),
-                // Those that wait are told together, and those without a ticket are not told at all.
-                Array.filter(
-                  ({ count, id, meaning }) => id === status || id === "closed" || (meaning !== "waiting" && count > 0),
-                ),
-                Array.map((each) => view(each.id, statusName(words, each), each.count)),
-              ),
-              ...(search !== undefined || customerId !== undefined ? [view(undefined, own.all, 0)] : []),
-            ]),
-            Filter(
-              h,
-              FilterText({ label: messages.common.search, name: "search", value: search }),
-              FilterChoice({
-                label: own.department,
-                name: "departmentId",
-                value: departmentId,
-                options: departmentsIn(words, departments),
-              }),
-              FilterChoice({
-                label: own.assignee,
-                name: "assigneeId",
-                value: assigneeId,
-                options: colleaguesIn(colleagues, visit.session, own.me),
-              }),
-              (tag !== undefined || Array.isReadonlyArrayNonEmpty(usual)) &&
-                FilterChoice({
-                  label: own.tag,
-                  name: "tag",
-                  value: tag,
-                  options: Array.map(Array.union(usual, Array.fromNullishOr(tag)), (value) => ({
-                    value,
-                    label: value,
-                  })),
-                }),
-            ),
+            SavedViews(h, {
+              props: {
+                label: own.states,
+                tabs: [
+                  view(
+                    "waiting",
+                    own.waiting,
+                    countOf(({ meaning }) => meaning === "waiting"),
+                  ),
+                  view(
+                    "pending",
+                    own.pending,
+                    countOf(() => true),
+                  ),
+                  ...pipe(
+                    statuses,
+                    Array.map((each) => ({ ...each, count: countOf((counted) => counted.status === each.id) })),
+                    // Those that wait are told together, and those without a ticket are not told at all.
+                    Array.filter(
+                      ({ count, id, meaning }) =>
+                        id === status || id === "closed" || (meaning !== "waiting" && count > 0),
+                    ),
+                    Array.map((each) => view(each.id, statusName(words, each), each.count)),
+                  ),
+                  ...(search !== undefined || customerId !== undefined || status === undefined
+                    ? [view(undefined, own.all, 0)]
+                    : []),
+                ],
+                list: "Tickets",
+                asked: { _tag: "Tickets", filter: Struct.omit(filter, ["before"]) },
+                parts: [stateChoice, ...parts],
+                saving: h.props.route.search.saving,
+              },
+            }),
+            Filter(h, ...parts),
             Loaded(h, words, h.queries.tickets, (tickets) =>
               h.div.class("stack").children(
                 customerId !== undefined &&
@@ -174,7 +189,7 @@ export const Tickets = Html.component({
                       .attr(
                         "href",
                         StaffRoute.Tickets.href({
-                          search: Struct.omit(h.props.route.search, ["before", "customerId"]),
+                          search: Struct.omit(h.props.route.search, ["before", "customerId", "saving"]),
                         }),
                       )
                       .children(own.everyone),
@@ -240,7 +255,9 @@ export const Tickets = Html.component({
                   }),
                 ),
                 Pager(h, words, before, nextOf(tickets), (more) =>
-                  StaffRoute.Tickets.href({ search: { ...Struct.omit(h.props.route.search, ["before"]), ...more } }),
+                  StaffRoute.Tickets.href({
+                    search: { ...Struct.omit(h.props.route.search, ["before", "saving"]), ...more },
+                  }),
                 ),
               ),
             ),

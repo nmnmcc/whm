@@ -13,15 +13,16 @@ import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Several } from "#components/Several";
 import { Status, Day, Pager } from "#components/Show";
-import { Views } from "#components/Views";
 import { Words } from "#components/Words";
 import type { CustomerId } from "#domain/Ids";
 import { InvoiceOrder, type InvoiceShelf, type StaffInvoiceEntry } from "#domain/Invoices";
+import { InvoiceStatus } from "#domain/Vocabulary";
 import { gatewayChoices } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
 import { StaffRoute } from "../../routes.ts";
+import { SavedViews } from "../../SavedViews.ts";
 import { Selection } from "../../Selection.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -60,12 +61,12 @@ export const Invoices = Html.component({
     invoices: {
       query: ListInvoices,
       args: ({ props: { route } }) =>
-        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["edit", "form", "group"]) },
+        isGrouped(route.search) ? undefined : { query: Struct.omit(route.search, ["edit", "form", "group", "saving"]) },
     },
     sums: {
       query: SumInvoices,
       args: ({ props: { route } }) => ({
-        query: Struct.omit(route.search, ["before", "edit", "form", "group", "order"]),
+        query: Struct.omit(route.search, ["before", "edit", "form", "group", "order", "saving"]),
       }),
     },
   },
@@ -79,7 +80,7 @@ export const Invoices = Html.component({
       const { common, document, vocabulary } = messages;
       const { billing, sales, titles } = texts;
       const own = billing.invoices;
-      const { before, edit, form: _, ...filter } = h.props.route.search;
+      const { before, edit, form: _, saving, ...filter } = h.props.route.search;
       const mayChange = visit.may("billing.change");
       const sums = AsyncResult.value(h.queries.sums);
       /** Only what is unpaid has something ahead of it, and something to pay. */
@@ -110,6 +111,56 @@ export const Invoices = Html.component({
             ...(name === "overdue" ? { group: "customer" } : {}),
           },
         }),
+      });
+
+      const shelves = [
+        shelf(undefined, common.all),
+        shelf("unpaid", vocabulary.invoiceStatus.unpaid),
+        shelf("overdue", billing.overdue),
+        shelf("held", own.hold),
+        shelf("draft", own.drafts),
+      ];
+
+      const parts = [
+        FilterText({ label: own.search, name: "search", value: filter.search }),
+        FilterSpan({
+          label: document.invoicedOn,
+          from: { name: "issuedFrom", value: filter.issuedFrom },
+          until: { name: "issuedUntil", value: filter.issuedUntil },
+        }),
+        FilterChoice({
+          label: document.method,
+          name: "gateway",
+          value: filter.gateway,
+          options: gatewayChoices(words.naming),
+        }),
+        ...(visit.site.currencies.length > 1
+          ? [
+              FilterChoice({
+                label: billing.balances.currency,
+                name: "currency",
+                value: filter.currency,
+                options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
+              }),
+            ]
+          : []),
+      ];
+      const lateBy = FilterChoice({
+        label: own.lateBy,
+        name: "lateBy",
+        value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
+        options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
+      });
+      // The tabs above the list are the same choice.
+      const status = FilterChoice({
+        label: sales.state,
+        name: "status",
+        value: filter.status,
+        options: [
+          { value: "overdue", label: billing.overdue },
+          { value: "held", label: own.hold },
+          ...Array.map(InvoiceStatus.literals, (value) => ({ value, label: vocabulary.invoiceStatus[value] })),
+        ],
       });
 
       const sorting = InvoiceOrder.sorting(h.props.route.search);
@@ -148,41 +199,20 @@ export const Invoices = Html.component({
             ForWhom(h, { props: { of: "NewInvoice", isOpen: edit === "new" } }),
             filter.customerId !== undefined && mayChange && forCustomer(filter.customerId),
             // Whichever part is shown, the others say how many of what is looked for are in them.
-            Views(h, own.views, [
-              shelf(undefined, common.all),
-              shelf("unpaid", vocabulary.invoiceStatus.unpaid),
-              shelf("overdue", billing.overdue),
-              shelf("held", own.hold),
-              shelf("draft", own.drafts),
-            ]),
+            SavedViews(h, {
+              props: {
+                label: own.views,
+                tabs: shelves,
+                list: "Invoices",
+                asked: { _tag: "Invoices", filter: Struct.omit(filter, ["group"]) },
+                parts: [status, ...parts, lateBy],
+                saving,
+              },
+            }),
             Filter(
               h,
-              FilterText({ label: own.search, name: "search", value: filter.search }),
-              FilterSpan({
-                label: document.invoicedOn,
-                from: { name: "issuedFrom", value: filter.issuedFrom },
-                until: { name: "issuedUntil", value: filter.issuedUntil },
-              }),
-              filter.status === "overdue" &&
-                FilterChoice({
-                  label: own.lateBy,
-                  name: "lateBy",
-                  value: filter.lateBy === undefined ? undefined : `${filter.lateBy}`,
-                  options: Array.map(long, (days) => ({ value: `${days}`, label: own.lateFor(format.count(days)) })),
-                }),
-              FilterChoice({
-                label: document.method,
-                name: "gateway",
-                value: filter.gateway,
-                options: gatewayChoices(words.naming),
-              }),
-              visit.site.currencies.length > 1 &&
-                FilterChoice({
-                  label: billing.balances.currency,
-                  name: "currency",
-                  value: filter.currency,
-                  options: Array.map(visit.site.currencies, ({ code }) => ({ value: code, label: code })),
-                }),
+              ...parts,
+              filter.status === "overdue" && lateBy,
               filter.status === "overdue" &&
                 FilterChoice({
                   label: own.group,

@@ -43,6 +43,7 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     actor: sample.customer,
     change: messages.mail.signInChange.password,
     changes: messages.mail.changed(messages.vocabulary.profileField.company, "–", sample.customer),
+    count: format.number(3),
     customer: sample.customer,
     cycle: messages.vocabulary.cycle.monthly,
     day: format.day(today),
@@ -116,5 +117,6 @@ export const facts = Effect.fnUntraced(function* ({ format, messages }: Wording)
     used: format.quantity(Quantity.make(80_000)),
     username: "example",
     validUntil: format.day(addDays(today, 30)),
+    view: messages.vocabulary.invoiceStatus.unpaid,
   } satisfies FactsFor<Exclude<Variable, (typeof common)[number] | "description">>;
 });

@@ -272,7 +272,7 @@ export const ProgramRule = Schema.Literals([
   "placeholder_unknown",
   "ticket_changed",
   "answer_sent",
-  "list_for_others",
+  "view_for_others",
   "not_for_assignee",
   "ticket_without_message",
   "ticket_closed_by_staff",

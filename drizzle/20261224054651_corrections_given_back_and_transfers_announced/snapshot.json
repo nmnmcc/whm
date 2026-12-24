@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "75dd86b8-e83e-427f-8a44-b8badb30f787",
+  "id": "ea6d5d1e-5125-44b1-b53f-492e2429831e",
   "prevIds": [
-    "667809a8-048b-4664-bde1-2af1b845efda"
+    "613b6256-cf07-42f7-ab53-910d8a4f15ea"
   ],
   "footprints": [
     {
@@ -40,6 +40,24 @@
       ],
       "reads": [
         "n|tbl|public.credit_entries",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "invoices",
+        "transfer_until"
+      ],
+      "writes": [
+        "s|col|public.invoices.transfer_until",
+        "n|col|public.invoices.transfer_until",
+        "e|col|public.invoices.transfer_until"
+      ],
+      "reads": [
+        "n|tbl|public.invoices",
         "n|sch|public"
       ]
     },
@@ -190,6 +208,22 @@
         "table": "credit_entries",
         "name": "correction_id",
         "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "invoices",
+        "name": "transfer_until",
+        "type": "date",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,

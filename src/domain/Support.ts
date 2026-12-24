@@ -18,7 +18,6 @@ import {
   ServiceId,
   TicketId,
   TicketReplyId,
-  TicketViewId,
   UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
@@ -530,9 +529,7 @@ export const TicketFilter = Schema.Struct({
   customerId: Schema.optionalKey(CustomerId),
   assigneeId: Schema.optionalKey(AdminId),
   tag: Schema.optionalKey(Tag),
-  /** A list that somebody has kept. */
-  view: Schema.optionalKey(TicketViewId),
-  /** What such a list would ask, as JSON, to look at one before it is kept. */
+  /** What a rule can ask of tickets as well, as JSON. */
   conditions: Schema.optionalKey(Schema.fromJsonString(ListConditions)),
   before: Schema.optionalKey(TicketId),
 });

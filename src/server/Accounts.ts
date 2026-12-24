@@ -1,5 +1,21 @@
 /** The accounts of customers, and the contacts who may use them. */
-import { and, desc, eq, exists, gt, ilike, inArray, isNotNull, isNull, max, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  isNotNull,
+  isNull,
+  lte,
+  max,
+  ne,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
 import { Array, DateTime, Effect, Equal, Option, pipe, Predicate, Struct } from "effect";
 
 import { includesAll } from "#domain/Access";
@@ -20,7 +36,7 @@ import {
   type Registration,
 } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
-import type { CalendarDate } from "#domain/CalendarDate";
+import { addDays, type CalendarDate } from "#domain/CalendarDate";
 import type { Cart } from "#domain/Cart";
 import type { FieldKey } from "#domain/CustomFields";
 import type { Receiving } from "#domain/Electronic";
@@ -38,6 +54,7 @@ import {
   type ContactMailKind,
   ContactPermission,
   type ContactState,
+  LiveDomainStatus,
   LiveServiceStatus,
   LockableField,
   OpenCustomerStatus,
@@ -66,7 +83,7 @@ import * as Support from "./Support.ts";
 import * as TaxIds from "./TaxIds.ts";
 import * as Users from "./Users.ts";
 
-const { contacts, currencies, customerGroups, customers, invoices, services, sessions } = tables;
+const { contacts, currencies, customerGroups, customers, domains, invoices, services, sessions } = tables;
 
 const countryOf = sql`${customers.address} ->> 'country'`;
 
@@ -624,14 +641,86 @@ export const present = Effect.gen(function* () {
   } satisfies OnlineCustomers;
 }).pipe(Effect.withSpan("Accounts.present"));
 
+type CustomerSelection = Omit<CustomerFilter, "before" | "order">;
+
+const running = inArray(services.status, LiveServiceStatus.literals);
+
+/** The customers that match, with what they have to pay on a day. */
+const meant = Effect.fnUntraced(function* (filter: CustomerSelection) {
+  const { read } = yield* Database;
+  const { today } = yield* Office;
+  const { country, dueWithin, groupId, owing, productId, renewal, search, status } = filter;
+  const debts = yield* debtsOn(today);
+  const pattern = search === undefined || search === "" ? undefined : containing(search);
+  const serving = (condition: SQL | undefined) =>
+    inArray(customers.id, read.select({ id: services.customerId }).from(services).where(and(running, condition)));
+  const naming = (condition: SQL | undefined) =>
+    inArray(
+      customers.id,
+      read
+        .select({ id: domains.customerId })
+        .from(domains)
+        .where(and(inArray(domains.status, LiveDomainStatus.literals), condition)),
+    );
+  return {
+    debts,
+    where: and(
+      status === undefined
+        ? ne(customers.status, "erased")
+        : status === "open"
+          ? inArray(customers.status, OpenCustomerStatus.literals)
+          : eq(customers.status, status),
+      groupId === undefined ? undefined : eq(customers.groupId, groupId),
+      owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : eq(debts.isOverdue, true),
+      country === undefined ? undefined : sql`${countryOf} = ${country}`,
+      productId === undefined ? undefined : serving(eq(services.productId, productId)),
+      dueWithin === undefined
+        ? undefined
+        : or(
+            serving(lte(services.nextDue, addDays(today, dueWithin))),
+            naming(lte(domains.nextDue, addDays(today, dueWithin))),
+          ),
+      renewal === undefined ? undefined : naming(eq(domains.autoRenew, false)),
+      pattern === undefined
+        ? undefined
+        : or(
+            ilike(customers.name, pattern),
+            ilike(customers.company, pattern),
+            ilike(customers.email, pattern),
+            // What customers have filled in of their custom fields, which passwords are not.
+            exists(
+              read
+                .select({ one: sql`1` })
+                .from(tables.fieldValues)
+                .where(
+                  and(
+                    eq(tables.fieldValues.customerId, customers.id),
+                    ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
+                  ),
+                ),
+            ),
+          ),
+    ),
+  };
+});
+
+/** The IDs of the customers that match, those of the latest first. */
+export const idsOf = Effect.fn("Accounts.idsOf")(function* (filter: CustomerSelection, most: number) {
+  const { read } = yield* Database;
+  const { debts, where } = yield* meant(filter);
+  return yield* read
+    .select({ id: customers.id })
+    .from(customers)
+    .leftJoin(debts, eq(debts.customerId, customers.id))
+    .where(where)
+    .orderBy(desc(customers.id))
+    .limit(most);
+});
+
 /** The customers that match, in the order that staff ask for. */
 export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter) {
   const { read } = yield* Database;
-  const { today } = yield* Office;
-  const debts = yield* debtsOn(today);
-  const { country, groupId, owing, productId, search, status } = filter;
-  const pattern = search === undefined || search === "" ? undefined : containing(search);
-  const running = inArray(services.status, LiveServiceStatus.literals);
+  const { debts, where } = yield* meant(filter);
   const order = ordered(CustomerOrder, filter, customers.id, {
     name: customers.name,
     // Amounts of several currencies are compared by what they are worth in the one of the operator.
@@ -661,43 +750,7 @@ export const list = Effect.fn("Accounts.list")(function* (filter: CustomerFilter
     .innerJoin(currencies, eq(currencies.code, customers.currency))
     .leftJoin(customerGroups, eq(customerGroups.id, customers.groupId))
     .leftJoin(debts, eq(debts.customerId, customers.id))
-    .where(
-      and(
-        order.where,
-        status === undefined ? ne(customers.status, "erased") : eq(customers.status, status),
-        groupId === undefined ? undefined : eq(customers.groupId, groupId),
-        owing === undefined ? undefined : owing === "any" ? gt(debts.owed, Amount.zero) : eq(debts.isOverdue, true),
-        country === undefined ? undefined : sql`${countryOf} = ${country}`,
-        productId === undefined
-          ? undefined
-          : inArray(
-              customers.id,
-              read
-                .select({ id: services.customerId })
-                .from(services)
-                .where(and(running, eq(services.productId, productId))),
-            ),
-        pattern === undefined
-          ? undefined
-          : or(
-              ilike(customers.name, pattern),
-              ilike(customers.company, pattern),
-              ilike(customers.email, pattern),
-              // What customers have filled in of their custom fields, which passwords are not.
-              exists(
-                read
-                  .select({ one: sql`1` })
-                  .from(tables.fieldValues)
-                  .where(
-                    and(
-                      eq(tables.fieldValues.customerId, customers.id),
-                      ilike(sql`${tables.fieldValues.value} #>> '{}'`, pattern),
-                    ),
-                  ),
-              ),
-            ),
-      ),
-    )
+    .where(and(order.where, where))
     .orderBy(...order.orderBy)
     .limit(size + 1);
   const { entries, next } = order.partOf(found);

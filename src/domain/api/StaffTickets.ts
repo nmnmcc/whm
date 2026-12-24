@@ -18,7 +18,6 @@ import {
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
-  TicketViewId,
 } from "../Ids.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
@@ -51,9 +50,9 @@ import {
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
+import { DeskOfColleague, TicketDesk } from "../TicketDesk.ts";
 import { TicketRuleHits, TicketRuleInput, TicketRuleTrial, TicketRuleView } from "../TicketRules.ts";
 import { TicketStatusEdit, TicketStatusId, TicketStatusInput, TicketStatusView } from "../TicketStatus.ts";
-import { DeskOfColleague, TicketDesk, TicketViewEntry, TicketViewInput } from "../TicketViews.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 import { Download, UploadLimit, withFiles } from "./Files.ts";
 
@@ -83,25 +82,6 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     HttpApiEndpoint.get("desks", "/ticket-desks", { success: Schema.Array(DeskOfColleague), error }).annotate(
       NeedsOfStaff,
       "reports.answers",
-    ),
-    /** The lists of tickets that the one who asks has kept, and those that others have made for them. */
-    HttpApiEndpoint.get("views", "/ticket-views", { success: Schema.Array(TicketViewEntry), error }),
-    /** Keeps a list of tickets. */
-    HttpApiEndpoint.post("addView", "/ticket-views", {
-      payload: TicketViewInput,
-      success: TicketViewId,
-      error,
-    }).annotate(NeedsOfStaff, "support"),
-    /** Changes a list of tickets. */
-    HttpApiEndpoint.put("editView", "/ticket-views/:id", {
-      params: { id: TicketViewId },
-      payload: TicketViewInput,
-      error,
-    }).annotate(NeedsOfStaff, "support"),
-    /** Deletes a list, and none of the tickets in it. */
-    HttpApiEndpoint.delete("removeView", "/ticket-views/:id", { params: { id: TicketViewId }, error }).annotate(
-      NeedsOfStaff,
-      "support",
     ),
     /**
      * Opens a ticket for a customer, who gets the message by mail. If it is `internal`, it is a note, and the customer

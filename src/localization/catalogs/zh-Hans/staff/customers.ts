@@ -70,6 +70,9 @@ export const customers: StaffTexts["customers"] = {
     product: "使用的产品",
     join: "加入客户组",
     noGroup: "无客户组",
+    open: "未关闭",
+    due: "到期",
+    dueIn: (n: Count) => `${n.text} 天内`,
   },
   add: {
     save: "创建并邀请",

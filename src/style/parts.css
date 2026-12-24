@@ -258,6 +258,15 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   }
 }
 /* Whoever may only read a form has all of its tabs in view, as nothing in it takes the focus to scroll them. */
+/* No view of its own, but the way to keep one. */
+.views-more {
+  color: var(--dim);
+
+  & > .icon {
+    inline-size: 1em;
+    block-size: 1em;
+  }
+}
 fieldset[disabled] .views {
   flex-wrap: wrap;
   gap: 0 1.75rem;
@@ -1458,6 +1467,21 @@ div.empty {
 .entry-fields {
   display: grid;
   gap: var(--gap-m);
+}
+/* What a list is asked, and the value that it is asked for, in one line for each. */
+.condition {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--gap-s);
+  align-items: start;
+}
+.entry:has(.condition) {
+  padding-block: 0 var(--gap-s);
+  border: 0;
+
+  & > .entry-changes {
+    margin-block-start: 0.25rem;
+  }
 }
 .entry-changes {
   display: flex;
