@@ -54,6 +54,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     DomainEnded: "域名无法再续费",
     TicketOpened: "已收到请求",
     TicketReplied: "工单回复",
+    TicketLink: "访客工单的新链接",
     TicketClosed: "工单因无回应而关闭",
     TicketOpinion: "征求对帮助的评价",
     MailRefused: "未被接收的邮件",

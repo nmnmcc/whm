@@ -395,6 +395,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `工單 ${ticket} 的預定操作失敗`,
     })[state],
   TicketJudged: ({ ticket }) => `評價工單 ${ticket} 的支援`,
+  TicketLinkSent: ({ ticket }) => `傳送工單 ${ticket} 的新連結`,
+  TicketsClaimed: ({ tickets }) => `接管開戶前的工單：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `關閉工單 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新開啟工單 ${ticket}`,
   AccountCreated: () => "建立帳戶",

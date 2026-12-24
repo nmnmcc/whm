@@ -395,6 +395,8 @@ export const activity: Messages["activity"] = (format) => ({
       failed: `工单 ${ticket} 的计划操作失败`,
     })[state],
   TicketJudged: ({ ticket }) => `评价工单 ${ticket} 的支持`,
+  TicketLinkSent: ({ ticket }) => `发送工单 ${ticket} 的新链接`,
+  TicketsClaimed: ({ tickets }) => `接管开户前的工单：${format.list(tickets)}`,
   TicketClosed: ({ ticket }) => `关闭工单 ${ticket}`,
   TicketReopened: ({ ticket }) => `重新打开工单 ${ticket}`,
   AccountCreated: () => "创建账户",

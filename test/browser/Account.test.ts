@@ -9,7 +9,7 @@ import { hanako, joao, lena, staffEmail } from "#demo/Sample";
 import { NetworkIssueInput } from "#domain/Content";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, listenTo, opened, signIn, visitor, wide } from "./person.ts";
+import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, consentOf, entryOf, send, services } from "./walk.ts";
 
 layer(services, {
@@ -134,6 +134,31 @@ layer(services, {
       yield* press("Anfrage wieder öffnen");
       yield* asked(() => page.locator("main [name=message]").waitFor());
       yield* asked(() => page.locator("main .log").getByText("Wieder geöffnet").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("send whoever has lost the link to a ticket another one, whether there is such a ticket or not", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      const page = yield* opened(context);
+      const number = page.locator("main [name=number]");
+      yield* asked(() => page.goto(at("/tickets/3UEDQ5LK?key=no-longer"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => number.inputValue()), "3UEDQ5LK");
+      // Without a key there is nothing that could be missing.
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/tickets/3UEDQ5LK"), { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => number.inputValue()), "3UEDQ5LK");
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      const heading = yield* asked(() => page.locator("main h1").boundingBox());
+      const email = yield* asked(() => page.locator("main [name=email]").boundingBox());
+      assert.isBelow((heading?.y ?? 0) + (heading?.height ?? 0), email?.y ?? 0);
+      yield* asked(() => page.locator("main [name=email]").fill("grace@example.org"));
+      yield* asked(() => page.locator("main form button[type=submit]").click());
+      yield* asked(() => page.locator("main [role=status]").waitFor());
+      yield* asked(() => page.locator("main").getByRole("link", { name: "Sign in" }).click());
+      yield* asked(() => page.waitForURL("**/login?next=*3UEDQ5LK*"));
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

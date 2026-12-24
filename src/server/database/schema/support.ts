@@ -170,6 +170,8 @@ export const tickets = snakeCase.table(
     number: text().$type<TicketNumber>().notNull(),
     /** Lets a guest read the ticket, sealed for `ticket`. Customers sign in instead. */
     accessKey: bytes(),
+    /** Until when it does. It ends only if whoever has the ticket has asked for a new one. */
+    accessEndsAt: instant(),
     departmentId: uuid()
       .$type<DepartmentId>()
       .notNull()
@@ -228,7 +230,7 @@ export const tickets = snakeCase.table(
       "tickets_requester",
       sql`case when ${t.customerId} is null
         then num_nulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 and num_nonnulls(${t.contactId}, ${t.serviceId}) = 0
-        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}) = 0 end`,
+        else num_nonnulls(${t.guestName}, ${t.guestEmail}, ${t.accessKey}, ${t.accessEndsAt}) = 0 end`,
     ),
   ],
 );

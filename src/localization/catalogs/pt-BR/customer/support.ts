@@ -22,6 +22,12 @@ export const support: CustomerTexts["support"] = {
     send: "Enviar",
     nobody: "Nenhum departamento recebe mensagens",
   },
+  lost: {
+    title: "Chamado sem conta",
+    number: "Número do chamado",
+    send: "Enviar link",
+    sent: "Enviado, se houver chamados assim; válido por 24 horas",
+  },
   ticket: {
     sent: "Enviado",
     overdue: "Atraso de",
@@ -29,7 +35,6 @@ export const support: CustomerTexts["support"] = {
     firstReply: "Primeira resposta após",
     opened: "Aberto em",
     closedOn: "Fechado em",
-    guest: "Acessível apenas por este endereço",
     you: "Cliente",
     reply: "Responder",
     close: "Encerrar chamado",

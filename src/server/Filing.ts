@@ -236,6 +236,7 @@ export const move = Effect.fn("Filing.move")(function* (
           guestName: null,
           guestEmail: null,
           accessKey: null,
+          accessEndsAt: null,
           serviceId:
             isSame || (Predicate.isNotNull(ticket.serviceId) && Array.contains(along, ticket.serviceId))
               ? ticket.serviceId
@@ -372,7 +373,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
         Array.map(others, (other) => ({
           id: other.id,
           number: other.number,
-          accessKey: isOfSame(ticket, other) ? other.accessKey : null,
+          accessKey: isOfSame(ticket, other) && other.accessEndsAt === null ? other.accessKey : null,
           ticketId: id,
         })),
       );

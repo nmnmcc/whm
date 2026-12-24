@@ -74,6 +74,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_text: "Texte obligatoire",
   termination_after_suspension: "Suppression avant la suspension",
   terms_accepted: "Conditions générales non acceptées",
+  ticket_number: "Numéro de la demande, tel qu’il figure dans les e-mails",
   totp_code: "Six chiffres",
   totp_secret: "Clé expirée",
   two_decimals: "Nombre à deux décimales au maximum",
