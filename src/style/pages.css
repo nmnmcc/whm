@@ -481,16 +481,7 @@
   & .form > * {
     padding: 0.875rem var(--gap-m);
   }
-  & .row-apart > .field-label {
-    position: absolute;
-    clip-path: inset(50%);
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    white-space: nowrap;
-  }
   & textarea {
-    order: -1;
     min-block-size: 10rem;
     padding: 0;
     border: 0;

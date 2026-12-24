@@ -4,8 +4,8 @@
  */
 import { Array, DateTime, Equal, Option, pipe, Schema, String, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
-import { Html } from "effect/ui/html";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
+import { Html, HtmlCommand } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
 import { Button } from "#components/Button";
@@ -19,7 +19,7 @@ import { Holding } from "#components/Unsaved";
 import { Words, type Wording } from "#components/Words";
 import { quotesIn } from "#components/Writing";
 import { above, blankDraft, DraftInput, DraftView, Sending } from "#domain/Drafts";
-import { ActivityId, AdminId, DepartmentId, TicketId } from "#domain/Ids";
+import { ActivityId, AdminId, CannedReplyId, DepartmentId, TicketId } from "#domain/Ids";
 import { endonyms } from "#domain/Language";
 import { StaffReplyInput, StaffTicketView } from "#domain/Support";
 import { TicketStatusId } from "#domain/TicketStatus";
@@ -30,19 +30,8 @@ import { commands } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import {
-  cannedIn,
-  colleaguesIn,
-  latestOf,
-  ListCannedReplies,
-  ListColleagues,
-  ListPlaceholders,
-  ListStatuses,
-  mentionsIn,
-  placeholdersIn,
-  statusesIn,
-  thoseAt,
-} from "./Desk.ts";
+import { colleaguesIn, latestOf, ListColleagues, ListStatuses, mentionsIn, statusesIn, thoseAt } from "./Desk.ts";
+import { chosen, ReadyTexts } from "./ReadyTexts.ts";
 
 const pack = packing(StaffReplyInput);
 const reply = {
@@ -94,18 +83,21 @@ const AnswerForm = Form.about(
       message: StaffReplyInput.fields.message,
       internal: Schema.Boolean,
       note: DraftInput.fields.note,
+      /** The canned replies that were put in. */
+      canned: Schema.Array(CannedReplyId),
       /** Nothing leaves it to the server what becomes of the ticket. */
       status: Schema.NullOr(TicketStatusId),
       assignee: Schema.NullOr(Schema.Union([Nobody, AdminId])),
       enclosures: Enclosures,
     }),
     command: Give,
-    args: ({ assignee, enclosures, internal, message, note, status }, { id, seen }) => ({
+    args: ({ assignee, canned, enclosures, internal, message, note, status }, { id, seen }) => ({
       params: { id },
       input: {
         message,
         internal,
         ...(note === "" ? {} : { note }),
+        ...(Array.isReadonlyArrayEmpty(canned) ? {} : { canned }),
         // What others have done meanwhile does not make a note wrong.
         ...(internal
           ? {}
@@ -123,6 +115,7 @@ const AnswerForm = Form.about(
       ...values,
       message: "",
       note: "",
+      canned: [],
       status: null,
       assignee: null,
       enclosures: { ...values.enclosures, files: [] },
@@ -133,13 +126,16 @@ const AnswerForm = Form.about(
 const isBlank = ({ message, note }: DraftInput) =>
   String.isEmpty(String.trim(message)) && String.isEmpty(String.trim(note));
 
+/** What the message is with a text that was ready, and the number that tells one such change from the next. */
+const Extended = Schema.Struct({ ...chosen, number: Schema.Int });
+
 /** What one does with what stands there. */
 const deeds = {
   Sent: { result: Schema.NullOr(Sending) },
   Began: { internal: Schema.Boolean },
   Discarded: {},
 };
-const Deed = UiSchema.TaggedEnum(deeds);
+const Deed = UiSchema.TaggedEnum({ ...deeds, Chose: chosen });
 const Message = UiSchema.TaggedEnum({
   ...deeds,
   Wrote: { draft: DraftInput },
@@ -276,13 +272,14 @@ const KeeperMessage = UiSchema.TaggedEnum({
   Wrote: {},
   WasOvertaken: {},
   CameBack: { returned: Answering.Returned },
+  WasExtended: { extended: Extended },
 });
-const KeeperEvents = UiSchema.TaggedEnum({ Joined: { draft: DraftInput } });
+const KeeperEvents = UiSchema.TaggedEnum({ Joined: { draft: DraftInput }, Extended: chosen });
 
-/** Tells the desk what is written in the form, and the form what comes back into it. */
+/** Tells the desk what is written in the form, and the form what comes into it from elsewhere. */
 const Keeper = Html.component({
   name: "Keeper",
-  props: Schema.Struct({ draft: DraftInput, isOvertaken: Schema.Boolean }),
+  props: Schema.Struct({ draft: DraftInput, isOvertaken: Schema.Boolean, extended: Schema.NullOr(Extended) }),
   model: Schema.Null,
   message: KeeperMessage,
   events: KeeperEvents,
@@ -295,15 +292,18 @@ const Keeper = Html.component({
   },
 }).make({
   init: () => null,
-  onPropsChange: ({ draft, isOvertaken }, previous) =>
-    isOvertaken && !previous.isOvertaken
-      ? KeeperMessage.WasOvertaken()
-      : Equal.equals(draft, previous.draft)
-        ? undefined
-        : KeeperMessage.Wrote(),
+  onPropsChange: ({ draft, extended, isOvertaken }, previous) =>
+    extended !== null && extended.number !== previous.extended?.number
+      ? KeeperMessage.WasExtended({ extended })
+      : isOvertaken && !previous.isOvertaken
+        ? KeeperMessage.WasOvertaken()
+        : Equal.equals(draft, previous.draft)
+          ? undefined
+          : KeeperMessage.Wrote(),
   update: {
     Wrote: ($) => $.send(Desk, Message.Wrote({ draft: $.props.draft })),
     WasOvertaken: ($) => $.send(Desk, Message.WasOvertaken()),
+    WasExtended: ($, { extended: { cannedId, text } }) => $.emit(KeeperEvents.Extended({ text, cannedId })),
     CameBack: ($, { returned: { draft, isWhole } }) =>
       $.emit(KeeperEvents.Joined({ draft: isWhole ? draft : above(draft, $.props.draft) })).send(Desk, Message.Took()),
   },
@@ -314,34 +314,41 @@ const Keeper = Html.component({
 export const spoken = ({ format, openedAt }: Pick<Wording, "format" | "openedAt">, at: DateTime.Utc) =>
   format.dayOf(at) === format.dayOf(openedAt) ? format.time(at) : format.instant(at);
 
+/** Where they write, or begin the next message. */
+const Place = Html.ref("Place", "section");
+
 /** Draws it, within its composition. */
 export const Composer = Html.component({
   name: "Sheet",
   props,
-  model: Schema.Null,
+  model: Schema.Struct({ extended: Schema.NullOr(Extended) }),
   message: Deed,
   reads: { words: Words, texts: Texts, visit: Visit, answering: Answering.Answering, desk: Desk },
   queries: {
-    canned: { query: ListCannedReplies, args: () => ({}) },
     statuses: { query: ListStatuses, args: () => ({}) },
     colleagues: { query: ListColleagues, args: () => ({}) },
-    placeholders: { query: ListPlaceholders, args: () => ({}) },
   },
 })
   .make({
-    init: () => null,
-    update: ($, message) => $.send(Desk, message),
-    view: (h) => {
+    init: () => ({ extended: null }),
+    update: ($, message) =>
+      message._tag === "Chose"
+        ? { extended: { ...Struct.pick(message, ["text", "cannedId"]), number: ($.model.extended?.number ?? 0) + 1 } }
+        : message._tag === "Sent"
+          ? // The field was as long as its text, so without it the page is much shorter.
+            $.send(Desk, message).run(
+              HtmlCommand.ScrollIntoView.make({ ref: Place, options: { block: "nearest" } }).pipe(Command.asNoop),
+            )
+          : $.send(Desk, message),
+    view: (h, { extended }) => {
       const { begun, count, isBlank: isEmpty, isOpen, seen } = h.reads.desk;
       const { answering, texts, visit, words } = h.reads;
       const { composer: own, ticket: about, tickets } = texts.support;
       const { common } = words.messages;
       const { departmentId, draft, isBehind, ticket } = h.props;
       const { copies, id, language, requester } = ticket;
-      const canned = Option.getOrElse(AsyncResult.value(h.queries.canned), Array.empty);
       const colleagues = Option.getOrElse(AsyncResult.value(h.queries.colleagues), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
-      const placeholders = Option.getOrElse(AsyncResult.value(h.queries.placeholders), Array.empty);
       const answered = Array.findFirst(statuses, (status) => status.id === "answered");
 
       const { email } = requester._tag === "Customer" ? (requester.contact ?? requester) : requester;
@@ -357,8 +364,10 @@ export const Composer = Html.component({
               .children(isBehind ? spoken(words, savedAt) : own.draftAt(spoken(words, savedAt)));
 
       const next = () =>
-        h.div
+        h.section
+          .ref(Place)
           .class("row")
+          .attr("aria-label", about.write)
           .children(
             Button(h, { label: about.answer, onPress: Deed.Began({ internal: false }) }),
             Button(h, { label: about.note, onPress: Deed.Began({ internal: true }) }),
@@ -375,6 +384,7 @@ export const Composer = Html.component({
             },
             initial: {
               ...begun,
+              canned: [],
               status: null,
               assignee: null,
               enclosures: { files: [], limits: visit.site.files.messages },
@@ -386,21 +396,42 @@ export const Composer = Html.component({
             const message = fields.cell("message");
             const internal = fields.cell("internal");
             const note = fields.cell("note");
+            const canned = fields.cell("canned");
             const isNote = internal.value;
             const { submission } = form;
             const isOvertaken =
               submission._tag === "Failed" &&
               submission.failure._tag === "Refused" &&
               submission.failure.rule === "ticket_changed";
+            const ready = (first: "articles" | "replies") =>
+              ReadyTexts(h, {
+                key: first,
+                props: {
+                  ticketId: id,
+                  text: message.value,
+                  first,
+                  names: { replies: texts.titles.CannedReplies, articles: texts.titles.Articles },
+                },
+                onEmit: { Inserted: ({ cannedId, text }) => Deed.Chose({ text, cannedId }) },
+              });
             const written = { message: message.value, internal: internal.value, note: note.value };
             return h.section
+              .ref(Place)
               .class("composer", isNote && "message-note")
               .attr("aria-label", about.write)
               .children(
                 form.control(h, "keeper", (within, tell) =>
                   Keeper(within, {
-                    props: { draft: written, isOvertaken },
-                    onEmit: { Joined: ({ draft: joined }) => tell({ ...form.whole.value, ...joined }) },
+                    props: { draft: written, isOvertaken, extended },
+                    onEmit: {
+                      Joined: ({ draft: joined }) => tell({ ...form.whole.value, ...joined }),
+                      Extended: ({ cannedId, text }) =>
+                        tell({
+                          ...form.whole.value,
+                          message: text,
+                          canned: Array.union(canned.value, Array.fromNullishOr(cannedId)),
+                        }),
+                    },
                   }),
                 ),
                 fields.form(
@@ -446,18 +477,19 @@ export const Composer = Html.component({
                       isOwn: true,
                       lang: isNote ? undefined : language,
                       ready: [
-                        cannedIn(texts, canned, [language, words.house]),
+                        ...(isNote ? [mentionsIn(texts, colleagues, departmentId, visit.session)] : []),
                         quotesIn(
                           words,
                           ticket.replies,
                           ({ author, name }) =>
                             name ?? { staff: about.staff, customer: about.customer, guest: about.guest }[author],
                         ),
-                        isNote
-                          ? mentionsIn(texts, colleagues, departmentId, visit.session)
-                          : placeholdersIn(words, texts, placeholders),
                       ],
                       enclosures: fields.cell("enclosures"),
+                      tools: ({ files, lists, preview }) =>
+                        isNote
+                          ? [...lists, files, preview]
+                          : [ready("replies"), files, ...lists, ready("articles"), preview],
                     }),
                     String.isNonEmpty(note.value) && fields.area(note, { label: about.note, rows: 2 }),
                   ),
@@ -517,13 +549,4 @@ export const Composer = Html.component({
       return h.div.class("as-is").children(isOpen ? writing() : next());
     },
   })
-  .pipe(
-    Component.provide([
-      ListCannedReplies.layer,
-      ListStatuses.layer,
-      ListColleagues.layer,
-      ListPlaceholders.layer,
-      AddNote.layer,
-      SendAnswer.layer,
-    ]),
-  );
+  .pipe(Component.provide([ListStatuses.layer, ListColleagues.layer, AddNote.layer, SendAnswer.layer]));

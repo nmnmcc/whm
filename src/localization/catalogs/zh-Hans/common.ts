@@ -312,6 +312,7 @@ export const common: Common = {
     quote: "引用",
     preview: "预览",
     quoteFrom: "引用消息",
+    insert: "插入",
     kept: "草稿保存在此浏览器",
   },
   change: {

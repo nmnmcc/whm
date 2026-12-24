@@ -92,11 +92,10 @@ layer(services, {
       assert.strictEqual(yield* asked(() => subject.count()), 0);
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
 
-      yield* asked(() =>
-        page
-          .getByRole("region", { name: "Write" })
-          .getByText(/^Draft /)
-          .waitFor(),
+      // The time of the draft can be that of an earlier text, so it says nothing of this one.
+      const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      yield* asked(() => page.request.get(at(`/api/staff/tickets/${id}/drafts`)).then((answer) => answer.text())).pipe(
+        Effect.repeat({ until: String.includes("Not done yet"), schedule: Schedule.spaced("200 millis"), times: 50 }),
       );
       yield* asked(() => page.reload({ waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => field.inputValue()), "Not done yet");
@@ -171,6 +170,75 @@ layer(services, {
           [],
         );
       }).pipe(Effect.scoped),
+  );
+
+  it.effect("put a canned reply and an article where the cursor is, once they have seen what it is", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      yield* asked(() => page.setViewportSize(wide));
+      const problems = listenTo(page);
+      const { id } = yield* firstOf(yield* Office, "tickets?search=Umlaute");
+      const write = page.getByRole("region", { name: "Write" });
+      const field = write.getByRole("textbox").first();
+      const dialog = page.getByRole("dialog");
+      const search = dialog.getByRole("combobox");
+      const press = (name: string) => asked(() => write.getByRole("button", { name, exact: true }).click());
+      yield* asked(() => page.goto(at(`/admin/tickets/${id}`), { waitUntil: "networkidle" }));
+
+      // What somebody has begun there is not what this is about.
+      yield* asked(() => write.getByRole("radio", { name: "Reply" }).click());
+      yield* asked(() => field.fill(""));
+      yield* press("Canned replies");
+      yield* asked(() => page.keyboard.type("umlaut"));
+      yield* asked(() => dialog.getByRole("heading", { name: "Domains with umlauts" }).waitFor());
+      assert.deepStrictEqual(yield* asked(() => dialog.locator("mark").allTextContents()), [
+        "Lena Schmidt",
+        "töchter.de",
+      ]);
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(narrow));
+      assert.deepStrictEqual(yield* cutOff(page), []);
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => dialog.waitFor({ state: "detached" }));
+      yield* asked(() => page.keyboard.type("Bye"));
+      const answer = yield* asked(() => field.inputValue());
+      assert.match(answer, /^Guten Tag Lena Schmidt,\n\nja, töchter\.de kann .* derselbe\.Bye$/);
+
+      // What is found stands in the list, and the keys go through it.
+      yield* press("Help articles");
+      yield* asked(() => search.fill("Domain"));
+      const second = dialog.getByRole("option").nth(1);
+      yield* asked(() => second.waitFor());
+      yield* settled(page);
+      const name = yield* asked(() => second.locator(".palette-name").textContent());
+      yield* asked(() => search.press("ArrowDown"));
+      yield* asked(() => dialog.getByRole("heading", { name: name ?? "" }).waitFor());
+      yield* asked(() => dialog.getByRole("button", { name: "Insert" }).click());
+      yield* asked(() => dialog.waitFor({ state: "detached" }));
+      const linked = yield* asked(() => field.inputValue());
+      assert.isTrue(String.startsWith(`${answer}[${name ?? ""}](`)(linked), linked);
+
+      // Escape leaves the text as it is, and Enter does not send it where nothing is found.
+      yield* press("Help articles");
+      yield* asked(() => search.fill("zzzz"));
+      yield* asked(() => dialog.getByText("Nothing found").waitFor());
+      yield* asked(() => page.keyboard.press("Enter"));
+      yield* asked(() => page.keyboard.press("Escape"));
+      yield* asked(() => dialog.waitFor({ state: "detached" }));
+      assert.strictEqual(yield* asked(() => field.inputValue()), linked);
+
+      const sent = yield* asked(() => {
+        const request = page.waitForRequest((each) => each.url().endsWith(`/tickets/${id}/sending`));
+        return write
+          .getByRole("button", { name: "Send", exact: true })
+          .click()
+          .then(() => request);
+      });
+      assert.match(sent.postData() ?? "", /"canned":\["[\da-f-]+"\]/);
+      yield* asked(() => page.locator(".toasts").getByRole("button", { name: "Undo" }).click());
+      yield* asked(() => field.waitFor());
+      assert.deepStrictEqual(problems, []);
+    }),
   );
 
   it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>

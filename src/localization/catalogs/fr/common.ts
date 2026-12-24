@@ -324,6 +324,7 @@ export const common: Common = {
     quote: "Citation",
     preview: "Aperçu",
     quoteFrom: "Citer un message",
+    insert: "Insérer",
     kept: "Brouillon conservé dans ce navigateur",
   },
   change: {

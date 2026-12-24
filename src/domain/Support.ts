@@ -10,6 +10,7 @@ import { Doer } from "./History.ts";
 import {
   ActivityId,
   AdminId,
+  ArticleId,
   AttachmentId,
   CannedReplyId,
   ContactId,
@@ -24,12 +25,13 @@ import {
   UserId,
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
+import { FilledPart } from "./Placeholders.ts";
 import { expects, fitting } from "./Problem.ts";
 import { GroupName, InvoiceName, ServiceName } from "./Reference.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
 import { TicketStatus, TicketStatusId } from "./TicketStatus.ts";
-import { TranslatedBody, TranslatedLine, TranslatedNotes } from "./Translated.ts";
+import { FoundText, TranslatedBody, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import {
   ActorKind,
   Closers,
@@ -772,6 +774,40 @@ export const CannedReplyView = Schema.Struct({
   uses: Schema.Int,
 });
 export type CannedReplyView = typeof CannedReplyView.Type;
+
+/** What somebody looks for among the texts that can go into an answer. */
+export const ReadyFilter = Schema.Struct({
+  /** Words from a name, a category or the text. Without any, it is all canned replies and the articles that are read most. */
+  search: Schema.optionalKey(OptionalLine.check(Schema.isMaxLength(100))),
+});
+export type ReadyFilter = typeof ReadyFilter.Type;
+
+/** What can go into an answer in a ticket, in the language of whoever asked. */
+export const ReadyTexts = Schema.Struct({
+  replies: Schema.Array(
+    Schema.Struct({
+      ...Struct.pick(CannedReplyInput.fields, ["category", "name"]),
+      id: CannedReplyId,
+      language: Language,
+      /** Its text, with what the placeholders stand for in this ticket. Together the parts are what to send. */
+      parts: Schema.Array(FilledPart),
+    }),
+  ),
+  /** Articles of the help that whoever asked can open. */
+  articles: Schema.Array(
+    Schema.Struct({
+      id: ArticleId,
+      title: FoundText,
+      /** The outermost of the sections that it is in. */
+      category: FoundText,
+      /** How it begins, without marks. */
+      beginning: Schema.String,
+      /** The link to it, as it goes into the answer. */
+      link: Schema.String,
+    }),
+  ),
+});
+export type ReadyTexts = typeof ReadyTexts.Type;
 
 /** A custom field whose value a placeholder puts into what staff write, such as `{{fields.server_name}}`. */
 export const FieldPlaceholder = Schema.Struct({ key: FieldKey, name: TranslatedLine });

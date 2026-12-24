@@ -1625,6 +1625,17 @@ export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
       tells: { adminIds: [], department: true },
     }),
   });
+  yield* office.staff.desk.addCannedReply({
+    payload: yield* given(CannedReplyInput, {
+      category: "Domains",
+      name: "Domains with umlauts",
+      message: {
+        en: "Hello {{name}},\n\nyes, {{fields.domain_name}} can have umlauts. Mail programs may show another name that begins with `xn--`. Both are the same.",
+        de: "Guten Tag {{name}},\n\nja, {{fields.domain_name}} kann Umlaute haben. In Mailprogrammen steht vielleicht ein anderer Name, der mit `xn--` beginnt. Beide sind derselbe.",
+        ja: "{{name}} 様\n\nはい、{{fields.domain_name}} にはウムラウトをお使いいただけます。メールソフトでは `xn--` で始まる名前が表示されることがありますが、どちらも同じものです。",
+      },
+    }),
+  });
   const ticket = yield* visitor.customer.tickets.open({
     payload: yield* written(TicketInput, {
       departmentId,

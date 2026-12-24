@@ -65,7 +65,7 @@ import type { Language } from "#domain/Language";
 import { type Message, noticeOf, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { grants } from "#domain/Permission";
-import { filled } from "#domain/Placeholders";
+import { type Facts, filled } from "#domain/Placeholders";
 import { type ReplyTargets, targetOf } from "#domain/ReplyTimes";
 import { departmentsIn } from "#domain/Settings";
 import {
@@ -200,8 +200,8 @@ export type Owner =
 /** What the log calls a ticket. */
 export const referenceOf = ({ id, number }: Pick<Ticket, "id" | "number">) => ({ ticketId: id, ticket: number });
 
-/** What staff say to the side that asked: the words for the placeholders are put in, and whoever writes signs it. */
-const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null, message: string) {
+/** What the placeholders stand for in what one of the staff says in a ticket, or the operator, and how they sign it. */
+export const speaking = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null) {
   const { read } = yield* Database;
   const { settings } = yield* Office;
   const named = { columns: { name: true } } as const;
@@ -222,7 +222,7 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
     : yield* read.query.admins.findFirst({ where: { id: adminId }, columns: { name: true, signature: true } });
   const { format, translate } = wordingFor({ language, region: null, timeZone: null }, settings);
   const domain = service?.domain ?? null;
-  return filled(Array.join(Array.filter([message, admin?.signature ?? ""], String.isNonEmpty), "\n\n"), {
+  const facts: Facts = {
     name: contact?.name ?? contact?.email ?? customer?.name ?? guestName ?? "",
     ticket: number,
     subject,
@@ -232,7 +232,14 @@ const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | nul
     staff: admin?.name ?? settings.companyName,
     company: settings.companyName,
     fields: yield* TicketFields.textsFor(ticket),
-  });
+  };
+  return { facts, signature: admin?.signature ?? "" };
+});
+
+/** What staff say to the side that asked: the words for the placeholders are put in, and whoever writes signs it. */
+const signed = Effect.fnUntraced(function* (id: TicketId, adminId: AdminId | null, message: string) {
+  const { facts, signature } = yield* speaking(id, adminId);
+  return filled(Array.join(Array.filter([message, signature], String.isNonEmpty), "\n\n"), facts);
 });
 
 /** The messages that both sides see: neither notes nor mails that staff have not let in. */

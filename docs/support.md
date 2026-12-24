@@ -111,19 +111,28 @@ field that it has none of. A ticket that is split off a message starts with empt
 
 ## Writing
 
-Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons above the field set its marks, quote
+Messages are written in [Markdown](https://commonmark.org/help/), on both sides. The buttons beside the field set its marks, quote
 an earlier message, and show how the text will look. Mails show the same. HTML has no meaning in a message, and stays the text
 that it is. Links can only be followed in what your staff write. In what a customer writes, the address stands there as text,
 so that nobody takes it for yours.
 
 A message that came by mail is shown as it was written, as nobody thinks of Markdown there.
 
-Staff can also insert:
+In an answer, **Canned replies** and **Help articles** below the text open one search for both. It looks at names, categories
+and texts. Beside what it finds, you see what goes into the answer:
 
-- **a canned reply**, from **Support → Canned replies**. Each can have a category, and you find them by their names. It has a
-  text in as many languages as you like, and a ticket gets the one in its own language, or else the one in yours,
-- **a placeholder**, which becomes the name of the requester, the number of the ticket and the like once the message is sent.
-  They also work in canned replies and in signatures. In code they stay as they are.
+- A canned reply, from **Support → Canned replies**, has a text in as many languages as you like. A ticket gets the one in its own
+  language, or else the one in yours. What stands for the placeholders in this ticket is in it already, on a grey ground. Where the ground is empty, the ticket has
+  nothing for that placeholder.
+- An article becomes a link to it. Only those are found that the requester can open. Before you type anything, you see the ones
+  that are read most.
+
+The arrow keys go through the list, and Enter puts what you see where the cursor was. The page **Canned replies** counts how often
+each was used.
+
+A placeholder, such as `{{name}}` or `{{ticket}}`, becomes the name of the requester, the number of the ticket and the like.
+You use them in canned replies and in signatures. You can also type one into an answer, and it is filled in once that is sent. In
+code they stay as they are.
 
 A link to your store says more than an address. Below an answer with a link to a product, its customer sees the name, the price in
 their currency and the button that leads there. A link to the domain search with a whole name, such as

@@ -38,7 +38,7 @@ import { Secret } from "./Secret.ts";
 import { Finish, Outcome, type Submission, Submit } from "./Submission.ts";
 import { Unfold } from "./Unfold.ts";
 import type { Wording } from "./Words.ts";
-import { type Ready, Writing } from "./Writing.ts";
+import { type Ready, type Tools, Writing } from "./Writing.ts";
 
 /** What a form gives to whoever draws it. */
 export interface Parts<Whole> {
@@ -278,17 +278,12 @@ export const of = <M, Whole extends object>(
       : all;
   };
 
-  /** The files that were chosen, with what is wrong with them, and the button for more. */
-  const choosing = (
-    enclosures: Form.Cell<Enclosures, Whole>,
-    { hint, label }: { readonly label: string; readonly hint: string },
-  ) => {
+  /** The files that were chosen, with what is wrong with them. */
+  const chosenIn = (enclosures: Form.Cell<Enclosures, Whole>) => {
     const { files: added, limits } = enclosures.value;
     const chosen = Form.at(enclosures, "files");
-    const hintId = form.id(`${chosen.path}-hint`);
     const tooMany = said(problemOfAll(added, limits));
     const problems = Array.map(added, (file) => said(problemOf(file, limits)));
-    const isWrong = tooMany !== undefined || Array.some(problems, Predicate.isNotUndefined);
     return h.div.class("stack").children(
       h.ul.class("files").children(
         ...Array.map(added, (file, index) =>
@@ -304,22 +299,49 @@ export const of = <M, Whole extends object>(
         ),
       ),
       tooMany !== undefined && h.p.class("field-problem").attr("role", "alert").children(tooMany),
-      h.div.class("row").children(
-        h.label.class("button").children(
-          Icon(h, "clip"),
-          h.span(label),
-          form.files(
-            h.input.class("unseen").attrs({
-              accept: limits.types === null ? undefined : Array.join(limits.types, ","),
-              "aria-describedby": hintId,
-              "aria-invalid": isWrong ? "true" : undefined,
-            }),
-            roomFor(enclosures),
-          ),
-        ),
-        h.p.class("field-hint").id(hintId).children(hint),
+    );
+  };
+
+  /** The button for more files. What says how many there can be, and of which kind, is beside it. */
+  const fileButton = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hintId, label, look }: { readonly label: string; readonly look: string; readonly hintId: string },
+  ) => {
+    const { files: added, limits } = enclosures.value;
+    const isWrong =
+      problemOfAll(added, limits) !== undefined ||
+      Array.some(added, (file) => Predicate.isNotUndefined(problemOf(file, limits)));
+    return h.label.class(look).children(
+      Icon(h, "clip"),
+      h.span(label),
+      form.files(
+        h.input.class("unseen").attrs({
+          accept: limits.types === null ? undefined : Array.join(limits.types, ","),
+          "aria-describedby": hintId,
+          "aria-invalid": isWrong ? "true" : undefined,
+        }),
+        roomFor(enclosures),
       ),
     );
+  };
+
+  /** The files that were chosen, and the button for more. */
+  const choosing = (
+    enclosures: Form.Cell<Enclosures, Whole>,
+    { hint, label }: { readonly label: string; readonly hint: string },
+  ) => {
+    const hintId = form.id(`${enclosures.path}-hint`);
+    return h.div
+      .class("stack")
+      .children(
+        chosenIn(enclosures),
+        h.div
+          .class("row")
+          .children(
+            fileButton(enclosures, { label, look: "button", hintId }),
+            h.p.class("field-hint").id(hintId).children(hint),
+          ),
+      );
   };
 
   /** How many files can be sent, and of which kind. */
@@ -333,9 +355,10 @@ export const of = <M, Whole extends object>(
   /**
    * A text with the marks of Markdown, with buttons for them and for texts
    * that are ready. If it can have files, those can also be dropped on it, and
-   * a picture can be pasted into the text.
+   * a picture can be pasted into the text. A page that gives the `tools` of a
+   * message has them below the text, in its order.
    */
-  const writing = (
+  const writing = <T extends View.Content<M, any> = never>(
     cell: Form.Cell<string, Whole>,
     {
       enclosures,
@@ -343,6 +366,7 @@ export const of = <M, Whole extends object>(
       isOwn,
       lang,
       ready = [],
+      tools,
       ...options
     }: Leading & {
       /** Whether somebody has just asked for the field, and writes in it at once. */
@@ -353,8 +377,15 @@ export const of = <M, Whole extends object>(
       readonly lang?: Language | undefined;
       readonly ready?: ReadonlyArray<Ready>;
       readonly enclosures?: Form.Cell<Enclosures, Whole>;
+      readonly tools?: (
+        tools: Tools<M> & {
+          /** The button for files, if there can be any. */
+          readonly files: Form.Drawn<M> | null;
+        },
+      ) => ReadonlyArray<Form.Drawn<M> | T | null>;
     },
   ) => {
+    const hintId = form.id(`${cell.path}-room`);
     const sheets = Writing(h, words, form, cell, {
       about: about(cell.path, options, form.isRequired(cell, ""), isBlank(cell.value)),
       isAwaited,
@@ -362,16 +393,36 @@ export const of = <M, Whole extends object>(
       lang,
       ready,
       field: (control) => sheet(cell, options, control),
+      ...(tools !== undefined && {
+        tools: (given: Tools<M>) =>
+          tools({
+            ...given,
+            files:
+              enclosures === undefined
+                ? null
+                : fileButton(enclosures, { label: common.files.add, look: "tool", hintId }),
+          }),
+        below:
+          enclosures === undefined
+            ? null
+            : h.div.children(
+                chosenIn(enclosures),
+                h.p
+                  .class(Array.isReadonlyArrayEmpty(enclosures.value.files) ? "unseen" : "field-hint")
+                  .id(hintId)
+                  .children(roomIn(enclosures.value.limits)),
+              ),
+      }),
     });
     return enclosures === undefined
       ? sheets
-      : form.receives(h.div.class("stack"), roomFor(enclosures)).children(
-          sheets,
-          choosing(enclosures, {
-            label: common.files.add,
-            hint: roomIn(enclosures.value.limits),
-          }),
-        );
+      : form
+          .receives(h.div.class("stack"), roomFor(enclosures))
+          .children(
+            sheets,
+            tools === undefined &&
+              choosing(enclosures, { label: common.files.add, hint: roomIn(enclosures.value.limits) }),
+          );
   };
 
   /** Nothing but files, with a name if they are not a part of something that has one. */

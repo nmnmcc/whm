@@ -129,6 +129,7 @@ export const mentionsIn = (
   session: StaffSession | null,
 ): Ready => ({
   title: ticket.mention,
+  icon: "customer",
   texts: pipe(
     colleagues,
     Array.filter(
