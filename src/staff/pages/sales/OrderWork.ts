@@ -32,7 +32,7 @@ import { networkOfVisitor } from "#domain/Network";
 import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 import { moduleName } from "#localization/Cells";
 
-import { commands, outside, queries, removals } from "../../Client.ts";
+import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, InvoiceLink } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
@@ -68,7 +68,7 @@ class ReopenOrder extends UiHttpApi.CommandService<ReopenOrder>()("staff/ReopenO
   endpoint: "reopen",
 }) {}
 class RemoveOrder extends UiHttpApi.CommandService<RemoveOrder>()("staff/RemoveOrder", {
-  ...removals,
+  ...commands,
   group,
   endpoint: "remove",
 }) {}

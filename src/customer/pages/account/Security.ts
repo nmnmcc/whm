@@ -7,7 +7,7 @@ import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
 import { LinkButton } from "#components/Button";
-import { Everything } from "#components/Everything";
+import { changing } from "#components/Everything";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
@@ -152,7 +152,7 @@ class DisableTotp extends UiHttpApi.CommandService<DisableTotp>()("customer/Disa
 }) {}
 class AddPasskey extends Command.Service<AddPasskey>()("customer/AddPasskey", {
   ...addition,
-  invalidates: () => [Everything],
+  ...changing,
 }) {
   static readonly layer = this.toLayer(
     Effect.map(

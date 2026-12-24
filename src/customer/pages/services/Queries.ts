@@ -1,7 +1,7 @@
 /** What the pages about a service ask for. */
 import { Query, UiHttpApi } from "effect/ui";
 
-import { Everything } from "#components/Everything";
+import { known } from "#components/Everything";
 
 import { outside, queries } from "../../Client.ts";
 
@@ -33,5 +33,5 @@ export class GetMail extends UiHttpApi.QueryService<GetMail>()("customer/GetMail
   group: "services",
   endpoint: "mail",
   staleTime: "5 minutes",
-  tags: [Everything, SiteMailTag],
+  tags: [...known.tags, SiteMailTag],
 }) {}

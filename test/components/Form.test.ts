@@ -9,7 +9,7 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
-import { GoingOn, GoOn } from "#components/GoingOn";
+import * as GoingOn from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
@@ -82,7 +82,7 @@ const FeePage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 /** A number that names something rather than counts it. */
@@ -129,8 +129,7 @@ const portPage = (granted?: ReadonlyArray<Permission>) =>
         provider: Rights,
         props: () => ({ usual: "catalog.change" as const, ...(granted === undefined ? {} : { granted }) }),
       },
-      GoingOn,
-      GoOn.layer,
+      GoingOn.layer,
     ],
   );
 
@@ -272,7 +271,7 @@ const OrderPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 /** Forms as the server sends them: one that is not filled in yet, and one with a secret. */
@@ -300,7 +299,7 @@ const Both = Component.provide(
         ),
       ),
   }),
-  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn.layer],
 );
 
 /** What was sent, and what comes of it. */

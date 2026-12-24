@@ -1,6 +1,6 @@
 import { UiHttpApi } from "effect/ui";
 
-import { Everything } from "#components/Everything";
+import { changing } from "#components/Everything";
 
 import { commands } from "../../Client.ts";
 
@@ -9,5 +9,5 @@ export class CheckOut extends UiHttpApi.CommandService<CheckOut>()("customer/Che
   ...commands,
   group: "billing",
   endpoint: "checkOut",
-  invalidates: ({ payload }) => (payload.credit === undefined ? [] : [Everything]),
+  invalidates: ({ payload }) => (payload.credit === undefined ? [] : changing.invalidates()),
 }) {}

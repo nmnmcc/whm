@@ -10,7 +10,7 @@ import { Button, Look, SwitchButton } from "./Button.ts";
 import { Doubt, Doubting } from "./Doubt.ts";
 import { Failure } from "./Failure.ts";
 import type { Sender } from "./Form.ts";
-import { GoingOn, goneTo, isRemoval, kept } from "./GoingOn.ts";
+import { GoingOn, goneTo } from "./GoingOn.ts";
 import { IconName } from "./Icon.ts";
 import { Rights } from "./Rights.ts";
 import { done, failed, idle, Outcome, pending, Submission } from "./Submission.ts";
@@ -32,7 +32,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     readonly needs?: Need | undefined;
     /**
      * Where to go on once the subject is gone, if the page is about it: the list of such things, or what has taken its
-     * place. The command is one of the `removals` then.
+     * place.
      */
     readonly backTo?: (subject: Subject, result: Sent) => string;
   },
@@ -42,8 +42,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
     Closed: {},
     Pressed: {},
     Done: { result: command.success },
-    /** What was to take the thing of the page away has not made anything old, so the page still has to look again. */
-    Failed: { failure: Failure, isLast: Schema.Boolean },
+    Failed: { failure: Failure },
   });
   const Events = UiSchema.TaggedEnum({ Done: { result: command.success } });
 
@@ -72,12 +71,11 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
         Closed: () => ({ ...$.model, isOpen: false }),
         Pressed: () => {
           if ($.model.submission._tag === "Pending") return $.model;
-          const issued = command.make(args($.props.subject));
           return $.set({ isOpen: false, submission: pending }).run(
-            issued.pipe(
+            command.make(args($.props.subject)).pipe(
               Command.match({
                 onSuccess: (result) => Message.Done({ result }),
-                onFailure: (failure) => Message.Failed({ failure, isLast: isRemoval(issued) }),
+                onFailure: (failure) => Message.Failed({ failure }),
               }),
             ),
           );
@@ -88,10 +86,7 @@ export const make = <Subject, SubjectCode, Args, Sent, R>(
           const said = success === undefined ? next : next.send(ToastProvider, told(success));
           return backTo === undefined ? said : said.send(GoingOn, goneTo(backTo($.props.subject, result)));
         },
-        Failed: ({ failure, isLast }) => {
-          const next = $.set({ isOpen: false, submission: failed(failure) });
-          return isLast ? next.send(GoingOn, kept) : next;
-        },
+        Failed: ({ failure }) => ({ isOpen: false, submission: failed(failure) }),
       }),
     view: (h, { isOpen, submission }) => {
       const { doubt, icon, isOn, label, look = "side" } = h.props;

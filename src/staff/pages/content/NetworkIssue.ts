@@ -22,7 +22,7 @@ import { NetworkIssueId } from "#domain/Ids";
 import { IssueMailState, type NetworkIssueDetail } from "#domain/IssueRecords";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueEdit } from "#domain/NetworkIssues";
 
-import { commands, queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -60,7 +60,7 @@ class SummarizeNetworkIssue extends UiHttpApi.CommandService<SummarizeNetworkIss
   endpoint: "summarizeNetworkIssue",
 }) {}
 class RemoveNetworkIssue extends UiHttpApi.CommandService<RemoveNetworkIssue>()("staff/RemoveNetworkIssue", {
-  ...removals,
+  ...commands,
   group: "staffContent",
   endpoint: "removeNetworkIssue",
 }) {}

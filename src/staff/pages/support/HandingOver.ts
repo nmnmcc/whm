@@ -12,7 +12,7 @@ import { Words } from "#components/Words";
 import { ActivityId, TicketId } from "#domain/Ids";
 import { StaffTicketView, TicketHandover } from "#domain/Support";
 
-import { queries, removals } from "../../Client.ts";
+import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -25,7 +25,7 @@ class ListTakers extends UiHttpApi.QueryService<ListTakers>()("staff/ListTicketT
 }) {}
 /** Whoever hands a ticket over may not see it any more. The page of it knows, and goes on in either case. */
 class HandOver extends UiHttpApi.CommandService<HandOver>()("staff/HandOverTicket", {
-  ...removals,
+  ...commands,
   group: "staffTickets",
   endpoint: "handOver",
 }) {}
