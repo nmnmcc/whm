@@ -381,7 +381,10 @@ layer(services, {
       yield* asked(() => page.setViewportSize(wide));
       const problems = listenTo(page);
       const rows = page.locator(".records tbody tr:not(.group)");
-      const parts = page.getByRole("navigation", { name: "Parts of the list" }).getByRole("link");
+      const parts = page
+        .getByRole("navigation", { name: "Parts of the list" })
+        .getByRole("link")
+        .filter({ has: page.locator(".views-count") });
       const bar = page.getByRole("group", { name: "Selection" });
       const inFront = page.locator("dialog[open]");
       const count = asked(() => rows.count());

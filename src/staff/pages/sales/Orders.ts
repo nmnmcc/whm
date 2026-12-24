@@ -19,7 +19,6 @@ import { Words } from "#components/Words";
 import { OrderId } from "#domain/Ids";
 import { OrderSequence, PaymentState, type StaffOrderEntry, type StaffOrderFilter } from "#domain/Orders";
 import { OrderStatus } from "#domain/Vocabulary";
-import { moduleName } from "#localization/Cells";
 
 import { queries } from "../../Client.ts";
 import { ForWhom } from "../../ForWhom.ts";
@@ -260,10 +259,6 @@ export const Orders = Html.component({
                           name: titles.Invoice,
                           cell: (row, { invoice }) =>
                             invoice === null ? null : InvoiceLink(row, words, visit, invoice),
-                        },
-                        {
-                          name: own.orders.provider,
-                          cell: (_, { gateway }) => (gateway === null ? null : moduleName(gateway, words.naming)),
                         },
                         {
                           name: own.state,
