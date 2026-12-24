@@ -40,8 +40,8 @@ many of its tasks are done.
 A new project can begin with a task list. Each task of a list is due so many working days after the project begins, or has
 no due day. The page for a new project lays them out at once: choose the list and the start, and change every name and day
 as you like. The project itself is due with its last task then. If you change the start again, the days move along, except
-those that you have written yourself. Working days are those with hours under **Settings → Reply times**, without the rest
-days there.
+those that you have written yourself. Working days are those on which [somebody is there](support.md#when-an-answer-is-due).
+Until you say otherwise, that is every day.
 
 **Save tasks as list**, in the menu of a project, makes a list of its tasks, and **Add tasks from list** adds those of one
 to a project that is there already, counted from today, or from its start if that lies ahead. Under **Settings → Task
