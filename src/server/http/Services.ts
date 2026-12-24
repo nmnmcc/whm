@@ -24,6 +24,7 @@ import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
 import * as ServiceList from "../ServiceList.ts";
 import * as Services from "../Services.ts";
+import * as Transitions from "../Transitions.ts";
 import * as Upgrades from "../Upgrades.ts";
 import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
@@ -171,7 +172,9 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     quoteDueDays: ({ params: { id }, payload }) => readOwner(id, Renewals.quoteDueDays(id, payload)),
     moveDueDays: ({ params: { id }, payload }) =>
       operation(Services.withOwnerOf(id)(Renewals.moveDueDays(id, payload))),
-    cancelRequests: ({ query }) => inquiry(Endings.list(query)),
+    transitions: ({ query }) => inquiry(Transitions.list(query)),
+    transitionCounts: ({ query }) => inquiry(Transitions.counts(query)),
+    transition: ({ params: { id } }) => inquiry(Transitions.view(id)),
     cancel: ({ params, payload }) =>
       Effect.andThen(
         inquiry(Office.use(({ today }) => (payload.endsOn <= today ? permitted("services.commands") : Effect.void))),
@@ -190,6 +193,5 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     change: ({ params: { id }, payload }) =>
       Effect.map(operation(Services.withOwnerOf(id)(Upgrades.decide(id, payload))), (invoice) => invoice ?? null),
     withdrawChange: ({ params: { id } }) => operation(Services.withOwnerOf(id)(Upgrades.giveUp(id))),
-    upgrades: ({ query }) => inquiry(Upgrades.staffList(query)),
   }),
 );

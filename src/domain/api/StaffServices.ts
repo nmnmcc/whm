@@ -7,7 +7,7 @@ import { KnownAccount } from "../Comparison.ts";
 import { Consequences } from "../Consequences.ts";
 import { Answers, FieldKey } from "../CustomFields.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
-import { ServiceId } from "../Ids.ts";
+import { ServiceId, TransitionId } from "../Ids.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
@@ -17,8 +17,6 @@ import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
   Leniency,
-  CancelRequestEntry,
-  CancelRequestFilter,
   EndingQuotes,
   PanelAbilities,
   PanelWork,
@@ -38,7 +36,15 @@ import {
   Usage,
   UsageDay,
 } from "../Services.ts";
-import { ChangeQuote, StaffPlans, StaffServiceChange, StaffUpgradeEntry, StaffUpgradeFilter } from "../Upgrades.ts";
+import {
+  TransitionCounts,
+  TransitionCountsFilter,
+  TransitionEntry,
+  TransitionFilter,
+  TransitionOrder,
+  TransitionView,
+} from "../Transitions.ts";
+import { ChangeQuote, StaffPlans, StaffServiceChange } from "../Upgrades.ts";
 import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity } from "./Access.ts";
 
 const error = [Refused, NotFound];
@@ -178,10 +184,25 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       .annotate(NeedsOfStaff, "services.passwords")
       .middleware(Confirmed),
 
-    /** The cancellations that still wait for their day or for the panel, the newest first. */
-    HttpApiEndpoint.get("cancelRequests", "/cancel-requests", {
-      query: CancelRequestFilter,
-      success: Page(CancelRequestEntry),
+    /**
+     * The changes and cancellations of services by the day on which they happen: of what is still to come that which is
+     * next first, and of all others the latest.
+     */
+    HttpApiEndpoint.get("transitions", "/service-changes", {
+      query: TransitionFilter,
+      success: TransitionOrder.Part(TransitionEntry),
+      error,
+    }),
+    /** How many changes and cancellations match in each part of the list. */
+    HttpApiEndpoint.get("transitionCounts", "/service-change-counts", {
+      query: TransitionCountsFilter,
+      success: TransitionCounts,
+      error,
+    }),
+    /** A change or cancellation of a service, with all that ends together with the service. */
+    HttpApiEndpoint.get("transition", "/service-changes/:id", {
+      params: { id: TransitionId },
+      success: TransitionView,
       error,
     }),
     /** The services of the same customer whose due day can be moved, this one first. */
@@ -264,12 +285,6 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       NeedsOfStaff,
       "services.change",
     ),
-    /** The changes of services that were ordered, the newest first. */
-    HttpApiEndpoint.get("upgrades", "/upgrades", {
-      query: StaffUpgradeFilter,
-      success: Page(StaffUpgradeEntry),
-      error,
-    }),
   )
   .annotate(AreaOfStaff, "services")
   .middleware(StaffAccess)

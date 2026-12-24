@@ -24,7 +24,6 @@ export const frame: StaffTexts["frame"] = {
   groups: {
     notes: "便箋",
     mailing: "群發郵件",
-    changes: "變更與取消",
     payments: "收款",
     balances: "餘額與更正",
     files: "檔案",

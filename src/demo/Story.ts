@@ -14,7 +14,9 @@ import { AccountInput } from "#domain/Modules";
 import { IssueSummaryInput, IssueUpdateInput, NetworkIssueInput } from "#domain/NetworkIssues";
 import { Placement } from "#domain/Orders";
 import { ReceivedPayment } from "#domain/Payments";
+import { Cancellation } from "#domain/Services";
 import { CurrencyCode, type HostName, Slug } from "#domain/Text";
+import type { ChangeStart } from "#domain/Vocabulary";
 import { ForwardsChange, ZoneChange } from "#domain/Zone";
 import * as Inbound from "#server/Inbound";
 
@@ -524,6 +526,47 @@ const announce = Effect.fnUntraced(function* ({ staff: { setup, staffContent } }
   });
 });
 
+/**
+ * Some customers want more or less than they have, or leave, so that something of each kind is still to come. The next
+ * period of none of them is billed yet, as nothing could be changed then.
+ */
+const reconsider = Effect.fnUntraced(function* ({ staff: { catalog, staffServices } }: Browser) {
+  const [{ entries: services }, products] = yield* Effect.all([
+    staffServices.list({ query: { status: "active" } }),
+    catalog.products(),
+  ]);
+  const serviceAt = (domain: string) => Effect.fromOption(Array.findFirst(services, (one) => one.domain === domain));
+  const change = Effect.fnUntraced(function* (
+    domain: string,
+    slug: string,
+    cycle: "annually" | "monthly",
+    starts: ChangeStart,
+  ) {
+    const { id, quantity } = yield* serviceAt(domain);
+    const { id: productId } = yield* Effect.fromOption(Array.findFirst(products, (one) => one.place?.slug === slug));
+    yield* staffServices.change({
+      params: { id },
+      payload: { productId, cycle, quantity, choices: [], starts },
+    });
+  }, Effect.orDie);
+  yield* change("sato-cafe.example", "business", "monthly", "now");
+  yield* change("atelier-laurent.example", "business", "annually", "renewal");
+  yield* change("santos-surf.example", "business", "monthly", "paid");
+
+  const camille = yield* open(address.href);
+  yield* signIn(camille, "customer", "camille@example.com");
+  const { id } = yield* Effect.orDie(serviceAt("camille-cuisine.example"));
+  yield* camille.customer.services.cancel({
+    params: { id },
+    payload: yield* given(Cancellation, {
+      kind: "end_of_period",
+      reason: "Je ferme mon blog de cuisine à la fin du mois.",
+      stopDomain: false,
+    }),
+  });
+  yield* settled;
+});
+
 /** Lives through the months. It begins on the day that the clock shows, and ends `days` later. */
 export const live = Effect.gen(function* () {
   const letters = yield* furnish(address.href);
@@ -547,5 +590,6 @@ export const live = Effect.gen(function* () {
     }),
   );
   yield* tidyUp(office);
+  yield* reconsider(office);
   yield* announce(office);
 });

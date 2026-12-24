@@ -14,6 +14,7 @@ import { counted } from "#localization/Counted";
 
 import { type Reader, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
+import { optionTexts } from "./Differences.ts";
 
 interface Reads {
   readonly words: Wording;
@@ -26,11 +27,9 @@ type Row = Pick<ServiceEntry, "cycle" | "id" | "product" | "quantity" | "recurri
 };
 
 /** What was chosen, with the name of the option before it, as "yes" alone would say nothing. */
-const optionsText = ({ format, messages: { common }, translate }: Wording, options: Row["options"]): string =>
-  format.list(
-    Array.map(options, ({ kind, name, quantity, value }) =>
-      common.about(translate(name), kind === "quantity" ? format.number(quantity) : translate(value)),
-    ),
+const optionsText = (words: Wording, options: Row["options"]): string =>
+  words.format.list(
+    Array.map(optionTexts(words, { options }), ({ name, value }) => words.messages.common.about(name, value)),
   );
 
 export const ServiceContents = <M>(

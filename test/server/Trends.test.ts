@@ -165,7 +165,7 @@ layer(World.layer, { buildPerTest: true })("Reports of what is to come and what 
       yield* writing((writer) =>
         writer
           .insert(tables.cancelRequests)
-          .values({ serviceId: ending.id, endsOn: CalendarDate.make("2025-04-15"), reason: "" }),
+          .values({ serviceId: ending.id, askedBy: "customer", endsOn: CalendarDate.make("2025-04-15"), reason: "" }),
       );
       const months = ["February", "March", "April", "May", "June", "July", "August", "September", "October"];
       assert.deepStrictEqual(yield* tableOf("forecast"), [

@@ -1596,6 +1596,22 @@ that staff have decided for another reason, they cannot take back.
 
 When the time comes, the account is deleted at the panel with everything in it.
 
+### All changes and cancellations
+
+**Sales → Changes and cancellations** has the [changes of plan](#changing-a-plan) and the cancellations of all customers in
+one place. What is still to come is there first, by the day on which it happens. Beside it is what one of them means:
+
+- for a cancellation the reason, in the words of the customer, and all that ends with the service: its account with the space
+  it takes up, its add-ons, and its domain if that is not renewed any more,
+- for a change the plan, the cycle, the options and the price, before and after,
+- how the customer stands: since when they are one, what they have paid, what is unpaid, and any open dispute.
+
+Both can be taken back there until they happen. A cancellation can also be moved to another day.
+
+The other views have the cancellations and the changes of the last 30 days, and all that is done. Each says who has asked for
+it, and by how much the income of a month changes. A cancellation that was taken back stays in the list with the day on which
+that was, and brings nothing about. No report counts it.
+
 The record of a service or domain that has ended stays, so that everybody can look up what it was. Staff can delete it
 with **Delete record**, unless an invoice that is open or paid names it. The add-ons of a service go with it.
 
@@ -1770,7 +1786,7 @@ Some reports look ahead or compare:
 - **Comparison with the year before** puts the net income, the new customers and the orders of each month beside those of
   the same month a year earlier.
 - **Work by day** counts orders placed and accepted, invoices issued and paid, tickets opened and answered, and
-  cancellation requests on each day.
+  cancellation requests on each day, less those that were taken back.
 - **Customers by country** counts the accounts that are neither closed nor erased by the country of their address, how
   many of them have an active service, and how many active services there are. Add-ons are not counted.
 - **Origin of customers** counts who registered in the period, by month and by their answer to the custom field

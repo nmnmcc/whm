@@ -11,30 +11,21 @@ import * as CalendarDate from "#domain/CalendarDate";
 import * as Cycle from "#domain/Cycle";
 import { due } from "#domain/Discount";
 import type { ServiceId } from "#domain/Ids";
-import { pageOf, size } from "#domain/Page";
 import * as Proration from "#domain/Proration";
-import type {
-  Cancellation,
-  CancelRequestEntry,
-  CancelRequestFilter,
-  EndingQuote,
-  EndingQuotes,
-  ServiceEnding,
-} from "#domain/Services";
+import type { Cancellation, EndingQuote, EndingQuotes, ServiceEnding } from "#domain/Services";
 import { isLiveService } from "#domain/Vocabulary";
 
-import { Actor } from "./Actor.ts";
+import { Actor, columns } from "./Actor.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after } from "./database/Search.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer, mailStaff, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
-import { itemTaxable, ofName, ofService, serviceName } from "./Reference.ts";
+import { itemTaxable } from "./Reference.ts";
 import * as Services from "./Services.ts";
 
 const { cancelRequests } = tables;
@@ -97,7 +88,12 @@ export const request = Effect.fn("Endings.request")(function* (
   return yield* end(
     service,
     { endsOn, stopDomain },
-    first(writer.insert(cancelRequests).values({ serviceId: id, endsOn, reason }).returning({ id: cancelRequests.id })),
+    first(
+      writer
+        .insert(cancelRequests)
+        .values({ serviceId: id, endsOn, reason, askedBy: columns(actor).actor })
+        .returning({ id: cancelRequests.id }),
+    ),
     "CancellationReceived",
   );
 });
@@ -108,6 +104,7 @@ export const decide = Effect.fn("Endings.decide")(function* (
   { cause, endsOn, isMailed, isRefunded, reason, stopDomain }: ServiceEnding,
 ) {
   const writer = yield* Writer;
+  const askedBy = columns(yield* Actor).actor;
   const { today } = yield* Office;
   if (endsOn < today) return yield* Ledger.refuse("end_too_early");
   const service = yield* liveOf(id);
@@ -120,7 +117,7 @@ export const decide = Effect.fn("Endings.decide")(function* (
     first(
       writer
         .insert(cancelRequests)
-        .values({ serviceId: id, ...values })
+        .values({ serviceId: id, askedBy, ...values })
         .onConflictDoUpdate({
           target: cancelRequests.serviceId,
           targetWhere: sql`not ${cancelRequests.done}`,
@@ -136,14 +133,17 @@ export const decide = Effect.fn("Endings.decide")(function* (
 export const dismiss = Effect.fn("Endings.dismiss")(function* (id: ServiceId) {
   const writer = yield* Writer;
   const actor = yield* Actor;
-  const { settings } = yield* Office;
+  const { settings, today } = yield* Office;
   if (actor._tag === "User" && !settings.cancellation) return yield* Ledger.refuse("cancellation_not_offered");
   const service = yield* Services.serviceOf(id);
   const { cause } = yield* asked(openOf(id));
   if (actor._tag === "User" && cause !== "wish") return yield* Ledger.refuse("end_decided");
   yield* Services.following(
     service,
-    writer.delete(cancelRequests).where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false))),
+    writer
+      .update(cancelRequests)
+      .set({ done: true, withdrawnOn: today })
+      .where(and(eq(cancelRequests.serviceId, id), eq(cancelRequests.done, false))),
   );
   return yield* auditAccount({ _tag: "CancellationDismissed", ...(yield* Services.reference(service)) });
 });
@@ -228,24 +228,5 @@ export const refund = Effect.fn("Endings.refund")(function* (
       if (isMailed) yield* Invoices.announce("CreditNoteIssued", correctionId);
     }),
     { discard: true },
-  );
-});
-
-/** What was asked for and has not come yet, the newest first. */
-export const list = Effect.fn("Endings.list")(function* ({ before }: CancelRequestFilter) {
-  const { read } = yield* Database;
-  const found = yield* read.query.cancelRequests.findMany({
-    where: { id: after(before), done: false },
-    columns: { id: true, cause: true, endsOn: true, reason: true, createdAt: true },
-    with: { service: { ...ofService, with: { ...ofService.with, customer: ofName } } },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  return pageOf(
-    Array.map(found, ({ service: { customer, ...service }, ...entry }): CancelRequestEntry => ({
-      ...entry,
-      service: serviceName(service),
-      customer,
-    })),
   );
 });

@@ -1,0 +1,217 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "eda29d1c-a591-462d-9bcd-adcd481112aa",
+  "prevIds": [
+    "d97226e4-40c3-4fb5-b812-df38f7007d7c",
+    "d6008168-fdef-4a11-a3d5-f8c412f3060b",
+    "5855b934-dabb-4a2b-8d9a-def9e46279a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "asked_by"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.asked_by",
+        "n|col|public.cancel_requests.asked_by",
+        "e|col|public.cancel_requests.asked_by"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public",
+        "n|enum|public.actor_kind"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "cancel_requests",
+        "withdrawn_on"
+      ],
+      "writes": [
+        "s|col|public.cancel_requests.withdrawn_on",
+        "n|col|public.cancel_requests.withdrawn_on",
+        "e|col|public.cancel_requests.withdrawn_on"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_choices"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_choices",
+        "n|col|public.upgrades.previous_choices",
+        "e|col|public.upgrades.previous_choices"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "previous_amount"
+      ],
+      "writes": [
+        "s|col|public.upgrades.previous_amount",
+        "n|col|public.upgrades.previous_amount",
+        "e|col|public.upgrades.previous_amount"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "upgrades",
+        "asked_by"
+      ],
+      "writes": [
+        "s|col|public.upgrades.asked_by",
+        "n|col|public.upgrades.asked_by",
+        "e|col|public.upgrades.asked_by"
+      ],
+      "reads": [
+        "n|tbl|public.upgrades",
+        "n|sch|public",
+        "n|enum|public.actor_kind"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "cancel_requests"
+      ],
+      "writes": [
+        "s|ck|public.cancel_requests.cancel_requests_withdrawn",
+        "n|ck|public.cancel_requests.cancel_requests_withdrawn",
+        "e|ck|public.cancel_requests.cancel_requests_withdrawn",
+        "n|con|public.cancel_requests.cancel_requests_withdrawn"
+      ],
+      "reads": [
+        "n|tbl|public.cancel_requests",
+        "n|sch|public",
+        "n|col|public.cancel_requests.withdrawn_on",
+        "n|col|public.cancel_requests.done"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "asked_by",
+        "type": "actor_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "withdrawn_on",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_choices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "previous_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "upgrades",
+        "name": "asked_by",
+        "type": "actor_kind",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "cancel_requests",
+        "name": "cancel_requests_withdrawn",
+        "value": "\"withdrawn_on\" is null or \"done\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}
