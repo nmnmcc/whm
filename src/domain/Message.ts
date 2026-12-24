@@ -136,6 +136,7 @@ export const Message = Schema.TaggedUnion({
   CreditNoteIssued: { correctionId: CorrectionId },
   DebitNoteIssued: { correctionId: CorrectionId },
   ServiceWelcome: { serviceId: ServiceId },
+  ServicePassword: { serviceId: ServiceId, until: Schema.DateTimeUtc, link: Link },
   ServiceSuspended: { serviceId: ServiceId },
   ServiceUnsuspended: { serviceId: ServiceId },
   /** It has another plan, another term or other options. */
@@ -324,6 +325,7 @@ export const kinds: Record<Purpose, MailKind> = {
   CreditNoteIssued: "invoice",
   DebitNoteIssued: "invoice",
   ServiceWelcome: "product",
+  ServicePassword: "product",
   ServiceSuspended: "product",
   ServiceUnsuspended: "product",
   ServiceChanged: "product",

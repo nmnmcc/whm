@@ -236,6 +236,13 @@ export const mail: Messages["mail"] = {
         "サービスの管理はこちらから行えます。\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `新しいパスワード：${service}`,
+      body: letter(
+        `${service} のパスワードを変更しました。`,
+        "新しいパスワードは、次のリンクで {{until}} まで 1 回だけ表示できます。\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `サービスを停止しました：${service}`,
       body: letter(
@@ -674,6 +681,7 @@ export const mail: Messages["mail"] = {
     answer: "返信する",
     check_details: "登録情報を確認",
     choose_password: "パスワードを設定",
+    see_password: "パスワードを表示",
     confirm_address: "メールアドレスを確認",
     open: "開く",
     pay: "支払う",

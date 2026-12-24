@@ -236,6 +236,13 @@ export const mail: Messages["mail"] = {
         "Hier können Sie den Dienst verwalten:\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `Neues Passwort: ${service}`,
+      body: letter(
+        `Ihr Dienst ${service} hat ein neues Passwort.`,
+        "Dieser Link zeigt es einmal an, bis {{until}}:\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `Dienst gesperrt: ${service}`,
       body: letter(
@@ -666,6 +673,7 @@ export const mail: Messages["mail"] = {
     answer: "Antworten",
     check_details: "Angaben prüfen",
     choose_password: "Passwort festlegen",
+    see_password: "Passwort anzeigen",
     confirm_address: "Adresse bestätigen",
     open: "Öffnen",
     pay: "Jetzt bezahlen",

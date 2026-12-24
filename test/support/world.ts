@@ -68,7 +68,7 @@ import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
-import { PanelWork, type StaffSuspension, type Usage } from "#domain/Services";
+import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
 import type { ContactPermission } from "#domain/Vocabulary";
@@ -757,6 +757,12 @@ export const isWith = (record: object | undefined, values: Readonly<Record<strin
 /** What staff do to suspend a service. Unless a test says otherwise, it is billed as usual, and its customer gets a mail. */
 export const suspending = (note: string, terms: Partial<StaffSuspension> = {}): PanelWork =>
   PanelWork.cases.Suspend.make({ note, remark: "", resumesOn: null, isBilled: true, isMailed: true, ...terms });
+
+/** Another password for a service, or a new one that nobody has chosen. Its customer gets no mail about it. */
+export const password = (chosen: string | null): PasswordChange => ({
+  password: chosen === null ? null : Redacted.make(chosen),
+  isMailed: false,
+});
 
 /** The day on which every test begins. */
 export const begin = CalendarDate.make("2025-01-15");

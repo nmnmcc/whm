@@ -16,6 +16,7 @@ import * as Metering from "../Metering.ts";
 import * as Network from "../Network.ts";
 import { inquiry, ofAccount, operation } from "../Operation.ts";
 import * as OwnServices from "../OwnServices.ts";
+import * as PasswordLinks from "../PasswordLinks.ts";
 import * as Provisioning from "../Provisioning.ts";
 import * as Renewals from "../Renewals.ts";
 import * as ServiceCourse from "../ServiceCourse.ts";
@@ -26,6 +27,7 @@ import * as Usage from "../Usage.ts";
 import { permitted } from "./Access.ts";
 import { changeOwn, own, readOwn } from "./Account.ts";
 import { explained, wished } from "./Elsewhere.ts";
+import { asStranger } from "./Entrance.ts";
 import { send } from "./Reports.ts";
 
 /** A service of the account. Its domain is told of only to those who may see domains. */
@@ -69,10 +71,12 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     signIn: ({ params: { id }, query }) =>
       wished((customerId) => Provisioning.login({ customerId, id }, query.to ?? null)),
     setPassword: ({ params: { id }, payload }) =>
-      wished((customerId) => Provisioning.setPassword({ customerId, id }, payload.password)),
+      wished((customerId) =>
+        Effect.asVoid(Provisioning.setPassword({ customerId, id }, { ...payload, isMailed: false })),
+      ),
     newPassword: ({ params: { id } }) =>
       Effect.map(
-        wished((customerId) => Provisioning.newPassword({ customerId, id })),
+        wished((customerId) => Provisioning.setPassword({ customerId, id }, { password: null, isMailed: false })),
         (password) => ({ password }),
       ),
     act: ({ params: { action, id } }) => wished((customerId) => Provisioning.act({ customerId, id }, action)),
@@ -82,6 +86,13 @@ export const ServicesLive = HttpApiBuilder.group(Api, "services", (handlers) =>
     change: ({ params, payload }) =>
       Effect.map(changeOwn(Upgrades.order(params.id, payload)), (invoice) => invoice ?? null),
     addons: ({ params }) => readOwn(Upgrades.addonOffers(params.id)),
+  }),
+);
+
+export const PasswordLinksLive = HttpApiBuilder.group(Api, "passwordLinks", (handlers) =>
+  handlers.handleAll({
+    view: ({ query }) => inquiry(PasswordLinks.view(query.token)),
+    follow: ({ payload }) => Effect.map(asStranger(PasswordLinks.follow(payload.token)), (password) => ({ password })),
   }),
 );
 
@@ -145,9 +156,9 @@ export const StaffServicesLive = HttpApiBuilder.group(Api, "staffServices", (han
     signIn: ({ params, query }) =>
       explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.login(subject, query.to ?? null))),
     setPassword: ({ params, payload }) =>
-      explained(Effect.flatMap(subjectOf(params.id), (subject) => Provisioning.setPassword(subject, payload.password))),
-    newPassword: ({ params }) =>
-      explained(Effect.asVoid(Effect.flatMap(subjectOf(params.id), Provisioning.newPassword))),
+      explained(
+        Effect.flatMap(subjectOf(params.id), (subject) => Effect.asVoid(Provisioning.setPassword(subject, payload))),
+      ),
     showPassword: ({ params }) =>
       Effect.map(operation(Services.withOwnerOf(params.id)(Services.password(params.id))), (password) => ({
         password,

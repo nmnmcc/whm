@@ -31,6 +31,7 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     CreditNoteIssued: "Credit note",
     DebitNoteIssued: "Debit note",
     ServiceWelcome: "Service ready",
+    ServicePassword: "New password",
     ServiceSuspended: "Service suspended",
     ServiceUnsuspended: "Service active again",
     ServiceChanged: "Service changed",

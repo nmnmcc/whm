@@ -946,6 +946,7 @@ const outdated = Effect.gen(function* () {
     sessions,
     ticketDrafts,
     ticketVisits,
+    passwordLinks,
     tokens,
     tries,
   } = tables;
@@ -961,6 +962,7 @@ const outdated = Effect.gen(function* () {
   const unmissed: ReadonlyArray<Rows> = [
     [changes, lt(changes.at, sql`now() - interval '1 day'`)],
     [tokens, lt(tokens.expiresAt, now)],
+    [passwordLinks, lt(passwordLinks.expiresAt, now)],
     [blocks, lt(blocks.until, now)],
     [sessions, lt(sessions.expiresAt, now)],
     [authorizationCodes, lt(authorizationCodes.expiresAt, now)],

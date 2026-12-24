@@ -53,8 +53,10 @@ export const ServiceCourse = Schema.Struct({
   steps: Schema.Array(ServiceStep),
   /** Who has suspended it, if it is suspended and the log still knows. */
   suspendedBy: Schema.NullOr(Doer),
-  /** Who gets the mails about it, if the reader sees customers. */
-  mailedTo: Schema.Array(Email),
+  /** Who gets the mails about it, and the address of its customer. Nothing if the reader does not see customers. */
+  readers: Schema.NullOr(Schema.Struct({ all: Schema.Array(Email), owner: Email })),
+  /** When the password of its account was changed last, as far as the log knows, and how long a new one is. */
+  password: Schema.Struct({ changedAt: Schema.NullOr(Schema.DateTimeUtc), length: Schema.Int }),
   /** How many invoices have a line for it. */
   invoices: Schema.Int,
   /** The tickets about it that are not done, as far as the reader sees them, the latest first. */

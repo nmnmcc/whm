@@ -175,6 +175,8 @@ describe("The contract", () => {
       "store.suggestDomains",
       "store.whois",
       "store.quote",
+      "passwordLinks.view",
+      "passwordLinks.follow",
       "elsewhere.setOut",
       "elsewhere.arrive",
       "elsewhere.prove",
@@ -234,11 +236,12 @@ describe("The contract", () => {
 
   it("asks again who somebody is before it answers with a secret", () => {
     const unguarded = Array.filter(all, ({ isGuarded, isRevealing }) => isRevealing && !isGuarded);
-    // These are for whoever has just made something, and open nothing else.
+    // These are for whoever has just made something, or shows a link that works once, and open nothing else.
     assert.deepStrictEqual(Array.map(unguarded, Struct.get("name")), [
       "tickets.open",
       "guestTickets.open",
       "services.newPassword",
+      "passwordLinks.follow",
     ]);
   });
 

@@ -231,6 +231,13 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciar o serviço aqui:\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `Nova senha: ${service}`,
+      body: letter(
+        `O seu serviço ${service} tem uma nova senha.`,
+        "Este link mostra a senha uma única vez, até {{until}}:\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `Serviço suspenso: ${service}`,
       body: letter(
@@ -654,6 +661,7 @@ export const mail: Messages["mail"] = {
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
+    see_password: "Mostrar a senha",
     confirm_address: "Confirmar endereço",
     open: "Abrir",
     pay: "Pagar agora",

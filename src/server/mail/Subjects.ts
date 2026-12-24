@@ -693,6 +693,12 @@ const abouts = {
     const { service, facts } = yield* aboutAccess(...LiveServiceStatus.literals)(serviceId);
     return { template: service.product?.welcome ?? undefined, facts };
   }),
+  ServicePassword: Effect.fnUntraced(function* ({ link, serviceId, until }) {
+    const { factsOf } = yield* aboutService(...LiveServiceStatus.literals)(serviceId);
+    return {
+      facts: (wording) => ({ ...factsOf(wording), until: wording.format.instantWithZone(until), link }),
+    };
+  }),
   ServiceSuspended: Effect.fnUntraced(function* ({ serviceId }) {
     const { service, factsOf } = yield* aboutService("suspended")(serviceId);
     const { resumesOn, suspension } = service;

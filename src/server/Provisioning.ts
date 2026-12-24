@@ -34,6 +34,7 @@ import {
   type NewMailbox,
   type PanelAbilities,
   PanelWork,
+  type PasswordChange,
   type SetupInput,
   type StaffSuspension,
 } from "#domain/Services";
@@ -75,6 +76,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
+import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -485,7 +487,6 @@ const takeServer = Effect.fnUntraced(function* (module: PanelName, group: string
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */
 const assign = Effect.fnUntraced(function* (service: Services.Service) {
   const vault = yield* Vault;
-  const { settings } = yield* Office;
   const product = yield* Services.productOf(service);
   if (product === undefined || Predicate.isNull(product.module)) return;
   const { nature } = yield* panelInUse(product.module);
@@ -496,12 +497,7 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
   yield* Services.update(service.id, {
     serverId: service.serverId ?? (yield* takeServer(product.module, product.serverGroup, preferred)),
     username: service.username === "" ? yield* usernameFor(nature, service.domain) : service.username,
-    password:
-      service.password ??
-      (yield* vault.seal(
-        "service",
-        yield* Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
-      )),
+    password: service.password ?? (yield* vault.seal("service", yield* madePassword)),
   });
 });
 
@@ -867,48 +863,44 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
-/** Gives the account of a service the password that whoever asks has chosen, and keeps it as the password of the service. */
-export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
-  subject: Subject,
-  password: Redacted.Redacted,
-) {
-  const { panel } = yield* running(subject);
-  const give = panel.setPassword;
-  if (give === undefined) return yield* refuse("module_unavailable");
-  const sealed = yield* Vault.use((vault) => vault.seal("service", password));
-  return yield* perform(subject, {
-    name: "password",
-    begin: allowFor("password"),
-    ask: (_, account) => give({ ...account, password }),
-    otherwise: undefined,
-    record: ({ id }) => Services.update(id, { password: sealed }),
-  });
-});
+/** A password as the operator wants them for accounts at panels. */
+const madePassword = Office.use(({ settings }) =>
+  Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
+);
 
 /**
- * Has the panel of a service choose a new password for its account, which is
- * kept as the password of the service. Answers with it.
+ * Gives the account of a service the password that whoever asks has chosen, or else a new one, which the panel chooses
+ * where it does that itself. It is kept as the password of the service. Answers with it.
  */
-export const newPassword = Effect.fn("Provisioning.newPassword")(function* (subject: Subject) {
+export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
+  subject: Subject,
+  { isMailed, password: chosen }: PasswordChange,
+) {
   const { panel } = yield* running(subject);
-  const make = panel.newPassword;
-  if (make === undefined) return yield* refuse("module_unavailable");
-  const made = yield* perform(subject, {
+  const { newPassword: make, setPassword: give } = panel;
+  const next =
+    chosen === null && make !== undefined
+      ? make
+      : give === undefined
+        ? yield* refuse("module_unavailable")
+        : yield* Effect.map(
+            chosen === null ? inquiry(madePassword) : Effect.succeed(chosen),
+            (password) => (account: Panel.Account) => Effect.as(give({ ...account, password }), password),
+          );
+  const given = yield* perform(subject, {
     name: "password",
     begin: allowFor("password"),
-    ask: (_, account) => Effect.asSome(make(account)),
+    ask: (_, account) => Effect.asSome(next(account)),
     otherwise: Option.none<Redacted.Redacted>(),
-    record: ({ id }, answer) =>
-      Option.match(answer, {
-        onNone: () => Effect.void,
-        onSome: (password) =>
-          Effect.flatMap(
-            Vault.use((vault) => vault.seal("service", password)),
-            (sealed) => Services.update(id, { password: sealed }),
-          ),
+    record: (service, answer) =>
+      Effect.gen(function* () {
+        if (Option.isNone(answer)) return;
+        const sealed = yield* Vault.use((vault) => vault.seal("service", answer.value));
+        yield* Services.update(service.id, { password: sealed });
+        if (isMailed) yield* PasswordLinks.send(service);
       }),
   });
-  return Option.isSome(made) ? made.value : yield* refuse("module_unavailable");
+  return Option.isSome(given) ? given.value : yield* refuse("module_unavailable");
 });
 
 /** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
@@ -1058,9 +1050,9 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   return url;
 });
 
-/** What a service uses at this moment, for somebody who looks at it. */
+/** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* live(subject);
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .usage(heldOf(service))

@@ -296,6 +296,12 @@ suspension and the renewal.
 
 What you do with the service is in the menu at its head.
 
+**Change password** there gives its account at the panel another password: a new one that wsctl makes, or one that you enter.
+Panels that choose passwords themselves choose this one too. The customer gets a mail with a link that shows the password
+once, within 24 hours, so no mail has the password itself. The link goes to the address of the customer alone, and stops working
+when the password is changed again or the service is given to another customer. With **Not sent** nobody is told. The
+password is kept with the service, and the log says who has looked at it.
+
 ### Products of a customer
 
 **Products** on the page of a customer has everything that they have and had in one list: services, add-ons and domains, with

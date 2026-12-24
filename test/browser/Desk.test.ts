@@ -785,6 +785,71 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("let staff suspend a service until a day and change its password, and say before what comes of it", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const head = page.locator("main .head");
+      const form = page.locator("dialog[open]");
+      const choose = Effect.fnUntraced(function* (name: string) {
+        yield* asked(() => head.getByRole("button", { name: "More" }).click());
+        yield* asked(() => page.getByRole("link", { name, exact: true }).click());
+        yield* asked(() => form.waitFor());
+      });
+      const list = at("/admin/services?search=toechter.example&status=active");
+      yield* asked(() => page.goto(list, { waitUntil: "networkidle" }));
+      yield* asked(() =>
+        page
+          .getByRole("link", { name: /^Starter/u })
+          .first()
+          .click(),
+      );
+      yield* asked(() => page.waitForURL("**/admin/services/*"));
+      const id = String.replace(/^.*\//u, "")(new URL(page.url()).pathname);
+      yield* choose("Suspend");
+      yield* asked(() => form.getByLabel(/^Reason shown to the customer/u).fill("Too many mails"));
+      yield* asked(() => form.getByLabel(/^Internal note on the suspension/u).fill("4,200 in the queue"));
+      yield* asked(() => form.getByLabel(/^Resume on/u).fill("2099-12-31"));
+      const billing = form.getByRole("combobox", { name: "Billing during the suspension" });
+      yield* asked(() => billing.selectOption({ label: "Paused, all dates move on" }));
+      yield* asked(() => form.getByText("None meanwhile").waitFor());
+      yield* asked(() => billing.selectOption({ label: "As usual" }));
+      yield* asked(() => form.getByText("None meanwhile").waitFor({ state: "detached" }));
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => form.getByRole("button", { name: "Suspend", exact: true }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* asked(() => page.getByText("4,200 in the queue").waitFor());
+      yield* asked(() => page.getByText("31 Dec 2099").first().waitFor());
+
+      const home = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(home, url, "customer", lena);
+      const own = yield* opened(home);
+      yield* asked(() => own.goto(at(`/services/${id}`), { waitUntil: "networkidle" }));
+      const said = yield* asked(() => own.locator("main").innerText());
+      assert.include(said, "Too many mails");
+      assert.include(said, "2099");
+      assert.notInclude(said, "4,200");
+
+      yield* asked(() => head.getByRole("button", { name: "Resume" }).click());
+      yield* asked(() => head.getByRole("button", { name: "Resume" }).waitFor({ state: "detached" }));
+      yield* choose("Change password");
+      yield* asked(() => form.getByRole("radio", { name: "Entered by hand" }).check());
+      yield* asked(() => form.getByLabel("New password", { exact: true }).fill("Correct-Horse-1"));
+      yield* asked(() => form.getByText("lena@example.com").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => form.getByRole("button", { name: "Change", exact: true }).click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      yield* choose("Change password");
+      yield* asked(() => form.getByText("Last changed").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("see all products of a customer in one list, and what they cost together", () =>
     Effect.gen(function* () {
       const office = yield* Office;

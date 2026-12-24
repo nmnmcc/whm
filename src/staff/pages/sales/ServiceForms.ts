@@ -4,30 +4,33 @@ import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { QuestionFields } from "#components/CustomFields";
-import { Effects } from "#components/Effects";
+import { type Effect, Effects } from "#components/Effects";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
+import { Facts, Moment } from "#components/Show";
 import { Words } from "#components/Words";
 import { CalendarDate } from "#domain/CalendarDate";
 import { answersOf, questionsOf } from "#domain/CustomFields";
 import { Handover } from "#domain/Holdings";
 import { ServiceId } from "#domain/Ids";
-import { NewPassword } from "#domain/Password";
+import { minimumLength } from "#domain/Password";
 import * as Proration from "#domain/Proration";
 import { Questions } from "#domain/Questions";
 import { DueDayMove } from "#domain/Renewals";
+import { ServiceCourse } from "#domain/ServiceCourse";
 import {
   Billing,
   Cancellation,
+  PanelAbilities,
   PanelWork,
+  PasswordChange,
   ServiceEdit,
   type ServicePlaces,
   StaffServiceView,
   StaffSuspension,
 } from "#domain/Services";
-import { Email } from "#domain/Text";
 import { CancelKind, isLiveService, ServiceStatus } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
@@ -102,7 +105,7 @@ const SuspendForm = Form.about("SuspendForm", ServiceId, {
 });
 
 const PasswordForm = Form.about("PasswordForm", ServiceId, {
-  input: Schema.Struct({ password: NewPassword }),
+  input: PasswordChange,
   command: SetPassword,
   needs: "services.passwords",
   args: (payload, id) => ({ params: { id }, payload }),
@@ -136,8 +139,8 @@ export const ServiceForms = Html.component({
   name: "ServiceForms",
   props: Schema.Struct({
     service: StaffServiceView,
-    /** Who gets the mails about it, as far as that is known. */
-    mailedTo: Schema.Array(Email),
+    course: ServiceCourse,
+    abilities: PanelAbilities,
     form: Schema.NullOr(Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"])),
   }),
   model: Schema.Null,
@@ -156,7 +159,7 @@ export const ServiceForms = Html.component({
       const { common, vocabulary } = words.messages;
       const { frame, sales, titles } = texts;
       const own = sales.service;
-      const { form: open, mailedTo, service } = h.props;
+      const { abilities, course, form: open, service } = h.props;
       const { id } = service;
       const back = StaffRoute.Service.href({ params: { id } });
       const onEmit = { Sent: () => Message.Finished() };
@@ -230,6 +233,12 @@ export const ServiceForms = Html.component({
           },
         });
 
+      const mailTo = (addresses: ReadonlyArray<string>): Effect => ({
+        icon: "mail",
+        name: frame.consequences.mails,
+        end: words.format.list(addresses),
+      });
+
       const isSuspended = service.status === "suspended";
       /** What stops and goes on together with it. */
       const addons = Array.filter(service.addons, ({ status }) => isLiveService(status));
@@ -258,9 +267,7 @@ export const ServiceForms = Html.component({
               ...SuspensionFields(h, texts, fields, form.whole, service.nextDue !== null),
               Effects(h, words, [
                 { icon: "suspend", name: serviceTitle(words, texts, service), end: own.suspension.stops },
-                ...(isMailed
-                  ? [{ icon: "mail", name: frame.consequences.mails, end: words.format.list(mailedTo) } as const]
-                  : []),
+                ...(isMailed ? [mailTo(course.readers?.all ?? [])] : []),
                 ...(isBilled
                   ? []
                   : [{ icon: "renew", name: titles.Invoices, end: own.suspension.noInvoices } as const]),
@@ -277,16 +284,54 @@ export const ServiceForms = Html.component({
 
       const choosingPassword = () =>
         PasswordForm(h, {
-          props: { subject: id, initial: { password: Redacted.make("") } },
+          props: { subject: id, initial: { password: null, isMailed: true } },
           onEmit,
           view: (form) => {
             const fields = Fields.of(h, words, form);
+            const next = own.passwordChange;
+            const { password, path, set } = { ...fields.cell("password"), password: form.whole.value.password };
+            const isMailed = fields.cell("isMailed");
+            const { changedAt, length } = course.password;
             return fields.form(
-              fields.password(fields.cell("password"), {
-                label: words.messages.entrance.security.password.next,
-                autocomplete: "off",
-              }),
-              fields.finish(common.save, back),
+              Facts(h, [
+                [sales.username, service.username],
+                [titles.Server, service.server === null ? null : words.format.host(service.server.hostname)],
+                [next.changedAt, changedAt === null ? null : Moment(h, words, changedAt)],
+              ]),
+              // Where the panel chooses one itself, there is nothing to say about it.
+              abilities.password === "reader" &&
+                fields.radios(
+                  {
+                    path: "source",
+                    value: password === null ? "made" : "chosen",
+                    set: (source) => set(source === "made" ? null : Redacted.make("")),
+                  },
+                  {
+                    label: next.next,
+                    options: [
+                      { value: "made", label: next.made, end: next.characters(words.format.count(length)) },
+                      { value: "chosen", label: next.chosen, end: next.least(words.format.number(minimumLength)) },
+                    ],
+                  },
+                ),
+              password !== null &&
+                fields.password({ path, value: password, set }, { label: next.next, autocomplete: "off" }),
+              fields.radios(
+                {
+                  path: isMailed.path,
+                  value: isMailed.value ? "link" : "none",
+                  set: (delivery) => isMailed.set(delivery === "link"),
+                },
+                {
+                  label: next.delivery,
+                  options: [
+                    { value: "link", label: next.link, end: next.lasts },
+                    { value: "none", label: next.none },
+                  ],
+                },
+              ),
+              isMailed.value && Effects(h, words, [mailTo(course.readers === null ? [] : [course.readers.owner])]),
+              fields.finish(next.change, back),
             );
           },
         });

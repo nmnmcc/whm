@@ -221,6 +221,8 @@ export const update = Effect.fnUntraced(function* (id: ServiceId, values: Values
   const goesOn = values.status === undefined || isLiveService(values.status);
   if (before !== undefined && pausedOn !== null && goesOn) yield* resumeTime(before, pausedOn);
   yield* writer.update(services).set(next).where(eq(services.id, id));
+  // A link shows the password that it was sent for, and no later one.
+  if ("password" in values) yield* writer.delete(tables.passwordLinks).where(eq(tables.passwordLinks.serviceId, id));
   if (values.productId !== undefined) yield* CustomFields.moveTo(id, values.productId);
   if (values.status !== undefined && values.status !== "pending") yield* Failures.settleSetup([id]);
   if (before !== undefined) yield* Metering.follow(id, before);

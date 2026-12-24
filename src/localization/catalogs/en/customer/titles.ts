@@ -14,6 +14,7 @@ export const titles = {
   SignInWith: "Sign-in",
   ForgotPassword: "Forgot password",
   ChoosePassword: "New password",
+  ServicePassword: "New password",
   VerifyEmail: "Confirm e-mail address",
   Invitation: "Invitation",
   Enter: "Sign-in",

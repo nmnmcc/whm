@@ -426,7 +426,7 @@ export const Service = Html.component({
                 !isInTrouble && history,
               ),
               ServiceForms(h, {
-                props: { service, mailedTo: course.mailedTo, form: isAboutUse ? null : form },
+                props: { service, course, abilities, form: isAboutUse ? null : form },
                 onEmit: { Finished: () => Message.Finished() },
               }),
             ),

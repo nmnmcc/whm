@@ -153,6 +153,26 @@ export const StaffSuspension = Schema.Struct({
 });
 export type StaffSuspension = typeof StaffSuspension.Type;
 
+/** How staff give the account of a service another password. */
+export const PasswordChange = Schema.Struct({
+  /** Without one, a new password is made, by the panel where that does it itself. */
+  password: Schema.NullOr(NewPassword),
+  /** Whether the customer gets a mail with a link that shows the password once, within a day. */
+  isMailed: Schema.Boolean,
+});
+export type PasswordChange = typeof PasswordChange.Type;
+
+/** What a link in a mail shows of a service, besides its password. */
+export const PasswordLink = Schema.Struct({
+  service: ServiceName,
+  /** The server that it is at, if it is at one. */
+  hostname: Schema.NullOr(HostName),
+  username: Schema.String,
+  /** When the link ends, if nobody follows it before. */
+  until: Schema.DateTimeUtc,
+});
+export type PasswordLink = typeof PasswordLink.Type;
+
 /** What staff have done with the account of a service at its panel. */
 export const PanelWork = Schema.TaggedUnion({
   Create: {},

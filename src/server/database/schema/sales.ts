@@ -1264,6 +1264,25 @@ export const paymentLinks = snakeCase.table(
   (t) => [uniqueIndex().on(t.digest), index().on(t.senderId)],
 );
 
+/** A link that shows its customer the password of a service once. A new one takes the place of the one before. */
+export const passwordLinks = snakeCase.table(
+  "password_links",
+  {
+    serviceId: uuid()
+      .$type<ServiceId>()
+      .primaryKey()
+      .references(() => services.id, { onDelete: "cascade" }),
+    /** Who got it. If the service is given to somebody else, it shows nothing any more. */
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    digest: bytes().notNull(),
+    expiresAt: instant().notNull(),
+  },
+  (t) => [uniqueIndex().on(t.digest), index().on(t.customerId), index().on(t.expiresAt)],
+);
+
 /**
  * A change of a customer's credit. With an invoice it moves credit between
  * the two; without one, credit was granted or taken away. Entries are only

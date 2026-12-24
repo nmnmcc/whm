@@ -9,7 +9,7 @@ import { InvoiceId, ServiceId } from "../Ids.ts";
 import { UsageLimit } from "../Metering.ts";
 import { MachineAction } from "../Modules.ts";
 import { Page } from "../Page.ts";
-import { NewPassword, ShownPassword } from "../Password.ts";
+import { ShownPassword } from "../Password.ts";
 import { InvoiceName } from "../Reference.ts";
 import { DueDayMove } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
@@ -20,6 +20,7 @@ import {
   CancelRequestFilter,
   PanelAbilities,
   PanelWork,
+  PasswordChange,
   ServiceCounts,
   ServiceCountsFilter,
   ServiceEdit,
@@ -42,7 +43,6 @@ const limited = [...error, TooMany];
 const params = { id: ServiceId };
 const csv = HttpApiSchema.StreamUint8Array({ contentType: "text/csv" });
 const acting = { ...params, action: MachineAction };
-const password = Schema.Struct({ password: NewPassword });
 
 export class StaffServicesApi extends HttpApiGroup.make("staffServices")
   .add(
@@ -161,13 +161,8 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       success: Schema.URLFromString,
       error,
     }).annotate(NeedsOfStaff, "services.passwords"),
-    /** Changes the password at the panel. */
-    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: password, error }).annotate(
-      NeedsOfStaff,
-      "services.passwords",
-    ),
-    /** Has the panel choose a new password, where it does that itself. It is kept, and shown like any other. */
-    HttpApiEndpoint.post("newPassword", "/services/:id/new-password", { params, error }).annotate(
+    /** Changes the password at the panel, to the one that is given or to a new one. It is kept, and shown like any other. */
+    HttpApiEndpoint.put("setPassword", "/services/:id/password", { params, payload: PasswordChange, error }).annotate(
       NeedsOfStaff,
       "services.passwords",
     ),

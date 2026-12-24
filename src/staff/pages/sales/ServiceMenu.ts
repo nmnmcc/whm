@@ -32,11 +32,6 @@ class SignInToPanel extends UiHttpApi.CommandService<SignInToPanel>()("staff/Sig
   group: "staffServices",
   endpoint: "signIn",
 }) {}
-class NewPassword extends UiHttpApi.CommandService<NewPassword>()("staff/NewServicePassword", {
-  ...commands,
-  group: "staffServices",
-  endpoint: "newPassword",
-}) {}
 class RemoveService extends UiHttpApi.CommandService<RemoveService>()("staff/RemoveService", {
   ...commands,
   group: "staffServices",
@@ -71,10 +66,8 @@ export const ServiceDeeds = More.make("ServiceDeeds", ServiceId, {
   unsuspend: work({ _tag: "Unsuspend" }),
   change: work({ _tag: "Change" }),
   terminate: work({ _tag: "Terminate" }),
-  // The panel chooses the password where it does that itself.
-  newPassword: More.doing({ command: NewPassword, needs: "services.passwords", args: about }),
   remove: More.doing({ command: RemoveService, args: about, backTo: () => StaffRoute.Services.href() }),
-}).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, NewPassword.layer, RemoveService.layer]));
+}).pipe(Component.provide([WatchRecord.layer, WorkAtPanel.layer, RemoveService.layer]));
 
 type Form = "cancel" | "edit" | "handover" | "move" | "password" | "suspend";
 
@@ -148,18 +141,8 @@ export const entriesOf = (
     rest: More.possible([
       maySecret &&
         can.has("password") &&
-        abilities.password === "reader" &&
+        abilities.password !== null &&
         asking("password", { label: own.password, icon: "key", group: account }),
-      maySecret &&
-        can.has("password") &&
-        abilities.password === "panel" && {
-          name: "newPassword",
-          label: own.newPassword,
-          icon: "key",
-          group: account,
-          doubt: { question: own.newPasswordQuestion(title), consequence: own.newPasswordConsequence },
-          success: own.newPasswordDone,
-        },
       mayWork &&
         panel !== null &&
         can.has("change") && {

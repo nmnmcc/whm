@@ -105,6 +105,11 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   ];
 });
 
+const ofOwner = Effect.fnUntraced(function* (id: CustomerId) {
+  const { read } = yield* Database;
+  return [ownerOf(yield* present(yield* asked(read.query.customers.findFirst({ where: { id } }))))];
+});
+
 /** The addresses that such a message to a customer goes to. */
 export const addressesOf = (id: CustomerId, message: Message) =>
   Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
@@ -309,7 +314,7 @@ const ofStaff = Effect.fnUntraced(function* (
 });
 
 /** Those among whom nobody gets a mail that is meant for somebody else. */
-const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Payer", "Person"];
+const alone: ReadonlyArray<Recipient["_tag"]> = ["Contact", "Owner", "Payer", "Person"];
 
 /** Those who get a message, each of them once. */
 export const readersOf = Effect.fn("Mail.readersOf")(function* (
@@ -323,6 +328,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   }
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
+    Owner: ({ customerId }) => ofOwner(customerId),
     Chosen: ({ customerId, to }) => ofChosen(customerId, to, message),
     Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),

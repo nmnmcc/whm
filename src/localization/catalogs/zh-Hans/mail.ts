@@ -228,6 +228,10 @@ export const mail: Messages["mail"] = {
         "您可以在此管理服务：\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `新密码：${service}`,
+      body: letter(`您的服务 ${service} 已设置新密码。`, "以下链接可显示一次新密码，有效期至 {{until}}：\n{{link}}"),
+    },
     ServiceSuspended: {
       subject: `服务已暂停：${service}`,
       body: letter(
@@ -623,6 +627,7 @@ export const mail: Messages["mail"] = {
     answer: "回复",
     check_details: "核对资料",
     choose_password: "设置密码",
+    see_password: "查看密码",
     confirm_address: "确认邮箱",
     open: "打开",
     pay: "立即付款",
