@@ -7,9 +7,10 @@ import { beginningOf } from "#domain/Markdown";
 import type { Watchable } from "#domain/Matter";
 import type { MentionPlace } from "#domain/Mentions";
 import type { Notice, Reading } from "#domain/Notices";
-import { grants } from "#domain/Permission";
+import { covers, grants } from "#domain/Permission";
 
 import * as DailyHistory from "./DailyHistory.ts";
+import { beyond } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as Logs from "./Logs.ts";
@@ -21,7 +22,7 @@ import * as Search from "./Search.ts";
 import { self } from "./Staff.ts";
 import * as Support from "./Support.ts";
 
-const { activities, admins, projectWatchers, ticketWatchers, todos, watches } = tables;
+const { activities, admins, letIns, projectWatchers, roles, signIns, ticketWatchers, todos, watches } = tables;
 
 /** Whoever does not deal with so many of a kind has no use for more of them. */
 const most = 50;
@@ -148,6 +149,27 @@ const news = Effect.fnUntraced(function* ({ at, since }: Told) {
   );
 });
 
+/** The colleagues who have lost the second step and wait, for whoever may let them in. */
+const lettingIn = Effect.fnUntraced(function* ({ at }: Told) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const { permissions } = yield* self;
+  if (!grants(permissions, "admins.change")) return [];
+  const { createdAt, expiresAt, id, isLetIn } = letIns;
+  const waiting = yield* read
+    .select({ id, createdAt, admin: { id: admins.id, name: admins.name }, theirs: roles.permissions })
+    .from(letIns)
+    .innerJoin(signIns, eq(signIns.digest, letIns.signIn))
+    .innerJoin(admins, eq(admins.id, signIns.adminId))
+    .innerJoin(roles, eq(roles.id, admins.roleId))
+    .where(and(gt(expiresAt, now), eq(isLetIn, false)));
+  // Nothing in the database changes when one of them has waited for too long.
+  if (Array.isReadonlyArrayNonEmpty(waiting)) yield* beyond;
+  return Array.flatMap(waiting, ({ admin, createdAt: since, id: letIn, theirs }): ReadonlyArray<Notice> =>
+    covers(permissions, theirs) ? [{ _tag: "LettingIn", id: letIn, admin, ...at(since) }] : [],
+  );
+});
+
 /** How the daily work went, for whoever may read the logs. */
 const dailyWork = Effect.fnUntraced(function* ({ at, since }: Told) {
   return Array.map(yield* DailyHistory.ended(since), ({ endedAt, run, took }): Notice => ({
@@ -178,8 +200,8 @@ export const all = Effect.gen(function* () {
   };
   const release = grants(permissions, "all") ? yield* newer : null;
   const parts = yield* Effect.all(
-    [mentions(told), news(told), grants(permissions, "logs") ? dailyWork(told) : Effect.succeed([])],
-    { concurrency: 3 },
+    [mentions(told), news(told), lettingIn(told), grants(permissions, "logs") ? dailyWork(told) : Effect.succeed([])],
+    { concurrency: 4 },
   );
   const released: ReadonlyArray<Notice> =
     release === null

@@ -998,9 +998,20 @@ export const setup = {
     sendReset: "Send password link",
     inviteAgain: "Send invitation again",
     linkSent: "Link sent",
-    removeSteps: "Switch off two-step sign-in",
-    stepsQuestion: (name: string) => `Switch off two-step sign-in for ${name}`,
-    stepsConsequence: "Passkeys and recovery codes are deleted too",
+    /** For a colleague who has lost the second step. */
+    letIn: {
+      title: (name: string) => `Let in ${name}`,
+      action: "Let in",
+      colleague: "Administrator",
+      time: "Time",
+      now: "This request",
+      before: "Last sign-in",
+      stepsEnd: "Second steps deleted",
+      sessionsEnd: "Devices signed out",
+      mail: "E-mail",
+      done: "Let in; two-step sign-in has to be set up again",
+      nobody: "Nobody waits to be let in",
+    },
   },
   /** What the settings were, are, and will be once somebody publishes them. */
   versions: {

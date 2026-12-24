@@ -2,9 +2,12 @@
 import { assert, layer } from "@effect/vitest";
 import { Effect, Schema } from "effect";
 
+import { password } from "#demo/Browser";
+import { colleagueEmail } from "#demo/Sample";
 import { SettingsForm } from "#domain/Settings";
 
-import { asked, listenTo, opened, wide } from "./person.ts";
+import { Installation } from "./installation.ts";
+import { asked, browsers, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
 import { at, Office, services } from "./walk.ts";
 
 layer(services, {
@@ -104,6 +107,73 @@ layer(services, {
 
       yield* asked(() => page.goto(at("/admin/settings/flow"), { waitUntil: "networkidle" }));
       assert.strictEqual(yield* asked(() => notices.count()), before + 1);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let a colleague in who has lost the second step, by the number that they say on the phone", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const office = yield* Office;
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const come = (to: string) => asked(() => page.goto(at(to), { waitUntil: "networkidle" }));
+
+      // She has a key on one computer.
+      const laptop = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(laptop, url, "staff", colleagueEmail);
+      const own = yield* opened(laptop);
+      const devices = yield* asked(() => laptop.newCDPSession(own));
+      yield* asked(() => devices.send("WebAuthn.enable"));
+      yield* asked(() =>
+        devices.send("WebAuthn.addVirtualAuthenticator", {
+          options: {
+            protocol: "ctap2",
+            transport: "internal",
+            hasResidentKey: true,
+            hasUserVerification: true,
+            isUserVerified: true,
+          },
+        }),
+      );
+      yield* asked(() => own.goto(at("/admin/profile/security?edit=passkeys"), { waitUntil: "networkidle" }));
+      yield* asked(() => own.locator("dialog[open] [name=name]").fill("Laptop"));
+      yield* asked(() => own.locator("dialog[open] button[type=submit]").click());
+      yield* asked(() => own.locator("dialog[open] li code").first().waitFor());
+
+      // Another one has none of it.
+      const other = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => other.goto(at("/admin/login"), { waitUntil: "networkidle" }));
+      yield* asked(() => other.locator("main [name=email]").fill(colleagueEmail));
+      yield* asked(() => other.locator("main [name=password]").fill(password));
+      yield* asked(() => other.locator("main form button[type=submit]").click());
+      yield* asked(() => other.getByRole("link", { name: "Recover sign-in" }).click());
+      yield* asked(() => other.getByRole("button", { name: "Ask to be let in" }).click());
+      const number = yield* asked(() => other.locator(".waiting-number").innerText());
+      yield* asked(() => other.getByRole("rowheader", { name: "Ada" }).waitFor());
+      yield* asked(() => other.getByText(`recover ${colleagueEmail}`).waitFor());
+      assert.deepStrictEqual(yield* obstacles(other), []);
+
+      // The bell leads there.
+      yield* come("/admin/admins");
+      yield* asked(() => page.getByRole("button", { name: "Notifications" }).click());
+      yield* asked(() => page.getByRole("link", { name: "Let in Grace Hopper" }).click());
+      yield* asked(() => page.waitForURL(/\/recovery$/u));
+      const main = page.locator("main");
+      yield* asked(() => main.getByText("Waiting to be let in").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => main.locator("label", { hasText: number }).click());
+      yield* asked(() => main.getByRole("button", { name: "Let in", exact: true }).click());
+      yield* asked(() => main.getByRole("status").filter({ hasText: "has to be set up again" }).waitFor());
+      yield* asked(() => other.waitForURL(/\/admin$/u));
+
+      // There is no other step any more, nor anybody who waits.
+      yield* asked(() => main.getByText("Nobody waits").waitFor({ state: "detached" }));
+      yield* come("/admin/admins");
+      const row = page.getByRole("row", { name: /Grace Hopper/u });
+      yield* asked(() => row.getByRole("cell", { name: "No", exact: true }).waitFor());
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );

@@ -207,9 +207,15 @@ If no device is left, **staff** take the second step away, in **Customers → Pe
 
 In both cases the person is signed out everywhere.
 
-**Staff** ask a colleague who may change administrators and may do all that they may, and who takes the second step away in
-**Settings → Administrators**. Whoever does that has to be sure whom they are talking to. If there is no such colleague, use
-the [command line](operating.md#locked-out).
+**Staff** are let in by a colleague who may change administrators and may do all that they may. Their browser shows a number
+in the same way, and who of these colleagues is there. [The bell](operating.md#what-you-are-told) tells all of them, and leads
+to **Let in**: the time, the browser and the network address of the request stand beside those of the last sign-in. Whoever
+asks has shown the password, which may be stolen. So call your colleague at a number that you know, and choose the number that
+they tell you. The right one lets the browser in, and a wrong one refuses it.
+
+Whoever was let in like that begins anew: their passkeys, their authenticator and their recovery codes are deleted, they are
+signed out everywhere else, and a mail tells them so. If there is no such colleague, use the
+[command line](operating.md#locked-out). The page has the command.
 
 ### Before what weighs much
 
