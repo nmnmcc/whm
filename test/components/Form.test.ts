@@ -14,7 +14,7 @@ import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { gathered } from "#domain/Completed";
 import { Refused } from "#domain/Errors";
-import { expects } from "#domain/Problem";
+import { expects, noNumber, unreadableNumber } from "#domain/Problem";
 import { Line, OptionalLine } from "#domain/Text";
 import { TranslatedBody, TranslatedLine } from "#domain/Translated";
 import { shared } from "#localization/catalogs/de/shared";
@@ -488,6 +488,18 @@ layer(clients)("A form from the server", ({ effect }) => {
       const kept = yield* Schema.encodeEffect(Schema.fromJsonString(Schema.Unknown))(state);
       assert.include(kept, "a setup to finish");
       assert.notInclude(kept, "a secret");
+    }),
+  );
+
+  it.effect("is there again as it was, also with numbers that nobody has written yet", () =>
+    Effect.gen(function* () {
+      const Held = Form.unfinished(
+        Schema.toEncoded(Schema.Struct({ name: Schema.String, prices: Schema.Array(Schema.NullOr(Schema.Finite)) })),
+      );
+      const held = { name: "NaN", prices: [noNumber, unreadableNumber, null, 12] };
+      const Written = Schema.fromJsonString(Schema.toCodecJson(Held));
+      const back = yield* Schema.decodeEffect(Written)(yield* Schema.encodeEffect(Written)(held));
+      assert.deepStrictEqual(back, held);
     }),
   );
 });
