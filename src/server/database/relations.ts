@@ -293,6 +293,7 @@ export const relations = defineRelations(schema, (r) => ({
     user: r.one.users({ from: r.orders.userId, to: r.users.id }),
     services: r.many.services(),
     domains: r.many.domains(),
+    upgrade: r.one.upgrades({ from: r.orders.upgradeId, to: r.upgrades.id }),
   },
   services: {
     customer: r.one.customers({ from: r.services.customerId, to: r.customers.id, optional: false }),
@@ -325,6 +326,7 @@ export const relations = defineRelations(schema, (r) => ({
   upgrades: {
     service: r.one.services({ from: r.upgrades.serviceId, to: r.services.id, optional: false }),
     product: r.one.products({ from: r.upgrades.productId, to: r.products.id, optional: false }),
+    previousProduct: r.one.products({ from: r.upgrades.previousProductId, to: r.products.id, optional: false }),
     lines: r.many.invoiceItems(),
   },
   cancelRequests: {

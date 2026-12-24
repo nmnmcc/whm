@@ -77,6 +77,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderAccepted: "Pedido aceito",
     OrderCancelled: "Pedido cancelado",
     OrderReopened: "Pedido devolvido para pendente",
+    OrderNoted: "Observações de um pedido alteradas",
     OrderLabelled: "Status de um pedido alterado",
     OrderReferred: "Pedido atribuído a um afiliado",
     OrderNotReferred: "Afiliado de um pedido retirado",

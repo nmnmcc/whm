@@ -17,6 +17,7 @@ import { Words } from "#components/Words";
 import { type CustomerId, UserId } from "#domain/Ids";
 import type { StaffInvoiceFilter } from "#domain/Invoices";
 import { CustomerName } from "#domain/Reference";
+import { activityText } from "#localization/ActivityText";
 
 import { CustomerLink, DomainLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -25,7 +26,6 @@ import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
 import { PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
-import { activityText } from "../logs/ActivityText.ts";
 
 /** Few enough that what follows is seen too. */
 const few = 5;
@@ -152,7 +152,7 @@ export const TicketCustomer = Html.component({
                   key: id,
                   when: format.instant(createdAt),
                   who: name ?? messages.vocabulary.actorKind[actor],
-                  what: activityText(h.reads, activity),
+                  what: activityText(h.reads.words, activity),
                 })),
               ),
             ),

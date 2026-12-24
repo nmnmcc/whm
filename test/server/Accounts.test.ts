@@ -25,6 +25,7 @@ import { inquiry, known, ofAccount, operation, present } from "#server/Operation
 import { Passwords } from "#server/security/Passwords";
 import * as Sessions from "#server/Sessions";
 import * as Staff from "#server/Staff";
+import * as Standing from "#server/Standing";
 import * as Users from "#server/Users";
 
 import * as World from "../support/world.ts";
@@ -382,7 +383,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
       assert.isFalse(yield* isSignedIn(token));
       // They are still someone who can sign in, but get into no account.
       assert.isFalse(yield* isSignedIn(yield* signIn()));
-      yield* World.onAccount(id, Accounts.mark("active"));
+      yield* World.onAccount(id, Standing.mark("active"));
       assert.isTrue(yield* isSignedIn(yield* signIn()));
     }),
   );

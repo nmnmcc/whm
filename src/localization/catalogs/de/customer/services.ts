@@ -100,17 +100,4 @@ export const services: CustomerTexts["services"] = {
     asCredit: (amount: string) => `Änderung sofort; ${amount} als Guthaben`,
     apply: "Ändern",
   },
-  orders: {
-    order: "Bestellung",
-    invoice: "Rechnung",
-    empty: "Keine Bestellungen",
-    title: (number: string) => `Bestellung ${number}`,
-    unpaid: "Zahlung offen",
-    toInvoice: "Rechnung",
-    checking: "Bezahlt, in Prüfung",
-    promotion: "Aktionscode",
-    notes: "Anmerkungen",
-    items: "Positionen",
-    renewed: (period: string) => `verlängert für ${period}`,
-  },
 };

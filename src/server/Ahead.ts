@@ -11,7 +11,7 @@ import type { CustomerId, InvoiceId, ServiceId } from "#domain/Ids";
 import type { InvoiceWay } from "#domain/Invoices";
 import type { GatewayName } from "#domain/Modules";
 import { hasEnded } from "#domain/Payments";
-import { chargeDays, following, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
+import { chargeDays, following, givenUpOn, lateBy, noticeDays, type Pursuit, reachedBy } from "#domain/Pursuit";
 import type { Settings } from "#domain/Settings";
 import type { Planned } from "#domain/Simulation";
 import { isLiveDomain, isLiveService } from "#domain/Vocabulary";
@@ -106,8 +106,9 @@ const terminations = (invoice: Found, terminateAfter: number | null): ReadonlyAr
 /** The days on which an invoice is given up, and with it an order that waits for its payment. */
 const cancellations = (
   { credit, dueOn, items, orders, paid }: Found,
-  { cancelInvoicesAfter, cancelOrdersAfter }: Settings,
+  settings: Settings,
 ): ReadonlyArray<CalendarDate.CalendarDate> => {
+  const { cancelInvoicesAfter } = settings;
   const goesOn = Array.some(
     items,
     ({ domainId, serviceId, upgradeId }) => domainId !== null || serviceId !== null || upgradeId !== null,
@@ -120,7 +121,7 @@ const cancellations = (
     ...(cancelInvoicesAfter === null || goesOn || paid !== 0 || credit !== 0
       ? []
       : [lateBy(dueOn, cancelInvoicesAfter)]),
-    ...(cancelOrdersAfter === null || !isWaiting ? [] : [CalendarDate.addDays(dueOn, cancelOrdersAfter)]),
+    ...(isWaiting ? Array.fromNullishOr(givenUpOn(dueOn, settings)) : []),
   ];
 };
 

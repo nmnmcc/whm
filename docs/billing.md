@@ -480,6 +480,21 @@ Several that are ticked are renewed together with one invoice and one payment, o
 off. Whatever cannot be changed stays ticked, with the reason. Domains that are ticked have
 [more settings](integrations.md#registrars) that are changed together.
 
+### The orders of a customer
+
+**Orders** has everything that a customer has ordered: new products and domains, renewals paid ahead, and
+[changes of a plan](#changing-a-plan). Each says what was ordered, what it is for, and how it stands: unpaid, in progress,
+completed or cancelled. Customers do not read that an order was marked as fraud, but that it is cancelled. The list can be
+narrowed down by status, product and day, searched by number and by what is in an order, and kept as a CSV file.
+
+The page of an order has what each thing in it costs, its invoice, what the customer wrote with it, and what happened to it
+and to its invoice. As long as nothing of an order is paid, runs or is on its way, the customer can cancel it, and its
+invoice with it. If you [cancel unpaid orders](#what-staff-do-with-an-order), the page also says on which day that happens.
+What the customer wrote can be changed until the order is accepted.
+
+What happened names those who sign in to the account. Of your staff it says only that it was staff. Contacts read about
+invoices, services and domains what they may see of them.
+
 ### All renewals of a customer
 
 The page **Renewals** has every service with its add-ons and every domain that is paid for again and again: until when it is
@@ -1106,8 +1121,9 @@ the same reason, a product keeps its panel once it has services at servers.
   the difference now and the new price from the next renewal on.
 - **To another cycle**, a new period begins today. The customer pays for it, less what is left of the old one.
 
-The change is made as soon as it is paid, or at once if nothing is due. If a renewal is invoiced before that, the unpaid
-change is withdrawn, as its price no longer fits.
+A change is an order, and stands among [the orders of the customer](#the-orders-of-a-customer) and those that staff see. It is
+made as soon as it is paid, or at once if nothing is due, and nobody has to accept it. If a renewal is invoiced before that,
+the order is cancelled, as its price no longer fits.
 
 If the new plan is cheaper, it depends on **Credit for downgrades**. With it, the customer gets the difference as credit, but
 never more than was really paid for the time that is left. Without it, which is how it is at first, the plan changes and

@@ -12,11 +12,11 @@ import { Table } from "#components/Table";
 import { Words } from "#components/Words";
 import { Event } from "#domain/Hooks";
 import { HookDeliveryId } from "#domain/Ids";
+import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { activityText } from "../logs/ActivityText.ts";
 import { DeliveryBadge } from "./HookForm.ts";
 
 const group = "hooks";
@@ -64,7 +64,7 @@ export const HookDelivery = Html.component({
                   state: DeliveryBadge(h, texts, status),
                   actions: [AgainButton(h, { props: { subject: id, label: own.resend, success: own.resent } })],
                 }),
-                h.p(h.strong(activityText({ texts, words }, event.activity))),
+                h.p(h.strong(activityText(words, event.activity))),
                 Facts(h, [
                   [
                     titles.Hook,

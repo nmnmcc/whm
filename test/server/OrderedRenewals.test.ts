@@ -74,7 +74,8 @@ layer(World.layer, { buildPerTest: true })("A domain that its customer renews", 
       assert.deepStrictEqual(yield* heard, ["register example.com", "renew 3 example.com"]);
       assert.strictEqual(yield* statusOf(order.id), "active");
       const { renewals } = yield* World.onAccount(domain.customerId, Orders.view(order.id));
-      assert.deepStrictEqual(renewals, [{ id: domain.id, name: domain.name, until: CalendarDate.make("2029-01-15") }]);
+      World.isWith(renewals[0], { id: domain.id, name: domain.name, until: CalendarDate.make("2029-01-15") });
+      assert.deepStrictEqual(renewals[0]?.billed?.price, World.dollars(3000));
       // What was agreed for each year stays, and is not billed before its time.
       yield* World.liveThrough("2028-12-31");
       assert.deepStrictEqual(yield* owed(domain), []);

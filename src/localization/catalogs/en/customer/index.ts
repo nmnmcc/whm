@@ -6,6 +6,7 @@ import { domains } from "./domains.ts";
 import { entrance } from "./entrance.ts";
 import { frame } from "./frame.ts";
 import { home } from "./home.ts";
+import { orders } from "./orders.ts";
 import { products } from "./products.ts";
 import { projects } from "./projects.ts";
 import { renewals } from "./renewals.ts";
@@ -24,6 +25,7 @@ export const texts = {
   domains,
   entrance,
   home,
+  orders,
   products,
   projects,
   renewals,

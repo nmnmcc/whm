@@ -14,6 +14,7 @@ import * as Logs from "../Logs.ts";
 import { inquiry, ofAccount, operation, withAccount } from "../Operation.ts";
 import * as Sessions from "../Sessions.ts";
 import * as Several from "../Several.ts";
+import * as Standing from "../Standing.ts";
 import * as TaxIds from "../TaxIds.ts";
 import * as Totals from "../Totals.ts";
 import { permitted } from "./Access.ts";
@@ -54,7 +55,7 @@ export const CustomersLive = HttpApiBuilder.group(Api, "customers", (handlers) =
     edit: (request) => change(Accounts.edit(request.payload))(request),
     agree: (request) => change(Accounts.agree(request.payload))(request),
     changeEmail: (request) => change(Accounts.correctAddress(request.payload.email))(request),
-    mark: (request) => change(Accounts.mark(request.payload.status))(request),
+    mark: (request) => change(Standing.mark(request.payload.status))(request),
     close: change(Erasure.close()),
     merge: ({ params, payload: { otherId, remains } }) =>
       Effect.andThen(

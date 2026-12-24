@@ -40,7 +40,7 @@ export const tellingOf = (event: Event, { format, messages, translate }: Wording
     [own.status, Array.join(Array.filter(statuses, Predicate.isNotUndefined), ", ")],
   ] as const;
   return {
-    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText(activity, messages, format, { modules, translate })}`,
+    title: `${by.name ?? vocabulary.actorKind[by.kind]}: ${activityText({ format, messages, naming: { modules, translate } }, activity)}`,
     facts: Array.flatMap(facts, ([name, value]) => (value ? [{ name, value }] : [])),
     link: event.link === null ? null : { label: own.open, href: event.link },
   };

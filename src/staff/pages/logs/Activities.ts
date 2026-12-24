@@ -12,13 +12,13 @@ import { Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import { ActorKind } from "#domain/Vocabulary";
+import { activityText } from "#localization/ActivityText";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ListAdmins } from "../setup/Parts.ts";
-import { activityText } from "./ActivityText.ts";
 import { Days, LogLine, NoEntries } from "./Log.ts";
 
 class ListActivities extends UiHttpApi.QueryService<ListActivities>()("staff/ListActivities", {
@@ -106,7 +106,7 @@ export const Activities = Html.component({
                               StaffRoute.User.href({ params: { id: person.id } });
                         return LogLine(h, words, {
                           id,
-                          title: activityText({ texts, words }, activity),
+                          title: activityText(words, activity),
                           about: [
                             name ?? vocabulary.actorKind[actor],
                             program === null ? "" : own.withKey(program),

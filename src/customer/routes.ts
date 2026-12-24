@@ -167,7 +167,10 @@ export const CustomerRoute = Route.union({
   Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
   Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
-  Order: Route.make("/orders/:id", { params: { id: OrderId } }),
+  Order: Route.make("/orders/:id", {
+    params: { id: OrderId },
+    search: { edit: Schema.optionalKey(Schema.Literal("notes")) },
+  }),
 
   Invoices: Route.make("/invoices", { search: InvoiceFilter.fields }),
   /** Whoever comes back from a payment processor and has not paid learns why. */

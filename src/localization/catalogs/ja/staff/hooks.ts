@@ -72,6 +72,7 @@ export const hooks: StaffTexts["hooks"] = {
     OrderAccepted: "注文の承認",
     OrderCancelled: "注文の取消",
     OrderReopened: "注文の処理待ちへの差し戻し",
+    OrderNoted: "注文の備考の変更",
     OrderLabelled: "注文のステータスの変更",
     OrderReferred: "注文の紹介者の設定",
     OrderNotReferred: "注文の紹介者の解除",

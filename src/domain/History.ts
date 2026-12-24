@@ -1,0 +1,67 @@
+/** What happened to something that a customer has, as they may read it. */
+import { Record, Schema, Struct } from "effect";
+
+import { Activity } from "./Activity.ts";
+import { ActivityId } from "./Ids.ts";
+import { RecordId } from "./Matter.ts";
+import { ActorKind, type ContactPermission } from "./Vocabulary.ts";
+
+/** Who did something. Only those who sign in to the account are named. */
+export const Doer = Schema.Struct({ kind: ActorKind, name: Schema.NullOr(Schema.String) });
+export type Doer = typeof Doer.Type;
+
+/** What a customer is told of, and what someone must be allowed to see in the account to be told of it. */
+export const needsOfHistory = {
+  OrderPlaced: "orders",
+  OrderAccepted: "orders",
+  OrderCancelled: "orders",
+  OrderReopened: "orders",
+  OrderNoted: "orders",
+
+  InvoiceCreated: "billing",
+  InvoiceIssued: "billing",
+  InvoiceEdited: "billing",
+  InvoiceReduced: "billing",
+  InvoiceCancelled: "billing",
+  InvoiceDeferred: "billing",
+  InvoiceReopened: "billing",
+  InvoicePaid: "billing",
+  LateFeeAdded: "billing",
+  CreditNoteIssued: "billing",
+  DebitNoteIssued: "billing",
+  PaymentReceived: "billing",
+  PaymentRefunded: "billing",
+  PaymentFailed: "billing",
+  ChargeFailed: "billing",
+
+  ServiceActed: "services",
+  MailboxMade: "services",
+  CancellationRequested: "services",
+  CancellationDismissed: "services",
+  UsageLimitSet: "services",
+  DueDayMoved: "services",
+  UpgradeApplied: "services",
+
+  DomainActed: "domains",
+  AutoRenewChanged: "domains",
+  DomainExtraOrdered: "domains",
+  DomainExtraEnded: "domains",
+} as const satisfies Partial<Record<Activity["_tag"], ContactPermission>>;
+
+export const HistoryKind = Schema.Literals(Struct.keys(needsOfHistory));
+export type HistoryKind = typeof HistoryKind.Type;
+
+export const HistoryEntry = Schema.Struct({
+  id: ActivityId,
+  by: Doer,
+  activity: Schema.Union(Record.values(Struct.pick(Activity.cases, HistoryKind.literals))),
+  createdAt: Schema.DateTimeUtc,
+});
+export type HistoryEntry = typeof HistoryEntry.Type;
+
+export const HistoryOfOwn = Schema.Struct({
+  /** The ID of a service, a domain, an order or an invoice of the account. */
+  about: RecordId,
+  before: Schema.optionalKey(ActivityId),
+});
+export type HistoryOfOwn = typeof HistoryOfOwn.Type;

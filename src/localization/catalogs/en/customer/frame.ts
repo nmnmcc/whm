@@ -1,5 +1,7 @@
 /** What stands around every page. */
 export const frame = {
+  /** What happened to something that the customer has. */
+  history: "History",
   areas: {
     products: "Products",
     billing: "Billing",
