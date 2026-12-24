@@ -299,6 +299,9 @@ export const Queue = Html.component({
                   .attr("href", StaffRoute.Invoices.href({ search: { status: "overdue", group: "customer" } }))
                   .children(own.byCustomer),
               ),
+            filter.kind === "Order" &&
+              visit.sees("Orders") &&
+              h.p(h.a.attr("href", StaffRoute.Orders.href({ search: { status: "pending" } })).children(own.byOrder)),
             Finishing(
               h,
               look === "list"
