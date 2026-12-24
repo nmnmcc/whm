@@ -22,7 +22,7 @@ import * as Format from "#localization/Format";
 
 import { password } from "./Browser.ts";
 import { Channel, type Code, Day, type Letter, type Progress } from "./Stage.ts";
-import { places, Start } from "./Start.ts";
+import { Brand, places, Start } from "./Start.ts";
 import { homeIn, texts } from "./Texts.ts";
 import { Codes, Letters, Opened, PassDay, Save, Scan, Welcome } from "./Theatre.ts";
 
@@ -242,14 +242,15 @@ const Shell = Html.component({
     const { language, region, url } = h.props;
     const { place } = model;
     const words = texts[language];
+    const home = `../${homeIn(language)}`;
     const progress = Option.getOrElse(AsyncResult.value(h.queries.opened), (): Progress => ({
       _tag: "Underway",
       step: "files",
     }));
     if (place === null || progress._tag !== "Open") {
       return AsyncResult.isFailure(h.queries.opened)
-        ? h.main.class("start").children(h.p.class("start-brand").children(Sign(h), brand), h.p(words.failed))
-        : Start(h, words, { progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
+        ? h.main.class("start").children(Brand(h, home), h.p(words.failed))
+        : Start(h, words, { home, progress, chosen: place, onChose: (chosen) => Message.Chose({ place: chosen }) });
     }
 
     const { day, money } = formatOf(language, region);
@@ -316,7 +317,7 @@ const Shell = Html.component({
             .children(
               LinkButton(h, { label: words.startOver, look: "text", href: "" }),
               LinkButton(h, { label: "GitHub", look: "text", href: "https://github.com/nmnmcc/wsctl" }),
-              LinkButton(h, { label: words.website, href: `../${homeIn(language)}` }),
+              LinkButton(h, { label: words.website, href: home }),
             ),
         ),
       h.div

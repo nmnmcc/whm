@@ -23,25 +23,26 @@ layer(NodeServices.layer)("The catalogs", (it) => {
   it.effect("use the words of the glossary", () =>
     Effect.gen(function* () {
       const files = yield* FileSystem.FileSystem;
-      const catalogs = "src/localization/catalogs";
       const unwanted = rows(yield* files.readFileString("GLOSSARY.md"));
       assert.isNotEmpty(unwanted);
-      const found = yield* Effect.forEach(
-        Array.filter(yield* files.readDirectory(catalogs, { recursive: true }), String.endsWith(".ts")),
-        (file) =>
-          Effect.map(files.readFileString(`${catalogs}/${file}`), (source) =>
-            pipe(
-              unwanted,
-              Array.filter(
-                ([where = "", word = ""]) =>
-                  String.startsWith(String.replaceAll("`", "")(where))(file) &&
-                  Array.some(textsIn(source), String.includes(word)),
+      const found = yield* Effect.forEach(["src/localization/catalogs", "src/website/catalogs"], (catalogs) =>
+        Effect.flatMap(files.readDirectory(catalogs, { recursive: true }), (names) =>
+          Effect.forEach(Array.filter(names, String.endsWith(".ts")), (file) =>
+            Effect.map(files.readFileString(`${catalogs}/${file}`), (source) =>
+              pipe(
+                unwanted,
+                Array.filter(
+                  ([where = "", word = ""]) =>
+                    String.startsWith(String.replaceAll("`", "")(where))(file) &&
+                    Array.some(textsIn(source), String.includes(word)),
+                ),
+                Array.map(([, word, instead]) => `${file}: ${word} → ${instead}`),
               ),
-              Array.map(([, word, instead]) => `${file}: ${word} → ${instead}`),
             ),
           ),
+        ),
       );
-      assert.deepStrictEqual(Array.flatten(found), []);
+      assert.deepStrictEqual(Array.flatten(Array.flatten(found)), []);
     }),
   );
 });

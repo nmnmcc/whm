@@ -1,6 +1,5 @@
 /** What the first page says, in every language. The manual speaks English only. */
 import type { Language } from "#domain/Language";
-import type { Count } from "#localization/Plural";
 
 import { texts as de } from "./catalogs/de.ts";
 import { texts as en } from "./catalogs/en.ts";
@@ -9,107 +8,79 @@ import { texts as ja } from "./catalogs/ja.ts";
 import { texts as ptBR } from "./catalogs/pt-BR.ts";
 import { texts as zhHans } from "./catalogs/zh-Hans.ts";
 import { texts as zhHant } from "./catalogs/zh-Hant.ts";
-import type { Labels } from "./Frame.ts";
-import type { Place } from "./Pictures.ts";
 
-/** Something with its name, and a sentence about it. */
-export interface Named {
-  readonly name: string;
+/** A text in parts, between which a line may end and within which it does not have to. */
+type Parts = ReadonlyArray<string>;
+
+/** The answer to one doubt of a provider: a heading by its lines, and what there is to say about it. */
+interface Answer {
+  readonly heading: ReadonlyArray<string | Parts>;
   readonly about: string;
 }
 
+/** What somebody tries with an invoice who did not pay it. A test tries each of them. */
+export type Attempt = "free" | "marked" | "twice" | "refund";
+
+/** What wsctl speaks to. */
+export type Connection = "panels" | "machines" | "payments" | "domains" | "taxes";
+
 export interface Texts {
-  readonly labels: Labels;
+  /** What the page is called where it is not itself, such as in a list of results, and what is said of it there. */
   readonly title: string;
   readonly description: string;
-  readonly opening: {
-    /** What wsctl is, in one line. */
-    readonly kind: string;
-    readonly title: string;
-    readonly about: string;
-    readonly tryIt: string;
-    readonly read: string;
-    readonly promise: string;
+  /** What kind of software it is. */
+  readonly kind: string;
+  /** Where one can go from here, and what a screen reader calls these ways. */
+  readonly docs: string;
+  readonly source: string;
+  readonly demo: string;
+  readonly menu: string;
+  readonly status: (version: string) => string;
+  readonly opening: Omit<Answer, "about"> & { readonly about: Parts };
+  /** What the picture of the workbench shows, besides the names that its menu has in wsctl. */
+  readonly workbench: Readonly<
+    Record<
+      | "income"
+      | "customers"
+      | "services"
+      | "type"
+      | "subject"
+      | "customer"
+      | "status"
+      | "ticket"
+      | "order"
+      | "service"
+      | "invoice"
+      | "cancellation"
+      | "unanswered"
+      | "paid"
+      | "failed"
+      | "overdue"
+      | "requested",
+      string
+    >
+  >;
+  readonly money: Answer & { readonly attempts: Readonly<Record<Attempt, string>>; readonly refused: string };
+  readonly connections: Answer & {
+    readonly kinds: Readonly<Record<Connection, string>>;
+    /** With what they were never tried. */
+    readonly untried: string;
   };
-  /** What wsctl does in a night. */
-  readonly night: {
-    readonly title: string;
-    readonly about: string;
-    readonly invoices: string;
-    readonly payments: string;
-    readonly reminders: string;
-    readonly suspended: string;
-    readonly reactivated: string;
-    readonly domains: string;
-    readonly orders: string;
-    readonly tickets: string;
-    readonly byHand: string;
+  readonly move: Answer & {
+    readonly columns: Readonly<Record<"records" | "read" | "ready" | "wrong", string>>;
+    readonly records: Readonly<Record<"customers" | "services" | "domains" | "invoices" | "tickets", string>>;
+    readonly done: string;
+    /** That the figures are made up. */
+    readonly sample: string;
+    readonly untried: string;
   };
-  readonly parts: {
-    readonly title: string;
-    readonly billing: Named;
-    readonly store: Named;
-    readonly taxes: Named;
-    readonly servers: Named;
-    readonly domains: Named;
-    /** A bank transfer is the one way to pay that is called differently in each language. */
-    readonly payments: Named;
-    readonly support: Named;
-    readonly staff: Named;
+  readonly licence: Answer & {
+    readonly counts: Readonly<Record<"customers" | "services" | "invoices" | "fee", string>>;
   };
-  readonly books: {
-    readonly title: string;
-    readonly about: string;
-    readonly refused: string;
-    readonly sum: string;
-    readonly final: string;
-    readonly refund: string;
-    readonly twice: string;
-    readonly balance: string;
-    readonly gap: string;
-    readonly end: string;
-  };
-  readonly speed: {
-    readonly title: string;
-    readonly about: (customers: string, invoices: string) => string;
-    readonly first: string;
-    readonly again: string;
-    readonly day: string;
-    readonly how: string;
-  };
-  readonly api: {
-    readonly title: string;
-    readonly about: string;
-    /** How many calls the contract has. */
-    readonly calls: (count: Count) => string;
-    readonly write: string;
-    readonly issue: string;
-    readonly print: string;
-    readonly read: string;
-  };
-  readonly languages: { readonly title: string; readonly about: string };
-  /** The demo, with what there is to do as a customer, as one of the staff, with the mails, and with the time. */
-  readonly demo: {
-    readonly title: string;
-    readonly about: string;
-    readonly shop: string;
-    readonly office: string;
-    readonly mails: string;
-    readonly time: string;
-    readonly open: string;
-    readonly note: string;
-  };
-  readonly freedom: { readonly title: string; readonly about: string };
-  readonly start: {
-    readonly title: string;
-    readonly about: string;
-    readonly young: string;
-    readonly install: string;
-    readonly source: string;
-  };
-  /** What the pictures show, for whoever does not see them. */
-  readonly pictures: Readonly<Record<Place, string>>;
-  readonly missing: { readonly title: string; readonly about: string };
+  readonly speed: { readonly heading: string; readonly about: string; readonly unit: string; readonly method: string };
+  readonly end: Answer;
+  /** Said at an address where nothing is. */
+  readonly missing: string;
 }
 
 export const texts: Record<Language, Texts> = { en, "zh-Hans": zhHans, "zh-Hant": zhHant, ja, de, fr, "pt-BR": ptBR };

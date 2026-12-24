@@ -1,5 +1,5 @@
 /** What the benchmark found out, for the manual and the first page. The figures come from its last results and from nowhere else. */
-import { Array, Effect, FileSystem, Number, Order, Path, pipe, Schema, String } from "effect";
+import { Array, Data, Effect, FileSystem, Number, Option, Order, Path, pipe, Schema, String } from "effect";
 import { type Html, Markdown } from "effect/ui/html";
 
 import { type Cores, Results, type SideName, type TestName } from "../../bench/Results.ts";
@@ -17,7 +17,7 @@ export const latest = Effect.gen(function* () {
   );
 });
 
-export const names: Record<SideName, string> = { wsctl: "wsctl", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
+const names: Record<SideName, string> = { wsctl: "wsctl", paymenter: "Paymenter", fossbilling: "FOSSBilling" };
 
 interface Bar {
   readonly side: SideName;
@@ -25,7 +25,7 @@ interface Bar {
 }
 
 /** How many answers each side gives in a second, or how long someone waits for one who is alone. */
-export const measured = (
+const measured = (
   { measurements }: Results,
   cores: Cores,
   test: TestName,
@@ -37,8 +37,34 @@ export const measured = (
     Array.map((each) => ({ side: each.side, value: each[figure] })),
   );
 
+/** The first page says something that the figures do not bear out, so it cannot be published. */
+export class Disproved extends Data.TaggedError("Disproved")<{ readonly message: string }> {}
+
+/**
+ * How many pages of a mixed day each side answers in a second, on one core. The first page says that wsctl is more than
+ * ten times as fast as the others, so nothing comes out of figures that say something else.
+ */
+export const race = Effect.fn("Comparison.race")(function* (results: Results) {
+  const found = measured(results, 1, "mixed day");
+  const others = Array.filter(found, ({ side }) => side !== "wsctl");
+  const ours = Array.findFirst(
+    found,
+    ({ side, value }) =>
+      side === "wsctl" &&
+      Array.isReadonlyArrayNonEmpty(others) &&
+      Array.every(others, (other) => value > 10 * other.value),
+  );
+  if (Option.isNone(ours)) {
+    return yield* new Disproved({
+      message: `By the results of ${results.date}, wsctl is not more than ten times as fast as the others on a mixed day.`,
+    });
+  }
+  return Array.map(found, ({ side, value }) => ({ side, value, share: value / ours.value.value }));
+});
+export type Race = Effect.Success<ReturnType<typeof race>>;
+
 /** One table for each thing that was measured. Its bars all have the same scale, and their numbers stand beside them. */
-export const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) => string, found: ReadonlyArray<Bar>) => {
+const bars = <M>(h: Html.H<M>, caption: string, write: (value: number) => string, found: ReadonlyArray<Bar>) => {
   const most = Array.reduce(found, 0, (before, { value }) => Number.max(before, value));
   return h.table
     .class("bars")

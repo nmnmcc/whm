@@ -9,6 +9,8 @@ export const name = packageJson.productName;
 /** The name in full. Everywhere else the short one is enough. */
 export const fullName = `${name} (wsctl)`;
 
+export const { version } = packageJson;
+
 /** The address of this site. It ends with a slash. */
 export const site = new URL(packageJson.homepage);
 

@@ -477,6 +477,19 @@ who writes SQL by hand:
   and only in the same currency.
 - An account that was [erased](#erasing-a-customer) says nothing of its customer. The books, which keep it, stay as they were.
 
+This is what PostgreSQL answers to somebody who tries, once the first invoice is paid:
+
+```text
+wsctl=# UPDATE invoices SET total = 1 WHERE number = 'INV-1';
+ERROR:  what an invoice says cannot change once it is issued
+wsctl=# DELETE FROM invoices WHERE number = 'INV-1';
+ERROR:  an invoice that was issued stays in the books
+wsctl=# DELETE FROM transactions;
+ERROR:  transactions are only ever added
+wsctl=# UPDATE customers SET credit = 1000000;
+ERROR:  credit is the sum of the credit entries
+```
+
 ## What you have to do
 
 - Keep the operating system, Node.js, PostgreSQL and wsctl up to date. The first page of the staff says when a [newer

@@ -1,6 +1,6 @@
 # @nmnmcc/wsctl-client
 
-Calls [wsctl](https://nmnmcc.github.io/wsctl/), which is billing, provisioning and support for web hosting providers, from
+Calls [wsctl](https://nmnmcc.github.io/wsctl/), which is open-source billing and automation for web hosting providers, from
 programs in TypeScript and JavaScript. Every call of the API is there with its types, made with
 [Effect](https://effect.website) from the same contract as wsctl itself.
 

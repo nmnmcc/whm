@@ -1,21 +1,14 @@
 # WebSystem Control
 
-**The night shift of your hosting company.** WebSystem Control, in short `wsctl`, writes the invoices, charges the cards,
-sets up the servers, renews the domains, and reminds whoever forgot. Billing, provisioning and support for web hosting
-providers, as one program with one PostgreSQL database. Free software under the GNU AGPL, version 3.
+**Your hosting company. Your rules.** WebSystem Control (`wsctl`) is open-source billing and automation for web hosting
+providers, an alternative to WHMCS that runs on your own server.
 
-**[Try it in your browser](https://nmnmcc.github.io/wsctl/demo/)** ·
 [Website](https://nmnmcc.github.io/wsctl/) ·
-[Manual](https://nmnmcc.github.io/wsctl/docs/) ·
+[Documentation](https://nmnmcc.github.io/wsctl/docs/) ·
+[Demo](https://nmnmcc.github.io/wsctl/demo/) ·
 [API](https://nmnmcc.github.io/wsctl/docs/api/reference/)
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://nmnmcc.github.io/wsctl/pictures/en/office-dark.png">
-  <img alt="What waits for the staff" src="https://nmnmcc.github.io/wsctl/pictures/en/office-light.png">
-</picture>
-
-The demo is no video and no shared server: it is all of wsctl, with PostgreSQL in WebAssembly, in your browser. Press
-“30 days later” and see a month go by.
+The demo is all of wsctl, with PostgreSQL in WebAssembly, in the browser. Nothing that is done there leaves the computer.
 
 > **Complete in scope, young in use.** What is described here is implemented and tested, the connections to other systems
 > against simulated ones rather than live accounts. No provider runs it in production yet. Try your own panel, registrar and

@@ -17,7 +17,7 @@
   .start,
   .stage {
     color-scheme: dark;
-    background: var(--surface);
+    background: var(--base);
     color: var(--ink);
   }
 
@@ -34,8 +34,10 @@
   .start-brand {
     display: flex;
     align-items: center;
-    gap: var(--gap-s);
-    font: 700 var(--size-20) var(--face);
+    justify-self: start;
+    gap: var(--gap-m);
+    font: 700 var(--size-16) var(--face);
+    text-decoration: none;
   }
   .start > h1 {
     font: 700 var(--size-32) var(--face);
