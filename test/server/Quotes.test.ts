@@ -32,6 +32,7 @@ const input = (recipient: QuoteInput["recipient"], values: Partial<QuoteInput> =
   validUntil: CalendarDate.make("2025-02-14"),
   introduction: "",
   deposit: null,
+  steps: [],
   notes: "",
   staffNotes: "",
   lines: [
@@ -68,7 +69,7 @@ const missing = <A, E extends object, R>(effect: Effect.Effect<A, E, R>) =>
 
 /** Accepts a quote as it was at first, or in a later version. */
 const accept = (customerId: CustomerId, id: QuoteId, version = 1) =>
-  World.onAccount(customerId, Quotes.accept(id, { version }));
+  World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" }));
 const view = (customerId: CustomerId, id: QuoteId) => inquiry(ofAccount(customerId)(Quotes.view(id)));
 const staffView = (id: QuoteId) => inquiry(Quotes.staffView(id));
 
@@ -105,12 +106,15 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.send(id));
       const { total, version } = yield* view(customerId, id);
       yield* operation(Quotes.edit(id, input(toCustomer(customerId), { lines: [line("Design", 2000)] })));
-      yield* refusal(World.onAccount(customerId, Quotes.accept(id, { version })), "quote_changed");
-      yield* refusal(operation(Quotes.acceptFor(id, { notify: true, version })), "quote_changed");
+      yield* refusal(World.onAccount(customerId, Quotes.accept(id, { version, purchaseOrder: "" })), "quote_changed");
+      yield* refusal(operation(Quotes.acceptFor(id, { notify: true, version, purchaseOrder: "" })), "quote_changed");
 
       const now = yield* view(customerId, id);
       assert.strictEqual(now.total, total * 2);
-      const invoiceId = yield* World.onAccount(customerId, Quotes.accept(id, { version: now.version }));
+      const invoiceId = yield* World.onAccount(
+        customerId,
+        Quotes.accept(id, { version: now.version, purchaseOrder: "" }),
+      );
       World.isWith(yield* World.invoiceNow(invoiceId), { total: now.total });
     }),
   );
@@ -157,7 +161,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* refusal(operation(Quotes.send(late)), "quote_expired");
       yield* accept(customerId, last);
       // Staff may still agree.
-      yield* operation(Quotes.acceptFor(late, { notify: true, version: 1 }));
+      yield* operation(Quotes.acceptFor(late, { notify: true, version: 1, purchaseOrder: "" }));
       World.isWith(yield* view(customerId, late), { stage: "accepted" });
     }),
   );
@@ -169,7 +173,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const exits = yield* Effect.all(
         [
           Effect.exit(accept(customerId, id)),
-          Effect.exit(operation(Quotes.acceptFor(id, { notify: true, version: 1 }))),
+          Effect.exit(operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "" }))),
         ],
         { concurrency: "unbounded" },
       );
@@ -201,7 +205,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       ]);
       yield* accept(customerId, wanted);
       yield* World.onAccount(customerId, Quotes.decline(unwanted));
-      yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1 }));
+      yield* operation(Quotes.acceptFor(noted, { notify: true, version: 1, purchaseOrder: "" }));
       yield* operation(Quotes.setBack(gone, { stage: "lost" }));
       yield* World.work;
       const { mails } = yield* World.Outside;
@@ -270,7 +274,10 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       yield* operation(Quotes.send(id));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("QuoteDelivered"), 1);
-      yield* refusal(operation(Quotes.acceptFor(id, { notify: true, version: 1 })), "quote_without_account");
+      yield* refusal(
+        operation(Quotes.acceptFor(id, { notify: true, version: 1, purchaseOrder: "" })),
+        "quote_without_account",
+      );
 
       const { address, language, name } = prospect;
       const { id: customerId } = yield* World.addCustomer(name, { address, language });
@@ -347,7 +354,7 @@ layer(World.layer, { buildPerTest: true })("Quotes", (test) => {
       const id = yield* delivered(customerId, { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
       assert.notProperty(yield* view(customerId, id), "staffNotes");
       World.isWith(yield* staffView(id), { staffNotes: "She asked for a discount", introduction: "Dear Ada" });
-      yield* operation(Quotes.acceptFor(id, { notify: false, version: 1 }));
+      yield* operation(Quotes.acceptFor(id, { notify: false, version: 1, purchaseOrder: "" }));
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("InvoiceCreated"), 0);
       assert.strictEqual(yield* World.mailsOf("QuoteAccepted"), 0);

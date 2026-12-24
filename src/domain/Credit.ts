@@ -7,6 +7,7 @@ import { CreditEntryId, InvoiceId, PayMethodId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
 import { Checkout, PaidBy, WaysToPay } from "./Payments.ts";
+import { OwnPayouts } from "./Payouts.ts";
 import { Purchases } from "./Purchases.ts";
 import { Line, OptionalLine } from "./Text.ts";
 
@@ -38,6 +39,10 @@ export const CreditReason = Schema.TaggedUnion({
   /** Time paid for that a cheaper plan does not need. */
   Downgraded: { service: Schema.String },
   Commission: {},
+  /** It waits to be sent to the bank account of the customer, or was sent there. */
+  PayoutRequested: {},
+  /** It was not sent after all. */
+  PayoutReturned: {},
   /** It was there in another system before. */
   Imported: {},
   /** In the words of the staff. */
@@ -75,6 +80,8 @@ const kinds: Readonly<Record<CreditReason["_tag"], CreditKind>> = {
   WrittenOff: "adjusted",
   Downgraded: "returned",
   Commission: "commission",
+  PayoutRequested: "paidOut",
+  PayoutReturned: "paidOut",
   Imported: "adjusted",
   Adjusted: "adjusted",
 };
@@ -151,6 +158,8 @@ export const CreditSummary = Schema.Struct({
   /** The years in which it changed, the latest first. */
   years: Schema.Array(Year),
   offer: CreditOffer,
+  /** What can be sent to a bank account, and what waits to be sent. */
+  payouts: OwnPayouts,
 });
 export type CreditSummary = typeof CreditSummary.Type;
 

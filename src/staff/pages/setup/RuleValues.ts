@@ -127,6 +127,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     creditLimit: amount,
     creditSteps: each(money),
     creditNeedsOrder: onOff,
+    creditToBank: onOff,
     groupLines: onOff,
     jointPayments: onOff,
     transferDays: days,
@@ -196,6 +197,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     commission: (value) => line(charge(value)),
     commissionMaturesAfter: days,
     minimumPayout: amount,
+    commissionToBank: onOff,
 
     closeTicketsAfter: hours,
     ticketNumbers: text,

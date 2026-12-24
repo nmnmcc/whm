@@ -6,6 +6,7 @@ import type { Html } from "effect/ui/html";
 import type { AttachmentId } from "#domain/Ids";
 import { isLatestFirst, type ReplyView } from "#domain/Support";
 
+import { Attached } from "./Attached.ts";
 import { Prose, Unlinked } from "./Prose.ts";
 import { Moment } from "./Show.ts";
 import { Unfold } from "./Unfold.ts";
@@ -13,9 +14,6 @@ import type { Wording } from "./Words.ts";
 
 /** So many of the last messages are shown at first. */
 const recent = 5;
-
-/** Whether a file is a picture that every browser shows. */
-const isPicture = (name: string): boolean => /\.(?:png|jpe?g|gif|webp)$/i.test(name);
 
 export interface Voice {
   readonly name: string;
@@ -76,21 +74,7 @@ export const Conversation = <
           : reply.author === "staff"
             ? Prose(h, reply.message)
             : Unlinked(h, reply.message),
-        Array.isReadonlyArrayNonEmpty(reply.attachments) &&
-          h.ul.class("files").children(
-            ...Array.map(reply.attachments, ({ id, name: file, size }) =>
-              h.li.key(id).children(
-                h.a
-                  // It is kept and not opened, so that whoever is writing does not seem to leave the page.
-                  .attrs({ href: href(id), rel: "external", download: file })
-                  .children(
-                    isPicture(file) && h.img.attrs({ src: href(id), alt: "", height: "120", loading: "lazy" }),
-                    file,
-                  ),
-                h.span.class("faint small").children(format.fileSize(size)),
-              ),
-            ),
-          ),
+        Attached(h, words, reply.attachments, href),
         below(reply),
       );
   };

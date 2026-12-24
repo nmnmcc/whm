@@ -26,6 +26,7 @@ import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as PaymentLinks from "../PaymentLinks.ts";
 import * as Payments from "../Payments.ts";
+import * as PayoutRequests from "../PayoutRequests.ts";
 import * as Peppol from "../Peppol.ts";
 import * as Renewals from "../Renewals.ts";
 import * as Rewriting from "../Rewriting.ts";
@@ -118,6 +119,8 @@ export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
         const invoiceId = yield* changeOwn(OwnCredit.buy(payload));
         return { invoiceId, payment: yield* paidFor(invoiceId, payload.way) };
       }),
+    requestPayout: ({ payload }) => changeOwn(PayoutRequests.request("credit", payload)),
+    withdrawPayout: ({ params }) => changeOwn(PayoutRequests.withdraw("credit", params.id)),
     payMethods: () => readOwn(Payments.methods),
     arrangePayMethods: ({ payload }) => changeOwn(Payments.arrange(payload)),
     charging: () => readOwn(Charging.view),
@@ -211,6 +214,12 @@ export const StaffBillingLive = HttpApiBuilder.group(Api, "staffBilling", (handl
     dispute: ({ params }) => inquiry(Disputes.view(params.id)),
     answerDispute: ({ params, payload }) => explained(Disputes.answer(params.id, payload.evidence, payload.submit)),
     acceptDispute: ({ params }) => explained(Disputes.accept(params.id)),
+    payoutRequests: ({ query }) => inquiry(PayoutRequests.list(query)),
+    payoutRequest: ({ params }) => inquiry(PayoutRequests.view(params.id)),
+    payRequest: ({ params, payload }) =>
+      operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.pay(params.id, payload))),
+    declineRequest: ({ params, payload }) =>
+      operation(PayoutRequests.withOwnerOf(params.id)(PayoutRequests.decline(params.id, payload))),
     balances: () => Balances.list,
     refreshBalances: () => Balances.forget,
     credit: (request) => read(Billing.staffCreditList(request.query))(request),

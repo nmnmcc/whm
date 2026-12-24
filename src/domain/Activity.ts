@@ -29,6 +29,7 @@ import { Language } from "./Language.ts";
 import { Matter, Related } from "./Matter.ts";
 import { MachineAction } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { AccountEnding, PayoutSource } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Rate } from "./Rate.ts";
 import { Device } from "./Sessions.ts";
@@ -327,8 +328,18 @@ export const Activity = Schema.TaggedUnion({
   CommissionReversed: { amount: Money },
   /** Staff have paid it by themselves. */
   CommissionSettled: { amount: Money, reference: Text },
+  AffiliateCodeChanged: { from: Text, to: Text },
+
+  /** The customer wants to have money on a bank account. */
+  PayoutRequested: { kind: PayoutSource, amount: Money, account: AccountEnding },
+  PayoutWithdrawn: { amount: Money },
+  PayoutDeclined: { amount: Money, reason: Text },
 
   QuoteDelivered: { quoteId: QuoteId, quote: Text },
+  /** A customer or staff have written to the other side about it. */
+  QuoteMessaged: { quoteId: QuoteId, quote: Text },
+  QuoteChangeRequested: { quoteId: QuoteId, quote: Text },
+  QuoteRenewalRequested: { quoteId: QuoteId, quote: Text },
   QuoteAccepted: { quoteId: QuoteId, quote: Text, ...Invoice },
   QuoteDeclined: { quoteId: QuoteId, quote: Text },
   QuoteHeld: { quoteId: QuoteId, quote: Text },

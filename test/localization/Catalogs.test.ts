@@ -13,6 +13,7 @@ import { HoldKind } from "#domain/Hold";
 import { Task } from "#domain/Job";
 import { Language } from "#domain/Language";
 import { Money } from "#domain/Money";
+import { PayoutSource } from "#domain/Payouts";
 import { DeliveryState } from "#domain/Peppol";
 import { FileKind } from "#domain/Stores";
 import { Suspension } from "#domain/Suspension";
@@ -28,6 +29,7 @@ const money = { amount: 123_450, currency: { code: "EUR", decimals: 2 } };
 
 /** What each field may hold. Fields with the same name mean the same. */
 const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
+  account: [{ holder: "Ada Lovelace", ending: "3000" }],
   action: [...ServiceAction.literals, ...DomainAction.literals],
   about: [{ _tag: "Order", id }],
   added: [1, 1200, [{ _tag: "A", host: "www", ttl: 3600, address: "203.0.113.2" }]],
@@ -81,7 +83,7 @@ const samples: Readonly<Record<string, ReadonlyArray<Schema.Json>>> = {
   invoice: ["INV-2041"],
   invoices: ["INV-2041, INV-2042"],
   keepDays: [14],
-  kind: [...CancelKind.literals, ...QueueKind.literals],
+  kind: [...CancelKind.literals, ...PayoutSource.literals, ...QueueKind.literals],
   isAutomatic: [true, false],
   isRight: [true, false],
   isSubmitted: [true, false],

@@ -24,6 +24,7 @@ import type {
   PayableId,
   ProjectId,
   QuoteId,
+  QuoteMessageId,
   ServiceId,
   TicketId,
   TicketReplyId,
@@ -190,6 +191,22 @@ const aboutOpenQuote = Effect.fnUntraced(function* ({ quoteId: id }: { readonly 
       link: customerId === null ? "" : href,
     }),
   };
+});
+
+const aboutQuoteMessage = Effect.fnUntraced(function* (id: QuoteMessageId) {
+  const { read } = yield* Database;
+  return yield* asked(
+    read.query.quoteMessages.findFirst({
+      where: { id },
+      with: {
+        admin: { columns: { name: true } },
+        quote: {
+          columns: { id: true, number: true, subject: true },
+          with: { customer: { columns: { name: true } } },
+        },
+      },
+    }),
+  );
 });
 
 const aboutPayable = Effect.fnUntraced(function* ({ payableId: id }: { readonly payableId: PayableId }) {
@@ -851,7 +868,28 @@ const abouts = {
       },
     };
   }),
+  QuoteMessage: Effect.fnUntraced(function* ({ messageId }) {
+    const { admin, message, quote } = yield* aboutQuoteMessage(messageId);
+    const { settings } = yield* Office;
+    const { href: link } = yield* Site.quotePage(quote.id);
+    const passage = yield* drawn(message, { isOwn: true });
+    return {
+      facts: () => ({
+        quote: quote.number,
+        subject: quote.subject,
+        actor: admin?.name ?? settings.companyName,
+        message: passage,
+        link,
+      }),
+    };
+  }),
   CommissionPaid: ({ amount }) => Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount) }) }),
+  PayoutRequested: ({ account, amount }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), ...account }) }),
+  PayoutSent: ({ account, amount, reference }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reference, ...account }) }),
+  PayoutDeclined: ({ amount, reason }) =>
+    Effect.succeed({ facts: ({ format }) => ({ amount: format.money(amount), reason }) }),
   AffiliateMonthly: Effect.fnUntraced(function* ({ affiliateId, span }) {
     const { earned, maturing, paidOut, payable, referred } = yield* Affiliates.figuresOf(affiliateId, span);
     const { href: link } = yield* Site.affiliatePage;
@@ -1140,6 +1178,32 @@ const abouts = {
         customer: buyer.name,
         event: messages.vocabulary.quoteStage[stage],
         total: format.money(money(quote.total, quote.currency)),
+        link,
+      }),
+    };
+  }),
+  StaffQuoteMessage: Effect.fnUntraced(function* ({ messageId }) {
+    const { message, quote, wish } = yield* aboutQuoteMessage(messageId);
+    const passage = message === "" ? "" : yield* drawn(message, { isOwn: false });
+    const { href: link } = yield* Site.staffQuotePage(quote.id);
+    return {
+      facts: ({ format, messages: { document, objection, vocabulary } }) => ({
+        quote: quote.number,
+        subject: quote.subject,
+        customer: quote.customer?.name ?? "",
+        event: wish === null ? "" : vocabulary.quoteWish[wish._tag],
+        details:
+          wish?._tag === "Change"
+            ? Array.join(
+                [
+                  objection.fact(document.description, wish.description),
+                  objection.fact(document.quantity, format.number(wish.quantity)),
+                  ...(wish.on === null ? [] : [objection.fact(document.day, format.day(wish.on))]),
+                ],
+                "\n",
+              )
+            : "",
+        message: passage,
         link,
       }),
     };

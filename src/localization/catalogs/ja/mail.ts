@@ -425,10 +425,40 @@ export const mail: Messages["mail"] = {
         "請求書のご確認とお支払いはこちらからお願いします。\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "見積書 {{quote}}：{{actor}} からの回答",
+      body: letter(
+        "見積書「{{subject}}」について、{{actor}} からメッセージが届いています。",
+        "{{message}}",
+        "見積書の確認と返信はこちらから行えます。\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "アフィリエイト報酬：{{amount}}",
       body: letter(
         "アフィリエイト報酬 {{amount}} をアカウント残高に加算しました。ご紹介いただき、ありがとうございます。",
+      ),
+    },
+    PayoutRequested: {
+      subject: "{{amount}} のお支払いの申請を受け付けました",
+      body: letter(
+        "{{amount}} のお支払いの申請を受け付けました。{{holder}} 名義、末尾 {{ending}} の銀行口座へ送金し、手続きが済みましたらご連絡いたします。",
+        "お心当たりがない場合は、至急ご連絡ください。",
+      ),
+    },
+    PayoutSent: {
+      subject: "{{amount}} を送金しました",
+      body: letter(
+        "{{holder}} 名義、末尾 {{ending}} の銀行口座へ {{amount}} を送金しました。",
+        "振込時の記載事項：{{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "{{amount}} のお支払いについて",
+      body: letter(
+        "申請いただいた {{amount}} のお支払いは、承ることができませんでした。",
+        "理由：{{reason}}",
+        "この金額は、アカウントで再びご利用いただけます。",
       ),
     },
     AffiliateMonthly: {
@@ -566,6 +596,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} 様から次の見積書に回答がありました：{{subject}}",
         "見積書：{{quote}}\n回答：{{event}}\n合計：{{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "見積書 {{quote}}（{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 様からのメッセージ{{/event}}）",
+      body: paragraphs(
+        "{{customer}} 様からこの見積書についてメッセージがありました：{{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

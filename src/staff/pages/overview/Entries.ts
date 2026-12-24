@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { Day, Moment, Status } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { DisputeId, TodoId } from "#domain/Ids";
+import { DisputeId, PayoutRequestId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -38,6 +38,11 @@ export const placeOf = (
     }),
     Domain: () => ({ name: found.name, href: StaffRoute.DomainFindings.href({ search: { only: "open" } }) }),
     Dispute: () => ({ name: found.name, href: StaffRoute.Dispute.href({ params: { id: DisputeId.make(id) } }) }),
+    Payout: ({ amount }) => ({
+      name: texts.billing.payouts.title(words.format.money(amount)),
+      href: StaffRoute.PayoutRequest.href({ params: { id: PayoutRequestId.make(id) } }),
+    }),
+    Quote: () => found,
     Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
@@ -75,6 +80,8 @@ export const stateOf = <M>(h: Html.H<M>, { texts, words }: Reads, { record, what
     Invoices: overdue,
     Domain: own,
     Dispute: ({ reason }) => (reason === "" ? null : Status(h, "warn", reason)),
+    Payout: ({ source }) => words.messages.vocabulary.payoutSource[source],
+    Quote: ({ wish }) => (wish === null ? null : words.messages.vocabulary.quoteWish[wish]),
     Todo: () => texts.planning.todos.open,
     Failure: () => Status(h, "bad", words.messages.vocabulary.queueKind.Failure),
   });

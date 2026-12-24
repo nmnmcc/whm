@@ -70,6 +70,8 @@ export interface Bill {
   /** How the customer wants to pay. */
   readonly gateway?: GatewayName | undefined;
   readonly notes?: string | undefined;
+  /** The number of the customer's own order. */
+  readonly purchaseOrder?: string | undefined;
   /** A draft has no number, and only staff see it. */
   readonly draft?: boolean | undefined;
   /** Whether the customer owes it even without paying it, as for a renewal. */
@@ -165,6 +167,7 @@ export const raise = Effect.fn("Invoices.raise")(function* (bill: Bill) {
           language: customer.language,
           ...(yield* Issuing.parties),
           notes: bill.notes ?? "",
+          purchaseOrder: bill.purchaseOrder ?? "",
         })
         .returning({ id: tables.invoices.id }),
     ),

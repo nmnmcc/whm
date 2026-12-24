@@ -35,6 +35,7 @@ import {
   ProjectId,
   ProjectMessageId,
   QuoteId,
+  QuoteMessageId,
   SavedViewId,
   ServerId,
   ServiceId,
@@ -48,6 +49,7 @@ import {
 import { matters } from "./Matter.ts";
 import { Warning } from "./Metering.ts";
 import { Money } from "./Money.ts";
+import { AccountEnding } from "./Payouts.ts";
 import { DeliveryState } from "./Peppol.ts";
 import { Device } from "./Sessions.ts";
 import { Span } from "./Spans.ts";
@@ -173,7 +175,13 @@ export const Message = Schema.TaggedUnion({
   QuoteEnding: { quoteId: QuoteId },
   /** Says what was agreed on, and when which part of it is to be paid. */
   QuoteAccepted: { quoteId: QuoteId },
+  /** Staff have answered the customer about a quote. */
+  QuoteMessage: { messageId: QuoteMessageId },
   CommissionPaid: { amount: Money },
+  /** Money is to be sent to the bank account of the customer. */
+  PayoutRequested: { amount: Money, account: AccountEnding },
+  PayoutSent: { amount: Money, account: AccountEnding, reference: Schema.String },
+  PayoutDeclined: { amount: Money, reason: Schema.String },
   /** What came through the link of an affiliate in a month. */
   AffiliateMonthly: { affiliateId: AffiliateId, span: Span },
   /** The statement of the account for some days. */
@@ -197,6 +205,8 @@ export const Message = Schema.TaggedUnion({
   StaffCancellation: { serviceId: ServiceId },
   /** The customer has accepted a quote, or does not want it. */
   StaffQuoteAnswered: { quoteId: QuoteId, stage: QuoteStage.pick(["accepted", "lost"]) },
+  /** The customer has written about a quote, or wants a change of it or a new one. */
+  StaffQuoteMessage: { messageId: QuoteMessageId },
   /** Someone has written to a ticket in which they have no part. */
   StaffHeldMail: { replyId: TicketReplyId },
   /** Goes to the one to whom a colleague has given a ticket. */
@@ -274,6 +284,7 @@ export const noticeOf = {
   StaffTicket: "tickets",
   StaffCancellation: "cancellations",
   StaffQuoteAnswered: "orders",
+  StaffQuoteMessage: "orders",
   StaffProfileChanged: "customers",
   StaffHeldMail: "tickets",
   StaffReplyDue: "tickets",
@@ -351,7 +362,11 @@ export const kinds: Record<Purpose, MailKind> = {
   QuoteDelivered: "invoice",
   QuoteEnding: "invoice",
   QuoteAccepted: "invoice",
+  QuoteMessage: "invoice",
   CommissionPaid: "affiliate",
+  PayoutRequested: "invoice",
+  PayoutSent: "invoice",
+  PayoutDeclined: "invoice",
   AffiliateMonthly: "affiliate",
   Statement: "invoice",
   TaxIdUnknown: "invoice",
@@ -366,6 +381,7 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffAssignment: "staff",
   StaffCancellation: "staff",
   StaffQuoteAnswered: "staff",
+  StaffQuoteMessage: "staff",
   StaffProfileChanged: "staff",
   StaffReplyDue: "staff",
   StaffAnswerUnsent: "staff",

@@ -88,7 +88,7 @@ interface Document extends Pick<Source, "dueOn" | "issuedOn" | "kind" | "note" |
 }
 
 /** The invoice whose taxes, language, way to pay and fields of the customer a document has. */
-type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language">;
+type Billed = Pick<Invoice, "fields" | "gateway" | "groupsLines" | "language" | "purchaseOrder">;
 
 /**
  * The description of a document, or the rule that it would break. For an account that receives the PDF alone, there is
@@ -122,6 +122,7 @@ const described = Effect.fnUntraced(function* (
       "\n",
     ),
     currency: { code: currency.code, decimals: currency.decimals },
+    purchaseOrder: invoice.purchaseOrder,
     seller: sellerOf(settings),
     buyer: buyerOf(payer, customer.email, customer.receiving),
     payment: { means, account: settings.bankAccount, bic: settings.bankCode },

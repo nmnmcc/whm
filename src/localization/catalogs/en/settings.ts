@@ -88,6 +88,7 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "Credit limit for purchases", help: "Empty: no limit" },
     creditSteps: { label: "Proposed amounts" },
     creditNeedsOrder: { label: "Credit only with an active order" },
+    creditToBank: { label: "Payout of credit to bank accounts" },
     groupLines: { label: "Group lines that are alike" },
     jointPayments: { label: "Joint payment of several invoices" },
     transferDays: { label: "Wait for announced transfers" },
@@ -161,6 +162,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Commission" },
     commissionMaturesAfter: { label: "Waiting period" },
     minimumPayout: { label: "Minimum payout" },
+    commissionToBank: { label: "Payout of commission to bank accounts" },
 
     closeTicketsAfter: { label: "Close silent tickets" },
     ticketNumbers: {

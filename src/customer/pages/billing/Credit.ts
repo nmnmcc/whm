@@ -1,7 +1,7 @@
 /** The credit of the account: how much there is, whether it pays new invoices by itself, and each change of it. */
 import { Array, Option, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
@@ -17,7 +17,7 @@ import { Empty, Moment, Pager } from "#components/Show";
 import { nextOf } from "#components/Table";
 import { Words } from "#components/Words";
 import * as CalendarDate from "#domain/CalendarDate";
-import { CreditKind, type CreditOffer, kindOf } from "#domain/Credit";
+import { CreditKind, type CreditOffer, type CreditSummary, kindOf } from "#domain/Credit";
 import { creditContents } from "#localization/Cells";
 
 import { addresses, queries } from "../../Client.ts";
@@ -25,6 +25,7 @@ import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { CreditSwitch, GetCharging } from "./Charging.ts";
+import { Payout, WaitingPayouts } from "./Payouts.ts";
 import { TopUp } from "./TopUp.ts";
 
 class SumUpCredit extends UiHttpApi.QueryService<SumUpCredit>()("customer/SumUpCredit", {
@@ -38,11 +39,18 @@ class ListCredit extends UiHttpApi.QueryService<ListCredit>()("customer/ListCred
   endpoint: "credit",
 }) {}
 
+const Message = UiSchema.TaggedEnum({ PaidOut: {} });
+
+const { Credit: address } = Router.navigable(CustomerRoute);
+
+/** Whether there is credit that can be sent to a bank account. */
+const isPayable = ({ payouts: { offer } }: CreditSummary) => offer !== null && offer.available.amount > 0;
+
 export const Credit = Html.component({
   name: "Credit",
   props: Schema.Struct({ route: CustomerRoute.subset(["Credit"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     changes: { query: ListCredit, args: ({ props }) => ({ query: Struct.omit(props.route.search, ["form"]) }) },
@@ -52,7 +60,7 @@ export const Credit = Html.component({
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { PaidOut: ($) => $.run(address.push({}).pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, naming, today } = words;
@@ -85,6 +93,12 @@ export const Credit = Html.component({
                     look: "main",
                     href: CustomerRoute.Credit.href({ search: { ...selection, form: "add" } }),
                   }),
+                summary !== null &&
+                  isPayable(summary) &&
+                  LinkButton(h, {
+                    label: texts.billing.payouts.payOut,
+                    href: CustomerRoute.Credit.href({ search: { ...selection, form: "payout" } }),
+                  }),
                 DownloadButton(h, visit.site, {
                   label: texts.products.export,
                   path: addresses.billing.creditFile({ query: selection }),
@@ -97,6 +111,29 @@ export const Credit = Html.component({
                 form: summary !== null && TopUp(h, { props: { balance: summary.balance, offer: summary.offer } }),
               },
             }),
+            Front(h, {
+              key: "payout",
+              props: {
+                title: form === "payout" && summary !== null && isPayable(summary) ? texts.billing.payouts.title : null,
+                name: "form",
+              },
+              slots: {
+                form:
+                  summary !== null &&
+                  summary.payouts.offer !== null &&
+                  Payout(h, {
+                    props: {
+                      source: "credit",
+                      available: summary.payouts.offer.available,
+                      minimum: summary.payouts.offer.minimum,
+                      toBank: true,
+                      kept: summary.payouts.offer.account,
+                      back: CustomerRoute.Credit.href({}),
+                    },
+                    onEmit: { Requested: () => Message.PaidOut() },
+                  }),
+              },
+            }),
             summary !== null &&
               Figures(h, [
                 [own.balance, format.money(summary.balance)],
@@ -105,6 +142,7 @@ export const Credit = Html.component({
                 [own.earned(year), summary.commission.amount > 0 ? format.money(summary.commission) : null],
                 [own.limit, summary.limit === null ? null : format.money(summary.limit)],
               ]),
+            summary !== null && WaitingPayouts(h, { props: { source: "credit", waiting: summary.payouts.waiting } }),
             charging !== null &&
               SettingLines(h, [
                 {

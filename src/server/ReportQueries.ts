@@ -21,6 +21,7 @@ const {
   activities,
   admins,
   affiliates,
+  affiliateVisits,
   cancelRequests,
   commissions,
   corrections,
@@ -674,7 +675,8 @@ export const queries: { readonly [Name in ReportName]: (question: Question) => Q
       customer: customers.name,
       email: customers.email,
       currency,
-      visitors: affiliates.visitors,
+      visitors: sql`(select coalesce(sum(${affiliateVisits.visitors}), 0) from ${affiliateVisits}
+        where ${affiliateVisits.affiliateId} = ${affiliates.id})`,
       referrals: sql`(select count(*) from ${referrals} where ${referrals.affiliateId} = ${affiliates.id})`,
       earned: money(sql`earned.amount`),
       paidOut: money(

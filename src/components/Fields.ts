@@ -1023,6 +1023,17 @@ export const of = <M, Whole extends object>(
         [{ key: noChoice, label: none ?? common.none, value: null }, ...keyed(options.options)],
         form.isRequired(cell, null),
       ),
+    /** A choice of one entry of a list, of which the form keeps the place. */
+    placeOf: (
+      cell: Form.Cell<number, Whole>,
+      { options, ...labelled }: Labelled & { readonly options: ReadonlyArray<string> },
+    ) =>
+      chosen(
+        cell,
+        labelled,
+        Array.map(options, (label, value) => ({ key: `${value}`, label, value })),
+        true,
+      ),
     looking,
     lookup,
     /** Any number of choices. */

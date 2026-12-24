@@ -404,9 +404,32 @@ export const mail: Messages["mail"] = {
         "您可以在此查看並支付帳單：\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "報價單 {{quote}}：{{actor}} 的回覆",
+      body: letter(
+        "{{actor}} 就報價單「{{subject}}」給您留言：",
+        "{{message}}",
+        "您可以在此查看報價單並回覆：\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "您的佣金：{{amount}}",
       body: letter("我們已將推廣佣金 {{amount}} 計入您的帳戶餘額。感謝您的推薦。"),
+    },
+    PayoutRequested: {
+      subject: "已收到您提取 {{amount}} 的申請",
+      body: letter(
+        "我們已收到您提取 {{amount}} 的申請。款項將匯至戶名為 {{holder}}、末碼為 {{ending}} 的銀行帳戶，匯出後我們會通知您。",
+        "如果這不是您本人的操作，請立即與我們聯絡。",
+      ),
+    },
+    PayoutSent: {
+      subject: "{{amount}} 已匯出",
+      body: letter("我們已將 {{amount}} 匯至戶名為 {{holder}}、末碼為 {{ending}} 的銀行帳戶。", "備註：{{reference}}"),
+    },
+    PayoutDeclined: {
+      subject: "提取 {{amount}} 的申請未通過",
+      body: letter("我們無法辦理您提取 {{amount}} 的申請。", "原因：{{reason}}", "該金額已退回您的帳戶，可再次使用。"),
     },
     AffiliateMonthly: {
       subject: "您的推廣月報：{{period}}",
@@ -518,6 +541,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} 已答覆以下報價單：{{subject}}",
         "報價單：{{quote}}\n答覆：{{event}}\n合計：{{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "報價單 {{quote}}（{{#event}}{{event}}{{/event}}{{^event}}{{customer}} 的訊息{{/event}}）",
+      body: paragraphs(
+        "{{customer}} 就此報價單留言：{{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

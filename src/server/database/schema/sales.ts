@@ -40,6 +40,7 @@ import type {
   BillableId,
   CancelRequestId,
   CommissionId,
+  ContactId,
   CorrectionId,
   CreditEntryId,
   CustomerId,
@@ -57,10 +58,13 @@ import type {
   OrderLabelId,
   PayableId,
   PayoutId,
+  PayoutRequestId,
   ProductId,
   PromotionId,
+  QuoteFileId,
   QuoteId,
   QuoteItemId,
+  QuoteMessageId,
   ReferralId,
   ServerId,
   ServiceId,
@@ -74,7 +78,8 @@ import { Statement, Tariff, UsageLimit, type Warning } from "#domain/Metering";
 import type { GatewayName, RegistrarName } from "#domain/Modules";
 import type { PanelPage } from "#domain/PanelLinks";
 import { Party } from "#domain/Party";
-import { Prospect } from "#domain/Quotes";
+import { PayoutAccount, PayoutOutcome, PayoutSource } from "#domain/Payouts";
+import { Prospect, QuoteStep, QuoteWish } from "#domain/Quotes";
 import type { Rate } from "#domain/Rate";
 import { Registrant } from "#domain/Registrant";
 import { RegistryValues } from "#domain/RegistryFields";
@@ -111,9 +116,9 @@ import type { Placed, PlacedRegistrant } from "../../Places.ts";
 import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, cycle, metric, products, promotions, servers, tlds } from "./catalog.ts";
-import { customers, users } from "./customers.ts";
+import { contacts, customers, users } from "./customers.ts";
 import { gateways, registrars } from "./drivers.ts";
-import { admins, documentKind } from "./system.ts";
+import { admins, documentKind, storeOf } from "./system.ts";
 
 export const cancelKind = pgEnum("cancel_kind", CancelKind.literals);
 export const domainExtra = pgEnum("domain_extra", DomainExtra.literals);
@@ -288,6 +293,8 @@ export const invoices = snakeCase.table(
       .$type<GatewayName>()
       .references(() => gateways.name),
     notes: text().notNull().default(""),
+    /** The number of the customer's own order, which the invoice names. */
+    purchaseOrder: text().notNull().default(""),
     /** The one that took its place. */
     replacedById: uuid()
       .$type<InvoiceId>()
@@ -1331,6 +1338,15 @@ export const quotes = snakeCase.table(
     introduction: text().notNull().default(""),
     notes: text().notNull().default(""),
     staffNotes: text().notNull().default(""),
+    /** In which steps the work is done. */
+    steps: json(Schema.Array(QuoteStep)).notNull().default([]),
+    /** When it was sent for the last time, and by whom. */
+    sentAt: instant(),
+    senderId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Since when the customer waits for an answer to what they have written. */
+    askedAt: instant(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -1341,6 +1357,9 @@ export const quotes = snakeCase.table(
     index().on(t.customerId),
     index().on(t.invoiceId),
     index().on(t.depositInvoiceId),
+    index()
+      .on(t.askedAt)
+      .where(sql`${t.askedAt} is not null`),
     check("quotes_invoice", sql`(${t.invoiceId} is not null) = (${t.stage} = 'accepted')`),
     check("quotes_deposit", sql`(${t.depositShare} is null) = (${t.restAfter} is null)`),
     check("quotes_deposit_share", sql`${t.depositShare} between 1 and 99999`),
@@ -1378,6 +1397,52 @@ export const quoteItems = snakeCase.table(
   ],
 );
 
+/** What a customer and staff write to each other about a quote. */
+export const quoteMessages = snakeCase.table(
+  "quote_messages",
+  {
+    id: id<QuoteMessageId>(),
+    quoteId: uuid()
+      .$type<QuoteId>()
+      .notNull()
+      .references(() => quotes.id, { onDelete: "cascade" }),
+    /** Whether the operator says it, and not the customer. */
+    isStaff: boolean().notNull(),
+    adminId: uuid()
+      .$type<AdminId>()
+      .references(() => admins.id, { onDelete: "set null" }),
+    /** Whom the customer has let in, if it was one of them. */
+    contactId: uuid()
+      .$type<ContactId>()
+      .references(() => contacts.id, { onDelete: "set null" }),
+    wish: json(QuoteWish),
+    message: text().notNull(),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [index().on(t.quoteId, t.id)],
+);
+
+/** A file that came with such a message. It lies where the files of tickets lie. */
+export const quoteFiles = snakeCase.table(
+  "quote_files",
+  {
+    id: id<QuoteFileId>(),
+    messageId: uuid()
+      .$type<QuoteMessageId>()
+      .notNull()
+      .references(() => quoteMessages.id, { onDelete: "cascade" }),
+    /** What the sender called it. */
+    name: text().notNull(),
+    size: bigint({ mode: "number" }).notNull(),
+    /** A random name, by which its store knows it. */
+    storedAs: text().notNull(),
+    storeId: storeOf(),
+  },
+  (t) => [index().on(t.messageId), unique().on(t.storedAs), index().on(t.storeId)],
+);
+
 /**
  * A customer who earns commission on referrals. The balance is what has
  * matured less what was paid out; it is never stored.
@@ -1395,7 +1460,6 @@ export const affiliates = snakeCase.table(
     commission: json(Charge),
     /** Whether it was agreed that renewals earn commission too. */
     recurring: boolean().notNull().default(false),
-    visitors: bigint({ mode: "number" }).notNull().default(0),
     /** The last day of the month about which they were told what it brought. */
     toldUntil: day(),
     createdAt: instant()
@@ -1404,8 +1468,26 @@ export const affiliates = snakeCase.table(
   },
   (t) => [
     unique("affiliates_one_per_customer").on(t.customerId),
-    unique().on(t.code),
+    unique("affiliates_code_taken").on(t.code),
     check("affiliates_agreed", sql`${t.commission} is not null or not ${t.recurring}`),
+  ],
+);
+
+/** How many followed the link of an affiliate in a month. */
+export const affiliateVisits = snakeCase.table(
+  "affiliate_visits",
+  {
+    affiliateId: uuid()
+      .$type<AffiliateId>()
+      .notNull()
+      .references(() => affiliates.id, { onDelete: "cascade" }),
+    /** The first day of the month. */
+    month: day().notNull(),
+    visitors: bigint({ mode: "number" }).notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.affiliateId, t.month] }),
+    check("affiliate_visits_month", sql`extract(day from ${t.month}) = 1 and ${t.visitors} > 0`),
   ],
 );
 
@@ -1454,6 +1536,8 @@ export const commissions = snakeCase.table(
     earned: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     /** What was billed for the service then, in the currency of its customer. One that is fixed depends on none. */
     price: bigint({ mode: "number" }).$type<Amount.Amount>(),
+    /** The share of that price that it is. */
+    rate: integer().$type<Rate>(),
     amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull().default(Amount.zero),
     /** The day from which it can be paid out, or none while the payment of the invoice is taken back. */
     maturesOn: day(),
@@ -1468,7 +1552,7 @@ export const commissions = snakeCase.table(
     index().on(t.affiliateId),
     index().on(t.invoiceId),
     check("commissions_amount", sql`${t.earned} > 0 and ${t.amount} between 0 and ${t.earned}`),
-    check("commissions_price", sql`${t.price} > 0`),
+    check("commissions_price", sql`${t.price} > 0 and (${t.rate} is null or ${t.price} is not null)`),
   ],
 );
 
@@ -1489,4 +1573,40 @@ export const payouts = snakeCase.table(
       .default(sql`now()`),
   },
   (t) => [index().on(t.affiliateId), check("payouts_amount", sql`${t.amount} > 0`)],
+);
+
+/**
+ * Money that a customer wants to have on a bank account. What it takes from
+ * their credit is gone from there at once, and what it takes from their
+ * commission cannot be paid out again as long as it waits.
+ */
+export const payoutRequests = snakeCase.table(
+  "payout_requests",
+  {
+    id: id<PayoutRequestId>(),
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    source: text({ enum: PayoutSource.literals }).notNull(),
+    amount: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
+    /** Where it was to go when it was asked for, whatever the customer says afterwards. */
+    account: json(PayoutAccount).notNull(),
+    /** What became of it, and when. */
+    outcome: text({ enum: PayoutOutcome.literals }),
+    closedAt: instant(),
+    /** Under which it was paid, or why it was declined. */
+    note: text().notNull().default(""),
+    createdAt: instant()
+      .notNull()
+      .default(sql`now()`),
+  },
+  (t) => [
+    index().on(t.customerId),
+    index("payout_requests_waiting")
+      .on(t.id)
+      .where(sql`${t.outcome} is null`),
+    check("payout_requests_amount", sql`${t.amount} > 0`),
+    check("payout_requests_closed", sql`(${t.outcome} is null) = (${t.closedAt} is null)`),
+  ],
 );

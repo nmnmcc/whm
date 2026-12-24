@@ -1,0 +1,676 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "84a34c2e-e032-4870-a103-838db3804fc9",
+  "prevIds": [
+    "4278c38a-210f-4afb-b7fc-d3ed3f806c4b",
+    "9a850b1b-838d-4b98-9e57-e3a809836441"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "queue_kind"
+      ],
+      "writes": [
+        "s|enum|public.queue_kind"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliate_visits"
+      ],
+      "writes": [
+        "s|tbl|public.affiliate_visits",
+        "n|tbl|public.affiliate_visits",
+        "e|tbl|public.affiliate_visits",
+        "n|rel|public.affiliate_visits",
+        "n|type|public.affiliate_visits",
+        "n|rel|public.affiliate_visits_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_requests"
+      ],
+      "writes": [
+        "s|tbl|public.payout_requests",
+        "n|tbl|public.payout_requests",
+        "e|tbl|public.payout_requests",
+        "n|rel|public.payout_requests",
+        "n|type|public.payout_requests",
+        "n|rel|public.payout_requests_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "payout_account"
+      ],
+      "writes": [
+        "s|col|public.customers.payout_account",
+        "n|col|public.customers.payout_account",
+        "e|col|public.customers.payout_account"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "commissions",
+        "rate"
+      ],
+      "writes": [
+        "s|col|public.commissions.rate",
+        "n|col|public.commissions.rate",
+        "e|col|public.commissions.rate"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "affiliates",
+        "visitors"
+      ],
+      "writes": [
+        "s|col|public.affiliates.visitors",
+        "n|col|public.affiliates.visitors",
+        "e|col|public.affiliates.visitors"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "rename_constraint",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliates"
+      ],
+      "writes": [
+        "s|uq|public.affiliates.affiliates_code_unique",
+        "n|uq|public.affiliates.affiliates_code_unique",
+        "n|con|public.affiliates.affiliates_code_unique",
+        "n|rel|public.affiliates_code_unique",
+        "s|uq|public.affiliates.affiliates_code_taken",
+        "n|uq|public.affiliates.affiliates_code_taken",
+        "n|con|public.affiliates.affiliates_code_taken",
+        "n|rel|public.affiliates_code_taken"
+      ],
+      "reads": [
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "e|col|public.affiliates.code"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_requests",
+        "payout_requests_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.payout_requests_customer_id_index",
+        "n|idx|public.payout_requests_customer_id_index",
+        "e|idx|public.payout_requests_customer_id_index",
+        "n|rel|public.payout_requests_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.payout_requests",
+        "n|sch|public",
+        "n|col|public.payout_requests.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "payout_requests",
+        "payout_requests_waiting"
+      ],
+      "writes": [
+        "s|idx|public.payout_requests_waiting",
+        "n|idx|public.payout_requests_waiting",
+        "e|idx|public.payout_requests_waiting",
+        "n|rel|public.payout_requests_waiting"
+      ],
+      "reads": [
+        "n|tbl|public.payout_requests",
+        "n|sch|public",
+        "n|col|public.payout_requests.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "affiliate_visits"
+      ],
+      "writes": [
+        "s|fk|public.affiliate_visits.affiliate_visits_affiliate_id_affiliates_id_fkey",
+        "n|fk|public.affiliate_visits.affiliate_visits_affiliate_id_affiliates_id_fkey",
+        "e|fk|public.affiliate_visits.affiliate_visits_affiliate_id_affiliates_id_fkey",
+        "n|con|public.affiliate_visits.affiliate_visits_affiliate_id_affiliates_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.affiliate_visits",
+        "n|sch|public",
+        "n|tbl|public.affiliates",
+        "n|sch|public",
+        "n|col|public.affiliate_visits.affiliate_id",
+        "n|col|public.affiliates.id",
+        "e|uniqueness|public.affiliates.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "payout_requests"
+      ],
+      "writes": [
+        "s|fk|public.payout_requests.payout_requests_customer_id_customers_id_fkey",
+        "n|fk|public.payout_requests.payout_requests_customer_id_customers_id_fkey",
+        "e|fk|public.payout_requests.payout_requests_customer_id_customers_id_fkey",
+        "n|con|public.payout_requests.payout_requests_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.payout_requests",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.payout_requests.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "alter_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "commissions"
+      ],
+      "writes": [
+        "s|ck|public.commissions.commissions_price"
+      ],
+      "reads": [
+        "n|tbl|public.commissions",
+        "n|sch|public",
+        "n|col|public.commissions.price",
+        "n|col|public.commissions.rate",
+        "e|col|public.commissions.price"
+      ],
+      "sqlHash": "0ef7afd429272b97"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "rename",
+      "key": "uniques\u0000[\"public\",\"affiliates\",\"affiliates_code_unique\"]",
+      "set": {
+        "name": "affiliates_code_taken"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "affiliate_visits",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "payout_requests",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "payout_account",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "affiliate_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "month",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "visitors",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "commissions",
+        "name": "rate",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "source",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "account",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "outcome",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "closed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "note",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "''",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "created_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "now()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_waiting",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": "\"outcome\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "affiliate_visits_affiliate_id_affiliates_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "affiliate_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "affiliates",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "affiliate_visits_pkey",
+        "columns": [
+          "affiliate_id",
+          "month"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "affiliate_visits",
+        "name": "affiliate_visits_month",
+        "value": "extract(day from \"month\") = 1 and \"visitors\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_amount",
+        "value": "\"amount\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "payout_requests",
+        "name": "payout_requests_closed",
+        "value": "(\"outcome\" is null) = (\"closed_at\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "columns\u0000[\"public\",\"affiliates\",\"visitors\"]"
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"queue_kind\"]",
+      "set": {
+        "values": [
+          "Ticket",
+          "Order",
+          "Service",
+          "Cancellation",
+          "Invoice",
+          "Domain",
+          "Dispute",
+          "Payout",
+          "Todo",
+          "Failure"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "uniques\u0000[\"public\",\"affiliates\",\"affiliates_code_taken\"]",
+      "set": {
+        "nameExplicit": true
+      }
+    },
+    {
+      "op": "alter",
+      "key": "checks\u0000[\"public\",\"commissions\",\"commissions_price\"]",
+      "set": {
+        "value": "\"price\" > 0 and (\"rate\" is null or \"price\" is not null)"
+      }
+    }
+  ]
+}

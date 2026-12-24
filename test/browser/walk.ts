@@ -303,6 +303,18 @@ export const entryOf = Effect.fn("entryOf")(function* () {
   return `${pathname}${search}`;
 });
 
+/** Gives the sample customer credit, without which there is none to be sent to a bank account. */
+export const giveCredit = Effect.fn("giveCredit")(function* () {
+  const staff = yield* Office;
+  const { id } = yield* firstOf(staff, `customers?search=${lena}`);
+  yield* asked(() =>
+    staff.request.post(at(`/api/staff/customers/${id}/credit`), {
+      headers: { "sec-fetch-site": "same-origin" },
+      data: { amount: 3000, note: "For the trouble" },
+    }),
+  );
+});
+
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */

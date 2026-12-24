@@ -34,7 +34,7 @@ import { OrderFilter } from "#domain/Orders";
 import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { KeptOutcome, OwnChargeFilter, Unpaid } from "#domain/Payments";
-import { QuoteFilter } from "#domain/Quotes";
+import { OwnQuoteFilter } from "#domain/Quotes";
 import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
@@ -90,6 +90,10 @@ const productSearch = {
   form: Schema.optionalKey(Schema.Literal("domains")),
 };
 
+/** A product of the store as an address names it: `hosting/start`. */
+const ProductPath = Schema.TemplateLiteralParser([Slug, "/", Slug]);
+export type ProductPath = typeof ProductPath.Type;
+
 export const CustomerRoute = Route.union({
   Home: Route.make("/"),
 
@@ -108,7 +112,8 @@ export const CustomerRoute = Route.union({
   Whois: Route.make("/domain-search/:name", { params: { name: HostName } }),
   Cart: Route.make("/cart"),
   /** Where the links of affiliates lead. */
-  Referral: Route.make("/a/:code", { params: { code: Line } }),
+  /** The link of an affiliate, which leads on to a product or to the whole store. */
+  Referral: Route.make("/a/:code", { params: { code: Line }, search: { to: Schema.optionalKey(ProductPath) } }),
   Checkout: Route.make("/checkout", {
     search: {
       /** What stands in front of the order. */
@@ -166,7 +171,14 @@ export const CustomerRoute = Route.union({
     },
   }),
   Affiliate: Route.make("/account/affiliate", {
-    search: { commissions: Schema.optionalKey(CommissionId), payouts: Schema.optionalKey(PayoutId) },
+    search: {
+      commissions: Schema.optionalKey(CommissionId),
+      payouts: Schema.optionalKey(PayoutId),
+      /** The product to which the link leads that is given to others. */
+      to: Schema.optionalKey(ProductPath),
+      /** What stands in front of the page. */
+      form: Schema.optionalKey(Schema.Literals(["payout", "qr"])),
+    },
   }),
 
   /** All that someone has and had. Each part of it that goes on has a page of its own. */
@@ -233,11 +245,15 @@ export const CustomerRoute = Route.union({
   Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
   Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
   Credit: Route.make("/credit", {
-    search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literal("add")) },
+    search: { ...OwnCreditFilter.fields, form: Schema.optionalKey(Schema.Literals(["add", "payout"])) },
   }),
   Statement: Route.make("/statement", { search: SpanFilter.fields }),
-  Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),
-  Quote: Route.make("/quotes/:id", { params: { id: QuoteId } }),
+  Quotes: Route.make("/quotes", { search: OwnQuoteFilter.fields }),
+  /** With `form` there is in front of it what the customer accepts, or what they want to have changed. */
+  Quote: Route.make("/quotes/:id", {
+    params: { id: QuoteId },
+    search: { form: Schema.optionalKey(Schema.Literals(["accept", "change"])) },
+  }),
 
   Tickets: Route.make("/tickets", { search: OwnTicketFilter.fields }),
   /** What the message is about, if a page leads here that is about it. */

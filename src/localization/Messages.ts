@@ -6,6 +6,7 @@
  * A number that decides the form of a word is passed as a `Count`.
  */
 import type { Activity, HandAction } from "#domain/Activity";
+import type { CommissionColumn, CommissionState } from "#domain/Affiliates";
 import type { Scope } from "#domain/Applications";
 import type { JournalColumn } from "#domain/Books";
 import type { CampaignStatus } from "#domain/Campaigns";
@@ -32,8 +33,10 @@ import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
 import type { PanelPage } from "#domain/PanelLinks";
+import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
 import type { PursuitStep } from "#domain/Pursuit";
+import type { QuoteWish } from "#domain/Quotes";
 import type { Age, ColumnName, ReportName, Source } from "#domain/Reports";
 import type { Device } from "#domain/Sessions";
 import type { Section } from "#domain/Settings";
@@ -190,6 +193,13 @@ export interface DocumentWords {
   readonly replacedBy: string;
   readonly paidOn: string;
   readonly quotedOn: string;
+  /** In which steps the work of a quote is done, what each begins with, and how long it takes. */
+  readonly steps: string;
+  readonly step: string;
+  readonly begins: string;
+  readonly takes: string;
+  /** The number of the customer's own order. */
+  readonly purchaseOrder: string;
   readonly validUntil: string;
   readonly description: string;
   readonly quantity: string;
@@ -298,6 +308,10 @@ export interface Vocabulary {
   readonly transactionKind: Names<TransactionKind>;
   readonly standing: Names<Standing>;
   readonly hold: Names<HoldKind>;
+  readonly commissionState: Names<CommissionState>;
+  readonly quoteWish: Names<QuoteWish["_tag"]>;
+  readonly payoutSource: Names<PayoutSource>;
+  readonly payoutState: Names<PayoutState>;
   readonly disputeState: Names<DisputeState>;
   readonly restart: Names<Restart>;
   readonly quoteStage: Names<QuoteStage>;
@@ -427,7 +441,7 @@ export interface ReportWords {
   readonly report: Readonly<Record<ReportName, { readonly title: string; readonly about: string }>>;
   /** The titles of the columns of reports and exports. */
   readonly column: Names<
-    ColumnName | ExportColumn | JournalColumn | OrderColumn | OwnCorrectionColumn | OwnProductColumn
+    ColumnName | ExportColumn | JournalColumn | OrderColumn | CommissionColumn | OwnCorrectionColumn | OwnProductColumn
   >;
   readonly age: Names<Age>;
   readonly source: Names<Source>;

@@ -51,6 +51,7 @@ import type { MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
+import { PayoutAccount } from "#domain/Payouts";
 import type { Phone } from "#domain/Phone";
 import type { Device } from "#domain/Sessions";
 import type { CurrencyCode, Email, Slug } from "#domain/Text";
@@ -152,6 +153,8 @@ export const customers = snakeCase.table(
     noticeExempt: boolean().notNull().default(false),
     /** Whether new invoices take what they can from the credit. Nothing if it is as the operator has set it. */
     appliesCredit: boolean(),
+    /** The bank account to which money went last, or was to go, that the customer wanted to have. */
+    payoutAccount: json(PayoutAccount),
     /** Pays by hand, even if there is a payment method that could be charged. */
     chargeExempt: boolean().notNull().default(false),
     /** The most that is charged by itself for one invoice. The customer pays more than that by hand. */

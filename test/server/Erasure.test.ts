@@ -13,6 +13,7 @@ import { Destination, unconditional } from "#domain/Hooks";
 import { type CustomerId, MailId } from "#domain/Ids";
 import { Job } from "#domain/Job";
 import type { Message } from "#domain/Message";
+import { PayoutAccount } from "#domain/Payouts";
 import { Phone } from "#domain/Phone";
 import { CurrencyCode, Email } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
@@ -33,8 +34,9 @@ import * as JobStore from "#server/JobStore";
 import * as Ledger from "#server/Ledger";
 import * as Mails from "#server/Mails";
 import * as Modules from "#server/Modules";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as PaymentLinks from "#server/PaymentLinks";
+import * as PayoutRequests from "#server/PayoutRequests";
 import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -127,7 +129,13 @@ const answer = (customerId: CustomerId, answers: Answers) =>
 
 /** An account in which much has happened, with something personal in every place that has room for it. */
 const lived = Effect.gen(function* () {
-  yield* World.setRules({ affiliates: true, minimumPayout: 1, projects: true, projectsShown: ["tasks"] });
+  yield* World.setRules({
+    affiliates: true,
+    minimumPayout: 1,
+    projects: true,
+    projectsShown: ["tasks"],
+    creditToBank: true,
+  });
   yield* operation(
     Hooks.add({
       name: "Accounting",
@@ -171,6 +179,19 @@ const lived = Effect.gen(function* () {
       language: "en",
       isEnclosed: false,
     }),
+  );
+
+  yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(200), { _tag: "Adjusted", note: "" }));
+  yield* World.onAccount(
+    id,
+    PayoutRequests.request("credit", {
+      amount: Amount.Positive.make(200),
+      account: PayoutAccount.make({ holder: "Zenobia Quill", number: "DE89370400440532013000", bank: "", bic: "" }),
+    }),
+  );
+  const { waiting: asked } = yield* inquiry(ofAccount(id)(PayoutRequests.own("credit")));
+  yield* Effect.forEach(asked, (request) =>
+    World.onAccount(id, PayoutRequests.pay(request.id, { reference: "Transfer 1", paidOn: World.begin })),
   );
 
   const ticket = yield* World.onAccount(
@@ -299,6 +320,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "invoices",
         "module_logs",
         "payment_links",
+        "payout_requests",
         "projects",
         "ticket_replies",
         "tickets",

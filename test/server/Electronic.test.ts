@@ -649,7 +649,7 @@ layer(printer, { timeout: "120 seconds" })("A Factur-X", (it) => {
             items: { columns: [{ title: "Beschreibung", kind: "text" }], rows: [["Hosting"]] },
             sums: [],
             payTo: null,
-            payments: null,
+            further: null,
             notes: null,
           },
         ],

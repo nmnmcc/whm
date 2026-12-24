@@ -86,6 +86,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Passé en perte : le remboursement ${refund} comprenait un crédit déjà dépensé`,
   Downgraded: ({ service }) => `Durée inutilisée de ${service}`,
   Commission: () => "Commission d’affiliation",
+  PayoutRequested: () => "À verser sur un compte bancaire",
+  PayoutReturned: () => "Versement non effectué",
   Imported: () => "Repris de l’ancien système",
   Adjusted: ({ note }) => note,
 });
@@ -360,12 +362,20 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `Fin de l’option « ${vocabulary.domainExtra[extra]} » du domaine ${format.host(domain)} le ${format.day(endsOn)}`,
   AffiliateJoined: () => "Adhésion au programme d’affiliation",
+  AffiliateCodeChanged: ({ from, to }) => `Code d’affiliation modifié de ${from} en ${to}`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `Demande de versement de ${format.money(amount)} sur le compte bancaire ${account.ending} (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Retrait de la demande de versement de ${format.money(amount)}`,
+  PayoutDeclined: ({ amount, reason }) => `Refus du versement de ${format.money(amount)} : ${reason}`,
   CommissionPaid: ({ amount }) => `Versement de ${format.money(amount)} de commission en crédit`,
   CommissionApproved: ({ amount }) => `Validation de ${format.money(amount)} de commission`,
   CommissionReversed: ({ amount }) => `Reprise de ${format.money(amount)} de commission`,
   CommissionSettled: ({ amount, reference }) =>
     `Versement de ${format.money(amount)} de commission consigné (${reference})`,
   QuoteDelivered: ({ quote }) => `Envoi du devis ${quote}`,
+  QuoteMessaged: ({ quote }) => `Message au sujet du devis ${quote}`,
+  QuoteChangeRequested: ({ quote }) => `Demande de modification du devis ${quote}`,
+  QuoteRenewalRequested: ({ quote }) => `Nouvelle demande du devis ${quote}`,
   QuoteAccepted: ({ quote, invoice: number }) => `Acceptation du devis ${quote}, facture ${number}`,
   QuoteDeclined: ({ quote }) => `Refus du devis ${quote}`,
   CampaignMoved: ({ name, status }) => `Campagne « ${name} » : ${vocabulary.campaignStatus[status]}`,

@@ -86,6 +86,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Baixa: o reembolso ${refund} incluía crédito já gasto`,
   Downgraded: ({ service }) => `Tempo não utilizado de ${service}`,
   Commission: () => "Comissão de afiliado",
+  PayoutRequested: () => "A pagar em uma conta bancária",
+  PayoutReturned: () => "Pagamento não realizado",
   Imported: () => "Trazido do sistema anterior",
   Adjusted: ({ note }) => note,
 });
@@ -358,12 +360,20 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} do domínio ${format.host(domain)} termina em ${format.day(endsOn)}`,
   AffiliateJoined: () => "Entrada no programa de afiliados",
+  AffiliateCodeChanged: ({ from, to }) => `Código de afiliado alterado de ${from} para ${to}`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `Pagamento de ${format.money(amount)} para a conta bancária ${account.ending} solicitado (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Solicitação de pagamento de ${format.money(amount)} retirada`,
+  PayoutDeclined: ({ amount, reason }) => `Pagamento de ${format.money(amount)} recusado: ${reason}`,
   CommissionPaid: ({ amount }) => `Comissão de ${format.money(amount)} paga como crédito`,
   CommissionApproved: ({ amount }) => `Comissão de ${format.money(amount)} aprovada`,
   CommissionReversed: ({ amount }) => `Comissão de ${format.money(amount)} estornada`,
   CommissionSettled: ({ amount, reference }) =>
     `Pagamento de ${format.money(amount)} de comissão registrado (${reference})`,
   QuoteDelivered: ({ quote }) => `Orçamento ${quote} enviado`,
+  QuoteMessaged: ({ quote }) => `Mensagem sobre o orçamento ${quote}`,
+  QuoteChangeRequested: ({ quote }) => `Alteração do orçamento ${quote} solicitada`,
+  QuoteRenewalRequested: ({ quote }) => `Orçamento ${quote} solicitado novamente`,
   QuoteAccepted: ({ quote, invoice: number }) => `Orçamento ${quote} aceito, fatura ${number}`,
   QuoteDeclined: ({ quote }) => `Orçamento ${quote} recusado`,
   CampaignMoved: ({ name, status }) => `Campanha “${name}”: ${vocabulary.campaignStatus[status]}`,

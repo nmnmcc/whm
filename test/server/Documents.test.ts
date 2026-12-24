@@ -214,7 +214,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           ["Noch zu zahlen", "104,00 $", true],
         ],
       );
-      assert.strictEqual(sheet.payments?.table.rows.length, 1);
+      assert.strictEqual(sheet.further?.table.rows.length, 1);
       assert.strictEqual(sheet.notes?.text, "Danke!");
     }),
   );
@@ -395,6 +395,7 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
           validUntil: CalendarDate.make("2025-02-14"),
           introduction: "ご提案いたします。",
           deposit: { share: Rate.Rate.make(30_000), restAfter: 14 },
+          steps: [{ name: "Copy", begins: "Payment", takes: "2 days" }],
           notes: "",
           staffNotes: "値引き済み",
           lines: [
@@ -414,8 +415,9 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         language: "ja",
         title: "見積書",
         subject: "新しいウェブサイト",
-        payments: null,
       });
+      assert.strictEqual(sheet.further?.title, "スケジュール");
+      assert.deepStrictEqual(sheet.further?.table.rows, [["Copy", "Payment", "2 days"]]);
       World.isWith(sheet.buyer, { name: "青木商店　御中" });
       assert.deepStrictEqual(sheet.items.rows, [["デザイン\n三案まで", "3", "￥10,000", "10%", "￥27,000"]]);
       assert.strictEqual(sheet.introduction, "ご提案いたします。");
@@ -524,7 +526,7 @@ const sample: Sheet = {
   },
   sums: [{ label: "Total", value: "$10.00", isTotal: true }],
   payTo: null,
-  payments: null,
+  further: null,
   notes: null,
 };
 

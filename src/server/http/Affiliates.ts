@@ -1,19 +1,29 @@
 import { Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
+import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 
 import * as Affiliates from "../Affiliates.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as OwnAffiliate from "../OwnAffiliate.ts";
+import * as PayoutRequests from "../PayoutRequests.ts";
 import { changeOwn, readOwn } from "./Account.ts";
+import { send } from "./Reports.ts";
 
 export const AffiliateLive = HttpApiBuilder.group(Api, "affiliate", (handlers) =>
   handlers.handleAll({
-    get: () => readOwn(Affiliates.view),
-    join: () => changeOwn(Effect.asVoid(Affiliates.join())),
+    get: () => readOwn(OwnAffiliate.view),
+    program: () => readOwn(OwnAffiliate.program),
+    join: ({ payload }) => changeOwn(Effect.asVoid(Affiliates.join(payload))),
+    rename: ({ payload }) => changeOwn(Affiliates.rename(payload)),
     commissions: ({ query }) => readOwn(Affiliates.commissionList(query)),
+    commissionsFile: () =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnAffiliate.file(session)), send)),
     payouts: ({ query }) => readOwn(Affiliates.payoutList(query)),
-    payOut: () => changeOwn(Affiliates.payOut()),
+    payOut: ({ payload }) => changeOwn(Affiliates.payOut(payload)),
+    requestPayout: ({ payload }) => changeOwn(PayoutRequests.request("commission", payload)),
+    withdrawPayout: ({ params }) => changeOwn(PayoutRequests.withdraw("commission", params.id)),
   }),
 );
 

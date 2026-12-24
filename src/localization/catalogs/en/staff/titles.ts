@@ -71,6 +71,7 @@ export const titles = {
   Disputes: "Disputes",
   Balances: "Balances",
   Dispute: "Dispute",
+  PayoutRequest: "Payout request",
   Quotes: "Quotes",
   NewQuote: "New quote",
   Quote: "Quote",

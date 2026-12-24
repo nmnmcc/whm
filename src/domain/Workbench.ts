@@ -7,6 +7,7 @@ import { Task } from "./Job.ts";
 import { RecordId } from "./Matter.ts";
 import { Money } from "./Money.ts";
 import { ordering } from "./Page.ts";
+import { PayoutSource } from "./Payouts.ts";
 import type { Permission } from "./Permission.ts";
 import { InvoiceName } from "./Reference.ts";
 import { Hit } from "./Search.ts";
@@ -46,6 +47,10 @@ export const Waiting = Schema.TaggedUnion({
   Domain: {},
   /** The bank waits for an answer about a payment. */
   Dispute: { reason: Schema.String },
+  /** A customer wants to have money on a bank account. */
+  Payout: { source: PayoutSource, amount: Money },
+  /** A customer has written about a quote, and nobody has answered. */
+  Quote: { wish: Schema.NullOr(Schema.Literals(["Change", "Again"])) },
   Todo: { title: Schema.String },
   /** A job was given up. */
   Failure: { task: Task, subject: Schema.String, trouble: Trouble },
@@ -75,6 +80,8 @@ export const needsOfWaiting: Readonly<Record<QueueKind, Permission | "any">> = {
   Invoice: "billing",
   Domain: "services",
   Dispute: "billing.disputes",
+  Payout: "billing",
+  Quote: "billing",
   Todo: "any",
   Failure: "logs",
 };
@@ -88,6 +95,8 @@ export const needsOfHanding: typeof needsOfWaiting = {
   Invoice: "billing.change",
   Domain: "services.change",
   Dispute: "billing.disputes.answer",
+  Payout: "billing.change",
+  Quote: "billing.change",
   Todo: "any",
   Failure: "settings.change",
 };
@@ -112,6 +121,8 @@ export const ListedKind = QueueKind.pick([
   "Invoice",
   "Domain",
   "Dispute",
+  "Payout",
+  "Quote",
   "Failure",
 ]);
 export type ListedKind = typeof ListedKind.Type;

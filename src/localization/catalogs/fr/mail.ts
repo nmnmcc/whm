@@ -427,10 +427,40 @@ export const mail: Messages["mail"] = {
         "Vous pouvez consulter et payer la facture ici :\n{{link}}",
       ),
     },
+    QuoteMessage: {
+      subject: "Devis {{quote}} : réponse de {{actor}}",
+      body: letter(
+        "{{actor}} vous a écrit au sujet du devis « {{subject}} » :",
+        "{{message}}",
+        "Vous pouvez consulter le devis et répondre ici :\n{{link}}",
+      ),
+    },
     CommissionPaid: {
       subject: "Votre commission : {{amount}}",
       body: letter(
         "Nous avons ajouté {{amount}} de commission d’affiliation au crédit de votre compte. Merci pour vos recommandations.",
+      ),
+    },
+    PayoutRequested: {
+      subject: "Versement de {{amount}} demandé",
+      body: letter(
+        "Nous avons reçu votre demande de versement de {{amount}}. Nous enverrons cette somme sur le compte bancaire de {{holder}} se terminant par {{ending}} et vous écrirons dès que le virement sera parti.",
+        "Si cette demande ne vient pas de vous, contactez-nous immédiatement.",
+      ),
+    },
+    PayoutSent: {
+      subject: "Versement de {{amount}} effectué",
+      body: letter(
+        "Nous avons viré {{amount}} sur le compte bancaire de {{holder}} se terminant par {{ending}}.",
+        "Référence : {{reference}}",
+      ),
+    },
+    PayoutDeclined: {
+      subject: "Versement de {{amount}} refusé",
+      body: letter(
+        "Nous ne pouvons pas effectuer le versement de {{amount}} que vous avez demandé.",
+        "Motif : {{reason}}",
+        "Cette somme est de nouveau disponible sur votre compte.",
       ),
     },
     AffiliateMonthly: {
@@ -564,6 +594,16 @@ export const mail: Messages["mail"] = {
       body: paragraphs(
         "{{customer}} a répondu à ce devis : {{subject}}",
         "Devis : {{quote}}\nRéponse : {{event}}\nTotal : {{total}}",
+        "{{link}}",
+      ),
+    },
+    StaffQuoteMessage: {
+      subject: "Devis {{quote}} – {{#event}}{{event}}{{/event}}{{^event}}message de {{customer}}{{/event}}",
+      body: paragraphs(
+        "{{customer}} a écrit au sujet de ce devis : {{subject}}",
+        given("event", "{{event}}"),
+        given("details", "{{details}}"),
+        given("message", "{{message}}"),
         "{{link}}",
       ),
     },

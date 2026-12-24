@@ -85,6 +85,7 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "加值後的餘額上限", help: "留空：不限" },
     creditSteps: { label: "建議的儲值金額" },
     creditNeedsOrder: { label: "僅限有生效訂單的客戶加值" },
+    creditToBank: { label: "餘額可提取至銀行帳戶" },
     groupLines: { label: "合併相同的明細" },
     jointPayments: { label: "合併支付帳單" },
     transferDays: { label: "等待客戶登記的轉帳" },
@@ -158,6 +159,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "佣金" },
     commissionMaturesAfter: { label: "等候期" },
     minimumPayout: { label: "最低提取金額" },
+    commissionToBank: { label: "佣金可提取至銀行帳戶" },
 
     closeTicketsAfter: { label: "關閉無回應的工單" },
     ticketNumbers: {

@@ -8,6 +8,8 @@ import type { Common } from "../en/common.ts";
 
 const shape: Readonly<Record<Shape, string>> = {
   account_number: "4 至 8 位数字",
+  affiliate_code: "3 至 20 个字符，a 至 z、0 至 9",
+  iban: "IBAN 校验码不正确",
   area_with_country: "省/州缺少所属国家/地区",
   whole_member_state: "欧盟仅公布整个成员国的税率",
   cart_filled: "没有可订购的内容",

@@ -218,6 +218,7 @@ const viewOf = Effect.fnUntraced(function* (invoice: Found) {
       "paid",
       "credit",
       "notes",
+      "purchaseOrder",
     ]),
     ...Struct.pick(invoice, ["replacedBy", "replaces"]),
     lines: Array.map(shown(invoice, items, wording), Struct.pick(["id", "description", "amount", "fields"])),

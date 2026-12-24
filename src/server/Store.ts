@@ -76,7 +76,7 @@ interface Shopper {
 }
 
 /** As long as somebody has not said where they are, they pay what people in the country of the operator do. */
-const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
+export const unknown: Taxed = { address: null, taxId: "", confirmedTaxId: null, taxExempt: false };
 
 /** A visitor pays in the currency that they have chosen, if it is on offer, and a customer in that of the account. */
 const shopperOf = Effect.fn("Store.shopperOf")(function* ({

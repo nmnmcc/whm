@@ -85,6 +85,7 @@ export const settings: Messages["settings"] = {
     creditLimit: { label: "Limite de crédito para compras", help: "Vazio: sem limite" },
     creditSteps: { label: "Valores de crédito sugeridos" },
     creditNeedsOrder: { label: "Crédito só com um pedido ativo" },
+    creditToBank: { label: "Pagamento de crédito em contas bancárias" },
     groupLines: { label: "Agrupar linhas iguais" },
     jointPayments: { label: "Pagamento conjunto de várias faturas" },
     transferDays: { label: "Aguardar transferências avisadas" },
@@ -158,6 +159,7 @@ export const settings: Messages["settings"] = {
     commission: { label: "Comissão" },
     commissionMaturesAfter: { label: "Prazo de espera" },
     minimumPayout: { label: "Pagamento mínimo" },
+    commissionToBank: { label: "Pagamento de comissões em contas bancárias" },
 
     closeTicketsAfter: { label: "Encerrar chamados sem resposta" },
     ticketNumbers: {

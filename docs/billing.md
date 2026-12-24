@@ -656,6 +656,22 @@ a customer has ordered and not paid yet counts towards the balance. Credit that 
 refused. **Invoice credit** on the credit page of a customer is for staff, whom these limits do not bind: it mails the
 customer an invoice for the amount, which becomes credit once it is paid.
 
+### Payouts to a bank account
+
+With **Payout of credit to bank accounts** and **Payout of commission to bank accounts**, which are both off at first,
+customers can ask you to send them their credit, or what they have [earned](#affiliates). They do it on their page
+**Credit** or **Affiliate program**, with the amount and the holder and number of the account, and enter their password.
+Next time they can choose the same account again, of which the page shows only how its number ends. A mail confirms what
+was asked for, so that they notice if it was somebody else.
+
+wsctl sends no money. Each request waits in [**Workbench → To do**](operating.md#what-waits) for whoever may change
+billing. Its page has the bank account to copy. Once you have made the transfer, **Mark as sent** takes the day and the
+reference, books it, and tells the customer. **Decline** tells the customer why.
+
+Credit leaves the account when it is asked for, so that nothing else is paid with it meanwhile, and comes back if you
+decline or the customer withdraws the request. Commission stays where it is until you have sent it, and cannot be paid out
+in another way while it waits. An account cannot be erased while a payout waits.
+
 ### Kept payment methods
 
 Cards and bank accounts are kept at Stripe and Authorize.net, mandates at GoCardless and Mollie, and PayPal accounts at
@@ -1700,6 +1716,9 @@ product** fills in a line with the name, the description and the price of a prod
 nobody else. The quote goes out as a mail with the PDF. If nobody has answered it, a mail reminds of it so many days before it ends as
 **Remind of open quotes** in **Settings → Invoices** says, unless it was sent only then. After its last day nobody can accept it.
 
+**Schedule** says in which steps the work is done, what each begins with and how long it takes. It stands below the sums,
+on the page and in the PDF.
+
 When it is accepted, by the customer or by staff, it becomes an invoice that is due on the same day. For that the
 recipient needs an account. The customer gets a mail that says what was agreed on and when it is to be paid, unless
 staff accept the quote and choose that no mail goes out. If **With deposit** is on, it becomes two invoices: one for the
@@ -1707,11 +1726,21 @@ share of the deposit, due at once, and one for the rest, due the given number of
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
 from those of the whole. The quote shows both amounts before it is accepted.
 
+Whoever accepts a quote can give the number of their own order. The invoices name it as **Purchase order number**, on
+paper and in electronic invoices, and keep it when they are merged or split.
+
 Staff can **Put on hold**, **Mark as lost** or **Withdraw** a quote that was sent, and the customer can decline it. Then
 nobody can accept it, until it is sent again. One that was accepted cannot change any more.
 
 A quote that was sent can still be changed, and changes for its reader too. If that happens while somebody has it open, they see
 the changed quote before they can accept it, so nobody accepts what they have not read.
+
+Below the quote both sides write to each other. A customer can also **Request a change**: another quantity of a line,
+or a day for the work, with a message and files. That changes nothing by itself, and the quote can be accepted as it is until
+you change it. When a quote has expired or is not offered any more, its customer can **Request again** what it offered.
+Whatever a customer writes goes to staff as a mail, and is among [what waits](operating.md#what-waits) until somebody
+answers it, sends the quote again, or closes it. The answer goes to the customer as a mail too. All of this needs an
+account.
 
 ## Affiliates
 
@@ -1720,8 +1749,15 @@ With **Affiliate program** on, customers can get a link of their own, or staff m
 if you allow it. What you agree with an affiliate on their page holds for all that they bring. For all others, a product can have
 a commission of its own or none, as there is less left of a certificate than of a server. The [API](api.md) sets it, and the
 page has no field for it yet. What the settings say is for the rest, and changes for all of them at once. A commission can be paid out after the **Waiting period**. Staff pay it out, as credit or by
-themselves, and note it. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
+themselves, and note it, and affiliates turn it into credit or [have it sent to their bank
+account](#payouts-to-a-bank-account), from the **Minimum payout** on. Nobody earns by their own orders, whichever of their accounts they are for. At the beginning of a month
 each affiliate gets a mail with what the last one has brought: what was ordered, earned and paid out. Who had none of it gets no mail.
+
+Whoever has not joined sees on the page **Affiliate program** what each product earns, and by which conditions, and chooses
+the code of the link when joining. It can be changed later, and then the old link leads nowhere any more. The link leads to
+the store, or to the product that the affiliate chooses on the page, which has a QR code of it as well. Below are the visits
+of the last six months, and the commissions, also as a file for a spreadsheet. An affiliate reads which product earned
+something, and not who bought it.
 
 They earn for the services of an order, and not for add-ons and domains. A link counts for 90 days in the browser in which it
 was opened, for every order in that time. If somebody has followed several, the last one counts.

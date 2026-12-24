@@ -87,6 +87,8 @@ export const credit: Messages["credit"] = () => ({
   WrittenOff: ({ refund }) => `Ausgebucht: Erstattung ${refund} enthielt bereits verbrauchtes Guthaben`,
   Downgraded: ({ service }) => `Nicht genutzte Laufzeit von ${service}`,
   Commission: () => "Partnerprovision",
+  PayoutRequested: () => "Zur Auszahlung auf ein Bankkonto",
+  PayoutReturned: () => "Auszahlung nicht erfolgt",
   Imported: () => "Aus dem früheren System übernommen",
   Adjusted: ({ note }) => note,
 });
@@ -361,12 +363,20 @@ export const activity: Messages["activity"] = (format) => ({
   DomainExtraEnded: ({ domain, endsOn, extra }) =>
     `${vocabulary.domainExtra[extra]} der Domain ${format.host(domain)} endet am ${format.day(endsOn)}`,
   AffiliateJoined: () => "Am Partnerprogramm teilgenommen",
+  AffiliateCodeChanged: ({ from, to }) => `Partnercode von ${from} in ${to} geändert`,
+  PayoutRequested: ({ account, amount, kind }) =>
+    `Auszahlung von ${format.money(amount)} auf Bankkonto ${account.ending} beantragt (${vocabulary.payoutSource[kind]})`,
+  PayoutWithdrawn: ({ amount }) => `Antrag auf Auszahlung von ${format.money(amount)} zurückgezogen`,
+  PayoutDeclined: ({ amount, reason }) => `Auszahlung von ${format.money(amount)} abgelehnt: ${reason}`,
   CommissionPaid: ({ amount }) => `${format.money(amount)} Provision als Guthaben ausgezahlt`,
   CommissionApproved: ({ amount }) => `${format.money(amount)} Provision freigegeben`,
   CommissionReversed: ({ amount }) => `${format.money(amount)} Provision zurückgenommen`,
   CommissionSettled: ({ amount, reference }) =>
     `Auszahlung von ${format.money(amount)} Provision vermerkt (${reference})`,
   QuoteDelivered: ({ quote }) => `Angebot ${quote} versandt`,
+  QuoteMessaged: ({ quote }) => `Nachricht zu Angebot ${quote} geschrieben`,
+  QuoteChangeRequested: ({ quote }) => `Änderung von Angebot ${quote} gewünscht`,
+  QuoteRenewalRequested: ({ quote }) => `Angebot ${quote} erneut angefragt`,
   QuoteAccepted: ({ quote, invoice: number }) => `Angebot ${quote} angenommen, Rechnung ${number}`,
   QuoteDeclined: ({ quote }) => `Angebot ${quote} abgelehnt`,
   CampaignMoved: ({ name, status }) => `Kampagne „${name}“: ${vocabulary.campaignStatus[status]}`,
