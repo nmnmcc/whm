@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton } from "#components/Button";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Page } from "#components/Page";
@@ -13,7 +13,6 @@ import { Words } from "#components/Words";
 import { Delegation } from "#domain/Domains";
 import { DomainId } from "#domain/Ids";
 import { OwnDomainView } from "#domain/OwnDomains";
-import { addressIn } from "#domain/Site";
 
 import { addresses, commands } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
@@ -178,11 +177,10 @@ export const Servers = Html.component({
               title: page.title(h.h1),
               actions: [
                 rights.can("records") &&
-                  LinkButton(h, {
+                  DownloadButton(h, visit.site, {
                     label: texts.domains.dns.export,
-                    icon: "download",
-                    href: addressIn(visit.site, addresses.domains.zoneFile({ params: { id } })),
-                  }).attrs({ rel: "external", download: "" }),
+                    path: addresses.domains.zoneFile({ params: { id } }),
+                  }),
               ],
             }),
             Tabs(h, words, texts, rights, domain, "dns"),

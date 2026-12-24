@@ -92,6 +92,24 @@ const linksOn = (page: Page) =>
     Array.filter((link) => link !== null),
   );
 
+/** Links to where the installation is not, although its own host has them: one that forgets the path that it is below. */
+const astray = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("a[href]").evaluateAll(
+        (all, base) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.flatMap((link) => {
+            const { origin, pathname } = new URL(link.getAttribute("href") ?? "", document.baseURI);
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Neither does it have this.
+            return origin === location.origin && !`${pathname}/`.startsWith(`${base}/`) ? [link.outerHTML] : [];
+          }),
+        path,
+      ),
+    ),
+    Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
+  );
+
 /** Looks at a page for everything that is wrong with it. */
 export const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
@@ -108,8 +126,17 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
+  const lost = yield* astray(page);
   // From here on the page complains, as nothing that it sends arrives.
-  const problems = [...(isThere ? [] : ["is never all there"]), ...heard, ...strange, ...found, ...missing, ...cut];
+  const problems = [
+    ...(isThere ? [] : ["is never all there"]),
+    ...heard,
+    ...strange,
+    ...found,
+    ...missing,
+    ...cut,
+    ...lost,
+  ];
   return {
     links,
     problems: [...problems, ...(yield* untrueFields(page))],

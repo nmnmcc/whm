@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -113,11 +113,10 @@ export const Invoices = Html.component({
               title: page.title(h.h1),
               actions: [
                 Option.isSome(owed) && PayInvoices(h, { props: { invoices: owed.value.invoices, look: "main" } }),
-                LinkButton(h, {
+                DownloadButton(h, visit.site, {
                   label: texts.products.export,
-                  icon: "download",
-                  href: addresses.billing.invoicesFile({ query: selection }),
-                }).attrs({ rel: "external", download: "" }),
+                  path: addresses.billing.invoicesFile({ query: selection }),
+                }),
               ],
             }),
             InvoiceViews(h, texts, "Invoices"),
