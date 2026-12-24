@@ -1,10 +1,11 @@
 /** What takes away the thing that its page is about, played with a server that remembers what it was asked for. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Context, Effect, Layer, Order, Ref, Schema } from "effect";
+import { Array, Context, Effect, Layer, Option, Order, Ref, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Query, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { HtmlLocator, HtmlPlay } from "effect/ui/html/testing";
-import { TestHost } from "effect/ui/testing";
+import { Locator, TestHost } from "effect/ui/testing";
 
 import * as Action from "#components/Action";
 import { Everything } from "#components/Everything";
@@ -14,24 +15,37 @@ import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
 import { GoingOn, GoOn, Removal } from "#components/GoingOn";
 import * as More from "#components/More";
+import { Panes } from "#components/Panes";
 import { Around } from "#components/Place";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { NotFound } from "#domain/Errors";
+import { RecordId } from "#domain/Matter";
 import { Line } from "#domain/Text";
 import { shared } from "#localization/catalogs/de/shared";
 import { StaffRoute } from "#staff/routes";
 
 import { reader, router } from "../support/reader.ts";
 
-/** What the server was asked for, one question after the other, and whether it does what it is told. */
+const one = RecordId.make("01a2a930-d446-784c-814f-d8efe3ea89df");
+const other = RecordId.make("01a2a930-d44d-7269-ab1d-8522632a329f");
+
+/** What the server was asked for, one question after the other, whether it does what it is told, and what waits there. */
 class Server extends Context.Service<
   Server,
-  { readonly questions: Ref.Ref<ReadonlyArray<string>>; readonly isWilling: Ref.Ref<boolean> }
+  {
+    readonly questions: Ref.Ref<ReadonlyArray<string>>;
+    readonly isWilling: Ref.Ref<boolean>;
+    readonly queue: Ref.Ref<ReadonlyArray<RecordId>>;
+  }
 >()("test/Server") {
   static readonly layer = Layer.effect(
     this,
-    Effect.all({ questions: Ref.make<ReadonlyArray<string>>([]), isWilling: Ref.make(true) }),
+    Effect.all({
+      questions: Ref.make<ReadonlyArray<string>>([]),
+      isWilling: Ref.make(true),
+      queue: Ref.make<ReadonlyArray<RecordId>>([one, other]),
+    }),
   );
 }
 
@@ -102,6 +116,78 @@ const Site = Component.provide(
   [{ provider: Words, props: () => reader }, Rights, Around, GoingOn, GoOn.layer],
 );
 
+class ListQueue extends Query.Service<ListQueue>()("test/ListQueue", { ...common, success: Schema.Array(RecordId) }) {}
+class GetEntry extends Query.Service<GetEntry>()("test/GetEntry", { ...common, args: { id: RecordId } }) {}
+class RemoveEntry extends Command.Service<RemoveEntry>()("test/RemoveEntry", {
+  args: { id: RecordId },
+  success: Schema.Void,
+  error: Failure,
+  invalidates: () => [Removal],
+}) {}
+const EntryMenu = More.make("EntryMenu", RecordId, {
+  remove: More.doing({ command: RemoveEntry, args: (id: RecordId) => ({ id }), backTo: list }),
+});
+
+/** The page of an entry, which stands beside the queue. */
+const Entry = Html.component({
+  name: "Entry",
+  props: Schema.Struct({ id: RecordId }),
+  model: Schema.Null,
+  message: Schema.Never,
+  queries: { entry: { query: GetEntry, args: ({ props: { id } }) => ({ id }) } },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) =>
+    EntryMenu(h, {
+      props: { subject: h.props.id, shown: 1, entries: [{ name: "remove", label: "Eintrag", icon: "delete" }] },
+    }),
+});
+
+/** A queue that begins with its first entry beside it, as long as nobody has opened another one. */
+const Desk = Component.provide(
+  Html.component({
+    name: "Desk",
+    model: Schema.Struct({ route: StaffRoute.subset(["Queue"]) }),
+    message: UiSchema.TaggedEnum({ Moved: { route: StaffRoute.subset(["Queue"]) } }),
+    reads: { words: Words },
+    queries: { queue: { query: ListQueue, args: () => ({}) } },
+  }).make({
+    init: () => ({ route: StaffRoute.Queue({ search: {} }) }),
+    update: { Moved: (_, { route }) => ({ route }) },
+    subscriptions: ({ model }) => [
+      Router.subscription(StaffRoute.subset(["Queue"]), model.route, (route) => ({ _tag: "Moved" as const, route })),
+    ],
+    view: (h, { route }) => {
+      const { queue } = h.queries;
+      const { open: opened } = route.search;
+      const waiting = Option.getOrElse(AsyncResult.value(queue), () => []);
+      const open = opened ?? (AsyncResult.isWaiting(queue) ? undefined : waiting[0]);
+      const next = Array.head(Array.filter(waiting, (id) => id !== open));
+      const beside = {
+        title: "Liste",
+        next: StaffRoute.Queue.href({
+          search: Option.match(next, { onNone: () => ({}), onSome: (id) => ({ open: id }) }),
+        }),
+        open: { label: "Seite", href: "" },
+      };
+      return Telling(h, h.reads.words, () =>
+        Panes(h, {
+          isOffered: opened === undefined,
+          back: { label: "Liste", href: list() },
+          none: "Nichts",
+          list: () => h.p("Liste"),
+          entry:
+            open === undefined
+              ? null
+              : Around(h, { props: { beside }, view: () => Entry(h, { key: open, props: { id: open } }) }),
+        }),
+      );
+    },
+  }),
+  [{ provider: Words, props: () => reader }, Rights, Around, GoingOn, GoOn.layer],
+);
+
 const services = Layer.mergeAll(
   GetThing.toLayer(answer("thing")),
   ListThings.toLayer(answer("list")),
@@ -111,6 +197,33 @@ const services = Layer.mergeAll(
       ({ isWilling }) =>
         () =>
           Effect.flatMap(Ref.get(isWilling), (willing) => (willing ? Effect.void : Effect.fail(new NotFound()))),
+    ),
+  ),
+  ListQueue.toLayer(
+    Effect.map(
+      Server,
+      ({ questions, queue }) =>
+        () =>
+          Effect.andThen(Ref.update(questions, Array.append("queue")), Ref.get(queue)),
+    ),
+  ),
+  GetEntry.toLayer(
+    Effect.map(
+      Server,
+      ({ questions }) =>
+        ({ id }) =>
+          Effect.as(Ref.update(questions, Array.append(id)), id),
+    ),
+  ),
+  RemoveEntry.toLayer(
+    Effect.map(
+      Server,
+      ({ queue }) =>
+        ({ id }) =>
+          Ref.update(
+            queue,
+            Array.filter((each) => each !== id),
+          ),
     ),
   ),
   router,
@@ -154,6 +267,22 @@ for (const flush of ["first", "queued", "last"] as const) {
           }),
         );
       }
+
+      effect("goes on with the next one beside a list, and offers nothing once the last one is gone", () =>
+        Effect.gen(function* () {
+          const { questions } = yield* Server;
+          yield* Router.Router.use((routing) => routing.navigate(StaffRoute.Queue.href({ search: { open: one } })));
+          const play = yield* HtmlPlay.make(Desk, {});
+          yield* Ref.set(questions, []);
+          yield* play.click(button("Eintrag"));
+          assert.strictEqual(yield* here, StaffRoute.Queue.href({ search: { open: other } }));
+          assert.notInclude(yield* Ref.getAndSet(questions, []), one);
+          yield* play.click(button("Eintrag"));
+          assert.strictEqual(yield* here, StaffRoute.Queue.href({ search: {} }));
+          assert.deepStrictEqual(yield* Ref.get(questions), ["queue"]);
+          yield* play.expect(Locator.text("Nichts")).toHaveCount(1);
+        }),
+      );
 
       effect("asks for nothing as long as somebody stays for what is not saved", () =>
         Effect.gen(function* () {

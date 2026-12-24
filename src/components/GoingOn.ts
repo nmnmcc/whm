@@ -39,6 +39,8 @@ const Message = UiSchema.TaggedEnum({
   Gone: { href: Schema.String },
   /** It was not to be, and nobody has asked since whether the thing is as it was. */
   Kept: {},
+  /** The page has gone, and all that the others know is asked for anew. */
+  Arrived: {},
 });
 
 /**
@@ -46,16 +48,21 @@ const Message = UiSchema.TaggedEnum({
  * page ask once more for that thing, and be told that it is not there, for as long as the page is. So what takes away the
  * thing of a page is one of the `removals` of its side, which make nothing old by themselves, and this does so once the
  * page has gone. The page itself cannot, as whatever it does ends with it, and a moment too early.
+ *
+ * Between the two a list still has the thing. What shows something of a list by itself waits for as long.
  */
 export const GoingOn = Component.define({
   name: "GoingOn",
-  model: Schema.Null,
+  model: Schema.Struct({ isUnderway: Schema.Boolean }),
   message: Message,
-  shares: { value: () => null, schema: Schema.Null, receives: ["Gone", "Kept"] },
+  shares: { value: ({ model }) => model, receives: ["Gone", "Kept"] },
 }).make({
-  init: () => null,
-  update: ($, message) =>
-    $.run(GoOn.make({ href: message._tag === "Gone" ? message.href : null }).pipe(Command.asNoop)),
+  init: () => ({ isUnderway: false }),
+  update: {
+    Gone: ($, { href }) => $.set({ isUnderway: true }).run(GoOn.make({ href }).pipe(Command.as(Message.Arrived()))),
+    Kept: ($) => $.run(GoOn.make({ href: null }).pipe(Command.asNoop)),
+    Arrived: () => ({ isUnderway: false }),
+  },
 });
 
 /** What a page tells `GoingOn` once its thing is gone, and what if that was refused. */
