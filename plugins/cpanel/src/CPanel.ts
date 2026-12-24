@@ -26,12 +26,15 @@ const Whole = Setting.Number.check(Schema.isBetween({ minimum: 1, maximum: 1_000
 /** WHM limits the disk and the traffic of a reseller only together. */
 const resourcesTogether = Schema.makeFilter(
   ({
+    reseller,
     resellerDiskGigabytes: disk,
     resellerTrafficGigabytes: traffic,
   }: {
+    readonly reseller: boolean;
     readonly resellerDiskGigabytes: number | null;
     readonly resellerTrafficGigabytes: number | null;
   }) =>
+    !reseller ||
     (disk === null) === (traffic === null) || {
       path: [disk === null ? "resellerDiskGigabytes" : "resellerTrafficGigabytes"],
       issue: new SchemaIssue.MissingKey(undefined),
@@ -39,16 +42,18 @@ const resourcesTogether = Schema.makeFilter(
   { expected: "limits of both disk and traffic", problem: { _tag: "Missing" } },
 );
 
-const Settings = Schema.Struct({
+const ofResellers = { setting: "reseller", is: true, isDemanded: false };
+
+const Settings = Setting.Struct({
   package: Setting.Line,
   dedicatedIp: Setting.Flag,
   reseller: Setting.Flag,
   /** What a reseller may have in all, its own accounts with those of its customers. Without a number, no limit. */
-  resellerAccounts: Setting.optional(Whole),
-  resellerDiskGigabytes: Setting.optional(Whole),
-  resellerTrafficGigabytes: Setting.optional(Whole),
+  resellerAccounts: Setting.when(ofResellers, Setting.optional(Whole)),
+  resellerDiskGigabytes: Setting.when(ofResellers, Setting.optional(Whole)),
+  resellerTrafficGigabytes: Setting.when(ofResellers, Setting.optional(Whole)),
   /** Whether a reseller may give its customers more disk and traffic than it has. */
-  oversell: Setting.Flag,
+  oversell: Setting.when(ofResellers, Setting.Flag),
   /** Whether the zone of the domain stays in its DNS when the account is deleted. */
   keepDns: Setting.Flag,
 }).check(resourcesTogether);

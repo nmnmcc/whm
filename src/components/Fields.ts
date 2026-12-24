@@ -166,7 +166,7 @@ export const of = <M, Whole extends object>(
     path: string,
     { hint, isDemanded = false, label, wrong }: Leading,
     isRequired: boolean,
-    isEmpty = false,
+    isEmpty: boolean,
   ): About => ({
     id: form.id(path),
     label,
@@ -656,7 +656,7 @@ export const of = <M, Whole extends object>(
   ) =>
     form.control(h, path, (within, tell) =>
       Digits(within, {
-        props: { about: about(path, options, true), isNamed, name: path, value },
+        props: { about: about(path, options, true, Redacted.value(value) === ""), isNamed, name: path, value },
         onEmit: { Typed: ({ value: next }) => tell(set(next)) },
       }),
     );
@@ -774,18 +774,15 @@ export const of = <M, Whole extends object>(
     options: Labelled & { readonly autocomplete?: string },
     choices: ReadonlyArray<{ readonly value: A; readonly key: string; readonly label: string }>,
     isRequired: boolean,
-  ) =>
-    form.control(h, cell.path, (within, tell) =>
+  ) => {
+    const made = Array.findFirst(choices, ({ value }) => value === cell.value);
+    return form.control(h, cell.path, (within, tell) =>
       SelectField(within, words, {
-        ...about(cell.path, options, isRequired),
+        // What is not a choice was not made yet, or is none any more.
+        ...about(cell.path, options, isRequired, Option.isNone(made)),
         name: cell.path,
         options: Array.map(choices, ({ key, label }) => ({ value: key, label })),
-        value: pipe(
-          choices,
-          Array.findFirst(({ value }) => value === cell.value),
-          // What is not a choice was not made yet, or is none any more.
-          Option.match({ onNone: () => null, onSome: ({ key }) => key }),
-        ),
+        value: Option.getOrNull(Option.map(made, Struct.get("key"))),
         autocomplete: options.autocomplete,
         onPick: (picked) =>
           pipe(
@@ -795,6 +792,7 @@ export const of = <M, Whole extends object>(
           ),
       }),
     );
+  };
 
   /** Where the form keeps what somebody types to find something. It is no value, as nothing was chosen yet. */
   const searchOf = ({ path }: Form.Cell<string, Whole>) => `${path}-search`;
@@ -816,7 +814,7 @@ export const of = <M, Whole extends object>(
     return form.control(h, cell.path, (within, tell) =>
       Lookup(within, {
         props: {
-          about: about(cell.path, options, isRequired),
+          about: about(cell.path, options, isRequired, cell.value === ""),
           options: options.found,
           value: cell.value === "" ? null : cell.value,
           empty: options.empty,
@@ -879,7 +877,12 @@ export const of = <M, Whole extends object>(
     cell: Form.Cell<boolean, Whole>,
     { isOff = false, ...options }: Labelled & { readonly isOff?: boolean },
   ) => {
-    const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
+    const { hint, id, isRequired, label, problem } = about(
+      cell.path,
+      options,
+      form.isRequired(cell, false),
+      !cell.value,
+    );
     const isRow = sheetLook === "rows";
     return h.div.class("field").children(
       form.control(h, cell.path, (within, tell) =>
@@ -962,7 +965,7 @@ export const of = <M, Whole extends object>(
     form.control(h, cell.path, (within, tell) =>
       Radios<Form.Change<Whole>, A & {}>(within, words, {
         // One of them is always chosen, or has to be.
-        ...about(cell.path, labelled, true),
+        ...about(cell.path, labelled, true, cell.value === null),
         ends,
         name: form.id(cell.path),
         options,
@@ -1011,18 +1014,20 @@ export const of = <M, Whole extends object>(
   const around =
     (look: string) =>
     <C extends View.Children<M>>(...children: C) => {
-      const root = form.root(h.form.class(look));
-      if (form.maySend) return root.children(...children);
+      if (form.maySend) return form.root(h.form.class(look)).children(...children);
       // What exists is worth a look all the same. The form takes the focus, so that a keyboard scrolls what it shows.
       return form.isRecord
-        ? root.attr("tabindex", "0").children(
+        ? form.root(h.form.attr("tabindex", "0")).children(
             h.fieldset
               .class(look)
               .attr("disabled", "")
               .children(...children),
           )
-        : root.attr("hidden", "");
+        : form.root(h.form.attr("hidden", ""));
     };
+
+  /** What sends the form, for whoever may do that. */
+  const sending = (label: string, look?: Look) => (form.maySend ? Submit(h, label, form.submission, look) : null);
 
   return {
     /** Whether whoever looks may send the form, or only sees what it holds. */
@@ -1036,11 +1041,11 @@ export const of = <M, Whole extends object>(
     /** A form with something beside its fields, or below them in a narrow window, such as what it comes to. */
     beside: around("form-beside"),
     /** Sends the form, and says what went wrong. */
-    submit: (label: string, look?: Look) =>
-      h.div.class("stack").children(outcome, Submit(h, label, form.submission, look)),
+    submit: (label: string, look?: Look) => h.div.class("stack").children(outcome, sending(label, look)),
     /** The end of a form that changes what is there: it says how much is not saved yet, and stays in view as long as something is. */
     save: (look?: Look) => {
-      const { known, submission, unsaved } = form;
+      const { known, maySend, submission, unsaved } = form;
+      if (!maySend) return null;
       const isBehind = form.isRecord && unsaved > 0;
       return h.div
         .class("stack", isBehind && "unsaved")
@@ -1060,9 +1065,7 @@ export const of = <M, Whole extends object>(
       h.div.class("stack").children(outcome, h.div.class("finish").children(Submit(h, label, form.submission), back)),
     /** The end of a form that stands beside what it changes: one way on, and one back. */
     finish: <More extends View.Children<M> = []>(label: string, back: string, look?: Look, ...more: More) =>
-      h.div
-        .class("stack")
-        .children(outcome, Finish(h, words, back, Submit(h, label, form.submission, look), label, ...more)),
+      h.div.class("stack").children(outcome, Finish(h, words, back, sending(label, look), label, ...more)),
     digits,
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,

@@ -26,6 +26,7 @@ import { Visit } from "../../Visit.ts";
 import { AccountInputs } from "./DeliveryInputs.ts";
 import { drafted, DraftForm, GetProductDraft, SaveProductDraft } from "./Drafts.ts";
 import { GetCatalogChoices, GetProduct } from "./Parts.ts";
+import { ListPackageServers } from "./ServerPackages.ts";
 import { durationOf, failureOf, ListTrials, Trying, TrialState, TrialTable, TryProduct } from "./Trials.ts";
 
 class GetTrial extends UiHttpApi.QueryService<GetTrial>()("staff/GetTrial", {
@@ -65,6 +66,7 @@ export const ProductTrial = Html.component({
     product: { query: GetProduct, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
     draft: { query: GetProductDraft, args: ({ props: { route } }) => ({ params: { id: route.params.id } }) },
     choices: { query: GetCatalogChoices, args: () => ({}) },
+    servers: { query: ListPackageServers, args: () => ({}) },
   },
 })
   .make({
@@ -129,8 +131,8 @@ export const ProductTrial = Html.component({
           }),
         );
 
-      const { choices, draft, product, trial, trials } = h.queries;
-      return LoadedPage(h, words, AsyncResult.all({ choices, draft, product, trial, trials }), (known) => {
+      const { choices, draft, product, servers, trial, trials } = h.queries;
+      return LoadedPage(h, words, AsyncResult.all({ choices, draft, product, servers, trial, trials }), (known) => {
         const { admin, domain, endsAt, result, server, startedAt, steps, username } = known.trial;
         const values = drafted(known.product, known.draft);
         const failure = Option.getOrNull(failureOf(known.trial));
@@ -152,7 +154,10 @@ export const ProductTrial = Html.component({
               view: (form) => {
                 const fields = Fields.of(h, words, form);
                 return fields.form(
-                  ...AccountInputs(h, words, texts, form, known.choices),
+                  ...AccountInputs(h, words, texts, form, {
+                    panels: known.choices.panels,
+                    servers: known.servers,
+                  }),
                   Outcome(h, words, submission),
                   fields.finish(own.saveAndTry, StaffRoute.ProductDelivery.href({ params: { id } })),
                 );
@@ -252,6 +257,7 @@ export const ProductTrial = Html.component({
       GetProduct.layer,
       GetProductDraft.layer,
       GetCatalogChoices.layer,
+      ListPackageServers.layer,
       SaveProductDraft.layer,
       TryProduct.layer,
       EndTrial.layer,

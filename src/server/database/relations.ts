@@ -102,6 +102,7 @@ export const relations = defineRelations(schema, (r) => ({
     vitals: r.one.serverVitals({ from: r.servers.id, to: r.serverVitals.serverId }),
     comparison: r.one.accountChecks({ from: r.servers.id, to: r.accountChecks.serverId }),
     services: r.many.services({ from: r.servers.id, to: r.services.serverId }),
+    packages: r.many.serverPackages({ from: r.servers.id, to: r.serverPackages.serverId }),
     issues: r.many.networkIssues({ from: r.servers.id, to: r.networkIssues.serverId }),
   },
   networkIssues: {

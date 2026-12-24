@@ -317,12 +317,13 @@ const wrongOccasion = (
 ): ReadonlyArray<string> => {
   if (occasion === null) return [];
   const other = Array.findFirst(fields, ({ name }) => name === occasion.setting);
-  const isChoice = Option.exists(
-    other,
-    ({ input }) => input._tag === "Choice" && Array.contains(input.choices, occasion.is),
+  const canBe = Option.exists(other, ({ input }) =>
+    Predicate.isBoolean(occasion.is)
+      ? input._tag === "Flag"
+      : input._tag === "Choice" && Array.contains(input.choices, occasion.is),
   );
   return [
-    ...(isChoice ? [] : [`is asked for when ${occasion.setting} is ${occasion.is}, which nobody can choose.`]),
+    ...(canBe ? [] : [`is asked for when ${occasion.setting} is ${occasion.is}, which nobody can choose.`]),
     ...(!occasion.isDemanded || isDemanding(settings)
       ? []
       : ["is demanded on an occasion, which only settings made with Setting.Struct do."]),
