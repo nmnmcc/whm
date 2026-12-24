@@ -12,19 +12,18 @@ import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 export const hoursWithin = ({ limit, rate }: ProjectFee): number | null =>
   limit === null || rate === null || rate === 0 ? null : Math.floor((limit * 60) / rate);
 
-/** What was billed so far, and what it may be at most. */
+/** What all of it costs, or what was billed so far and what it may be at most. */
 export const feeText = (
   { projects: own }: CustomerTexts,
   { format }: Wording,
-  { billed, currency, limit }: ProjectFee,
-): string =>
-  own.ofLimit(
-    format.money({ amount: billed, currency }),
-    limit === null ? null : format.money({ amount: limit, currency }),
-  );
+  { billed, currency, limit, price }: ProjectFee,
+): string => {
+  const money = (amount: ProjectFee["billed"]) => format.money({ amount, currency });
+  return price === null ? own.ofLimit(money(billed), limit === null ? null : money(limit)) : money(price);
+};
 
 export const FeePart = <M>(h: Html.H<M>, texts: CustomerTexts, words: Wording, fee: ProjectFee) => {
-  const { billed, currency, limit, minutes, rate } = fee;
+  const { billed, currency, limit, minutes, price, rate } = fee;
   const { format } = words;
   const { projects: own } = texts;
   const { project: shown } = words.messages.common;
@@ -37,7 +36,8 @@ export const FeePart = <M>(h: Html.H<M>, texts: CustomerTexts, words: Wording, f
     h,
     { title: own.fee },
     Facts(h, [
-      [shown.rate, rate === null ? null : own.hourly(money(rate, null))],
+      [shown.price, price === null ? null : money(price, null)],
+      [shown.rate, rate === null ? null : shown.hourly(money(rate, null))],
       [shown.limit, limit === null ? null : money(limit, within)],
       [shown.billed, money(billed, minutes)],
     ]),

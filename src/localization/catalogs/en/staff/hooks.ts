@@ -275,6 +275,7 @@ export const hooks = {
     TimeEdited: "Time worked edited",
     TimeRemoved: "Time worked deleted",
     TimeBilled: "Time worked billed",
+    ProjectPriceBilled: "Price of project billed",
     ProjectFileAdded: "File added to a project",
     ProjectFileRemoved: "File of a project deleted",
     ProjectNoted: "Message to staff in a project",

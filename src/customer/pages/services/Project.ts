@@ -19,7 +19,6 @@ import { mayAccess } from "#domain/Access";
 import type { ProjectTaskId } from "#domain/Ids";
 import { minutesBetween, type OwnProjectView } from "#domain/Projects";
 import { addressIn } from "#domain/Site";
-import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 import { purchaseName } from "#localization/Purchases";
 
 import { addresses, queries } from "../../Client.ts";
@@ -45,13 +44,12 @@ const most = 7;
 
 /** The begin of a project, its tasks that have a day, and the day when it is due. What is done comes first. */
 const stepsOf = (
-  { projects: own }: CustomerTexts,
-  { format, messages }: Wording,
-  { createdAt, dueOn, status, tasks }: OwnProjectView,
+  { format, messages, today }: Wording,
+  { dueOn, startsOn, status, tasks }: OwnProjectView,
 ): ReadonlyArray<Step> => {
   const isOver = status.meaning === "done";
   const events = [
-    { name: own.begin, day: format.dayOf(createdAt), isDone: true },
+    { name: messages.common.project.start, day: startsOn, isDone: isOver || startsOn <= today },
     ...Array.flatMap(tasks ?? [], ({ dueOn: day, state, title }) =>
       day === null ? [] : [{ name: title, day, isDone: isOver || state === "done" }],
     ),
@@ -112,7 +110,7 @@ export const Project = Html.component({
         const answered =
           search.do === "accept" ? Option.getOrNull(Array.findFirst(waiting, (task) => task.id === search.task)) : null;
         const isAdding = search.do === "upload" && files !== null && mayAnswer;
-        const steps = stepsOf(texts, words, project);
+        const steps = stepsOf(words, project);
         const minutes = Array.reduce(time ?? [], 0, (sum, each) => sum + minutesBetween(each.startedAt, each.endedAt));
         const within = fee === null ? null : hoursWithin(fee);
         return Page(h, {
@@ -161,7 +159,7 @@ export const Project = Html.component({
                           .attr("href", CustomerRoute.Service.href({ params: { id: service.id } }))
                           .children(purchaseName(words, { _tag: "Service", ...service })),
                   ],
-                  [own.begin, Day(h, words, format.dayOf(project.createdAt))],
+                  [shown.start, Day(h, words, project.startsOn)],
                   [shown.dueOn, dueOn === null ? null : Day(h, words, dueOn)],
                   [
                     parts.time,

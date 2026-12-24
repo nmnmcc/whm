@@ -2,13 +2,12 @@ import { assert, layer } from "@effect/vitest";
 import { Array, DateTime, Effect, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import type { Invoicing } from "#domain/Billables";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { TicketBill } from "#domain/Fees";
 import type { AdminId, CustomerId, ProjectId, TicketFeeId, TicketId } from "#domain/Ids";
 import type { TicketNumber } from "#domain/Support";
 import * as Tax from "#domain/Tax";
-import { ContactPermission } from "#domain/Vocabulary";
+import { ContactPermission, type Invoicing } from "#domain/Vocabulary";
 import * as Billables from "#server/Billables";
 import { Database } from "#server/database/Database";
 import * as Filing from "#server/Filing";
@@ -151,7 +150,9 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       const agreed = yield* viewed(project);
       World.isWith(agreed, { title: "New design", dueOn: CalendarDate.make("2026-04-01") });
       assert.deepStrictEqual(Array.map(agreed.tickets ?? [], Struct.get("id")), [ticket.id]);
-      World.isWith(agreed.billing ?? undefined, { rate: 5000, agreed: { limit: 10_000, billed: 0 } });
+      const terms = { _tag: "Hours", rate: Amount.Price.make(5000) } as const;
+      assert.deepStrictEqual(agreed.costs, { terms, hours: 2 });
+      World.isWith(agreed.billing ?? {}, { rate: 5000, billed: 0 });
 
       const work = (minutes: number) =>
         Effect.gen(function* () {
@@ -171,15 +172,19 @@ layer(World.layer, { buildPerTest: true })("Paid work in a ticket", (test) => {
       assert.strictEqual(yield* work(90), "done");
       assert.strictEqual(yield* work(45), "agreed_limit");
       assert.strictEqual(yield* work(30), "done");
-      World.isWith((yield* viewed(project)).billing ?? undefined, { agreed: { limit: 10_000, billed: 10_000 } });
+      World.isWith((yield* viewed(project)).billing ?? {}, { billed: 10_000 });
 
+      yield* propose(ada, ticket.id, byHours(1.1, 5000));
+      yield* respond(id, ticket.number, TicketBills.accept);
+      assert.deepStrictEqual((yield* viewed(project)).costs, { terms, hours: 3.1 });
+      assert.strictEqual(yield* work(60), "done");
+
+      // Each hour is billed at the rate that was accepted for it.
       yield* propose(ada, ticket.id, byHours(1, 6000));
       yield* respond(id, ticket.number, TicketBills.accept);
-      World.isWith((yield* viewed(project)).billing ?? undefined, {
-        rate: 6000,
-        agreed: { limit: 16_000, billed: 10_000 },
-      });
-      assert.strictEqual(yield* work(60), "done");
+      assert.strictEqual((yield* viewed(project)).costs.hours, 3.1);
+      const { entries } = yield* inquiry(Projects.list({ ticketId: ticket.id }, who)).pipe(Desk.asAdmin(ada));
+      assert.lengthOf(entries, 2);
     }),
   );
 
@@ -301,7 +306,7 @@ layer(World.layer, { buildPerTest: true })("Billing from a ticket", (test) => {
       assert.deepStrictEqual(yield* Desk.telling(charge(ada, ticket.id, { terms: byHours(3, 5000) })), []);
       const { read } = yield* Database;
       const project = yield* known(read.query.projects.findFirst({ where: { customerId: id } }));
-      World.isWith(project, { title: "New design", rate: 5000, limit: 15_000 });
+      World.isWith(project, { title: "New design", terms: { _tag: "Hours", rate: 5000 }, hours: 3 });
       assert.deepStrictEqual(yield* billedIn(ticket.id), []);
       assert.deepStrictEqual(yield* said(ada, ticket.id), []);
     }),

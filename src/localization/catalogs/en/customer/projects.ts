@@ -8,7 +8,6 @@ export const projects = {
   all: "All",
   open: "Running",
   done: "Done",
-  begin: "Begin",
   fee: "Fee",
   upload: "Upload",
   source: "Source",
@@ -17,7 +16,6 @@ export const projects = {
   note: "Note",
   reply: "Message",
   /** What an hour costs. */
-  hourly: (price: string) => `${price} per hour`,
   /** An amount and the hours that it is for. */
   forTime: (price: string, hours: string) => `${price}, ${hours}`,
   /** What there is so far, and the most that there may be. */

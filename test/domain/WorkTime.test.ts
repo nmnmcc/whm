@@ -1,9 +1,9 @@
 import { assert, describe, it } from "@effect/vitest";
-import { DateTime, Duration, Option } from "effect";
+import { Array, DateTime, Duration, Option } from "effect";
 
 import { CalendarDate } from "#domain/CalendarDate";
 import { ClockTime } from "#domain/ClockTime";
-import { after, always, before, type WorkTime, type WorkWeek } from "#domain/WorkTime";
+import { after, always, before, workday, workdaysUntil, type WorkTime, type WorkWeek } from "#domain/WorkTime";
 
 const shift = { from: ClockTime.make("09:00"), until: ClockTime.make("17:00") };
 const never = null;
@@ -67,5 +67,31 @@ describe("Working time", () => {
     const week = { ...weekdays, monday: never, tuesday: never, wednesday: never, thursday: never, friday: never };
     assert.isNull(later({ ...berlin, week }, "2026-01-08T15:00:00Z", 1));
     assert.isNull(earlier({ ...berlin, week }, "2026-01-08T15:00:00Z", 1));
+  });
+});
+
+describe("Working days", () => {
+  const restDays = [{ day: CalendarDate.make("2026-12-25"), name: { en: "Christmas" }, shift: never }];
+  const time = { week: weekdays, restDays };
+  const wednesday = CalendarDate.make("2026-12-23");
+
+  it("leave out the days on which nobody works", () => {
+    assert.deepStrictEqual(
+      Array.map([0, 1, 2, 4], (days) => workday(time, wednesday, days)),
+      ["2026-12-23", "2026-12-24", "2026-12-28", "2026-12-30"],
+    );
+  });
+
+  const until = (day: string) => workdaysUntil(time, wednesday, CalendarDate.make(day));
+
+  it("are as many until a day as lead to it", () => {
+    assert.deepStrictEqual(Array.map(["2026-12-23", "2026-12-28", "2026-12-30"], until), [0, 2, 4]);
+    // What is due on a rest day is due with the day of work before it, and nothing before the start.
+    assert.deepStrictEqual(Array.map(["2026-12-27", "2026-12-01"], until), [1, 0]);
+  });
+
+  it("are all days where nobody ever works", () => {
+    const week = { ...weekdays, monday: never, tuesday: never, wednesday: never, thursday: never, friday: never };
+    assert.strictEqual(workday({ week, restDays: [] }, wednesday, 3), "2026-12-26");
   });
 });

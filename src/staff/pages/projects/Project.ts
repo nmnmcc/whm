@@ -20,8 +20,9 @@ import { Day, Facts, Moment, Pager } from "#components/Show";
 import { ProjectBadge, TicketBadge } from "#components/Status";
 import { nextOf, Table } from "#components/Table";
 import { Words } from "#components/Words";
+import { Amount } from "#domain/Amount";
 import { InvoiceId, ProjectId, TicketId } from "#domain/Ids";
-import type { ProjectView } from "#domain/Projects";
+import { limitOf, ProjectTerms, type ProjectView } from "#domain/Projects";
 import { activityText } from "#localization/ActivityText";
 
 import { commands, queries } from "../../Client.ts";
@@ -115,45 +116,59 @@ export const Project = Html.component({
       const { format, messages } = words;
       const { common } = messages;
       const { project: shown } = common;
+      const { invoicing, projectField, projectTerms } = messages.vocabulary;
       const { project: own } = texts.projects;
       const { params, search } = h.props.route;
       const workers = Option.getOrElse(AsyncResult.value(h.queries.workers), Array.empty);
       const lists = Option.getOrElse(AsyncResult.value(h.queries.lists), Array.empty);
       const statuses = Option.getOrElse(AsyncResult.value(h.queries.statuses), Array.empty);
 
-      const figures = ({ assignee, customer, dueOn, progress, service, time }: ProjectView) =>
+      const figures = ({ assignee, customer, dueOn, progress, service, startsOn, time }: ProjectView) =>
         Figures(h, [
           [texts.titles.Customer, customer === null ? null : CustomerLink(h, words, visit, customer)],
           [own.assignee, assignee?.name ?? own.nobody],
           [shown.service, service === null ? null : ServiceLink(h, words, visit, service)],
+          [shown.start, Day(h, words, startsOn)],
           [shown.dueOn, dueOn === null ? null : Day(h, words, dueOn)],
           [own.progress, ProgressOf(h, words, progress)],
           [shown.altogether, Array.isReadonlyArrayEmpty(time) ? null : worked(words, minutesOf(time))],
         ]);
 
-      const facts = ({ billing, createdAt, draft, watchers }: ProjectView) =>
+      const costsOf = ({ billing, costs }: ProjectView) => {
+        const { hours, terms } = costs;
+        const money = (amount: Amount | null) =>
+          billing === null || amount === null ? null : format.money({ amount, currency: billing.currency });
+        const worth = ProjectTerms.match(terms, {
+          Fixed: ({ amount }) => money(amount),
+          Hours: ({ rate }) => {
+            const hourly = money(rate);
+            return hourly === null ? null : shown.hourly(hourly);
+          },
+          Free: () => money(Amount.make(0)),
+        });
+        return Part(
+          h,
+          {
+            title: projectField.terms,
+            more:
+              visit.may("projects.bill") &&
+              h.a.attr("href", StaffRoute.Project.href({ params, search: { form: "costs" } })).children(common.edit),
+          },
+          Facts(h, [
+            [projectTerms[terms._tag], worth ?? "–"],
+            [projectField.invoicing, terms._tag === "Fixed" ? invoicing[terms.invoicing] : null],
+            [projectField.hours, hours === null ? null : format.decimal(hours)],
+            [own.limit, money(limitOf(costs))],
+            [own.billedSoFar, money(billing === null ? null : billing.billed)],
+          ]),
+        );
+      };
+
+      const facts = ({ createdAt, draft, watchers }: ProjectView) =>
         Part(
           h,
           { title: common.details },
           Facts(h, [
-            [
-              own.rate,
-              billing === null || billing.rate === null
-                ? null
-                : format.money({ amount: billing.rate, currency: billing.currency }),
-            ],
-            [
-              own.limit,
-              billing === null || billing.agreed === null
-                ? null
-                : format.money({ amount: billing.agreed.limit, currency: billing.currency }),
-            ],
-            [
-              own.billedSoFar,
-              billing === null || billing.agreed === null
-                ? null
-                : format.money({ amount: billing.agreed.billed, currency: billing.currency }),
-            ],
             [
               own.watchers,
               Array.isReadonlyArrayEmpty(watchers) ? null : format.list(Array.map(watchers, ({ name }) => name)),
@@ -280,6 +295,7 @@ export const Project = Html.component({
                   ],
                   figures: figures(project),
                   aside: [
+                    costsOf(project),
                     facts(project),
                     ProjectFiles(h, { props: { project } }),
                     links(project),
