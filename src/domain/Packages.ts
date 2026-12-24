@@ -1,5 +1,5 @@
 /** The packages that an operator has set up at a panel, and the products that they become. */
-import { Array, Schema, SchemaIssue } from "effect";
+import { Array, Schema, SchemaIssue, Struct } from "effect";
 
 import { Price } from "./Amount.ts";
 import { PanelName } from "./Modules.ts";
@@ -24,6 +24,10 @@ export const PackageLimits = Schema.Struct({
   databases: Most,
 });
 export type PackageLimits = typeof PackageLimits.Type;
+
+/** One of these limits. The products of a section can be compared by it. */
+export const Measure = Schema.Literals(Struct.keys(PackageLimits.fields));
+export type Measure = typeof Measure.Type;
 
 /** A package as its panel has it. */
 export const PanelPackage = Schema.Struct({ name: Schema.NonEmptyString, limits: PackageLimits });

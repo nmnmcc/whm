@@ -85,6 +85,8 @@ export interface Texted extends Labelled {
   readonly autocomplete?: string;
   /** What stands behind each of them, such as the domain after a name below it. */
   readonly unit?: string;
+  /** What it means that there is no text, such as the usual name. It stands in the empty field. */
+  readonly none?: string;
 }
 
 export interface Offered<A> extends Labelled {
@@ -237,6 +239,7 @@ export const of = <M, Whole extends object>(
   const text = (cell: Form.Cell<string, Whole>, options: Texted) =>
     plainly(cell, options, form.isRequired(cell, ""), {
       type: options.type ?? "text",
+      placeholder: options.none,
       ...Struct.pick(options, ["autocomplete", "unit"]),
     });
 

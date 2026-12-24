@@ -7,7 +7,7 @@ import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
 import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
-import type { ProductGroupView } from "#domain/ProductGroups";
+import type { ProductGroupEntry } from "#domain/ProductGroups";
 import type { ProductEntry, Shelf } from "#domain/Products";
 import { slugOf } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
@@ -30,6 +30,11 @@ export class ListProductGroups extends UiHttpApi.QueryService<ListProductGroups>
   ...queries,
   group: "catalog",
   endpoint: "groups",
+}) {}
+export class GetProductGroup extends UiHttpApi.QueryService<GetProductGroup>()("staff/GetProductGroup", {
+  ...queries,
+  group: "catalog",
+  endpoint: "group",
 }) {}
 export class ListOptionGroups extends UiHttpApi.QueryService<ListOptionGroups>()("staff/ListOptionGroups", {
   ...queries,
@@ -54,7 +59,7 @@ export class GetCatalogChoices extends UiHttpApi.QueryService<GetCatalogChoices>
 
 /** The products with the groups that they stand in, as both are listed. */
 export interface Shelves {
-  readonly groups: ReadonlyArray<ProductGroupView>;
+  readonly groups: ReadonlyArray<ProductGroupEntry>;
   readonly products: ReadonlyArray<ProductEntry>;
 }
 
@@ -113,14 +118,14 @@ export const ProductChecks = <M, Whole extends object>(
 export const newGroup = { _tag: "NewGroup", name: {} } as const;
 
 /** Where new products are sold unless somebody says otherwise: in the first group, if there is one. */
-export const newShelf = (groups: ReadonlyArray<ProductGroupView>): typeof Shelf.Encoded =>
+export const newShelf = (groups: ReadonlyArray<ProductGroupEntry>): typeof Shelf.Encoded =>
   Array.isReadonlyArrayNonEmpty(groups) ? { _tag: "Group", id: groups[0].id } : newGroup;
 
 /** Where new products are sold: in one of the groups of the store, or in a new one with its name. */
 export const ShelfFields = <M, Whole extends object>(
   fields: Fields<M, Whole>,
   { path, set, value }: Form.Cell<typeof Shelf.Encoded, Whole>,
-  groups: ReadonlyArray<ProductGroupView>,
+  groups: ReadonlyArray<ProductGroupEntry>,
   { translate }: Wording,
   { catalog: { products: own } }: StaffTexts,
 ) =>

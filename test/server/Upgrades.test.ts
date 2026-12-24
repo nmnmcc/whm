@@ -365,26 +365,23 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         slug: Slug.make("websites"),
         headline: {},
         hidden: false,
-        traits: Array.map(["Storage", "Certificate"], (name) => ({ id: null, name: { en: name } })),
-        recommendation: null,
+        traits: [],
       };
       const groupId = yield* operation(ProductGroups.add(group));
-      const traits = Array.flatMap(yield* inquiry(ProductGroups.list), (one) => (one.id === groupId ? one.traits : []));
+      yield* operation(Writer.use((writer) => writer.update(tables.products).set({ groupId })));
+      yield* operation(
+        ProductGroups.edit(groupId, {
+          ...group,
+          traits: [
+            World.trait("Storage", { [small]: { en: "10 GB" }, [big]: { en: "100 GB" } }),
+            // What a plan has without more to say of it has no text.
+            World.trait("Certificate", { [big]: {} }),
+          ],
+        }),
+      );
+      const { traits } = yield* inquiry(ProductGroups.view(groupId));
       const [storage, certificate] = Array.map(traits, Struct.get("id"));
       assert(storage !== undefined && certificate !== undefined);
-      yield* operation(
-        Writer.use((writer) =>
-          Effect.gen(function* () {
-            yield* writer.update(tables.products).set({ groupId });
-            yield* writer.insert(tables.productTraits).values([
-              { productId: small, groupId, traitId: storage, value: { en: "10 GB" } },
-              { productId: big, groupId, traitId: storage, value: { en: "100 GB" } },
-              // What a plan has without more to say of it has no text.
-              { productId: big, groupId, traitId: certificate, value: {} },
-            ]);
-          }),
-        ),
-      );
       const found = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
       assert.isTrue(Schema.is(StaffPlans)(found), "what the API may answer");
       assert.deepStrictEqual(

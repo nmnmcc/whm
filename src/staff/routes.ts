@@ -541,7 +541,8 @@ export const StaffRoute = Route.union({
 
   Products: Route.make("/admin/products", {
     search: {
-      edit: asked,
+      /** What is added in front of the list. */
+      edit: Schema.optionalKey(Schema.Literals(["new", "group"])),
       status: Schema.optionalKey(ProductStatus),
       search: Schema.optionalKey(Schema.String),
       groupId: Schema.optionalKey(ProductGroupId),
@@ -574,7 +575,11 @@ export const StaffRoute = Route.union({
     params: { id: ProductId },
     search: { edit: editing(FieldId) },
   }),
-  ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
+  ProductGroup: Route.make("/admin/products/groups/:id", {
+    params: { id: ProductGroupId },
+    /** In which language its table is. */
+    search: { language: Schema.optionalKey(Language) },
+  }),
   Addons: Route.make("/admin/addons", { search: { edit: asked } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
@@ -905,7 +910,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   ProductTrial: "catalog",
   ProductMatch: "catalog",
   ProductFields: "catalog",
-  ProductGroups: "catalog",
+  ProductGroup: "catalog",
   Addons: "catalog",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",

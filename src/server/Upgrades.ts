@@ -9,7 +9,7 @@
  * the renewal is billed by that instead.
  */
 import { and, eq, isNull } from "drizzle-orm";
-import { Array, Effect, Equal, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, Equal, HashSet, Option, pipe, Predicate, Record, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -51,6 +51,7 @@ import * as Pricing from "./Pricing.ts";
 import { ofProduct } from "./Reference.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
+import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 
 /**
@@ -389,7 +390,6 @@ export const plans = Effect.fn("Upgrades.plans")(function* (id: ServiceId) {
 
 /** The same for staff, who can also have it come with the renewal, and compare the plans as in the store. */
 export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: ServiceId) {
-  const { read } = yield* Database;
   const situation = yield* situationOf(yield* Services.serviceOf(id));
   const found = Array.getSomes(
     yield* Effect.forEach(
@@ -402,19 +402,10 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
       }),
     ),
   );
-  const had = yield* read.query.productTraits.findMany({
-    where: { productId: { in: Array.map(found, ({ offer }) => offer.product.id) } },
-    columns: { productId: true, value: true },
-    with: { trait: { columns: { id: true, name: true, position: true } } },
-  });
+  const traits = yield* Traits.ofProducts(Array.map(found, ({ offer }) => offer.product.id));
   return {
     renewal: situation.service.nextInvoice,
-    traits: pipe(
-      Array.map(had, Struct.get("trait")),
-      Array.dedupeWith((one, other) => one.id === other.id),
-      Array.sortWith(Struct.get("position"), Order.Number),
-      Array.map(Struct.pick(["id", "name"])),
-    ),
+    traits: Array.map(traits, Struct.pick(["id", "name"])),
     plans: yield* Effect.forEach(
       found,
       Effect.fnUntraced(function* ({ change, isAtOnce, offer }) {
@@ -423,9 +414,11 @@ export const staffPlans = Effect.fn("Upgrades.staffPlans")(function* (id: Servic
           ...offer,
           due: costs ? (yield* invoiced(situation, change.due, change.product)).due : null,
           traits: Record.fromEntries(
-            Array.map(
-              Array.filter(had, ({ productId }) => productId === offer.product.id),
-              ({ trait, value }) => [trait.id, value] as const,
+            Array.flatMap(traits, ({ had, id: trait }) =>
+              Option.match(Record.get(had, offer.product.id), {
+                onNone: () => [],
+                onSome: (value) => [[trait, value] as const],
+              }),
             ),
           ),
         };

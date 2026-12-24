@@ -1,5 +1,5 @@
 /** The pages on which a product is changed. What is saved on them waits until somebody publishes it. */
-import { Match, Schema } from "effect";
+import { Match, Option, pipe, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -16,7 +16,7 @@ import { DeliveryInputs } from "./DeliveryInputs.ts";
 import { drafted, DraftForm, type Marks, SaveProductDraft, UndoProductDraft, Waiting } from "./Drafts.ts";
 import { frameLayers, frameQueries, ProductPage } from "./Frame.ts";
 import { MatchInputs } from "./MatchInputs.ts";
-import { GetCatalogChoices, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
+import { GetCatalogChoices, GetProductGroup, ListCurrencies, ListOptionGroups, ListProducts } from "./Parts.ts";
 import { PaymentInputs } from "./PaymentInputs.ts";
 import { SetProductStock, StockForm, StockInputs } from "./Stock.ts";
 import { Trials } from "./Trials.ts";
@@ -38,6 +38,18 @@ export const ProductTab = Html.component({
     products: { query: ListProducts, ...all },
     optionGroups: { query: ListOptionGroups, ...all },
     choices: { query: GetCatalogChoices, ...all },
+    /** The group in which it stands now, with what it has there. */
+    group: {
+      query: GetProductGroup,
+      args: ({ props: { route }, queries: { product } }) =>
+        route._tag === "ProductContent"
+          ? pipe(
+              AsyncResult.value(product),
+              Option.flatMapNullishOr(({ place }) => place),
+              Option.match({ onNone: () => undefined, onSome: ({ groupId: id }) => ({ params: { id } }) }),
+            )
+          : undefined,
+    },
   },
 })
   .make({
@@ -75,7 +87,15 @@ export const ProductTab = Html.component({
                   return fields.sheet(
                     ...Match.value(tab).pipe(
                       Match.when("ProductContent", () =>
-                        ContentInputs(h, words, texts, form, product, { groups }, marks),
+                        ContentInputs(
+                          h,
+                          words,
+                          texts,
+                          form,
+                          product,
+                          { groups, group: Option.getOrNull(AsyncResult.value(h.queries.group)) },
+                          marks,
+                        ),
                       ),
                       Match.when("ProductPrices", () => PaymentInputs(h, words, texts, form, known.currencies, marks)),
                       Match.when("ProductDelivery", () => DeliveryInputs(h, words, texts, form, known.choices, marks)),
@@ -100,6 +120,7 @@ export const ProductTab = Html.component({
   .pipe(
     Component.provide([
       ...frameLayers,
+      GetProductGroup.layer,
       ListCurrencies.layer,
       ListProducts.layer,
       ListOptionGroups.layer,

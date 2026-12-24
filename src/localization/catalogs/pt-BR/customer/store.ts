@@ -8,7 +8,6 @@ export const store: CustomerTexts["store"] = {
   nothing: "Nenhum produto",
   soldOut: "Esgotado",
   choose: (name) => `Escolher ${name}`,
-  recommended: "Recomendado",
   included: "Incluído",
   without: "Não incluído",
   pricesIn: "Preços em",

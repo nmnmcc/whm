@@ -89,8 +89,8 @@ layer(World.layer, { buildPerTest: true })("Changes of a product", (test) => {
   test.effect("are refused if they need what is gone", () =>
     Effect.gen(function* () {
       const id = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const groupId = yield* operation(ProductGroups.addNamed({ en: "Servers" }, false));
-      yield* operation(Products.draft(id, { place: { groupId, slug: Slug.make("large"), traits: {} } }));
+      const groupId = yield* operation(ProductGroups.addNamed({ en: "Servers" }));
+      yield* operation(Products.draft(id, { place: { groupId, slug: Slug.make("large") } }));
       yield* operation(ProductGroups.remove(groupId));
       assert.strictEqual((yield* Effect.flip(publish(id, "place")))._tag, "Refused");
       assert.deepStrictEqual(yield* waiting(id), ["place"]);

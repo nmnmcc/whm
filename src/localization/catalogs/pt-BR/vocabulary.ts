@@ -132,7 +132,14 @@ export const vocabulary: Messages["vocabulary"] = {
     accept: "Ao aceitar o pedido",
     never: "Pela equipe",
   },
-  metric: { disk: "Espaço em disco", traffic: "Tráfego" },
+  metric: {
+    disk: "Espaço em disco",
+    traffic: "Tráfego",
+    websites: "Sites",
+    mailboxes: "Caixas de e-mail",
+    databases: "Bancos de dados",
+  },
+  unlimited: "Sem limite",
   optionKind: {
     select: "Escolha",
     toggle: "Ligado ou desligado",

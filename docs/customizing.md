@@ -60,18 +60,27 @@ Customers who are signed in see [an overview of what they have](billing.md#the-f
 The store shows the products of a group beside each other, and on a phone one below the other. What they are compared by is up
 to you:
 
-1. Open the group in **Products → Products → Product groups**, and enter its **Compared features**, such as **Storage**
-   or **Daily backups**, in the order in which they matter.
-2. Each product of the group then has these features under **Features**. Mark those that it has, and enter an **Amount**
-   where there is more to say than that, such as **10 GB**. Without an amount, a tick stands there. What is not marked
-   is shown as not included.
+1. Choose **Edit product group** beside the group in **Products → Products**. Its **Comparison table** has a column for each
+   product, also for those that are drafts or hidden, and a row for each feature.
+2. **Add feature** makes a row, such as **Storage** or **Daily backups**. Switch it on for the products that have it, and
+   enter an **Amount** where there is more to say than that, such as **10 GB**. Without an amount, a tick stands there. What is not
+   switched on is shown as not included.
+3. The tabs above the table choose the language that you write in. Where a language has no text, customers read that of the
+   language of your company, which stands in the empty field.
+
+What the panel decides, you need not enter. Where the products are set up with packages, the table offers a row for each
+limit that packages have: disk space, traffic, websites, mailboxes and databases. wsctl reads such a row from the panel, marks it with
+**Package**, and says it in the language of each customer. It asks again every night, so that the store promises what the panel gives.
+If a group of servers has different packages of one name, the store says the least of them. Until the panel has told, and for a
+product without a package, you enter the amount yourself. A group that [**Import packages**](integrations.md#panels) makes has these
+rows from the start.
 
 Every product has the same lines in the same place. Those in which the products differ come first, then those that all of them
 have alike, and a feature that none of them has is not shown. A product that moves to another group starts anew there, as that
-one compares by something else. If you remove a feature from the group, it goes from all its products.
+one compares by something else. If you remove a feature from the group, it goes from all its products. The page **Content** of a
+product shows what the table says of it.
 
-One product of a group can be the **Recommended product**. **Recommended** stands at it, or your own words in the
-languages of your customers. The order is that of **Products → Products**; from small to large is the easiest to read.
+The order is that of **Products → Products**; from small to large is the easiest to read.
 
 While someone configures a product, a summary beside the form shows what it costs today and what comes after that. On a phone
 the sum and the button stay at the lower edge.

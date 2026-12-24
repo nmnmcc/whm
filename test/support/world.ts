@@ -68,6 +68,7 @@ import type { PanelPackage } from "#domain/Packages";
 import type { Person } from "#domain/Person";
 import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
+import type { TraitInput } from "#domain/ProductGroups";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
 import { Fingerprint, type ShownCertificate } from "#domain/Servers";
@@ -1316,6 +1317,14 @@ export const unpaid = (customerId: CustomerId) =>
       orderBy: { id: "asc" },
     }),
   );
+
+/** Something that the products of a group are compared by, and how much each has of it. */
+export const trait = (name: string, values: TraitInput["values"] = {}): TraitInput => ({
+  id: null,
+  name: { en: name },
+  measure: null,
+  values,
+});
 
 /** The jobs that wait, by the names under which people read about them. */
 export const waiting = Outside.use(({ waiting: all }) =>

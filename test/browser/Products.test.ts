@@ -230,4 +230,33 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("are compared in one table of their group, which the store shows", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+
+      yield* go(page, "/admin/products?edit=group");
+      yield* fill(page, "name.en", "Game servers");
+      assert.strictEqual(yield* asked(() => page.locator('form [name="slug"]').inputValue()), "game-servers");
+      yield* asked(() => page.locator("dialog[open] form button[type=submit]").click());
+      yield* asked(() => page.getByRole("heading", { name: "Game servers", level: 1 }).waitFor());
+
+      yield* go(page, "/admin/products");
+      yield* asked(() => page.getByRole("link", { name: "Edit product group", exact: true }).first().click());
+      yield* asked(() => page.getByRole("heading", { name: "Web hosting", level: 1 }).waitFor());
+      yield* press(page, "Add feature");
+      yield* fill(page, "traits.5.name.en", "Phone support");
+      yield* asked(() => page.getByRole("switch", { name: "Phone support: Business", exact: true }).click());
+      yield* asked(() => page.locator('form [name^="traits.5.values."][name$=".en"]').fill("Day and night"));
+      yield* press(page, "Save");
+      yield* seen(page, "Saved");
+
+      yield* go(page, "/store/web-hosting");
+      yield* seen(page, "Phone support");
+      yield* seen(page, "Day and night");
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

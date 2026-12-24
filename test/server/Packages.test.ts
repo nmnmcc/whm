@@ -1,15 +1,18 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, HashMap, Ref } from "effect";
+import { Array, Effect, HashMap, Record, Ref, Struct } from "effect";
 
 import { Price } from "#domain/Amount";
 import type { ProductId } from "#domain/Ids";
-import type { PackageChoice } from "#domain/Packages";
-import { CurrencyCode } from "#domain/Text";
+import { Measure, type PackageChoice } from "#domain/Packages";
+import { CurrencyCode, Slug } from "#domain/Text";
+import * as Comparison from "#server/Comparison";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Packages from "#server/Packages";
+import * as ProductGroups from "#server/ProductGroups";
 import * as Products from "#server/Products";
+import * as Traits from "#server/Traits";
 
 import * as World from "../support/world.ts";
 
@@ -103,6 +106,80 @@ layer(World.layer)("Packages", (it) => {
         ["JPY", "annually", 15_000],
         ["USD", "annually", 10_000],
       ]);
+    }),
+  );
+
+  it.effect("say in the store how much the products of a new group have, until the panel says otherwise", () =>
+    Effect.gen(function* () {
+      const { id } = yield* serverOf;
+      const { read } = yield* Database;
+      const { id: groupId } = yield* known(
+        read.query.productGroups.findFirst({ where: { slug: Slug.make("web-hosting") } }),
+      );
+      const { packages, traits, ...group } = yield* inquiry(ProductGroups.view(groupId));
+      assert.lengthOf(Record.keys(packages), 2);
+      const [first, second] = Array.map(
+        yield* read.query.products.findMany({ where: { groupId }, orderBy: { position: "asc" } }),
+        (product) => product.id,
+      );
+      assert(first !== undefined && second !== undefined);
+      assert.deepStrictEqual(Array.map(traits, Struct.get("measure")), [...Measure.literals]);
+      assert.deepStrictEqual(
+        Array.map(traits, ({ name }) => name),
+        Array.map(traits, () => ({})),
+        "the usual names are not written down",
+      );
+      const shown = Effect.map(inquiry(Traits.ofProducts([first, second])), (all) =>
+        Array.map(all, ({ had, name }) => [name.en, had[first]?.en, had[second]?.de]),
+      );
+      assert.deepStrictEqual(yield* shown, [
+        ["Disk space", "10 GB", "Unbegrenzt"],
+        ["Traffic", "100 GB", "Unbegrenzt"],
+        ["Websites", "1", "Unbegrenzt"],
+        ["Mailboxes", "5", "Unbegrenzt"],
+        ["Databases", "1", "Unbegrenzt"],
+      ]);
+
+      // What the panel does not say any more is what staff have entered, and what it has nothing of is not there.
+      const limits = { websites: 3, mailboxes: 0 };
+      yield* Effect.flatMap(World.Outside, (outside) => Ref.set(outside.packages, [{ ...starter, limits }, business]));
+      yield* Comparison.check(id);
+      const entered = { en: "20 GB of flash storage" };
+      yield* operation(
+        ProductGroups.edit(groupId, {
+          ...group,
+          traits: Array.map(traits, (trait) => ({ ...trait, values: { [first]: entered } })),
+        }),
+      );
+      assert.deepStrictEqual(
+        Array.map(yield* shown, ([name, had]) => [name, had]),
+        [
+          ["Disk space", entered.en],
+          ["Traffic", entered.en],
+          ["Websites", "3"],
+          ["Mailboxes", undefined],
+          ["Databases", entered.en],
+        ],
+      );
+    }),
+  );
+
+  it.effect("are asked for when a group compares by them and nobody knows them yet", () =>
+    Effect.gen(function* () {
+      const writer = Writer.use((each) => each.delete(tables.serverPackages));
+      yield* operation(writer);
+      const { read } = yield* Database;
+      const { id: groupId } = yield* known(
+        read.query.productGroups.findFirst({ where: { slug: Slug.make("web-hosting") } }),
+      );
+      const { packages, ...group } = yield* inquiry(ProductGroups.view(groupId));
+      assert.isEmpty(Record.keys(packages));
+      yield* operation(ProductGroups.edit(groupId, { ...group, traits: [] }));
+      assert.notInclude(yield* World.waiting, "compare", "nobody needs them");
+      yield* operation(
+        ProductGroups.edit(groupId, { ...group, traits: Array.map(group.traits, (trait) => ({ ...trait, id: null })) }),
+      );
+      assert.include(yield* World.waiting, "compare");
     }),
   );
 

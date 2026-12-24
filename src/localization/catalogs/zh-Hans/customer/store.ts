@@ -6,7 +6,6 @@ export const store: CustomerTexts["store"] = {
   nothing: "没有产品",
   soldOut: "已售罄",
   choose: (name) => `选择 ${name}`,
-  recommended: "推荐",
   included: "包含",
   without: "不包含",
   pricesIn: "价格货币",

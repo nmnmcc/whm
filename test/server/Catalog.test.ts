@@ -55,7 +55,7 @@ const plan = (values: Partial<ProductInput> = {}) =>
     const { read } = yield* Database;
     const group = yield* known(read.query.productGroups.findFirst());
     return {
-      place: { groupId: group.id, slug: Slug.make("large"), traits: {} },
+      place: { groupId: group.id, slug: Slug.make("large") },
       name: { en: "Large", de: "Groß" },
       description: { en: "Much *space*" },
       kind: "hosting",
@@ -483,7 +483,7 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
         place: { _tag: "Group", id: first.place.groupId },
         plan: { name: "hestiacp", settings: { package: Line.make("small"), ip: "" } },
       });
-      assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new"), traits: {} });
+      assert.deepStrictEqual(third.place, { groupId: first.place.groupId, slug: Slug.make("new") });
       World.isWith(third.delivery, { _tag: "Account", serverGroup: "" });
     }),
   );
@@ -526,94 +526,91 @@ layer(World.layer, { buildPerTest: true })("The catalogue", (test) => {
   );
 });
 
-const groupNamed = (slug: string, names: ReadonlyArray<string>): ProductGroupInput => ({
+const groupNamed = (slug: string, traits: ProductGroupInput["traits"] = []): ProductGroupInput => ({
   name: { en: slug },
   slug: Slug.make(slug),
   headline: {},
   hidden: false,
-  traits: Array.map(names, (name) => ({ id: null, name: { en: name } })),
-  recommendation: null,
+  traits,
 });
-const viewOf = (id: ProductGroupId) =>
-  Effect.flatMap(inquiry(ProductGroups.list), (groups) =>
-    known(Effect.succeed(Array.findFirst(groups, (group) => group.id === id).pipe(Option.getOrUndefined))),
-  );
+const viewOf = (id: ProductGroupId) => inquiry(ProductGroups.view(id));
 const placeOf = (id: ProductId) => Effect.map(inquiry(Products.view(id)), Struct.get("place"));
 
 layer(World.layer, { buildPerTest: true })("What the products of a group are compared by", (test) => {
-  /** A group that compares storage and backups, with a product that has both and is recommended. */
+  /** A group that compares storage and backups, with a product that has both. */
   const compared = Effect.gen(function* () {
-    const input = groupNamed("websites", ["Storage", "Backups"]);
+    const input = groupNamed("websites");
     const id = yield* operation(ProductGroups.add(input));
-    const { traits } = yield* viewOf(id);
-    const [storage, copies] = Array.map(traits, Struct.get("id"));
-    assert(storage !== undefined && copies !== undefined);
-    const place = { groupId: id, slug: Slug.make("large"), traits: { [storage]: { en: "50 GB" }, [copies]: {} } };
+    const place = { groupId: id, slug: Slug.make("large") };
     const product = yield* operation(Products.add(yield* plan({ place })));
-    const recommendation = { productId: product, text: { en: "Our tip" } };
-    yield* operation(ProductGroups.edit(id, { ...input, traits, recommendation }));
-    return { id, input: { ...input, traits, recommendation }, storage, copies, product, place };
+    yield* operation(
+      ProductGroups.edit(id, {
+        ...input,
+        traits: [World.trait("Storage", { [product]: { en: "50 GB" } }), World.trait("Backups", { [product]: {} })],
+      }),
+    );
+    const { traits } = yield* viewOf(id);
+    const [storage, copies] = traits;
+    assert(storage !== undefined && copies !== undefined);
+    return { id, input: { ...input, traits }, storage, copies, product, place };
   });
 
-  test.effect("is said by each product, and goes from all of them with the trait", () =>
+  test.effect("is one table with all of them, and what goes from it goes from all products", () =>
     Effect.gen(function* () {
-      const { copies, id, input, place, product, storage } = yield* compared;
-      assert.deepStrictEqual(yield* placeOf(product), place);
+      const { copies, id, input, product } = yield* compared;
       const view = yield* viewOf(id);
       yield* Schema.decodeEffect(Schema.toType(ProductGroupView), { onExcessProperty: "error" })(view);
-      World.isWith(view, { recommendation: input.recommendation, products: 1 });
+      const entry = Array.findFirst(yield* inquiry(ProductGroups.list), (one) => one.id === id);
+      World.isWith(Option.getOrThrow(entry), { products: 1 });
 
-      const traits = [
-        { id: copies, name: { en: "Daily backups" } },
-        { id: null, name: { en: "Websites" } },
-      ];
-      yield* operation(ProductGroups.edit(id, { ...input, traits }));
-      const changed = (yield* viewOf(id)).traits;
+      const named = { ...copies, name: { en: "Daily backups" } };
+      yield* operation(ProductGroups.edit(id, { ...input, traits: [named, World.trait("Websites")] }));
+      const { traits } = yield* viewOf(id);
+      assert.deepStrictEqual(traits[0], named);
       assert.deepStrictEqual(
-        Array.map(changed, ({ name }) => name.en),
-        ["Daily backups", "Websites"],
+        Array.map(traits, ({ name, values }) => [name.en, values]),
+        [
+          ["Daily backups", { [product]: {} }],
+          ["Websites", {}],
+        ],
       );
-      assert.strictEqual(changed[0]?.id, copies);
-      assert.notInclude(Array.map(changed, Struct.get("id")), storage);
-      assert.deepStrictEqual((yield* placeOf(product))?.traits, { [copies]: {} });
     }),
   );
 
-  test.effect("stays with the group when a product moves to another one, as does the recommendation", () =>
+  test.effect("stays when the product is changed, and stays with the group when it moves to another one", () =>
     Effect.gen(function* () {
-      const { id, product, storage } = yield* compared;
-      const other = yield* operation(ProductGroups.add(groupNamed("servers", ["Cores"])));
-      const slug = Slug.make("large");
-      const foreign = yield* plan({ place: { groupId: other, slug, traits: { [storage]: {} } } });
-      assert.strictEqual(yield* refusalOf(Products.edit(product, foreign)), "reference_missing");
-      assert.deepStrictEqual((yield* viewOf(id)).recommendation?.productId, product, "nothing happened");
+      const { id, place, product } = yield* compared;
+      yield* operation(Products.edit(product, yield* plan({ place: { ...place, slug: Slug.make("larger") } })));
+      assert.deepStrictEqual((yield* viewOf(id)).traits[1]?.values, { [product]: {} });
 
-      const moved = { groupId: other, slug, traits: {} };
+      const moved = { groupId: yield* operation(ProductGroups.add(groupNamed("servers"))), slug: place.slug };
       yield* operation(Products.edit(product, yield* plan({ place: moved })));
       assert.deepStrictEqual(yield* placeOf(product), moved);
-      assert.isNull((yield* viewOf(id)).recommendation);
+      assert.deepStrictEqual(
+        Array.map((yield* viewOf(id)).traits, ({ values }) => values),
+        [{}, {}],
+      );
     }),
   );
 
-  test.effect("takes neither a trait nor a recommended product of another group", () =>
+  test.effect("belongs to this group, as do the products that have it", () =>
     Effect.gen(function* () {
       const { id, input, product, storage } = yield* compared;
-      const other = groupNamed("servers", []);
-      const taken = { ...other, traits: [{ id: storage, name: { en: "Cores" } }] };
-      assert.strictEqual(yield* refusalOf(ProductGroups.add(taken)), "NotFound");
-      const recommendation = { productId: product, text: {} };
-      assert.strictEqual(yield* refusalOf(ProductGroups.add({ ...other, recommendation })), "reference_missing");
+      assert.strictEqual(yield* refusalOf(ProductGroups.add(groupNamed("servers", [storage]))), "NotFound");
+      const foreign = groupNamed("servers", [World.trait("Cores", { [product]: {} })]);
+      assert.strictEqual(yield* refusalOf(ProductGroups.add(foreign)), "reference_missing");
       assert.deepStrictEqual((yield* viewOf(id)).traits, input.traits);
     }),
   );
 
   test.effect("is copied with a product, and leaves when it is deleted", () =>
     Effect.gen(function* () {
-      const { id, place, product } = yield* compared;
+      const { copies, id, product, storage } = yield* compared;
       const copy = yield* operation(Products.duplicate(product));
-      assert.deepStrictEqual((yield* placeOf(copy))?.traits, place.traits);
       yield* operation(Products.remove(product));
-      World.isWith(yield* viewOf(id), { recommendation: null, products: 1 });
+      const [size, others] = (yield* viewOf(id)).traits;
+      assert.deepStrictEqual(size?.values, { [copy]: storage.values[product] });
+      assert.deepStrictEqual(others?.values, { [copy]: copies.values[product] });
     }),
   );
 });

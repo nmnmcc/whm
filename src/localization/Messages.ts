@@ -33,6 +33,7 @@ import type { Limit, MachineAction } from "#domain/Modules";
 import type { ObjectionKind } from "#domain/Objections";
 import type { OrderColumn } from "#domain/Orders";
 import type { OwnProductColumn } from "#domain/OwnProducts";
+import type { Measure } from "#domain/Packages";
 import type { PanelPage } from "#domain/PanelLinks";
 import type { PayoutSource, PayoutState } from "#domain/Payouts";
 import type { DeliveryState } from "#domain/Peppol";
@@ -70,7 +71,6 @@ import type {
   IssueKind,
   IssueStatus,
   MailKind,
-  Metric,
   OptionKind,
   OrderStatus,
   OwnOrderStatus,
@@ -303,7 +303,10 @@ export interface Vocabulary {
   readonly payType: Names<PayType>;
   readonly quantities: Names<Quantities>;
   readonly setup: Names<Setup>;
-  readonly metric: Names<Metric>;
+  /** What is measured, and what packages limit. */
+  readonly metric: Names<Measure>;
+  /** Said of something that a package does not limit. */
+  readonly unlimited: string;
   readonly optionKind: Names<OptionKind>;
   readonly invoiceStatus: Names<InvoiceStatus>;
   readonly objectionKind: Names<ObjectionKind>;

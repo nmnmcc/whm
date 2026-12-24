@@ -8,7 +8,7 @@
  * saved, and when the stock of a product runs out or fills up again. Customers
  * see the prices of their group, and quotes are never kept.
  */
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
 import { type Amount, sumAll, times } from "#domain/Amount";
@@ -57,6 +57,7 @@ import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Taxes from "./Taxes.ts";
 import * as TaxIds from "./TaxIds.ts";
+import * as Traits from "./Traits.ts";
 import * as UsagePrices from "./UsagePrices.ts";
 import * as Whois from "./Whois.ts";
 import { wordingFor } from "./Wording.ts";
@@ -212,8 +213,6 @@ const sections = Effect.fnUntraced(function* (
     where,
     orderBy: { position: "asc", id: "asc" },
     with: {
-      traits: { columns: { id: true, name: true }, orderBy: { position: "asc" } },
-      recommendation: { columns: { productId: true, text: true } },
       products: {
         columns: {
           id: true,
@@ -231,17 +230,25 @@ const sections = Effect.fnUntraced(function* (
         orderBy: { position: "asc", id: "asc" },
         with: {
           prices: { where: { currency: buyer.currency } },
-          traits: { columns: { traitId: true, value: true } },
         },
       },
     },
   });
-  return Array.map(found, ({ headline, id, name, recommendation, searchTexts, slug, ...group }): StoreGroup => {
+  const compared = yield* Traits.inGroups(Array.map(found, Struct.get("id")));
+  return Array.map(found, ({ headline, id, name, searchTexts, slug, ...group }): StoreGroup => {
+    const traits = Array.filter(compared, ({ groupId }) => groupId === id);
     const products = Array.getSomes(
-      Array.map(group.products, ({ traits: had, ...product }) =>
+      Array.map(group.products, (product) =>
         Option.map(entryOf(product, buyer), (entry) => ({
           ...entry,
-          traits: Record.fromIterableWith(had, ({ traitId, value }) => [traitId, maybeTextOf(value)]),
+          traits: Record.fromEntries(
+            Array.flatMap(traits, ({ had, id: trait }) =>
+              Option.match(Record.get(had, product.id), {
+                onNone: () => [],
+                onSome: (value) => [[trait, maybeTextOf(value)] as const],
+              }),
+            ),
+          ),
         })),
       ),
     );
@@ -253,13 +260,8 @@ const sections = Effect.fnUntraced(function* (
       searchTexts: searchTextsFor(buyer, searchTexts),
       traits: comparedBy({
         products,
-        traits: Array.map(group.traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
+        traits: Array.map(traits, (trait) => ({ id: trait.id, name: textOf(trait.name) })),
       }),
-      // Nobody learns of a product that is not for sale to them.
-      recommendation:
-        recommendation !== null && Array.some(products, (product) => product.id === recommendation.productId)
-          ? { productId: recommendation.productId, text: maybeTextOf(recommendation.text) }
-          : null,
       products,
     };
   });
@@ -359,13 +361,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   const found = yield* known(Pricing.findProduct(id, buyer.currency));
   const entry = yield* asked(Effect.succeed(Option.getOrUndefined(entryOf(found, buyer))));
   const group = yield* asked(Effect.succeed(found.group ?? undefined));
-  const { read } = yield* Database;
-  const had = yield* read
-    .select({ name: tables.traits.name, value: tables.productTraits.value })
-    .from(tables.productTraits)
-    .innerJoin(tables.traits, eq(tables.traits.id, tables.productTraits.traitId))
-    .where(eq(tables.productTraits.productId, found.id))
-    .orderBy(asc(tables.traits.position));
+  const maybeTextOf = maybeTextFor(buyer);
   const extensions = yield* extensionsFor(buyer);
   const sells = (kind: "register" | "transfer") =>
     Array.some(extensions, ({ prices }) => Array.some(prices, (price) => price[kind] !== null));
@@ -373,7 +369,12 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
   return {
     ...entry,
     currency,
-    traits: Array.map(had, ({ name, value }) => ({ name: textOf(name), value: maybeTextFor(buyer)(value) })),
+    traits: Array.flatMap(yield* Traits.ofProducts([id]), ({ had, name }) =>
+      Option.match(Record.get(had, id), {
+        onNone: () => [],
+        onSome: (value) => [{ name: textOf(name), value: maybeTextOf(value) }],
+      }),
+    ),
     group: { slug: group.slug, name: textOf(group.name) },
     searchTexts: searchTextsFor(buyer, found.searchTexts),
     naming,

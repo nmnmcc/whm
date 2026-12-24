@@ -6,7 +6,6 @@ export const store: CustomerTexts["store"] = {
   nothing: "商品はありません",
   soldOut: "売り切れ",
   choose: (name) => `${name}を選ぶ`,
-  recommended: "おすすめ",
   included: "あり",
   without: "なし",
   pricesIn: "表示通貨",

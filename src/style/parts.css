@@ -1125,8 +1125,11 @@ div.empty {
       overflow-wrap: anywhere;
     }
     /* Buttons are higher than the name beside them. */
-    & td:has(.order) {
+    & td:has(.order, .cell-had) {
       align-items: center;
+    }
+    & td:has(.cell-had) {
+      padding-block-start: var(--gap-s);
     }
     & tbody .cell-beside:where(:not(:has(> .cell-field)))::before {
       content: none;
@@ -1271,6 +1274,20 @@ div.empty {
   display: grid;
   gap: var(--gap-s);
 }
+/* Whether there is something at all, and beside the switch what there is to say of it. */
+.cell-had {
+  display: flex;
+  flex: 1;
+  gap: var(--gap-s);
+  align-items: center;
+  min-inline-size: 0;
+
+  /* All columns share the room, and none asks for more than a few words need. */
+  & > .cell-field {
+    contain: inline-size;
+    min-inline-size: 6rem;
+  }
+}
 /* Where the table is there for its fields. */
 .cell-wide {
   max-inline-size: 25rem;
@@ -1279,6 +1296,9 @@ div.empty {
 @media (width >= 600px) {
   .cell-price {
     max-inline-size: 8rem;
+  }
+  .cell-name {
+    max-inline-size: 10rem;
   }
 }
 
@@ -1529,6 +1549,11 @@ div.empty {
 .entry-changes {
   display: flex;
   margin-block-start: 1.625rem;
+
+  /* The fields of a table have no labels above them. */
+  td > & {
+    margin-block-start: 0;
+  }
 }
 @media (width < 600px) {
   .entry:has(> .entry-changes > :nth-child(2)) {

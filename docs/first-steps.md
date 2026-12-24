@@ -122,8 +122,8 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 
    If a panel of yours has the packages already, [**Import packages**](integrations.md#panels) makes drafts of many at once.
 
-3. In **Products → Products → Product groups**, under **Compared features**, you say what tells the products of a group
-   apart, and the store [shows them side by side](customizing.md#plans-side-by-side).
+3. In the **Comparison table** of a product group, you say what tells its products apart, and the store [shows them side by
+   side](customizing.md#plans-side-by-side). What their packages limit comes from the panel.
 4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).

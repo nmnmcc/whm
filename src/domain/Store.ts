@@ -85,8 +85,6 @@ export const StoreGroup = Schema.Struct({
   searchTexts: SearchTextsView,
   /** What its products are compared by: first what tells them apart, then what all of them have alike. */
   traits: Schema.Array(Schema.Struct({ id: TraitId, name: FoundText })),
-  /** The product that the operator recommends, and what stands at it if not the usual word. */
-  recommendation: Schema.NullOr(Schema.Struct({ productId: ProductId, text: Schema.NullOr(FoundText) })),
   products: Schema.Array(
     Schema.Struct({
       ...product,

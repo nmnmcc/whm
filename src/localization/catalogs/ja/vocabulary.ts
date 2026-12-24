@@ -127,7 +127,14 @@ export const vocabulary: Messages["vocabulary"] = {
     accept: "注文の承認時",
     never: "スタッフが手動で",
   },
-  metric: { disk: "ディスク容量", traffic: "データ転送量" },
+  metric: {
+    disk: "ディスク容量",
+    traffic: "データ転送量",
+    websites: "Web サイト",
+    mailboxes: "メールボックス",
+    databases: "データベース",
+  },
+  unlimited: "無制限",
   optionKind: {
     select: "選択",
     toggle: "オン・オフ",
