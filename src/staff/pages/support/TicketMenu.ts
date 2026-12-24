@@ -14,6 +14,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { watchEntry } from "../../Watch.ts";
 import { AddMailFilter } from "./Desk.ts";
+import { EditTicket } from "./Filing.ts";
 
 class RemoveTicket extends UiHttpApi.CommandService<RemoveTicket>()("staff/RemoveTicket", {
   ...commands,
@@ -33,7 +34,12 @@ type Subject = typeof Subject.Type;
 const watching = (watches: boolean) =>
   More.doing({ command: WatchTicket, args: ({ id }: Subject) => ({ params: { id }, payload: { watches } }) });
 
+const pinning = (pinned: boolean) =>
+  More.doing({ command: EditTicket, args: ({ id }: Subject) => ({ params: { id }, payload: { pinned } }) });
+
 const Entries = More.make("TicketEntries", Subject, {
+  pin: pinning(true),
+  unpin: pinning(false),
   watch: watching(true),
   unwatch: watching(false),
   block: More.doing({
@@ -64,13 +70,16 @@ export const TicketMenu = Html.component({
     view: (h) => {
       const { texts, visit } = h.reads;
       const { ticket: own } = texts.support;
-      const { id, requester, watchers } = h.props.ticket;
+      const { id, pinned, requester, watchers } = h.props.ticket;
       const isWatched = Array.some(watchers, (watcher) => watcher.id === visit.session?.id);
       return Entries(h, {
         props: {
           subject: { id, sender: requester.email },
           entries: [
             watchEntry(texts, isWatched),
+            pinned
+              ? { name: "unpin", label: texts.support.tickets.deeds.unpin, icon: "flag" }
+              : { name: "pin", label: texts.support.tickets.deeds.pin, icon: "flag" },
             visit.may("support.change") && {
               label: own.describe,
               icon: "edit",
@@ -80,6 +89,11 @@ export const TicketMenu = Html.component({
               label: texts.titles.NewTodo,
               icon: "check",
               href: StaffRoute.Todos.href({ search: { edit: "new", of: "Ticket", about: id } }),
+            },
+            visit.may("support.change") && {
+              label: texts.support.merging.title,
+              icon: "switch",
+              href: StaffRoute.Ticket.href({ params: { id }, search: { form: "merge" } }),
             },
             visit.may("customers") && {
               label: own.move,
@@ -118,4 +132,4 @@ export const TicketMenu = Html.component({
       });
     },
   })
-  .pipe(Component.provide([RemoveTicket.layer, WatchTicket.layer, AddMailFilter.layer]));
+  .pipe(Component.provide([RemoveTicket.layer, WatchTicket.layer, AddMailFilter.layer, EditTicket.layer]));

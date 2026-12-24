@@ -1,19 +1,15 @@
-/** Paid work in a ticket: what was proposed to the customer, and the form that proposes it. */
+/** Proposes paid work to the customer of a ticket, who accepts or declines it. */
 import { Array, Schema } from "effect";
 import { Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Lines } from "#components/Lines";
 import { Loaded } from "#components/Loaded";
-import { Part } from "#components/Record";
-import { FeeBadge } from "#components/Status";
 import { Words } from "#components/Words";
 import { Invoicing } from "#domain/Billables";
-import { FeeEntry, FeeInput, type FeeTerms } from "#domain/Fees";
-import { CustomerId, TicketFeeId, TicketId } from "#domain/Ids";
+import { FeeInput, type FeeTerms } from "#domain/Fees";
+import { CustomerId, TicketId } from "#domain/Ids";
 import { noNumber } from "#domain/Problem";
 
 import { commands, queries } from "../../Client.ts";
@@ -31,11 +27,6 @@ class ProposeFee extends UiHttpApi.CommandService<ProposeFee>()("staff/ProposeFe
   group: "staffTickets",
   endpoint: "propose",
 }) {}
-class WithdrawFee extends UiHttpApi.CommandService<WithdrawFee>()("staff/WithdrawFee", {
-  ...commands,
-  group: "staffTickets",
-  endpoint: "withdrawFee",
-}) {}
 
 const ProposalForm = Form.about("ProposalForm", TicketId, {
   input: FeeInput,
@@ -43,60 +34,11 @@ const ProposalForm = Form.about("ProposalForm", TicketId, {
   args: (payload, id) => ({ params: { id }, payload }),
   isOnceOnly: true,
 });
-const WithdrawButton = Action.make("WithdrawFeeButton", Schema.Struct({ id: TicketId, feeId: TicketFeeId }), {
-  command: WithdrawFee,
-  args: (params) => ({ params }),
-  needs: "billing.change",
-});
 
 const terms: Readonly<Record<FeeTerms["_tag"], (typeof FeeInput.Encoded)["terms"]>> = {
   Fixed: { _tag: "Fixed", amount: noNumber, invoicing: "next" },
   Hours: { _tag: "Hours", hours: noNumber, rate: noNumber },
 };
-
-/** What was proposed to the customer of a ticket. */
-export const Proposals = Html.component({
-  name: "Proposals",
-  props: Schema.Struct({ ticketId: TicketId, fees: Schema.Array(FeeEntry) }),
-  model: Schema.Null,
-  message: Schema.Never,
-  reads: { words: Words, texts: Texts },
-})
-  .make({
-    init: () => null,
-    update: ($) => $.model,
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { fee: own } = texts.support;
-      const { fees, ticketId } = h.props;
-      return Part(
-        h,
-        { title: own.title },
-        Lines(
-          h,
-          own.title,
-          Array.map(fees, ({ description, id, standing, total }) => ({
-            key: id,
-            name: description,
-            about: words.format.money(total),
-            end: h.div.class("row").children(
-              FeeBadge(h, words, standing),
-              standing === "offered" &&
-                WithdrawButton(h, {
-                  props: {
-                    subject: { id: ticketId, feeId: id },
-                    label: own.withdraw,
-                    look: "text",
-                    doubt: { question: own.withdrawQuestion(description), consequence: own.withdrawConsequence },
-                  },
-                }),
-            ),
-          })),
-        ),
-      );
-    },
-  })
-  .pipe(Component.provide(WithdrawFee.layer));
 
 const Message = UiSchema.TaggedEnum({ Sent: {} });
 const Events = UiSchema.TaggedEnum({ Proposed: {} });

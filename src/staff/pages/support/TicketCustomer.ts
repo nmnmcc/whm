@@ -1,23 +1,19 @@
-/**
- * The customer who asks: what they have and owe here, and what was done for
- * them last. Everyone sees of it what they may see elsewhere.
- */
-import { Array, Option, Schema } from "effect";
+/** The customer who asks: what they have and owe here, and what staff have noted. Everyone sees of it what they may see elsewhere. */
+import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component } from "effect/ui";
+import { Component, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { Brief } from "#components/Brief";
-import { Loaded } from "#components/Loaded";
-import { Log } from "#components/Log";
+import { Prose } from "#components/Prose";
 import { Part } from "#components/Record";
-import { Facts, Status } from "#components/Show";
+import { Facts } from "#components/Show";
 import { CustomerBadge, DomainBadge, ServiceBadge } from "#components/Status";
 import { Words } from "#components/Words";
-import { type CustomerId, UserId } from "#domain/Ids";
+import { type CustomerId, TicketId, UserId } from "#domain/Ids";
 import type { StaffInvoiceFilter } from "#domain/Invoices";
 import { CustomerName } from "#domain/Reference";
-import { activityText } from "#localization/ActivityText";
+import type { TicketFilter } from "#domain/Support";
+import { Email } from "#domain/Text";
 
 import { CustomerLink, DomainLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -26,18 +22,24 @@ import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
 import { PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
+import { ListStickyNotes } from "../customers/StickyNotes.ts";
 
-/** Few enough that what follows is seen too. */
+/** Few enough that the whole card is seen beside the conversation. */
 const few = 5;
 
 const unpaidOf = (customerId: CustomerId): StaffInvoiceFilter => ({ customerId, status: "unpaid" });
+export const openOf = (customerId: CustomerId): TicketFilter => ({ customerId, status: "pending" });
 
 export const TicketCustomer = Html.component({
   name: "TicketCustomer",
   props: Schema.Struct({
     customer: CustomerName,
-    /** Who asks for them, if they sign in. */
+    /** Who asks for them, and with which address. */
+    contact: Schema.NullOr(Schema.String),
+    email: Email,
+    /** The same person, if they sign in. */
     userId: Schema.NullOr(UserId),
+    ticketId: TicketId,
   }),
   model: Schema.Null,
   message: Schema.Never,
@@ -63,11 +65,11 @@ export const TicketCustomer = Html.component({
       args: ({ props: { customer }, reads: { visit } }) =>
         visit.sees("Domains") ? { query: { customerId: customer.id } } : undefined,
     },
-    activities: {
-      query: Records.ListCustomerActivities,
-      args: ({ props: { customer }, reads: { visit } }) =>
-        visit.sees("Activities") ? { query: { customerId: customer.id } } : undefined,
+    tickets: {
+      query: Records.ListCustomerTickets,
+      args: ({ props: { customer } }) => ({ query: openOf(customer.id) }),
     },
+    notes: { query: ListStickyNotes, args: ({ props: { customer } }) => ({ params: { id: customer.id } }) },
   },
 })
   .make({
@@ -75,89 +77,105 @@ export const TicketCustomer = Html.component({
     update: ($) => $.model,
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { customer, userId } = h.props;
-      const { activities, domains, found, invoices, services } = h.queries;
+      const { contact, customer, email, ticketId, userId } = h.props;
+      const { domains, found, invoices, notes, services, tickets } = h.queries;
       const { format, messages } = words;
-      const { customer: about, fields: labels, list } = texts.customers;
+      const { fields: labels } = texts.customers;
+      const { ticket: own } = texts.support;
       const { titles } = texts;
       const search = { customerId: customer.id };
-      const faint = (text: string) => h.div.class("faint small").children(text);
 
       const known = Option.getOrNull(AsyncResult.value(found));
       const balances = visit.sees("Invoices") ? known : null;
+      /** The first of some records, and the way to the others if there are more. */
+      const some = <A extends { readonly id: string }, const C extends View.Children<never>>(
+        result: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<A> }, unknown>,
+        href: string,
+        show: (entry: A) => C,
+      ) => {
+        const entries = Option.match(AsyncResult.value(result), { onNone: () => [], onSome: (page) => page.entries });
+        return Array.isReadonlyArrayEmpty(entries)
+          ? null
+          : h.div
+              .class("stack stack-s")
+              .children(
+                ...Array.map(Array.take(entries, few), (entry) => h.div.key(entry.id).children(...show(entry))),
+                entries.length > few && h.a.class("small").attr("href", href).children(messages.common.all),
+              );
+      };
+      const others = Option.match(AsyncResult.value(tickets), {
+        onNone: () => [],
+        onSome: ({ entries }) => Array.filter(entries, ({ id }) => id !== ticketId),
+      });
+      const sticky = Option.getOrElse(AsyncResult.value(notes), Array.empty);
 
       return h.div.class("stack stack-l").children(
         Part(
           h,
-          { title: titles.Customer },
+          {
+            title: titles.Customer,
+            more:
+              visit.sees("Customer") &&
+              h.a.attr("href", StaffRoute.Customer.href({ params: { id: customer.id } })).children(own.openCustomer),
+          },
           Facts(h, [
             [labels.name, CustomerLink(h, words, visit, customer)],
-            [list.status, known === null ? null : CustomerBadge(h, words, known.status)],
-            [labels.unpaid, balances === null ? null : format.money(balances.unpaid)],
-            [labels.credit, balances === null ? null : format.money(balances.credit)],
+            // That all is well with the account needs no words.
+            [
+              texts.customers.list.status,
+              known === null || known.status === "active" ? null : CustomerBadge(h, words, known.status),
+            ],
+            [own.contact, contact],
+            [texts.support.newTicket.email, h.a.attr("href", `mailto:${email}`).children(email)],
+            [
+              titles.Services,
+              some(services, StaffRoute.Services.href({ search }), (service) => [
+                ServiceLink(h, words, visit, service),
+                service.status !== "active" && ServiceBadge(h, words, service.status),
+              ]),
+            ],
+            [
+              titles.Domains,
+              some(domains, StaffRoute.Domains.href({ search }), (domain) => [
+                h.div
+                  .class("row")
+                  .children(
+                    DomainLink(h, words, visit, domain),
+                    domain.status !== "active" && DomainBadge(h, words, domain.status),
+                  ),
+              ]),
+            ],
+            [
+              labels.unpaid,
+              balances === null || balances.unpaid.amount === 0
+                ? null
+                : h.div.class("stack stack-s").children(
+                    h.strong(format.money(balances.unpaid)),
+                    some(invoices, StaffRoute.Invoices.href({ search: unpaidOf(customer.id) }), (invoice) => [
+                      InvoiceLink(h, words, visit, invoice),
+                    ]),
+                  ),
+            ],
+            [labels.credit, balances === null || balances.credit.amount === 0 ? null : format.money(balances.credit)],
+            [
+              titles.Tickets,
+              Array.isReadonlyArrayEmpty(others)
+                ? null
+                : h.a
+                    .attr("href", StaffRoute.Tickets.href({ search: openOf(customer.id) }))
+                    .children(own.moreOpen(format.count(others.length))),
+            ],
+            [
+              texts.customers.notes.stickyNote,
+              Array.isReadonlyArrayEmpty(sticky)
+                ? null
+                : h.div
+                    .class("stack stack-s")
+                    .children(...Array.map(sticky, ({ id, text }) => h.div.key(id).children(Prose(h, text)))),
+            ],
           ]),
         ),
-        visit.sees("Invoices") &&
-          Brief(h, words, invoices, {
-            title: titles.Invoices,
-            all: { label: messages.common.all, href: StaffRoute.Invoices.href({ search }) },
-            empty: { add: null },
-            what: (invoice) =>
-              h.div(
-                InvoiceLink(h, words, visit, invoice),
-                faint(about.due(format.day(invoice.dueOn))),
-                invoice.dueOn < words.today && Status(h, "bad", texts.billing.overdue),
-              ),
-            state: ({ balance }) => h.span.class("number").children(format.money(balance)),
-          }),
-        visit.sees("Services") &&
-          Brief(h, words, services, {
-            title: titles.Services,
-            all: { label: messages.common.all, href: StaffRoute.Services.href({ search }) },
-            empty: { add: null },
-            what: (service) =>
-              h.div(
-                ServiceLink(h, words, visit, service),
-                faint(`${format.money(service.recurring)} · ${messages.vocabulary.cycle[service.cycle]}`),
-                service.nextDue !== null && faint(about.due(format.day(service.nextDue))),
-              ),
-            state: ({ status }) => ServiceBadge(h, words, status),
-          }),
-        visit.sees("Domains") &&
-          Brief(h, words, domains, {
-            title: titles.Domains,
-            all: { label: messages.common.all, href: StaffRoute.Domains.href({ search }) },
-            empty: { add: null },
-            what: (domain) =>
-              h.div(
-                DomainLink(h, words, visit, domain),
-                faint(
-                  `${format.money(domain.recurring)} · ${texts.sales.order.years(words.format.count(domain.years))}`,
-                ),
-                faint(about.due(format.day(domain.nextDue))),
-              ),
-            state: ({ status }) => DomainBadge(h, words, status),
-          }),
-        visit.sees("Activities") &&
-          Part(
-            h,
-            {
-              title: titles.Activities,
-              more: h.a.attr("href", StaffRoute.Activities.href({ search: search })).children(messages.common.all),
-            },
-            Loaded(h, words, activities, ({ entries }) =>
-              Log(
-                h,
-                Array.map(Array.take(entries, few), ({ activity, actor, createdAt, id, name }) => ({
-                  key: id,
-                  when: format.instant(createdAt),
-                  who: name ?? messages.vocabulary.actorKind[actor],
-                  what: activityText(h.reads.words, activity),
-                })),
-              ),
-            ),
-          ),
-        userId !== null &&
+        Predicate.isNotNull(userId) &&
           visit.site.phonePin &&
           visit.may("customers.access") &&
           PinCheck(h, { key: userId, props: { userId } }),
@@ -170,6 +188,7 @@ export const TicketCustomer = Html.component({
       Records.ListCustomerInvoices.layer,
       Records.ListCustomerServices.layer,
       Records.ListCustomerDomains.layer,
-      Records.ListCustomerActivities.layer,
+      Records.ListCustomerTickets.layer,
+      ListStickyNotes.layer,
     ]),
   );

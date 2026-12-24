@@ -53,7 +53,7 @@ answer.
 ## Finding them again
 
 **Tags** are words of your own by which you find tickets again, whatever their department or status is. You write them under
-**Handling**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
+**Properties**, and the list can be narrowed down to each of them. **Tickets by tag** under **Reports** counts them over any span
 of days.
 
 ## Watching a ticket
@@ -144,8 +144,9 @@ Whether the latest message stands at the top or at the bottom is a setting, for 
 
 ## The customer beside the ticket
 
-Beside a ticket stands what you may see of its customer elsewhere: what is unpaid, and what of it is overdue, the credit, the
-services and domains with their prices and the days on which they are due next, and what happened in the account last. Whoever
+Beside a ticket stands what you may see of its customer elsewhere: the services and domains, what is unpaid, the credit, how
+many other tickets are open, and the [notes that are kept in sight](#notes-about-a-customer). **Related** has what the ticket
+has led to: paid work that was proposed, billable items and projects, and the invoices that the customer says are wrong. Whoever
 may help customers with signing in can also compare the [telephone PIN](security.md#on-the-phone) there.
 
 An answer can go out together with a note to your colleagues, which the customer never sees. The API takes both in one call, as
@@ -199,8 +200,8 @@ the link **Whole mail** shows what came. The files of a mail that is declined ar
 **New billable item**, in the menu of a ticket of a customer, is there for whoever may change billing. It takes what the work was,
 the amount in the currency of the customer, and when it is invoiced: at once on an invoice of its own, with the next invoice of
 the customer, or when staff decide. It becomes a [billable item](billing.md#work-by-the-hour-and-whatever-else-you-are-paid-for),
-which can be changed in **Billing → Billable items** until it is invoiced, and the **Log** of the ticket shows who
-billed what.
+which can be changed in **Billing → Billable items** until it is invoiced. **Related**, beside the ticket, leads to it, and the
+**Log** of the ticket shows who billed what.
 
 **Propose paid work**, in the same menu, asks the customer first. You say what the work is, what belongs to it, until when it is
 done, and what it costs: an amount, or hours at a rate. The customer gets a mail, and the ticket waits for their reply. In
@@ -249,7 +250,7 @@ wsctl lie, and can have [a bucket of their own](operating.md#where-files-are-kep
 
 ## Changing what is there
 
-- **The status, the department, the priority, the tags, the service and who looks after it** are under **Handling**, beside
+- **The status, the department, the priority, the tags, the service and who looks after it** are under **Properties**, beside
   the conversation. A change holds as soon as you have made it. For a few seconds **Undo** takes it back. If a ticket goes to a
   department and to a person that are not yours, you see it no more, so wsctl asks before.
 - **Subject and copies** are in the menu of the ticket.
@@ -373,7 +374,7 @@ Under **Settings → Departments** you say for each of them:
 - whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
 - whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
 - **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
-  **Handling**,
+  **Properties**,
 - whether whoever asked is **asked for an opinion** once their ticket is closed.
 
 ## Opinions
@@ -390,12 +391,15 @@ month.
 
 ## Merging and splitting
 
-**Merge** makes one ticket of two. The older one takes in all messages, files and notes, and belongs to whoever asked there.
-Its status is that of the ticket in which something was said last. The number of the other one is not lost: links with it, and
-mails that answer it, lead to the ticket that is left, and the page shows it under **Former numbers**.
+**Merge tickets**, in the menu of a ticket, makes one ticket of two. You choose the other one among the open tickets of the same
+customer, or find any by its number, its subject or a name, and say which of the two stays. The form shows what it holds
+then. It takes in all messages, files and notes, its projects and what was billed in it, and belongs to whoever asked
+there. Its status is that of the ticket in which something was said last, and it counts as opened when the first of the two
+was. The number of the other one is not lost: links with it, and mails that answer it, lead to the ticket that is left, and
+the page shows it under **Former numbers**. When you tick several tickets in the list and merge them, the oldest stays.
 
-If the two had different requesters, only the requester of the older one can see the ticket. The other one's messages have
-their address on them.
+If the two had different requesters, only the requester of the one that stays can see the ticket. The other one's messages have
+their address on them, and paid work that was proposed there is deleted.
 
 **Split ticket**, in the menu at a message, is for a customer who asks about something else in the middle of it. You choose
 which other messages move along, and the new ticket gets its own number, subject, department and priority. It is up to you

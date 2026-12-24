@@ -280,9 +280,11 @@ export type TicketOwner = typeof TicketOwner.Type;
 /** Some tickets. As many are on a page of the list. */
 const some = Schema.Array(TicketId).check(Schema.isMaxLength(50), Schema.isUnique());
 
-/** Tickets that are about the same. The oldest takes in the others. */
+/** Tickets that are about the same. */
 export const TicketMerger = Schema.Struct({
   tickets: some.check(Schema.isMinLength(2)),
+  /** The one of them that takes in the others. It is the oldest if nothing is said. */
+  into: Schema.optionalKey(TicketId),
 });
 export type TicketMerger = typeof TicketMerger.Type;
 

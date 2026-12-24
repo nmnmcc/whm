@@ -97,6 +97,38 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("show what a ticket has led to, and make one of two of which they choose the one that stays", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/tickets?search=Alte+Fassung"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("link", { name: "Alte Fassung einer Seite" }).first().click());
+      const related = page
+        .locator("section", { has: page.getByRole("heading", { name: "Related", exact: true }) })
+        .last();
+      const front = page.locator("dialog[open]");
+      yield* asked(() => related.getByRole("button", { name: "New", exact: true }).click());
+      yield* asked(() => entryIn(page, "New billable item").click());
+      yield* asked(() => front.getByRole("textbox", { name: "Description" }).fill("Copy of a page"));
+      yield* asked(() => front.getByRole("textbox", { name: "Amount" }).fill("12"));
+      yield* asked(() => front.getByRole("button", { name: "Save" }).click());
+      yield* asked(() => related.getByRole("link", { name: "Copy of a page" }).waitFor());
+
+      yield* asked(() => page.locator("main .head").getByRole("button").last().click());
+      yield* asked(() => entryIn(page, "Merge tickets").click());
+      // What else the customer has open is offered before anybody types.
+      yield* asked(() => front.getByRole("combobox", { name: "Other ticket" }).press("ArrowDown"));
+      yield* asked(() => page.getByRole("option", { name: "Neue Startseite" }).click());
+      yield* asked(() => front.locator("label", { hasText: "Neue Startseite" }).last().click());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => front.getByRole("button", { name: "Merge" }).click());
+      yield* asked(() => page.getByRole("heading", { level: 1, name: "Neue Startseite" }).waitFor());
+      yield* asked(() => related.getByRole("link", { name: "Copy of a page" }).waitFor());
+      yield* asked(() => page.getByText("Former numbers").waitFor());
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keep the way to save a long form in view as long as something is not saved", () =>
     Effect.gen(function* () {
       const session = yield* Office;

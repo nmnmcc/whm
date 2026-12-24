@@ -355,17 +355,20 @@ const byAge = Order.combineAll([
 const byLastReply = Order.mapInput(DateTime.Order, ({ lastReplyAt }: Ticket) => lastReplyAt);
 
 /**
- * Makes one ticket of several. All that was said is in the oldest then, and
+ * Makes one ticket of several. All that was said is in the one that stays, and
  * belongs to whoever asked there. The numbers of the others lead to it.
  * Answers which one it is.
  */
-export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: TicketMerger) {
+export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }: TicketMerger) {
   const { read } = yield* Database;
   const writer = yield* Writer;
   const who = yield* colleague;
   const found = yield* read.query.tickets.findMany({ where: { id: { in: [...ids] }, ...seenBy(who) } });
   if (found.length !== ids.length || !Array.isArrayNonEmpty(found)) return yield* new NotFound();
-  const [{ id }, ...others] = Array.sort(found, byAge);
+  const all = Array.sort(found, byAge);
+  const id = into ?? all[0].id;
+  const others = Array.filter(all, (one) => one.id !== id);
+  if (others.length === all.length) return yield* new NotFound();
   yield* asStaff(
     id,
     Effect.fnUntraced(function* (ticket) {
@@ -429,11 +432,11 @@ export const merge = Effect.fn("Filing.merge")(function* ({ tickets: ids }: Tick
           ticketId: id,
         })),
       );
-      const all = Array.prepend(others, ticket);
       yield* update(id, {
+        createdAt: all[0].createdAt,
         status: Array.max(all, byLastReply).status,
         assigneeId: pipe(
-          all,
+          Array.prepend(others, ticket),
           Array.map(Struct.get("assigneeId")),
           Array.findFirst(Predicate.isNotNull),
           Option.getOrNull,

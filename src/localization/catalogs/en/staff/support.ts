@@ -1,3 +1,5 @@
+import type { TicketSource } from "#domain/Vocabulary";
+
 import { type Count, pluralOf } from "../../../Plural.ts";
 
 const plural = pluralOf("en");
@@ -74,14 +76,13 @@ export const support = {
     signed: "With signature",
     canned: "Insert canned reply",
     after: "Status afterwards",
-    filing: "Handling",
+    filing: "Properties",
     fields: "Custom fields",
     keptFields: "From earlier departments",
     copies: "Copies to",
     copiesHint: "One address per line",
     tags: "Tags",
     tagsHint: "Too many tags, or one too long",
-    addTag: "Add tag",
     removeTag: (tag: string): string => `Remove tag ${tag}`,
     describe: "Subject and copies",
     about: "Details",
@@ -104,8 +105,16 @@ export const support = {
     service: "Service",
     language: "Language",
     opened: "Opened",
-    others: "Other open tickets",
-    allOfCustomer: "All tickets of this customer",
+    answerBy: "Reply by",
+    source: "Source",
+    sources: { web: "Website", mail: "Mail", phone: "Phone", staff: "Staff", system: "Automatic" } satisfies Readonly<
+      Record<TicketSource, string>
+    >,
+    related: "Related",
+    /** Leads to the page of the customer who asks. */
+    openCustomer: "Open",
+    moreOpen: (tickets: Count): string =>
+      plural(tickets, { one: `${tickets.text} more open`, other: `${tickets.text} more open` }),
     meanwhile: "Changed since the page was opened",
     noticed: "Mark as seen",
     move: "Change requester",
@@ -114,13 +123,9 @@ export const support = {
     rewrite: "Edit message",
     removeReply: "Delete message",
     removeReplyConsequence: "Its files and its copy in the log of mails go too; cannot be undone",
-    more: "More",
     remove: "Delete ticket",
     removeConsequence: "All messages and files go with it; cannot be undone",
     history: "Log",
-    merge: "Merge",
-    mergeQuestion: (subject: string): string => `Merge with “${subject}”`,
-    mergeConsequence: "The older ticket stays; both numbers lead to it",
     held: {
       role: "Not a participant",
       admit: "Accept",
@@ -136,6 +141,18 @@ export const support = {
       consequence: "Mail from this address is ignored from then on",
       blocked: "Blocked",
     },
+  },
+  merging: {
+    title: "Merge tickets",
+    other: "Other ticket",
+    hint: "An open one of the same customer, or any by number, subject or name",
+    nothing: "No ticket found",
+    stays: "Keep",
+    files: "Files",
+    after: "After merging",
+    consequence: "Both numbers lead to the ticket that stays; only its requester can see it",
+    holds: (number: string, messages: Count, files: Count): string =>
+      `${number} · ${plural(messages, { one: `${messages.text} message`, other: `${messages.text} messages` })}, ${plural(files, { one: `${files.text} file`, other: `${files.text} files` })}`,
   },
   /** Paid work that the customer of a ticket can accept. */
   fee: {

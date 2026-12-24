@@ -269,6 +269,29 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
     }),
   );
 
+  test.effect("keeps the ticket that staff choose, which was opened when the first of them was", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const older = yield* open(id, desk);
+      yield* TestClock.adjust("1 hour");
+      const younger = yield* open(id, desk);
+      const other = yield* open(id, desk);
+      const into = (stays: TicketId) =>
+        operation(Filing.merge({ into: stays, tickets: [older.id, younger.id] })).pipe(asAdmin(admin));
+      const { createdAt } = yield* staffView(admin, older.id);
+      assert.strictEqual(yield* answerOf(into(other.id)), "NotFound");
+      assert.strictEqual(yield* into(younger.id), younger.id);
+      const left = yield* staffView(admin, younger.id);
+      World.isWith(left, {
+        number: younger.number,
+        formerNumbers: [older.number],
+        createdAt,
+      });
+      assert.strictEqual((yield* staffView(admin, older.id)).id, younger.id);
+      assert.lengthOf((yield* view(id, older.number)).replies, 2);
+    }),
+  );
+
   test.effect("lets a guest in with the key of a ticket that was merged into another one of theirs", () =>
     Effect.gen(function* () {
       const { admin, desk } = yield* office;
