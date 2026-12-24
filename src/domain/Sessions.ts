@@ -10,6 +10,9 @@ export type Browser = typeof Browser.Type;
 export const System = Schema.Literals(["Android", "ChromeOS", "iOS", "Linux", "macOS", "Windows"]);
 export type System = typeof System.Type;
 
+/** Whether the keyboard has the key ⌘ for commands, as those for the systems of Apple do. All others have Ctrl. */
+export const hasCommandKey = (system: System | null): boolean => system === "macOS" || system === "iOS";
+
 /** With what somebody comes, as far as their browser says so and wsctl knows it. A browser could say anything. */
 export const Device = Schema.Struct({ browser: Schema.NullOr(Browser), system: Schema.NullOr(System) });
 export type Device = typeof Device.Type;

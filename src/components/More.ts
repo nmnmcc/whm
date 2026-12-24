@@ -97,7 +97,7 @@ const Events = UiSchema.TaggedEnum({ Done });
 interface Doing<Subject, R> {
   readonly run: (name: string, subject: Subject) => Command.Command<typeof Message.Type, R>;
   /** What it needs, if that is not what is usual on the page. Who may not do it does not find it in the menu. */
-  readonly needs: Need | undefined;
+  readonly needs: Need | null | undefined;
 }
 
 /** Something that can be done: how it is sent to the server for the subject of the menu. */
@@ -109,7 +109,8 @@ export const doing = <Subject, Args, Sent, R>({
 }: {
   readonly command: Sender<Args, Sent, R>;
   readonly args: (subject: Subject) => Args;
-  readonly needs?: Need;
+  /** `null` if whoever sees the menu may do it. */
+  readonly needs?: Need | null;
   /** The page that comes after it, if that is another one. */
   readonly leadsTo?: (result: Sent, subject: Subject) => string;
 }): Doing<Subject, R> => {

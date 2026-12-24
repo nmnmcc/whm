@@ -84,8 +84,6 @@ export const support: StaffTexts["support"] = {
       label: "转交",
     },
     watchers: "关注者",
-    watch: "关注",
-    unwatch: "取消关注",
     asDepartment: "按部门设置",
     opinion: "提交人的评价",
     take: "分配给我",

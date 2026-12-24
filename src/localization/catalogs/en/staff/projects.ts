@@ -110,8 +110,6 @@ export const projects = {
     linkInvoice: "Link invoice",
   },
   menu: {
-    watch: "Watch",
-    unwatch: "Stop watching",
     takeList: "Add tasks from list",
     keepList: "Save tasks as list",
     link: "Link ticket or invoice",

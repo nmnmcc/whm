@@ -41,6 +41,7 @@ export const frame: StaffTexts["frame"] = {
     tick: "Auswählen",
     ends: "Erste, letzte Zeile",
     send: "Speichern, senden",
+    control: "Strg",
   },
   /** The button that leads to whatever staff make every day. */
   create: "Neu",

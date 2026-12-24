@@ -28,7 +28,6 @@ import { FinishButton, Finishing, SettleTodos } from "../planning/Finishing.ts";
 import { GetFirstSteps } from "./Counts.ts";
 import { aboutOf, customerOf, DueText, placeOf, stateOf } from "./Entries.ts";
 import { ChoiceOfDue, ChoiceOfWhose } from "./Narrowing.ts";
-import { NewRelease } from "./NewRelease.ts";
 import { QueueActions } from "./QueueActions.ts";
 import { askedOf, refetchInterval, Shelves } from "./Shelves.ts";
 import { StaffOnline } from "./StaffOnline.ts";
@@ -109,7 +108,6 @@ export const Queue = Html.component({
                 }),
               ],
             }),
-            NewRelease(h, { props: {} }),
             left > 0 &&
               h.p
                 .class("notice")

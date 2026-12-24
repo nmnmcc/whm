@@ -2,6 +2,7 @@
 import { Array, pipe, String } from "effect";
 import type { Html } from "effect/ui/html";
 
+import type { IconName } from "#components/Icon";
 import {
   CustomerBadge,
   DisputeBadge,
@@ -57,6 +58,24 @@ export const nounOfHit = ({ search: { nouns }, titles }: StaffTexts): Readonly<R
   Dispute: titles.Dispute,
   Mistake: nouns.mistake,
 });
+
+/** What stands before one of each kind. */
+export const iconOfHit: Readonly<Record<HitKind, IconName>> = {
+  Customer: "customer",
+  Contact: "team",
+  Service: "server",
+  Domain: "domain",
+  Invoice: "invoice",
+  Order: "order",
+  Quote: "file",
+  Ticket: "ticket",
+  Project: "board",
+  Server: "server",
+  Payment: "payment",
+  Dispute: "warning",
+  Card: "payment",
+  Mistake: "bug",
+};
 
 const joined = (...parts: ReadonlyArray<string>) => pipe(parts, Array.filter(String.isNonEmpty), Array.join(" · "));
 

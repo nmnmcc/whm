@@ -124,6 +124,8 @@ export class Installation extends Context.Service<
         WSCTL_PORT: `${port}`,
         WSCTL_DATA_DIR: yield* files.makeTempDirectoryScoped(),
         WSCTL_ADMIN_PASSWORD: password,
+        // Several installations are tested at once, and all their processes share the connections of one database server.
+        WSCTL_DATABASE_CONNECTIONS: "8",
         // Its mails go to its log, whichever mail server runs beside the tests.
         WSCTL_SMTP_HOST: undefined,
       };

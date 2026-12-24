@@ -39,6 +39,12 @@ export type Matter = typeof Matter.Type;
 export const Related = Schema.TaggedUnion(Struct.omit(matters, ["MailAccount"]));
 export type Related = typeof Related.Type;
 
+/** Those of which staff can say that they watch them. Whoever watches a ticket or a project gets mails about it as well. */
+export const Watchable = Schema.TaggedUnion(
+  Struct.pick(matters, ["Customer", "Service", "Domain", "Invoice", "Order", "Quote"]),
+);
+export type Watchable = typeof Watchable.Type;
+
 export const RelatedKind = Schema.Literals(Struct.keys(Related.cases));
 export type RelatedKind = typeof RelatedKind.Type;
 

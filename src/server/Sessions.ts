@@ -384,6 +384,7 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
     ...found.staff,
     permissions: found.permissions,
     needsSecondStep: settings.staffSecondStep && !found.isTwoStep,
+    system: found.session.device.system,
   });
 });
 

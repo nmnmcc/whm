@@ -209,6 +209,11 @@ export const admins = snakeCase.table(
     signature: text().notNull().default(""),
     afterAnswer: text().$type<AfterAnswer>().notNull().default("stay"),
     disabled: boolean().notNull().default(false),
+    /** Up to where they have read what they are told, and the newest release that they were told of. */
+    readUntil: instant()
+      .notNull()
+      .default(sql`now()`),
+    readRelease: text(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),

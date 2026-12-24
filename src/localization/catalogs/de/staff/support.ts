@@ -96,8 +96,6 @@ export const support: StaffTexts["support"] = {
       label: "Übergeben",
     },
     watchers: "Wird beobachtet von",
-    watch: "Beobachten",
-    unwatch: "Nicht mehr beobachten",
     asDepartment: "Wie für die Abteilung festgelegt",
     opinion: "Meinung der anfragenden Person",
     take: "Mir zuweisen",
