@@ -1,9 +1,9 @@
 /**
  * The first page of the site, in every language. Each of its screens answers one doubt of a provider, in the order in
- * which they have them: whose it is, the money, the connections, the move, the price, the speed, and whether any of it is
- * true. The page for addresses where nothing is looks the same.
+ * which they have them: whose it is, how it looks, the money, the connections, the move, the price, the speed, and
+ * whether any of it is true. The page for addresses where nothing is looks the same.
  */
-import { Array, DateTime, Effect, Predicate, Record, Struct } from "effect";
+import { Array, DateTime, Effect, Predicate, Struct } from "effect";
 
 import { name, Sign } from "#components/Sign";
 import { homeIn } from "#demo/Texts";
@@ -15,6 +15,8 @@ import type { Race } from "./Comparison.ts";
 import { connectionsIn } from "./Connections.ts";
 import { demo, homes } from "./Frame.ts";
 import { fileAt, fullName, repository, version } from "./Project.ts";
+import { isDark } from "./scene/Formations.ts";
+import { customers } from "./scene/Way.ts";
 import { type Markup, missing, type Sheet, type Shown, type To } from "./Sheet.ts";
 import { type Texts, texts } from "./Texts.ts";
 import { Workbench } from "./Workbench.ts";
@@ -76,20 +78,10 @@ const inLines = (h: Markup, lines: Texts["opening"]["heading"]) =>
 const Ways = (h: Markup, to: To, language: Language) =>
   h.p.class("ways").children(Demo(h, to, language).class("key"), Docs(h, to, language));
 
-/** The rehearsal as the guide to moving in shows it, which writes a report on every record. */
-export const rehearsal = "wsctl import try moving --report tried";
+/** The screens by the names of their pictures. */
+type ScreenName = "opening" | "desktop" | "money" | "connections" | "move" | "licence" | "speed" | "end";
 
-/** What a rehearsal could find: how many records were read, and how many of them have to be corrected. */
-const rehearsed = {
-  customers: [1240, 0],
-  services: [2310, 3],
-  domains: [862, 0],
-  invoices: [48_210, 12],
-  tickets: [9134, 0],
-} as const satisfies Record<keyof Texts["move"]["records"], readonly [read: number, wrong: number]>;
-
-/** How many customers there are in the end, and how much of everything each of them has. */
-const customers = 10_000;
+/** How much of everything each customer has. */
 const held = { customers: 1, services: 2, invoices: 10 };
 
 const sides: Readonly<Record<SideName, string>> = { wsctl: name, paymenter: "Paymenter", fossbilling: "FOSSBilling" };
@@ -99,134 +91,150 @@ interface Known {
   readonly race: Race;
 }
 
+/**
+ * One screen. Its picture is seen where no scene is drawn. What bears a mark lies on the blocks of the scene, and
+ * stands among the words without it.
+ */
+const Screen = (h: Markup, to: To, screen: ScreenName, ...content: ReadonlyArray<Shown>) =>
+  h.section
+    .class(screen)
+    .children(
+      h.img.class("still").attrs({ src: to(`${screen}.jpg`), alt: "", loading: "lazy", width: "1600", height: "900" }),
+      ...content,
+    );
+
 const landing = (h: Markup, to: To, language: Language, { connections, race }: Known) => {
   const words = texts[language];
   const format = Format.make({ language, region: null, timeZone: DateTime.zoneMakeOffset(0) });
-  return framed(
-    h,
-    to,
-    language,
-    h.section
-      .class("opening")
-      .children(
-        h.h1(...inLines(h, words.opening.heading)),
-        h.p.class("tell").children(...inParts(h, words.opening.about)),
-        Ways(h, to, language),
-        Workbench(h, language, format),
-      ),
-    h.section
-      .class("money")
-      .children(
-        h.h2(...inLines(h, words.money.heading)),
-        h.p.class("tell").children(words.money.about),
-        h.ul
-          .class("attempts")
-          .children(
-            ...Array.map(Record.values(words.money.attempts), (attempt) =>
-              h.li.children(h.span(attempt), h.b(words.money.refused)),
-            ),
-          ),
-      ),
-    h.section
-      .class("connections")
-      .children(
-        h.h2(...inLines(h, words.connections.heading)),
-        h.dl(
-          ...Array.map(Struct.keys(words.connections.kinds), (kind) =>
-            h.div.children(
-              h.dt(words.connections.kinds[kind]),
-              h.dd(...Array.map(connections[kind], (connection) => h.span(connection))),
-            ),
-          ),
+  // The names in the order of their modules, some of which are dark.
+  const dark = Array.filter(
+    Array.flatMap(Struct.keys(words.connections.kinds), (kind) => connections[kind]),
+    (_, module) => isDark(module),
+  );
+  const say = (...content: ReadonlyArray<Shown>) => h.div.class("say").children(...content);
+  return h.div.children(
+    h.canvas.class("scene").attr("aria-hidden", "true"),
+    framed(
+      h,
+      to,
+      language,
+      Screen(
+        h,
+        to,
+        "opening",
+        say(
+          h.h1(...inLines(h, words.opening.heading)),
+          h.p.class("tell").children(...inParts(h, words.opening.about)),
+          Ways(h, to, language),
         ),
-        h.p.class("tell").children(words.connections.about),
-        h.p.class("small").children(words.connections.untried),
       ),
-    h.section.class("move").children(
-      h.h2(...inLines(h, words.move.heading)),
-      h.p.class("tell").children(words.move.about),
-      h.div.class("rehearsal").children(
-        h.p.class("command").attr("lang", "en").children(h.code(rehearsal)),
-        h.table.children(
-          h.thead(
-            h.tr.children(
-              ...Array.map(Record.values(words.move.columns), (column) => h.th.attr("scope", "col").children(column)),
-            ),
-          ),
-          h.tbody(
-            ...Array.map(Struct.keys(rehearsed), (kind) => {
-              const [read, wrong] = rehearsed[kind];
-              return h.tr.children(
-                h.th.attr("scope", "row").children(words.move.records[kind]),
-                h.td(format.number(read)),
-                h.td(format.number(read - wrong)),
-                h.td.class(wrong > 0 ? "wrong" : "").children(format.number(wrong)),
-              );
-            }),
-          ),
-        ),
-        h.p.class("done").children(words.move.done),
-      ),
-      h.p.class("small").children(words.move.sample, h.br, words.move.untried),
-    ),
-    h.section
-      .class("licence")
-      .children(
+      Screen(
+        h,
+        to,
+        "desktop",
         h.div
-          .class("stage")
-          .children(
-            h.canvas.class("field").attr("aria-hidden", "true"),
-            h.div
-              .class("say")
-              .children(h.h2(...inLines(h, words.licence.heading)), h.p.class("tell").children(words.licence.about)),
-          ),
-        h.dl
-          .class("counts")
-          .children(
-            ...Array.map(Struct.keys(held), (kind) =>
-              h.div.children(
-                h.dt(words.licence.counts[kind]),
-                h.dd.attr("data-each", `${held[kind]}`).children(format.number(customers * held[kind])),
+          .class("frame")
+          .attr("data-mark", "workbench")
+          .children(Workbench(h, language, format)),
+      ),
+      Screen(
+        h,
+        to,
+        "money",
+        say(
+          h.h2(...inLines(h, words.money.heading)),
+          h.p.class("tell").children(words.money.about),
+          h.p.class("legend").children(h.span(words.money.booked), h.span.class("red").children(words.money.unbooked)),
+        ),
+      ),
+      Screen(
+        h,
+        to,
+        "connections",
+        say(
+          h.h2(...inLines(h, words.connections.heading)),
+          h.p.class("tell").children(words.connections.about),
+          h.p.class("small").children(words.connections.untried),
+        ),
+        h.ul.class("names").children(
+          ...Array.map(Struct.keys(words.connections.kinds), (kind) =>
+            h.li.children(
+              h.span(words.connections.kinds[kind]),
+              h.ul.children(
+                ...Array.map(connections[kind], (connection) =>
+                  h.li
+                    .class(Array.contains(dark, connection) ? "on-dark" : "")
+                    .attr("data-mark", "connection")
+                    .children(connection),
+                ),
               ),
             ),
-            h.div.children(h.dt(words.licence.counts.fee), h.dd.class("nothing").children(format.number(0))),
+          ),
+        ),
+      ),
+      Screen(
+        h,
+        to,
+        "move",
+        say(
+          h.h2(...inLines(h, words.move.heading)),
+          h.p.class("tell").children(words.move.about),
+          h.p.class("small").children(words.move.untried),
+        ),
+        h.p
+          .class("legend")
+          .children(
+            h.span.attr("data-mark", "system").children(words.move.old),
+            h.span.class("red").attr("data-mark", "system").children(words.move.rehearsal),
           ),
       ),
-    h.section
-      .class("speed")
-      .children(
-        h.div.children(
-          h.h2(words.speed.heading),
-          h.p(words.speed.about, " ", h.a.attr("href", to("docs/performance/")).children(words.speed.method)),
-        ),
-        h.div.children(
-          h.ul
-            .class("race")
+      Screen(
+        h,
+        to,
+        "licence",
+        say(
+          h.h2(...inLines(h, words.licence.heading)),
+          h.p.class("tell").children(words.licence.about),
+          h.dl
+            .class("counts")
             .children(
-              ...Array.map(race, ({ share, side, value }) =>
-                h.li
-                  .class(side)
-                  .children(
-                    h.span(sides[side]),
-                    h.div
-                      .class("track")
-                      .children(
-                        h.span.class("bar").style({ inlineSize: `${100 * share}%` }),
-                        h.b(format.number(Math.round(value))),
-                      ),
-                  ),
+              ...Array.map(Struct.keys(held), (kind) =>
+                h.div.children(
+                  h.dt(words.licence.counts[kind]),
+                  h.dd.attr("data-each", `${held[kind]}`).children(format.number(customers * held[kind])),
+                ),
               ),
+              h.div.children(h.dt(words.licence.counts.fee), h.dd(format.number(0))),
             ),
-          h.p.class("unit").children(words.speed.unit),
         ),
       ),
-    h.section
-      .class("end")
-      .children(
-        h.h2(...inLines(h, words.end.heading)),
-        h.p.class("tell").children(words.end.about),
-        Ways(h, to, language),
+      Screen(
+        h,
+        to,
+        "speed",
+        say(
+          h.h2(words.speed.heading),
+          h.p.class("tell").children(words.speed.about),
+          h.p
+            .class("small")
+            .children(words.speed.unit, " ", h.a.attr("href", to("docs/performance/")).children(words.speed.method)),
+        ),
+        h.ol.class("race").children(
+          ...Array.map(race, ({ side, value }) =>
+            h.li
+              .class(side)
+              .attrs({ "data-mark": "road", "data-speed": `${value}` })
+              .children(h.span(sides[side]), " ", h.b(format.number(Math.round(value)))),
+          ),
+        ),
       ),
+      Screen(
+        h,
+        to,
+        "end",
+        say(h.h2(...inLines(h, words.end.heading)), h.p.class("tell").children(words.end.about), Ways(h, to, language)),
+      ),
+    ),
   );
 };
 
@@ -239,8 +247,8 @@ export const landings = Effect.fn("Landing.landings")(function* (race: Race) {
       title: texts[language].title,
       description: texts[language].description,
       translations: homes,
-      picture: language === "zh-Hans" ? "share-zh.png" : "share-en.png",
-      scripts: ["arrivals.js"],
+      picture: language === "zh-Hans" ? "share-zh.jpg" : "share-en.jpg",
+      scene: "scene.js",
       view: (h, to) => landing(h, to, language, { connections, race }),
     })),
   );
@@ -259,7 +267,7 @@ export const missingPage: Sheet = {
       to,
       "en",
       h.section
-        .class("opening nowhere")
+        .class("nowhere")
         .children(
           h.h1("404"),
           h.ul.children(

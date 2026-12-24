@@ -52,7 +52,7 @@ export const style = Effect.fn("Style.style")(function* (directory: string, clas
         emptyOutDir: false,
         target: browsers,
         rolldownOptions: {
-          input: Array.map(["landing.css", "arrivals.ts", "manual.css", "copy.ts"], (name) => path.join(here, name)),
+          input: Array.map(["landing.css", "scene.ts", "manual.css", "copy.ts"], (name) => path.join(here, name)),
           output: { assetFileNames: "[name][extname]", entryFileNames: "[name].js" },
         },
       },
