@@ -78,6 +78,23 @@ const hideWhoDraws = `
   };
 `;
 
+/**
+ * The scene gives up on a slow machine, which the one that tests may be. Here it is told of thirty pictures a second,
+ * and `twoPicturesLater` waits until it has had its turn once more.
+ */
+const steadyClock = `
+  const draw = window.requestAnimationFrame.bind(window);
+  let at = 0;
+  let last;
+  window.requestAnimationFrame = (callback) =>
+    draw((now) => {
+      if (now !== last) at += 1000 / 30;
+      last = now;
+      callback(at);
+    });
+  window.twoPicturesLater = () => new Promise((done) => draw(() => draw(done)));
+`;
+
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", (it) => {
   it.effect("can be read by everyone, on every screen, in light and in darkness", () =>
     Effect.gen(function* () {
@@ -138,9 +155,11 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The website", 
           const page = yield* opened(yield* visitor(browser, { viewport: { width: 320, height: 640 }, reducedMotion }));
           const problems = listenTo(page);
           yield* asked(() => page.addInitScript(hideWhoDraws));
+          yield* asked(() => page.addInitScript(steadyClock));
           yield* asked(() => page.goto(`${url}/`));
           yield* asked(() => page.locator("html[data-ground]").waitFor());
           const first = yield* asked(() => page.screenshot());
+          yield* asked(() => page.evaluate("twoPicturesLater()"));
           const second = yield* asked(() => page.screenshot());
           return { page, problems, moves: !first.equals(second) };
         });
