@@ -391,6 +391,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Annuler la facture",
     end: "Arrêter après résiliation",
     last_day: "Arrêter au dernier jour",
+    resume: "Réactiver",
     suspend: "Suspendre",
     terminate: "Supprimer",
     withdraw: "Annuler la commande",

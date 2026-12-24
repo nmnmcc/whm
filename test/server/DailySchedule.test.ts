@@ -2,12 +2,14 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option } from "effect";
 
 import { addDays, CalendarDate } from "#domain/CalendarDate";
-import type { PostponableId, ScheduleFilter } from "#domain/DailySchedule";
+import { isPostponable, needOf, type PostponableId, type ScheduleFilter } from "#domain/DailySchedule";
 import * as Ahead from "#server/Ahead";
 import * as DailySchedule from "#server/DailySchedule";
 import { Database } from "#server/database/Database";
 import { inquiry, known } from "#server/Operation";
+import * as Provisioning from "#server/Provisioning";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const day = (text: string) => CalendarDate.make(text);
@@ -93,6 +95,28 @@ layer(World.layer, { buildPerTest: true })("The plan of the daily work", (test) 
       World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
       // Only what is suspended can end after that.
       assert.include(yield* said(), "2025-02-21 terminate Late");
+    }),
+  );
+
+  test.effect("says when a suspended service runs again, which nobody postpones there", () =>
+    Effect.gen(function* () {
+      const { customerId, serviceId } = yield* renewed("Ada");
+      const suspension = World.suspending("Spam", { resumesOn: day("2025-01-20") });
+      const admin = yield* Desk.addAdmin("Grace");
+      yield* Provisioning.work({ customerId, id: serviceId }, suspension).pipe(Desk.asAdmin(admin));
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(serviceId), { status: "suspended" });
+      assert.deepStrictEqual(yield* said({ days: 4 }), []);
+      const { entries } = yield* planned();
+      World.isWith(entries[0], { id: `resume~${serviceId}`, day: "2025-01-20", task: "resume", invoice: null });
+      assert.strictEqual(entries[0]?.subject.customer.id, customerId);
+      assert.isNull(needOf("resume"));
+      assert.isFalse(isPostponable(`resume~${serviceId}`));
+
+      yield* World.liveThrough("2025-01-20");
+      assert.include(yield* done, `2025-01-20 resume~${serviceId}`);
+      World.isWith(yield* World.serviceNow(serviceId), { status: "active" });
+      assert.notInclude(yield* said(), "2025-01-20 resume Ada");
     }),
   );
 

@@ -402,6 +402,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "Rechnung stornieren",
     end: "Wie gekündigt beenden",
     last_day: "Am letzten Tag beenden",
+    resume: "Entsperren",
     suspend: "Sperren",
     terminate: "Löschen",
     withdraw: "Bestellung stornieren",

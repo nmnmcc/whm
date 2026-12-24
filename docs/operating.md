@@ -59,7 +59,8 @@ then, and only what is missing is done.
 ### The plan
 
 **Operations → Automatic tasks** begins with what will be done in the next days: which invoice is issued, whose card is
-charged, who gets a reminder or an overdue notice, and what is suspended, deleted or cancelled, which is red. Each line has
+charged, who gets a reminder or an overdue notice, which suspended service runs again, and what is suspended, deleted or
+cancelled, which is red. Each line has
 the day and the hour, the customer, the invoice and the amount. It is as true as the records are now. Once somebody pays,
 the reminder and the suspension are gone from it, and an invoice that is not issued yet has no reminders in it. If a card is
 kept for an invoice, only the charge is listed, since what comes after it only comes if that fails. The filter shows only
@@ -74,7 +75,8 @@ for the log of the customer.
 What can be postponed is what staff decide about: invoices, charges, reminders, late fees, suspensions, deletions,
 the cancellation of unpaid invoices and orders, notices about domains, and the erasure of an account. An invoice is
 postponed for the whole customer, because everything that is due in the same days stands on one. What a customer has asked
-for, such as a cancellation, is changed where it was entered. You need the same permission for it as for changing the record
+for, such as a cancellation, is changed where it was entered, and so is the day on which a suspended service runs again,
+as its customer was told it. You need the same permission for it as for changing the record
 itself.
 
 ### What was done
