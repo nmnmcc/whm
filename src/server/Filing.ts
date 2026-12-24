@@ -181,6 +181,7 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { copies, 
         ...(copies === undefined ? {} : { copies: copiesNow(ticket.copies, "staff", copies) }),
       };
       yield* changing(ticket, Array.isReadonlyArrayEmpty(Struct.keys(values)) ? Effect.void : update(id, values));
+      yield* Sendings.follow(id, Struct.pick(values, ["assigneeId", "status"]));
       if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
     }),
     seen,
@@ -202,6 +203,7 @@ export const handOver = Effect.fn("Filing.handOver")(function* (
       if (isGiven) yield* Colleagues.requireAble(assigneeId, "Ticket");
       yield* watches ? attend(id, adminId) : leave(id, adminId);
       yield* changing(ticket, update(id, { assigneeId, departmentId }));
+      yield* Sendings.follow(id, { assigneeId });
       if (String.isNonEmpty(note)) yield* say(ticket, adminId, { message: note, internal: true }, []);
       if (isGiven && assigneeId !== adminId) yield* tellAssignee(id, assigneeId);
     }),

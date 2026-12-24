@@ -338,6 +338,7 @@ export const common = {
     quote: "Quote",
     preview: "Preview",
     quoteFrom: "Quote a message",
+    insert: "Insert",
     /** Below a text that is there again after the page was closed. */
     kept: "Draft kept in this browser",
   },

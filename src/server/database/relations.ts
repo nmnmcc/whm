@@ -517,6 +517,7 @@ export const relations = defineRelations(schema, (r) => ({
     }),
   },
   ticketSendings: {
+    ticket: r.one.tickets({ from: r.ticketSendings.ticketId, to: r.tickets.id, optional: false }),
     files: r.many.sendingFiles({
       from: [r.ticketSendings.ticketId, r.ticketSendings.adminId],
       to: [r.sendingFiles.ticketId, r.sendingFiles.adminId],

@@ -19,7 +19,8 @@ export const Failure = Schema.Union([
 ]);
 export type Failure = typeof Failure.Type;
 
-const isDenial = Schema.is(Denial);
+/** Whether the server has understood it and does not want it. */
+export const isDenial = Schema.is(Denial);
 
 export const explain = (failure: Failure, words: Wording): string => {
   if (isDenial(failure)) return denialText(failure, words);

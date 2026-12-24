@@ -34,7 +34,7 @@ import { matching, searchableOf, wordsOf } from "./database/Words.ts";
 import * as Downloads from "./Downloads.ts";
 import * as Limits from "./Limits.ts";
 import { asked, audit, first, known, Office, officeWording, operation } from "./Operation.ts";
-import { admitted, audiences, type Reader, reading, shownSections } from "./Readers.ts";
+import { admitted, audiences, type PlacedSection, type Reader, reading, shownSections } from "./Readers.ts";
 import { wordingFor } from "./Wording.ts";
 
 const { announcements, articles, categories, missedSearches } = tables;
@@ -377,6 +377,14 @@ const entryOf = (language: Language) =>
 const isFor = (reader: Reader, sections: ReadonlyArray<CategoryId>) =>
   and(inArray(articles.readers, audiences(reader)), inArray(articles.categoryId, [...sections]));
 
+/** Names for each of these sections the outermost that it is in, in the language of a reader. */
+const outermostOf = Effect.fnUntraced(function* (shown: ReadonlyArray<PlacedSection>, language: Language) {
+  const inLanguage = yield* reading(language);
+  const names = HashMap.fromIterable(Array.map(shown, ({ id, path }) => [id, inLanguage(path[0].name)] as const));
+  return <A>(categoryId: CategoryId, entry: A) =>
+    Option.map(HashMap.get(names, categoryId), (category) => ({ ...entry, category }));
+});
+
 /** What has the words that a reader looks for, in any language, the best first. */
 export const search = Effect.fn("Content.search")(function* (wanted: string, reader: Reader) {
   const { read } = yield* Database;
@@ -384,10 +392,7 @@ export const search = Effect.fn("Content.search")(function* (wanted: string, rea
   if (Option.isNone(match)) return { articles: [], downloads: [] };
   const shown = yield* shownSections(reader);
   const sections = Array.map(shown, Struct.get("id"));
-  const inLanguage = yield* reading(reader.language);
-  const outermost = HashMap.fromIterable(Array.map(shown, ({ id, path }) => [id, inLanguage(path[0].name)] as const));
-  const placed = <A>(categoryId: CategoryId, entry: A) =>
-    Option.map(HashMap.get(outermost, categoryId), (category) => ({ ...entry, category }));
+  const placed = yield* outermostOf(shown, reader.language);
   const entry = yield* entryOf(reader.language);
   const found = yield* read
     .select({ ...listed, categoryId: articles.categoryId })
@@ -400,6 +405,35 @@ export const search = Effect.fn("Content.search")(function* (wanted: string, rea
     articles: Array.getSomes(Array.map(found, ({ categoryId, ...article }) => placed(categoryId, entry(article)))),
     downloads: Array.getSomes(Array.map(files, (file) => placed(file.categoryId, file.entry))),
   } satisfies Findings;
+});
+
+/** So many articles can be looked through at a glance. */
+const mostOffered = 10;
+
+/**
+ * Some articles for whoever answers a reader, with their texts: those with the words that are looked for, or else those
+ * that are read most. Each is one that the reader can open.
+ */
+export const offered = Effect.fn("Content.offered")(function* (wanted: string, reader: Reader) {
+  const { read } = yield* Database;
+  const match = matching(articles.searchable, wanted);
+  const shown = yield* shownSections(reader);
+  const placed = yield* outermostOf(shown, reader.language);
+  const inLanguage = yield* reading(reader.language);
+  const found = yield* read
+    .select(Struct.pick(articles, ["body", "categoryId", "id", "title"]))
+    .from(articles)
+    .where(and(isFor(reader, Array.map(shown, Struct.get("id"))), Option.getOrUndefined(match)?.where))
+    .orderBy(
+      ...Option.match(match, { onNone: () => [desc(articles.views)], onSome: ({ orderBy }) => orderBy }),
+      asc(articles.id),
+    )
+    .limit(mostOffered);
+  return Array.getSomes(
+    Array.map(found, ({ body, categoryId, id, title }) =>
+      placed(categoryId, { id, title: inLanguage(title), body: inLanguage(body) }),
+    ),
+  );
 });
 
 /** For how many days staff see what was looked for and not found. */
