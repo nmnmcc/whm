@@ -4,6 +4,8 @@ export const frame = {
     mails: "Mails",
     suspension: (service: string) => `Suspension of ${service}`,
     never: "Not suspended",
+    withdrawn: (number: string) => `Invoice ${number} withdrawn`,
+    reduced: (number: string) => `Invoice ${number} reduced`,
   },
   /** What else belongs to the thing that a page is about. */
   related: "Related",

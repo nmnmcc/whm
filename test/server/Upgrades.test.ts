@@ -9,10 +9,10 @@ import * as Rate from "#domain/Rate";
 import type { ServiceChange } from "#domain/Upgrades";
 import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { first, known, operation } from "#server/Operation";
 import * as Orders from "#server/Orders";
 import * as Renewals from "#server/Renewals";
-import * as Services from "#server/Services";
 import * as Upgrades from "#server/Upgrades";
 
 import * as World from "../support/world.ts";
@@ -300,12 +300,9 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
         return Array.map(yield* World.unpaid(id), ({ total }): number => total);
       });
       assert.deepStrictEqual(yield* billed, [1440 + 279]);
-      yield* World.onAccount(
-        id,
-        Services.requestCancellation(service.id, { kind: "end_of_period", reason: "", stopDomain: false }),
-      );
+      yield* World.onAccount(id, Endings.request(service.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       assert.deepStrictEqual(yield* billed, []);
-      yield* World.onAccount(id, Services.dismissCancellation(service.id));
+      yield* World.onAccount(id, Endings.dismiss(service.id));
       assert.deepStrictEqual(yield* billed, [1440 + 279]);
     }),
   );

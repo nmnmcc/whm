@@ -28,6 +28,7 @@ export const DailyTask = Schema.Literals([
   "give_up",
   "end",
   "last_day",
+  "resume",
   "suspend",
   "terminate",
   "withdraw",

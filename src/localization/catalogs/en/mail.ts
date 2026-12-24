@@ -239,11 +239,16 @@ export const mail: Messages["mail"] = {
         "You can manage the service here:\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `New password: ${service}`,
+      body: letter(`Your service ${service} has a new password.`, "The link shows it once, until {{until}}:\n{{link}}"),
+    },
     ServiceSuspended: {
       subject: `Service suspended: ${service}`,
       body: letter(
         `Your service ${service} has been suspended.`,
         "Reason: {{reason}}",
+        given("resumesOn", "It will be available again on {{resumesOn}}."),
         "You can see the details here:\n{{link}}",
       ),
     },
@@ -290,6 +295,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `We have received your cancellation of ${service}. {{#endsOn}}The service runs until {{endsOn}} and is then deleted with all its data.{{/endsOn}}{{^endsOn}}The service is being deleted with all its data.{{/endsOn}}`,
         "If you did not want this, write to us right away:\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `Service ends: ${service}`,
+      body: letter(
+        `Your service ${service} runs until {{endsOn}} and is then deleted with all its data.`,
+        given("reason", "Reason: {{reason}}"),
+        "Please save what you need before that day. If you have a question, write to us:\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -581,7 +594,7 @@ export const mail: Messages["mail"] = {
       subject: "Cancellation: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
         "{{customer}} wants this service to end: {{product}}{{#domain}} – {{domain}}{{/domain}}",
-        "When: {{end}}",
+        "When: {{endsOn}}",
         given("reason", "Reason: {{reason}}"),
         "{{link}}",
       ),
@@ -712,6 +725,7 @@ export const mail: Messages["mail"] = {
     answer: "Reply",
     check_details: "Check details",
     choose_password: "Choose a password",
+    see_password: "Show password",
     confirm_address: "Confirm address",
     open: "Open",
     pay: "Pay now",

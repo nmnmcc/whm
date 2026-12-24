@@ -44,6 +44,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           at("/cart"),
           at("/password/token"),
           at("/invitation/token"),
+          at("/service-password/token"),
           at("/unsubscribe/token"),
           at("/login/with/google?error=access_denied"),
           at(`/a/${code}`),

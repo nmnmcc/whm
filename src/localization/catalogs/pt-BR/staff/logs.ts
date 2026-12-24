@@ -114,6 +114,7 @@ export const logs: StaffTexts["logs"] = {
       give_up: "Cancelar faturas não pagas há muito tempo",
       end: "Encerrar serviços cancelados",
       last_day: "Encerrar serviços no último dia",
+      resume: "Reativar serviços suspensos no dia previsto",
       suspend: "Suspender serviços em atraso",
       terminate: "Excluir serviços em atraso",
       withdraw: "Cancelar pedidos não pagos",

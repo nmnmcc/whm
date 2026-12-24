@@ -15,6 +15,7 @@ export const titles: CustomerTexts["titles"] = {
   SignInWith: "Connexion",
   ForgotPassword: "Mot de passe oublié",
   ChoosePassword: "Nouveau mot de passe",
+  ServicePassword: "Nouveau mot de passe",
   VerifyEmail: "Confirmer l’adresse e-mail",
   Invitation: "Invitation",
   Enter: "Connexion",

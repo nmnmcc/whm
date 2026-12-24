@@ -213,6 +213,7 @@ const doors: ReadonlyArray<Tag> = [
   "Register",
   "ForgotPassword",
   "ChoosePassword",
+  "ServicePassword",
   "VerifyEmail",
   "Invitation",
   "Enter",

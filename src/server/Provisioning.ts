@@ -30,7 +30,14 @@ import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
 import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
-import { type NewMailbox, type PanelAbilities, PanelWork, type SetupInput } from "#domain/Services";
+import {
+  type NewMailbox,
+  type PanelAbilities,
+  PanelWork,
+  type PasswordChange,
+  type SetupInput,
+  type StaffSuspension,
+} from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
 import {
   isLiveService,
@@ -45,6 +52,7 @@ import { Actor, columns } from "./Actor.ts";
 import * as CustomFields from "./CustomFields.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
+import * as Endings from "./Endings.ts";
 import * as Failures from "./Failures.ts";
 import * as HandWork from "./HandWork.ts";
 import { mailCustomer, provision } from "./Jobs.ts";
@@ -69,6 +77,7 @@ import {
   withAccount,
 } from "./Operation.ts";
 import * as PanelLinks from "./PanelLinks.ts";
+import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
@@ -479,7 +488,6 @@ const takeServer = Effect.fnUntraced(function* (module: PanelName, group: string
 /** Decides where the account will be and how it is signed in to. A repeated attempt finds the same. */
 const assign = Effect.fnUntraced(function* (service: Services.Service) {
   const vault = yield* Vault;
-  const { settings } = yield* Office;
   const product = yield* Services.productOf(service);
   if (product === undefined || Predicate.isNull(product.module)) return;
   const { nature } = yield* panelInUse(product.module);
@@ -490,12 +498,7 @@ const assign = Effect.fnUntraced(function* (service: Services.Service) {
   yield* Services.update(service.id, {
     serverId: service.serverId ?? (yield* takeServer(product.module, product.serverGroup, preferred)),
     username: service.username === "" ? yield* usernameFor(nature, service.domain) : service.username,
-    password:
-      service.password ??
-      (yield* vault.seal(
-        "service",
-        yield* Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
-      )),
+    password: service.password ?? (yield* vault.seal("service", yield* madePassword)),
   });
 });
 
@@ -642,6 +645,16 @@ const isParent = Effect.fnUntraced(function* (
   return Predicate.isNotNull(parentId) && fits((yield* Services.serviceFrom(parentId)).status);
 });
 
+/** What staff decide beside the reason. What is suspended for anything else has none of it. */
+type Terms = Pick<StaffSuspension, "isBilled" | "isMailed" | "remark" | "resumesOn">;
+const usual: Terms = { isBilled: true, isMailed: true, remark: "", resumesOn: null };
+
+const requireTerms = Effect.fnUntraced(function* (service: Services.Service, { isBilled, resumesOn }: Terms) {
+  const { today } = yield* Office;
+  if (resumesOn !== null && resumesOn <= today) return yield* refuse("resumption_too_early");
+  return isBilled ? undefined : yield* Services.requirePaidOnce(service);
+});
+
 const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _tag: why }: Suspension) {
   if (why === "Overdue") return isRunningService(service.status) && (yield* isOverdue(service));
   if (why === "Staff") return Services.isPossible("suspend", service);
@@ -655,18 +668,30 @@ const maySuspend = Effect.fnUntraced(function* (service: Services.Service, { _ta
   );
 });
 
-export const suspend = (subject: Subject, suspension: Suspension) =>
+export const suspend = (subject: Subject, suspension: Suspension, terms = usual) =>
   Effect.gen(function* () {
+    const { isBilled, isMailed, remark, resumesOn } = terms;
     const { messages } = yield* inquiry(officeWording);
     yield* perform(subject, {
       name: "suspend",
       leaves: "off",
-      begin: (service) => Effect.flatMap(maySuspend(service, suspension), allow),
+      begin: (service) =>
+        requireTerms(service, terms).pipe(Effect.andThen(maySuspend(service, suspension)), Effect.flatMap(allow)),
       ask: (panel, account) => panel.suspend(account, Suspension.match(suspension, messages.suspension)),
       otherwise: undefined,
       record: (service) =>
         Effect.gen(function* () {
-          yield* Services.update(service.id, { status: "suspended", suspension });
+          const { today } = yield* Office;
+          // What has no time to pay for has none that could stand still.
+          const isPaused = !isBilled && Predicate.isNotNull(service.nextDue);
+          if (isPaused && Predicate.isNull(service.billingPausedOn)) yield* Services.pause(service);
+          yield* Services.update(service.id, {
+            status: "suspended",
+            suspension,
+            suspensionRemark: remark,
+            resumesOn,
+            billingPausedOn: isPaused ? (service.billingPausedOn ?? today) : null,
+          });
           // The payment may have arrived while the panel was at work.
           if (suspension._tag === "Overdue" && !(yield* isOverdue(service))) {
             return yield* provision(service.id, "unsuspendPaid");
@@ -682,17 +707,23 @@ export const suspend = (subject: Subject, suspension: Suspension) =>
               : undefined;
           }
           yield* withAddons(service, "suspendWithParent");
-          return yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id });
+          return isMailed
+            ? yield* mailCustomer(service.customerId, { _tag: "ServiceSuspended", serviceId: service.id })
+            : undefined;
         }),
     });
   });
 
-/** Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, or that came with another. */
-type Lifted = "any" | "limit" | "paid" | "withParent";
+/**
+ * Which suspensions are lifted: whatever it is for, or only one for a debt, for a limit, that staff wanted until a day,
+ * or that came with another.
+ */
+type Lifted = "any" | "limit" | "onDay" | "paid" | "withParent";
 
 const mayUnsuspend = Effect.fnUntraced(function* (service: Services.Service, which: Lifted) {
   if (which === "any") return Services.isPossible("unsuspend", service);
   if (which === "limit") return service.suspension?._tag === "Limit" && !(yield* Metering.isStopped(service.id));
+  if (which === "onDay") return service.resumesOn !== null && service.resumesOn <= (yield* Office).today;
   if (which === "paid") return Services.isSuspendedOverdue(service) && !(yield* isOverdue(service));
   return service.suspension?._tag === "WithParent" && (yield* isParent(service, isRunningService));
 });
@@ -707,7 +738,7 @@ export const unsuspend = (subject: Subject, which: Lifted) =>
     otherwise: undefined,
     record: (service) =>
       Effect.gen(function* () {
-        yield* Services.update(service.id, { status: Services.runningStatus(service), suspension: null });
+        yield* Services.update(service.id, { status: Services.runningStatus(service) });
         if (which === "withParent") return;
         yield* withAddons(service, "unsuspendWithParent");
         yield* mailCustomer(service.customerId, { _tag: "ServiceUnsuspended", serviceId: service.id });
@@ -729,15 +760,11 @@ const live = placed(isLiveService);
 /** Why the account of a service is deleted. */
 type End = "asked" | "onDay" | "overdue" | "requested" | "withParent" | "withdrawn";
 
-/** Whether the customer has asked for the end of the service and that time has come. */
-const isEndRequested = Effect.fnUntraced(function* ({ id, nextDue }: Services.Service) {
-  const { read } = yield* Database;
+/** Whether the day has come for which the end of the service was asked for. */
+const isEndRequested = Effect.fnUntraced(function* ({ id }: Services.Service) {
   const { today } = yield* Office;
-  const request = yield* read.query.cancelRequests.findFirst({ where: { serviceId: id, done: false } });
-  return (
-    request !== undefined &&
-    (request.kind === "immediate" || Predicate.isNull(nextDue) || !CalendarDate.isAfter(nextDue, today))
-  );
+  const request = yield* Endings.openOf(id);
+  return request !== undefined && request.endsOn <= today;
 });
 
 /** Whether the day has come on which a service ends by itself. */
@@ -812,9 +839,12 @@ const end = (subject: Subject, why: End) =>
     record: (service) =>
       Effect.gen(function* () {
         if (!isOpenService(service.status)) return;
+        const request = yield* Endings.openOf(service.id);
+        if (request?.isRefunded) yield* Endings.refund(service, request);
         yield* Services.ended(service);
+        const isMailed = request?.isMailed ?? true;
         // An add-on that ends with its service has nothing to say of its own.
-        if (isLiveService(service.status) && why !== "withParent") {
+        if (isMailed && isLiveService(service.status) && why !== "withParent") {
           yield* mailCustomer(service.customerId, { _tag: "ServiceEnded", serviceId: service.id });
         }
       }),
@@ -833,48 +863,44 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
-/** Gives the account of a service the password that whoever asks has chosen, and keeps it as the password of the service. */
-export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
-  subject: Subject,
-  password: Redacted.Redacted,
-) {
-  const { panel } = yield* running(subject);
-  const give = panel.setPassword;
-  if (give === undefined) return yield* refuse("module_unavailable");
-  const sealed = yield* Vault.use((vault) => vault.seal("service", password));
-  return yield* perform(subject, {
-    name: "password",
-    begin: allowFor("password"),
-    ask: (_, account) => give({ ...account, password }),
-    otherwise: undefined,
-    record: ({ id }) => Services.update(id, { password: sealed }),
-  });
-});
+/** A password as the operator wants them for accounts at panels. */
+const madePassword = Office.use(({ settings }) =>
+  Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
+);
 
 /**
- * Has the panel of a service choose a new password for its account, which is
- * kept as the password of the service. Answers with it.
+ * Gives the account of a service the password that whoever asks has chosen, or else a new one, which the panel chooses
+ * where it does that itself. It is kept as the password of the service. Answers with it.
  */
-export const newPassword = Effect.fn("Provisioning.newPassword")(function* (subject: Subject) {
+export const setPassword = Effect.fn("Provisioning.setPassword")(function* (
+  subject: Subject,
+  { isMailed, password: chosen }: PasswordChange,
+) {
   const { panel } = yield* running(subject);
-  const make = panel.newPassword;
-  if (make === undefined) return yield* refuse("module_unavailable");
-  const made = yield* perform(subject, {
+  const { newPassword: make, setPassword: give } = panel;
+  const next =
+    chosen === null && make !== undefined
+      ? make
+      : give === undefined
+        ? yield* refuse("module_unavailable")
+        : yield* Effect.map(
+            chosen === null ? inquiry(madePassword) : Effect.succeed(chosen),
+            (password) => (account: Panel.Account) => Effect.as(give({ ...account, password }), password),
+          );
+  const given = yield* perform(subject, {
     name: "password",
     begin: allowFor("password"),
-    ask: (_, account) => Effect.asSome(make(account)),
+    ask: (_, account) => Effect.asSome(next(account)),
     otherwise: Option.none<Redacted.Redacted>(),
-    record: ({ id }, answer) =>
-      Option.match(answer, {
-        onNone: () => Effect.void,
-        onSome: (password) =>
-          Effect.flatMap(
-            Vault.use((vault) => vault.seal("service", password)),
-            (sealed) => Services.update(id, { password: sealed }),
-          ),
+    record: (service, answer) =>
+      Effect.gen(function* () {
+        if (Option.isNone(answer)) return;
+        const sealed = yield* Vault.use((vault) => vault.seal("service", answer.value));
+        yield* Services.update(service.id, { password: sealed });
+        if (isMailed) yield* PasswordLinks.send(service);
       }),
   });
-  return Option.isSome(made) ? made.value : yield* refuse("module_unavailable");
+  return Option.isSome(given) ? given.value : yield* refuse("module_unavailable");
 });
 
 /** Puts the links to pages here that the operator chose into the panel of a service, or takes them away. */
@@ -1024,9 +1050,9 @@ export const login = Effect.fn("Provisioning.login")(function* (subject: Subject
   return url;
 });
 
-/** What a service uses at this moment, for somebody who looks at it. */
+/** What a service uses at this moment, for somebody who looks at it. A suspended one takes up its space too. */
 export const usage = Effect.fn("Provisioning.usage")(function* (subject: Subject) {
-  const { module, panel, serverId, service } = yield* running(subject);
+  const { module, panel, serverId, service } = yield* live(subject);
   if (panel.usage === undefined) return yield* refuse("module_unavailable");
   return yield* panel
     .usage(heldOf(service))
@@ -1097,7 +1123,7 @@ export const work = (subject: Subject, wanted: PanelWork) =>
   Effect.asVoid(
     PanelWork.match(wanted, {
       Create: () => create(subject, { isWelcomed: true }),
-      Suspend: ({ note }) => suspend(subject, { _tag: "Staff", note }),
+      Suspend: ({ note, ...terms }) => suspend(subject, { _tag: "Staff", note }, terms),
       Unsuspend: () => unsuspend(subject, "any"),
       Terminate: () => terminate(subject, "asked"),
       Change: () => change(subject),

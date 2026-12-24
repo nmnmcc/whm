@@ -117,7 +117,7 @@ layer(World.layer, { buildPerTest: true })("When its payment turns out to be non
     Effect.gen(function* () {
       const { id } = yield* struckChange;
       const bob = yield* World.addCustomer("Bob");
-      assert.strictEqual(yield* answerOf(operation(Holdings.giveService(id, bob.id))), "handover_unpaid");
+      assert.strictEqual(yield* answerOf(operation(Holdings.giveService(id, bob.id))), "first_invoice_unpaid");
     }),
   );
 

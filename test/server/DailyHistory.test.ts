@@ -5,8 +5,8 @@ import { SqlClient } from "effect/sql";
 import { type DailyCount, type DailyEntry, inOrder } from "#domain/DailyWork";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
+import * as Endings from "#server/Endings";
 import { inquiry, operation } from "#server/Operation";
-import * as Services from "#server/Services";
 import * as Support from "#server/Support";
 
 import * as Desk from "../support/desk.ts";
@@ -124,7 +124,7 @@ layer(World.layer, { buildPerTest: true })("The history of the daily work", (tes
 
       const { id: ownerId } = yield* World.ownerOf(id);
       const asCustomer = Desk.as({ _tag: "User", id: ownerId, contactId: null, ip: Desk.ip });
-      const cancel = Services.requestCancellation(service.id, {
+      const cancel = Endings.request(service.id, {
         kind: "end_of_period",
         reason: "Moving",
         stopDomain: false,

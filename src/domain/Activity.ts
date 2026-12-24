@@ -37,7 +37,6 @@ import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
-  CancelKind,
   CorrectionKind,
   CustomerStatus,
   DocumentKind,
@@ -290,7 +289,7 @@ export const Activity = Schema.TaggedUnion({
   ServiceActed: { ...Service, action: ServiceAction },
   /** A mailbox was made at the panel of a service. */
   MailboxMade: { ...Service, address: Text },
-  CancellationRequested: { ...Service, kind: CancelKind },
+  CancellationRequested: { ...Service, endsOn: CalendarDate },
   CancellationDismissed: Service,
   /** Without a limit it was lifted. */
   UsageLimitSet: { ...Service, limit: Schema.NullOr(Money) },

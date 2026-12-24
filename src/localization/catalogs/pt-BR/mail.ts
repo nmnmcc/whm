@@ -239,11 +239,19 @@ export const mail: Messages["mail"] = {
         "Você pode gerenciar o serviço aqui:\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `Nova senha: ${service}`,
+      body: letter(
+        `O seu serviço ${service} tem uma nova senha.`,
+        "Este link mostra a senha uma única vez, até {{until}}:\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `Serviço suspenso: ${service}`,
       body: letter(
         `O seu serviço ${service} foi suspenso.`,
         "Motivo: {{reason}}",
+        given("resumesOn", "Ele voltará a ficar disponível em {{resumesOn}}."),
         "Você encontra os detalhes aqui:\n{{link}}",
       ),
     },
@@ -290,6 +298,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `Recebemos o seu pedido de cancelamento de ${service}. {{#endsOn}}O serviço funciona até {{endsOn}} e depois é excluído com todos os dados.{{/endsOn}}{{^endsOn}}O serviço está sendo excluído com todos os dados.{{/endsOn}}`,
         "Se não era isso que você queria, escreva para nós imediatamente:\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `Serviço termina: ${service}`,
+      body: letter(
+        `O seu serviço ${service} funciona até {{endsOn}} e depois é excluído com todos os dados.`,
+        given("reason", "Motivo: {{reason}}"),
+        "Salve até lá o que você precisa. Se tiver alguma dúvida, escreva para nós:\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -570,7 +586,7 @@ export const mail: Messages["mail"] = {
       subject: "Cancelamento: {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
         "{{customer}} quer encerrar este serviço: {{product}}{{#domain}} – {{domain}}{{/domain}}",
-        "Quando: {{end}}",
+        "Quando: {{endsOn}}",
         given("reason", "Motivo: {{reason}}"),
         "{{link}}",
       ),
@@ -701,6 +717,7 @@ export const mail: Messages["mail"] = {
     answer: "Responder",
     check_details: "Conferir dados",
     choose_password: "Escolher uma senha",
+    see_password: "Mostrar a senha",
     confirm_address: "Confirmar endereço",
     open: "Abrir",
     pay: "Pagar agora",

@@ -10,9 +10,9 @@ import { HostName } from "#domain/Text";
 import { ContactPermission } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
+import * as Endings from "#server/Endings";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnProducts from "#server/OwnProducts";
-import * as Services from "#server/Services";
 
 import * as World from "../support/world.ts";
 
@@ -156,10 +156,7 @@ layer(World.layer, { buildPerTest: true })("All that a customer has", (test) => 
         "Starter example.com",
         "example.com",
       ]);
-      yield* World.onAccount(
-        id,
-        Services.requestCancellation(website.id, { kind: "end_of_period", reason: "", stopDomain: false }),
-      );
+      yield* World.onAccount(id, Endings.request(website.id, { kind: "end_of_period", reason: "", stopDomain: false }));
       yield* changeDomain(domain.id, { autoRenew: false });
       assert.deepStrictEqual(yield* names(id, { renewal: "manual" }), ["Starter example.com", "example.com"]);
       // The services are paid for until 15 February, and the domain for a year.

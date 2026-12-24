@@ -22,6 +22,7 @@ import { agreedFor, withPlanned } from "./PlannedPrices.ts";
 import * as Pricing from "./Pricing.ts";
 import { ofProduct, serviceName } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
+import * as Services from "./Services.ts";
 
 /** What waits for its payment for something that is renewed. */
 interface Owed {
@@ -134,8 +135,9 @@ const reached = Effect.map(Office, ({ today }) => CalendarDate.addDays(CalendarD
 const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const request = { where: { done: false }, columns: { id: true } } as const;
-  const isLeaving = { cancelRequests: { done: false, kind: "immediate" } } as const;
+  const { today } = yield* Office;
+  const request = { where: { done: false }, columns: { cause: true, endsOn: true } } as const;
+  const isLeaving = { cancelRequests: { done: false, endsOn: { lte: today } } } as const;
   return yield* read.query.services.findMany({
     where: {
       customerId: customer.id,
@@ -147,22 +149,27 @@ const findServices = Effect.fnUntraced(function* (id?: ServiceId) {
     with: {
       product: { columns: { ...ofProduct.columns, taxable: true } },
       cancelRequests: request,
-      parent: { columns: { id: true }, with: { cancelRequests: request } },
+      parent: { columns: { id: true, billingPausedOn: true }, with: { cancelRequests: request } },
     },
     orderBy: { id: "asc" },
   });
 });
 type Service = Effect.Success<ReturnType<typeof findServices>>[number];
 
-/** Whether somebody asked for the end of a service itself. */
-const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">) => Array.isReadonlyArrayNonEmpty(cancelRequests);
+/** Whether the end that was asked for comes before anything would be due again on a day. */
+const isEnding = ({ cancelRequests }: Pick<Service, "cancelRequests">, nextDue: CalendarDate.CalendarDate | null) =>
+  Array.some(cancelRequests, ({ endsOn }) => nextDue === null || endsOn <= nextDue);
+
+/** Whether its time stands still, or that of the service that it is an add-on for. */
+const isPaused = ({ billingPausedOn, parent }: Service): boolean =>
+  billingPausedOn !== null || (parent !== null && parent.billingPausedOn !== null);
 
 /** Whether an add-on is paid for together with its service, and goes on as long as that does. */
 const isWith = (addon: Service, service: Service): boolean =>
   addon.parentId === service.id &&
   addon.cycle === service.cycle &&
   addon.nextDue === service.nextDue &&
-  !isEnding(addon);
+  !isEnding(addon, addon.nextDue);
 
 /** What will be on an invoice, when that is issued, and when it is due. */
 interface Coming {
@@ -183,13 +190,24 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
   const { nextDue: day } = service;
   const of = yield* Renewals.repeated(service);
   if (Option.isNone(of) || Predicate.isNull(day)) return Option.none();
-  const { kind, limits, next, start } = of.value;
+  const { kind, next, start } = of.value;
   const invoicedOn = yield* Renewals.invoicedOn;
-  const periods = (from: CalendarDate.CalendarDate, last: CalendarDate.CalendarDate) =>
-    Renewals.pricedPeriods(service, buyer, Renewals.periodsUntil(Renewals.lastStart(limits, last), from, next));
-  const [first] = yield* periods(day, day);
+  const periods = (
+    from: CalendarDate.CalendarDate,
+    last: CalendarDate.CalendarDate,
+    endsOn: CalendarDate.CalendarDate | null,
+  ) =>
+    Renewals.pricedPeriods(
+      service,
+      buyer,
+      Renewals.periodsUntil(Renewals.lastStart([service.completesOn, endsOn], last), from, next),
+      endsOn,
+    );
+  // An end that was asked for can be taken back, so what the next period would cost is told until it comes.
+  const [first] = yield* periods(day, day, yield* Services.agreedEndOf(service));
   if (first === undefined) return Option.none();
-  const coming = goesOn && Predicate.isNotNull(start) ? yield* periods(start, yield* reached) : [];
+  const isComing = goesOn && Predicate.isNotNull(start);
+  const coming = isComing ? yield* periods(start, yield* reached, yield* Services.lastDayOf(service)) : [];
   return Option.some({
     day,
     next: first.line,
@@ -203,7 +221,7 @@ const priced = Effect.fnUntraced(function* (service: Service, buyer: Pricing.Buy
 
 const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer: Pricing.Buyer, only?: ServiceId) {
   const { settings } = yield* Office;
-  const all = yield* findServices(only);
+  const all = Array.filter(yield* findServices(only), (service) => !isPaused(service));
   const [addons, mains] = Array.partition(all, (service) =>
     Array.some(all, (other) => isWith(service, other)) ? Result.succeed(service) : Result.fail(service),
   );
@@ -212,8 +230,8 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
     Effect.fnUntraced(function* (service) {
       const { cycle, gateway, parent, quantity } = service;
       const together = [service, ...Array.filter(addons, (addon) => isWith(addon, service))];
-      const isWithParent = parent !== null && isEnding(parent);
-      const isAutomatic = !isEnding(service) && !isWithParent;
+      const isWithParent = parent !== null && isEnding(parent, service.nextDue);
+      const isAutomatic = !isEnding(service, service.nextDue) && !isWithParent;
       const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, isAutomatic)));
       const [first] = parts;
       if (first === undefined || !Cycle.isRecurring(cycle)) return [];
@@ -232,7 +250,11 @@ const services = Effect.fnUntraced(function* (lines: ReadonlyArray<Line>, buyer:
           },
           day: first.day,
           isAutomatic,
-          isChangeable: settings.cancellation && !isWithParent,
+          // What staff have decided, its customer cannot take back.
+          isChangeable:
+            settings.cancellation &&
+            !isWithParent &&
+            Array.every(service.cancelRequests, ({ cause }) => cause === "wish"),
           isAhead,
           gateway,
           owed: byInvoice(Array.filter(lines, ({ about }) => Array.some(together, ({ id }) => id === about))),
@@ -359,7 +381,10 @@ export const costOf = Effect.fn("Outlook.costOf")(function* (id: ServiceId) {
   const all = yield* findServices(id);
   const own = Array.findFirst(all, (service) => service.id === id);
   if (Option.isNone(own)) return { cost: null, next: null };
-  const together = Array.filter(all, (service) => service.cycle === own.value.cycle && !isEnding(service));
+  const together = Array.filter(
+    all,
+    (service) => service.cycle === own.value.cycle && !isEnding(service, service.nextDue),
+  );
   const parts = Array.getSomes(yield* Effect.forEach(together, (each) => priced(each, buyer, false)));
   const { tax1, tax2, total } = Tax.compute(buyer.taxes, Array.map(parts, Struct.get("next")));
   const known = Array.flatten(yield* services([], buyer, id));

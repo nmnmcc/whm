@@ -33,6 +33,10 @@ export const entrance: CustomerTexts["entrance"] = {
     join: "承諾",
     known: "ログインして承諾",
   },
+  servicePassword: {
+    once: (time: string) => `1 回だけ表示可能、${time} まで`,
+    show: "パスワードを表示する",
+  },
   unsubscribe: {
     intro: "請求書とサービスに関する連絡は引き続き届きます",
     confirm: "配信を停止",

@@ -242,11 +242,19 @@ export const mail: Messages["mail"] = {
         "Vous pouvez gérer le service ici :\n{{link}}",
       ),
     },
+    ServicePassword: {
+      subject: `Nouveau mot de passe : ${service}`,
+      body: letter(
+        `Votre service ${service} a un nouveau mot de passe.`,
+        "Ce lien l’affiche une seule fois, jusqu’au {{until}} :\n{{link}}",
+      ),
+    },
     ServiceSuspended: {
       subject: `Service suspendu : ${service}`,
       body: letter(
         `Votre service ${service} a été suspendu.`,
         "Motif : {{reason}}",
+        given("resumesOn", "Il sera de nouveau disponible le {{resumesOn}}."),
         "Vous trouverez les détails ici :\n{{link}}",
       ),
     },
@@ -293,6 +301,14 @@ export const mail: Messages["mail"] = {
       body: letter(
         `Nous avons bien reçu la résiliation de ${service}. {{#endsOn}}Le service fonctionne jusqu’au {{endsOn}}, puis il est supprimé avec toutes ses données.{{/endsOn}}{{^endsOn}}Le service est en cours de suppression avec toutes ses données.{{/endsOn}}`,
         "Si ce n’était pas voulu, écrivez-nous sans attendre :\n{{link}}",
+      ),
+    },
+    ServiceEnding: {
+      subject: `Fin prochaine du service : ${service}`,
+      body: letter(
+        `Votre service ${service} fonctionne jusqu’au {{endsOn}}, puis il est supprimé avec toutes ses données.`,
+        given("reason", "Motif : {{reason}}"),
+        "Pensez à sauvegarder d’ici là ce dont vous avez besoin. Si vous avez une question, écrivez-nous :\n{{link}}",
       ),
     },
     ServiceEnded: {
@@ -584,7 +600,7 @@ export const mail: Messages["mail"] = {
       subject: "Résiliation : {{product}}{{#domain}} – {{domain}}{{/domain}}",
       body: paragraphs(
         "{{customer}} souhaite mettre fin à ce service : {{product}}{{#domain}} – {{domain}}{{/domain}}",
-        "Échéance : {{end}}",
+        "Échéance : {{endsOn}}",
         given("reason", "Motif : {{reason}}"),
         "{{link}}",
       ),
@@ -715,6 +731,7 @@ export const mail: Messages["mail"] = {
     answer: "Répondre",
     check_details: "Vérifier les informations",
     choose_password: "Choisir un mot de passe",
+    see_password: "Afficher le mot de passe",
     confirm_address: "Confirmer l’adresse",
     open: "Ouvrir",
     pay: "Payer maintenant",

@@ -82,11 +82,14 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
     Effect.gen(function* () {
       const subject = yield* World.runningMachine;
       assert.strictEqual((yield* Provisioning.abilities(subject)).password, "reader");
-      yield* Provisioning.setPassword(subject, Redacted.make("Another-Password-1"));
+      yield* Provisioning.setPassword(subject, World.password("Another-Password-1"));
       const shown = yield* operation(Services.withOwnerOf(subject.id)(Services.password(subject.id)));
       assert.strictEqual(Redacted.value(shown), "Another-Password-1");
-      const refused = yield* Effect.flip(Provisioning.newPassword(subject));
-      assert.deepStrictEqual(refused, new Refused({ rule: "module_unavailable" }));
+      // Without a choice wsctl makes one, as for a new account.
+      const made = yield* Provisioning.setPassword(subject, World.password(null));
+      assert.lengthOf(Redacted.value(made), 20);
+      const kept = yield* operation(Services.withOwnerOf(subject.id)(Services.password(subject.id)));
+      assert.strictEqual(Redacted.value(kept), Redacted.value(made));
     }),
   );
 
@@ -95,7 +98,7 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
       const subject = yield* World.runningCloudMachine;
       const { customerId } = subject;
       assert.strictEqual((yield* asCustomer(customerId)(Provisioning.abilities(subject))).password, "panel");
-      const made = yield* asCustomer(customerId)(Provisioning.newPassword(subject));
+      const made = yield* asCustomer(customerId)(Provisioning.setPassword(subject, World.password(null)));
       assert.strictEqual(Redacted.value(made), World.chosenElsewhere);
       assert.deepStrictEqual(Array.takeRight(yield* calls, 1), ["new password example.com"]);
       const last = yield* lastActivity;
@@ -103,7 +106,7 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
       assert.deepInclude(last?.activity, { _tag: "ServiceActed", action: "password" });
       const shown = yield* operation(Services.withOwnerOf(subject.id)(Services.password(subject.id)));
       assert.strictEqual(Redacted.value(shown), World.chosenElsewhere);
-      const refused = yield* Effect.flip(Provisioning.setPassword(subject, Redacted.make("Another-Password-1")));
+      const refused = yield* Effect.flip(Provisioning.setPassword(subject, World.password("Another-Password-1")));
       assert.deepStrictEqual(refused, new Refused({ rule: "module_unavailable" }));
     }),
   );
@@ -112,7 +115,7 @@ layer(World.layer, { buildPerTest: true })("The password of a machine", (test) =
     Effect.gen(function* () {
       const subject = yield* World.runningCloudMachine;
       yield* Provisioning.suspend(subject, { _tag: "Staff", note: "" });
-      const refused = yield* Effect.flip(Provisioning.newPassword(subject));
+      const refused = yield* Effect.flip(Provisioning.setPassword(subject, World.password(null)));
       assert.deepStrictEqual(refused, new Refused({ rule: "service_not_active" }));
       assert.isNull((yield* Provisioning.abilities(subject)).password);
     }),

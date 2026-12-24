@@ -207,6 +207,7 @@ export const report: Messages["report"] = {
     requestedOn: "Solicitado em",
     domain: "Domínio",
     ending: "Efeito",
+    cause: "Causa",
     reason: "Motivo",
     destination: "Destino",
     registrar: "Registrador",

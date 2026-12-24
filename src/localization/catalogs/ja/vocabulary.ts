@@ -210,9 +210,13 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "解約済み",
     fraud: "不正",
   },
-  cancelKind: {
-    immediate: "即時",
-    end_of_period: "期間満了時",
+  endCause: {
+    wish: "顧客の希望",
+    unpaid: "未払い",
+    abuse: "不正利用",
+    mistake: "誤注文",
+    discontinued: "提供終了",
+    other: "その他",
   },
   queueKind: {
     Ticket: "お問い合わせ",
@@ -375,6 +379,7 @@ export const vocabulary: Messages["vocabulary"] = {
     give_up: "長期未払いの請求書のキャンセル",
     end: "解約されたサービスの終了",
     last_day: "最終日を迎えたサービスの終了",
+    resume: "再開日を迎えたサービスの再開",
     suspend: "未払いサービスの停止",
     terminate: "未払いサービスの削除",
     withdraw: "未払い注文のキャンセル",
@@ -411,6 +416,7 @@ export const vocabulary: Messages["vocabulary"] = {
     terminateWithParent: "サービスに伴う追加オプションの削除",
     suspendLimit: "使用料金の上限に達したサービスの停止",
     unsuspendLimit: "使用料金の上限による停止の解除",
+    unsuspendOnDay: "再開日による停止の解除",
     links: "サービスのコントロールパネルへのリンク設定",
     register: "ドメインの登録",
     transfer: "ドメインの移管",

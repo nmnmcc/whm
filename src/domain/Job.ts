@@ -49,6 +49,7 @@ export const ServiceJob = Schema.Literals([
   "terminateWithParent",
   "suspendLimit",
   "unsuspendLimit",
+  "unsuspendOnDay",
   "links",
 ]);
 export type ServiceJob = typeof ServiceJob.Type;
@@ -73,6 +74,8 @@ export type Addressee = typeof Addressee.Type;
 /** Who gets a message: a customer and the contacts who asked for copies, one person alone, or the addresses given. */
 export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
+  /** The customer alone, for what is not for the contacts who get copies. */
+  Owner: { customerId: CustomerId },
   /** Those of an account whom staff chose, whatever they get otherwise. */
   Chosen: { customerId: CustomerId, to: Schema.NonEmptyArray(Addressee) },
   /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */

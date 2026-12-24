@@ -54,6 +54,7 @@ export const invoice: Messages["invoice"] = {
   paidLate: "お支払いの遅延",
   neverPaid: "未入金",
   serviceEnds: "サービスの終了",
+  paused: "停止期間中は請求しないため",
   notRenewed: "ドメインの更新なし",
   extraEnds: "ドメインの追加オプションを終了",
   changeWithdrawn: "変更の取下げ",
@@ -276,11 +277,7 @@ export const activity: Messages["activity"] = (format) => ({
       reboot: `サービス ${service} のマシンを再起動`,
       reinstall: `サービス ${service} のマシンを再インストール`,
     })[action],
-  CancellationRequested: ({ service, kind }) =>
-    ({
-      immediate: `サービス ${service} の即時解約を申請`,
-      end_of_period: `サービス ${service} の期間満了時の解約を申請`,
-    })[kind],
+  CancellationRequested: ({ endsOn, service }) => `サービス ${service} の終了日を ${format.day(endsOn)} に設定`,
   CancellationDismissed: ({ service }) => `サービス ${service} の解約申請を取下げ`,
   UsageLimitSet: ({ limit, service }) =>
     limit === null

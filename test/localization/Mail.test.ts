@@ -28,7 +28,9 @@ const optional = (name: TemplateName): ReadonlyArray<Variable> => {
   if (name === "OrderConfirmation" || name === "QuoteDelivered" || kinds[name] === "support") return ["link"];
   if (Schema.is(ExpiryMessage)(name)) return ["link"];
   if (kinds[name] === "domain") return ["expiresOn"];
-  return kinds[name] === "product" ? ["domain", "ip", "nameservers", "password", "server", "username"] : [];
+  return kinds[name] === "product"
+    ? ["domain", "ip", "nameservers", "password", "resumesOn", "server", "username"]
+    : [];
 };
 
 describe("The templates of mails", () => {

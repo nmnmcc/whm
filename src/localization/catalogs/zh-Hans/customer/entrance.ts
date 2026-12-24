@@ -33,6 +33,10 @@ export const entrance: CustomerTexts["entrance"] = {
     join: "接受",
     known: "登录并接受",
   },
+  servicePassword: {
+    once: (time: string) => `仅可查看一次，有效期至 ${time}`,
+    show: "查看密码",
+  },
   unsubscribe: {
     intro: "账单与服务通知照常发送",
     confirm: "退订",

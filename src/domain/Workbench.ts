@@ -15,7 +15,7 @@ import { Refusals, some } from "./Several.ts";
 import { Colleague } from "./Support.ts";
 import { OptionalLine } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
-import { CancelKind, QueueKind } from "./Vocabulary.ts";
+import { EndCause, QueueKind } from "./Vocabulary.ts";
 
 /** Until when something has to be done: on a day, on the clocks of the operator, or at a moment. */
 export const Due = Schema.TaggedUnion({
@@ -32,8 +32,8 @@ export const Waiting = Schema.TaggedUnion({
   Order: { invoice: Schema.NullOr(InvoiceName) },
   /** The order is accepted, and the service is not set up yet. */
   Service: {},
-  /** A customer wants a service to end. */
-  Cancellation: { kind: CancelKind, reason: Schema.String },
+  /** A service is to end. */
+  Cancellation: { cause: EndCause, reason: Schema.String },
   /** An invoice that should have been paid. */
   Invoice: {},
   /** The invoices that should have been paid and that the same administrator looks after, or nobody. */
