@@ -9,9 +9,9 @@ import { overYears } from "#domain/Extensions";
 import type { RegistrarName } from "#domain/Modules";
 import type { Extension } from "#domain/Text";
 
-import { last } from "./Catalog.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
+import { last } from "./database/Position.ts";
 import { tldPrices, tlds } from "./database/schema/index.ts";
 import * as Extensions from "./Extensions.ts";
 import { refuse } from "./Ledger.ts";

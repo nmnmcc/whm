@@ -504,9 +504,15 @@ export const StaffRoute = Route.union({
     },
   }),
   MailFilters: Route.make("/admin/mail-filters", { search: { edit: Schema.optionalKey(New) } }),
-  /** Those of customers, or of the department that the address names. */
+  /** All of them, those of one kind of owner, or those of the department that the address names. */
   CustomFields: Route.make("/admin/custom-fields", {
-    search: { department: Schema.optionalKey(DepartmentId), edit: editing(FieldId) },
+    search: {
+      of: Schema.optionalKey(Schema.Literals(["Customers", "Department", "Product"])),
+      department: Schema.optionalKey(DepartmentId),
+      edit: editing(FieldId),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
   }),
   Departments: Route.make("/admin/departments", {
     search: { edit: editing(DepartmentId), remove: Schema.optionalKey(DepartmentId) },
@@ -574,7 +580,13 @@ export const StaffRoute = Route.union({
   ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
-    search: { edit: editing(FieldId) },
+    search: {
+      /** The field that is open beside the list. */
+      field: Schema.optionalKey(FieldId),
+      edit: Schema.optionalKey(New),
+      /** In which language the texts of a choice are. */
+      language: Schema.optionalKey(Language),
+    },
   }),
   ProductGroup: Route.make("/admin/products/groups/:id", {
     params: { id: ProductGroupId },

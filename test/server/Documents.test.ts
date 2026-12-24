@@ -80,15 +80,14 @@ const asked = Effect.gen(function* () {
   const customers = { _tag: "Customers" } as const;
   const printed = (key: string, name: string, values: Partial<FieldInput> = {}) =>
     World.addField(customers, key, { name: { en: key, de: name }, onInvoice: true, ...values });
-  yield* printed("cost_centre", "Kostenstelle", { position: 1 });
+  yield* printed("cost_centre", "Kostenstelle");
   yield* printed("legal_form", "Rechtsform", {
-    position: 2,
     shape: { _tag: "Choice", choices: [{ value: "limited", text: { en: "Limited company", de: "GmbH" } }] },
   });
-  yield* printed("seat", "Sitz", { position: 3, shape: { _tag: "Country" } });
-  yield* printed("resells", "Wiederverkauf", { position: 4, shape: { _tag: "Tick" } });
-  yield* printed("exempt", "Befreit", { position: 5, shape: { _tag: "Tick" } });
-  yield* printed("remark", "Vermerk", { position: 6, shape: { _tag: "Lines", pattern: null } });
+  yield* printed("seat", "Sitz", { shape: { _tag: "Country" } });
+  yield* printed("resells", "Wiederverkauf", { shape: { _tag: "Tick" } });
+  yield* printed("exempt", "Befreit", { shape: { _tag: "Tick" } });
+  yield* printed("remark", "Vermerk", { shape: { _tag: "Lines", pattern: null } });
   yield* World.addField(customers, "birthday");
   yield* World.addField(customers, "panel_password", { shape: { _tag: "Password", pattern: null } });
   yield* World.addField({ _tag: "Product", productId }, "system", { name: { en: "System" }, onInvoice: true });

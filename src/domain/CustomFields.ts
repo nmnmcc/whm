@@ -4,7 +4,7 @@
  * registry asks for a domain. A field says what its value has to be, and the
  * same checks hold in the form of whoever fills it in and at the server.
  */
-import { Array, Match, Option, Predicate, Record, Redacted, Schema, String } from "effect";
+import { Array, Match, Option, pipe, Predicate, Record, Redacted, Schema, String, Struct } from "effect";
 
 import { DepartmentId, FieldId, ProductId } from "./Ids.ts";
 import { expects, fitting } from "./Problem.ts";
@@ -115,9 +115,8 @@ export const FieldOwner = Schema.TaggedUnion({
 });
 export type FieldOwner = typeof FieldOwner.Type;
 
-/** A field as staff define it. */
+/** What staff can change of a field. Its key and its owner stay, as programs and texts name it by them. */
 export const FieldInput = Schema.Struct({
-  key: FieldKey,
   name: TranslatedLine,
   /** What helps to fill it in, shown below it. */
   description: TranslatedNotes,
@@ -132,7 +131,8 @@ export const FieldInput = Schema.Struct({
   onInvoice: Schema.Boolean,
   /** The answer to how a customer has found the operator, which the report of customers counts. */
   origin: Schema.Boolean,
-  position: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000 })),
+  /** One that is off is asked and shown nowhere. What was filled in is kept, and is there again once it is on. */
+  enabled: Schema.Boolean,
 }).check(
   fitting("required", "seen_by_customers", ({ required, staffOnly }) => !(required && staffOnly)),
   // What is printed on invoices or counted in a report is shown, and a password never is.
@@ -141,8 +141,41 @@ export const FieldInput = Schema.Struct({
 );
 export type FieldInput = typeof FieldInput.Type;
 
-export const FieldView = Schema.Struct({ ...FieldInput.fields, id: FieldId, owner: FieldOwner });
+/** A field that is added. It stands behind the others of its owner. */
+export const NewField = FieldInput.mapFields(Struct.assign({ key: FieldKey, owner: FieldOwner }), {
+  // They compare fields with each other that are the same here.
+  unsafePreserveChecks: true,
+});
+export type NewField = typeof NewField.Type;
+
+/** A field as staff see it, with how much it is used. */
+export const FieldView = Schema.Struct({
+  ...NewField.fields,
+  id: FieldId,
+  /** The name of the product or of the department. */
+  ownerName: Schema.NullOr(TranslatedLine),
+  /** How many customers, services or tickets have a value of it. As long as there is one, the kind of the field stays. */
+  filled: Schema.Int,
+  /** How many there are in all that could have one. */
+  among: Schema.Int,
+  /** How many have each of the choices, by its value. One that nobody has is not there. */
+  chosen: Schema.Record(Schema.String, Schema.Int),
+});
 export type FieldView = typeof FieldView.Type;
+
+/** The key that a name makes, as far as it is written in Latin letters. */
+export const keyOf = (name: string): string =>
+  pipe(
+    String.normalize("NFKD")(name),
+    // A letter such as ß is only in capitals one that is there without an accent.
+    String.toUpperCase,
+    String.toLowerCase,
+    String.replaceAll(/\p{M}+/gu, ""),
+    String.replaceAll(/[^a-z0-9]+/g, "_"),
+    String.replaceAll(/^[0-9_]+/g, ""),
+    String.slice(0, 40),
+    String.replaceAll(/_$/g, ""),
+  );
 
 /** A field as those see it who fill it in. */
 export const AskedField = Schema.Struct({

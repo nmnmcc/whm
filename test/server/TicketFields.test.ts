@@ -1,9 +1,9 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Record, Redacted, Schema } from "effect";
+import { Array, Effect, Record, Redacted, Schema, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import { noAction } from "#domain/Automation";
-import { type Answers, type FieldInput, FieldKey, type FilledField } from "#domain/CustomFields";
+import { type Answers, type FieldInput, type NewField, FieldKey, type FilledField } from "#domain/CustomFields";
 import { besideFiles } from "#domain/Files";
 import type { AdminId, CustomerId, DepartmentId, FieldId, TicketId } from "#domain/Ids";
 import { type StaffTicketView, TicketInput, type TicketNumber, type TicketView } from "#domain/Support";
@@ -33,7 +33,7 @@ import {
 import * as Post from "../support/mail.ts";
 import * as World from "../support/world.ts";
 
-const field = (key: string, values: Partial<FieldInput> = {}): FieldInput => ({
+const field = (key: string, values: Partial<FieldInput> = {}): Omit<NewField, "owner"> => ({
   key: FieldKey.make(key),
   name: { en: key },
   description: {},
@@ -43,25 +43,28 @@ const field = (key: string, values: Partial<FieldInput> = {}): FieldInput => ({
   asked: true,
   onInvoice: false,
   origin: false,
-  position: 0,
+  enabled: true,
   ...values,
 });
 
 const text = (value: string) => Redacted.make(value);
+
+/** A line that has to be as a pattern says. */
+const matching = (pattern: string) => ({ shape: { _tag: "Line", most: 40, pattern } }) as const;
 
 /** An office whose desk asks for the server, keeps a password, and has a field only for staff. */
 const office = Effect.gen(function* () {
   const { id } = yield* World.addCustomer();
   const admin = yield* addAdmin("Grace");
   const desk = yield* addDepartment("Desk");
-  const define = (departmentId: DepartmentId, input: FieldInput) =>
-    operation(CustomFields.add({ _tag: "Department", departmentId }, input)).pipe(asAdmin(admin));
+  const define = (departmentId: DepartmentId, input: ReturnType<typeof field>) =>
+    operation(CustomFields.add({ ...input, owner: { _tag: "Department", departmentId } })).pipe(asAdmin(admin));
+  const root = yield* define(desk, field("root_password", { shape: { _tag: "Password", pattern: null } }));
   const server = yield* define(
     desk,
     field("server_name", { required: true, shape: { _tag: "Line", most: 40, pattern: "[a-z0-9]+" } }),
   );
-  const root = yield* define(desk, field("root_password", { shape: { _tag: "Password", pattern: null } }));
-  const risk = yield* define(desk, field("risk", { staffOnly: true, position: 1 }));
+  const risk = yield* define(desk, field("risk", { staffOnly: true }));
   return { id, admin, desk, define, fieldIds: { server, root, risk } };
 });
 
@@ -327,10 +330,10 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
   test.effect("fill placeholders with the value of the ticket, or else of its customer, and never with secrets", () =>
     Effect.gen(function* () {
       const { admin, desk, id } = yield* office;
-      const define = (input: FieldInput) =>
-        operation(CustomFields.add({ _tag: "Customers" }, input)).pipe(asAdmin(admin));
+      const define = (input: ReturnType<typeof field>) =>
+        operation(CustomFields.add({ ...input, owner: { _tag: "Customers" } })).pipe(asAdmin(admin));
       yield* define(field("server_name"));
-      yield* define(field("plan_name"));
+      const plan = yield* define(field("plan_name"));
       yield* define(field("port"));
       yield* World.onAccount(
         id,
@@ -361,8 +364,15 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
       const placeholders = yield* inquiry(TicketFields.placeholders);
       assert.deepStrictEqual(
         Array.map(placeholders, ({ key }) => key),
-        ["plan_name", "port", "server_name"],
+        ["server_name", "plan_name", "port"],
       );
+
+      // One that is off says nothing in a text that was kept, and is offered to none.
+      const off = Struct.omit(field("plan_name", { enabled: false }), ["key"]);
+      yield* operation(TicketFields.editField(plan, off)).pipe(asAdmin(admin));
+      yield* answer(admin, opened.id, { message: "Your {{fields.plan_name}}plan" });
+      assert.strictEqual((yield* view(id, opened.number)).replies[2]?.message, "Your plan");
+      assert.strictEqual(yield* canned("{{fields.plan_name}}"), "placeholder_unknown");
     }),
   );
 
@@ -425,17 +435,16 @@ layer(Post.layer, { buildPerTest: true })("Ticket fields", (test) => {
         "done",
       );
       // Nothing can become of a field that the rule could not set any more.
-      const change = (shape: FieldInput["shape"]) =>
+      const change = (values: Partial<FieldInput>) =>
         answerOf(
-          operation(TicketFields.editField(desk, fieldIds.risk, field("risk", { staffOnly: true, shape }))).pipe(
-            asAdmin(admin),
-          ),
+          operation(
+            TicketFields.editField(fieldIds.risk, Struct.omit(field("risk", { staffOnly: true, ...values }), ["key"])),
+          ).pipe(asAdmin(admin)),
         );
-      assert.strictEqual(yield* change({ _tag: "Line", most: 40, pattern: "low|high" }), "field_setting_kept");
-      assert.strictEqual(yield* change({ _tag: "Line", most: 40, pattern: "unknown|low|high" }), "done");
-      yield* operation(CustomFields.remove({ _tag: "Department", departmentId: desk }, fieldIds.risk)).pipe(
-        asAdmin(admin),
-      );
+      assert.strictEqual(yield* change(matching("low|high")), "field_setting_kept");
+      assert.strictEqual(yield* change(matching("unknown|low|high")), "done");
+      assert.strictEqual(yield* change({ enabled: false }), "field_setting_kept");
+      yield* operation(CustomFields.remove(fieldIds.risk)).pipe(asAdmin(admin));
       assert.deepStrictEqual(
         Array.map(yield* inquiry(Automation.ruleList), ({ does }) => does),
         [noAction],

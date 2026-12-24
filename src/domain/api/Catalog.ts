@@ -59,7 +59,7 @@ const extensionCategory = { id: ExtensionCategoryId };
 const registrar = { registrar: RegistrarName };
 
 /** The order in which things are shown. One that is left out keeps its place. */
-const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).check(Schema.isMaxLength(2000));
+export const orderOf = <S extends Schema.Constraint>(id: S) => Schema.UniqueArray(id).check(Schema.isMaxLength(2000));
 
 export class CatalogApi extends HttpApiGroup.make("catalog")
   .add(

@@ -1,17 +1,18 @@
 import { assert, describe, it } from "@effect/vitest";
-import { Record, Redacted, Result, Schema, String } from "effect";
+import { Array, Record, Redacted, Result, Schema, String } from "effect";
 
 import {
   answersOf,
   type AskedField,
-  type FieldInput,
+  type NewField,
   FieldKey,
   givenTo,
+  keyOf,
   type Question,
   type Shape,
 } from "#domain/CustomFields";
 import * as Problem from "#domain/Problem";
-import { Questions, SoundField } from "#domain/Questions";
+import { Questions, NewSoundField } from "#domain/Questions";
 
 const key = (text: string) => FieldKey.make(text);
 
@@ -40,7 +41,8 @@ const problemsOf = (questions: ReadonlyArray<Question>) =>
     onSuccess: () => ({}),
   });
 
-const field: FieldInput = {
+const field: NewField = {
+  owner: { _tag: "Customers" },
   key: key("panel_password"),
   name: { en: "Password" },
   description: {},
@@ -50,12 +52,12 @@ const field: FieldInput = {
   asked: true,
   onInvoice: false,
   origin: false,
-  position: 0,
+  enabled: true,
 };
 
 /** What is wrong with a field that staff define, as their form tells it. */
-const wrongWith = (input: typeof SoundField.Encoded) =>
-  Result.match(Schema.decodeResult(SoundField)(input, { errors: "all", reportInput: true }), {
+const wrongWith = (input: typeof NewSoundField.Encoded) =>
+  Result.match(Schema.decodeResult(NewSoundField)(input, { errors: "all", reportInput: true }), {
     onFailure: ({ issue }) => Record.fromEntries(Problem.ofIssue(issue)),
     onSuccess: () => ({}),
   });
@@ -169,5 +171,16 @@ describe("Custom fields", () => {
       newsletter: true,
     });
     assert.deepStrictEqual(answersTo(), { tax_office: "", newsletter: false });
+  });
+
+  it("are called by what their name leaves of Latin letters", () => {
+    const names = ["Zweck der Website", "Où est-ce ?", "2. Kontakt!", "用途", String.repeat(9)("Straße ")];
+    assert.deepStrictEqual(Array.map(names, keyOf), [
+      "zweck_der_website",
+      "ou_est_ce",
+      "kontakt",
+      "",
+      "strasse_strasse_strasse_strasse_strasse",
+    ]);
   });
 });

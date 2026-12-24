@@ -572,6 +572,16 @@ export const of = <M, Whole extends object>(
     );
   };
 
+  /** The buttons that move an entry of a list, or take it out. */
+  const placing = <A>(list: Form.Cell<ReadonlyArray<A>, Whole>, index: number, isRemovable: boolean) =>
+    h.div
+      .class("entry-changes")
+      .children(
+        changesBeside("up", common.moveUp, Form.moved(list, index, -1), index > 0),
+        changesBeside("down", common.moveDown, Form.moved(list, index, 1), index < list.value.length - 1),
+        changesBeside("delete", common.takeOut, Form.removed(list, index), isRemovable),
+      );
+
   /** Any number of entries that have the same fields, and below them what adds one. */
   const added = <A, C extends View.Content<M, any>, D extends View.Children<M>[number]>(
     cell: Form.Cell<ReadonlyArray<A>, Whole>,
@@ -602,15 +612,11 @@ export const of = <M, Whole extends object>(
             .class("entry")
             .children(
               h.div.class("entry-fields").children(entry(each)),
-              h.div
-                .class("entry-changes")
-                .children(
-                  isOrdered === true && [
-                    changesBeside("up", common.moveUp, Form.moved(cell, index, -1), index > 0),
-                    changesBeside("down", common.moveDown, Form.moved(cell, index, 1), index < cell.value.length - 1),
-                  ],
-                  changesBeside("delete", common.takeOut, Form.removed(cell, index)),
-                ),
+              isOrdered === true
+                ? placing(cell, index, true)
+                : h.div
+                    .class("entry-changes")
+                    .children(changesBeside("delete", common.takeOut, Form.removed(cell, index))),
             ),
       ),
       adding,
@@ -1070,6 +1076,7 @@ export const of = <M, Whole extends object>(
     cell: <K extends keyof Whole & string>(key: K) => Form.at(form.whole, key),
     changes,
     changesBeside,
+    placing,
     group,
     /** Controls that a page draws itself, all of which change one and the same list. */
     composed: <A, C extends View.Children<M>>(
