@@ -26,7 +26,7 @@ describe("Modules", () => {
       { name: "secretKey", input: { _tag: "Secret", lines: false }, isRequired: true, occasion },
       { name: "privateKey", input: { _tag: "Secret", lines: true }, isRequired: true, occasion },
       { name: "instructions", input: { _tag: "Translated" }, isRequired: true, occasion },
-      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] }, isRequired: true, occasion },
+      { name: "mode", input: { _tag: "Choice", choices: ["live", "test"] }, isRequired: false, occasion },
       { name: "retries", input: { _tag: "Number" }, isRequired: true, occasion },
       { name: "limit", input: { _tag: "Number" }, isRequired: false, occasion },
     ]);

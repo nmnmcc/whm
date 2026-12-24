@@ -453,17 +453,19 @@ export const of = <M, Whole extends object>(
             : plainly(each, labelled, false, rows === undefined ? {} : { rows }),
         );
     };
-    const elsewhere = Struct.omit(cell.value, [words.house]);
     /** Those that have a text already, as it is not to be seen before one opens them. */
     const others = pipe(
-      Struct.keys(elsewhere),
+      Struct.keys(cell.value),
+      Array.filter((language) => language !== words.house),
       Array.map((language) => endonyms[language]),
     );
     return h.div.class("translated").children(
       inLanguage(words.house, {
         ...options,
         // It may be blank as soon as another language has a text.
-        isDemanded: form.isRequired(cell, elsewhere) || (options.isDemanded === true && Array.isArrayEmpty(others)),
+        isDemanded:
+          (options.isDemanded === true && Array.isArrayEmpty(others)) ||
+          form.isRequired(cell, Struct.omit(cell.value, [words.house])),
         wrong: form.ownProblem(cell.path),
       }),
       Unfold(

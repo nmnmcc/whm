@@ -98,10 +98,11 @@ layer(clients.pipe(Layer.provideMerge(TestHost.layer())), { buildPerTest: true }
         const form = play.expect(Locator.tag("form"));
         const optional = ["bank", "limit", "remark"];
         yield* Effect.forEach(optional, (name) => form.toHaveText(new RegExp(`${name}\\(optional\\)`)));
+        // A choice always has a value, so it is no question whether that may be left out.
         const others = Array.filterMap(fields, ({ name }) =>
-          Array.contains([...optional, "burst"], name) ? Result.failVoid : Result.succeed(name),
+          Array.contains([...optional, "burst", "mode"], name) ? Result.failVoid : Result.succeed(name),
         );
-        assert.lengthOf(others, 10);
+        assert.lengthOf(others, 9);
         yield* Effect.forEach(others, (name) => form.toHaveText(new RegExp(`${name}(?!\\(optional\\))`)));
       }),
     );

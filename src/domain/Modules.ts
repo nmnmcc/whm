@@ -228,12 +228,9 @@ const blankOf = (input: Input): Option.Option<ModuleSettings[string]> =>
 /** The settings of a module by their names. They need no services to be read. */
 export type SettingFields = Readonly<Record<string, Schema.Top & { readonly DecodingServices: never }>>;
 
-/**
- * Whether a setting is refused when nothing is entered. A form begins a choice with its first value, but that does not
- * mean that there could be none.
- */
+/** Whether a setting is refused when nothing is entered. A choice begins with its first value, so there is always one. */
 const refusesBlank = (setting: SettingFields[string], input: Input): boolean =>
-  Option.match(input._tag === "Choice" ? Option.some("") : blankOf(input), {
+  Option.match(blankOf(input), {
     onNone: () => true,
     onSome: (blank) => Option.isNone(Schema.decodeOption(setting)(blank)),
   });
@@ -313,7 +310,7 @@ export const Field = Schema.Struct({
   hint: Schema.NullOr(Words),
   /** The names of the choices that have any, by their values. */
   choices: Schema.Record(Schema.String, Words),
-  /** Whether it has to be filled in wherever it is asked for. */
+  /** Whether it has to be filled in wherever it is asked for. A choice does not, as it begins with its first value. */
   isRequired: Schema.Boolean,
   /** When it is asked for, if not always. */
   occasion: Schema.NullOr(Occasion),
