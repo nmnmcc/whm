@@ -114,7 +114,7 @@ import { TodoFilter } from "#domain/Todos";
 import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind } from "#domain/Vocabulary";
+import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -463,7 +463,16 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
 
-  Products: Route.make("/admin/products", { search: { edit: asked } }),
+  Products: Route.make("/admin/products", {
+    search: {
+      edit: asked,
+      status: Schema.optionalKey(ProductStatus),
+      search: Schema.optionalKey(Schema.String),
+      groupId: Schema.optionalKey(ProductGroupId),
+      setup: Schema.optionalKey(Setup),
+      payType: Schema.optionalKey(PayType),
+    },
+  }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
     search: {

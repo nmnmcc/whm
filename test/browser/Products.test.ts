@@ -14,6 +14,30 @@ const fill = (page: Page, name: string, value: string) =>
 const seen = (page: Page, text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The products", (it) => {
+  it.effect("are found by their state and their name, and can be put in order while all are there", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      const isThere = (role: "link" | "button", name: string) =>
+        asked(() => page.getByRole(role, { name, exact: true }).first().isVisible());
+
+      yield* go(page, "/admin/products");
+      assert.isTrue(yield* isThere("link", "Starter"));
+      assert.isTrue(yield* asked(() => page.getByRole("columnheader", { name: "Order" }).first().isVisible()));
+
+      yield* asked(() => page.getByRole("link", { name: /^Draft/ }).click());
+      yield* asked(() => page.getByRole("link", { name: "Starter", exact: true }).waitFor({ state: "detached" }));
+      assert.isTrue(yield* isThere("link", "Shop"));
+      assert.strictEqual(yield* asked(() => page.getByRole("columnheader", { name: "Order" }).count()), 0);
+
+      yield* go(page, "/admin/products?search=busi");
+      assert.isTrue(yield* isThere("link", "Business"));
+      assert.isFalse(yield* isThere("link", "Starter"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("are a draft until they are on sale, and then change once that is published", () =>
     Effect.gen(function* () {
       const office = yield* Office;
@@ -28,7 +52,7 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* go(page, "/admin/products?edit=new");
       yield* fill(page, "name.en", "Agency");
-      yield* asked(() => page.getByLabel("Product group").selectOption({ label: "Web hosting" }));
+      yield* asked(() => page.getByRole("dialog").getByLabel("Product group").selectOption({ label: "Web hosting" }));
       yield* fill(page, "price", "30");
       yield* press(page, "Create draft");
       yield* seen(page, "Draft, not in the store yet");

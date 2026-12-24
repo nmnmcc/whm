@@ -1,4 +1,5 @@
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
@@ -14,7 +15,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { NewProduct } from "./NewProduct.ts";
 import { ListProducts } from "./Parts.ts";
-import { ArrangeProducts, ProductTable } from "./ProductTable.ts";
+import { ArrangeProducts, GetProductIncomes, ProductTable } from "./ProductTable.ts";
 
 const { Product: address } = Router.navigable(StaffRoute);
 
@@ -27,7 +28,10 @@ export const Addons = Html.component({
   model: Schema.Null,
   message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
-  queries: { products: { query: ListProducts, args: () => ({}) } },
+  queries: {
+    products: { query: ListProducts, args: () => ({}) },
+    incomes: { query: GetProductIncomes, args: ({ reads: { visit } }) => (visit.may("reports") ? {} : undefined) },
+  },
 })
   .make({
     init: () => null,
@@ -59,11 +63,16 @@ export const Addons = Html.component({
                 words,
                 texts,
                 Array.filter(products, ({ place }) => place === null),
-                { seesServices: visit.sees("Services"), empty: { add } },
+                {
+                  visit,
+                  incomes: Option.getOrNull(AsyncResult.value(h.queries.incomes)),
+                  isWhole: true,
+                  empty: { add },
+                },
               ),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListProducts.layer, ArrangeProducts.layer]));
+  .pipe(Component.provide([ListProducts.layer, GetProductIncomes.layer, ArrangeProducts.layer]));
