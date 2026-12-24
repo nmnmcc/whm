@@ -106,6 +106,7 @@ export const setup: StaffTexts["setup"] = {
     linkText: "文字",
     linkUrl: "网址",
     ranges: "按价格加价",
+    addAmount: "添加金额",
     addRange: "添加价格区间",
     below: "成本低于",
     beyond: "其他所有域名的加价",

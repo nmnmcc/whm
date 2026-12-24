@@ -4,9 +4,11 @@ import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
+import { LinkButton } from "#components/Button";
+import { Front } from "#components/Front";
 import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Beside, Part } from "#components/Record";
+import { Beside, Head, Part } from "#components/Record";
 import { Day } from "#components/Show";
 import { HoldBadge, InvoiceBadge } from "#components/Status";
 import { Table } from "#components/Table";
@@ -18,6 +20,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Payment } from "./Payment.ts";
+import { ShareForm } from "./ShareForm.ts";
 
 class GetJointPayment extends UiHttpApi.QueryService<GetJointPayment>()("customer/GetJointPayment", {
   ...queries,
@@ -64,8 +67,9 @@ export const JointPayment = Html.component({
       const { texts, words } = h.reads;
       const { format } = words;
       const { document } = words.messages;
-      const { invoice, invoices: list, joint: own } = texts.billing;
-      const { payment } = h.props.route.search;
+      const { invoice, invoices: list, joint: own, share } = texts.billing;
+      const { params, search } = h.props.route;
+      const { payment } = search;
 
       /** What became of the last attempt, or why nothing is to be paid any more. */
       const notice = ({ invoices, ways }: JointPaymentView) => {
@@ -86,6 +90,9 @@ export const JointPayment = Html.component({
 
       return LoadedPage(h, words, payment === "pending" ? h.queries.awaited : h.queries.joint, (joint) => {
         const { balance, id, invoices, ways } = joint;
+        // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
+        const isOpen = ways !== null && payment !== "pending";
+        const unpaid = Array.filter(invoices, ({ status }) => status === "unpaid");
         const Invoices = Part(
           h,
           { title: texts.titles.Invoices },
@@ -114,10 +121,33 @@ export const JointPayment = Html.component({
           props: { title: texts.titles.JointPayment },
           view: (page) =>
             h.section.class("stack stack-l").children(
-              page.title(h.h1),
+              Head(h, {
+                title: page.title(h.h1),
+                actions: [
+                  isOpen &&
+                    LinkButton(h, {
+                      label: share.title,
+                      icon: "link",
+                      href: CustomerRoute.JointPayment.href({ params, search: { form: "share" } }),
+                    }),
+                ],
+              }),
               h.div.attr("role", "status").children(notice(joint)),
-              // Whoever waits for a payment shall not pay twice. The ways to pay are back without it in the address.
-              ways === null || payment === "pending"
+              Front(h, {
+                props: { title: isOpen && search.form === "share" ? share.title : null, name: "form" },
+                slots: {
+                  form:
+                    Array.isReadonlyArrayNonEmpty(unpaid) &&
+                    ShareForm(h, {
+                      props: {
+                        invoices: Array.map(unpaid, ({ id: billed, number }) => ({ id: billed, number: number ?? "" })),
+                        balance,
+                        back: CustomerRoute.JointPayment.href({ params }),
+                      },
+                    }),
+                },
+              }),
+              !isOpen
                 ? Invoices
                 : Beside(
                     h,

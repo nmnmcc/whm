@@ -24,6 +24,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PayMethodEnding: "カードの有効期限のお知らせ",
     PaymentReminder: "スタッフが送る支払いのお願い",
     PaymentRequested: "請求書をまとめて支払う案内",
+    PaymentShared: "リンクでの代理のお支払いの案内",
+    SharedPaid: "リンクで支払った方への領収のお知らせ",
     PaymentRefunded: "返金のお知らせ",
     PaymentCredited: "残高への振替のお知らせ",
     CreditNoteIssued: "返還請求書",

@@ -50,6 +50,8 @@ export const titles: CustomerTexts["titles"] = {
   Statement: "Extrato",
   JointPayment: "Pagar várias faturas",
   BankTransfer: "Transferência bancária",
+  SharedPayment: "Pagamento",
+  SharedTransfer: "Transferência bancária",
   PayMethods: "Formas de pagamento",
   Quotes: "Orçamentos",
   Quote: "Orçamento",

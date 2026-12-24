@@ -151,6 +151,8 @@ export const customers = snakeCase.table(
     separateInvoices: boolean().notNull().default(false),
     /** Reminded before an invoice is due, and not told of it afterwards. */
     noticeExempt: boolean().notNull().default(false),
+    /** Whether new invoices take what they can from the credit. Nothing if it is as the operator has set it. */
+    appliesCredit: boolean(),
     /** Pays by hand, even if there is a payment method that could be charged. */
     chargeExempt: boolean().notNull().default(false),
     /** Never marked as inactive by itself. */

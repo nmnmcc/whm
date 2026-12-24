@@ -49,6 +49,8 @@ export const titles = {
   Statement: "Statement",
   JointPayment: "Pay several invoices",
   BankTransfer: "Bank transfer",
+  SharedPayment: "Payment",
+  SharedTransfer: "Bank transfer",
   PayMethods: "Payment methods",
   Quotes: "Quotes",
   Quote: "Quote",

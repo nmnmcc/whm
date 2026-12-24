@@ -11,6 +11,7 @@ import * as Disputes from "#server/Disputes";
 import * as Failures from "#server/Failures";
 import type { Event } from "#server/modules/Gateway";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnCredit from "#server/OwnCredit";
 import * as Sessions from "#server/Sessions";
 import * as Totals from "#server/Totals";
 import * as Transactions from "#server/Transactions";
@@ -228,7 +229,7 @@ layer(World.layer, { buildPerTest: true })("Disputes", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       yield* World.tell(
-        payment(yield* World.onAccount(customerId, Billing.buyCredit({ amount: Amount.Positive.make(1000) }))),
+        payment(yield* World.onAccount(customerId, OwnCredit.buy({ amount: Amount.Positive.make(1000) }))),
       );
       const plan = yield* World.addProduct({ prices: { monthly: 700 } });
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });

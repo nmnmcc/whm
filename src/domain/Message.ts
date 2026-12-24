@@ -26,6 +26,7 @@ import {
   FailureId,
   HookDeliveryId,
   InvoiceId,
+  JointPaymentId,
   MeterId,
   OrderId,
   PayMethodId,
@@ -125,6 +126,10 @@ export const Message = Schema.TaggedUnion({
   },
   /** Asks for the payment of several invoices at once. */
   PaymentRequested: { payableId: PayableId },
+  /** Asks somebody to pay for a customer, with a link that lets them do nothing else. */
+  PaymentShared: { linkId: JointPaymentId, link: Link, isEnclosed: Schema.Boolean },
+  /** The receipt for somebody who has paid with such a link. */
+  SharedPaid: { linkId: JointPaymentId },
   /** A payment went back, or became credit, with the credit note if there had to be one. */
   PaymentRefunded: Returned.fields,
   PaymentCredited: Returned.fields,
@@ -312,6 +317,8 @@ export const kinds: Record<Purpose, MailKind> = {
   PayMethodEnding: "invoice",
   PaymentReminder: "invoice",
   PaymentRequested: "invoice",
+  PaymentShared: "invoice",
+  SharedPaid: "invoice",
   PaymentRefunded: "invoice",
   PaymentCredited: "invoice",
   CreditNoteIssued: "invoice",

@@ -242,6 +242,20 @@ export const relations = defineRelations(schema, (r) => ({
       to: r.tickets.id.through(r.objections.ticketId),
     }),
   },
+  jointPayments: {
+    customer: r.one.customers({ from: r.jointPayments.customerId, to: r.customers.id, optional: false }),
+    invoices: r.many.invoices(),
+    /** With which somebody else makes it. */
+    link: r.one.paymentLinks({ from: r.jointPayments.id, to: r.paymentLinks.jointPaymentId }),
+  },
+  paymentLinks: {
+    jointPayment: r.one.jointPayments({
+      from: r.paymentLinks.jointPaymentId,
+      to: r.jointPayments.id,
+      optional: false,
+    }),
+    sender: r.one.users({ from: r.paymentLinks.senderId, to: r.users.id }),
+  },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
     /** What a debit note added. */
@@ -302,6 +316,7 @@ export const relations = defineRelations(schema, (r) => ({
     correction: r.one.corrections({ from: r.allocations.correctionId, to: r.corrections.id }),
   },
   creditEntries: {
+    invoice: r.one.invoices({ from: r.creditEntries.invoiceId, to: r.invoices.id }),
     admin: r.one.admins({ from: r.creditEntries.adminId, to: r.admins.id }),
     transaction: r.one.transactions({ from: r.creditEntries.transactionId, to: r.transactions.id }),
     correction: r.one.corrections({ from: r.creditEntries.correctionId, to: r.corrections.id }),

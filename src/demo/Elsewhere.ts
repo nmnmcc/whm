@@ -283,7 +283,7 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }
           Effect.orDie,
           Effect.as({ _tag: "Redirect", url: new URL(addressIn({ url: url.href }, path.bill(payable.payableId))) }),
         ),
-    returned: ({ customer, payableId }) =>
+    returned: ({ holder, payableId }) =>
       Effect.flatMap(
         Effect.all([known(bills.get(payableId)), DateTime.now]),
         ([{ amount, isPaid }, now]): Effect.Effect<ReadonlyArray<Gateway.Event>, ModuleError> =>
@@ -295,11 +295,14 @@ const processor = Effect.map(Effect.all([Elsewhere, Site]), ([{ bills }, { url }
                   reference: `pay_${payableId}`,
                   amount,
                   fee: feeOf(amount),
-                  kept: {
-                    token: Redacted.make(`card_${customer.id}`),
-                    label: "Visa •••• 4242",
-                    expires: String.slice(0, 7)(DateTime.formatIso(DateTime.add(now, { years: 4 }))),
-                  },
+                  kept:
+                    holder === null
+                      ? null
+                      : {
+                          token: Redacted.make(`card_${holder.id}`),
+                          label: "Visa •••• 4242",
+                          expires: String.slice(0, 7)(DateTime.formatIso(DateTime.add(now, { years: 4 }))),
+                        },
                 },
               ])
             : refused("The payment was not made."),

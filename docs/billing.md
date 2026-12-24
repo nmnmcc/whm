@@ -604,9 +604,25 @@ tick in the list which. They pay the sum with one payment, in any way that you o
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
 
-Staff can ask for it as well. **One payment with others** on the page of an invoice makes a link for the customer, and
-sends it by mail if you want. You can switch this off for customers under **Joint payment of several invoices** in the
-settings. Staff can always do it.
+Staff can ask for it as well. **One payment with others** on the page of an invoice makes a [link](#when-somebody-else-pays)
+that is good for 14 days, and asks the customer by mail to pay if you want. You can switch this off for customers under
+**Joint payment of several invoices** in the settings. Staff can always do it.
+
+### When somebody else pays
+
+**Payment link** on the page of an invoice, or of several that are paid at once, makes a link with which somebody pays them
+without an account, such as the accountant of the customer. The customer chooses for how long it is good, 14 days at first, and
+copies it or has wsctl send it by mail, with a few words of their own and with the invoices as files. Whoever may pay the
+invoices of an account can do this.
+
+Whoever has the link sees who the customer is, the invoices that it is for, their files and what is left to pay, and nothing else
+of the account. They pay in any way that you offer, and get the receipt at the address that they enter. Nothing of what they pay
+with is kept, neither by wsctl nor by the payment provider. A way that charges only what is kept for the customer, such as a
+bank debit through GoCardless, is not offered to them.
+
+Once everything is paid, the link says so and does nothing more. After its last day, or when the customer takes it back, which
+they do beside the invoice, it says only that it is no longer valid. Of the link itself wsctl keeps a digest, so nobody can
+read it from the database. An account makes at most 20 links in a day.
 
 ### Credit
 
@@ -622,8 +638,17 @@ Credit is money that the customer has with you. It comes from
 **Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
 
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
-staff decide for each invoice. A customer who pays can use the credit and pay the rest in another way in one step. Credit
-cannot buy credit.
+staff decide for each invoice. Customers can turn this on or off for their account on their page **Credit**, and what they
+choose there counts from then on, whatever the setting is. A customer who pays can use the credit and pay the rest in another
+way in one step. Credit cannot buy credit.
+
+The page of the customer lists each change with what it was for, its invoice, and the credit after it. The list can be
+searched, narrowed down to a kind or a year, and kept as a file for a spreadsheet. Above it stand the credit, and what was
+added, used and earned as commission in this year.
+
+Customers add credit in front of that page. They choose an amount and a payment method, and pay at once: a kept method is
+charged, and otherwise the payment provider takes over. If the payment fails, the invoice for the credit stays, and can be
+paid in another way. Under **Proposed amounts** you enter up to six amounts that they can choose with one click.
 
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What

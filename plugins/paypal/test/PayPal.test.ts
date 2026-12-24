@@ -4,6 +4,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   ok,
   payable,
@@ -214,13 +215,13 @@ layer(database())("PayPal", (it) => {
       const { gateway, received } = yield* open({ [create]: created });
       const languages: ReadonlyArray<Domain.Language> = ["zh-Hans", "zh-Hant", "ja", "de", "fr", "pt-BR"];
       yield* Effect.forEach(languages, (language) =>
-        gateway.checkout({ ...payable, customer: { ...payable.customer, language } }, computer),
+        gateway.checkout({ ...payable, payer: { ...payable.payer, language } }, computer),
       );
       yield* gateway.checkout(
         {
           ...payable,
           description: "發票 2026-0042",
-          customer: { ...payable.customer, language: "zh-Hant", country: Domain.CountryCode.make("HK") },
+          payer: { ...payable.payer, language: "zh-Hant", country: Domain.CountryCode.make("HK") },
         },
         computer,
       );
@@ -808,23 +809,22 @@ layer(database())("The balance at PayPal", (it) => {
   );
 });
 
+/** A setup token as PayPal describes it, for a customer of wsctl. */
+const setupToken = (status: string, owner: string = holder.id): Reply =>
+  ok(
+    `{"id":"5C991763VB2771612","customer":{"id":"customer_4029352050","merchant_customer_id":"${owner}"},` +
+      `"status":"${status}","payment_source":{"paypal":{"description":"Description for PayPal to be shown to PayPal payer",` +
+      '"usage_pattern":"RECURRING_PREPAID","usage_type":"MERCHANT","customer_type":"CONSUMER"}},"links":[' +
+      '{"href":"https://www.sandbox.paypal.com/agreements/approve?approval_session_id=5C991763VB2771612","rel":"approve","method":"GET"},' +
+      '{"href":"https://api-m.sandbox.paypal.com/v3/vault/setup-tokens/5C991763VB2771612","rel":"self","method":"GET"}]}',
+  );
+
 layer(database())("Keeping PayPal accounts", (it) => {
   const keeping = { ...settings, keepMethods: true };
   const vault = "https://uri.paypal.com/services/vault/payment-tokens/readwrite";
   const setUp = "POST /v3/vault/setup-tokens";
   const lookUp = "GET /v3/vault/setup-tokens/5C991763VB2771612";
   const make = "POST /v3/vault/payment-tokens";
-  const { customer } = payable;
-
-  /** A setup token as PayPal describes it, for a customer of wsctl. */
-  const setupToken = (status: string, owner: string = customer.id): Reply =>
-    ok(
-      `{"id":"5C991763VB2771612","customer":{"id":"customer_4029352050","merchant_customer_id":"${owner}"},` +
-        `"status":"${status}","payment_source":{"paypal":{"description":"Description for PayPal to be shown to PayPal payer",` +
-        '"usage_pattern":"RECURRING_PREPAID","usage_type":"MERCHANT","customer_type":"CONSUMER"}},"links":[' +
-        '{"href":"https://www.sandbox.paypal.com/agreements/approve?approval_session_id=5C991763VB2771612","rel":"approve","method":"GET"},' +
-        '{"href":"https://api-m.sandbox.paypal.com/v3/vault/setup-tokens/5C991763VB2771612","rel":"self","method":"GET"}]}',
-    );
 
   const paymentToken = ok(
     '{"id":"jwgvx8k","customer":{"id":"customer_4029352050"},"payment_source":{"paypal":{' +
@@ -852,7 +852,7 @@ layer(database())("Keeping PayPal accounts", (it) => {
       const { calls, gateway } = yield* openKeeping({ [setUp]: setupToken("PAYER_ACTION_REQUIRED") });
       assert.isTrue(gateway.keepsFromHolder);
       const begun = yield* gateway.keep({
-        customer: { ...customer, language: "ja", country: Domain.CountryCode.make("JP") },
+        customer: { ...holder, language: "ja", country: Domain.CountryCode.make("JP") },
         onPage: false,
         currency: payable.amount.currency.code,
         description: "Payment method for Example Hosting",
@@ -869,7 +869,7 @@ layer(database())("Keeping PayPal accounts", (it) => {
         [
           setUp,
           {
-            customer: { merchant_customer_id: customer.id },
+            customer: { merchant_customer_id: holder.id },
             payment_source: {
               paypal: {
                 usage_pattern: "RECURRING_PREPAID",
@@ -897,12 +897,12 @@ layer(database())("Keeping PayPal accounts", (it) => {
       });
       const kept: Gateway.Event = {
         _tag: "Kept",
-        customerId: customer.id,
+        customerId: holder.id,
         kept: { token: Redacted.make("jwgvx8k"), label: "ada@example.com", expires: null },
       };
-      const events = yield* gateway.kept(customer, {}, "5C991763VB2771612");
+      const events = yield* gateway.kept(holder, {}, "5C991763VB2771612");
       assert.deepStrictEqual(events, [kept]);
-      yield* gateway.kept(customer, { approval_token_id: "ignored" }, "5C991763VB2771612");
+      yield* gateway.kept(holder, { approval_token_id: "ignored" }, "5C991763VB2771612");
       assert.deepStrictEqual(yield* calls, [
         [lookUp, {}],
         [make, { payment_source: { token: { id: "5C991763VB2771612", type: "SETUP_TOKEN" } } }],
@@ -921,13 +921,13 @@ layer(database())("Keeping PayPal accounts", (it) => {
       const { calls, gateway } = yield* openKeeping({
         [lookUp]: [setupToken("APPROVED", "019b3a5e-0000-7000-8000-000000000008"), setupToken("PAYER_ACTION_REQUIRED")],
       });
-      assert.strictEqual((yield* failureOf(gateway.kept(customer, {}, null))).reason, "Refused");
-      assert.strictEqual((yield* failureOf(gateway.kept(customer, {}, "../../v1/x"))).reason, "Refused");
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(customer, {}, "5C991763VB2771612")), {
+      assert.strictEqual((yield* failureOf(gateway.kept(holder, {}, null))).reason, "Refused");
+      assert.strictEqual((yield* failureOf(gateway.kept(holder, {}, "../../v1/x"))).reason, "Refused");
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, "5C991763VB2771612")), {
         reason: "Refused",
         detail: "The account is for someone else.",
       });
-      assert.deepStrictEqual(yield* failureOf(gateway.kept(customer, {}, "5C991763VB2771612")), {
+      assert.deepStrictEqual(yield* failureOf(gateway.kept(holder, {}, "5C991763VB2771612")), {
         reason: "Refused",
         detail: "The customer has not approved it.",
       });

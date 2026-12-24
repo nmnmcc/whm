@@ -35,10 +35,12 @@ import { Ask } from "../support/Ask.ts";
 import { Charged, methodName } from "./Charged.ts";
 import { ChargeDay } from "./ChargeDay.ts";
 import { ObjectionForm } from "./Objection.ts";
+import { OpenLinks } from "./OpenLinks.ts";
 import { isLate, StandingOf } from "./Owed.ts";
 import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
 import { PurchaseLinks } from "./PurchaseLinks.ts";
+import { ShareForm } from "./ShareForm.ts";
 
 class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
   ...queries,
@@ -98,7 +100,7 @@ export const Invoice = Html.component({
       const { texts, visit, words } = h.reads;
       const { format, messages, naming, today } = words;
       const { common, document, vocabulary } = messages;
-      const { corrections: ofNotes, invoice: own, invoices: list, owed } = texts.billing;
+      const { corrections: ofNotes, invoice: own, invoices: list, owed, share: ofLinks } = texts.billing;
       const { form, payment } = h.props.route.search;
 
       /** What became of the last attempt, and what stands in the way of the next one. */
@@ -229,6 +231,11 @@ export const Invoice = Html.component({
                     props: {
                       subject: id,
                       entries: [
+                        isPayable && {
+                          label: ofLinks.title,
+                          icon: "link",
+                          href: CustomerRoute.Invoice.href({ params: { id }, search: { form: "share" } }),
+                        },
                         isMovable && {
                           label: own.later.title,
                           icon: "schedule",
@@ -261,6 +268,19 @@ export const Invoice = Html.component({
                           },
                           onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Finished() },
                         }),
+                    },
+                  }),
+                  Front(h, {
+                    key: "share",
+                    props: { title: isPayable && form === "share" ? ofLinks.title : null, name: "form" },
+                    slots: {
+                      form: ShareForm(h, {
+                        props: {
+                          invoices: [{ id, number: title }],
+                          balance: invoice.balance,
+                          back: CustomerRoute.Invoice.href({ params: { id } }),
+                        },
+                      }),
                     },
                   }),
                   Front(h, {
@@ -370,6 +390,7 @@ export const Invoice = Html.component({
                       ],
                     ]),
                   ),
+                  Array.isReadonlyArrayNonEmpty(invoice.links) && OpenLinks(h, { props: { links: invoice.links } }),
                   History(h, { props: { about: id } }),
                   Ask(h, { props: { about: { subject: title } } }),
                 ],

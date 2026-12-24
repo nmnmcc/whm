@@ -11,17 +11,10 @@ import {
   type StaffCorrectionFilter,
   type TimeLeft,
 } from "#domain/Corrections";
-import type {
-  CreditChange,
-  CreditFilter,
-  CreditOffer,
-  CreditPurchase,
-  CreditView,
-  StaffCreditEntryView,
-} from "#domain/Credit";
+import type { CreditChange, CreditFilter, StaffCreditEntryView } from "#domain/Credit";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
-import type { ActivityId, CreditEntryId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
+import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
 import type {
   InvoiceEdit,
   InvoiceInput,
@@ -31,6 +24,7 @@ import type {
   StaffInvoiceView,
   Withdrawal,
 } from "#domain/Invoices";
+import type { GatewayName } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
 import { kindOf, type OfferedWay, type ReceivedPayment, type WaysToPay } from "#domain/Payments";
@@ -41,7 +35,6 @@ import { shown } from "#localization/Sums";
 import type * as Ahead from "./Ahead.ts";
 import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
-import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given, naming } from "./database/Search.ts";
@@ -50,7 +43,6 @@ import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import * as Limits from "./Limits.ts";
 import * as Logs from "./Logs.ts";
 import {
   Account,
@@ -145,43 +137,57 @@ const find = Effect.fnUntraced(function* (id: InvoiceId, customerId?: CustomerId
         items: { orderBy: { id: "asc" } },
         corrections: { orderBy: { id: "asc" } },
         allocations: { orderBy: { transactionId: "asc" }, with: { transaction: { with: Ledger.withShares } } },
-        jointPayments: { columns: { id: true }, orderBy: { id: "desc" }, limit: 1 },
+        // One that a link is for is made by somebody else.
+        jointPayments: { columns: { id: true }, where: { link: false }, orderBy: { id: "desc" }, limit: 1 },
       },
     }),
   );
 });
 type Found = Effect.Success<ReturnType<typeof find>>;
 
-/** The ways to pay some invoices now, with what each takes of what is owed for all of them. */
-const waysFor = Effect.fnUntraced(function* (
-  customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
-  id: PayableId,
-  invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
+/** Which of some ways take what is owed for some invoices, and how much, beginning with the one that was chosen for them. */
+export const offered = Effect.fnUntraced(function* (
+  names: ReadonlyArray<GatewayName>,
+  customer: Pick<Found["customer"], "gateway">,
+  /** What was told of it before holds for a while. Nothing was if it is not there yet. */
+  id: PayableId | null,
+  invoices: ReadonlyArray<Pick<Ledger.Invoice, "gateway">>,
   owed: Money,
 ) {
   const fixed = yield* Payments.fixedWayOf(invoices);
-  const gateways = yield* Payments.takingIn(
-    Array.filter(yield* Payments.available, (name) => fixed === null || name === fixed),
+  const taking = yield* Payments.takingIn(
+    Array.filter(names, (name) => fixed === null || name === fixed),
     owed.currency.code,
   );
-  const offered = yield* Effect.forEach(yield* Payments.seen(gateways), (way) =>
+  const ways = yield* Effect.forEach(yield* Payments.seen(taking), (way) =>
     Effect.map(Payments.conversionOf(id, way.gateway, owed), (converted): OfferedWay => ({
       ...way,
       converts: Option.getOrNull(Option.map(converted, ({ rate, taken }) => ({ currency: taken.currency, rate }))),
     })),
   );
-  const methods = yield* Payments.methodsOf(customer.id);
-  const paying = yield* Payments.payingWays;
   // An invoice proposes the way to pay that its order asked for, or else the one that the customer prefers.
   const isChosen = (name: string) => Array.some(invoices, ({ gateway }) => (gateway ?? customer.gateway) === name);
+  return Array.sort(
+    ways,
+    Order.mapInput(Order.Boolean, ({ gateway }: OfferedWay) => !isChosen(gateway)),
+  );
+});
+
+/** The ways to pay some invoices now, with what each takes of what is owed for all of them. */
+export const waysFor = Effect.fnUntraced(function* (
+  customer: Pick<Found["customer"], "credit" | "gateway" | "id">,
+  id: PayableId | null,
+  invoices: ReadonlyArray<Parameters<typeof Ledger.creditFor>[0]>,
+  owed: Money,
+) {
+  const gateways = yield* offered(yield* Payments.available, customer, id, invoices, owed);
+  const methods = yield* Payments.methodsOf(customer.id);
+  const paying = yield* Payments.payingWays;
   return {
-    gateways: Array.sort(
-      offered,
-      Order.mapInput(Order.Boolean, ({ gateway }: OfferedWay) => !isChosen(gateway)),
-    ),
+    gateways,
     payMethods: Array.filter(
       methods,
-      ({ gateway }) => Array.contains(gateways, gateway) && Array.contains(paying, gateway),
+      ({ gateway }) => Array.some(gateways, (way) => way.gateway === gateway) && Array.contains(paying, gateway),
     ),
     credit: Amount.min(
       customer.credit,
@@ -511,47 +517,8 @@ export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
   return yield* auditAccount({ _tag: "InvoiceResent", ...Ledger.reference(invoice) });
 });
 
-/** How much credit the customer can buy now. What they have ordered and not paid yet counts as if it were there. */
-const offerNow = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { currency, customer } = yield* Account;
-  const { settings } = yield* Office;
-  const localized = (amount: Amount.Amount | null) =>
-    Predicate.isNull(amount) ? Effect.succeed(null) : Currencies.local(amount, currency);
-  const ordered = yield* read.query.invoiceItems.findMany({
-    where: { kind: "funds", invoice: { customerId: customer.id, status: "unpaid" } },
-    columns: { amount: true, credited: true },
-  });
-  const limit = yield* localized(settings.creditLimit);
-  const atOnce = yield* localized(settings.creditMaximum);
-  const there = Amount.sumAll([customer.credit, ...Array.map(ordered, restOf)]);
-  const room = Predicate.isNull(limit) ? null : Amount.max(Amount.zero, Amount.subtract(limit, there));
-  const active = settings.creditNeedsOrder
-    ? yield* read.query.orders.findFirst({
-        where: { customerId: customer.id, status: "active" },
-        columns: { id: true },
-      })
-    : undefined;
-  return {
-    minimum: yield* localized(settings.creditMinimum),
-    maximum: Predicate.isNull(room) || Predicate.isNull(atOnce) ? (room ?? atOnce) : Amount.min(room, atOnce),
-    lacksOrder: settings.creditNeedsOrder && active === undefined,
-  } satisfies CreditOffer;
-});
-
-/** Lets the customer buy credit, with an invoice that is to be paid. */
-export const buyCredit = Effect.fn("Billing.buyCredit")(function* ({ amount }: CreditPurchase) {
-  const { customer } = yield* Account;
-  yield* Limits.allow(["credit", customer.id], { limit: 10, window: "1 hour" });
-  const { lacksOrder, maximum, minimum } = yield* offerNow;
-  if (lacksOrder) return yield* Ledger.refuse("credit_needs_order");
-  if (Predicate.isNotNull(minimum) && amount < minimum) return yield* Ledger.refuse("credit_below_minimum");
-  if (Predicate.isNotNull(maximum) && amount > maximum) return yield* Ledger.refuse("credit_above_maximum");
-  const { id } = yield* Invoices.sellCredit(amount, false);
-  return id;
-});
-
-const selectCredit = Effect.fnUntraced(function* (before: CreditEntryId | undefined) {
+/** How the credit of the account has changed, the latest first, and who has changed it. */
+export const staffCreditList = Effect.fn("Billing.staffCreditList")(function* ({ before }: CreditFilter) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const found = yield* read.query.creditEntries.findMany({
@@ -561,28 +528,15 @@ const selectCredit = Effect.fnUntraced(function* (before: CreditEntryId | undefi
     orderBy: { id: "desc" },
     limit: size + 1,
   });
-  return yield* Effect.forEach(found, ({ admin, amount, ...entry }) =>
-    Effect.map(accountMoney(amount), (money): StaffCreditEntryView => ({
-      ...entry,
-      amount: money,
-      admin: admin?.name ?? null,
-    })),
+  return pageOf(
+    yield* Effect.forEach(found, ({ admin, amount, ...entry }) =>
+      Effect.map(accountMoney(amount), (money): StaffCreditEntryView => ({
+        ...entry,
+        amount: money,
+        admin: admin?.name ?? null,
+      })),
+    ),
   );
-});
-
-/** How the credit of the account has changed, the latest first, and who has changed it. */
-export const staffCreditList = Effect.fn("Billing.staffCreditList")(function* ({ before }: CreditFilter) {
-  return pageOf(yield* selectCredit(before));
-});
-
-/** The credit of the account, and how it has changed, the latest first. */
-export const creditList = Effect.fn("Billing.creditList")(function* ({ before }: CreditFilter) {
-  const { customer } = yield* Account;
-  return {
-    balance: yield* accountMoney(customer.credit),
-    offer: yield* offerNow,
-    ...pageOf(Array.map(yield* selectCredit(before), Struct.omit(["admin"]))),
-  } satisfies CreditView;
 });
 
 /** Gives credit to the account, or takes it away. */

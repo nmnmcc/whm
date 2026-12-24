@@ -4,6 +4,7 @@ import {
   computer,
   database,
   failureOf,
+  holder,
   money,
   ok,
   payable,
@@ -24,7 +25,7 @@ type Event = Gateway.Event;
 
 const settings = { sandbox: false, accessToken: "live_token", webhookSecret: "endpoint-secret" };
 
-const customerId = payable.customer.id;
+const customerId = holder.id;
 const invoiceId = payable.payableId;
 
 /** A request for a mandate, as GoCardless describes it, for the payable or for nothing yet. */
@@ -177,6 +178,16 @@ layer(database())("GoCardless", (it) => {
       const currencies: ReadonlyArray<string> | undefined = offered.currencies;
       assert.deepStrictEqual(currencies, ["AUD", "CAD", "DKK", "EUR", "GBP", "NZD", "SEK", "USD"]);
       assert.notProperty(offered, "element");
+    }),
+  );
+
+  it.effect("takes no mandate from somebody who pays for the customer", () =>
+    Effect.gen(function* () {
+      const { calls, gateway, offered } = yield* play(gocardless, settings, {});
+      assert.isTrue(offered.paysFromKept);
+      const { reason } = yield* failureOf(gateway.checkout({ ...payable, holder: null }, computer));
+      assert.strictEqual(reason, "Refused");
+      assert.deepStrictEqual(yield* calls, []);
     }),
   );
 
@@ -410,7 +421,7 @@ layer(database())("GoCardless", (it) => {
         ...mandated,
       });
       const keeping = {
-        customer: payable.customer,
+        customer: holder,
         onPage: true,
         currency: amount.currency.code,
         description: "Payment method for Example Hosting",
@@ -426,8 +437,8 @@ layer(database())("GoCardless", (it) => {
           metadata: { wsctl: customerId },
         },
       });
-      assert.deepStrictEqual(yield* gateway.kept(payable.customer, { billing_request_id: "BRQ123" }, null), [kept]);
-      const gaveUp = yield* failureOf(gateway.kept(payable.customer, { billing_request_id: "BRQ123" }, null));
+      assert.deepStrictEqual(yield* gateway.kept(holder, { billing_request_id: "BRQ123" }, null), [kept]);
+      const gaveUp = yield* failureOf(gateway.kept(holder, { billing_request_id: "BRQ123" }, null));
       assert.deepStrictEqual(gaveUp, { reason: "Refused", detail: "The customer has given no mandate." });
     }),
   );

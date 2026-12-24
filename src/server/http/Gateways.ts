@@ -13,14 +13,15 @@ import { catalogs } from "#localization/Catalogs";
 
 import { escaped } from "../Markup.ts";
 import type { Visitor } from "../modules/Gateway.ts";
-import { isRefusal } from "../modules/ModuleError.ts";
+import { isRefusal, type ModuleError } from "../modules/ModuleError.ts";
 import { inquiry } from "../Operation.ts";
 import { pageOf } from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import { Registry } from "../plugins/Registry.ts";
 import { payMethodsPage, Site } from "../Site.ts";
 
-const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
+/** An answer without words, for programs. */
+export const answer = (status: number) => Effect.succeed(HttpServerResponse.empty({ status }));
 
 /** Who is about to pay, as far as the request tells. */
 export const visitor = Effect.map(HttpServerRequest.HttpServerRequest, ({ headers, remoteAddress }): Visitor => ({
@@ -42,6 +43,23 @@ const posted = Effect.gen(function* () {
   return Record.fromEntries(new URLSearchParams(body).entries());
 });
 
+/** What a provider gives along with whoever comes back from it. */
+export const parametersOfReturn = Effect.gen(function* () {
+  return {
+    ...Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString),
+    ...(yield* posted),
+  };
+});
+
+/** What the page says of a payment that came to nothing, or of which nobody knows yet. */
+export const unpaidAfter = {
+  ModuleError: (error: ModuleError) => Effect.succeed<Unpaid>(isRefusal(error) ? "failed" : "pending"),
+  // Something was paid that cannot be booked. The log says so to the staff.
+  Refused: () => Effect.succeed<Unpaid>("pending"),
+  // Whoever comes back has done nothing wrong, and the notification tells what became of it.
+  TooMany: () => Effect.succeed<Unpaid>("pending"),
+};
+
 /**
  * Sends whoever comes back to the page of what they pay, which says if it is
  * not paid yet. They need not be signed in, since their session may have
@@ -49,19 +67,7 @@ const posted = Effect.gen(function* () {
  */
 const returned = Effect.gen(function* () {
   const { gateway, id } = yield* HttpRouter.schemaPathParams(Schema.Struct({ id: PayableId, gateway: GatewayName }));
-  const parameters = {
-    ...Record.filter(yield* HttpServerRequest.ParsedSearchParams, Predicate.isString),
-    ...(yield* posted),
-  };
-  const unpaid = yield* Payments.returned(id, gateway, parameters).pipe(
-    Effect.catchTags({
-      ModuleError: (error) => Effect.succeed<Unpaid>(isRefusal(error) ? "failed" : "pending"),
-      // Something was paid that cannot be booked. The log says so to the staff.
-      Refused: () => Effect.succeed<Unpaid>("pending"),
-      // Whoever comes back has done nothing wrong, and the notification tells what became of it.
-      TooMany: () => Effect.succeed<Unpaid>("pending"),
-    }),
-  );
+  const unpaid = yield* Payments.returned(id, gateway, yield* parametersOfReturn).pipe(Effect.catchTags(unpaidAfter));
   const page = yield* inquiry(pageOf(id));
   if (Predicate.isNotNull(unpaid)) page.searchParams.set("payment", unpaid);
   return HttpServerResponse.redirect(page, { status: 303 });

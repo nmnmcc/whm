@@ -106,6 +106,7 @@ export const setup: StaffTexts["setup"] = {
     linkText: "表示する文字",
     linkUrl: "アドレス",
     ranges: "価格帯ごとの利益",
+    addAmount: "金額を追加",
     addRange: "価格帯を追加",
     below: "費用の上限（未満）",
     beyond: "それ以外の利益",

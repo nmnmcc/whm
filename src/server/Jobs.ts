@@ -268,7 +268,10 @@ export const readMailbox = (accountId: MailAccountId) =>
 
 /** Sends a message. One that lets its reader into an account can only go to one person. */
 export const mail: {
-  (recipient: Extract<Recipient, { _tag: "Contact" | "Person" }>, message: Message): Effect.Effect<MailId, never, Jobs>;
+  (
+    recipient: Extract<Recipient, { _tag: "Contact" | "Payer" | "Person" }>,
+    message: Message,
+  ): Effect.Effect<MailId, never, Jobs>;
   (recipient: Recipient, message: OpenMessage): Effect.Effect<MailId, never, Jobs>;
 } = (recipient: Recipient, message: Message) => Jobs.use((jobs) => jobs.mail(recipient, message));
 

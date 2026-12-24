@@ -161,6 +161,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancellation: "Cancelamento",
     expiry: "Vencimento do domínio",
   },
+  creditKind: {
+    bought: "Compra",
+    used: "Usado",
+    received: "Pagamento recebido",
+    returned: "Devolvido",
+    commission: "Comissão",
+    paidOut: "Pago ao cliente",
+    adjusted: "Ajuste",
+  },
   documentKind: {
     invoice: "Fatura",
     proforma: "Fatura pro forma",

@@ -111,6 +111,89 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("add credit of their own, and decide whether it pays by itself", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/credit"), { waitUntil: "networkidle" }));
+      const automatic = page.locator("main").getByRole("switch");
+      assert.isTrue(yield* asked(() => automatic.isChecked()));
+      const decided = page.waitForResponse("**/api/credit/use");
+      yield* asked(() => automatic.click());
+      assert.strictEqual((yield* asked(() => decided)).status(), 204);
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      assert.isFalse(yield* asked(() => automatic.isChecked()));
+
+      yield* asked(() => page.locator("main .head .button-main").click());
+      const form = page.locator("dialog[open]");
+      const add = form.locator(".button-main");
+      const amount = form.getByRole("textbox");
+      yield* asked(() => form.getByRole("group").getByRole("button").nth(1).click());
+      yield* asked(() => add.filter({ hasText: "50,00" }).waitFor());
+      yield* asked(() => amount.fill("5"));
+      yield* asked(() => form.locator(".button-main[aria-disabled=true]").waitFor());
+      // Without any amount, the form says what is missing instead of being off.
+      yield* asked(() => amount.fill(""));
+      yield* asked(() => add.click());
+      yield* asked(() => form.locator("input[aria-invalid=true]").waitFor());
+      yield* asked(() => amount.fill("30"));
+      yield* asked(() => add.filter({ hasText: "30,00" }).click());
+      yield* asked(() => page.waitForURL("**/transfers/**"));
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("let somebody else pay with a link, who has no account, until it is taken back", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const browser = yield* browsers;
+      const context = yield* visitor(browser, { baseURL: url, locale: "en" });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").last().click());
+      yield* asked(() => page.locator("main .head .menu > button").click());
+      yield* asked(() => page.locator("a[href$='?form=share']").click());
+      const form = page.locator("dialog[open]");
+      yield* asked(() => form.locator("textarea").fill("Bitte bis Freitag."));
+      yield* asked(() => form.locator(".button-main").click());
+      const address = yield* asked(() => form.locator(".copyable").innerText());
+
+      const other = yield* visitor(browser, { baseURL: url, locale: "en" });
+      const theirs = yield* opened(other);
+      const wrong = listenTo(theirs);
+      yield* asked(() => theirs.goto(address, { waitUntil: "networkidle" }));
+      yield* asked(() => theirs.getByText("Bitte bis Freitag.").waitFor());
+      const file = theirs.waitForEvent("download");
+      yield* asked(() => theirs.locator("main .head a[download]").click());
+      assert.match((yield* asked(() => file)).suggestedFilename(), /\.pdf$/);
+      yield* asked(() => theirs.locator("main [name=email]").fill("books@example.net"));
+      yield* asked(() => theirs.locator("main .button-main").click());
+      yield* asked(() => theirs.waitForURL("**/pay/*/transfer/banktransfer"));
+      yield* asked(() => theirs.locator("main .button-main").click());
+      yield* asked(() => theirs.locator("main .head .status").waitFor());
+      yield* asked(() => theirs.goto(address, { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => theirs.locator("main .button-main").count()), 0);
+      yield* asked(() => theirs.locator("main .head a[href$='/transfer/banktransfer']").waitFor());
+
+      yield* asked(() => form.locator("a.button").last().click());
+      yield* asked(() => form.waitFor({ state: "detached" }));
+      // Staff have sent the sample customer another one before, which stays.
+      const links = page.locator("aside").getByRole("button", { name: "Zurückziehen" });
+      yield* asked(() => links.nth(1).waitFor());
+      yield* asked(() => links.first().click());
+      yield* asked(() => links.nth(1).waitFor({ state: "detached" }));
+      yield* asked(() => theirs.goto(address, { waitUntil: "networkidle" }));
+      assert.strictEqual(yield* asked(() => theirs.locator("main table").count()), 0);
+      yield* asked(() => theirs.locator("main .notice").waitFor());
+      assert.deepStrictEqual([...problems, ...wrong], []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("say what is wrong with an invoice, which leads to the ticket about it from then on", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
@@ -126,7 +209,8 @@ layer(services, {
       const page = yield* opened(context);
       const problems = listenTo(page);
       yield* asked(() => page.goto(at("/invoices?status=unpaid"), { waitUntil: "networkidle" }));
-      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").last().click());
+      // For the last one somebody has announced a transfer before.
+      yield* asked(() => page.locator("main tbody th a[href*='/invoices/']").first().click());
       yield* asked(() => page.locator("main .head .menu > button").click());
       yield* asked(() => page.locator("a[href$='?form=objection']").click());
       const form = page.locator("dialog[open]");

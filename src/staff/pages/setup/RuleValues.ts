@@ -124,6 +124,7 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     creditMinimum: amount,
     creditMaximum: amount,
     creditLimit: amount,
+    creditSteps: each(money),
     creditNeedsOrder: onOff,
     groupLines: onOff,
     jointPayments: onOff,

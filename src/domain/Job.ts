@@ -11,6 +11,7 @@ import {
   HookDeliveryId,
   DomainId,
   InvoiceId,
+  JointPaymentId,
   MailAccountId,
   MailId,
   QuoteId,
@@ -81,6 +82,8 @@ export const Recipient = Schema.TaggedUnion({
   /** Someone who is invited into an account. */
   Contact: { id: ContactId },
   Addresses: { customerId: Schema.NullOr(CustomerId), to: Schema.Array(Email) },
+  /** Whoever pays invoices of a customer with a link. */
+  Payer: { customerId: CustomerId, linkId: JointPaymentId, to: Email },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
   /** Every administrator who wants to be told of such things. */

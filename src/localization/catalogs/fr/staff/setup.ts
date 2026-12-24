@@ -127,6 +127,7 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Texte",
     linkUrl: "Adresse",
     ranges: "Marges selon le prix",
+    addAmount: "Ajouter un montant",
     addRange: "Ajouter une tranche de prix",
     below: "Coût inférieur à",
     beyond: "Marge sur tous les autres",

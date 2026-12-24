@@ -211,6 +211,12 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `从账目中撤销交易 ${reference} 的 ${format.money(amount)}`,
   TransactionEdited: ({ reference }) => `编辑交易 ${reference}`,
   InvoicesGathered: ({ amount, invoices }) => `将 ${invoices} 合并为一笔 ${format.money(amount)} 的付款`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `创建了 ${invoices} 的付款链接：${format.money(amount)}，有效期至 ${format.day(until)}`
+      : `已将 ${invoices} 的付款链接发送至 ${recipient}：${format.money(amount)}，有效期至 ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null ? `撤销了 ${invoices} 的付款链接` : `撤销了发送至 ${recipient} 的 ${invoices} 付款链接`,
   PaymentReminded: ({ amount, invoices }) => `已提醒付款 ${invoices}：待付 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `账单 ${number} 的付款未按时到账`,
   CreditAdjusted: ({ amount, note }) => `调整余额 ${format.money(amount)}：${note}`,
@@ -398,6 +404,7 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `查看“${field}”中的密码`,
   PayerChanged: ({ payer }) => (payer === null ? "账单抬头改回客户" : `账单抬头改为 ${payer}`),
   MailsChosen: () => "修改要接收的邮件",
+  CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新账单自动使用余额" : "新账单不再自动使用余额"),
   ReceivingChosen: () => "修改账单的接收方式",
   ConsentGiven: ({ words }) => (words === null ? "同意接收新闻与优惠" : `同意接收新闻与优惠：“${words}”`),
   ConsentWithdrawn: () => "撤回接收新闻与优惠的同意",

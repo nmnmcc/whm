@@ -426,7 +426,7 @@ export const paypal = Gateway.make({
         return undefined;
       }).pipe(Effect.withSpan("PayPal.trial")),
       checkout: Effect.fn("PayPal.checkout")(function* (payable) {
-        const { amount, cancelUrl, customer, description, payableId, number, returnUrl } = payable;
+        const { amount, cancelUrl, description, payableId, payer, number, returnUrl } = payable;
         const order = {
           intent: "CAPTURE",
           purchase_units: [
@@ -442,7 +442,7 @@ export const paypal = Gateway.make({
           payment_source: {
             paypal: {
               experience_context: {
-                locale: Gateway.localeOf(locales, customer),
+                locale: Gateway.localeOf(locales, payer),
                 return_url: returnUrl.href,
                 cancel_url: cancelUrl.href,
                 user_action: "PAY_NOW",

@@ -31,6 +31,7 @@ import { LogsLive, OverviewLive } from "./Logs.ts";
 import { LookLive } from "./Looks.ts";
 import { MailingsLive, MailLogLive, MailTemplatesLive, NewsLive, OwnMailsLive } from "./Mails.ts";
 import { OrdersLive, StaffOrdersLive } from "./Orders.ts";
+import { PaymentLinksLive } from "./PaymentLinks.ts";
 import { PlacesLive } from "./Places.ts";
 import { PlanningLive } from "./Planning.ts";
 import { PriceChangesLive } from "./PriceChanges.ts";
@@ -84,6 +85,7 @@ export const layer = HttpApiBuilder.layer(Api).pipe(
     StaffContentLive,
     BillingLive,
     GatewaysLive,
+    PaymentLinksLive,
     StaffBillingLive,
     AffiliateLive,
     AffiliateLinksLive,

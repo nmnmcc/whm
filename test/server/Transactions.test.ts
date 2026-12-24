@@ -18,6 +18,7 @@ import * as tables from "#server/database/schema/index";
 import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as OwnCredit from "#server/OwnCredit";
 import * as Payments from "#server/Payments";
 import * as Reports from "#server/Reports";
 import * as Transactions from "#server/Transactions";
@@ -204,7 +205,7 @@ layer(World.layer, { buildPerTest: true })("A payment", (test) => {
       );
       assert.strictEqual(yield* answerOf(refund(credited, 601)), "transactions_refund_limit");
       assert.strictEqual(yield* answerOf(refund(credited, 100, { way: { _tag: "Credit" } })), "amount_exceeds_balance");
-      const { entries } = yield* inquiry(ofAccount(customerId)(Billing.creditList({})));
+      const { entries } = yield* inquiry(ofAccount(customerId)(OwnCredit.list({})));
       assert.deepStrictEqual(
         Array.map(entries, ({ reason }) => reason._tag),
         ["RefundTaken", "Received"],

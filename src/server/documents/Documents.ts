@@ -2,7 +2,7 @@
  * Invoices, what corrects them, quotes and statements as files: what is written on them, in the language and with the
  * customs of their reader.
  */
-import { Array, Effect, HashSet, Layer, Match, Predicate, Stream, String, Struct } from "effect";
+import { Array, Effect, HashSet, Layer, Match, Predicate, type Redacted, Stream, String, Struct } from "effect";
 import { Base64 } from "effect/encoding";
 
 import * as Amount from "#domain/Amount";
@@ -11,7 +11,7 @@ import type { Printed } from "#domain/CustomFields";
 import { type InvoicesInFile, mostInFile, type OwnInvoicesInFile } from "#domain/Documents";
 import type { Description, Syntax } from "#domain/Electronic";
 import { NotFound } from "#domain/Errors";
-import type { CorrectionId, CustomerId, InvoiceId, QuoteId } from "#domain/Ids";
+import type { CorrectionId, CustomerId, InvoiceId, JointPaymentId, QuoteId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { paperLogoOf } from "#domain/Look";
 import type { Party } from "#domain/Party";
@@ -39,6 +39,7 @@ import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
 import { Account, accountWording, asked, inquiry, Office, officeWording, ofAccount } from "../Operation.ts";
+import * as PaymentLinks from "../PaymentLinks.ts";
 import type { Registry } from "../plugins/Registry.ts";
 import * as Quotes from "../Quotes.ts";
 import type { Vault } from "../security/Vault.ts";
@@ -650,6 +651,31 @@ export const ownInvoicesPdf = Effect.fn("Documents.ownInvoicesPdf")(function* (w
   return yield* together(wanted, yield* accountWording, customer.id);
 });
 
+/** All invoices of a link in one file. */
+export const sharedPdf = Effect.fn("Documents.sharedPdf")(function* (token: Redacted.Redacted) {
+  const { customerId, ids } = yield* PaymentLinks.invoicesOf(token);
+  return yield* ofAccount(customerId)(ownInvoicesPdf({ invoices: ids }));
+});
+
+/** One of the invoices of a link, which gets at no other of the customer. */
+const sharedInvoice = Effect.fnUntraced(function* (token: Redacted.Redacted, id: InvoiceId) {
+  const { customerId, ids } = yield* PaymentLinks.invoicesOf(token);
+  return Array.contains(ids, id) ? customerId : yield* new NotFound();
+});
+export const sharedInvoicePdf = Effect.fn("Documents.sharedInvoicePdf")(function* (
+  token: Redacted.Redacted,
+  id: InvoiceId,
+) {
+  return yield* invoicePdf(id, yield* sharedInvoice(token, id));
+});
+export const sharedInvoiceXml = Effect.fn("Documents.sharedInvoiceXml")(function* (
+  token: Redacted.Redacted,
+  id: InvoiceId,
+  syntax: Syntax,
+) {
+  return yield* invoiceXml(id, syntax, yield* sharedInvoice(token, id));
+});
+
 /** The document of what corrects an invoice of the account. */
 export const ownCorrectionPdf = (id: CorrectionId) =>
   Effect.flatMap(Account, ({ customer }) => correctionPdf(id, customer.id));
@@ -666,6 +692,15 @@ export const ownCorrectionXml = (id: CorrectionId, syntax: Syntax) =>
 export const ownQuotePdf = (id: QuoteId) => Effect.flatMap(Account, ({ customer }) => quotePdf(id, customer.id));
 
 const invoiceFiles = (id: InvoiceId) => Effect.flatMap(invoiceSheet(id), filesOf);
+
+/** The files of all invoices that somebody pays with a link. */
+const filesOfLink = Effect.fnUntraced(function* (id: JointPaymentId) {
+  const { read } = yield* Database;
+  const { invoices } = yield* asked(
+    read.query.jointPayments.findFirst({ where: { id }, with: { invoices: { columns: { id: true } } } }),
+  );
+  return Array.flatten(yield* Effect.forEach(invoices, (invoice) => invoiceFiles(invoice.id)));
+});
 
 /** Sends a document with the messages about it, unless the operator wants mails without files. */
 export const enclosures = Layer.effect(
@@ -703,6 +738,8 @@ export const enclosures = Layer.effect(
           // Whoever sends it has said whether it has files.
           PaymentReminder: ({ invoices, isEnclosed }) =>
             isEnclosed ? made(Effect.map(Effect.forEach(invoices, invoiceFiles), Array.flatten)) : Effect.succeed([]),
+          PaymentShared: ({ isEnclosed, linkId }) => (isEnclosed ? made(filesOfLink(linkId)) : Effect.succeed([])),
+          SharedPaid: ({ linkId }) => some(filesOfLink(linkId)),
           // What staff write about an invoice takes it along as the mails of wsctl do.
           Custom: ({ about }) => (about._tag === "Invoice" ? invoiceOf({ invoiceId: about.id }) : Effect.succeed([])),
           PaymentRefunded: noteOf,

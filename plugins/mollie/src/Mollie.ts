@@ -104,7 +104,7 @@ const locales: Readonly<Partial<Record<Domain.Language, string>>> = { en: "en_US
 /** Those of some countries that Mollie has apart. */
 const regional = ["de_AT", "de_CH", "de_LU", "en_BE", "en_GB", "en_NL", "fr_BE", "fr_LU"];
 
-const localeOf = ({ country, language }: Gateway.Holder) => {
+const localeOf = ({ country, language }: Gateway.Payer) => {
   const usual = locales[language];
   if (usual === undefined) return {};
   const own = `${String.slice(0, 2)(usual)}_${country ?? ""}`;
@@ -347,9 +347,10 @@ export const mollie = Gateway.make({
       trial: Effect.asVoid(get(Schema.Struct({}), "/methods")).pipe(Effect.withSpan("Mollie.trial")),
 
       checkout: Effect.fn("Mollie.checkout")(function* (payable) {
-        const { cancelUrl, customer, description, notifyUrl, payableId, returnUrl } = payable;
+        const { cancelUrl, description, holder, notifyUrl, payableId, payer, returnUrl } = payable;
         // A first payment leaves a mandate behind, from which the next ones are charged.
-        const series = keepMethods ? { sequenceType: "first", customerId: (yield* holderOf(customer)).id } : {};
+        const series =
+          keepMethods && holder !== null ? { sequenceType: "first", customerId: (yield* holderOf(holder)).id } : {};
         const payment = yield* make(
           PaymentFields,
           "/payments",
@@ -359,7 +360,7 @@ export const mollie = Gateway.make({
             redirectUrl: returnUrl.href,
             cancelUrl: cancelUrl.href,
             webhookUrl: notifyUrl.href,
-            ...localeOf(customer),
+            ...localeOf(payer),
             ...series,
             metadata: { wsctl: payableId },
           },

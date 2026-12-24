@@ -94,6 +94,12 @@ export const jointPaymentPage = (id: JointPaymentId) => link(() => CustomerRoute
 /** Where a customer comes back to from the page of a payment processor, which is told of what came of it. */
 export const returnPage = (id: PayableId, gateway: GatewayName) => call(`/api/payables/${id}/return/${gateway}`);
 
+/** Where somebody pays who has a link for that, and where they come back to from the page of a payment processor. */
+export const sharedPaymentPage = (token: Redacted.Redacted) =>
+  link(() => CustomerRoute.SharedPayment.href({ params: { token: Redacted.value(token) } }));
+export const sharedReturnPage = (token: Redacted.Redacted, gateway: GatewayName) =>
+  call(`/api/payment-links/${Redacted.value(token)}/return/${gateway}`);
+
 /** A page that hands the browser on to a page of a payment processor, with a form that it posts there. */
 export const forwardPage = (note: string) => call(`/api/forward?note=${note}`);
 

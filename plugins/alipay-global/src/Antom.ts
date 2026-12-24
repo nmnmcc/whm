@@ -51,7 +51,7 @@ const wallets = {
   ALIPAY_HK: { name: "AlipayHK", scan: Plugin.translated(texts, ({ scan }) => scan?.alipayHk) },
 };
 
-const walletOf = ({ country }: Gateway.Holder) => (country === "HK" ? "ALIPAY_HK" : "ALIPAY_CN");
+const walletOf = ({ country }: Gateway.Payer) => (country === "HK" ? "ALIPAY_HK" : "ALIPAY_CN");
 
 /** Antom's default: a cashier payment can be paid for 14 minutes. */
 const paying = { minutes: 14 };
@@ -427,7 +427,7 @@ export const alipayGlobal = Gateway.make({
           productCode: "AGREEMENT_PAYMENT",
           paymentRequestId: id,
           ...orderOf(payable, units),
-          paymentMethod: { paymentMethodType: walletOf(payable.customer), paymentMethodId: Redacted.value(token) },
+          paymentMethod: { paymentMethodType: walletOf(payable.payer), paymentMethodId: Redacted.value(token) },
           paymentNotifyUrl: payable.notifyUrl.href,
         });
         // How it ends is told by notification.
@@ -461,7 +461,7 @@ export const alipayGlobal = Gateway.make({
       ),
 
       checkout: Effect.fn("Antom.checkout")(function* (payable: Gateway.Payable, visitor: Gateway.Visitor) {
-        const { customer, notifyUrl, payableId, returnUrl } = payable;
+        const { notifyUrl, payableId, payer, returnUrl } = payable;
         const units = yield* inCurrency(payable);
         const now = yield* DateTime.now;
         const before = yield* tradesOf(payableId);
@@ -475,7 +475,7 @@ export const alipayGlobal = Gateway.make({
           charge: false,
         });
         const telephone = isTelephone(visitor);
-        const wallet = walletOf(customer);
+        const wallet = walletOf(payer);
         const answered = yield* call("/v1/payments/pay", {
           productCode: "CASHIER_PAYMENT",
           paymentRequestId: id,
@@ -486,7 +486,7 @@ export const alipayGlobal = Gateway.make({
           env: telephone
             ? { terminalType: "WAP", ...systemOf(visitor), clientIp: visitor.ip }
             : { terminalType: "WEB", clientIp: visitor.ip },
-          locale: locales[customer.language],
+          locale: locales[payer.language],
         });
         // A cashier payment waits for the customer, which Antom tells as one in process.
         if (answered.result.resultCode !== "PAYMENT_IN_PROCESS") return yield* failed(answered.result);
