@@ -2,7 +2,7 @@
 import { Array, Predicate, Record, Result } from "effect";
 
 import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
-import { CreditReason } from "#domain/Credit";
+import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
 import type { OwnInvoiceEntry } from "#domain/Invoices";
 import { endonyms } from "#domain/Language";
@@ -13,6 +13,7 @@ import { Suspension } from "#domain/Suspension";
 import type { Translated } from "#domain/Translated";
 
 import type { Messages } from "./Messages.ts";
+import { purchasesName } from "./Purchases.ts";
 import { shownText } from "./Shown.ts";
 import type { Words } from "./Words.ts";
 
@@ -98,6 +99,18 @@ export const paidWith = (
     ...(usesCredit ? [document.credit] : []),
     ...Array.map(paidBy, ({ gateway, method }) => (method === "" ? moduleName(gateway, naming) : method)),
   ]);
+
+/** What a change of the credit is about: what it has paid for, with what it was bought, or else why it changed. */
+export const creditContents = (
+  words: Words<Pick<Messages, "credit">>,
+  naming: Naming,
+  { invoice, paidBy, reason }: Pick<OwnCreditEntry, "invoice" | "paidBy" | "reason">,
+): string => {
+  if (paidBy !== null) return paidBy.method === "" ? moduleName(paidBy.gateway, naming) : paidBy.method;
+  return reason._tag === "Applied" && invoice !== null
+    ? purchasesName(words, invoice.about)
+    : CreditReason.match(reason, words.messages.credit(words.format));
+};
 
 export const cellText = (
   cell: Cell,

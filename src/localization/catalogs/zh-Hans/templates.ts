@@ -24,6 +24,8 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     PayMethodEnding: "卡即将到期",
     PaymentReminder: "员工发送的付款提醒",
     PaymentRequested: "多张账单合并付款",
+    PaymentShared: "通过链接代客户付款",
+    SharedPaid: "给通过链接付款者的收据",
     PaymentRefunded: "付款已退还",
     PaymentCredited: "付款已转为余额",
     CreditNoteIssued: "贷项通知单",

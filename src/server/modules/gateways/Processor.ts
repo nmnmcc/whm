@@ -48,5 +48,5 @@ export const failure = (status: number, detail: string): Effect.Effect<never, Mo
 /** The language of a page, out of those that a processor has. Traditional characters are written in two ways. */
 export const localeOf = <Locale extends string>(
   locales: Readonly<Record<Language, Locale>>,
-  { country, language }: Payable["customer"],
+  { country, language }: Payable["payer"],
 ): Locale | "zh-HK" => (language === "zh-Hant" && (country === "HK" || country === "MO") ? "zh-HK" : locales[language]);

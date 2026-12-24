@@ -34,6 +34,7 @@ import * as Ledger from "#server/Ledger";
 import * as Mails from "#server/Mails";
 import * as Modules from "#server/Modules";
 import { inquiry, operation } from "#server/Operation";
+import * as PaymentLinks from "#server/PaymentLinks";
 import * as Projects from "#server/Projects";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
@@ -160,6 +161,17 @@ const lived = Effect.gen(function* () {
   yield* World.work;
   const { invoice: owed } = yield* World.order(id, { products: [World.cartProduct(plan)] });
   yield* World.addPayMethod(id, "card-of-zenobia");
+  yield* World.onAccount(
+    id,
+    PaymentLinks.share({
+      invoices: [owed.id],
+      recipient: contactEmail,
+      note: "Zenobia asks you to pay.",
+      days: 14,
+      language: "en",
+      isEnclosed: false,
+    }),
+  );
 
   const ticket = yield* World.onAccount(
     id,
@@ -285,6 +297,7 @@ layer(World.layer, { buildPerTest: true })("An account that is erased", (test) =
         "incoming_mails",
         "invoices",
         "module_logs",
+        "payment_links",
         "projects",
         "ticket_replies",
         "tickets",

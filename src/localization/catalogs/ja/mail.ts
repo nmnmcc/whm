@@ -176,6 +176,21 @@ export const mail: Messages["mail"] = {
         "お支払いはこちらからお願いします。\n{{link}}",
       ),
     },
+    PaymentShared: {
+      subject: "{{customer}} の請求書のお支払い：{{invoice}}",
+      body: letter(
+        "{{customer}} から、次の請求書のお支払いの依頼がありました：{{invoice}}",
+        given("message", "{{message}}"),
+        "お支払い金額：{{balance}}\nお支払い期限：{{dueOn}}",
+        "{{validUntil}}まで、アカウントなしでこちらからお支払いいただけます。\n{{link}}",
+      ),
+    },
+    SharedPaid: {
+      subject: "{{invoice}} のご入金を確認しました",
+      body: letter(
+        "お支払いいただき、ありがとうございます。{{customer}} の {{invoice}}（{{total}}）のお支払いが完了しました。",
+      ),
+    },
     PaymentRefunded: {
       subject: "請求書 {{invoice}} の返金のお知らせ",
       body: letter(

@@ -118,6 +118,7 @@ export const setup = {
     linkText: "Text",
     linkUrl: "Address",
     ranges: "Margins by price",
+    addAmount: "Add amount",
     addRange: "Add price range",
     below: "Cost below",
     beyond: "Margin on all others",

@@ -1,5 +1,5 @@
 /** Invoices as customers and staff see them, and as staff write them. */
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 
 import { Amount } from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
@@ -24,7 +24,8 @@ import { Money } from "./Money.ts";
 import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
-import { KeptMethod, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
+import { OpenLink } from "./PaymentLinks.ts";
+import { KeptMethod, PaidBy, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
@@ -60,7 +61,7 @@ export const OwnInvoiceEntry = Schema.Struct({
   ...InvoiceEntry.fields,
   about: Purchases,
   /** What money came for it so far, each way once. */
-  paidBy: Schema.Array(Schema.Struct(Struct.pick(PaymentView.fields, ["gateway", "method"]))),
+  paidBy: Schema.Array(PaidBy),
   /** Whether some of it was paid with the credit of the account. */
   usesCredit: Schema.Boolean,
   /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
@@ -146,6 +147,8 @@ export const OwnInvoiceView = Schema.Struct({
   movable: Schema.NullOr(ChargeSpan),
   /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */
   objecting: Schema.NullOr(Objecting),
+  /** The links with which somebody else can pay it still. */
+  links: Schema.Array(OpenLink),
   /** The attempts to pay it that failed, the latest first. */
   failures: Schema.Array(FailedPayment),
   /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */

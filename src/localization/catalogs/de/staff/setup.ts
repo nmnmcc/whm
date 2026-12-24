@@ -108,6 +108,7 @@ export const setup: StaffTexts["setup"] = {
     linkText: "Text",
     linkUrl: "Adresse",
     ranges: "Aufschläge nach Preis",
+    addAmount: "Betrag hinzufügen",
     addRange: "Preisbereich hinzufügen",
     below: "Kosten unter",
     beyond: "Aufschlag auf alle anderen",

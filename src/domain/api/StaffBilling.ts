@@ -49,13 +49,13 @@ import {
 import { ActivityEntry } from "../Logs.ts";
 import { GatewayName } from "../Modules.ts";
 import { Page } from "../Page.ts";
+import { PaymentLink } from "../PaymentLinks.ts";
 import {
   MoneyIn,
   MoneyOut,
   Outcome,
   Keepers,
   Keeping,
-  PaymentLink,
   PayMethodEdit,
   PayMethodView,
   ReceivedPayment,

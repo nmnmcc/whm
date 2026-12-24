@@ -18,6 +18,7 @@ import { Site } from "../Site.ts";
 import * as Api from "./Api.ts";
 import * as Gateways from "./Gateways.ts";
 import * as MailConsent from "./MailConsent.ts";
+import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Protocol from "./Protocol.ts";
 
 /** What comes with each request. */
@@ -28,7 +29,7 @@ type Requested = HttpServerRequest.HttpServerRequest | Scope.Scope;
  * So each of these answers itself whatever can go wrong, apart from a request
  * that cannot be read.
  */
-const besides = [...Gateways.routes, MailConsent.route] satisfies ReadonlyArray<
+const besides = [...Gateways.routes, ...PaymentLinks.routes, MailConsent.route] satisfies ReadonlyArray<
   HttpRouter.Route<HttpServerError.HttpServerError, unknown>
 >;
 

@@ -73,6 +73,12 @@ export const pages = {
   BankTransfer: Component.lazy("BankTransfer", () =>
     import("./pages/billing/BankTransfer.ts").then((file) => file.BankTransfer),
   ),
+  SharedPayment: Component.lazy("SharedPayment", () =>
+    import("./pages/billing/SharedPayment.ts").then((file) => file.SharedPayment),
+  ),
+  SharedTransfer: Component.lazy("SharedTransfer", () =>
+    import("./pages/billing/BankTransfer.ts").then((file) => file.SharedTransfer),
+  ),
   JointPayment: Component.lazy("JointPayment", () =>
     import("./pages/billing/JointPayment.ts").then((file) => file.JointPayment),
   ),
@@ -155,6 +161,8 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Correction: (route) => pages.Correction(h, of(route)),
     JointPayment: (route) => pages.JointPayment(h, of(route)),
     BankTransfer: (route) => pages.BankTransfer(h, of(route)),
+    SharedPayment: (route) => pages.SharedPayment(h, of(route)),
+    SharedTransfer: (route) => pages.SharedTransfer(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),
     Statement: (route) => pages.Statement(h, of(route)),
     PayMethods: (route) => pages.PayMethods(h, of(route)),

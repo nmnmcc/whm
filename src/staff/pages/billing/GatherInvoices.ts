@@ -13,7 +13,8 @@ import { Words } from "#components/Words";
 import * as Amount from "#domain/Amount";
 import { isPaying } from "#domain/Hold";
 import { CustomerId } from "#domain/Ids";
-import { PaymentLink, StaffInvoiceGathering } from "#domain/Payments";
+import { PaymentLink } from "#domain/PaymentLinks";
+import { StaffInvoiceGathering } from "#domain/Payments";
 
 import { commands, queries } from "../../Client.ts";
 import { CustomerLink } from "../../Links.ts";

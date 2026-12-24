@@ -17,6 +17,7 @@ import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnCredit from "#server/OwnCredit";
 import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
@@ -432,7 +433,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
       yield* grant(customerId, 5000);
-      const id = yield* World.onAccount(customerId, Billing.buyCredit({ amount: positive(2000) }));
+      const id = yield* World.onAccount(customerId, OwnCredit.buy({ amount: positive(2000) }));
       const debit = { lines: [{ description: "Work", amount: positive(100), taxable: true }], reason: "Work" };
       const add = Billing.debit(id, { ...debit, due: CalendarDate.make("2025-02-01"), notify: false });
       assert.strictEqual(yield* answerOf(operation(Billing.withOwnerOf(id)(add))), "invoice_sells_credit");
@@ -469,8 +470,8 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
         creditNeedsOrder: true,
       });
       const { id: customerId } = yield* World.addCustomer("Aiko", { currency: CurrencyCode.make("JPY") });
-      const buy = (amount: number) => World.onAccount(customerId, Billing.buyCredit({ amount: positive(amount) }));
-      const offered = Effect.map(inquiry(ofAccount(customerId)(Billing.creditList({}))), Struct.get("offer"));
+      const buy = (amount: number) => World.onAccount(customerId, OwnCredit.buy({ amount: positive(amount) }));
+      const offered = Effect.map(inquiry(ofAccount(customerId)(OwnCredit.summary)), Struct.get("offer"));
       World.isWith(yield* offered, { lacksOrder: true });
       assert.strictEqual(yield* answerOf(buy(2000)), "credit_needs_order");
       const productId = yield* World.addProduct({ prices: {}, values: { payType: "free" } });
@@ -478,7 +479,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       yield* World.work;
 
       // A dollar is 150 yen.
-      assert.deepStrictEqual(yield* offered, { minimum: positive(1500), maximum: positive(6000), lacksOrder: false });
+      World.isWith(yield* offered, { minimum: 1500, maximum: 6000, lacksOrder: false });
       assert.strictEqual(yield* answerOf(buy(1499)), "credit_below_minimum");
       assert.strictEqual(yield* answerOf(buy(6001)), "credit_above_maximum");
       const id = yield* buy(6000);
@@ -612,12 +613,12 @@ layer(World.layer, { buildPerTest: true })("The credit of a customer", (test) =>
       const read = ofAccount(customerId);
       const forStaff = yield* inquiry(read(Billing.staffCreditList({})));
       assert.deepStrictEqual(Array.map(forStaff.entries, Struct.get("admin")), [null, "Grete"]);
-      const own = yield* inquiry(read(Billing.creditList({})));
+      const own = yield* inquiry(read(OwnCredit.list({})));
       assert.deepStrictEqual(
         Array.map(own.entries, ({ amount }) => amount),
         [World.dollars(-200), World.dollars(500)],
       );
-      assert.deepStrictEqual(own.balance, World.dollars(300));
+      assert.deepStrictEqual(Array.map(own.entries, Struct.get("balance")), [World.dollars(300), World.dollars(500)]);
       World.isWith(own.entries[0]?.reason, { _tag: "Adjusted", note: "For the trouble" });
       assert.notInclude(Struct.keys(own.entries[0] ?? {}), "admin");
     }),

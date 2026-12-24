@@ -24,7 +24,7 @@ import { extensions } from "#server/database/Pglite";
 import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
-import type { Gateway, Payable, Processor, Visitor } from "#server/modules/Gateway";
+import type { Gateway, Holder, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import { type Placed, verifyArea } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
@@ -81,7 +81,20 @@ export const money = (amount: number, code: string, decimals: number): Money => 
 });
 
 /**
- * An invoice of 123.45 dollars to be paid.
+ * A customer, for whom a payment method can be kept.
+ *
+ * @since 0.1.0
+ */
+export const holder: Holder = {
+  id: CustomerId.make("019b3a5e-0000-7000-8000-000000000007"),
+  name: "Ada",
+  email: Email.make("ada@example.com"),
+  language: "en",
+  country: null,
+};
+
+/**
+ * An invoice of 123.45 dollars to be paid by its customer.
  *
  * @since 0.1.0
  */
@@ -90,13 +103,8 @@ export const payable: Payable = {
   number: "2026-0042",
   amount: money(123_45, "USD", 2),
   description: "Invoice 2026-0042",
-  customer: {
-    id: CustomerId.make("019b3a5e-0000-7000-8000-000000000007"),
-    name: "Ada",
-    email: Email.make("ada@example.com"),
-    language: "en",
-    country: null,
-  },
+  payer: holder,
+  holder,
   returnUrl: new URL("https://my.example.com/invoices/42/return"),
   cancelUrl: new URL("https://my.example.com/invoices/42"),
   notifyUrl: new URL("https://my.example.com/api/gateways/any/notifications"),
@@ -203,6 +211,7 @@ export const complete = (gateway: Gateway): Required<Processor> => ({
   isTest: false,
   keepsFromHolder: false,
   chargesAbsentOnly: false,
+  paysFromKept: false,
   trial: missing(),
   checkout: missing,
   notified: missing,
@@ -332,7 +341,7 @@ export const hear = Effect.fnUntraced(function* (
     id: ActivityId.make("019b3a5e-0000-7000-8000-0000000000ac"),
     at: yield* DateTime.now,
     activity,
-    customerId: payable.customer.id,
+    customerId: holder.id,
     userId: null,
     actor: "system",
     actorId: null,

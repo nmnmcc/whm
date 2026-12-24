@@ -150,6 +150,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `Took ${format.money(amount)} of transaction ${reference} out of the books`,
   TransactionEdited: ({ reference }) => `Edited transaction ${reference}`,
   InvoicesGathered: ({ amount, invoices }) => `Combined ${invoices} into one payment of ${format.money(amount)}`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `Created a payment link for ${invoices}: ${format.money(amount)}, valid until ${format.day(until)}`
+      : `Sent a payment link for ${invoices} to ${recipient}: ${format.money(amount)}, valid until ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `Withdrew a payment link for ${invoices}`
+      : `Withdrew the payment link for ${invoices} to ${recipient}`,
   PaymentReminded: ({ amount, invoices }) => `Reminded of ${invoices}: ${format.money(amount)} to pay`,
   PaymentMissing: ({ invoice: number }) => `Payment for invoice ${number} did not arrive in time`,
   CreditAdjusted: ({ amount, note }) => `Changed the credit by ${format.money(amount)}: ${note}`,
@@ -366,6 +374,8 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Invoices in the name of the customer again" : `Invoices in the name of ${payer}`,
   MailsChosen: () => "Changed the mails to receive",
+  CreditUseChosen: ({ isAutomatic }) =>
+    isAutomatic ? "Credit is used for new invoices" : "Credit is no longer used for new invoices",
   ReceivingChosen: () => "Changed the delivery of invoices",
   ConsentGiven: ({ words }) => (words === null ? "Agreed to news and offers" : `Agreed to news and offers: “${words}”`),
   ConsentWithdrawn: () => "Withdrew consent to news and offers",

@@ -50,6 +50,8 @@ export const titles: CustomerTexts["titles"] = {
   Statement: "對帳單",
   JointPayment: "合併支付帳單",
   BankTransfer: "銀行轉帳",
+  SharedPayment: "付款",
+  SharedTransfer: "銀行轉帳",
   PayMethods: "付款方式",
   Quotes: "報價單",
   Quote: "報價單",

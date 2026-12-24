@@ -416,7 +416,11 @@ if customers pay by themselves and staff enter what arrives, `instructions`. Wha
 | `currencies`                                 | the currencies that the account takes, if not every one                                                                                                                                                                                       |
 | `trial`                                      | tries the settings before they are saved                                                                                                                                                                                                      |
 | `keep`, `kept`, `charge`, `change`, `forget` | keeps payment methods, and charges them later                                                                                                                                                                                                 |
+| `paysFromKept`                               | says that it takes money only from what is kept for the customer. Somebody who pays with a link is then not offered it                                                                                                                        |
 | `answer`, `accept`, `balance`                | answers disputes, and tells what the provider holds                                                                                                                                                                                           |
+
+Whoever pays is the `payer` of the payment. That can be somebody to whom the customer has sent a link, and then `holder`
+is `null`: nothing of theirs is kept, neither here nor at the provider.
 
 What the provider tells is a list of events: `Paid`, `Pending`, `Failed`, `Refunded`, `RefundFailed`, `Disputed`, and
 those of kept payment methods. wsctl books them, each once, however often the provider tells them. Of a payment by

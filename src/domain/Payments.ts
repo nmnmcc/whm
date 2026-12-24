@@ -4,7 +4,7 @@ import { Schema, String, Struct } from "effect";
 import { Address } from "./Address.ts";
 import { Amount, Positive, Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
-import { CorrectionId, CustomerId, InvoiceId, JointPaymentId, PayMethodId, TransactionId } from "./Ids.ts";
+import { CorrectionId, CustomerId, InvoiceId, PayMethodId, TransactionId } from "./Ids.ts";
 import { GatewayName, Words } from "./Modules.ts";
 import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
@@ -198,10 +198,6 @@ export const StaffInvoiceGathering = Schema.Struct({
 });
 export type StaffInvoiceGathering = typeof StaffInvoiceGathering.Type;
 
-/** What staff get who want several invoices to be paid at once: the address for the customer. */
-export const PaymentLink = Schema.Struct({ id: JointPaymentId, url: Schema.String });
-export type PaymentLink = typeof PaymentLink.Type;
-
 /** What a movement of money is, by what it names and where the money went. */
 export const kindOf = ({
   amount,
@@ -220,14 +216,20 @@ export const kindOf = ({
   return amount > 0 ? "payment" : "payout";
 };
 
-/** Money that moved for an invoice. The amount is the part of the invoice, and negative if it went back. */
-export const PaymentView = Schema.Struct({
-  id: TransactionId,
-  kind: TransactionKind,
+/** How money came or went. */
+export const PaidBy = Schema.Struct({
   /** One of the processors, or another way in the words of the staff. */
   gateway: Schema.String,
   /** What was charged or debited, such as `Visa •••• 4242`, or empty if nobody told. */
   method: Schema.String,
+});
+export type PaidBy = typeof PaidBy.Type;
+
+/** Money that moved for an invoice. The amount is the part of the invoice, and negative if it went back. */
+export const PaymentView = Schema.Struct({
+  id: TransactionId,
+  kind: TransactionKind,
+  ...PaidBy.fields,
   reference: Schema.String,
   amount: Amount,
   /** The day on which the money moved. */

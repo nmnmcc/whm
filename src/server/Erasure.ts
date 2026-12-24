@@ -105,9 +105,16 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
     discard: true,
   });
   // Who wrote or was offered something without an account is known by nothing but the address.
-  const { quotes, tickets } = tables;
+  const { paymentLinks, quotes, tickets } = tables;
   yield* writer.delete(tickets).where(sql`${tickets.guestEmail} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(quotes).where(sql`mentions(${quotes.prospect}, ${named})`);
+  // A link of somebody else stays good, though nobody knows any more whom it was sent to.
+  const without = (address: PgColumn) =>
+    sql`case when ${address} = any(${sql.param([...keys])}::text[]) then null else ${address} end`;
+  yield* writer
+    .update(paymentLinks)
+    .set({ recipient: without(paymentLinks.recipient), receiptTo: without(paymentLinks.receiptTo) })
+    .where(sql`mentions(to_jsonb(${paymentLinks}), ${named})`);
   yield* Jobs.use((jobs) => jobs.drop(keys));
 });
 
@@ -407,15 +414,13 @@ const trim = Effect.fnUntraced(function* (customerId: CustomerId) {
  */
 const letGo = Effect.fnUntraced(function* (customerId: CustomerId) {
   const writer = yield* Writer;
-  const { jointPaymentInvoices, jointPayments, projects, timeEntries } = tables;
-  yield* writer
-    .delete(jointPaymentInvoices)
-    .where(
-      inArray(
-        jointPaymentInvoices.jointPaymentId,
-        writer.select({ id: jointPayments.id }).from(jointPayments).where(eq(jointPayments.customerId, customerId)),
-      ),
-    );
+  const { jointPaymentInvoices, jointPayments, paymentLinks, projects, timeEntries } = tables;
+  const own = writer
+    .select({ id: jointPayments.id })
+    .from(jointPayments)
+    .where(eq(jointPayments.customerId, customerId));
+  yield* writer.delete(paymentLinks).where(inArray(paymentLinks.jointPaymentId, own));
+  yield* writer.delete(jointPaymentInvoices).where(inArray(jointPaymentInvoices.jointPaymentId, own));
   yield* writer
     .delete(timeEntries)
     .where(

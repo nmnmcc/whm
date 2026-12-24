@@ -39,6 +39,7 @@ import * as Objections from "./Objections.ts";
 import { Account, accountMoney, asked, Office } from "./Operation.ts";
 import * as Outlook from "./Outlook.ts";
 import * as OwnFiles from "./OwnFiles.ts";
+import * as PaymentLinks from "./PaymentLinks.ts";
 import * as Payments from "./Payments.ts";
 import { ofPurchase, purchasesIn } from "./Purchases.ts";
 import { ofOrder } from "./Reference.ts";
@@ -190,6 +191,7 @@ export const view = Effect.fn("OwnInvoices.view")(function* (id: InvoiceId) {
     awaited: awaitedOf(invoice.hold),
     movable: yield* Ahead.chargeSpan(id),
     objecting: yield* Objections.view(invoice),
+    links: yield* PaymentLinks.openFor(id),
     failures: yield* failuresOf(id),
     steps: yield* Ahead.stepsOf(id),
   } satisfies OwnInvoiceView;

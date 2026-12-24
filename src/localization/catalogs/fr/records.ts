@@ -218,6 +218,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `${format.money(amount)} de la transaction ${reference} retirés des comptes`,
   TransactionEdited: ({ reference }) => `Transaction ${reference} modifiée`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} réunies pour un seul paiement de ${format.money(amount)}`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `Lien de paiement créé pour ${invoices} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`
+      : `Lien de paiement pour ${invoices} envoyé à ${recipient} : ${format.money(amount)}, valable jusqu’au ${format.day(until)}`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `Lien de paiement pour ${invoices} retiré`
+      : `Lien de paiement pour ${invoices} envoyé à ${recipient} retiré`,
   PaymentReminded: ({ amount, invoices }) => `Rappel envoyé pour ${invoices} : ${format.money(amount)} à payer`,
   PaymentMissing: ({ invoice: number }) => `Paiement attendu pour la facture ${number} non reçu à temps`,
   CreditAdjusted: ({ amount, note }) => `Ajustement du crédit de ${format.money(amount)} : ${note}`,
@@ -446,6 +454,10 @@ export const activity: Messages["activity"] = (format) => ({
   PayerChanged: ({ payer }) =>
     payer === null ? "Factures de nouveau au nom du client" : `Factures au nom de ${payer}`,
   MailsChosen: () => "Modification des e-mails à recevoir",
+  CreditUseChosen: ({ isAutomatic }) =>
+    isAutomatic
+      ? "Le crédit est utilisé pour les nouvelles factures"
+      : "Le crédit n’est plus utilisé pour les nouvelles factures",
   ReceivingChosen: () => "Modification du mode de réception des factures",
   ConsentGiven: ({ words }) =>
     words === null

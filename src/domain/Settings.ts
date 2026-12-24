@@ -337,6 +337,8 @@ const usual = {
   creditMinimum: setting(Schema.NullOr(Amount.Price), null),
   creditMaximum: setting(Schema.NullOr(Amount.Price), null),
   creditLimit: setting(Schema.NullOr(Amount.Price), null),
+  /** The amounts that are proposed to customers who buy credit. */
+  creditSteps: setting(Schema.Array(Amount.Positive).check(Schema.isMaxLength(6), Schema.isUnique()), []),
   creditNeedsOrder: setting(Schema.Boolean, false),
   groupLines: setting(Schema.Boolean, true),
   /** Whether customers can pay several invoices at once. Staff can always ask them to. */
@@ -683,6 +685,7 @@ export const sectionOf: Readonly<
   creditMinimum: "invoices",
   creditMaximum: "invoices",
   creditLimit: "invoices",
+  creditSteps: "invoices",
   creditNeedsOrder: "invoices",
   groupLines: "invoices",
   jointPayments: "invoices",

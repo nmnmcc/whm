@@ -9,11 +9,10 @@ import * as Amount from "#domain/Amount";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import { type CustomerId, InvoiceId, JointPaymentId, type PayableId } from "#domain/Ids";
-import type { InvoiceGathering, PaymentLink, StaffInvoiceGathering } from "#domain/Payments";
+import type { InvoiceGathering } from "#domain/Payments";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import type { Concern } from "./Modules.ts";
@@ -84,8 +83,8 @@ export const pageOf = Effect.fn("Payables.pageOf")(function* (id: PayableId) {
   return yield* invoice === undefined ? jointPaymentPage(JointPaymentId.make(id)) : invoicePage(invoice.id);
 });
 
-/** Has several unpaid invoices of the account be paid at once. */
-export const gather = Effect.fn("Payables.gather")(function* ({ invoices: ids }: InvoiceGathering) {
+/** Makes one payment of some unpaid invoices of the account. */
+export const join = Effect.fn("Payables.join")(function* ({ invoices: ids }: InvoiceGathering) {
   const writer = yield* Writer;
   const { customer } = yield* Account;
   const invoices = yield* Effect.forEach(ids, Ledger.invoiceOf);
@@ -101,6 +100,14 @@ export const gather = Effect.fn("Payables.gather")(function* ({ invoices: ids }:
   yield* writer
     .insert(tables.jointPaymentInvoices)
     .values(Array.map(ids, (invoiceId) => ({ jointPaymentId: id, invoiceId })));
+  return id;
+});
+
+/** Has the customer pay several unpaid invoices at once. */
+export const gather = Effect.fn("Payables.gather")(function* (input: InvoiceGathering) {
+  const { customer } = yield* Account;
+  const id = yield* join(input);
+  const invoices = yield* invoicesOf(id, customer.id);
   const amount = yield* accountMoney(balanceOf(invoices));
   yield* auditAccount({ _tag: "InvoicesGathered", invoices: nameOf(invoices), amount });
   return id;
@@ -113,13 +120,4 @@ export const gatherOwn = Effect.fn("Payables.gatherOwn")(function* (input: Invoi
   if (!settings.jointPayments) return yield* Ledger.refuse("joint_payments_disabled");
   yield* Limits.allow(["joint payment", customer.id], { limit: 30, window: "1 hour" });
   return yield* gather(input);
-});
-
-/** Has staff ask for one payment of several invoices. Answers with the address where the customer makes it. */
-export const request = Effect.fn("Payables.request")(function* ({ announce, ...input }: StaffInvoiceGathering) {
-  const { customer } = yield* Account;
-  const id = yield* gather(input);
-  if (announce) yield* mailCustomer(customer.id, { _tag: "PaymentRequested", payableId: id });
-  const { href: url } = yield* jointPaymentPage(id);
-  return { id, url } satisfies PaymentLink;
 });

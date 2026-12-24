@@ -1,133 +1,201 @@
-/** The credit of the account: how much there is, how to get more, and how it has changed. */
-import { Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+/** The credit of the account: how much there is, whether it pays new invoices by itself, and each change of it. */
+import { Array, Option, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { DownloadButton, LinkButton } from "#components/Button";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
+import { Front } from "#components/Front";
+import { SettingLines } from "#components/Lines";
+import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Moment, Pager } from "#components/Show";
-import { nextOf, Table } from "#components/Table";
+import { Figures, Head } from "#components/Record";
+import { Several } from "#components/Several";
+import { Empty, Moment, Pager } from "#components/Show";
+import { nextOf } from "#components/Table";
+import * as Toggle from "#components/Toggle";
 import { Words } from "#components/Words";
-import type { Amount } from "#domain/Amount";
-import { CreditPurchase, CreditReason, type CreditView } from "#domain/Credit";
-import { InvoiceId } from "#domain/Ids";
+import * as CalendarDate from "#domain/CalendarDate";
+import { CreditKind, type CreditOffer, kindOf } from "#domain/Credit";
+import { creditContents } from "#localization/Cells";
 
-import { commands, queries } from "../../Client.ts";
+import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { TopUp } from "./TopUp.ts";
 
 class ListCredit extends UiHttpApi.QueryService<ListCredit>()("customer/ListCredit", {
   ...queries,
   group: "billing",
   endpoint: "credit",
 }) {}
-class BuyCredit extends UiHttpApi.CommandService<BuyCredit>()("customer/BuyCredit", {
+class SumUpCredit extends UiHttpApi.QueryService<SumUpCredit>()("customer/SumUpCredit", {
+  ...queries,
+  group: "billing",
+  endpoint: "creditSummary",
+}) {}
+class UseCredit extends UiHttpApi.CommandService<UseCredit>()("customer/UseCredit", {
   ...commands,
   group: "billing",
-  endpoint: "buyCredit",
+  endpoint: "useCredit",
 }) {}
 
-const CreditForm = Form.make("CreditForm", {
-  input: CreditPurchase,
-  command: BuyCredit,
-  args: (payload) => ({ payload }),
-});
-
-const Message = UiSchema.TaggedEnum({ Bought: { invoice: InvoiceId } });
-
-const { Invoice: address } = Router.navigable(CustomerRoute);
+const AutomaticSwitch = Toggle.make("AutomaticCredit", Schema.Null, (_, isAutomatic) =>
+  UseCredit.make({ payload: { isAutomatic } }),
+).pipe(Component.provide(UseCredit.layer));
 
 export const Credit = Html.component({
   name: "Credit",
   props: Schema.Struct({ route: CustomerRoute.subset(["Credit"]) }),
   model: Schema.Null,
-  message: Message,
-  reads: { words: Words, texts: Texts },
-  queries: { credit: { query: ListCredit, args: ({ props }) => ({ query: props.route.search }) } },
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    changes: { query: ListCredit, args: ({ props }) => ({ query: Struct.omit(props.route.search, ["form"]) }) },
+    summary: { query: SumUpCredit, args: () => ({}) },
+  },
 })
   .make({
     init: () => null,
-    update: {
-      Bought: ($, { invoice }) => $.run(address.push({ params: { id: invoice } }).pipe(Command.asNoop)),
-    },
+    update: ($) => $.model,
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { format, messages } = words;
-      const { document } = messages;
-      const { credit: own } = texts.billing;
-      const reasons = messages.credit(format);
-      const refusal = ({ offer }: CreditView) => {
-        if (offer.lacksOrder) return own.lacksOrder;
-        return offer.maximum !== null && offer.maximum < Math.max(1, offer.minimum ?? 0) ? own.full : undefined;
+      const { texts, visit, words } = h.reads;
+      const { format, messages, naming, today } = words;
+      const { common, document, vocabulary } = messages;
+      const { credit: own, invoices } = texts.billing;
+      const { before, form, ...selection } = h.props.route.search;
+      const summary = Option.getOrNull(AsyncResult.value(h.queries.summary));
+      const year = CalendarDate.yearOf(today);
+
+      /** Why nothing can be added now, if that is so. */
+      const refusal = ({ lacksOrder, maximum, minimum }: CreditOffer) => {
+        if (lacksOrder) return own.lacksOrder;
+        return maximum !== null && maximum < Math.max(1, minimum ?? 0) ? own.full : null;
       };
-      const range = ({ balance, offer: { maximum, minimum } }: CreditView) => {
-        const said = (amount: Amount) => format.money({ ...balance, amount });
-        if (maximum === null) return minimum === null ? undefined : own.atLeast(said(minimum));
-        return minimum === null ? own.atMost(said(maximum)) : own.between(said(minimum), said(maximum));
-      };
+      const why = summary === null ? null : refusal(summary.offer);
+      const isOffered = summary !== null && why === null;
+
       return Page(h, {
-        props: { title: texts.titles.Credit },
+        props: { title: texts.titles.Credit, isPrivate: true },
         view: (page) =>
           h.section.class("stack").children(
-            page.title(h.h1),
-            Loaded(h, words, h.queries.credit, (credit) =>
-              h.div.class("stack stack-l").children(
-                h.div.class("columns").children(
-                  h.section
-                    .class("stack")
-                    .children(h.h2(own.balance), h.p.class("figure").children(format.money(credit.balance))),
-                  h.section.class("card stack").children(
-                    h.h2(own.buy),
-                    refusal(credit) === undefined
-                      ? CreditForm(h, {
-                          props: { success: null, subject: null, initial: { amount: Number.NaN } },
-                          onEmit: { Sent: ({ result }) => Message.Bought({ invoice: result }) },
-                          view: (form) => {
-                            const fields = Fields.of(h, words, form);
-                            return fields.form(
-                              fields.amount(fields.cell("amount"), credit.balance.currency, {
-                                label: document.amount,
-                                hint: range(credit),
-                              }),
-                              fields.submit(own.next),
-                            );
-                          },
-                        })
-                      : h.p(refusal(credit)),
-                  ),
-                ),
-                h.section.class("stack").children(
-                  h.h2(own.changes),
-                  Table(h, words, {
-                    rows: credit.entries,
-                    key: ({ id }) => id,
-                    empty: { text: own.empty, add: null },
-                    columns: [
-                      {
-                        name: own.reason,
-                        cell: ({ invoiceId, reason }) => {
-                          const text = CreditReason.match(reason, reasons);
-                          return invoiceId === null
-                            ? text
-                            : h.a
-                                .attr("href", CustomerRoute.Invoice.href({ params: { id: invoiceId } }))
-                                .children(text);
-                        },
-                      },
-                      { name: document.day, cell: ({ createdAt }) => Moment(h, words, createdAt) },
-                      { name: document.amount, cell: ({ amount }) => format.money(amount), isNumber: true },
-                    ],
+            Head(h, {
+              title: page.title(h.h1),
+              about: why,
+              actions: [
+                isOffered &&
+                  LinkButton(h, {
+                    label: own.buy,
+                    look: "main",
+                    href: CustomerRoute.Credit.href({ search: { ...selection, form: "add" } }),
                   }),
-                  Pager(h, words, h.props.route.search.before, nextOf(credit), (search) =>
-                    CustomerRoute.Credit.href({ search }),
+                DownloadButton(h, visit.site, {
+                  label: texts.products.export,
+                  path: addresses.billing.creditFile({ query: selection }),
+                }),
+              ],
+            }),
+            Front(h, {
+              props: { title: isOffered && form === "add" ? own.buy : null, name: "form" },
+              slots: {
+                form: summary !== null && TopUp(h, { props: { balance: summary.balance, offer: summary.offer } }),
+              },
+            }),
+            summary !== null &&
+              Figures(h, [
+                [own.balance, format.money(summary.balance)],
+                [own.bought(year), format.money(summary.bought)],
+                [own.used(year), format.money(summary.used)],
+                [own.earned(year), summary.commission.amount > 0 ? format.money(summary.commission) : null],
+                [own.limit, summary.limit === null ? null : format.money(summary.limit)],
+              ]),
+            summary !== null &&
+              SettingLines(h, [
+                {
+                  key: "automatic",
+                  name: own.automatic,
+                  end: AutomaticSwitch(h, {
+                    props: {
+                      subject: null,
+                      id: "automatic-credit",
+                      isOn: summary.isAutomatic,
+                      isOff: false,
+                      label: own.automatic,
+                      isBare: true,
+                      told: { on: own.turnedOn, off: own.turnedOff },
+                    },
+                  }),
+                },
+              ]),
+            Filter(
+              h,
+              FilterText({ label: own.search, name: "search", value: selection.search }),
+              FilterChoice({
+                label: invoices.step,
+                name: "kind",
+                value: selection.kind,
+                options: Array.map(CreditKind.literals, (value) => ({ value, label: vocabulary.creditKind[value] })),
+              }),
+              FilterChoice({
+                label: common.payMethods.year,
+                name: "year",
+                value: selection.year,
+                options: Array.map(summary?.years ?? [], (value) => ({ value, label: value })),
+              }),
+            ),
+            Loaded(h, words, h.queries.changes, (changes) =>
+              Array.isReadonlyArrayEmpty(changes.entries)
+                ? Empty(h, {
+                    text: Array.isReadonlyArrayEmpty(Struct.keys(selection)) ? own.empty : common.notFound,
+                    add: null,
+                  })
+                : h.div.class("stack").children(
+                    Several(
+                      h,
+                      words,
+                      {
+                        rows: changes.entries,
+                        name: (change) => creditContents(words, naming, change),
+                        actions: false,
+                      },
+                      List(h, words, {
+                        label: texts.titles.Credit,
+                        rows: changes.entries,
+                        name: (change) => creditContents(words, naming, change),
+                        href: () => null,
+                        first: { name: texts.billing.owed.contents },
+                        columns: [
+                          { name: document.day, cell: (within, { createdAt }) => Moment(within, words, createdAt) },
+                          { name: invoices.step, cell: (_, { reason }) => vocabulary.creditKind[kindOf(reason)] },
+                          {
+                            name: invoices.invoice,
+                            cell: (within, { invoice }) =>
+                              invoice === null
+                                ? null
+                                : within.a
+                                    .attr("href", CustomerRoute.Invoice.href({ params: { id: invoice.id } }))
+                                    .children(invoice.number),
+                          },
+                          {
+                            name: document.amount,
+                            isNumber: true,
+                            isBeside: true,
+                            cell: (_, { amount }) => format.moneyChange(amount),
+                          },
+                          { name: own.balance, isNumber: true, cell: (_, { balance }) => format.money(balance) },
+                        ],
+                      }),
+                    ),
+                    Pager(h, words, before, nextOf(changes), (more) =>
+                      CustomerRoute.Credit.href({ search: { ...selection, ...more } }),
+                    ),
                   ),
-                ),
-              ),
             ),
           ),
       });
     },
   })
-  .pipe(Component.provide([ListCredit.layer, BuyCredit.layer]));
+  .pipe(Component.provide([ListCredit.layer, SumUpCredit.layer]));

@@ -45,7 +45,9 @@ export interface Column<A, By> {
   readonly by?: By;
   /** Numbers stand at the end, so that their digits are below each other. */
   readonly isNumber?: boolean;
-  /** Whether it says of a row what the last column says too. A block on a narrow screen has that once. */
+  /** It stands beside the name of its row on a narrow screen, where otherwise the last column does. */
+  readonly isBeside?: boolean;
+  /** Whether it says of a row what stands beside its name too. A block on a narrow screen has that once. */
   readonly isSaid?: (row: A) => boolean;
 }
 
@@ -203,7 +205,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
     readonly group?: (row: A) => Group;
     /** What stands beside or below the name. */
     readonly about?: (h: H, row: A) => ReadonlyArray<Shown>;
-    /** The last of them, an amount or a state, stands beside the name of its row on a narrow screen. */
+    /** Unless another one says so, the last of them, an amount or a state, stands beside the name on a narrow screen. */
     readonly columns: ReadonlyArray<Column<A, By> | false>;
     /** What is done with a row next, such as to pay it: the way there, at the end of the row. */
     readonly next?: (row: A) => { readonly label: string; readonly href: string } | null;
@@ -230,6 +232,10 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
   const ids = Array.map(rows, Struct.get("id"));
   const choosable = Array.map(Array.filter(rows, canChoose), Struct.get("id"));
   const columns = Array.filter(possible, (column) => column !== false);
+  const beside = Option.getOrElse(
+    Array.findFirstIndex(columns, ({ isBeside = false }) => isBeside),
+    () => columns.length - 1,
+  );
   const blocks = group === undefined ? [{ id: "all", group, rows }] : blocksOf(rows, group);
   const headOf = (within: H, chosen: ReadonlyArray<string> | null, own: Group, members: ReadonlyArray<string>) => {
     const isWhole = chosen !== null && Array.every(members, (id) => Array.contains(chosen, id));
@@ -317,7 +323,7 @@ export const List = <M, A extends { readonly id: string }, By extends string>(
                       .key(column)
                       .class(
                         isNumber && "number",
-                        index === columns.length - 1 && "cell-beside",
+                        index === beside && "cell-beside",
                         isSaid?.(row) === true && "cell-said",
                       )
                       .attr("data-name", column)

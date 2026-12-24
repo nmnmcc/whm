@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, String, Struct } from "effect";
+import { Array, Effect, Ref, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
@@ -9,6 +9,7 @@ import * as Billing from "#server/Billing";
 import * as Invoices from "#server/Invoices";
 import { inquiry, known, ofAccount } from "#server/Operation";
 import * as Payables from "#server/Payables";
+import * as PaymentLinks from "#server/PaymentLinks";
 import * as Payments from "#server/Payments";
 import * as Transactions from "#server/Transactions";
 
@@ -105,8 +106,8 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const { id: customerId } = yield* World.addCustomer();
       const ids = yield* Effect.forEach([1000, 2000], (amount) => invoiceFor(customerId, amount));
       assert.strictEqual(yield* answerOf(gather(customerId, ids)), "joint_payments_disabled");
-      const { id, url } = yield* World.onAccount(customerId, Payables.request({ invoices: ids, announce: true }));
-      assert.isTrue(String.endsWith(`/joint-payments/${id}`)(url));
+      const { id, url } = yield* World.onAccount(customerId, PaymentLinks.request({ invoices: ids, announce: true }));
+      assert.include(url, "/pay/");
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PaymentRequested"), 1);
       World.isWith(yield* viewOf(customerId, id), { balance: World.dollars(3000) });

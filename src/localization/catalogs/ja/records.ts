@@ -214,6 +214,14 @@ export const activity: Messages["activity"] = (format) => ({
   MoneyStruck: ({ amount, reference }) => `入出金 ${reference} の ${format.money(amount)} の記録を取消`,
   TransactionEdited: ({ reference }) => `入出金 ${reference} を編集`,
   InvoicesGathered: ({ amount, invoices }) => `${invoices} を ${format.money(amount)} の 1 回払いに統合`,
+  PaymentLinkMade: ({ amount, invoices, recipient, until }) =>
+    recipient === null
+      ? `${invoices} の支払いリンクを作成：${format.money(amount)}、${format.day(until)}まで有効`
+      : `${invoices} の支払いリンクを ${recipient} に送信：${format.money(amount)}、${format.day(until)}まで有効`,
+  PaymentLinkWithdrawn: ({ invoices, recipient }) =>
+    recipient === null
+      ? `${invoices} の支払いリンクを取り消し`
+      : `${recipient} に送った ${invoices} の支払いリンクを取り消し`,
   PaymentReminded: ({ amount, invoices }) => `${invoices} の支払いを依頼：残額 ${format.money(amount)}`,
   PaymentMissing: ({ invoice: number }) => `請求書 ${number} の入金が期日までに未着`,
   CreditAdjusted: ({ amount, note }) => `残高を ${format.money(amount)} 調整：${note}`,
@@ -405,6 +413,7 @@ export const activity: Messages["activity"] = (format) => ({
   FieldPasswordShown: ({ field }) => `「${field}」のパスワードを表示`,
   PayerChanged: ({ payer }) => (payer === null ? "請求書の宛名を顧客に戻す" : `請求書の宛名を ${payer} に変更`),
   MailsChosen: () => "受け取るメールを変更",
+  CreditUseChosen: ({ isAutomatic }) => (isAutomatic ? "新しい請求書に残高を使用" : "新しい請求書への残高の使用を停止"),
   ReceivingChosen: () => "請求書の受け取り方法を変更",
   ConsentGiven: ({ words }) => (words === null ? "お知らせとご案内を希望" : `お知らせとご案内を希望：「${words}」`),
   ConsentWithdrawn: () => "お知らせとご案内の受け取りを停止",
