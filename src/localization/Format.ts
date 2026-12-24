@@ -155,6 +155,9 @@ const build = (reader: Reader) => {
     /** What a unit costs of what is paid for by how much is used, with as many decimals as that needs. */
     unitPrice: (price: UnitPrice, { code, decimals }: Currency): string =>
       written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, code),
+    /** The same where its currency is said elsewhere, such as in a field to fill in. */
+    unitAmount: (price: UnitPrice, { decimals }: Currency): string =>
+      written(Amount.Amount.make(price), { decimals, finer: finerDecimals }, null),
     /** How much of something was used. */
     quantity: (quantity: Quantity): string => quantities.format(quantity / 1000),
     /** An amount where its currency is said elsewhere, such as in a field to fill in. */

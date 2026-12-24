@@ -36,6 +36,16 @@ const tariff = (included: number, scheme: Scheme, ...steps: Array.NonEmptyReadon
 const charges = (...of: Parameters<typeof state>) =>
   Array.map(state(...of).charges, ({ amount, quantity }) => [quantity / 1000, amount]);
 
+/** Prices by use whose steps begin at these quantities. */
+const from = (...starts: ReadonlyArray<number>) => ({
+  disk: null,
+  traffic: {
+    included: 0,
+    scheme: "graduated",
+    steps: Array.map(starts, (each) => ({ from: each, prices: { USD: 100 } })),
+  },
+});
+
 describe("What is used", () => {
   it("is counted in thousandths of a gigabyte: all that went through, or the average of what was there", () => {
     assert.strictEqual(quantityOf("traffic", 1536, 3), 1500);
@@ -161,21 +171,11 @@ describe("What is used", () => {
     assert.isNull(warningFor({ included: gigabytes(5), used: null }));
   });
 
-  it("has steps that rise from 0, and each currency and measure once", () => {
+  it("has steps that rise from 0", () => {
     const takes = Schema.is(UsagePrices);
-    const prices = [{ currency: "USD", price: 100 }] as const;
-    const of = (...from: ReadonlyArray<number>) => [
-      {
-        metric: "traffic",
-        included: 0,
-        scheme: "graduated",
-        steps: Array.map(from, (each) => ({ from: each, prices })),
-      },
-    ];
-    assert.isTrue(takes(of(0, 10, 20)));
-    assert.isFalse(takes(of(10)));
-    assert.isFalse(takes(of(0, 10, 10)));
-    assert.isFalse(takes(of()));
-    assert.isFalse(takes([...of(0), ...of(0)]));
+    assert.isTrue(takes(from(0, 10, 20)));
+    assert.isFalse(takes(from(10)));
+    assert.isFalse(takes(from(0, 10, 10)));
+    assert.isFalse(takes(from()));
   });
 });

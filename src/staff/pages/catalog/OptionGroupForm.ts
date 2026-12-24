@@ -118,7 +118,7 @@ export const OptionGroupInputs = <M>(
           h.div.class("row").children(
             h.h3.id(form.id(`${path}-title`)).children(label),
             about !== null && h.span.class("faint small").children(about),
-            hidden && Status(h, "warn", catalog.hidden),
+            hidden && Status(h, "warn", catalog.status.unlisted),
             // What is wrong would not be seen otherwise.
             !isOpen && form.problem(path) !== undefined && Status(h, "bad", own.incomplete),
           ),
@@ -155,7 +155,7 @@ export const OptionGroupInputs = <M>(
             moduleValue(Form.at(cell, "moduleValue")),
           ),
         prices(Form.at(cell, "prices")),
-        fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden }),
+        fields.checkbox(Form.at(cell, "hidden"), { label: catalog.status.unlisted }),
       );
 
   /** What only the options of one kind have. */
@@ -266,7 +266,7 @@ export const OptionGroupInputs = <M>(
         }),
       ),
       particulars(cell),
-      fields.checkbox(Form.at(cell, "hidden"), { label: catalog.hidden }),
+      fields.checkbox(Form.at(cell, "hidden"), { label: catalog.status.unlisted }),
     );
 
   const options = fields.cell("options");

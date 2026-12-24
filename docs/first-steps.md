@@ -98,11 +98,13 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 ## 7. A product
 
 1. Choose **New product** in **Products → Products**. Its **Name**, its **Kind**, a **Product group** and one **Price**
-   are enough: with **Put on sale** it is in the store. Groups are the sections of the store, and **New group** makes
-   one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
+   are enough. From the page of the first steps it is in the store at once. From the list it begins as a
+   [draft](billing.md#changes-of-a-product), which only staff see until you press **Put on sale**. Groups are the sections
+   of the store, and **New group** makes one together with the product. If a server of yours has a panel, choose it as well, and say what the plan is called
    there. In your other currencies the product costs as much by their exchange rate, until you enter prices of their
    own.
-2. The page of the product has everything else. What matters most:
+2. The page of the product has everything else, under **Content**, **Prices**, **Setup** and **Extras and changes**. What
+   matters most:
 
    - **Payment type** and the **Prices**. A cycle without a price is not offered. With 0 it is free.
    - **Panel** and, below it, what the panel is told, such as the **Package** in cPanel. The package has to be there already.
@@ -115,13 +117,13 @@ Without a server, staff set up services by hand and note it in wsctl. With a **D
 4. Configurable options are in the same part of the menu. An option can change a setting of the product at the panel, such
    as the memory of a virtual machine: give it the **Name at the panel** that [its panel
    expects](integrations.md#options-that-change-a-setting).
-5. Under **Custom fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
+5. Under **Order fields** of the product you say what else to [ask of those who order it](fields.md#fields-of-products). A
    product of the kind **Server** asks for its host name and root password by itself.
 6. [Add-ons](billing.md#add-ons) are there too: products that are sold with others. Choose the products, and whether the
    add-on has an account of its own or changes that of the service.
 
-The store no longer shows a product that you mark as **Hidden**. Whoever knows its address can still order it, which is how
-you try one out.
+With **Hide in the store**, in the menu of the product, the store no longer shows it. Whoever knows its address can still
+order it, which is how you try one out.
 
 ## 8. Domains
 

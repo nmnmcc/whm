@@ -83,7 +83,7 @@ const takeFirstSteps = Effect.fnUntraced(function* (page: Page, mailPort: number
   yield* press("button", "Save");
   yield* comes("New product");
   yield* fill("name.en", "Starter");
-  yield* fill("group.name.en", "Web hosting");
+  yield* fill("place.name.en", "Web hosting");
   yield* fill("price", "9.90");
   yield* press("button", "Put on sale");
   yield* asked(() => page.getByText("No required steps open").waitFor());

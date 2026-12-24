@@ -1,130 +1,214 @@
-import { Array, Option, pipe, Schema } from "effect";
+/** One product: what it costs, how it sells, what of it is new, and what waits to be published. */
+import { Array, Match, Option, pipe, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { LoadedPage } from "#components/Loaded";
-import { Page } from "#components/Page";
-import { Head } from "#components/Record";
+import { Front } from "#components/Front";
+import { Lines } from "#components/Lines";
+import { Loaded } from "#components/Loaded";
+import { Beside, Figures, Part } from "#components/Record";
+import { Empty, Facts } from "#components/Show";
+import { Timeline } from "#components/Timeline";
 import { Words } from "#components/Words";
-import { CustomerRoute } from "#customer/routes";
-import { ProductId } from "#domain/Ids";
+import type { CalendarDate } from "#domain/CalendarDate";
+import { endonyms, Language } from "#domain/Language";
+import { type ProductVersion, pricesOf } from "#domain/Products";
+import { moduleName } from "#localization/Cells";
 
-import { commands } from "../../Client.ts";
+import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { GetProduct, ProductState } from "./Parts.ts";
-import { choiceLayers, choices, choicesIn, EditForm, EditProduct, filledWith, ProductInputs } from "./ProductForm.ts";
+import { Visit } from "../../Visit.ts";
+import { partNames } from "./Drafts.ts";
+import { frameLayers, frameQueries, inStore, ProductPage } from "./Frame.ts";
+import { Publishing } from "./Publishing.ts";
+import { GetProductSales, Sales } from "./Sales.ts";
 
-class DuplicateProduct extends UiHttpApi.CommandService<DuplicateProduct>()("staff/DuplicateProduct", {
-  ...commands,
+class ListProductVersions extends UiHttpApi.QueryService<ListProductVersions>()("staff/ListProductVersions", {
+  ...queries,
   group: "catalog",
-  endpoint: "duplicateProduct",
-}) {}
-class RemoveProduct extends UiHttpApi.CommandService<RemoveProduct>()("staff/RemoveProduct", {
-  ...commands,
-  group: "catalog",
-  endpoint: "removeProduct",
+  endpoint: "productVersions",
 }) {}
 
-const args = (id: ProductId) => ({ params: { id } });
-const DuplicateButton = Action.make("DuplicateButton", ProductId, { command: DuplicateProduct, args });
-const RemoveButton = Action.make("RemoveButton", ProductId, { command: RemoveProduct, needs: "catalog.delete", args });
+const { Product: address } = Router.navigable(StaffRoute);
 
-const { Addons: addons, Product: address, Products: list } = Router.navigable(StaffRoute);
+const Message = UiSchema.TaggedEnum({ Published: {} });
 
-const Message = UiSchema.TaggedEnum({ Duplicated: { id: ProductId }, Removed: { isAddon: Schema.Boolean } });
+/** The timeline has room for so many days on which something changed. */
+const mostEvents = 4;
+/** The page has so many versions. */
+const mostVersions = 8;
 
 export const Product = Html.component({
   name: "Product",
   props: Schema.Struct({ route: StaffRoute.subset(["Product"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
-    product: { query: GetProduct, args: ({ props: { route } }) => ({ params: route.params }) },
-    ...choices,
+    ...frameQueries,
+    versions: { query: ListProductVersions, args: ({ props: { route } }) => ({ params: route.params }) },
+    sales: {
+      query: GetProductSales,
+      args: ({ props: { route }, reads: { visit } }) => (visit.may("reports") ? { params: route.params } : undefined),
+    },
   },
 })
   .make({
     init: () => null,
-    update: {
-      Duplicated: ($, { id }) =>
-        $.run(address.push({ params: { id }, search: { copied: "yes" } }).pipe(Command.asNoop)),
-      Removed: ($, { isAddon }) => $.run((isAddon ? addons : list).push().pipe(Command.asNoop)),
-    },
+    update: { Published: ($) => $.run(address.replace({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, words } = h.reads;
-      const { catalog: common } = texts;
+      const { texts, visit, words } = h.reads;
+      const { format, messages, naming } = words;
+      const { catalog: common, titles } = texts;
       const own = common.products;
-      return LoadedPage(
-        h,
-        words,
-        AsyncResult.all({ product: h.queries.product, data: choicesIn(h.queries) }),
-        ({ data, product }) => {
-          const name = words.translate(product.name);
-          const inStore = pipe(
-            data.groups,
-            Array.findFirst(({ id }) => id === product.place?.groupId),
-            Option.flatMap(({ slug: group }) =>
-              product.place === null
-                ? Option.none()
-                : Option.some(CustomerRoute.Product.href({ params: { group, product: product.place.slug } })),
-            ),
-            Option.getOrNull,
-          );
-          return Page(h, {
-            props: { title: name },
-            view: (page) =>
-              h.section
-                .key(product.id)
-                .class("stack")
-                .children(
-                  Head(h, {
-                    title: page.title(h.h1),
-                    state: ProductState(h, texts, product),
-                    actions: [
-                      inStore !== null &&
-                        h.a.class("button").attrs({ href: inStore, rel: "external" }).children(common.view),
-                      h.a
-                        .class("button")
-                        .attr("href", StaffRoute.ProductFields.href({ params: { id: product.id } }))
-                        .children(texts.titles.CustomFields),
-                      DuplicateButton(h, {
-                        props: { subject: product.id, label: own.duplicate },
-                        onEmit: { Done: ({ result }) => Message.Duplicated({ id: result }) },
-                      }),
-                      RemoveButton(h, {
-                        props: {
-                          subject: product.id,
-                          label: words.messages.common.remove,
-                          look: "bad",
-                          doubt: { question: common.question(name), consequence: common.consequence },
-                        },
-                        onEmit: { Done: () => Message.Removed({ isAddon: product.place === null }) },
-                      }),
-                    ],
-                  }),
-                  product.hidden &&
-                    h.props.route.search.copied !== undefined &&
-                    h.p.class("notice").attr("role", "status").children(own.copied),
-                  EditForm(h, {
-                    props: { subject: product.id, initial: filledWith(product) },
-                    view: (form) => ProductInputs(h, words, texts, form, data, product),
-                  }),
+      const { params, search } = h.props.route;
+      const { vocabulary } = messages;
+      const back = StaffRoute.Product.href({ params });
+      const isPublishing = search.do === "publish";
+      const sales = Option.getOrNull(AsyncResult.value(h.queries.sales));
+
+      return ProductPage(h, h.reads, h.queries, "Product", (known) => {
+        const { draft, product } = known;
+        const { delivery, id, payment, status, stock } = product;
+        const waiting = draft.changes.length;
+        const [standard] = visit.site.currencies;
+        const price = pipe(
+          pricesOf(payment),
+          Array.findFirst(({ currency }) => currency === standard?.code),
+          Option.flatMap(({ cycle, price: amount }) =>
+            standard === undefined
+              ? Option.none()
+              : Option.some(`${format.money({ amount, currency: standard })} · ${vocabulary.cycle[cycle]}`),
+          ),
+          Option.getOrElse(() => (payment._tag === "Free" ? vocabulary.payType.free : null)),
+        );
+        const names = partNames(texts);
+
+        /** What a version is about: its first one, its price, its state, or whatever else changed. */
+        const said = ({ number, parts, price: cost, status: became }: ProductVersion) =>
+          number === 1
+            ? own.firstPublished
+            : Array.contains(parts, "payment") && cost !== null
+              ? own.priceBecame(format.money(cost.amount))
+              : Array.isReadonlyArrayEmpty(parts)
+                ? common.status[became]
+                : Array.join(
+                    Array.map(parts, (part) => names[part]),
+                    " · ",
+                  );
+
+        return h.div.class("stack stack-l").children(
+          status === "draft" &&
+            h.p
+              .class("notice")
+              .attr("role", "status")
+              .children(search.copied === undefined ? own.draftNotice : own.copied),
+          Front(h, {
+            props: { title: isPublishing ? own.publish(format.count(waiting)) : null, name: "do" },
+            slots: {
+              form: isPublishing
+                ? Publishing(h, { props: { product, draft, back }, onEmit: { Published: () => Message.Published() } })
+                : null,
+            },
+          }),
+          Figures(h, [
+            [common.prices.price, price],
+            [
+              titles.Services,
+              sales === null
+                ? null
+                : visit.sees("Services") && sales.services > 0
+                  ? h.a
+                      .attr("href", StaffRoute.Services.href({ search: { productId: id } }))
+                      .children(format.number(sales.services))
+                  : format.number(sales.services),
+            ],
+            [own.income, sales === null ? null : format.money(sales.income)],
+            [own.stock, stock === null ? own.unlimited : format.number(stock)],
+            [own.unpublishedChanges, waiting === 0 ? null : format.number(waiting)],
+          ]),
+          Option.match(AsyncResult.value(h.queries.versions), {
+            onNone: () => null,
+            onSome: (versions) =>
+              Array.isReadonlyArrayNonEmpty(versions)
+                ? Timeline(
+                    h,
+                    words,
+                    common.status[status],
+                    // What was published on one day stays in its order, so the oldest comes first.
+                    Array.map(
+                      Array.reverse(Array.take(versions, mostEvents)),
+                      (version): readonly [string, CalendarDate] => [said(version), format.dayOf(version.publishedAt)],
+                    ),
+                  )
+                : null,
+          }),
+          Beside(
+            h,
+            [
+              Part(
+                h,
+                { title: titles.Setup },
+                Facts(h, [
+                  [own.when, vocabulary.setup[product.setup]],
+                  [
+                    own.panel,
+                    Match.valueTags(delivery, {
+                      Staff: () => own.noPanel,
+                      Feature: () => own.feature,
+                      Account: ({ plan }) => moduleName(plan.name, naming),
+                    }),
+                  ],
+                  [
+                    own.serverGroup,
+                    delivery._tag === "Account"
+                      ? delivery.serverGroup === ""
+                        ? own.anyServer
+                        : delivery.serverGroup
+                      : null,
+                  ],
+                  [
+                    own.languages,
+                    format.list(
+                      Array.map(
+                        Array.filter(Language.literals, (language) => (product.name[language] ?? "") !== ""),
+                        (language) => endonyms[language],
+                      ),
+                    ),
+                  ],
+                  [
+                    common.address,
+                    Option.match(inStore(known), { onNone: () => null, onSome: (path) => h.code(path) }),
+                  ],
+                ]),
+              ),
+              Part(
+                h,
+                { title: own.versions },
+                Loaded(h, words, h.queries.versions, (versions) =>
+                  Array.isReadonlyArrayNonEmpty(versions)
+                    ? Lines(
+                        h,
+                        own.versions,
+                        Array.map(Array.take(versions, mostVersions), (version) => ({
+                          key: `${version.number}`,
+                          name: said(version),
+                          about: Array.join(
+                            Array.filter([version.admin, format.instant(version.publishedAt)], Predicate.isNotNull),
+                            " · ",
+                          ),
+                        })),
+                      )
+                    : Empty(h, { text: own.noVersions }),
                 ),
-          });
-        },
-      );
+              ),
+            ],
+            sales !== null && Sales(h, words, texts, sales),
+          ),
+        );
+      });
     },
   })
-  .pipe(
-    Component.provide([
-      GetProduct.layer,
-      ...choiceLayers,
-      EditProduct.layer,
-      DuplicateProduct.layer,
-      RemoveProduct.layer,
-    ]),
-  );
+  .pipe(Component.provide([...frameLayers, ListProductVersions.layer, GetProductSales.layer]));

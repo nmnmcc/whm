@@ -9,6 +9,7 @@ import { Editing, Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
 import { Status } from "#components/Show";
 import { Table } from "#components/Table";
@@ -21,7 +22,8 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { GetProduct } from "../catalog/Parts.ts";
+import { Visit } from "../../Visit.ts";
+import { frameLayers, frameQueries, ProductPage } from "../catalog/Frame.ts";
 import { ListDepartments } from "../support/Desk.ts";
 
 type Values = typeof FieldInput.Encoded;
@@ -478,10 +480,10 @@ export const ProductFields = Html.component({
   props: Schema.Struct({ route: StaffRoute.subset(["ProductFields"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
+    ...frameQueries,
     fields: { query: ListProductFields, args: ({ props }) => ({ params: props.route.params }) },
-    product: { query: GetProduct, args: ({ props }) => ({ params: props.route.params }) },
   },
 })
   .make({
@@ -497,63 +499,60 @@ export const ProductFields = Html.component({
       const hrefOf = (next: FieldId | "new") => StaffRoute.ProductFields.href({ params, search: { edit: next } });
       const back = StaffRoute.ProductFields.href({ params });
       const saved = { Sent: () => Message.Saved() };
-      const both = AsyncResult.all({ fields: h.queries.fields, product: h.queries.product });
-      return Page(h, {
-        props: { title: texts.titles.ProductFields },
-        view: (page) =>
-          Loaded(h, words, both, ({ fields, product }) => {
-            // An add-on is not ordered on a page of its own, so nothing of it is asked there.
-            const whose: Whose = product.place === null ? "addon" : "product";
-            const inputs = fieldInputs(h, words, own, whose, back);
-            return h.section.class("stack").children(
-              Heading(h, page.title(h.h1), { label: own.add, href: hrefOf("new") }, words.translate(product.name)),
-              Editing(h, search.edit, fields, {
-                adding: {
-                  title: own.add,
-                  form: () =>
-                    AddProductForm(h, {
-                      props: { subject: id, initial: { ...blank, staffOnly: whose === "addon" } },
-                      onEmit: saved,
-                      view: inputs,
+      return ProductPage(h, h.reads, h.queries, "ProductFields", ({ product }) => {
+        // An add-on is not ordered on a page of its own, so nothing of it is asked there.
+        const whose: Whose = product.place === null ? "addon" : "product";
+        const inputs = fieldInputs(h, words, own, whose, back);
+        return Loaded(h, words, h.queries.fields, (fields) =>
+          h.div.class("stack").children(
+            h.div(Opening(h, { props: { label: own.add, href: hrefOf("new"), look: "main", icon: "add" } })),
+            Editing(h, search.edit, fields, {
+              adding: {
+                title: own.add,
+                form: () =>
+                  AddProductForm(h, {
+                    props: { subject: id, initial: { ...blank, staffOnly: whose === "addon" } },
+                    onEmit: saved,
+                    view: inputs,
+                  }),
+              },
+              changing: {
+                title: own.edit,
+                form: (field) =>
+                  EditProductForm(h, {
+                    props: { subject: { id, field: field.id }, initial: filled(field) },
+                    onEmit: saved,
+                    view: inputs,
+                  }),
+              },
+            }),
+            Table(h, words, {
+              rows: fields,
+              key: (field) => field.id,
+              empty: { text: own.empty, add: null },
+              columns: [
+                ...fieldColumns(h, words, own, whose, hrefOf),
+                {
+                  name: null,
+                  cell: (field) =>
+                    RemoveProductButton(h, {
+                      key: field.id,
+                      props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "text" },
                     }),
                 },
-                changing: {
-                  title: own.edit,
-                  form: (field) =>
-                    EditProductForm(h, {
-                      props: { subject: { id, field: field.id }, initial: filled(field) },
-                      onEmit: saved,
-                      view: inputs,
-                    }),
-                },
-              }),
-              Table(h, words, {
-                rows: fields,
-                key: (field) => field.id,
-                empty: { text: own.empty, add: null },
-                columns: [
-                  ...fieldColumns(h, words, own, whose, hrefOf),
-                  {
-                    name: null,
-                    cell: (field) =>
-                      RemoveProductButton(h, {
-                        key: field.id,
-                        props: { subject: { id, field: field.id }, label: words.messages.common.remove, look: "text" },
-                      }),
-                  },
-                ],
-              }),
-            );
-          }),
+              ],
+            }),
+          ),
+        );
       });
     },
   })
   .pipe(
     Component.provide([
+      ...frameLayers,
       ListProductFields.layer,
       AddProductField.layer,
       EditProductField.layer,
       RemoveProductField.layer,
-      GetProduct.layer,
     ]),
   );

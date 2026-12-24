@@ -1329,7 +1329,7 @@ interface PlanOfPanel {
  * A running virtual machine of a new customer, on a server of its own at a panel of machines. Its product may cost
  * something by how much is used.
  */
-const machineAt = (plan: PlanOfPanel, hostname: string, usage: UsagePrices = []) =>
+const machineAt = (plan: PlanOfPanel, hostname: string, usage?: UsagePrices) =>
   Effect.gen(function* () {
     yield* operation(
       Effect.gen(function* () {
@@ -1350,7 +1350,7 @@ const machineAt = (plan: PlanOfPanel, hostname: string, usage: UsagePrices = [])
       prices: { monthly: 1000 },
       values: { module: plan.name, moduleSettings: plan.settings },
     });
-    if (Array.isReadonlyArrayNonEmpty(usage)) yield* operation(UsagePricing.save(product, usage));
+    if (usage !== undefined) yield* operation(UsagePricing.save(product, usage));
     const { id } = yield* running(customerId, product);
     return { customerId, id };
   });

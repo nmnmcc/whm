@@ -1,5 +1,5 @@
 /** Whether wsctl is well, and whether customers can come. */
-import { count, gt, type SQL, sql, sum } from "drizzle-orm";
+import { count, gt, ne, type SQL, sql, sum } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, Schema, Stream, String } from "effect";
 
 import { type CheckName, checks, type Finding, type Health, type Program, Step, type StepState } from "#domain/Health";
@@ -270,7 +270,7 @@ export const firstSteps = Effect.gen(function* () {
     currencies: currencies > 1,
     payment: Array.some(gateways, ({ enabled }) => enabled),
     server: yield* any(servers),
-    product: yield* any(products),
+    product: (yield* read.$count(products, ne(products.status, "draft"))) > 0,
     registrar: Array.some(registrars, ({ enabled }) => enabled),
     extensions: yield* any(tlds),
     colleagues: admins > 1,

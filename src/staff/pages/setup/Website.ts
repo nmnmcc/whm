@@ -10,6 +10,7 @@ import { Words } from "#components/Words";
 import { CustomerRoute } from "#customer/routes";
 import { addressIn } from "#domain/Site";
 import { resolve } from "#domain/Translated";
+import { isSold } from "#domain/Vocabulary";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -80,8 +81,8 @@ export const Website = Html.component({
                 h.h2(own.prices),
                 h.ul.class("stack").children(
                   // Add-ons have no page in the store, and so no price to show elsewhere.
-                  Array.flatMap(products, ({ id, name, place, retired }) =>
-                    retired || place === null
+                  Array.flatMap(products, ({ id, name, place, status }) =>
+                    !isSold(status) || place === null
                       ? []
                       : [
                           h.li.key(id).children(

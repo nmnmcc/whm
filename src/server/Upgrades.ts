@@ -31,6 +31,7 @@ import type {
   StaffUpgradeEntry,
   StaffUpgradeFilter,
 } from "#domain/Upgrades";
+import { isSold } from "#domain/Vocabulary";
 import { during, named } from "#localization/Counted";
 import { changeName } from "#localization/Ordered";
 
@@ -169,7 +170,7 @@ const price = Effect.fn("Upgrades.price")(function* (
   const isSame = product.id === old.id;
   // There is no price left that could change.
   if (service.status === "completed") return yield* Ledger.refuse("upgrade_not_offered");
-  if (!isSame && product.retired) return yield* Ledger.refuse("product_not_available");
+  if (!isSame && !isSold(product.status)) return yield* Ledger.refuse("product_not_available");
   const more = moreOf(service, { productId: product.id, quantity: wanted.quantity });
   if (Predicate.isNotNull(product.stock) && product.stock < more) return yield* Ledger.refuse("products_in_stock");
   if (wanted.quantity > 1 && product.quantities !== "scaling") return yield* Ledger.refuse("quantity_not_offered");

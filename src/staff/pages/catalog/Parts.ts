@@ -5,12 +5,13 @@ import type { Html } from "effect/ui/html";
 
 import type { Fields } from "#components/Fields";
 import type * as Form from "#components/Form";
-import { Status } from "#components/Show";
+import { type Mood, Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { ProductGroupView } from "#domain/ProductGroups";
 import type { ProductEntry } from "#domain/Products";
 import { slugOf } from "#domain/Text";
 import type { InEach } from "#domain/Translated";
+import { isSold, type ProductStatus } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
@@ -65,19 +66,19 @@ const filledShelves = ({ groups, products }: Shelves, { translate }: Wording, { 
     Array.filter((shelf) => shelf.products.length > 0),
   );
 
+const moods = {
+  draft: "warn",
+  listed: "good",
+  unlisted: "quiet",
+  retired: "quiet",
+} as const satisfies Record<ProductStatus, Mood>;
+
 /** Whether a product can be ordered, and by whom. */
 export const ProductState = <M>(
   h: Html.H<M>,
   { catalog: texts }: StaffTexts,
-  { hidden, retired, stock }: Pick<ProductEntry, "hidden" | "retired" | "stock">,
-) =>
-  retired
-    ? Status(h, "quiet", texts.retired)
-    : stock === 0
-      ? Status(h, "bad", texts.soldOut)
-      : hidden
-        ? Status(h, "warn", texts.hidden)
-        : Status(h, "good", texts.onSale);
+  { status, stock }: Pick<ProductEntry, "status" | "stock">,
+) => (stock === 0 && isSold(status) ? Status(h, "bad", texts.soldOut) : Status(h, moods[status], texts.status[status]));
 
 /** A choice of products, which stand below their groups as in the store. */
 export const ProductChecks = <M, Whole extends object>(
@@ -90,7 +91,10 @@ export const ProductChecks = <M, Whole extends object>(
   { hint, label: legend }: { readonly label: string; readonly hint?: string },
 ) => {
   // What is not sold any more is no choice, but one that was made before can be taken back.
-  const products = Array.filter(shelves.products, ({ id, retired }) => !retired || Array.contains(cell.value, id));
+  const products = Array.filter(
+    shelves.products,
+    ({ id, status }) => status !== "retired" || Array.contains(cell.value, id),
+  );
   return h.fieldset.class("field").children(
     h.legend(legend),
     hint !== undefined && h.p.class("field-hint").children(hint),

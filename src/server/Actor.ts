@@ -13,6 +13,9 @@ export const system: ActorKind = { _tag: "System" };
 export const adminId = (actor: ActorKind): Option.Option<AdminId> =>
   actor._tag === "Admin" ? Option.some(actor.id) : Option.none();
 
+/** The same for what is kept of who did something. */
+export const actingAdmin = Effect.map(Actor, (actor) => Option.getOrNull(adminId(actor)));
+
 /** The contact as whom someone acts, unless they are the owner of the account or staff. */
 export const contactId = (actor: ActorKind): ContactId | null => (actor._tag === "User" ? actor.contactId : null);
 

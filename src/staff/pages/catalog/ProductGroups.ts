@@ -145,7 +145,7 @@ export const ProductGroups = Html.component({
             ),
           fields.text(fields.cell("slug"), { label: common.address }),
           searchFields(fields, common, fields.cell("searchTexts")),
-          fields.checkbox(fields.cell("hidden"), { label: common.hidden }),
+          fields.checkbox(fields.cell("hidden"), { label: common.status.unlisted }),
           fields.finish(words.messages.common.save, StaffRoute.ProductGroups.href()),
         );
       };
@@ -205,7 +205,7 @@ export const ProductGroups = Html.component({
                       {
                         name: common.state,
                         cell: ({ hidden }) =>
-                          hidden ? Status(h, "warn", common.hidden) : Status(h, "good", common.onSale),
+                          hidden ? Status(h, "warn", common.status.unlisted) : Status(h, "good", common.status.listed),
                       },
                       {
                         name: titles.Products,

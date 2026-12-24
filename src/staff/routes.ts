@@ -116,7 +116,7 @@ import { TodoFilter } from "#domain/Todos";
 import { Step } from "#domain/Trend";
 import { StaffUpgradeFilter } from "#domain/Upgrades";
 import { UserFilter } from "#domain/Users";
-import { DocumentKind, QueueKind } from "#domain/Vocabulary";
+import { DocumentKind, PayType, ProductStatus, QueueKind, Setup } from "#domain/Vocabulary";
 import { DoneFilter, QueueFilter } from "#domain/Workbench";
 
 const text = Schema.optional(Schema.String);
@@ -313,7 +313,7 @@ export const StaffRoute = Route.union({
     params: { id: ServiceId },
     search: {
       form: Schema.optionalKey(
-        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move"]),
+        Schema.Literals(["edit", "fields", "handover", "suspend", "password", "cancel", "move", "reading", "limit"]),
       ),
     },
   }),
@@ -480,19 +480,35 @@ export const StaffRoute = Route.union({
     search: { before: Schema.optionalKey(NetworkIssueId), edit: editing(NetworkIssueId) },
   }),
 
-  Products: Route.make("/admin/products", { search: { edit: asked } }),
+  Products: Route.make("/admin/products", {
+    search: {
+      edit: asked,
+      status: Schema.optionalKey(ProductStatus),
+      search: Schema.optionalKey(Schema.String),
+      groupId: Schema.optionalKey(ProductGroupId),
+      setup: Schema.optionalKey(Setup),
+      payType: Schema.optionalKey(PayType),
+    },
+  }),
   Product: Route.make("/admin/products/:id", {
     params: { id: ProductId },
-    /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
-    search: { copied: Schema.optionalKey(Schema.Literal("yes")) },
+    search: {
+      /** Whether it was just made as a copy. It looks like its original, so that has to be said. */
+      copied: Schema.optionalKey(Schema.Literal("yes")),
+      /** What waits is in front of the page, to be published. */
+      do: Schema.optionalKey(Schema.Literal("publish")),
+    },
   }),
+  ProductContent: Route.make("/admin/products/:id/content", { params: { id: ProductId } }),
+  ProductPrices: Route.make("/admin/products/:id/prices", { params: { id: ProductId } }),
+  ProductDelivery: Route.make("/admin/products/:id/delivery", { params: { id: ProductId } }),
+  ProductMatch: Route.make("/admin/products/:id/match", { params: { id: ProductId } }),
   ProductFields: Route.make("/admin/products/:id/fields", {
     params: { id: ProductId },
     search: { edit: editing(FieldId) },
   }),
   ProductGroups: Route.make("/admin/product-groups", { search: { edit: editing(ProductGroupId) } }),
-  Addons: Route.make("/admin/addons"),
-  NewAddon: Route.make("/admin/addons/new"),
+  Addons: Route.make("/admin/addons", { search: { edit: asked } }),
   OptionGroups: Route.make("/admin/option-groups"),
   NewOptionGroup: Route.make("/admin/option-groups/new"),
   OptionGroup: Route.make("/admin/option-groups/:id", { params: { id: OptionGroupId } }),
@@ -781,10 +797,13 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NetworkIssues: "content",
   Products: "catalog",
   Product: "catalog",
+  ProductContent: "catalog",
+  ProductPrices: "catalog",
+  ProductDelivery: "catalog",
+  ProductMatch: "catalog",
   ProductFields: "catalog",
   ProductGroups: "catalog",
   Addons: "catalog",
-  NewAddon: "catalog.change",
   OptionGroups: "catalog",
   NewOptionGroup: "catalog.change",
   OptionGroup: "catalog",
