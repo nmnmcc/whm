@@ -66,7 +66,7 @@ What happens then depends on the answer:
 | cannot be reached, or answers with nonsense     | tries again after 10 seconds, 30 seconds, 90 seconds and so on, 8 times in all within about three hours |
 | refuses, such as for a package it does not know | gives up at once, as asking again would not help                                                        |
 
-What was given up is in **Operations → Status → Failed work**, and the staff get a mail about it. Once the cause is
+What was given up is in **Operations → Status → Health**, and the staff get a mail about it. Once the cause is
 gone, press **Try again**. If you did it by hand, press **Dismiss**.
 
 Each call and its answer is in **Operations → Records → Module calls**, without passwords and keys, for as many days as
@@ -504,7 +504,7 @@ whose user it takes for a new service:
 - If the customer has [shown that their address is theirs](security.md#whose-an-address-is), it is the user with this address,
   also one that wsctl did not make.
 - Otherwise it is the user of another service that the customer has at this server, or a new one. If somebody has the
-  address there already, the service waits in **Operations → Status → Failed work** and is tried again, until the
+  address there already, the service waits in **Operations → Status → Health** and is tried again, until the
   customer has opened the link in the mail with which wsctl asked them to confirm the address.
 - A service there cannot be [given to another customer](billing.md#another-customer-takes-over), who would get into
   everything that the old one has there. Sell the new customer a service of their own, and move the content at the panel.
@@ -648,7 +648,7 @@ enter it in wsctl as well. At ResellerClub, all domains are registered under the
 the **Reseller ID** stands in your profile there.
 
 - A domain that your account at the registrar has already is not ordered: it may be one of your own, or that of a
-  customer who left. The order of it is in **Operations → Status → Failed work**. If the domain does belong to this
+  customer who left. The order of it is in **Operations → Status → Health**. If the domain does belong to this
   customer, set its **Status** to **Active** on its page.
 - You pay the registrar from your balance there. wsctl does not look at it. Switch off automatic renewal there for
   domains that wsctl renews, as wsctl orders each renewal itself when it is paid. At NameSilo, wsctl registers domains
@@ -686,7 +686,7 @@ for staff in **Sales → Domains → Differences at registrars**, and **Take ove
 way the list keeps what was found, and staff who want **Differences at registrars** in their profile get a summary once
 a day. A year that was added elsewhere has not been paid for here: the domain is billed for it as usual.
 
-If a registration or a transfer comes to nothing, **Operations → Status → Failed work** has an entry with the reason
+If a registration or a transfer comes to nothing, **Operations → Status → Health** has an entry with the reason
 that the registrar gives, and the customer of a transfer gets a mail with it. Remove the cause, such as a lock at the
 previous registrar, and choose **Try again** there.
 
@@ -812,7 +812,7 @@ still arrives, and can be paid back.
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
-another currency, is in **Operations → Status → Failed work**, and the staff get a mail. It stays there until somebody
+another currency, is in **Operations → Status → Health**, and the staff get a mail. It stays there until somebody
 has decided: **Try again** books it once the cause is gone, and **Dismiss** leaves it out of the books. The invoice that
 was paid waits meanwhile. Nobody is reminded of it, or charged for it again.
 

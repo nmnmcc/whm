@@ -15,7 +15,6 @@ import { maxAttempts } from "#server/Jobs";
 import * as MailAccounts from "#server/MailAccounts";
 import { inquiry, known, operation } from "#server/Operation";
 import * as Support from "#server/Support";
-import * as Worker from "#server/Worker";
 
 import { addAdmin, addDepartment, telling } from "../support/desk.ts";
 import { letters } from "../support/mail.ts";
@@ -158,7 +157,7 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       World.isWith(yield* view(accountId), { trouble: null });
 
       const broken = { _tag: "File", accountId, validity: 1n, uid: 1, size: mail("Broken").length } as const;
-      yield* Worker.handle(broken, maxAttempts);
+      yield* World.handle(broken, maxAttempts);
       const [failure] = (yield* inquiry(Failures.list({}))).entries;
       World.isWith(failure ?? {}, { task: "file", subject: desk, matter: { _tag: "MailAccount", id: accountId } });
       yield* sql`alter table tickets drop constraint whole`;
@@ -169,8 +168,8 @@ layer(World.layer, { buildPerTest: true })("A mailbox", (test) => {
       assert.deepStrictEqual(yield* left, [2]);
       // Somebody has deleted the other one there, so that nothing is left to do.
       yield* World.Outside.use(({ mailbox }) => Ref.update(mailbox, (content) => ({ ...content, mails: [] })));
-      yield* Worker.handle({ ...broken, uid: 2 }, 1);
-      yield* Worker.handle({ ...broken, uid: 2 }, 1);
+      yield* World.handle({ ...broken, uid: 2 }, 1);
+      yield* World.handle({ ...broken, uid: 2 }, 1);
       assert.deepStrictEqual((yield* inquiry(Failures.list({}))).entries, []);
     }),
   );

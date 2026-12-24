@@ -467,7 +467,7 @@ common tax area.
 Such a rule **follows the published rate**, which you can switch on and off at each rule of a member state. wsctl asks
 for the rates each day before it issues invoices. A rate that has changed is in the **Activity log**, and counts for the
 invoices that are written from then on. If nobody answers, the invoices of the day have the rates of the day before, and
-wsctl goes on asking for some hours. Then it shows that in **Operations → Status → Failed work**.
+wsctl goes on asking for some hours. Then it shows that in **Operations → Status → Health**.
 
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
 Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
@@ -491,7 +491,7 @@ wsctl asks the authorities that are switched on in **Settings → Tax**. It asks
 entered, and again when the last answer is older than 30 days. **Until a number is confirmed, taxes are charged.** A
 customer sees in the account and at the checkout what is known about the number. If an authority does not know it, they
 get a mail. Nobody is told anything while the authority does not answer: wsctl tries again for some hours, then shows it
-in **Operations → Status → Failed work**, and asks again with the next daily work.
+in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
 sum there has no tax as soon as the authority confirms the number. If it takes longer than eight seconds, they see the
@@ -1327,7 +1327,7 @@ A document that would break a rule of its format is not issued, and nothing of i
 which rule, in their language. For an account that receives PDF only, nothing is refused: a document whose e-invoice
 would break a rule of EN 16931 is issued without one, and its invoice page has no XML for it. What wsctl issues by
 itself, such as a renewal, is left out of the daily work and tried again the next day, and **Operations → Status →
-Failed work** says that some of the work could not be done. wsctl cannot write an e-invoice in a currency with more than
+Health** says that some of the work could not be done. wsctl cannot write an e-invoice in a currency with more than
 two decimals, with a second tax, or with lines that are not subject to VAT beside other lines. For those, choose PDF
 only for the account.
 
@@ -1338,7 +1338,7 @@ receives through Peppol to your access point when it is issued, and asks until i
 **Settings → All connections → New connection**. It sends from your **Peppol ID**, which it has to have registered for you.
 
 Staff see each delivery at its invoice, with its state and when it changed: **Waiting**, **On its way**, **Delivered**
-or **Failed**, with what the access point said. A delivery that failed is in **Operations → Status → Failed work**, and
+or **Failed**, with what the access point said. A delivery that failed is in **Operations → Status → Health**, and
 the staff get a mail, as for one that waits because no access point is in use. Check the Peppol ID of the account, then
 press **Try again**: the same document is sent again, and never twice once it is on its way.
 

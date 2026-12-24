@@ -4,12 +4,13 @@ import { Array, Effect, pipe, Record, Redacted, Schema, String } from "effect";
 import type { BrowserContext } from "playwright-core";
 
 import { given, open, password, signIn as enter } from "#demo/Browser";
-import { staffEmail } from "#demo/Sample";
+import { lena, staffEmail } from "#demo/Sample";
 import { PasswordReset } from "#domain/Credentials";
 import { looking } from "#domain/Permission";
 import { AdminInput, RoleInput } from "#domain/Staff";
 import { needs, StaffRoute } from "#staff/routes";
 
+import { failedSetup } from "../failing.ts";
 import { Installation } from "../installation.ts";
 import { asked, browsers, signIn, visitor } from "../person.ts";
 import { at, firstOf, walk } from "../walk.ts";
@@ -62,6 +63,7 @@ export const everything = Effect.fn("everything")(function* (part: keyof typeof 
   // What can be done with a service depends on whether it runs.
   const { id } = yield* firstOf(context, "services?status=active");
   const product = yield* triedProduct(context);
+  yield* failedSetup(context, { customer: lena, domain: "taken.example" });
   const staff = yield* walk(
     context,
     StaffRoute,

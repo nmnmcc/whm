@@ -18,8 +18,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { ChangingPlan } from "./ChangingPlan.ts";
+import { GetService } from "./GetService.ts";
 import { MovingDueDay } from "./MovingDueDay.ts";
-import { GetService } from "./Service.ts";
 
 const Message = UiSchema.TaggedEnum({ Changed: { invoice: Schema.NullOr(InvoiceName) } });
 

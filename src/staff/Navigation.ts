@@ -307,12 +307,7 @@ const all: ReadonlyArray<Section> = [
     area: "operations",
     icon: "server",
     pages: [
-      pages(
-        "health",
-        entry("Health", StaffRoute.Health),
-        entry("Failures", StaffRoute.Failures),
-        entry("Backups", StaffRoute.Backups),
-      ),
+      pages("health", entry("Health", StaffRoute.Health), entry("Backups", StaffRoute.Backups)),
       pages(
         "work",
         entry("Automation", StaffRoute.Automation),

@@ -111,7 +111,7 @@ like yours, but you do not define them. They come with the registrar of the exte
 - Staff change it there with **Edit**. If the domain is registered, the registrar is told at once, together with the contacts
   that the registry has. The form names what a registry does not let anybody change: that is only noted in wsctl.
 - If you give a domain another registrar, that one may ask other fields. A domain that waits to be registered and lacks
-  one of them is in **Operations → Status → Failed work** until staff have filled it in and chosen **Try again**.
+  one of them is in **Operations → Status → Health** until staff have filled it in and chosen **Try again**.
 
 ## Where the values go
 

@@ -22,7 +22,6 @@ import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import * as Transactions from "#server/Transactions";
-import * as Worker from "#server/Worker";
 
 import { addAdmin, answerOf, asAdmin, telling } from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -407,7 +406,7 @@ layer(World.layer, { buildPerTest: true })("Customers pay", (test) => {
       yield* Ref.set(trouble, undefined);
 
       const before = (yield* Ref.get(calls)).length;
-      const charge = Worker.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1);
+      const charge = World.handle({ _tag: "Charge", invoiceId: id, declined: [] }, 1);
       yield* Effect.all([Effect.exit(pay(card)), Effect.exit(charge)], { concurrency: "unbounded" });
       yield* Effect.exit(pay(card));
       assert.strictEqual((yield* Ref.get(calls)).length, before + 1);

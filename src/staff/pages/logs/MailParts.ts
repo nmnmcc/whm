@@ -70,7 +70,7 @@ export const MailContent = <M>(
         state !== "returned" &&
           h.div(
             state === "failed"
-              ? LinkButton(h, { label: texts.titles.Failures, look: "text", href: StaffRoute.Failures.href() })
+              ? LinkButton(h, { label: texts.titles.Failure, look: "text", href: StaffRoute.Health.href() })
               : LinkButton(h, {
                   label: own.rules,
                   look: "text",

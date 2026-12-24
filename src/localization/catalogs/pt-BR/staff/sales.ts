@@ -260,7 +260,6 @@ export const sales: StaffTexts["sales"] = {
       next: "Próximo servidor com vaga",
       usernameHint: "Em branco, um novo é escolhido",
       byHand: "Marcar como instalado",
-      byHandQuestion: (name: string) => `Marcar ${name} como instalado`,
       byHandConsequence: "Não muda nada no servidor",
       test: "Testar conexão",
       work: "Falhas no servidor",

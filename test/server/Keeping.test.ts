@@ -246,10 +246,12 @@ layer(World.layer)("The database", (test) => {
         ORDER BY name`;
       // No answer shows what these say.
       assert.deepStrictEqual(unnoted, [
+        { name: "attempts" },
         { name: "changes" },
         { name: "jobs" },
         { name: "jobs_migrations" },
         { name: "kept_calls" },
+        { name: "server_soundings" },
         { name: "tries" },
       ]);
     }),

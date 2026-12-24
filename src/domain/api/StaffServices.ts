@@ -17,6 +17,7 @@ import { DueDayMove, DueDayQuote, Movable } from "../Renewals.ts";
 import { ServiceCourse } from "../ServiceCourse.ts";
 import {
   Leniency,
+  ByHandInput,
   EndingQuotes,
   PanelAbilities,
   PanelWork,
@@ -116,13 +117,14 @@ export class StaffServicesApi extends HttpApiGroup.make("staffServices")
       "services.commands",
     ),
     /**
-     * Takes a service that is not set up as set up, because somebody has made its account at the panel by hand. The
-     * customer gets the mail about it as usual.
+     * Takes a service that is not set up as set up, because somebody has made its account at the panel by hand. To say
+     * that the account has another name than the service needs `services.passwords` too.
      */
-    HttpApiEndpoint.put("createdByHand", "/services/:id/setup", { params, error }).annotate(
-      NeedsOfStaff,
-      "services.commands",
-    ),
+    HttpApiEndpoint.put("createdByHand", "/services/:id/setup", {
+      params,
+      payload: ByHandInput,
+      error: [...error, Forbidden],
+    }).annotate(NeedsOfStaff, "services.commands"),
     /** What can be done with the service at its panel. */
     HttpApiEndpoint.get("abilities", "/services/:id/abilities", { params, success: PanelAbilities, error }),
     /** Does to the machine what its module offers, such as restarting it. */

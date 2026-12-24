@@ -22,8 +22,8 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Trouble } from "../setup/ServerConnection.ts";
+import { GetService } from "./GetService.ts";
 import { RecordTable } from "./RecordTable.ts";
-import { GetService } from "./Service.ts";
 import { ListPlaces, ServiceFields } from "./ServiceFields.ts";
 
 class GetAccount extends UiHttpApi.QueryService<GetAccount>()("staff/GetServiceAccount", {

@@ -3,7 +3,7 @@ import { Array, Effect, Exit, Layer, Logger, Redacted, Ref } from "effect";
 import { TestClock } from "effect/testing";
 
 import * as Amount from "#domain/Amount";
-import { MailId } from "#domain/Ids";
+import { type FailureId, MailId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
@@ -11,8 +11,7 @@ import { Database } from "#server/database/Database";
 import * as Failures from "#server/Failures";
 import { Unsettled } from "#server/Jobs";
 import { ModuleError } from "#server/modules/ModuleError";
-import { Probe } from "#server/modules/Probe";
-import { operation } from "#server/Operation";
+import { inquiry, operation } from "#server/Operation";
 import * as Payments from "#server/Payments";
 import * as Plugins from "#server/Plugins";
 import { Postman } from "#server/Postman";
@@ -21,6 +20,7 @@ import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
+const failureOf = (id: FailureId) => inquiry(Failures.view(id));
 const failures = World.failures;
 
 /** A paid order whose service is not set up yet. */
@@ -41,9 +41,9 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       const { trouble } = yield* World.Outside;
       const { job, service } = yield* paid;
       yield* Ref.set(trouble, World.unreachable);
-      assert.isTrue(Exit.isFailure(yield* Effect.exit(Worker.handle(job, 1))));
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(World.handle(job, 1))));
       assert.lengthOf(yield* failures, 0);
-      assert.isTrue(Exit.isSuccess(yield* Effect.exit(Worker.handle(job, 8))));
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(World.handle(job, 8))));
       World.isWith(yield* World.serviceNow(service.id), { status: "pending" });
       const [failure, ...more] = yield* failures;
       assert(failure !== undefined);
@@ -60,12 +60,61 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
     }),
   );
 
+  test.effect("tell staff of each time that they were tried, also after they were done again", () =>
+    Effect.gen(function* () {
+      const { trouble } = yield* World.Outside;
+      const { read } = yield* Database;
+      const { customerId, job, service } = yield* paid;
+      const known = read.query.attempts.findMany();
+      // The mails to staff do not get away either.
+      const retried = read.query.attempts.findFirst({ where: { jobId: { like: "again:%" } } });
+      const turn = (id: string, attempt: number) => Effect.exit(Worker.handle(job, { id, attempt }));
+      yield* Ref.set(trouble, World.unreachable);
+      yield* turn("setup", 1);
+      yield* turn("setup", 2);
+      const [noted] = yield* known;
+      World.isWith(noted, { jobId: "setup", names: [service.id] });
+      assert.lengthOf(noted?.made ?? [], 2);
+
+      yield* turn("setup", 8);
+      assert.deepStrictEqual(yield* known, []);
+      const [failure] = yield* failures;
+      assert(failure !== undefined);
+      const view = yield* failureOf(failure.id);
+      assert.lengthOf(view.attempts, 3);
+      for (const { took, trouble: why } of view.attempts) {
+        assert.isNumber(took);
+        assert.deepStrictEqual(why, { _tag: "Elsewhere", detail: "No answer." });
+      }
+      World.isWith(view, { task: "create", domain: "example.com", amount: null });
+      assert.strictEqual(view.customer?.id, customerId);
+      assert.isNotNull(view.order);
+      World.isWith(view.call ?? undefined, { action: "create", failed: true });
+
+      yield* operation(Failures.retry(failure.id));
+      yield* World.work;
+      const again = yield* retried;
+      assert.lengthOf(again?.made ?? [], 4);
+      yield* turn(again?.jobId ?? "", 8);
+      const [last] = yield* failures;
+      assert(last !== undefined);
+      assert.lengthOf((yield* failureOf(last.id)).attempts, 5);
+
+      // Once it is done, nobody has to know how long that took.
+      yield* operation(Failures.retry(last.id));
+      yield* Ref.set(trouble, undefined);
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(service.id), { status: "active" });
+      assert.isUndefined(yield* retried);
+    }),
+  );
+
   test.effect("are given up at once when another system refuses", () =>
     Effect.gen(function* () {
       const { trouble } = yield* World.Outside;
       const { job } = yield* paid;
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "The name is taken." }));
-      yield* Worker.handle(job, 1);
+      yield* World.handle(job, 1);
       const [failure] = yield* failures;
       assert(failure !== undefined);
       yield* operation(Failures.dismiss(failure.id));
@@ -89,7 +138,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
       });
       const loggers = yield* Layer.build(Logger.layer([logger]));
       const run = (attempt: number) =>
-        Worker.handle(job, attempt).pipe(Effect.provideService(Postman, broken), Effect.provideContext(loggers));
+        World.handle(job, attempt).pipe(Effect.provideService(Postman, broken), Effect.provideContext(loggers));
       assert.instanceOf(yield* Effect.flip(run(1)), Unsettled);
       yield* run(8);
       const [failure] = yield* failures;
@@ -108,8 +157,8 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { job } = yield* paid;
-      yield* Worker.handle(job, 1);
-      yield* Worker.handle(job, 1);
+      yield* World.handle(job, 1);
+      yield* World.handle(job, 1);
       assert.deepStrictEqual(yield* Ref.get(calls), ["create example.com"]);
       assert.lengthOf(yield* failures, 0);
     }),
@@ -119,7 +168,7 @@ layer(World.layer, { buildPerTest: true })("Jobs", (test) => {
     Effect.gen(function* () {
       const { calls } = yield* World.Outside;
       const { job, service } = yield* paid;
-      const exits = yield* Effect.all(Array.replicate(Effect.exit(Worker.handle(job, 1)), 6), {
+      const exits = yield* Effect.all(Array.replicate(Effect.exit(World.handle(job, 1)), 6), {
         concurrency: "unbounded",
       });
       assert.isTrue(Array.some(exits, Exit.isSuccess));
@@ -242,7 +291,7 @@ layer(World.layer, { buildPerTest: true })("Payment processors", (test) => {
       const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Declined." }));
-      yield* Worker.handle({ _tag: "Charge", invoiceId: invoice.id, declined: [] }, 1);
+      yield* World.handle({ _tag: "Charge", invoiceId: invoice.id, declined: [] }, 1);
       yield* Ref.set(trouble, undefined);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PaymentFailed"), 1);
@@ -256,9 +305,7 @@ layer(World.layer, { buildPerTest: true })("What is done by time", (test) => {
   test.effect("is left until wsctl is set up, as only then is it known when a day begins", () =>
     Effect.gen(function* () {
       yield* TestClock.setTime(Date.parse("2025-03-29T12:00:00Z"));
-      // No server is looked at where there is none.
-      const probe = Layer.succeed(Probe, { isAnswering: () => Effect.never, vitals: () => Effect.never });
-      yield* Layer.build(Layer.provide(Worker.layer, probe));
+      yield* Layer.build(Worker.layer);
       yield* TestClock.withLive(Effect.sleep("2 seconds"));
       const { read } = yield* Database;
       assert.lengthOf(yield* read.query.dailyRuns.findMany(), 0);

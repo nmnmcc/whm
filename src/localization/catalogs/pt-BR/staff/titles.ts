@@ -185,7 +185,7 @@ export const titles: StaffTexts["titles"] = {
   DomainFindings: "Diferenças nos registradores",
   HostedDomains: "Domínios hospedados",
   Whois: "Consultar um domínio",
-  Failures: "Tarefas com falha",
+  Failure: "Tarefas com falha",
   Mistakes: "Erros do wsctl",
   Calendar: "Calendário",
   Todos: "Tarefas",

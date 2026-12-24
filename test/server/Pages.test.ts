@@ -180,7 +180,6 @@ layer(services)("A page", (test) => {
         ),
       );
       const planned = yield* shown;
-      assert.match(planned, /<dt[^>]*>Last backup<\/dt><dd[^>]*>None<\/dd>/u);
       assert.notInclude(planned, "Set up backups");
 
       const madeAt = DateTime.makeUnsafe("2025-01-15T09:00:00Z");

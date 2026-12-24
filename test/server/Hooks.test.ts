@@ -16,7 +16,6 @@ import { audit, inquiry, operation } from "#server/Operation";
 import * as Support from "#server/Support";
 import * as TicketStatuses from "#server/TicketStatuses";
 import * as Upgrades from "#server/Upgrades";
-import * as Worker from "#server/Worker";
 
 import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
@@ -193,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("Hooks", (test) => {
       assert(first !== undefined && second !== undefined);
 
       const bring = (deliveryId: typeof first.id, attempt: number) =>
-        Effect.exit(Worker.handle({ _tag: "Tell", deliveryId }, attempt));
+        Effect.exit(World.handle({ _tag: "Tell", deliveryId }, attempt));
       assert.isTrue(Exit.isFailure(yield* bring(first.id, 1)));
       assert.isNull((yield* inquiry(Hooks.view(id))).failingSince);
       yield* bring(first.id, 8);

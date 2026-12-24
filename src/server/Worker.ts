@@ -3,7 +3,7 @@
  * hours. One that cannot succeed, or never did, is given up: it is written
  * down for the staff, who are told by mail.
  */
-import { Array, Cause, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
+import { Array, Cause, DateTime, Duration, Effect, Exit, Layer, Option, Schedule, Schema } from "effect";
 
 import { NotFound, Refused, type Rule } from "#domain/Errors";
 import * as EuropeanUnion from "#domain/EuropeanUnion";
@@ -13,6 +13,7 @@ import { isHandWork } from "#domain/Todos";
 import type { Trouble } from "#domain/Trouble";
 
 import { Actor, system } from "./Actor.ts";
+import * as Attempts from "./Attempts.ts";
 import * as Automation from "./Automation.ts";
 import * as Backups from "./Backups.ts";
 import * as Campaigns from "./Campaigns.ts";
@@ -25,7 +26,8 @@ import * as Failures from "./Failures.ts";
 import * as Courier from "./hooks/Courier.ts";
 import * as Hosted from "./Hosted.ts";
 import * as Installations from "./Installations.ts";
-import { Jobs, type Lane, maxAttempts, Unsettled } from "./Jobs.ts";
+import { Jobs, type Lane, maxAttempts, type Turn, Unsettled } from "./Jobs.ts";
+import * as JobStore from "./JobStore.ts";
 import { view } from "./MailAccounts.ts";
 import { measured, tries } from "./Measures.ts";
 import * as Modules from "./Modules.ts";
@@ -188,12 +190,13 @@ const subjectOf = Job.match({
 });
 
 /** Writes a job down for the staff. Answers with what they know it by. */
-const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
+const giveUp = Effect.fnUntraced(function* (job: Job, turn: Turn, trouble: Trouble, took: number) {
   const subject = yield* Effect.catchTag(subjectOf(job), "NotFound", () => Effect.succeed(""));
   const failure = yield* operation(
     Effect.gen(function* () {
+      const earlier = yield* Attempts.take(turn);
       if (job._tag === "Tell" && !(yield* Courier.giveUp(job.deliveryId))) return null;
-      const id = yield* Failures.record(job, subject, trouble);
+      const id = yield* Failures.record(job, subject, trouble, { took, earlier });
       if (job._tag === "Registrar" && isHandWork(job.work))
         yield* DomainWork.leave(yield* findDomain(job.domainId), job.work);
       return id;
@@ -202,37 +205,52 @@ const giveUp = Effect.fnUntraced(function* (job: Job, trouble: Trouble) {
   return { subject, failure };
 });
 
+/** Forgets how often a job was tried, as it is done. That is no reason to do it once more. */
+const settle = (turn: Turn) =>
+  Attempts.isTried(turn)
+    ? onItsOwn(operation(Attempts.take(turn)), "The tries of a job were not forgotten")
+    : Effect.void;
+
+/** Does what is to be done about a job that did not succeed. It fails if that is to be tried again. */
+const unfinished = Effect.fnUntraced(function* (job: Job, turn: Turn, cause: Cause.Cause<unknown>, took: number) {
+  const { attempt, id } = turn;
+  const verdict = judge(job, cause);
+  if (verdict._tag === "Settled") return yield* Effect.as(settle(turn), "done" as const);
+  // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
+  const about = Effect.annotateLogs({ job: job._tag, attempt });
+  const { trouble } = verdict;
+  if (verdict._tag === "Again" && attempt < maxAttempts) {
+    yield* about(Effect.logWarning("A job will be tried again", cause));
+    const at = yield* DateTime.now;
+    const names = yield* JobStore.namesOf(job);
+    yield* onItsOwn(operation(Attempts.add(id, names, [{ at, took, trouble }])), "A try of a job was not written down");
+    return yield* new Unsettled();
+  }
+  const written = yield* Effect.exit(giveUp(job, turn, trouble, took));
+  if (Exit.isFailure(written)) {
+    yield* about(Effect.logError("A job was given up, and could not be written down", cause, written.cause));
+    return yield* new Unsettled();
+  }
+  yield* about(Effect.annotateLogs(Effect.logError("A job was given up", cause), written.value));
+  return "given_up" as const;
+});
+
 /**
  * Does a job. It fails only if it shall be tried again. A worker that is
  * stopped comes to none of the handlers, so an interruption that one sees is
  * the job's own, as what a plugin gives may interrupt itself.
  */
-export const handle = (job: Job, attempt: number) =>
-  perform(job).pipe(
-    Effect.as("done" as const),
-    Effect.catchCause(
-      Effect.fnUntraced(function* (cause) {
-        const verdict = judge(job, cause);
-        if (verdict._tag === "Settled") return "done" as const;
-        // The cause goes to the log alone. What staff read, and the database keeps, is only what they can act on.
-        const about = Effect.annotateLogs({ job: job._tag, attempt });
-        if (verdict._tag === "Again" && attempt < maxAttempts) {
-          yield* about(Effect.logWarning("A job will be tried again", cause));
-          return yield* new Unsettled();
-        }
-        const written = yield* Effect.exit(giveUp(job, verdict.trouble));
-        if (Exit.isFailure(written)) {
-          yield* about(Effect.logError("A job was given up, and could not be written down", cause, written.cause));
-          return yield* new Unsettled();
-        }
-        yield* about(Effect.annotateLogs(Effect.logError("A job was given up", cause), written.value));
-        return "given_up" as const;
-      }),
+export const handle = (job: Job, turn: Turn) =>
+  Effect.timed(Effect.exit(perform(job))).pipe(
+    Effect.flatMap(([duration, exit]) =>
+      Exit.isSuccess(exit)
+        ? Effect.as(settle(turn), "done" as const)
+        : unfinished(job, turn, exit.cause, Math.round(Duration.toMillis(duration))),
     ),
     measured(tries, (exit) => ({ job: job._tag, result: Exit.isSuccess(exit) ? exit.value : "again" })),
     Effect.asVoid,
     Effect.provideService(Actor, system),
-    Effect.withSpan("Worker.handle", { attributes: { job: job._tag, attempt } }),
+    Effect.withSpan("Worker.handle", { attributes: { job: job._tag, attempt: turn.attempt } }),
   );
 
 const workers: ReadonlyArray<readonly [Lane, number]> = [

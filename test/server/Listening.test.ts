@@ -11,7 +11,6 @@ import * as Ledger from "#server/Ledger";
 import * as Modules from "#server/Modules";
 import { audit, inquiry, operation } from "#server/Operation";
 import * as Plugins from "#server/Plugins";
-import * as Worker from "#server/Worker";
 
 import * as World from "../support/world.ts";
 
@@ -91,9 +90,9 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       assert.strictEqual(yield* statusOf(invoice), "paid");
 
       const job = yield* onlyFor("broken");
-      assert.isTrue(Exit.isFailure(yield* Effect.exit(Worker.handle(job, 1))));
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(World.handle(job, 1))));
       assert.isEmpty(yield* failures);
-      yield* Worker.handle(job, 8);
+      yield* World.handle(job, 8);
       const [failure, ...more] = yield* failures;
       assert(failure !== undefined);
       assert.isEmpty(more);
@@ -163,11 +162,11 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
       yield* happens({ _tag: "AccountCreated" });
       const job = yield* onlyFor("attentive");
       yield* operation(Modules.switchPlugin("attentive", false));
-      yield* Worker.handle(job, 1);
+      yield* World.handle(job, 1);
       assert.isEmpty(yield* failures);
 
       yield* operation(Modules.switchPlugin("attentive", true));
-      yield* Worker.handle(job, 1);
+      yield* World.handle(job, 1);
       const [failure] = yield* failures;
       assert.deepStrictEqual(failure?.trouble, {
         _tag: "Elsewhere",
@@ -179,7 +178,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
   test.effect("do not end the worker that tells them if they interrupt themselves", () =>
     Effect.gen(function* () {
       yield* happens({ _tag: "HostedLooksOrdered", services: 1 });
-      yield* Worker.handle(yield* onlyFor("attentive"), 8);
+      yield* World.handle(yield* onlyFor("attentive"), 8);
       assert.lengthOf(yield* failures, 1);
     }),
   );
@@ -188,7 +187,7 @@ layer(world, { buildPerTest: true })("Plugins that listen", (test) => {
     Effect.gen(function* () {
       yield* happens({ _tag: "DailyWorkOrdered", tasks: null });
       const job = yield* onlyFor("attentive");
-      const told = yield* Effect.forkChild(Effect.exit(Worker.handle(job, 1)));
+      const told = yield* Effect.forkChild(Effect.exit(World.handle(job, 1)));
       yield* Queue.take(yield* Heard);
       yield* TestClock.adjust("119 seconds");
       assert.isUndefined(told.pollUnsafe());

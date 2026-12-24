@@ -185,7 +185,7 @@ export const titles: StaffTexts["titles"] = {
   DomainFindings: "Écarts avec les bureaux d’enregistrement",
   HostedDomains: "Domaines hébergés",
   Whois: "Consulter un domaine",
-  Failures: "Tâches en échec",
+  Failure: "Tâches en échec",
   Mistakes: "Erreurs de wsctl",
   Calendar: "Calendrier",
   Todos: "À faire",

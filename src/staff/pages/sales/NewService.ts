@@ -22,8 +22,8 @@ import { CustomerLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { GetService } from "./GetService.ts";
 import { RecordGroups } from "./RecordGroups.ts";
-import { GetService } from "./Service.ts";
 import { ListPlaces, ServiceFields } from "./ServiceFields.ts";
 import { ChosenProduct, GetChoosable } from "./SoldFields.ts";
 

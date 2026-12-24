@@ -137,6 +137,12 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
   }, Effect.orDie),
 );
 
+/** Which job of the queue it is, and how often that was taken up, this time included. */
+export interface Turn {
+  readonly id: string;
+  readonly attempt: number;
+}
+
 /** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
 export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: unique symbol }>()("Unsettled", {}) {
   override readonly message = "The log says why.";
@@ -159,7 +165,7 @@ export class Jobs extends Context.Service<
     readonly take: (
       lane: Lane,
     ) => <A, R>(
-      does: (job: Job, attempt: number) => Effect.Effect<A, Unsettled, R>,
+      does: (job: Job, turn: Turn) => Effect.Effect<A, Unsettled, R>,
     ) => Effect.Effect<A, Unsettled | PersistedQueue.PersistedQueueError, R>;
   }
 >()("wsctl/server/Jobs") {
@@ -189,9 +195,9 @@ export class Jobs extends Context.Service<
         drop: yield* dropping,
         redirect: (from, to) => Effect.provideService(redirect(from, to), Vault, vault),
         take: (lane) => (does) =>
-          queues[lane].take(({ job }, { attempts }) =>
+          queues[lane].take(({ job }, { attempts: attempt, id }) =>
             Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
-              does(opened, attempts),
+              does(opened, { id, attempt }),
             ),
           ),
       });
