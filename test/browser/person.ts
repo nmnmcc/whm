@@ -15,6 +15,7 @@ import { password } from "#demo/Browser";
 import type { Realm } from "#domain/Access";
 
 import { proofFor } from "../support/proof.ts";
+import { requestsOf, telling } from "./diary.ts";
 
 /** Something that a browser is asked. One that never answers is named with its place, while the test still has time for it. */
 export const asked = <A>(ask: () => Promise<A>) => {
@@ -41,25 +42,21 @@ export const visitor = (browser: Browser, options: BrowserContextOptions) =>
 /**
  * Has a page be left only once it is calm: its scripts have begun, and nothing was on its way to it for as long as
  * Playwright waits, too, before it calls the network idle. What a page asks for once its leaving has begun, WebKit refuses
- * and calls an error of the page. One that never becomes calm is left all the same.
+ * and calls an error of the page. One that never becomes calm ends its test, which then tells what it still waited for.
  */
-const staying = (page: Page): Page => {
-  const requests = MutableRef.make({ open: 0, last: Number.NEGATIVE_INFINITY });
-  const noting = (change: number) => () =>
-    MutableRef.update(requests, ({ open }) => ({ open: open + change, last: performance.now() }));
-  page.on("request", noting(1));
-  page.on("requestfinished", noting(-1));
-  page.on("requestfailed", noting(-1));
+const staying = (page: Page, requests: ReturnType<typeof requestsOf>): Page => {
   const isCalm = Effect.sync(() => {
     const { last, open } = MutableRef.get(requests);
-    return open === 0 && performance.now() - last > 500;
+    return Array.isReadonlyArrayEmpty(open) && performance.now() - last > 500;
   });
   // The notice goes once the scripts of a page have taken it over. One that is on its way to another page has no answer.
   const isTaken = asked(() => page.evaluate(`document.querySelector("#early") === null`)).pipe(
     Effect.catchCause(() => Effect.succeed(false)),
   );
+  const restless = new Cause.TimeoutError("The page never became calm.");
   const calm = Effect.zipWith(isTaken, isCalm, (taken, quiet) => taken === true && quiet).pipe(
-    Effect.repeat({ until: (is) => is, schedule: Schedule.spaced("50 millis"), times: 200 }),
+    Effect.repeat({ until: (is) => is, schedule: Schedule.spaced("50 millis") }),
+    Effect.timeoutOrElse({ duration: "10 seconds", orElse: () => Effect.die(restless) }),
   );
   const patiently =
     <Args extends ReadonlyArray<unknown>, A>(leave: (...args: Args) => Promise<A>) =>
@@ -81,14 +78,15 @@ const staying = (page: Page): Page => {
  * A page of somebody, which closes once nobody looks at it any more. Nobody waits for that: a browser that is asked to
  * close a page in the moment in which it shows another document may never answer, and then the page goes with its visitor.
  */
-export const opened = (context: BrowserContext) =>
-  Effect.acquireRelease(
-    Effect.map(
-      asked(() => context.newPage()),
-      staying,
-    ),
-    (page) => Effect.sync(() => void page.close()),
+export const opened = Effect.fnUntraced(function* (context: BrowserContext) {
+  const page = yield* Effect.acquireRelease(
+    asked(() => context.newPage()),
+    (own) => Effect.sync(() => void own.close()),
   );
+  const requests = requestsOf(page);
+  yield* telling(page, requests);
+  return staying(page, requests);
+});
 
 /** Signs in as the page does, which solves the puzzle that it is answered with first. */
 export const signIn = (context: BrowserContext, url: string, realm: Realm, email: string) => {
