@@ -39,7 +39,8 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
 
       yield* follow(page, "Prices");
       yield* fill(page, "payment.prices.EUR.monthly.price", "35");
-      yield* press(page, "Save");
+      // What it costs by use is saved by itself.
+      yield* asked(() => page.getByRole("button", { name: "Save", exact: true }).first().click());
       yield* follow(page, "Publish 1 change");
       const asking = page.getByRole("dialog");
       yield* asked(() => asking.getByRole("group", { name: "Before" }).getByText("€30.00").waitFor());
@@ -69,14 +70,16 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The produc
       yield* asked(() => page.getByLabel("Traffic", { exact: true }).check());
       yield* fill(page, "traffic.included", "1000");
       yield* fill(page, "traffic.steps.0.prices.EUR", "0.05");
-      yield* press(page, "Add step");
+      // The other measure has steps of its own.
+      yield* asked(() => page.getByRole("button", { name: "Add step", exact: true }).last().click());
       yield* fill(page, "traffic.steps.1.from", "500");
       yield* fill(page, "traffic.steps.1.prices.EUR", "0.0325");
       const usage = page.locator("form").filter({ hasText: "Billing by usage" });
       yield* asked(() => usage.getByRole("button", { name: "Save", exact: true }).click());
       yield* seen(page, "Saved, applies from the next month");
 
-      const { id } = yield* firstOf(office, "services?status=active");
+      const product = String.split("/")(new URL(page.url()).pathname).at(-2);
+      const { id } = yield* firstOf(office, `services?status=active&productId=${product}`);
       yield* go(page, `/admin/services/${id}`);
       const part = page.locator("section").filter({ has: page.getByRole("heading", { name: "Billing by usage" }) });
       // The new price holds from the next month on.

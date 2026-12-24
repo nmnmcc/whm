@@ -3,7 +3,6 @@ import { Array, Equal, String } from "effect";
 import type { Html } from "effect/ui/html";
 
 import { WrittenAddress } from "#components/Address";
-import { Cut } from "#components/Show";
 import type { Address } from "#domain/Address";
 import { endonyms, Language } from "#domain/Language";
 import type { Color } from "#domain/Look";
@@ -71,7 +70,8 @@ export const ValueLines = <M>(h: Html.H<M>, lines: ReadonlyArray<Line>) =>
                       .attrs({ viewBox: "0 0 1 1", "aria-hidden": "true" })
                       .children(h.path.attrs({ fill: one.color, d: "M0 0h1v1H0z" })),
                   one.about !== undefined && h.span.class("faint").children(one.about),
-                  Cut(h, one.text),
+                  // All of it, as what is another may stand at its end.
+                  h.span.class("written").children(one.text),
                 ]),
           ),
         ),

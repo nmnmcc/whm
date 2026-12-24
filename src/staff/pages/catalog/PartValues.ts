@@ -7,6 +7,7 @@ import type { CurrencyView } from "#domain/Currencies";
 import { Recurring } from "#domain/Cycle";
 import type { ModuleSettings } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
+import { PaidCycle } from "#domain/Prices";
 import { type Payment, pricesOf, type ProductChange, type ProductPart, type ProductView } from "#domain/Products";
 import type { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -52,25 +53,27 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     ),
   );
 
+  /** In the order of the table that they are entered in, whatever order they came in. */
   const priced = (payment: Payment): ReadonlyArray<Line> =>
-    Array.flatMap(pricesOf(payment), ({ currency: code, cycle, price, setupFee }) =>
-      pipe(
-        currencies,
-        Array.findFirst((one) => one.code === code),
-        Option.match({
-          onNone: () => [],
-          onSome: (currency) => [
-            { about: vocabulary.cycle[cycle], text: format.money({ amount: price, currency }) },
-            ...(setupFee > 0
-              ? [
-                  {
-                    about: `${vocabulary.cycle[cycle]} · ${common.prices.setupFee}`,
-                    text: format.money({ amount: setupFee, currency }),
-                  },
-                ]
-              : []),
-          ],
-        }),
+    Array.flatMap(currencies, (currency) =>
+      Array.flatMap(PaidCycle.literals, (cycle) =>
+        pipe(
+          Array.findFirst(pricesOf(payment), (one) => one.currency === currency.code && one.cycle === cycle),
+          Option.match({
+            onNone: () => [],
+            onSome: ({ price, setupFee }) => [
+              { about: vocabulary.cycle[cycle], text: format.money({ amount: price, currency }) },
+              ...(setupFee > 0
+                ? [
+                    {
+                      about: `${vocabulary.cycle[cycle]} · ${common.prices.setupFee}`,
+                      text: format.money({ amount: setupFee, currency }),
+                    },
+                  ]
+                : []),
+            ],
+          }),
+        ),
       ),
     );
 

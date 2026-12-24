@@ -9,7 +9,7 @@ import { Loaded } from "#components/Loaded";
 import { Table } from "#components/Table";
 import { Words, type Wording } from "#components/Words";
 import { ProductId } from "#domain/Ids";
-import { Scheme, UsagePrices } from "#domain/Metering";
+import { Quantity, Scheme, UsagePrices } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
 import { Metric } from "#domain/Vocabulary";
@@ -86,7 +86,7 @@ const UsageInputs = <M>(
             name: own.usage.from,
             cell: ({ index, step }) =>
               index === 0
-                ? words.format.number(0)
+                ? words.format.quantity(Quantity.make(0))
                 : h.div
                     .class("cell-field")
                     .children(

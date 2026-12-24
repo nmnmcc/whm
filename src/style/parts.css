@@ -1159,6 +1159,9 @@ div.empty {
 /* Fields in the cells of a table, whose names are seen at the row and the column. */
 .cell-field,
 .cell-fields {
+  /* Beside the name of its column, where the table is folded, it takes the room that is left. */
+  flex: 1;
+  min-inline-size: 0;
   max-inline-size: 13rem;
 
   /* One below the other, all are as wide. */
