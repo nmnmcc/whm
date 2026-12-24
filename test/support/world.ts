@@ -410,7 +410,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
   signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
   accounts: () =>
     Effect.andThen(
-      called(outside, "list"),
+      answering(outside),
       Effect.map(Ref.get(outside.accounts), (all) =>
         Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
           id: username,

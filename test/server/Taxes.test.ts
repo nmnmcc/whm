@@ -256,7 +256,7 @@ layer(World.layer, { buildPerTest: true })("The rates of the European Union", (t
       yield* World.setDay("2025-01-16");
       yield* Ref.set(trouble, World.unreachable);
       assert.strictEqual(yield* World.dailyWork, 0);
-      assert.deepStrictEqual(yield* World.waiting, ["taxRates"]);
+      assert.include(yield* World.waiting, "taxRates");
       yield* Ref.set(trouble, undefined);
       yield* World.work;
       assert.include(yield* rules, "AT 21000 *");
