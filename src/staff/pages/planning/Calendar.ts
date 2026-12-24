@@ -26,7 +26,7 @@ import { addDays, addMonths, type CalendarDate, dayOfMonth, daysUntil, startOfWe
 import { CalendarEventId } from "#domain/Ids";
 import type { Reading } from "#domain/Site";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { CustomerLink, DomainLink, ServiceLink } from "../../Links.ts";
 import { CalendarView, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -51,7 +51,7 @@ class EditEvent extends UiHttpApi.CommandService<EditEvent>()("staff/EditEvent",
   endpoint: "editEvent",
 }) {}
 class RemoveEvent extends UiHttpApi.CommandService<RemoveEvent>()("staff/RemoveEvent", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "removeEvent",
 }) {}
@@ -67,9 +67,11 @@ const EditForm = Form.about("EditForm", CalendarEventId, {
   args: (payload, id) => ({ params: { id }, payload }),
 });
 const filled = Form.filled(CalendarEventInput);
-const RemoveButton = Action.make("RemoveButton", CalendarEventId, {
+const Removable = Schema.Struct({ id: CalendarEventId, back: Schema.String });
+const RemoveButton = Action.make("RemoveButton", Removable, {
   command: RemoveEvent,
-  args: (id) => ({ params: { id } }),
+  args: ({ id }) => ({ params: { id } }),
+  backTo: ({ back }) => back,
 });
 
 /** How many of each kind a day names. The rest is counted, and stands on the page of the day. */
@@ -92,6 +94,9 @@ const moved = (view: CalendarView, day: CalendarDate, by: -1 | 1): CalendarDate 
 
 const Message = UiSchema.TaggedEnum({ Saved: {} });
 const { Calendar: address } = Router.navigable(StaffRoute);
+
+/** What the calendar shows behind the entry in front of it. */
+const behind = ({ search }: typeof StaffRoute.cases.Calendar.Type) => Struct.omit(search, ["edit"]);
 
 export const Calendar = Html.component({
   name: "Calendar",
@@ -121,7 +126,7 @@ export const Calendar = Html.component({
   .make({
     init: () => null,
     update: {
-      Saved: ($) => $.run(address.push({ search: Struct.omit($.props.route.search, ["edit"]) }).pipe(Command.asNoop)),
+      Saved: ($) => $.run(address.push({ search: behind($.props.route) }).pipe(Command.asNoop)),
     },
     view: (h) => {
       const { texts, visit, words } = h.reads;
@@ -347,12 +352,11 @@ export const Calendar = Html.component({
                     }),
                     RemoveButton(h, {
                       props: {
-                        subject: event.id,
+                        subject: { id: event.id, back: StaffRoute.Calendar.href({ search: behind(h.props.route) }) },
                         label: common.remove,
                         look: "text",
                         doubt: { question: own.question(event.title), consequence: own.consequence },
                       },
-                      onEmit: { Done: () => Message.Saved() },
                     }),
                   ),
               },

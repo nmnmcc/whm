@@ -1,6 +1,6 @@
 /** A service with which customers sign in: what it has to know of wsctl, how many use it, and how it is set up. */
 import { Schema, Struct } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -14,7 +14,7 @@ import { Words } from "#components/Words";
 import { ProviderEdit, type ProviderView } from "#domain/Identities";
 import { IdentityProviderId } from "#domain/Ids";
 
-import { commands, queries } from "../../Client.ts";
+import { commands, queries, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ConnectionTest } from "./ConnectionTest.ts";
@@ -33,7 +33,7 @@ class EditProvider extends UiHttpApi.CommandService<EditProvider>()("staff/EditP
   endpoint: "edit",
 }) {}
 class RemoveProvider extends UiHttpApi.CommandService<RemoveProvider>()("staff/RemoveProvider", {
-  ...commands,
+  ...removals,
   group,
   endpoint: "remove",
 }) {}
@@ -51,23 +51,20 @@ const RemoveButton = Action.make("RemoveButton", IdentityProviderId, {
   command: RemoveProvider,
   needs: "settings.delete",
   args: (id) => ({ params: { id } }),
+  backTo: () => StaffRoute.Connections.href({ search: { kind: "signIn" } }),
 });
-
-const Message = UiSchema.TaggedEnum({ Removed: {} });
-
-const { Connections: list } = Router.navigable(StaffRoute);
 
 export const IdentityProvider = Html.component({
   name: "IdentityProvider",
   props: Schema.Struct({ route: StaffRoute.subset(["IdentityProvider"]) }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: { provider: { query: GetProvider, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: { Removed: ($) => $.run(list.push({ search: { kind: "signIn" } }).pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { common, vocabulary } = words.messages;
@@ -94,7 +91,6 @@ export const IdentityProvider = Html.component({
                         look: "bad",
                         doubt: { question: own.question(name), consequence: own.consequence },
                       },
-                      onEmit: { Done: () => Message.Removed() },
                     }),
                   ],
                 }),

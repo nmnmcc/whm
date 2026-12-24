@@ -10,6 +10,7 @@ import { Failure } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Telling } from "#components/Frame";
+import { GoingOn, GoOn } from "#components/GoingOn";
 import { Rights } from "#components/Rights";
 import { Words } from "#components/Words";
 import { blankSettings, type Field, fieldsOf, ModuleSettings } from "#domain/Modules";
@@ -84,7 +85,7 @@ const SettingsPage = Component.provide(
       );
     },
   }),
-  [{ provider: Words, props: () => reader }, Rights],
+  [{ provider: Words, props: () => reader }, Rights, GoingOn, GoOn.layer],
 );
 
 const clients = SaveSettings.toLayer(() => Effect.void).pipe(Layer.provideMerge(router));

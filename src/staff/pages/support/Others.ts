@@ -1,6 +1,6 @@
 /** What else a customer has asked and is not done with yet. */
 import { Array, Schema } from "effect";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
@@ -10,7 +10,7 @@ import { Words } from "#components/Words";
 import { CustomerId, TicketId } from "#domain/Ids";
 import { type TicketFilter, TicketMerger } from "#domain/Support";
 
-import { commands } from "../../Client.ts";
+import { removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { ListCustomerTickets } from "../customers/Records.ts";
@@ -18,7 +18,7 @@ import { ListCustomerTickets } from "../customers/Records.ts";
 const openOf = (customerId: CustomerId): TicketFilter => ({ customerId, status: "pending" });
 
 export class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staff/MergeTickets", {
-  ...commands,
+  ...removals,
   group: "staffTickets",
   endpoint: "merge",
 }) {}
@@ -26,17 +26,15 @@ export class MergeTickets extends UiHttpApi.CommandService<MergeTickets>()("staf
 const MergeButton = Action.make("MergeButton", TicketMerger, {
   command: MergeTickets,
   args: (payload) => ({ payload }),
+  // Of the two it is the older one that stays.
+  backTo: (_, id) => StaffRoute.Ticket.href({ params: { id } }),
 });
-
-const Message = UiSchema.TaggedEnum({ Merged: { id: TicketId } });
-
-const { Ticket: address } = Router.navigable(StaffRoute);
 
 export const Others = Html.component({
   name: "Others",
   props: Schema.Struct({ customerId: CustomerId, ticketId: TicketId }),
   model: Schema.Null,
-  message: Message,
+  message: Schema.Never,
   reads: { words: Words, texts: Texts },
   queries: {
     tickets: {
@@ -47,8 +45,7 @@ export const Others = Html.component({
 })
   .make({
     init: () => null,
-    // Of the two it is the older one that stays.
-    update: { Merged: ($, { id }) => $.run(address.push({ params: { id } }).pipe(Command.asNoop)) },
+    update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
       const { ticket: own } = texts.support;
@@ -72,7 +69,6 @@ export const Others = Html.component({
                         look: "text",
                         doubt: { question: own.mergeQuestion(subject), consequence: own.mergeConsequence },
                       },
-                      onEmit: { Done: ({ result }) => Message.Merged({ id: result }) },
                     }),
                   ),
                 ),

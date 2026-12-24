@@ -8,7 +8,7 @@ import { TicketId } from "#domain/Ids";
 import { StaffTicketView } from "#domain/Support";
 import { Email } from "#domain/Text";
 
-import { commands } from "../../Client.ts";
+import { commands, removals } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
@@ -16,7 +16,7 @@ import { watchEntry } from "../../Watch.ts";
 import { AddMailFilter } from "./Desk.ts";
 
 class RemoveTicket extends UiHttpApi.CommandService<RemoveTicket>()("staff/RemoveTicket", {
-  ...commands,
+  ...removals,
   group: "staffTickets",
   endpoint: "remove",
 }) {}
@@ -44,6 +44,7 @@ const Entries = More.make("TicketEntries", Subject, {
     command: RemoveTicket,
     needs: "support.delete",
     args: ({ id }: Subject) => ({ params: { id } }),
+    backTo: () => StaffRoute.Tickets.href(),
   }),
 });
 

@@ -23,7 +23,7 @@ import { isLiveDomain } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
 
-import { commands } from "../../Client.ts";
+import { commands, removals } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { CustomerLink, OrderLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
@@ -37,7 +37,7 @@ import { GetDomain } from "./GetDomain.ts";
 import { Registrar } from "./Registrar.ts";
 
 class RemoveDomain extends UiHttpApi.CommandService<RemoveDomain>()("staff/RemoveDomain", {
-  ...commands,
+  ...removals,
   group: "staffDomains",
   endpoint: "removeRecord",
 }) {}
