@@ -54,6 +54,8 @@ export const customerCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Hos
 export const staffCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-staff" });
 /** What a browser keeps of who has signed in with it before. It lets nobody in. */
 export const knownCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-known" });
+/** What a browser keeps between the first step of signing in and the session. */
+export const signInCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-sign-in" });
 /** What a browser keeps while it signs in at another service. */
 export const elsewhereCookie = HttpApiSecurity.apiKey({ in: "cookie", key: "__Host-wsctl-elsewhere" });
 /** What a browser keeps while a payment method is given at a payment provider. */

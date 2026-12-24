@@ -12,11 +12,8 @@ export const entrance: CustomerTexts["entrance"] = {
     emailHint: "別のアドレスは確認が必要です",
   },
   elsewhere: {
-    or: "または",
-    with: (name: string) => `${name}で続ける`,
     working: "ログイン中…",
     cancelled: "ログインをキャンセルしました",
-    again: "ログイン",
     unknown: "連携しているアカウントはありません",
     register: "アカウントを作成",
     connectLater: "既存のアカウントは「ログインとセキュリティ」で連携",

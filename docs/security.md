@@ -81,9 +81,10 @@ address for orders** only decides whether they can order before. Without the con
 - a [panel](integrations.md#panels) that knows people by their address gives them no user that somebody has already,
 - the services that the address has at a server are not taken for theirs when you [compare](integrations.md#accounts-that-wsctl-did-not-make).
 
-If the holder of the mailbox comes later and asks for a new password, the account is theirs: whatever had been connected to
-sign in with goes, and so do the applications that had been let in. Only a second step stays, which no link takes away. If
-that is not theirs, delete the person in **Customers → People**.
+If the holder of the mailbox comes later and signs in with a [code from a mail](#signing-in), they choose a password first, and
+the account is theirs: the password from before counts no more, everybody else is signed out, whatever had been connected to
+sign in with goes, and so do the applications that had been let in. Only a second step stays, which no code and no link takes
+away. If that is not theirs, delete the person in **Customers → People**.
 
 Staff correct the address of an account on its page, for which they need **Sign-in and contacts**. An
 owner who has never signed in gets the invitation at the new address.
@@ -126,11 +127,44 @@ A customer who [comes from another system](moving-in.md) goes on with the passwo
 bcrypt, as those written in PHP do, with argon2id or with PBKDF2. wsctl hashes it anew as soon as they sign in with it. With
 any other hash they choose a new password.
 
-Staff can have a link sent to choose a new password, as customers can, with **Password reset by mail for staff**. Switch
-that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
+Whoever has forgotten it chooses another with **Reset password**. Customers get a [code by mail](#signing-in) for that, and say
+at the same time whether they are signed out on their other devices. The second step is asked for then as ever. Staff can
+have a link sent, with **Password reset by mail for staff**. Switch that off if reading a mailbox must not be enough to get in: then a colleague sends the link from **Settings →
 Administrators**, or you use the [command line](operating.md#locked-out).
 
 ## Signing in
+
+Customers begin with whatever they have at hand:
+
+- the **password**,
+- a **passkey**, if their device makes sure who holds it,
+- a **code** of six digits that wsctl sends to their address,
+- an account at [another service](#with-other-services).
+
+Staff begin with the password or a passkey. Whoever has set up two-step sign-in is asked for the second step after any of them
+except for the passkey, which stands for both.
+
+A **code from a mail** is good for ten minutes and for five tries, and only in the browser that asked for it. So nobody gets in
+who only sees the mail. Somebody could ask for one with the address of another person and have it told to them on the phone,
+which is why the mail names the device and the network address that it was asked from, and says to give it to nobody. For an
+address that nobody has here, the pages show the same, and no mail goes out.
+
+wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
+cookie that scripts cannot read, and the database only digests of it and of the code. Once somebody chooses a new
+password, all that was begun with the old one is over.
+
+### Wrong passwords
+
+After **ten wrong passwords** for an address within 15 minutes, none is taken for it for 15 minutes, not even the right one. The
+page says how many tries are left and until when it is closed, and says the same of an address that nobody has. Whose address
+it is gets a mail, one in a day at most. Passkeys, codes from mails and other services work meanwhile, so that nobody can keep
+somebody out by trying. Besides, browsers with which a person has signed in before are counted by themselves: there the
+password still works while a stranger is guessing.
+
+Staff have no codes from mails. For them wsctl [closes the network](#blocked-networks) from which the wrong ones come. If you have
+switched that off or trust the network, the ten tries are counted for each address and each network.
+
+### Two steps
 
 **Two-step sign-in** asks for something else besides the password. Staff and customers set it up for themselves in **Sign-in
 and security**, where they can choose, and have more than one:
@@ -213,7 +247,7 @@ staff and no API key works, and the pages of staff say only that they are not av
 address has to be in the list when you save it. If your networks change and nobody gets in any more, the
 [command line](operating.md#locked-out) helps.
 
-**Links** in mails work once: for an hour to reset a password, for a day to confirm an address, for seven days to accept an
+**Links** in mails work once: for an hour to choose a password, for a day to confirm an address, for seven days to accept an
 invitation.
 
 **Staff can act for a customer**, with **Act for this customer**. They see what the customer sees, and the log names the
@@ -246,7 +280,7 @@ Sign-in**:
      `/.well-known/openid-configuration`. wsctl looks for it there when you save, and only over HTTPS.
 3. Enter the client ID and the secret that the service gives you. wsctl keeps the secret sealed.
 
-Buttons for the services then stand under the forms to sign in and to make an account. Whoever comes back from one with
+Buttons for the services then stand on the pages to sign in and to make an account. Whoever comes back from one with
 an account there that nobody has connected yet can make a new account with it, without a password, or place their first
 order with it if they were at the checkout. If the service has
 made sure that the address is theirs, wsctl takes it as confirmed. Microsoft does not do that for every directory, so
@@ -346,22 +380,25 @@ customer, and that is also what the API says.
 
 ## Limits
 
-| What                                          | How often                                                                           |
-| --------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Signing in                                    | 10 times in 15 minutes for an address from one visitor, and 100 times for a visitor |
-| Codes of an authenticator, and recovery codes | 10 in an hour                                                                       |
-| Links for a new password                      | 5 in an hour                                                                        |
-| New accounts                                  | 10 in an hour for a visitor, and for a person who is signed in                      |
-| Invitations                                   | 20 in an hour for an account                                                        |
-| Answers to an invitation                      | 20 in an hour for a visitor                                                         |
-| Orders, and attempts to pay                   | 30 each in an hour for a customer                                                   |
-| Questions about VAT numbers                   | 10 in an hour for an account, and for a visitor who orders                          |
-| Search for domains                            | 60 in a minute for a visitor                                                        |
-| Tickets of people without an account          | 10 in an hour for a visitor                                                         |
-| New links to such tickets                     | 5 in an hour for an address, and 30 in 15 minutes for a visitor                     |
-| Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in                      |
-| Mails to the departments                      | 10 in 15 minutes for an address                                                     |
-| Searches in the help that find nothing        | 20 in a day for a visitor. More are not noted                                       |
+| What                                          | How often                                                       |
+| --------------------------------------------- | --------------------------------------------------------------- |
+| Signing in                                    | 100 times in 15 minutes for a visitor, with whatever            |
+| Wrong passwords                               | 10 in 15 minutes for an address, as [above](#wrong-passwords)   |
+| Codes to sign in, by mail                     | 5 in an hour and 20 in a day for an address                     |
+| Tries for each of these codes                 | 5                                                               |
+| Codes of an authenticator, and recovery codes | 10 in an hour for a person                                      |
+| Links for a new password, for staff           | 5 in an hour for an address                                     |
+| New accounts                                  | 10 in an hour for a visitor, and for a person who is signed in  |
+| Invitations                                   | 20 in an hour for an account                                    |
+| Answers to an invitation                      | 20 in an hour for a visitor                                     |
+| Orders, and attempts to pay                   | 30 each in an hour for a customer                               |
+| Questions about VAT numbers                   | 10 in an hour for an account, and for a visitor who orders      |
+| Search for domains                            | 60 in a minute for a visitor                                    |
+| Tickets of people without an account          | 10 in an hour for a visitor                                     |
+| New links to such tickets                     | 5 in an hour for an address, and 30 in 15 minutes for a visitor |
+| Messages and files                            | 60 in an hour for a visitor, and for a person who is signed in  |
+| Mails to the departments                      | 10 in 15 minutes for an address                                 |
+| Searches in the help that find nothing        | 20 in a day for a visitor. More are not noted                   |
 
 A visitor is an IP address, or a network of the size /64 with IPv6. The database has the counts, so
 [several processes](installation.md#several-processes) count together, and a restart forgives nothing. It has a digest of who
@@ -369,8 +406,9 @@ tried what, and forgets it a day later at most. The address is right only if [`W
 
 ### Blocked networks
 
-After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff from there for 15
-minutes. Only attempts with the address of an administrator count, and one that succeeds begins anew. Who is told are
+After **three failed attempts** to sign in as staff within 15 minutes, nobody can sign in as staff with a password from there
+for 15 minutes. A passkey still works. Wrong passwords count for whatever address, so that nobody learns whose is one of
+staff, and so do wrong second steps. Once somebody is in, wsctl begins to count anew. Who is told are
 the administrators who may do everything and want mails about **Many failed staff sign-ins**, once in an hour at
 most. Both numbers, and whether there is such a pause at all, are in **Settings → Sign-in and security**.
 
@@ -388,7 +426,7 @@ wsctl has no limit on how many pages somebody reads. If you need that, it is a t
 ### People and programs
 
 Programs make accounts, try passwords and order with stolen cards by the thousand. So before a visitor places an order,
-makes an account, writes to you without an account, signs in or asks for a new password, their browser solves a puzzle
+makes an account, writes to you without an account, signs in or asks for a code, their browser solves a puzzle
 of wsctl: it searches for a number that gives a hash with 16 leading zero bits, which takes it a moment and a program
 that wants to send a thousand forms a thousand moments. Nobody has to read or click anything, and nothing goes to other
 services. A puzzle is good once, and for ten minutes.
@@ -398,7 +436,7 @@ In **Settings → Protection against bots** you choose:
 - **Method**: the puzzle of wsctl, [hCaptcha](https://www.hcaptcha.com), [Cloudflare
   Turnstile](https://www.cloudflare.com/application-services/products/turnstile/), or none.
 - **Forms**: placing an order, searching for domains, making an account, writing without an account or asking for a link to that, opening a ticket,
-  and signing in together with asking for a new password. An order with which an account is made counts as both.
+  and signing in together with asking for a code. An order with which an account is made counts as both.
 - **Applies to**: only visitors who are not signed in, or customers too. Staff, and programs with an API key, are never
   asked.
 

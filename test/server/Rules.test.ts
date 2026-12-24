@@ -59,6 +59,8 @@ layer(NodeServices.layer)("The rules", (it) => {
 
 /** How columns with a secret are called. */
 const likeSecrets = /secret|token|password|credential|(^|_)(key|pin|code|grant|job)$/;
+/** What is sealed or digested, and what says only yes or no. */
+const harmless = ["bytea", "boolean"];
 
 layer(NodeServices.layer)("Secrets", (it) => {
   it.effect("are nowhere in the database as text", () =>
@@ -69,7 +71,10 @@ layer(NodeServices.layer)("Secrets", (it) => {
         Array.flatMap((table) => {
           const { columns, name } = getTableConfig(table);
           return Array.map(
-            Array.filter(columns, (column) => likeSecrets.test(column.name) && column.getSQLType() !== "bytea"),
+            Array.filter(
+              columns,
+              (column) => likeSecrets.test(column.name) && !Array.contains(harmless, column.getSQLType()),
+            ),
             (column) => `${name}.${column.name}`,
           );
         }),

@@ -26,6 +26,23 @@ export const mail: Messages["mail"] = {
         "If it was not you, ignore this message. Your password stays as it is.",
       ),
     },
+    SignInCode: {
+      subject: "Your code for {{company}}",
+      body: letter(
+        "Here is your code to sign in at {{company}} or to choose a new password there:\n{{code}}",
+        "It is good for 10 minutes, and only in the browser in which it was requested. Please do not give it to anybody. Nobody at {{company}} will ask you for it.",
+        "Device: {{device}}\nNetwork address: {{origin}}",
+        "If you did not request a code, you can ignore this message. Nobody gets in without it.",
+      ),
+    },
+    PasswordLocked: {
+      subject: "Your password at {{company}} is locked for a while",
+      body: letter(
+        "Too many wrong passwords were tried for your address at {{company}}. That is why the password is locked until {{until}}. The other ways to sign in still work.",
+        "Device: {{device}}\nNetwork address: {{origin}}",
+        "If this was not you, there is nothing to do. Nobody has signed in.",
+      ),
+    },
     Invitation: {
       subject: "Your account at {{company}}",
       body: letter(
@@ -810,7 +827,7 @@ export const mail: Messages["mail"] = {
       subject: "Too many failed sign-ins as {{email}}",
       body: paragraphs(
         "Someone in the network {{network}} has tried to sign in as staff too often without success, the last time as {{email}}.",
-        "Nobody can sign in from there until {{until}}.",
+        "Nobody can sign in from there with a password until {{until}}.",
         "If that was not you or a colleague, look at what else came from there and block the network for longer if needed:\n{{link}}",
       ),
     },

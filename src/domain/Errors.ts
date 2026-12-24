@@ -116,6 +116,7 @@ export const ProgramRule = Schema.Literals([
   "campaign_not_in_state",
   "cancellation_not_offered",
   "certificate_checked",
+  "code_wrong",
   "contact_not_member",
   "payer_without_address",
   "correction_exceeds_invoice",
@@ -174,7 +175,6 @@ export const ProgramRule = Schema.Literals([
   "joint_payments_disabled",
   "link_expired",
   "entry_links_off",
-  "elsewhere_expired",
   "elsewhere_failed",
   "captcha_incomplete",
   "change_billed",
@@ -283,8 +283,8 @@ export const ProgramRule = Schema.Literals([
   "service_not_active",
   "service_not_in_state",
   "server_full",
-  "sign_in_blocked",
   "sign_in_elsewhere",
+  "sign_in_expired",
   "staff_networks_without_own",
   "template_unreadable",
   "template_variable_unknown",
@@ -355,6 +355,8 @@ export class Refused extends Schema.TaggedError<Refused, { readonly brand: uniqu
     detail: Schema.optionalKey(Schema.String),
     /** The path to the part of what was sent that it is about, such as `products.1`, if there are several. */
     part: Schema.optionalKey(Schema.String),
+    /** How often it can be tried again, if that is counted. */
+    triesLeft: Schema.optionalKey(Schema.Int),
     ...spoken,
   },
   { httpApiStatus: 409 },
@@ -448,6 +450,9 @@ export class Forbidden extends Schema.TaggedError<Forbidden, { readonly brand: u
 ) {
   override readonly [ErrorReporter.ignore] = true;
 }
+
+/** The name of the limit for wrong passwords. The other ways to sign in stay open when it is reached. */
+export const passwordPolicy = "password";
 
 /** It was tried too often. Nothing was done, and the same call goes through later. */
 export class TooMany extends Schema.TaggedError<TooMany, { readonly brand: unique symbol }>()(

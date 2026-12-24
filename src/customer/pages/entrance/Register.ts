@@ -14,6 +14,7 @@ import { Registration } from "#domain/Accounts";
 import { NewcomerRegistration } from "#domain/Identities";
 import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
+import { Or } from "#entrance/Or";
 
 import { Basket } from "../../Basket.ts";
 import { commands, queries } from "../../Client.ts";
@@ -147,8 +148,10 @@ export const Register = Html.component({
               !needsOrder &&
               h.props.route.search.with === undefined &&
               h.div.class("stack").children(
-                Array.isReadonlyArrayNonEmpty(site.signInWith) &&
+                Array.isReadonlyArrayNonEmpty(site.signInWith) && [
                   Elsewhere(h, { props: { next: within(h.props.route.search.next, CustomerRoute.Home.href()) } }),
+                  Or(h, words),
+                ],
                 RegistrationForm(h, {
                   props: {
                     subject: cart === undefined ? {} : { cart },

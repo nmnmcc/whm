@@ -15,6 +15,7 @@ import { reachable } from "#domain/Phone";
 import { withAnswers, withQuestions } from "#domain/Questions";
 import type { CustomerVisit } from "#domain/Site";
 import { Stranger } from "#domain/Store";
+import { Or } from "#entrance/Or";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import type { Contents } from "../../Basket.ts";
@@ -168,8 +169,10 @@ export const AccountSection = <M, Whole extends object>(
       ),
       provider !== null && h.p.class("faint").children(register.elsewhere(provider)),
       provider === null &&
-        Array.isReadonlyArrayNonEmpty(visit.site.signInWith) &&
-        Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
+        Array.isReadonlyArrayNonEmpty(visit.site.signInWith) && [
+          Elsewhere(h, { props: { next: CustomerRoute.Checkout.href() } }),
+          Or(h, words),
+        ],
       fields.text(Form.at(account, "name"), {
         label: profile.name,
         autocomplete: "name",

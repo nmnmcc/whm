@@ -168,7 +168,13 @@ export const subjectOf = Person.match({
   User: ({ id }): { readonly adminId?: AdminId; readonly userId?: UserId } => ({ userId: id }),
 });
 
-type Owned = typeof tables.formerPasswords | typeof tables.passkeys | typeof tables.recoveryCodes | typeof tokens;
+type Owned =
+  | typeof tables.formerPasswords
+  | typeof tables.passkeys
+  | typeof tables.recoveryCodes
+  | typeof tables.sessions
+  | typeof tables.signIns
+  | typeof tokens;
 
 /** Those records of a table that are someone's. */
 export const isOf = (table: Owned, person: Person) =>

@@ -316,6 +316,9 @@ export const extensionOf = (name: HostName): Option.Option<Extension> =>
     Option.flatMap(Schema.decodeOption(Extension)),
   );
 
+/** A long code in groups of four, as people read it and type it over. */
+export const inFours = (code: string): string => pipe(code, String.replace(/.{4}/gu, "$& "), String.trim);
+
 /** A time zone by its name in the IANA database, such as `Asia/Kolkata`. */
 export const ZoneName = Schema.String.check(
   Schema.makeFilter((name) => Option.isSome(DateTime.zoneMakeNamed(name)), expects("zone")),

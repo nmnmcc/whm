@@ -4,7 +4,7 @@ import { Base64Url } from "effect/encoding";
 import { TestClock } from "effect/testing";
 
 import type { Realm } from "#domain/Access";
-import type { Confirmation, SignIn } from "#domain/Credentials";
+import type { Confirmation, SecondStep, SignIn } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import { PasskeyCreated, PasskeyProof, type PasskeyRequest } from "#domain/Passkeys";
 import type { Person } from "#domain/Person";
@@ -14,6 +14,7 @@ import * as Accounts from "#server/Accounts";
 import { Actor } from "#server/Actor";
 import * as Credentials from "#server/Credentials";
 import { Database } from "#server/database/Database";
+import * as Entrance from "#server/Entrance";
 import * as Logins from "#server/Logins";
 import { inquiry, known, operation } from "#server/Operation";
 import * as SecondSteps from "#server/SecondSteps";
@@ -55,31 +56,30 @@ const register = (email = ada) =>
 const install = World.installed({ name: "Root", email: root, password });
 
 const signIn = (values: Partial<SignIn> = {}, realm: Realm = "customer", ip = here) =>
-  Credentials.signIn(realm, { email: ada, password, code: null, ...values }).pipe(
-    Effect.provideService(Actor, { _tag: "Guest", ip }),
+  Entrance.signIn(realm, { email: ada, password, ...values }).pipe(Effect.provideService(Actor, { _tag: "Guest", ip }));
+
+/** Goes on with the second step. Answers the token of the session. */
+const showing = (shown: SecondStep, values: Partial<SignIn> = {}, ip = here) =>
+  Effect.flatMap(signIn(values, "customer", ip), ({ answer: { _tag }, token }) =>
+    _tag === "SecondStep"
+      ? Entrance.showSecondStep("customer", token, shown).pipe(Effect.provideService(Actor, { _tag: "Guest", ip }))
+      : Effect.succeed(token),
   );
 
 /** Why something was refused, or else how far someone has come. */
 const answer = <A, E extends { readonly _tag: string }, R>(effect: Effect.Effect<A, E, R>) =>
   Effect.match(effect, {
     onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : error._tag),
-    onSuccess: (value): string => {
-      const isAsked = typeof value === "object" && value !== null && "_tag" in value && value._tag === "SecondStep";
-      return isAsked ? "asked" : "done";
-    },
+    onSuccess: () => "done",
   });
 
 /** What a browser is asked for once the password was right. */
 const requested = (values: Partial<SignIn> = {}, realm: Realm = "customer") =>
-  Effect.flatMap(signIn(values, realm), (found) =>
-    found._tag === "SecondStep" && found.passkey !== null
-      ? Effect.succeed(found.passkey)
-      : Effect.die("Nobody asks for a passkey"),
-  );
+  Effect.flatMap(signIn(values, realm), ({ token }) => Entrance.requestSecondPasskey(realm, token).pipe(fromHere));
 
-const withPasskey = (proof: PasskeyProof) => answer(signIn({ passkey: proof }));
+const withPasskey = (proof: PasskeyProof) => answer(showing({ passkey: proof }));
 const alone = (proof: PasskeyProof, realm: Realm = "customer") =>
-  Credentials.signInWithPasskey(realm, proof).pipe(fromHere);
+  Entrance.signInWithPasskey(realm, proof).pipe(fromHere);
 
 /** Has a device make a passkey for someone. Answers their recovery codes, if it is the first one. */
 const adding = (person: Person, device: Device.Device, changes: object = {}) =>
@@ -129,8 +129,8 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const again = operation(SecondSteps.enableTotp(person, { secret, code: yield* code(secret) }));
       assert.strictEqual(yield* answer(again), "totp_already_on");
       assert.strictEqual(yield* answer(signIn({ password: other })), "credentials_wrong");
-      World.isWith(yield* signIn(), { _tag: "SecondStep", hasAuthenticator: true, passkey: null });
-      const withCode = Effect.flatMap(code(secret), (typed) => answer(signIn({ code: typed })));
+      World.isWith((yield* signIn()).answer, { _tag: "SecondStep", hasAuthenticator: true, hasPasskeys: false });
+      const withCode = Effect.flatMap(code(secret), (typed) => answer(showing({ code: typed })));
       // The code that turned it on was used by that.
       assert.strictEqual(yield* withCode, "totp_wrong");
       yield* TestClock.adjust("1 minute");
@@ -148,7 +148,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const { codes } = yield* withAuthenticator(person);
       assert.lengthOf(codes, 10);
       const [first, second, third] = codes;
-      const using = (typed: Redacted.Redacted | undefined) => answer(signIn({ code: typed ?? null }));
+      const using = (typed: Redacted.Redacted | undefined) => answer(showing({ code: typed ?? Redacted.make("") }));
       assert.isDefined(first);
       // Two at the same time get in only once.
       const both = yield* Effect.all([using(first), using(first)], { concurrency: 2 });
@@ -175,7 +175,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* withAuthenticator(person);
       // It does not help to come from elsewhere each time.
       const guesses = yield* Effect.forEach(Array.range(1, 11), (visitor) =>
-        answer(signIn({ code: Redacted.make("abcd-efgh-jkmn-pqrs") }, "customer", `198.51.100.${visitor}`)),
+        answer(showing({ code: Redacted.make("abcd-efgh-jkmn-pqrs") }, {}, `198.51.100.${visitor}`)),
       );
       assert.deepStrictEqual(guesses, [...Array.replicate("totp_wrong", 10), "TooMany"]);
     }),
@@ -193,7 +193,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
           assert.strictEqual(yield* withPasskey(proof), "done");
           // Whoever has seen it cannot use it again.
           assert.strictEqual(yield* withPasskey(proof), "passkey_refused");
-          const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+          const request = yield* Entrance.requestPasskey("customer").pipe(fromHere);
           const token = yield* alone(device.show(request));
           assert.isTrue(Option.isSome(yield* Sessions.customerOf(token, "")));
         }),
@@ -215,7 +215,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const besides = yield* requested();
       assert.deepStrictEqual(besides.allowCredentials, laptop);
       assert.strictEqual(besides.userVerification, "preferred");
-      const instead = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      const instead = yield* Entrance.requestPasskey("customer").pipe(fromHere);
       assert.deepStrictEqual(instead.allowCredentials, []);
       assert.strictEqual(instead.userVerification, "required");
     }),
@@ -246,11 +246,11 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* adding(person, device);
       const chosen = Redacted.make("another horse battery");
       yield* operation(Credentials.sendReset(person));
-      yield* Credentials.resetPassword({ token: yield* World.lastLink, password: chosen }).pipe(fromHere);
+      yield* World.resetPassword(yield* World.lastLink, chosen).pipe(fromHere);
       const isProven = Effect.map(Logins.byPerson(person), ({ verifiedAt }) => verifiedAt !== null);
       assert.isFalse(yield* isProven);
       const proof = device.show(yield* requested({ password: chosen }));
-      assert.strictEqual(yield* answer(signIn({ password: chosen, passkey: proof })), "done");
+      assert.strictEqual(yield* answer(showing({ passkey: proof }, { password: chosen })), "done");
       yield* operation(Credentials.requestVerification(person));
       yield* operation(Credentials.verifyEmail(person.id, yield* World.lastLink));
       assert.isTrue(yield* isProven);
@@ -262,7 +262,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const person = yield* register();
       const simple = Device.make("simple", { verifies: false });
       yield* adding(person, simple);
-      const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      const request = yield* Entrance.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* answer(alone(simple.show(request))), "passkey_alone");
       assert.strictEqual(yield* withPasskey(simple.show(yield* requested())), "done");
     }),
@@ -284,17 +284,17 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const own = Device.make("other laptop");
       yield* adding(stranger, own);
 
-      const showing = (request: PasskeyRequest, changes: object = {}) => withPasskey(device.show(request, changes));
-      assert.strictEqual(yield* showing(yield* requested(), { origin: "https://evil.com" }), "passkey_refused");
-      assert.strictEqual(yield* showing({ ...(yield* requested()), rpId: "evil.com" }), "passkey_refused");
+      const answering = (request: PasskeyRequest, changes: object = {}) => withPasskey(device.show(request, changes));
+      assert.strictEqual(yield* answering(yield* requested(), { origin: "https://evil.com" }), "passkey_refused");
+      assert.strictEqual(yield* answering({ ...(yield* requested()), rpId: "evil.com" }), "passkey_refused");
       // What was asked of somebody else, of whoever comes along, or for a new passkey.
-      assert.strictEqual(yield* showing(yield* requested({ email: charles })), "passkey_refused");
-      const anyone = yield* Credentials.requestPasskey("customer").pipe(fromHere);
-      assert.strictEqual(yield* showing(anyone), "passkey_refused");
+      assert.strictEqual(yield* answering(yield* requested({ email: charles })), "passkey_refused");
+      const anyone = yield* Entrance.requestPasskey("customer").pipe(fromHere);
+      assert.strictEqual(yield* answering(anyone), "passkey_refused");
       const offer = yield* inquiry(SecondSteps.proposePasskey(person));
-      assert.strictEqual(yield* showing({ ...anyone, challenge: offer.challenge }), "passkey_refused");
+      assert.strictEqual(yield* answering({ ...anyone, challenge: offer.challenge }), "passkey_refused");
       assert.strictEqual(
-        yield* showing({ ...anyone, challenge: Base64Url.encode(new Uint8Array(60)) }),
+        yield* answering({ ...anyone, challenge: Base64Url.encode(new Uint8Array(60)) }),
         "passkey_refused",
       );
       // The passkey of one person does not help who knows the password of another.
@@ -303,8 +303,8 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       yield* TestClock.adjust("15 minutes");
       const late = yield* requested();
       yield* TestClock.adjust("6 minutes");
-      assert.strictEqual(yield* showing(late), "passkey_refused");
-      assert.strictEqual(yield* showing(yield* requested()), "done");
+      assert.strictEqual(yield* answering(late), "passkey_refused");
+      assert.strictEqual(yield* answering(yield* requested()), "done");
     }),
   );
 
@@ -313,9 +313,9 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const admin = yield* install;
       const device = Device.make("key");
       yield* adding(admin, device);
-      const forCustomers = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      const forCustomers = yield* Entrance.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* answer(alone(device.show(forCustomers))), "passkey_refused");
-      const forStaff = yield* Credentials.requestPasskey("staff").pipe(fromHere);
+      const forStaff = yield* Entrance.requestPasskey("staff").pipe(fromHere);
       const proof = device.show(forStaff);
       assert.strictEqual(yield* answer(alone(proof)), "passkey_refused");
       const token = yield* alone(proof, "staff");
@@ -347,7 +347,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const proof = device.show(yield* requested());
       yield* operation(SecondSteps.removePasskey(person, id));
       assert.strictEqual(yield* withPasskey(proof), "done");
-      const request = yield* Credentials.requestPasskey("customer").pipe(fromHere);
+      const request = yield* Entrance.requestPasskey("customer").pipe(fromHere);
       assert.strictEqual(yield* answer(alone(device.show(request))), "passkey_refused");
       assert.deepStrictEqual(yield* told, ["passkey_added", "passkey_removed"]);
     }),
@@ -356,9 +356,9 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
   test.effect("is what someone shows again who has set it up, and the password is not enough then", () =>
     Effect.gen(function* () {
       const person = yield* register();
-      const token = yield* World.entered("customer", { email: ada, password, code: null }).pipe(fromHere);
+      const token = yield* World.entered("customer", { email: ada, password }).pipe(fromHere);
       const confirm = (shown: Confirmation = {}) =>
-        Credentials.confirm("customer", token, shown).pipe(
+        Entrance.confirm("customer", token, shown).pipe(
           fromHere,
           Effect.match({
             onFailure: (error) => (Schema.is(Refused)(error) ? error.rule : error._tag),
@@ -377,7 +377,7 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
       const device = Device.make("laptop");
       yield* adding(person, device);
       yield* TestClock.adjust("11 minutes");
-      const asked = yield* Credentials.confirm("customer", token, {}).pipe(fromHere);
+      const asked = yield* Entrance.confirm("customer", token, {}).pipe(fromHere);
       assert(asked._tag === "SecondStep" && asked.passkey !== null);
       assert.strictEqual(yield* confirm({ passkey: device.show(asked.passkey) }), "Confirmed");
       assert.isTrue(yield* Sessions.isConfirmed(token));
@@ -388,8 +388,8 @@ layer(World.layer, { buildPerTest: true })("Two-step sign-in", (test) => {
     Effect.gen(function* () {
       const admin = yield* install;
       const person = yield* register();
-      const ownToken = yield* World.entered("customer", { email: ada, password, code: null }).pipe(fromHere);
-      const staffToken = yield* World.entered("staff", { email: root, password, code: null }).pipe(fromHere);
+      const ownToken = yield* World.entered("customer", { email: ada, password }).pipe(fromHere);
+      const staffToken = yield* World.entered("staff", { email: root, password }).pipe(fromHere);
       const needs = Effect.gen(function* () {
         const user = yield* Sessions.userOf(ownToken);
         const staff = yield* Sessions.staffOf(staffToken, "");

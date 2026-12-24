@@ -853,6 +853,7 @@ export const setup: StaffTexts["setup"] = {
       balance: "Reste à payer",
       change: "Modification",
       changes: "Modifications",
+      code: "Code",
       closing: "Solde final",
       company: "Entreprise",
       count: "Nombre",

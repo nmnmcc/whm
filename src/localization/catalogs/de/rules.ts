@@ -1,4 +1,5 @@
 import type { Messages } from "../../Messages.ts";
+import { pluralOf } from "../../Plural.ts";
 
 export const rule: Messages["rule"] = {
   users_email_taken: "E-Mail-Adresse bereits für eine Anmeldung verwendet",
@@ -122,6 +123,7 @@ export const rule: Messages["rule"] = {
   books_rate_without_account: "Steuersatz einer Rechnung dieses Zeitraums ohne Erlöskonto",
   cancellation_not_offered: "Kündigung nur durch das Team",
   certificate_checked: "Nur gültiges Zertifikat für diesen Server zugelassen",
+  code_wrong: "Code falsch",
   credentials_wrong: "Adresse oder Passwort falsch",
   credit_above_maximum: "Betrag über dem Höchstguthaben",
   credit_below_minimum: "Betrag unter der Mindestaufladung",
@@ -181,7 +183,7 @@ export const rule: Messages["rule"] = {
   nothing_to_invoice: "Nichts zu berechnen",
   link_expired: "Link abgelaufen oder bereits verwendet",
   entry_links_off: "Anmeldelinks für dieses Konto ausgeschaltet",
-  elsewhere_expired: "Anmeldung abgelaufen oder in einem anderen Browser begonnen",
+  sign_in_expired: "Anmeldung abgelaufen oder in einem anderen Browser begonnen",
   elsewhere_failed: "Identität vom Dienst nicht bestätigt",
   captcha_incomplete: "Websiteschlüssel oder geheimer Schlüssel fehlt",
   application_unknown: "Anwendung hier nicht eingerichtet oder Rücksprungadresse nicht hinterlegt",
@@ -273,7 +275,6 @@ export const rule: Messages["rule"] = {
   second_step_missing: "Anmeldung in zwei Schritten nicht eingerichtet",
   service_not_active: "Dienst nicht aktiv",
   service_not_in_state: "Im Status des Dienstes nicht möglich",
-  sign_in_blocked: "Zu viele Fehlversuche aus diesem Netz; Anmeldung vorübergehend gesperrt",
   sign_in_elsewhere: "Anmeldung für das Team nur aus bestimmten Netzen",
   staff_networks_without_own: "Eigene Adresse in keinem dieser Netze",
   template_unreadable: "Vorlage mit einer Markierung, die nicht geöffnet oder nicht geschlossen ist",
@@ -344,6 +345,9 @@ export const denial: Messages["denial"] = {
     other_site: "Von einer anderen Website gesendet; nichts geändert",
   },
   tooMany: (time) => `Zu viele Versuche; wieder möglich um ${time}`,
+  locked: (time) => `Passwort bis ${time} gesperrt`,
+  triesLeft: (what, left) =>
+    `${what}; ${left.value === 0 ? "kein Versuch übrig" : pluralOf("de")(left, { one: "noch 1 Versuch", other: `noch ${left.text} Versuche` })}`,
   unproven: "Absendung durch einen Menschen nicht bestätigt",
   unconfirmed: "Identität nicht bestätigt; nichts geändert",
   broken: (code) => `Interner Fehler; Code ${code}`,

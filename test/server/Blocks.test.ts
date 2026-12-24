@@ -9,9 +9,9 @@ import { Refused } from "#domain/Errors";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Blocks from "#server/Blocks";
-import * as Credentials from "#server/Credentials";
 import { Changes } from "#server/database/Changes";
 import type { Database } from "#server/database/Database";
+import * as Entrance from "#server/Entrance";
 import * as Blocking from "#server/http/Blocking";
 import * as Keeping from "#server/http/Keeping";
 import { inquiry, operation } from "#server/Operation";
@@ -25,16 +25,16 @@ const install = World.installed({ name: "Root", email: root, password });
 const from = (ip: string) => Effect.provideService(Actor, { _tag: "Guest", ip } as const);
 
 /** Why someone did not get in, or else that they did. */
-const tried = (ip: string, guess: string, realm: Realm = "staff") =>
-  Credentials.signIn(realm, { email: root, password: Redacted.make(guess), code: null }).pipe(
+const tried = (ip: string, guess: string, realm: Realm = "staff", email = root) =>
+  Entrance.signIn(realm, { email, password: Redacted.make(guess) }).pipe(
     from(ip),
     Effect.match({
-      onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : "failed"),
+      onFailure: (error): string => (Schema.is(Refused)(error) ? error.rule : error._tag),
       onSuccess: () => "in",
     }),
   );
-const failing = (ip: string, times: number) =>
-  Effect.forEach(Array.range(1, times), () => tried(ip, "a wrong password"));
+const failing = (ip: string, times: number, email = root) =>
+  Effect.forEach(Array.range(1, times), () => tried(ip, "a wrong password", "staff", email));
 
 const isRight = Redacted.value(password);
 
@@ -51,8 +51,8 @@ layer(World.layer)("Signing in as staff", (test) => {
     Effect.gen(function* () {
       yield* install;
       const there = "198.51.100.7";
-      assert.deepStrictEqual(yield* failing(there, 3), Array.replicate("credentials_wrong", 3));
-      assert.strictEqual(yield* tried(there, isRight), "sign_in_blocked");
+      assert.deepStrictEqual(yield* failing(there, 3), ["credentials_wrong", "credentials_wrong", "TooMany"]);
+      assert.strictEqual(yield* tried(there, isRight), "TooMany");
       assert.deepStrictEqual(yield* list, [{ isAutomatic: true, reason: "" }]);
 
       assert.strictEqual(yield* tried("198.51.100.8", isRight), "in", "elsewhere nothing has changed");
@@ -66,6 +66,25 @@ layer(World.layer)("Signing in as staff", (test) => {
     }),
   );
 
+  test.effect("tells nobody whose address is one of staff, as every address counts", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("1 hour");
+      const nobody = Email.make("nobody@example.com");
+      assert.deepStrictEqual(yield* failing("198.51.100.20", 4, nobody), yield* failing("198.51.100.21", 4));
+      assert.lengthOf(yield* list, 2);
+    }),
+  );
+
+  test.effect("is possible again at once when staff take the network off the list", () =>
+    Effect.gen(function* () {
+      yield* TestClock.adjust("1 hour");
+      yield* failing("198.51.100.30", 3);
+      const [entry] = yield* inquiry(Blocks.list);
+      yield* Effect.forEach(Array.fromNullishOr(entry), ({ id }) => operation(Blocks.remove(id)));
+      assert.strictEqual(yield* tried("198.51.100.30", isRight), "in");
+    }),
+  );
+
   test.effect("is counted for a whole network of IPv6, and anew after it has succeeded", () =>
     Effect.gen(function* () {
       yield* TestClock.adjust("1 hour");
@@ -74,7 +93,7 @@ layer(World.layer)("Signing in as staff", (test) => {
       yield* failing("2001:db8:1:2::3", 2);
       assert.deepStrictEqual(yield* list, []);
       yield* failing("2001:db8:1:2::4", 1);
-      assert.strictEqual(yield* tried("2001:db8:1:2::5", isRight), "sign_in_blocked");
+      assert.strictEqual(yield* tried("2001:db8:1:2::5", isRight), "TooMany");
       assert.strictEqual(yield* tried("2001:db8:1:3::1", isRight), "in");
     }),
   );

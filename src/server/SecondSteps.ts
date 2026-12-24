@@ -9,7 +9,7 @@ import { Array, DateTime, Duration, Effect, Option, Predicate, Redacted, Schema,
 import { Base64Url } from "effect/encoding";
 
 import type { Realm } from "#domain/Access";
-import type { SignIn, TotpActivation } from "#domain/Credentials";
+import type { SecondStep, TotpActivation } from "#domain/Credentials";
 import type { PasskeyId } from "#domain/Ids";
 import {
   type NewPasskey,
@@ -22,7 +22,6 @@ import type { Person } from "#domain/Person";
 import type { Settings } from "#domain/Settings";
 import type { SignInChange } from "#domain/Vocabulary";
 
-import * as Blocks from "./Blocks.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { mail } from "./Jobs.ts";
@@ -30,6 +29,7 @@ import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
 import * as Logins from "./Logins.ts";
 import { asked, auditPerson, first, inquiry, known, Office, operation } from "./Operation.ts";
+import * as PasswordLocks from "./PasswordLocks.ts";
 import * as Tokens from "./security/Tokens.ts";
 import * as Totp from "./security/Totp.ts";
 import { Vault } from "./security/Vault.ts";
@@ -47,7 +47,7 @@ export const tell = (person: Person, change: SignInChange) =>
   Effect.asVoid(mail({ _tag: "Person", person }, { _tag: "SignInChanged", change }));
 
 const failed = Effect.fnUntraced(function* (login: Logins.Login, rule: "passkey_refused" | "totp_wrong") {
-  yield* operation(Blocks.noteFailure(login));
+  yield* operation(PasswordLocks.noteWrongStep(login));
   return yield* refuse(rule);
 });
 
@@ -331,30 +331,33 @@ const checkPasskey = Effect.fnUntraced(function* (login: Logins.Login, proof: Pa
     : yield* failed(login, "passkey_refused");
 });
 
-/**
- * What someone who knows the password still has to show, or, if they have
- * shown it, what is to be written once they are let in.
- */
-export const check = Effect.fn("SecondSteps.check")(function* (
-  login: Logins.Login,
-  { code, passkey }: Pick<SignIn, "code" | "passkey">,
-) {
-  if (!Logins.isTwoStep(login)) return { _tag: "Shown", settle: Effect.void } as const;
-  if (passkey !== undefined) return { _tag: "Shown", ...(yield* checkPasskey(login, passkey)) } as const;
-  if (Predicate.isNotNull(code)) {
-    return { _tag: "Shown", ...(yield* checkCode(login, Redacted.value(code))) } as const;
-  }
-  const { passkeys: allowed, person, totpSecret } = login;
+/** What somebody can show besides the first thing. They also have recovery codes for when all of it is lost. */
+export const meansOf = ({ passkeys: devices, totpSecret }: Logins.Login) => ({
+  hasAuthenticator: Predicate.isNotNull(totpSecret),
+  hasPasskeys: Array.isReadonlyArrayNonEmpty(devices),
+});
+
+/** Asks for one of the passkeys of somebody who has shown the first thing. */
+export const requestProof = Effect.fn("SecondSteps.requestProof")(function* ({
+  passkeys: allowed,
+  person,
+}: Logins.Login) {
   const { url } = yield* Site;
-  const request: PasskeyRequest | null = Array.isReadonlyArrayEmpty(allowed)
-    ? null
-    : {
-        challenge: yield* challengeFor("prove", person.id),
-        rpId: url.hostname,
-        allowCredentials: named(allowed),
-        userVerification: "preferred",
-      };
-  return { _tag: "SecondStep", hasAuthenticator: Predicate.isNotNull(totpSecret), passkey: request } as const;
+  const request: PasskeyRequest = {
+    challenge: yield* challengeFor("prove", person.id),
+    rpId: url.hostname,
+    allowCredentials: named(allowed),
+    userVerification: "preferred",
+  };
+  return request;
+});
+
+/** Looks at what somebody shows besides the first thing. Answers what is to be written once they are let in. */
+export const prove = Effect.fn("SecondSteps.prove")(function* (login: Logins.Login, shown: SecondStep) {
+  const { settle } = yield* "passkey" in shown
+    ? checkPasskey(login, shown.passkey)
+    : checkCode(login, Redacted.value(shown.code));
+  return settle;
 });
 
 /** What someone can show besides the password. */

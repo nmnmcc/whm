@@ -165,6 +165,14 @@ export const outgoing = Effect.gen(function* () {
   return routeOf(account, smtp, yield* proofOf(account));
 }).pipe(Effect.withSpan("MailAccounts.outgoing"));
 
+/** The address from which mails come, if any leave. */
+export const sender = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const { usual } = yield* Mailer;
+  const account = yield* read.query.mailAccounts.findFirst({ where: { sends: true }, columns: { address: true } });
+  return account?.address ?? usual?.from ?? null;
+}).pipe(Effect.withSpan("MailAccounts.sender"));
+
 /** Only one account sends at a time, so the one that has done so ends with it. */
 const replacing = (id: MailAccountId | null) =>
   Writer.use((writer) =>
