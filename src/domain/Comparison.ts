@@ -4,9 +4,9 @@ import { Array, Schema, SchemaIssue, Struct } from "effect";
 import { Price } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cycle } from "./Cycle.ts";
-import { ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
+import { CustomerId, ProductGroupId, ProductId, ServiceId } from "./Ids.ts";
 import { PanelName } from "./Modules.ts";
-import { Currency } from "./Money.ts";
+import { Currency, Money } from "./Money.ts";
 import { expects } from "./Problem.ts";
 import { CustomerName, ProductName, ServiceName } from "./Reference.ts";
 import { ServerTrouble } from "./Servers.ts";
@@ -57,8 +57,17 @@ export type StrayPlan = typeof StrayPlan.Type;
 
 const compared = { service: ServiceName, customer: CustomerName, username: Schema.String };
 
+/** A service whose account says the same. */
+export const AgreeingService = Schema.Struct(compared);
+export type AgreeingService = typeof AgreeingService.Type;
+
 /** A service whose account the server does not have. */
-export const LostService = Schema.Struct({ ...compared, status: LiveServiceStatus });
+export const LostService = Schema.Struct({
+  ...compared,
+  status: LiveServiceStatus,
+  /** What is not billed any more once it ends, in a month. Nothing if it is not billed again and again. */
+  monthly: Schema.NullOr(Money),
+});
 export type LostService = typeof LostService.Type;
 
 /** What a service and its account do not agree about. */
@@ -77,6 +86,13 @@ export type Difference = typeof Difference.Type;
 export const DifferenceKind = Schema.Literals(["Domain", "Username", "Address", "Plan", "Status", "Since"]);
 export type DifferenceKind = typeof DifferenceKind.Type;
 
+/**
+ * What can be changed at the panel too, so that its account says what the service says. Of all else the server knows
+ * better.
+ */
+export const PanelKind = DifferenceKind.pick(["Plan", "Status"]);
+export type PanelKind = typeof PanelKind.Type;
+
 export const DifferentService = Schema.Struct({ ...compared, differences: Schema.Array(Difference) });
 export type DifferentService = typeof DifferentService.Type;
 
@@ -85,14 +101,18 @@ const ComparedServer = Schema.Struct({ name: Schema.String, module: PanelName, h
 /** The accounts of a server beside its services here. */
 export const Compared = Schema.TaggedStruct("Compared", {
   server: ComparedServer,
+  /** When the server was asked. */
+  at: Schema.DateTimeUtc,
+  /** How many accounts it has, without those of resellers. */
+  accounts: Schema.Int,
   /** Accounts that only the server has, and their plans. */
   stray: Schema.Array(StrayAccount),
   plans: Schema.Array(StrayPlan),
   /** Services that only exist here. */
   lost: Schema.Array(LostService),
   different: Schema.Array(DifferentService),
-  /** How many services and accounts agree in everything. */
-  equal: Schema.Int,
+  /** Services that agree with their accounts in everything. */
+  agreeing: Schema.Array(AgreeingService),
   /** How many accounts of resellers no service here has. */
   resold: Schema.Int,
   /** What accounts can become: the products that the panel sets up, with the cycles in which they can be billed. */
@@ -159,8 +179,9 @@ export const FirstDue = Schema.TaggedUnion({
 });
 export type FirstDue = typeof FirstDue.Type;
 
-/** Makes services of accounts that only the server has. */
-export const Takeover = Schema.Struct({
+const takeover = {
+  /** Whose the accounts become. Without a customer each belongs to whoever has its address, or else to a new one. */
+  customerId: Schema.NullOr(CustomerId),
   plans: Schema.Array(PlanTakeover).check(
     Schema.makeFilter(
       (plans: ReadonlyArray<PlanTakeover>) => new Set(Array.map(plans, ({ plan }) => plan)).size === plans.length,
@@ -179,8 +200,15 @@ export const Takeover = Schema.Struct({
   due: FirstDue,
   /** Whether new customers get a mail with a link to choose a password. */
   invites: Schema.Boolean,
-});
+};
+
+/** Makes services of accounts that only the server has. */
+export const Takeover = Schema.Struct(takeover);
 export type Takeover = typeof Takeover.Type;
+
+/** A takeover with its accounts as staff see them, so that the server need not be asked before it is in earnest. */
+export const PlannedTakeover = Schema.Struct({ ...takeover, accounts: Schema.Array(PanelAccount) });
+export type PlannedTakeover = typeof PlannedTakeover.Type;
 
 /** What came of it: accounts that could not be taken over stay as they are, and the others are services now. */
 export const TakeoverResult = Schema.Struct({
@@ -189,28 +217,42 @@ export const TakeoverResult = Schema.Struct({
 });
 export type TakeoverResult = typeof TakeoverResult.Type;
 
-const something = { expected: "a choice", problem: { _tag: "TooFew", least: 1 } } as const;
+/** What becomes of a difference. */
+export const Settlement = Schema.TaggedUnion({
+  /** The service says from now on what the server says. */
+  Here: { serviceId: ServiceId, kind: DifferenceKind },
+  /** The panel is told to give the account what the service says. */
+  There: { serviceId: ServiceId, kind: PanelKind },
+  /** A service whose account the server does not have ends. The server is asked for nothing. */
+  End: { serviceId: ServiceId },
+});
+export type Settlement = typeof Settlement.Type;
 
-/** Makes services say what the server says. */
-export const Correction = Schema.Struct({
-  corrections: Schema.Array(Schema.Struct({ serviceId: ServiceId, kinds: Schema.UniqueArray(DifferenceKind) })).check(
-    Schema.makeFilter(
-      (corrections: ReadonlyArray<{ readonly kinds: ReadonlyArray<DifferenceKind> }>) =>
-        Array.some(corrections, ({ kinds }) => kinds.length > 0),
-      something,
-    ),
+/** Settles chosen differences, all at once. */
+export const Settling = Schema.Struct({
+  settlements: Schema.Array(Settlement).check(
+    Schema.makeFilter((settlements: ReadonlyArray<Settlement>) => Array.isReadonlyArrayNonEmpty(settlements), {
+      expected: "a choice",
+      problem: { _tag: "TooFew", least: 1 },
+    }),
+    // A difference is settled on one side.
+    Schema.makeFilter((settlements: ReadonlyArray<Settlement>) => {
+      const subjects = Array.map(settlements, (one) => `${one.serviceId} ${one._tag === "End" ? "" : one.kind}`);
+      return Array.dedupe(subjects).length === subjects.length;
+    }, expects("unique")),
   ),
 });
-export type Correction = typeof Correction.Type;
+export type Settling = typeof Settling.Type;
 
-/** Ends the records of services that only exist here. */
-export const Ending = Schema.Struct({
-  services: Schema.UniqueArray(ServiceId).check(
-    Schema.makeFilter((services: ReadonlyArray<ServiceId>) => services.length > 0, something),
-  ),
+/** What came of it. What the server did not say any more was left alone. */
+export const Settled = Schema.Struct({
+  /** How many differences are gone. */
+  here: Schema.Int,
+  /** How many changes are on their way to the panel. */
+  there: Schema.Int,
 });
-export type Ending = typeof Ending.Type;
+export type Settled = typeof Settled.Type;
 
-/** What a page shows of the comparison: accounts only on the server, services only here, or where they differ. */
-export const ComparisonView = Schema.Literals(["stray", "lost", "different"]);
+/** What the page lists: only what differs, only what agrees, or both. */
+export const ComparisonView = Schema.Literals(["agreeing", "all"]);
 export type ComparisonView = typeof ComparisonView.Type;

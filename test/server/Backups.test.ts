@@ -35,7 +35,6 @@ import * as Health from "#server/Health";
 import { inquiry, operation } from "#server/Operation";
 import * as Stores from "#server/stores/Stores";
 import * as Support from "#server/Support";
-import * as Worker from "#server/Worker";
 
 import * as TestDatabase from "../support/database.ts";
 import { addDepartment, answerOf, upload } from "../support/desk.ts";
@@ -326,7 +325,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       );
       yield* server.is("hangs_up_on_remove");
       const madeAt = yield* DateTime.now;
-      const ended = yield* Effect.exit(Worker.handle({ _tag: "Backup" }, 1));
+      const ended = yield* Effect.exit(World.handle({ _tag: "Backup" }, 1));
       assert.strictEqual(ended._tag, "Success", "the copy is there, so the job is done");
       assert.deepStrictEqual((yield* inquiry(Health.state)).vitals.backups, { madeAt });
       const all = [...old, "backups/wsctl-20250115T120000Z.tar"];
@@ -383,7 +382,7 @@ layer(Layer.provideMerge(SftpServer.layer, World.layer), { buildPerTest: true })
       const server = yield* atServer;
       const failed = Effect.map(inquiry(Failures.list({})), ({ entries }) => Array.map(entries, ({ task }) => task));
       yield* server.is("full");
-      yield* Worker.handle({ _tag: "Backup" }, 1);
+      yield* World.handle({ _tag: "Backup" }, 1);
       assert.deepStrictEqual(yield* failed, ["backup"]);
       yield* server.is("none");
       yield* Backups.make;

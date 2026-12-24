@@ -14,6 +14,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "有效期结束",
   sign_in: "上次登录",
   entry: "创建",
+  begin: "开始",
 };
 
 export const logs: StaffTexts["logs"] = {
@@ -97,7 +98,14 @@ export const logs: StaffTexts["logs"] = {
     question: "放弃失败的任务",
     consequence: "不再重试；其余工作需手动完成",
     retryAll: "全部重试",
-    retried: "已重新启动全部任务",
+    retried: "已重新启动任务",
+    retriedAll: "已重新启动全部任务",
+    number: "序号",
+    parameters: "参数",
+    system: "系统",
+    note: "日志备注",
+    fate: "服务状态",
+    cancelOrder: "取消整个订单",
     about: (task: string, subject: string) => `${task}：${subject}`,
   },
   mistakes: {

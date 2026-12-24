@@ -7,7 +7,7 @@ order: 7
 wsctl sends its mails through a [mail account](#mail-accounts) that you choose on the pages, or else through the mail
 server in `WSCTL_SMTP_HOST`. Without either it writes them to the log and sends nothing. What was sent, and what was not
 and why, is in **Operations → Records → Sent mails**. A mail that the server did not take is tried again for about three
-hours, and then is in **Operations → Status → Failed work**.
+hours, and then is in **Operations → Status → Health**.
 
 So that your mails arrive, the domain of the address they come from needs the records for SPF, DKIM and DMARC that your
 mail server asks for. wsctl does not sign mails itself. **Operations → Status → Health** says when a domain has no
@@ -57,6 +57,10 @@ back**. They are not sent later. The links to reset a password are held back as 
 | Ticket closed without an answer                                           | [Nobody has answered staff](support.md#silent-tickets)                                                                       |
 | Question how good the help was                                            | A ticket was closed, if [its department asks](support.md#opinions)                                                           |
 | Message that was not accepted                                             | A mail [from a mailbox](#from-a-mailbox) was refused                                                                         |
+| Update of a network issue                                                 | Staff told how an issue goes on, and [chose to mail it](content.md#mails-about-the-network)                                  |
+| Planned work ahead                                                        | Work on the network begins in seven days, and again when it begins tomorrow                                                  |
+| Summary of a network issue                                                | It was published first. Goes only to those who want summaries                                                                |
+| Confirmation of an address for network news                               | A visitor wants mails about the network. It has a link that confirms the address                                             |
 | Quote                                                                     | Staff sent it                                                                                                                |
 | Quote that ends soon                                                      | It can be accepted for so many more days as **Remind of open quotes** says. Once for each last day                           |
 | Quote accepted                                                            | The customer accepted it, or staff did so and chose to tell them. It says what is due when                                   |
@@ -85,7 +89,7 @@ back**. They are not sent later. The links to reset a password are held back as 
 | To staff: e-invoice delivered or failed                                   | An e-invoice, credit note or debit note [went through Peppol](billing.md#delivery-through-peppol), or could not              |
 
 **Customers** get mails in their language. **Contacts** get copies of the kinds that are chosen for them: general, invoices,
-services, domains and support. Mails about signing in go to the person alone.
+services, domains, support and network. Mails about signing in go to the person alone.
 
 In **Mails** of their account they read again what was sent to it and to its contacts. Each mail stands there once, with everybody
 who got it, and is found by its subject, by an address or by its kind.
@@ -384,7 +388,7 @@ mailbox.
 - If the mailbox cannot be read, wsctl asks again less and less often, at least once an hour. After five times the staff
   get a mail, and the account shows what the server said.
 - If a single message cannot be read or filed, it stays in the mailbox, and the others do not wait for it. wsctl tries
-  it again by itself for about three hours. After that it is in **Operations → Status → Failed work** as **Take in a
+  it again by itself for about three hours. After that it is in **Operations → Status → Health** as **Take in a
   mail**, and the staff get a mail about it. Press **Try again** there once the cause is gone, or answer the message in
   the mailbox and delete it.
 - If the mail server does not delete a message that wsctl has, the staff get a mail as well. wsctl goes on reading the

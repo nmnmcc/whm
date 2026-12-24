@@ -54,8 +54,6 @@ const Settings = Schema.Struct({
   memoryMegabytes: Setting.optional(Whole),
 });
 
-const usualPort = 4085;
-
 /** An ID, which Virtualizor writes as a number or as a text. */
 const Id = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())]);
 const Amount = Schema.Union([Schema.Finite, Schema.FiniteFromString]);
@@ -170,9 +168,9 @@ const order = (act: string, address: Parameters, body: Parameters) =>
 const connect = (
   http: Http.Http["Service"],
   signing: Context.Context<Digest.Digest | SecureRandom.SecureRandom>,
-  server: Panel.Server,
+  server: Panel.Reached,
 ) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+  const { base, client } = Panel.endpoint(http, server);
 
   /** A random text with the digest of it and the password, which is all that Virtualizor checks of it. */
   const signature = Effect.gen(function* () {
@@ -302,6 +300,7 @@ const connect = (
 export const virtualizor = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 4085,
   // Users have no name there, only their e-mail address.
   usernameLength: 32,
   oneUser: true,

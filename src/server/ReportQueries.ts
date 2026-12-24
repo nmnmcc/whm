@@ -238,7 +238,7 @@ export const monthly = (
   )} end`;
 
 /** What a service is called, and whether it is taxed: after its product, or as staff have written it. */
-const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
+export const itemName = sql`coalesce(${products.name}, ${services.custom} -> 'name')`;
 export const itemTaxable = sql`coalesce(${products.taxable}, (${services.custom} ->> 'taxable')::boolean)`;
 
 export const isRecurring = ({ cycle, status }: Readonly<Record<"cycle" | "status", AnyColumn>>) =>

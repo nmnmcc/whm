@@ -51,7 +51,7 @@ import { DomainsInPromotion, type PromotionCode } from "#domain/Promotions";
 import type { Rate } from "#domain/Rate";
 import { DaysAhead } from "#domain/Renewals";
 import { noSearchTexts, SearchTexts } from "#domain/SearchTexts";
-import { Filling, type Fingerprint } from "#domain/Servers";
+import { Filling, type Fingerprint, Storage } from "#domain/Servers";
 import type { TaxLevel } from "#domain/TaxRules";
 import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/Text";
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
@@ -204,6 +204,28 @@ export const serverChecks = snakeCase.table(
   ],
 );
 
+/**
+ * How often a server took connections in each half hour of the last day, and how often it did not. The half hours are
+ * counted from 1970 on.
+ */
+export const serverSoundings = snakeCase.table(
+  "server_soundings",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    check: serverCheck().notNull(),
+    slot: integer().notNull(),
+    answered: integer().notNull(),
+    missed: integer().notNull(),
+    /** When it was asked the last time, and how many milliseconds that took. */
+    at: instant().notNull(),
+    took: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.serverId, t.check, t.slot] })],
+);
+
 /** What servers have told about themselves. One that does not answer has no row. */
 export const serverVitals = snakeCase.table(
   "server_vitals",
@@ -214,8 +236,24 @@ export const serverVitals = snakeCase.table(
       .references(() => servers.id, { onDelete: "cascade" }),
     load: doublePrecision().notNull(),
     startedAt: instant().notNull(),
+    storage: json(Storage),
   },
   (t) => [check("server_vitals_load", sql`${t.load} >= 0`)],
+);
+
+/** How many differences the last comparison found between the accounts of a server and the services here. */
+export const accountChecks = snakeCase.table(
+  "account_checks",
+  {
+    serverId: uuid()
+      .$type<ServerId>()
+      .primaryKey()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    at: instant().notNull(),
+    accounts: integer().notNull(),
+    differences: integer().notNull(),
+  },
+  (t) => [check("account_checks_counts", sql`${t.accounts} >= 0 AND ${t.differences} >= 0`)],
 );
 
 /** What is on sale. An add-on is a product that has no place in the store and is sold with others. */

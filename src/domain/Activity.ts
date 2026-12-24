@@ -533,6 +533,13 @@ export const Activity = Schema.TaggedUnion({
   RecordSaved: { record: RecordKind, name: Text },
   /** Staff have told how an outage or planned work goes on. */
   IssueTold: { issueId: NetworkIssueId, name: Text, status: IssueStatus },
+  /** A customer has chosen of which servers and events they get mails, and who gets them. */
+  FollowingChanged: {},
+  IssueFollowed: { issueId: NetworkIssueId, name: Text },
+  IssueUnfollowed: { issueId: NetworkIssueId, name: Text },
+  /** Somebody without an account gets mails about the network from now on. */
+  FollowerAdded: {},
+  FollowerRemoved: {},
   /** Another secret was entered for a connection, such as a new key of a payment provider. */
   SecretReplaced: { name: Text, secret: Text },
   /** A server no longer takes connections where wsctl looks at it every minute. */

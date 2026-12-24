@@ -13,6 +13,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "dem letzten Tag",
   sign_in: "der letzten Anmeldung",
   entry: "der Erstellung",
+  begin: "dem Beginn",
 };
 const onMarks: Readonly<Record<TaskMark, string>> = {
   renewal: "Am Tag der Verlängerung",
@@ -21,6 +22,7 @@ const onMarks: Readonly<Record<TaskMark, string>> = {
   end: "Am letzten Tag",
   sign_in: "Am Tag der letzten Anmeldung",
   entry: "Am Tag der Erstellung",
+  begin: "Am Tag des Beginns",
 };
 
 export const logs: StaffTexts["logs"] = {
@@ -104,7 +106,14 @@ export const logs: StaffTexts["logs"] = {
     question: "Fehlgeschlagene Aufgabe verwerfen",
     consequence: "Keine weiteren Versuche; was noch nötig ist, bleibt dem Team überlassen",
     retryAll: "Alle erneut versuchen",
-    retried: "Alle Aufgaben erneut gestartet",
+    retried: "Aufgabe erneut gestartet",
+    retriedAll: "Alle Aufgaben erneut gestartet",
+    number: "Nr.",
+    parameters: "Parameter",
+    system: "System",
+    note: "Notiz für das Protokoll",
+    fate: "Status der Leistung",
+    cancelOrder: "Gesamte Bestellung stornieren",
     about: (task: string, subject: string) => `${task}: ${subject}`,
   },
   mistakes: {
@@ -148,7 +157,9 @@ export const logs: StaffTexts["logs"] = {
       rest: "Inaktive Kundenkonten markieren",
       tax_ids: "Steuernummern erneut prüfen",
       usage: "Server nach dem Verbrauch ihrer Dienste fragen",
+      compare: "Konten mit Diensten abgleichen",
       test: "Verbindungen testen",
+      announce_work: "Geplante Arbeiten ankündigen",
       follow_up: "Folgemails verschicken",
       affiliate_month: "Monatszahlen an Partner senden",
       delete: "Alte Einträge löschen",

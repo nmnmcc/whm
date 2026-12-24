@@ -14,6 +14,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "最終日",
   sign_in: "最終ログイン",
   entry: "作成日",
+  begin: "開始",
 };
 
 export const logs: StaffTexts["logs"] = {
@@ -97,7 +98,14 @@ export const logs: StaffTexts["logs"] = {
     question: "失敗した処理を破棄",
     consequence: "再試行されません。残りの作業は手動で行います",
     retryAll: "すべて再試行",
-    retried: "すべての処理を再開しました",
+    retried: "処理を再開しました",
+    retriedAll: "すべての処理を再開しました",
+    number: "番号",
+    parameters: "パラメーター",
+    system: "システム",
+    note: "ログ用のメモ",
+    fate: "サービスの状態",
+    cancelOrder: "注文全体をキャンセル",
     about: (task: string, subject: string) => `${task}：${subject}`,
   },
   mistakes: {

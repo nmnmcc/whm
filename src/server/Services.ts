@@ -614,6 +614,13 @@ export const revise = Effect.fn("Services.revise")(function* (service: Service, 
   if (Predicate.isNotNull(nextInvoice) && Predicate.isNotNullish(values.nextInvoice)) {
     yield* PlannedChanges.bring(id, nextInvoice, values.nextInvoice);
   }
+  const { domain } = values;
+  if (domain !== undefined) {
+    // An add-on has the domain of its service.
+    yield* Writer.use((writer) =>
+      writer.update(tables.services).set({ domain }).where(eq(tables.services.parentId, id)),
+    );
+  }
   yield* auditAccount({ _tag: "ServiceEdited", ...(yield* reference(service)) });
 });
 
@@ -634,10 +641,6 @@ export const edit = Effect.fn("Services.edit")(function* (
     ...(password === undefined ? {} : { password: yield* vault.seal("service", password) }),
     ...(billing === undefined ? {} : billingColumns(billing)),
   });
-  // An add-on has the domain of its service.
-  yield* Writer.use((writer) =>
-    writer.update(tables.services).set({ domain: values.domain }).where(eq(tables.services.parentId, id)),
-  );
 });
 
 /** Fills in the custom fields of a service, as staff do. */

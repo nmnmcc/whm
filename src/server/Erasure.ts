@@ -93,6 +93,7 @@ const together = Effect.fnUntraced(function* (part: (holder: Holder) => Taken) {
 /** The records that only tell what happened or is to be done. Whatever names something that is erased goes with it. */
 const logs = [
   tables.activities,
+  tables.attempts,
   tables.emailLogs,
   tables.failures,
   tables.hookDeliveries,
@@ -120,9 +121,10 @@ export const forgetCopies = Effect.fn("Erasure.forgetCopies")(function* (keys: R
     discard: true,
   });
   // Who wrote or was offered something without an account is known by nothing but the address.
-  const { paymentLinks, quotes, tickets } = tables;
+  const { followers, paymentLinks, quotes, tickets } = tables;
   yield* writer.delete(tickets).where(sql`${tickets.guestEmail} = any(${sql.param([...keys])}::text[])`);
   yield* writer.delete(quotes).where(sql`mentions(${quotes.prospect}, ${named})`);
+  yield* writer.delete(followers).where(sql`${followers.email} = any(${sql.param([...keys])}::text[])`);
   // A link of somebody else stays good, though nobody knows any more whom it was sent to.
   const without = (address: PgColumn) =>
     sql`case when ${address} = any(${sql.param([...keys])}::text[]) then null else ${address} end`;
@@ -616,7 +618,16 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
   yield* writer
     .delete(ignoredDuplicates)
     .where(or(eq(ignoredDuplicates.olderId, mergedId), eq(ignoredDuplicates.newerId, mergedId)));
-  const { campaignRecipients, dailyEntries, fieldValues, payMethods, sessions, tokens } = tables;
+  const {
+    campaignRecipients,
+    dailyEntries,
+    fieldValues,
+    issueFollowings,
+    payMethods,
+    serverFollowings,
+    sessions,
+    tokens,
+  } = tables;
   const [there, methods, entries, values] = [
     alias(campaignRecipients, "there"),
     alias(payMethods, "there"),
@@ -692,6 +703,9 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
       ),
     ),
   );
+  // What is followed of the network is what the account that stays has chosen.
+  yield* writer.delete(serverFollowings).where(eq(serverFollowings.customerId, mergedId));
+  yield* writer.delete(issueFollowings).where(eq(issueFollowings.customerId, mergedId));
   yield* writer.delete(sessions).where(eq(sessions.customerId, mergedId));
   yield* writer.delete(tokens).where(eq(tokens.customerId, mergedId));
 });
@@ -699,7 +713,7 @@ const makeRoom = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId:
 /** Has the jobs and mails that name the account that is merged name the one that remains, so that they still go out. */
 const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remainingId: CustomerId) {
   const writer = yield* Writer;
-  const { emailLogs, failures, todos, watches } = tables;
+  const { attempts, emailLogs, failures, todos, watches } = tables;
   const merged = setOf([mergedId]);
   const isWatched = (id: CustomerId) => sql`${watches.about} ->> 'id' = ${id}`;
   yield* writer
@@ -720,10 +734,12 @@ const redirectCopies = Effect.fnUntraced(function* (mergedId: CustomerId, remain
     .update(todos)
     .set({ about: { _tag: "Customer", id: remainingId } })
     .where(sql`${todos.about} ->> 'id' = ${mergedId}`);
-  yield* writer
-    .update(emailLogs)
-    .set({ names: sql`replace(${emailLogs.names}::text, ${mergedId}, ${remainingId})::jsonb` })
-    .where(sql`mentions(${emailLogs.names}, ${merged})`);
+  for (const log of [emailLogs, attempts]) {
+    yield* writer
+      .update(log)
+      .set({ names: sql`replace(${log.names}::text, ${mergedId}, ${remainingId})::jsonb` })
+      .where(sql`mentions(${log.names}, ${merged})`);
+  }
   const failed = yield* writer
     .select({ id: failures.id, job: failures.job })
     .from(failures)

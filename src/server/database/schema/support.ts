@@ -897,6 +897,8 @@ export const networkIssues = snakeCase.table(
     status: issueStatus(),
     endsAt: instant(),
     nextAt: instant(),
+    /** When mails about it were sent the last time. */
+    mailedAt: instant(),
     updatedAt: instant()
       .notNull()
       .default(sql`now()`),
@@ -926,6 +928,51 @@ export const issueUpdates = snakeCase.table(
     postedAt: instant().notNull(),
   },
   (t) => [index().on(t.issueId), index().on(t.adminId)],
+);
+
+/** Where a customer follows a server without a service on it, or does not follow one with a service. */
+export const serverFollowings = snakeCase.table(
+  "server_followings",
+  {
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    serverId: uuid()
+      .$type<ServerId>()
+      .notNull()
+      .references(() => servers.id, { onDelete: "cascade" }),
+    isFollowed: boolean().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.customerId, t.serverId] }), index().on(t.serverId)],
+);
+
+/** What a customer has said about one issue, whatever they follow otherwise. */
+export const issueFollowings = snakeCase.table(
+  "issue_followings",
+  {
+    customerId: uuid()
+      .$type<CustomerId>()
+      .notNull()
+      .references(() => customers.id, { onDelete: "cascade" }),
+    issueId: uuid()
+      .$type<NetworkIssueId>()
+      .notNull()
+      .references(() => networkIssues.id, { onDelete: "cascade" }),
+    isFollowed: boolean().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.customerId, t.issueId] }), index().on(t.issueId)],
+);
+
+/** The addresses of those who follow the network without an account. They have shown that these are theirs. */
+export const followers = snakeCase.table(
+  "followers",
+  {
+    email: text().$type<Email>().primaryKey(),
+    language: text().$type<Language>().notNull(),
+    since: instant().notNull(),
+  },
+  (t) => [check("followers_email_lower", sql`${t.email} = lower(${t.email})`)],
 );
 
 /** What was learned from an issue. */

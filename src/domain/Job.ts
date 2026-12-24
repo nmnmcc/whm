@@ -50,6 +50,7 @@ export const ServiceJob = Schema.Literals([
   "suspendLimit",
   "unsuspendLimit",
   "unsuspendOnDay",
+  "alignStatus",
   "rekey",
   "links",
 ]);
@@ -92,6 +93,8 @@ export const Recipient = Schema.TaggedUnion({
   Payer: { customerId: CustomerId, linkId: JointPaymentId, to: Email },
   /** Whoever a quote is for, without being a customer. */
   Prospect: { quoteId: QuoteId },
+  /** Somebody without an account who follows the network, or is asked whether they want to. */
+  Follower: { email: Email },
   /** Every administrator who wants to be told of such things. */
   Staff: {
     notice: StaffNotice,
@@ -135,6 +138,8 @@ export const Job = Schema.TaggedUnion({
   File: { accountId: MailAccountId, validity: Schema.BigIntFromString, uid: Schema.Int, size: Schema.Int },
   /** Asks the panel of a server what each of its services uses. */
   Usage: { serverId: ServerId },
+  /** Compares the accounts of a server with the services here. */
+  Compare: { serverId: ServerId },
   /** Deletes the account of a trial of a product. */
   EndTrial: { trialId: TrialId },
   Daily: { runId: DailyRunId },
@@ -166,6 +171,7 @@ export const Task = Schema.Literals([
   "mailbox",
   "file",
   "usage",
+  "compare",
   "endTrial",
   "daily",
   "look",
@@ -191,6 +197,7 @@ export const taskOf = Job.match({
   Mailbox: (): Task => "mailbox",
   File: (): Task => "file",
   Usage: (): Task => "usage",
+  Compare: (): Task => "compare",
   EndTrial: (): Task => "endTrial",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
@@ -220,6 +227,7 @@ export const matterOf = Job.match({
   Mailbox: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   File: ({ accountId: id }): Matter => ({ _tag: "MailAccount", id }),
   Usage: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
+  Compare: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   EndTrial: () => null,
   Daily: () => null,
   Move: () => null,

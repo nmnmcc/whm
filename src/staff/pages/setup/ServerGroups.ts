@@ -1,18 +1,18 @@
-/** How the groups of servers choose the server for a new service, which staff can switch. */
-import { Array, Option, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+/** How full the servers of each group are, and how the group chooses the one for a new service, which staff can switch. */
+import { Array, Option, pipe, Record, Schema, String } from "effect";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import * as Action from "#components/Action";
-import { Table } from "#components/Table";
+import { Meter } from "#components/Control";
+import { Part } from "#components/Record";
 import { Words } from "#components/Words";
-import { type Filling, ServerGroup } from "#domain/Servers";
+import { type Filling, ServerGroup, ServerView } from "#domain/Servers";
 
 import { commands, queries } from "../../Client.ts";
 import { Texts } from "../../Texts.ts";
 
-class ListServerGroups extends UiHttpApi.QueryService<ListServerGroups>()("staff/ListServerGroups", {
+export class ListServerGroups extends UiHttpApi.QueryService<ListServerGroups>()("staff/ListServerGroups", {
   ...queries,
   group: "setup",
   endpoint: "serverGroups",
@@ -30,50 +30,95 @@ const FillButton = Action.make("FillButton", ServerGroup, {
 
 const otherThan: Readonly<Record<Filling, Filling>> = { emptiest: "inTurn", inTurn: "emptiest" };
 
+/** From this share on it is nearly full, and somebody has to think of another server. */
+const nearlyFull = 0.8;
+
 export const ServerGroups = Html.component({
   name: "ServerGroups",
-  props: Schema.Struct({}),
+  props: Schema.Struct({ servers: Schema.Array(ServerView), groups: Schema.Array(ServerGroup) }),
   model: Schema.Null,
   message: Schema.Never,
   reads: { words: Words, texts: Texts },
-  queries: { groups: { query: ListServerGroups, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
     view: (h) => {
       const { texts, words } = h.reads;
+      const { groups, servers } = h.props;
+      const { format } = words;
+      const { health } = texts.health;
       const own = texts.setup.servers;
-      // Without groups, or before they are known, there is nothing to say.
-      const groups = Option.getOrElse(AsyncResult.value(h.queries.groups), () => []);
-      return h.section.class("stack").children(
-        ...(Array.isReadonlyArrayEmpty(groups)
-          ? []
-          : [
-              h.h2(own.groups),
-              Table(h, words, {
-                rows: groups,
-                key: ({ name }) => name,
-                empty: { add: null },
-                columns: [
-                  { name: own.group, cell: ({ name }) => name },
-                  { name: own.filling, cell: ({ filling }) => own.fillings[filling] },
-                  {
-                    name: null,
-                    cell: ({ filling, name }) =>
-                      FillButton(h, {
-                        key: name,
-                        props: {
-                          subject: { name, filling: otherThan[filling] },
-                          label: own.fillAs[otherThan[filling]],
-                          success: own.filled,
-                        },
-                      }),
-                  },
-                ],
-              }),
-            ]),
+      const size = (megabytes: number) => format.fileSize(megabytes * 2 ** 20);
+      const meter = (label: string, value: number, most: number, written: (count: number) => string) =>
+        Meter(h, {
+          label,
+          end: own.ofAll(written(value), written(most)),
+          value,
+          most,
+          isBad: value >= most * nearlyFull,
+        });
+      const metersOf = ({ accounts, id, maxAccounts, name, vitals }: ServerView) => {
+        const storage = vitals?.storage ?? null;
+        return [
+          h.div
+            .key(`${id} services`)
+            .children(
+              maxAccounts === null
+                ? h.div
+                    .class("row-apart")
+                    .children(h.span(health.at(name, texts.titles.Services)), h.span(format.number(accounts)))
+                : meter(health.at(name, texts.titles.Services), accounts, maxAccounts, format.number),
+            ),
+          ...(storage === null
+            ? []
+            : [
+                h.div
+                  .key(`${id} storage`)
+                  .children(meter(health.at(name, own.storage), storage.used, storage.size, size)),
+              ]),
+        ];
+      };
+      const parts = pipe(
+        Array.groupBy(servers, ({ groupName }) => groupName),
+        Record.toEntries,
+        // Those without a group come last, wherever an empty name would stand.
+        Array.sortWith(
+          ([name]) => !String.isNonEmpty(name),
+          (one, other) => (one === other ? 0 : one ? 1 : -1),
+        ),
+      );
+      return h.div.class("columns columns-l").children(
+        ...Array.map(parts, ([name, members]) => {
+          const group = Array.findFirst(groups, (one) => one.name === name);
+          return h.div.key(name).children(
+            Part(
+              h,
+              {
+                title: name === "" ? own.noGroup : name,
+                more: Option.getOrNull(
+                  Option.map(group, ({ filling }) =>
+                    FillButton(h, {
+                      props: {
+                        subject: { name, filling: otherThan[filling] },
+                        label: own.fillAs[otherThan[filling]],
+                        success: own.filled,
+                        look: "text",
+                      },
+                    }),
+                  ),
+                ),
+              },
+              Option.getOrNull(
+                Option.map(group, ({ filling }) =>
+                  h.p.class("faint small").children(`${own.filling}: ${own.fillings[filling]}`),
+                ),
+              ),
+              ...Array.flatMap(members, metersOf),
+            ),
+          );
+        }),
       );
     },
   })
-  .pipe(Component.provide([ListServerGroups.layer, SaveServerGroup.layer]));
+  .pipe(Component.provide(SaveServerGroup.layer));

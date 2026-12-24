@@ -376,6 +376,8 @@ export type PanelAccess = typeof PanelAccess.Type;
 export const PanelView = Schema.Struct({
   ...described,
   access: PanelAccess,
+  /** The port on which it answers unless a server names another. */
+  port: Schema.Int,
   /** The setting that names the plan of an account, at panels where the operator sets up plans. */
   plan: Schema.NullOr(Schema.String),
   /**

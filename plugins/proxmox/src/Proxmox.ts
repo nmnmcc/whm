@@ -38,8 +38,6 @@ const Settings = Setting.Struct({
   start: Setting.Flag,
 });
 
-const usualPort = 8006;
-
 const Version = Schema.Struct({ version: Schema.NonEmptyString });
 
 /** The ID of a guest, which is a number or a text, depending on the version and the question. */
@@ -178,8 +176,8 @@ const sizeOf = (gigabytes: number): string => (gigabytes % 1024 === 0 ? `${gigab
 
 const megabytes = (bytes: number): number => Math.round(bytes / 1024 ** 2);
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   const ask = Effect.fn("Proxmox.ask")(function* <A>(
     request: HttpClientRequest.HttpClientRequest,
@@ -335,6 +333,7 @@ const sourceOf = (wanted: Settings) => {
 export const proxmox = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 8006,
   usernameLength: 32,
   options: [
     "node",

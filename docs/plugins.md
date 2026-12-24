@@ -340,15 +340,16 @@ not wait for others: the plugin hears of `CustomerErased` and `CustomersMerged` 
 ## A panel
 
 `Panel.make` says what can be known of a panel before it is asked anything: the `settings` that a product has for it, with
-which `access` it lets wsctl in (the name and secret of a `user`, a `key`, or either), how long the name of an account may
-be, which of the settings names the `plan`, and what `options` of a product may set besides. If a customer is one user at
-the panel, who gets into all that is theirs, it says `oneUser: true`, and wsctl gives no service there to another
-customer. The `driver` does the rest:
+which `access` it lets wsctl in (the name and secret of a `user`, a `key`, or either), on which `port` it answers unless
+staff name another, how long the name of an account may be, which of the settings names the `plan`, and what `options` of a
+product may set besides. If a customer is one user at the panel, who gets into all that is theirs, it says
+`oneUser: true`, and wsctl gives no service there to another customer. The `driver` does the rest:
 
 | Function                                           | What it does                                                                                                                                                                                                            |
 | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `test`                                             | says whether the server is there and lets wsctl in                                                                                                                                                                      |
 | `accounts`                                         | lists the accounts of a server, if the panel can: staff then compare them with the services, and take over those that nobody has                                                                                        |
+| `nameservers`                                      | tells the name servers that domains of its accounts are led to, if the panel can: they stand in the form for a new server                                                                                               |
 | `packages`                                         | lists the packages or plans that the operator has set up there, with their limits, if the panel can: staff then make products of them. What it does not tell of a limit is left out, and `null` says that there is none |
 | `signIn`                                           | signs staff in to the panel itself, if it can                                                                                                                                                                           |
 | `open`                                             | gives, for a server and the settings of a product, what the rest of this table does with an account                                                                                                                     |
@@ -482,7 +483,7 @@ wsctl tells a plugin after the operation is done, in a job that was ordered in i
 
 A plugin that throws, fails with `Failure.unreachable` or takes longer than its two minutes is told again, up to eight
 times within about three hours. After that, or at once if it fails with `Failure.refused`, the job stands in
-**Operations → Status → Failed work** with what the plugin said, where staff have it done again or do without. Mails,
+**Operations → Status → Health** with what the plugin said, where staff have it done again or do without. Mails,
 panels and payments do not wait for plugins, which have workers of their own. A plugin that is switched off hears
 nothing, and is not told later either.
 

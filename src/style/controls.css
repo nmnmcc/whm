@@ -535,6 +535,14 @@ textarea {
 .check-end {
   flex: none;
 }
+/* One switch below another has a line between them. */
+.field > .check-switch:not(:only-of-type) {
+  padding-block: 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+}
 .check-bare {
   display: inline-flex;
 }

@@ -64,6 +64,7 @@ import { Actor, adminId } from "./Actor.ts";
 import * as Affiliates from "./Affiliates.ts";
 import * as Backups from "./Backups.ts";
 import * as Billables from "./Billables.ts";
+import * as Comparison from "./Comparison.ts";
 import * as Connections from "./Connections.ts";
 import * as Content from "./Content.ts";
 import * as Currencies from "./Currencies.ts";
@@ -83,6 +84,7 @@ import * as Invoices from "./Invoices.ts";
 import {
   askAuthorityAll,
   askTaxRates,
+  askAccounts,
   askUsage,
   charge,
   Jobs,
@@ -96,6 +98,7 @@ import * as Lease from "./Lease.ts";
 import * as Ledger from "./Ledger.ts";
 import * as Metering from "./Metering.ts";
 import * as Modules from "./Modules.ts";
+import * as Network from "./Network.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation, withAccount } from "./Operation.ts";
 import * as Payments from "./Payments.ts";
 import { isPlanned, plannedOn } from "./PlannedChanges.ts";
@@ -1032,6 +1035,16 @@ const usage = atOnce({
   }),
 });
 
+/** The accounts of each server that tells them are compared with the services here. */
+const comparisons = atOnce({
+  due: Effect.map(Comparison.comparable, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const servers = yield* inquiry(Comparison.comparable);
+    yield* Effect.forEach(servers, (id) => operation(askAccounts(id)), { discard: true });
+    return servers.length;
+  }),
+});
+
 const followUps = part({
   find: FollowUps.due,
   about: ({ customerId }) => ({ customerId }),
@@ -1044,6 +1057,15 @@ const quoteReminders = atOnce({
   act: Effect.gen(function* () {
     const found = yield* inquiry(Quotes.unreminded);
     yield* Effect.forEach(found, ({ id }) => operation(Quotes.remind(id)), { discard: true });
+    return found.length;
+  }),
+});
+
+const workAhead = atOnce({
+  due: Effect.map(Network.unannounced, ({ length }) => onlyCounted(length)),
+  act: Effect.gen(function* () {
+    const found = yield* inquiry(Network.unannounced);
+    yield* Effect.forEach(found, ({ id }) => operation(Network.announce(id)), { discard: true });
     return found.length;
   }),
 });
@@ -1246,7 +1268,9 @@ const parts = {
   rest: resting,
   tax_ids: taxIds,
   usage,
+  compare: comparisons,
   test: connectionTests,
+  announce_work: workAhead,
   follow_up: followUps,
   affiliate_month: affiliateMonths,
   delete: leftovers,

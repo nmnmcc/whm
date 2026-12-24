@@ -447,6 +447,39 @@ export const mail: Messages["mail"] = {
         "{{reason}}",
       ),
     },
+    IssueTold: {
+      subject: "{{status}}：{{subject}}",
+      body: letter(
+        "「{{subject}}」についてお知らせします。現在の状況：{{status}}",
+        "{{message}}",
+        given("until", "終了予定：{{until}}"),
+        given("link", "これまでの経過はこちらでご確認いただけます。\n{{link}}"),
+      ),
+    },
+    WorkAhead: {
+      subject: "メンテナンスのお知らせ：{{subject}}",
+      body: letter(
+        "ネットワークの作業を次の日時に行います。",
+        "開始：{{at}}{{#until}}\n終了予定：{{until}}{{/until}}",
+        "{{message}}",
+        given("link", "詳細はこちらでご確認いただけます。\n{{link}}"),
+      ),
+    },
+    IssueSummary: {
+      subject: "障害の総括：{{subject}}",
+      body: letter(
+        "障害は解消しました。原因と今後の対策をお知らせします。",
+        "{{message}}",
+        given("link", "対策とこれまでの経過はこちらでご確認いただけます。\n{{link}}"),
+      ),
+    },
+    FollowerInvited: {
+      subject: "ご確認ください：{{company}} のネットワーク状況のお知らせ",
+      body: letter(
+        "このアドレスにネットワークのお知らせを送るよう、お申し込みがありました。お客様ご本人の場合は、{{validUntil}} までに次のリンクを開いてください。\n{{link}}",
+        "お心当たりがない場合は、このメッセージを無視してください。今後お送りすることはありません。",
+      ),
+    },
     QuoteDelivered: {
       subject: "見積書 {{quote}}：{{subject}}",
       body: letter(
@@ -774,6 +807,7 @@ export const mail: Messages["mail"] = {
     pay: "支払う",
     rate: "対応を評価",
     see_account: "アカウントを開く",
+    see_issue: "詳細を見る",
     see_blocks: "ブロックしたネットワークを表示",
     see_commissions: "報酬を表示",
     see_customer: "顧客を開く",
@@ -830,8 +864,12 @@ export const mail: Messages["mail"] = {
     paid: "更新料はお支払い済みで、まもなく更新されます。お手続きは必要ありません。",
     off: "自動更新はオフになっています。ドメインを引き続きご利用になる場合は、期限までに更新してください。",
   },
-  unsubscribe:
-    "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
+  ending: {
+    news: "このメールは、お知らせとご案内の受け取りを希望された方にお送りしています。配信の停止はこちらから行えます。",
+    following: "どのお知らせをどなたにお送りするかは、こちらで設定できます。",
+    follower:
+      "このメールは、ネットワーク状況のお知らせを購読されている方にお送りしています。購読の解除はこちらから行えます。",
+  },
   signInChange: {
     password: "パスワードが変更されました",
     authenticator_added: "認証アプリが設定されました",

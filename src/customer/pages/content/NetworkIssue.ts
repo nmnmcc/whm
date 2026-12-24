@@ -14,6 +14,7 @@ import { IssueBadge } from "#components/Status";
 import { Rows } from "#components/Table";
 import { Course, type Step } from "#components/Timeline";
 import { type Wording, Words } from "#components/Words";
+import { mayAccess } from "#domain/Access";
 import type { IssueUpdate, NetworkIssuePage } from "#domain/NetworkIssues";
 import { ServerPart } from "#domain/Vocabulary";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
@@ -22,6 +23,7 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { FollowIssue } from "./FollowIssue.ts";
 import { MaintenanceLink, OwnServices } from "./Issues.ts";
 
 class WatchIssue extends UiHttpApi.QueryService<WatchIssue>()("customer/WatchIssue", {
@@ -142,7 +144,13 @@ export const NetworkIssue = Html.component({
               Head(h, {
                 title: page.title(h.h1.attr("lang", foreign(words, title))),
                 state: IssueBadge(h, words, status),
-                actions: [kind === "maintenance" && !isOver && MaintenanceLink(h, words, visit, id)],
+                actions: [
+                  !isOver &&
+                    visit.session !== null &&
+                    mayAccess(visit.session, "owner") &&
+                    FollowIssue(h, { props: { id } }),
+                  kind === "maintenance" && !isOver && MaintenanceLink(h, words, visit, id),
+                ],
               }),
               Figures(h, [
                 [own.kind, messages.vocabulary.issueKind[kind]],

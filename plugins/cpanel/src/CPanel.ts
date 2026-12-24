@@ -53,8 +53,6 @@ const Settings = Schema.Struct({
   keepDns: Setting.Flag,
 }).check(resourcesTogether);
 
-const usualPort = 2087;
-
 const Outcome = Schema.Struct({ metadata: Schema.Struct({ result: Schema.Int, reason: Schema.String }) });
 
 const Version = Schema.Struct({ data: Schema.Struct({ version: Schema.NonEmptyString }) });
@@ -100,6 +98,8 @@ const Most = Schema.Union([
   Schema.FiniteFromString.check(Schema.isInt()),
 ]);
 type Most = typeof Most.Type;
+
+const Nameservers = Schema.Struct({ data: Schema.Struct({ nameservers: Schema.Array(Schema.String) }) });
 
 const Packages = Schema.Struct({
   data: Schema.Struct({
@@ -232,8 +232,8 @@ const ours = "billing_";
 
 const Links = Schema.Struct({ data: Schema.Struct({ links: Schema.Array(Schema.Struct({ app: Schema.String })) }) });
 
-const connect = (http: Http.Http["Service"], server: Panel.Server) => {
-  const { base, client } = Panel.endpoint(http, server, usualPort);
+const connect = (http: Http.Http["Service"], server: Panel.Reached) => {
+  const { base, client } = Panel.endpoint(http, server);
 
   const run = Effect.fn("CPanel.run")(function* (name: string, parameters: UrlParams.Input) {
     const answer = yield* Http.exchange(
@@ -291,6 +291,7 @@ const connect = (http: Http.Http["Service"], server: Panel.Server) => {
 export const cpanel = Panel.make({
   settings: Settings,
   access: ["user"],
+  port: 2087,
   // Names may be longer, but their first eight characters must be unique on
   // a server, as the names of databases begin with them.
   usernameLength: 8,
@@ -339,6 +340,11 @@ export const cpanel = Panel.make({
             })),
           ),
         ),
+    nameservers: (server) =>
+      Effect.map(connect(http, server).ask("get_nameserver_config", {}, Nameservers), ({ data }) =>
+        // Fields that were left blank in WHM are among them.
+        Array.getSomes(Array.map(data.nameservers, (name) => Schema.decodeOption(Domain.HostName)(name))),
+      ),
     packages: (server) =>
       Effect.map(connect(http, server).ask("listpkgs", {}, Packages), ({ data }) =>
         Array.map(data.pkg, ({ BWLIMIT, MAXADDON, MAXPOP, MAXSQL, name, QUOTA }): Panel.Package => {

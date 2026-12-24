@@ -29,8 +29,9 @@ import * as CalendarDate from "#domain/CalendarDate";
 import { waitsUntil } from "#domain/Hold";
 import type { CustomerId, ServerId, ServiceId } from "#domain/Ids";
 import type { MachineAction, PanelName, Shortcut } from "#domain/Modules";
-import type { Filling, ServerConnection, ServerTrouble } from "#domain/Servers";
+import type { Filling, ServerAccess, ServerConnection, ServerTrial, ServerTrouble } from "#domain/Servers";
 import {
+  type ByHandInput,
   type NewMailbox,
   type PanelAbilities,
   PanelWork,
@@ -39,6 +40,7 @@ import {
   type StaffSuspension,
 } from "#domain/Services";
 import { Suspension } from "#domain/Suspension";
+import type { HostName } from "#domain/Text";
 import {
   isLiveService,
   isOpenService,
@@ -62,8 +64,10 @@ import { refuse } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Metering from "./Metering.ts";
 import { type Concern, logged, panelInUse } from "./Modules.ts";
+import { untrusted } from "./modules/Http.ts";
 import { isRefusal, type ModuleError } from "./modules/ModuleError.ts";
 import type * as Panel from "./modules/Panel.ts";
+import { Probe } from "./modules/Probe.ts";
 import {
   Account,
   asked,
@@ -82,6 +86,7 @@ import * as PasswordLinks from "./PasswordLinks.ts";
 import * as Registry from "./plugins/Registry.ts";
 import * as Tokens from "./security/Tokens.ts";
 import { Vault } from "./security/Vault.ts";
+import * as Servers from "./Servers.ts";
 import * as Services from "./Services.ts";
 import { termsOf } from "./Terms.ts";
 
@@ -558,12 +563,27 @@ const isToBeWelcomed = ({ id }: Subject) => Effect.map(inquiry(Failures.isSilent
 /** Tries once more to set up a service, with what staff have corrected. */
 export const createAgain = Effect.fn("Provisioning.createAgain")(function* (
   subject: Subject,
-  { password, ...corrected }: SetupInput,
+  { isMailed, password, ...corrected }: SetupInput,
 ) {
-  const isWelcomed = yield* isToBeWelcomed(subject);
+  const isWelcomed = isMailed ?? (yield* isToBeWelcomed(subject));
   const vault = yield* Vault;
   const sealed = password === undefined ? {} : { password: yield* vault.seal("service", password) };
   yield* create(subject, { isWelcomed, corrected: { ...corrected, ...sealed } });
+});
+
+/** What the record of a service says once staff have told what they did by hand. */
+const byHand = Effect.fnUntraced(function* (service: Services.Service, input: ByHandInput) {
+  const { domain, nextDue, note, username } = input;
+  if (nextDue !== undefined && service.nextDue === null) return yield* refuse("service_not_in_state");
+  return {
+    username: username === "" ? service.username : username,
+    domain,
+    notes: Array.join(
+      Array.filter([service.notes, note], (part) => part !== ""),
+      "\n",
+    ),
+    ...(nextDue === undefined ? {} : Services.dueOn(nextDue)),
+  } satisfies Services.Values;
 });
 
 /**
@@ -571,15 +591,14 @@ export const createAgain = Effect.fn("Provisioning.createAgain")(function* (
  * knows to be the account of this service is kept with it, as its machines are found by that alone.
  */
 export const createdByHand = Effect.fn("Provisioning.createdByHand")(
-  function* (subject: Subject) {
+  function* (subject: Subject, input: ByHandInput) {
     const { customerId, id } = subject;
-    const isWelcomed = yield* isToBeWelcomed(subject);
     const { account, place } = yield* inquiry(
       ofAccount(customerId)(
         Effect.gen(function* () {
           const service = yield* Services.serviceOf(id);
           yield* allowFor("create")(service);
-          return yield* placeOf(service);
+          return yield* placeOf({ ...service, ...(yield* byHand(service, input)) });
         }),
       ),
     );
@@ -594,7 +613,8 @@ export const createdByHand = Effect.fn("Provisioning.createdByHand")(
         Effect.gen(function* () {
           const service = yield* Services.serviceOf(id);
           yield* allowFor("create")(service);
-          yield* begins(service, Option.getOrUndefined(found), isWelcomed);
+          yield* Services.revise(service, yield* byHand(service, input));
+          yield* begins(yield* Services.serviceFrom(id), Option.getOrUndefined(found), input.isMailed);
           yield* auditAccount({ _tag: "ServiceActed", ...(yield* Services.reference(service)), action: "create" });
         }),
       ),
@@ -864,6 +884,26 @@ export const change = (subject: Subject) =>
     record: () => Effect.void,
   });
 
+/** Has the panel stop an account or let it run, as its service is here. Nothing changes at the service. */
+export const alignStatus = ({ customerId, id }: Subject) =>
+  Effect.gen(function* () {
+    const { messages } = yield* inquiry(officeWording);
+    const { status, suspension } = yield* inquiry(ofAccount(customerId)(Services.serviceOf(id)));
+    yield* perform(
+      { customerId, id },
+      {
+        name: status === "suspended" ? "suspend" : "unsuspend",
+        begin: (service) => allow(isLiveService(status) && service.status === status),
+        ask: (panel, account) =>
+          status === "suspended"
+            ? panel.suspend(account, suspension === null ? "" : Suspension.match(suspension, messages.suspension))
+            : panel.unsuspend(account),
+        otherwise: undefined,
+        record: () => Effect.void,
+      },
+    );
+  });
+
 /** A password as the operator wants them for accounts at panels. */
 const madePassword = Office.use(({ settings }) =>
   Tokens.panelPassword(settings.panelPasswordLength, settings.panelPasswordSigns),
@@ -1126,6 +1166,41 @@ export const connection = Effect.fn("Provisioning.connection")(function* (id: Se
     Effect.match({
       onSuccess: (): ServerConnection => ({ trouble: null }),
       onFailure: (failure): ServerConnection => ({ trouble: troubleOf(failure) }),
+    }),
+  );
+});
+
+/**
+ * How far wsctl comes with a server that is not added yet. Nobody signs in to a server whose certificate is neither
+ * valid nor trusted, as it would learn the secret.
+ */
+export const tryOut = Effect.fn("Provisioning.tryOut")(function* ({ module, ...access }: ServerAccess) {
+  const { driver, nature } = yield* panelInUse(module);
+  yield* Servers.admits(nature, access.username);
+  const { fingerprint = null, hostname, port, verified } = access;
+  const tried = port ?? nature.port;
+  const found = yield* Probe.use((probe) => probe.knock(hostname, tried));
+  const { certificate } = found;
+  const came: ServerTrial = { ...found, port: tried, nameservers: [] };
+  if (certificate === null) return came;
+  const isTrusted = verified ? certificate.problem === null : certificate.fingerprint === fingerprint;
+  if (!isTrusted) {
+    return {
+      ...came,
+      trouble: { step: "certificate", detail: certificate.problem ?? untrusted },
+    } satisfies ServerTrial;
+  }
+  const server = { ...access, fingerprint, ip: "", nameservers: [] };
+  return yield* driver.test(server).pipe(
+    Effect.andThen(
+      // Staff can write them down themselves, so that a panel that does not tell them is none that does not work.
+      driver.nameservers === undefined
+        ? Effect.succeed([])
+        : Effect.orElseSucceed(driver.nameservers(server), Array.empty<HostName>),
+    ),
+    Effect.match({
+      onSuccess: (nameservers): ServerTrial => ({ ...came, nameservers }),
+      onFailure: ({ detail }): ServerTrial => ({ ...came, trouble: { step: "enter", detail } }),
     }),
   );
 });

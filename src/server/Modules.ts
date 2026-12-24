@@ -504,6 +504,7 @@ export const panelList = Effect.gen(function* () {
     about,
     fields,
     access: nature.access,
+    port: nature.port,
     plan: nature.plan,
     options: nature.options,
     lists: driver.accounts !== undefined,

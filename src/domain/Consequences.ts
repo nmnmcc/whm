@@ -4,6 +4,7 @@ import { Schema } from "effect";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Money } from "./Money.ts";
 import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
+import { Email } from "./Text.ts";
 
 export const Consequence = Schema.TaggedUnion({
   /** So much paid work that was proposed in tickets is deleted, as nobody else is to accept it. */
@@ -14,6 +15,10 @@ export const Consequence = Schema.TaggedUnion({
   Relief: { invoice: InvoiceName, by: Money, isWhole: Schema.Boolean },
   /** A customer gets an invoice of so much. */
   Bill: { customer: CustomerName, of: Money },
+  /** Somebody becomes a customer. */
+  Customer: { name: Schema.String, email: Email },
+  /** A service is billed from a day on, first with so much. */
+  Renewal: { service: ServiceName, day: CalendarDate, of: Money },
   /** A service is suspended on another day than before if nobody pays. Without a day it goes on. */
   Suspension: { service: ServiceName, from: Schema.NullOr(CalendarDate), to: Schema.NullOr(CalendarDate) },
 });

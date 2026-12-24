@@ -36,7 +36,7 @@ export const entrance = {
     show: "Show password",
   },
   unsubscribe: {
-    intro: "Invoices and messages about services still arrive",
+    intro: "Invoices and messages about services are not affected",
     confirm: "Unsubscribe",
     done: "Unsubscribed",
   },

@@ -351,6 +351,7 @@ const readWith: Readonly<Record<ContactMailKind, ContactPermission>> = {
   product: "services",
   domain: "domains",
   support: "support",
+  network: "services",
 };
 
 /** Goes on only if whoever acts may do in the account what a contact may, and read what the contact gets copies of. */

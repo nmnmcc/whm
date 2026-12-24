@@ -20,7 +20,6 @@ import { inquiry, operation } from "#server/Operation";
 import * as Store from "#server/Store";
 import * as TaxIds from "#server/TaxIds";
 import * as TaxRules from "#server/TaxRules";
-import * as Worker from "#server/Worker";
 
 import { addressIn } from "../support/places.ts";
 import * as World from "../support/world.ts";
@@ -210,8 +209,8 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       const id = yield* company("ATU12345678");
       yield* Ref.set(trouble, World.unreachable);
       const job = { _tag: "TaxId", customerId: id, number: "ATU12345678" } as const;
-      assert.isTrue(Exit.isFailure(yield* Effect.exit(Worker.handle(job, 1))));
-      assert.isTrue(Exit.isSuccess(yield* Effect.exit(Worker.handle(job, 8))));
+      assert.isTrue(Exit.isFailure(yield* Effect.exit(World.handle(job, 1))));
+      assert.isTrue(Exit.isSuccess(yield* Effect.exit(World.handle(job, 8))));
       const [failure] = yield* failures;
       World.isWith(failure, { job, subject: "ATU12345678" });
       assert.strictEqual(yield* stateOf(id), "awaited");
@@ -235,7 +234,7 @@ layer(World.layer, { buildPerTest: true })("The number of a company in another c
       yield* Modules.saveAuthority({ name: "vies", enabled: true, settings: {} });
       yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Go away." }));
       const job = { _tag: "TaxIds", authority: "vies" } as const;
-      yield* Worker.handle(job, 1);
+      yield* World.handle(job, 1);
       assert.lengthOf(yield* Database.use(({ read }) => read.query.moduleLogs.findMany()), 1);
       const [failure] = yield* failures;
       World.isWith(failure, { job, subject: "VIES" });

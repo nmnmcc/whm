@@ -57,7 +57,7 @@ const names = ({ billing, sales, titles }: StaffTexts): Readonly<Record<QueueKin
   Payout: billing.payouts.list,
   Quote: titles.Quotes,
   Todo: titles.Todos,
-  Failure: titles.Failures,
+  Failure: titles.Failure,
 });
 
 /** The kind of what waits, as a condition of a view. */

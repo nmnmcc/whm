@@ -13,6 +13,7 @@ const marks: Readonly<Record<TaskMark, string>> = {
   end: "the last day",
   sign_in: "the last sign-in",
   entry: "creation",
+  begin: "the beginning",
 };
 
 export const logs = {
@@ -96,7 +97,14 @@ export const logs = {
     question: "Dismiss failed work",
     consequence: "No further attempts; what is still needed is left to staff",
     retryAll: "Try all again",
-    retried: "All jobs started again",
+    retried: "Job started again",
+    retriedAll: "All jobs started again",
+    number: "No.",
+    parameters: "Parameters",
+    system: "System",
+    note: "Note for the log",
+    fate: "State of the service",
+    cancelOrder: "Cancel the whole order",
     about: (task: string, subject: string) => `${task}: ${subject}`,
   },
   mistakes: {
@@ -140,7 +148,9 @@ export const logs = {
       rest: "Mark inactive customers",
       tax_ids: "Check tax numbers again",
       usage: "Ask servers for the usage of their services",
+      compare: "Compare accounts with services",
       test: "Test connections",
+      announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",
       delete: "Delete old records",

@@ -54,6 +54,7 @@ const laneOf = Job.match({
   Mailbox: (): Lane => "intake",
   File: (): Lane => "intake",
   Usage: (): Lane => "upkeep",
+  Compare: (): Lane => "upkeep",
   EndTrial: (): Lane => "work",
   Daily: (): Lane => "upkeep",
   Look: (): Lane => "upkeep",
@@ -137,6 +138,12 @@ const redirecting = Effect.map(SqlClient.SqlClient, (sql) =>
   }, Effect.orDie),
 );
 
+/** Which job of the queue it is, and how often that was taken up, this time included. */
+export interface Turn {
+  readonly id: string;
+  readonly attempt: number;
+}
+
 /** What the queue hears of a job that is to be tried again. It keeps what it hears in the database, so it is not why. */
 export class Unsettled extends Schema.TaggedError<Unsettled, { readonly brand: unique symbol }>()("Unsettled", {}) {
   override readonly message = "The log says why.";
@@ -159,7 +166,7 @@ export class Jobs extends Context.Service<
     readonly take: (
       lane: Lane,
     ) => <A, R>(
-      does: (job: Job, attempt: number) => Effect.Effect<A, Unsettled, R>,
+      does: (job: Job, turn: Turn) => Effect.Effect<A, Unsettled, R>,
     ) => Effect.Effect<A, Unsettled | PersistedQueue.PersistedQueueError, R>;
   }
 >()("wsctl/server/Jobs") {
@@ -189,9 +196,9 @@ export class Jobs extends Context.Service<
         drop: yield* dropping,
         redirect: (from, to) => Effect.provideService(redirect(from, to), Vault, vault),
         take: (lane) => (does) =>
-          queues[lane].take(({ job }, { attempts }) =>
+          queues[lane].take(({ job }, { attempts: attempt, id }) =>
             Effect.flatMap(JobStore.open(job).pipe(Effect.provideService(Vault, vault)), (opened) =>
-              does(opened, attempts),
+              does(opened, { id, attempt }),
             ),
           ),
       });
@@ -218,6 +225,10 @@ export const provision = (serviceId: ServiceId, work: Exclude<ServiceJob, "chang
 /** Tells the panel of a service about a change of plan. Each change is told, also if another one is on its way. */
 export const changePlan = (serviceId: ServiceId, upgradeId: UpgradeId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, work: "change" }, { id: `change:${upgradeId}` }));
+
+/** Has the panel of a service give its account the plan that the service has here. */
+export const alignPlan = (serviceId: ServiceId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Provision", serviceId, work: "change" }, { id: `alignPlan:${serviceId}` }));
 
 export const registrar = (domainId: DomainId, work: DomainJob) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Registrar", domainId, work }, { id: `${work}:${domainId}` }));
@@ -262,6 +273,10 @@ export const askAuthorityAll = (authority: AuthorityName) =>
 export const askUsage = (serverId: ServerId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "Usage", serverId }, { id: `usage:${serverId}` }));
 
+/** Has the accounts of a server compared, unless that is about to happen already. */
+export const askAccounts = (serverId: ServerId) =>
+  Jobs.use((jobs) => jobs.offer({ _tag: "Compare", serverId }, { id: `compare:${serverId}` }));
+
 /** Has the account of a trial of a product deleted. */
 export const endTrial = (trialId: TrialId) =>
   Jobs.use((jobs) => jobs.offer({ _tag: "EndTrial", trialId }, { id: `endTrial:${trialId}` }));
@@ -279,7 +294,7 @@ export const readMailbox = (accountId: MailAccountId) =>
 /** Sends a message. One that lets its reader into an account can only go to one person. */
 export const mail: {
   (
-    recipient: Extract<Recipient, { _tag: "Contact" | "Owner" | "Payer" | "Person" }>,
+    recipient: Extract<Recipient, { _tag: "Contact" | "Follower" | "Owner" | "Payer" | "Person" }>,
     message: Message,
   ): Effect.Effect<MailId, never, Jobs>;
   (recipient: Recipient, message: OpenMessage): Effect.Effect<MailId, never, Jobs>;

@@ -291,6 +291,7 @@ layer(services, {
         body: { en: "We are looking for the cause." },
         endsAt: null,
         nextAt: null,
+        isMailed: false,
       } as const;
       const issue = NetworkIssueInput.make({
         title: { en: title },
@@ -350,6 +351,24 @@ layer(services, {
       yield* asked(() => guest.locator("main").getByText("We are looking for the cause.").waitFor());
       assert.strictEqual(yield* asked(() => guest.getByText("toechter.example").count()), 0);
       assert.deepStrictEqual(yield* obstacles(guest), []);
+
+      // Whoever has a service there hears of it by mail until they say otherwise, of this issue or of all.
+      yield* asked(() => elsewhere.getByRole("button", { name: "Abbestellen" }).click());
+      yield* asked(() => elsewhere.getByRole("button", { name: "Abonnieren", exact: true }).waitFor());
+      yield* asked(() => elsewhere.goto(at("/status"), { waitUntil: "networkidle" }));
+      yield* asked(() => elsewhere.getByRole("link", { name: "Benachrichtigungen" }).click());
+      const choices = elsewhere.getByRole("dialog");
+      yield* asked(() => choices.getByRole("switch", { name: "Zusammenfassung" }).check());
+      yield* asked(() => choices.getByRole("button", { name: "Speichern" }).click());
+      yield* asked(() => choices.waitFor({ state: "detached" }));
+      assert.strictEqual(new URL(elsewhere.url()).search, "");
+      yield* asked(() => elsewhere.getByRole("link", { name: "Benachrichtigungen" }).click());
+      yield* asked(() => choices.getByRole("switch", { name: "Zusammenfassung", checked: true }).waitFor());
+      // Visitors have nothing to choose from. They leave an address, which gets a link.
+      yield* asked(() => guest.goto(at("/status?do=follow"), { waitUntil: "networkidle" }));
+      yield* asked(() => guest.getByLabel("E-mail address").fill("stranger@example.com"));
+      yield* asked(() => guest.getByRole("button", { name: "Subscribe", exact: true }).click());
+      yield* asked(() => guest.getByRole("dialog").getByRole("status").waitFor());
 
       yield* staffContent.tellOfNetworkIssue({ params: { id }, payload: { ...update, status: "resolved" } });
       assert.deepStrictEqual(yield* naming(elsewhere, pages), []);

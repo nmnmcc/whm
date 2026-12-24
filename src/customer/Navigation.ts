@@ -104,6 +104,7 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Article: { area: "support", of: "Help" },
   News: { area: "support", of: "News" },
   Status: { area: "support", of: "Status" },
+  ConfirmFollowing: { area: "support", of: "Status" },
   NetworkIssue: { area: "support", of: "Status" },
   Account: { area: "account", of: "Account" },
   Contacts: { area: "account", of: "Contacts" },

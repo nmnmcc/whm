@@ -743,17 +743,20 @@ export const of = <M, Whole extends object>(
     value: A,
     {
       isBare = false,
+      isSwitch = false,
       ...options
     }: {
       readonly label: string;
       readonly about?: string | undefined;
       readonly isBare?: boolean;
+      /** Whether it is something that goes on or off, and no part of a choice. */
+      readonly isSwitch?: boolean;
       readonly isOff?: boolean;
     },
   ) => {
     const name = `${cell.path}.${value}`;
     return form.control(h, name, (within, tell) =>
-      (isBare ? BareCheck : Check)(within, {
+      (isBare ? BareCheck : isSwitch ? Switch : Check)(within, {
         ...options,
         name,
         isChecked: Array.contains(cell.value, value),
@@ -778,7 +781,10 @@ export const of = <M, Whole extends object>(
       }),
     );
 
-  const checkbox = (cell: Form.Cell<boolean, Whole>, options: Labelled) => {
+  const checkbox = (
+    cell: Form.Cell<boolean, Whole>,
+    { isOff = false, ...options }: Labelled & { readonly isOff?: boolean },
+  ) => {
     const { hint, id, isRequired, label, problem } = about(cell.path, options, form.isRequired(cell, false));
     const isRow = sheetLook === "rows";
     return h.div.class("field").children(
@@ -788,7 +794,9 @@ export const of = <M, Whole extends object>(
           about: isRow ? undefined : hint,
           name: cell.path,
           isChecked: cell.value,
+          isOff,
           isRequired,
+          hasProblem: problem !== undefined,
           noteId: problem === undefined && !(isRow && hint !== undefined) ? undefined : noteOf(id),
           onToggle: (isChecked) => tell(cell.set(isChecked)),
         }),

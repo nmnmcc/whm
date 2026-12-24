@@ -1,41 +1,47 @@
-/** The accounts of a server beside the services here: what only one of them has, and where they differ. */
-import { Array, Match, Option, Schema } from "effect";
-import { Component, UiHttpApi, UiSchema } from "effect/ui";
+/** The accounts of a server beside the services here: where they differ, and what becomes of that. */
+import { Array, Match, Option, pipe, Schema } from "effect";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
+import * as Action from "#components/Action";
+import { LinkButton } from "#components/Button";
+import { BareSelect } from "#components/Control";
+import { type Effect, Effects } from "#components/Effects";
 import { explain } from "#components/Failure";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
-import { Loaded } from "#components/Loaded";
+import { Close } from "#components/Front";
+import { LoadedPage } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { Head } from "#components/Record";
-import { Status, Day } from "#components/Show";
-import { ServiceBadge } from "#components/Status";
-import { Table } from "#components/Table";
-import { told } from "#components/Toasts";
+import { Figures, Head, Part } from "#components/Record";
+import { Moment } from "#components/Show";
+import { Rows } from "#components/Table";
+import { told as toastOf } from "#components/Toasts";
 import { Views } from "#components/Views";
-import { Words, type Wording } from "#components/Words";
+import { Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import {
+  type AgreeingService,
   type Compared,
-  Correction,
   type Difference,
-  type DifferenceKind,
-  Ending,
-  type PanelAccount,
-  Takeover,
+  type DifferentService,
+  type LostService,
+  PanelKind,
+  Settled,
+  Settlement,
+  type StrayAccount,
   TakeoverResult,
 } from "#domain/Comparison";
-import { Cycle } from "#domain/Cycle";
 import { Refused } from "#domain/Errors";
 import { ServerId } from "#domain/Ids";
-import { moduleName } from "#localization/Cells";
 
 import { commands, outside } from "../../Client.ts";
-import { CustomerLink, ServiceLink } from "../../Links.ts";
+import { CustomerLink, ServiceLink, serviceTitle } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { AccountTakeover, nameOf } from "./AccountTakeover.ts";
 import { Trouble } from "./ServerConnection.ts";
 
 class Compare extends UiHttpApi.QueryService<Compare>()("staff/CompareAccounts", {
@@ -43,54 +49,82 @@ class Compare extends UiHttpApi.QueryService<Compare>()("staff/CompareAccounts",
   group: "comparison",
   endpoint: "compare",
 }) {}
-class TakeOver extends UiHttpApi.CommandService<TakeOver>()("staff/TakeOver", {
+class Settle extends UiHttpApi.CommandService<Settle>()("staff/SettleAccounts", {
   ...commands,
   group: "comparison",
-  endpoint: "takeOver",
+  endpoint: "settle",
 }) {}
-class Correct extends UiHttpApi.CommandService<Correct>()("staff/CorrectServices", {
+class CheckAccounts extends UiHttpApi.CommandService<CheckAccounts>()("staff/CheckAccounts", {
   ...commands,
   group: "comparison",
-  endpoint: "correct",
-}) {}
-class End extends UiHttpApi.CommandService<End>()("staff/EndServices", {
-  ...commands,
-  group: "comparison",
-  endpoint: "end",
+  endpoint: "check",
 }) {}
 
-const args = <A>(payload: A, id: ServerId) => ({ params: { id }, payload });
-const TakeoverForm = Form.about("TakeoverForm", ServerId, { input: Takeover, command: TakeOver, args });
-const CorrectionForm = Form.about("CorrectionForm", ServerId, { input: Correction, command: Correct, args });
-const EndingForm = Form.about("EndingForm", ServerId, { input: Ending, command: End, args });
-
-const views = ["stray", "lost", "different"] as const;
-
-/** What an account is called in lists. */
-const nameOf = ({ format }: Wording, { domain, username }: PanelAccount) =>
-  domain === null ? username : format.host(domain);
-
-/** Nothing is chosen at first. Accounts of a plan that a product has become services of that product. */
-const takeoverOf = ({ plans, products }: Compared): typeof Takeover.Encoded => ({
-  plans: Array.map(plans, ({ name, productId }) => ({
-    plan: name,
-    accounts: [],
-    productId,
-    cycle: Option.getOrElse(
-      Option.flatMap(
-        Array.findFirst(products, ({ id }) => id === productId),
-        ({ cycles }) => Array.head(cycles),
-      ),
-      () => "monthly" as const,
-    ),
-    price: 0,
-  })),
-  groupId: null,
-  due: { _tag: "Anniversary" },
-  invites: false,
+const CheckButton = Action.make("CheckAccountsButton", ServerId, {
+  command: CheckAccounts,
+  args: (id) => ({ params: { id } }),
 });
 
-const Message = UiSchema.TaggedEnum({ TookOver: { result: TakeoverResult } });
+/** What a settlement is about, whatever becomes of it. */
+const keyOf = (settlement: typeof Settlement.Encoded) =>
+  `${settlement.serviceId} ${settlement._tag === "End" ? "" : settlement.kind}`;
+
+const SettlingForm = Form.about("SettlingForm", ServerId, {
+  input: Schema.Struct({
+    /** What would become of each difference. */
+    offered: Schema.Array(Settlement),
+    /** Those that are settled, by their keys. */
+    chosen: Schema.UniqueArray(Schema.String),
+  }),
+  command: Settle,
+  args: ({ chosen, offered }, id) => ({
+    params: { id },
+    payload: { settlements: Array.filter(offered, (one) => Array.contains(chosen, keyOf(one))) },
+  }),
+});
+
+const isPanelKind = Schema.is(PanelKind);
+const isSome = (count: number) => count > 0;
+
+/** Plan and state were agreed on here, and everything else the server knows better. */
+const usual = (serviceId: DifferentService["service"]["id"], { _tag: kind }: Difference): Settlement =>
+  isPanelKind(kind) ? { _tag: "There", serviceId, kind } : { _tag: "Here", serviceId, kind };
+
+/** A row of the page: one difference, or an account or a service that is only on one side, or both where they agree. */
+type Row =
+  | { readonly _tag: "Different"; readonly key: string; readonly of: DifferentService; readonly difference: Difference }
+  | { readonly _tag: "Lost"; readonly key: string; readonly of: LostService }
+  | { readonly _tag: "Stray"; readonly key: string; readonly of: StrayAccount }
+  | { readonly _tag: "Agreeing"; readonly key: string; readonly of: AgreeingService };
+
+const differencesIn = ({ different, lost, stray }: Compared): ReadonlyArray<Row> => [
+  ...Array.flatMap(different, (of) =>
+    Array.map(of.differences, (difference): Row => ({
+      _tag: "Different",
+      key: keyOf(usual(of.service.id, difference)),
+      of,
+      difference,
+    })),
+  ),
+  ...Array.map(stray, (of): Row => ({ _tag: "Stray", key: of.account.id, of })),
+  ...Array.map(lost, (of): Row => ({
+    _tag: "Lost",
+    key: keyOf({ _tag: "End", serviceId: of.service.id }),
+    of,
+  })),
+];
+
+const agreeingIn = ({ agreeing }: Compared): ReadonlyArray<Row> =>
+  Array.map(agreeing, (of) => ({ _tag: "Agreeing", key: of.service.id, of }));
+
+const offeredIn = ({ different, lost }: Compared): ReadonlyArray<Settlement> => [
+  ...Array.flatMap(different, ({ differences, service }) =>
+    Array.map(differences, (difference) => usual(service.id, difference)),
+  ),
+  ...Array.map(lost, ({ service }): Settlement => ({ _tag: "End", serviceId: service.id })),
+];
+
+const Message = UiSchema.TaggedEnum({ Settled: { result: Settled }, TakenOver: { result: TakeoverResult } });
 
 export const ServerAccounts = Html.component({
   name: "ServerAccounts",
@@ -104,341 +138,279 @@ export const ServerAccounts = Html.component({
   .make({
     init: () => ({ left: [] }),
     update: {
-      TookOver: ($, { result }) =>
-        $.set({ left: result.left }).send(
-          ToastProvider,
-          told($.reads.texts.comparison.stray.taken($.reads.words.format.count(result.taken))),
-        ),
+      Settled: ($, { result: { here, there } }) => {
+        const { texts, words } = $.reads;
+        const { applied, ordered } = texts.comparison;
+        const told = Array.getSomes([
+          Option.map(Option.liftPredicate(here, isSome), (count) => applied(words.format.count(count))),
+          Option.map(Option.liftPredicate(there, isSome), (count) => ordered(words.format.count(count))),
+        ]);
+        return $.set({ left: [] }).send(ToastProvider, toastOf(words.format.list(told)));
+      },
+      TakenOver: ($, { result: { left, taken } }) =>
+        $.set({ left })
+          .send(ToastProvider, toastOf($.reads.texts.comparison.take.taken($.reads.words.format.count(taken))))
+          .run(Close.make({ name: "take" }).pipe(Command.asNoop)),
     },
     view: (h, { left }) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, translate } = words;
-      const { vocabulary } = messages;
+      const { serviceStatus } = messages.vocabulary;
       const own = texts.comparison;
       const { params, search } = h.props.route;
       const { id } = params;
+      const back = StaffRoute.ServerAccounts.href({ params, search: { show: search.show } });
 
-      const strayPart = (compared: Compared) =>
-        TakeoverForm(h, {
-          props: { subject: id, initial: takeoverOf(compared), success: null },
-          onEmit: { Sent: ({ result }) => Message.TookOver({ result }) },
+      /** What a service says, and what its account says. */
+      const sidesOf = (difference: Difference) =>
+        Match.valueTags(difference, {
+          Domain: ({ here, there }) => [here === null ? own.none : format.host(here), format.host(there)] as const,
+          Username: ({ here, there }) => [here || own.none, there] as const,
+          Address: ({ here, there }) => [here, there] as const,
+          Plan: ({ here, there }) => [here || own.none, there] as const,
+          Status: ({ here, there }) => [serviceStatus[here], serviceStatus[there]] as const,
+          Since: ({ here, there }) => [format.day(here), format.day(there)] as const,
+        });
+
+      const partsOf = (row: Row) =>
+        Match.valueTags(row, {
+          Different: ({ difference }) => {
+            const [here, there] = sidesOf(difference);
+            return { field: own.kinds[difference._tag], here, there };
+          },
+          Lost: ({ of }) => ({ field: own.account, here: of.username || own.none, there: null }),
+          Stray: ({ of }) => ({ field: own.account, here: null, there: of.account.username }),
+          Agreeing: ({ of }) => ({ field: null, here: of.username, there: of.username }),
+        });
+
+      /** What the panel has to do for what is chosen, and what is billed no more. */
+      const effectsOf = (
+        compared: Compared,
+        chosen: ReadonlyArray<typeof Settlement.Encoded>,
+      ): ReadonlyArray<Effect> => {
+        const { effects } = own;
+        const isChosen = (settlement: Settlement) =>
+          Array.some(chosen, (one) => one._tag === settlement._tag && keyOf(one) === keyOf(settlement));
+        const told = Array.flatMap(compared.different, ({ differences, service }) =>
+          Array.flatMap(differences, (difference): ReadonlyArray<Effect> => {
+            const name = service.domain === null ? translate(service.product) : format.host(service.domain);
+            const { _tag: kind } = difference;
+            if (!isPanelKind(kind) || !isChosen({ _tag: "There", serviceId: service.id, kind })) return [];
+            return [
+              {
+                icon: "server",
+                name:
+                  difference._tag === "Plan"
+                    ? effects.plan(difference.here, name)
+                    : difference.here === "suspended"
+                      ? effects.suspend(name)
+                      : effects.resume(name),
+                end: compared.server.name,
+              },
+            ];
+          }),
+        );
+        const ended = Array.flatMap(compared.lost, ({ monthly, service }): ReadonlyArray<Effect> =>
+          isChosen({ _tag: "End", serviceId: service.id })
+            ? [
+                {
+                  icon: "close",
+                  name: effects.end(serviceTitle(words, texts, service)),
+                  ...(monthly === null
+                    ? {}
+                    : { end: effects.monthly(format.money({ ...monthly, amount: Amount.negate(monthly.amount) })) }),
+                },
+              ]
+            : [],
+        );
+        return [...told, ...ended];
+      };
+
+      const settling = (compared: Compared, rows: Array.NonEmptyReadonlyArray<Row>) =>
+        SettlingForm(h, {
+          props: { subject: id, initial: { offered: offeredIn(compared), chosen: [] }, success: null },
+          onEmit: { Sent: ({ result }) => Message.Settled({ result }) },
           view: (form) => {
             const fields = Fields.of(h, words, form);
-            const { due, plans } = form.whole.value;
-            const products = Array.map(compared.products, ({ id: value, name }) => ({ value, label: translate(name) }));
-            const cyclesOf = (productId: string | null): ReadonlyArray<Cycle> =>
-              Option.match(
-                Array.findFirst(compared.products, (product) => product.id === productId),
-                { onNone: () => Cycle.literals, onSome: ({ cycles }) => cycles },
-              );
-            const isNew = Array.some(plans, ({ accounts, productId }) => productId === null && accounts.length > 0);
-
-            const planPart = (plan: Form.Cell<(typeof plans)[number], typeof form.whole.value>) => {
-              const { cycle, productId } = plan.value;
-              const accountsOf = Form.at(plan, "accounts");
-              const accounts = Array.filter(compared.stray, ({ account }) => account.plan === plan.value.plan);
-              const ids = Array.flatMap(accounts, ({ account, address }) => (address === null ? [] : [account.id]));
-              return fields.group(
-                plan.path,
-                { label: plan.value.plan === "" ? own.stray.noPlan : own.stray.plan(plan.value.plan) },
-                h.div.class("form").children(
-                  fields.optionalSelect(
-                    {
-                      path: `${plan.path}.productId`,
-                      value: productId,
-                      set: (next) => {
-                        const offered = cyclesOf(next);
-                        return plan.set({
-                          ...plan.value,
-                          productId: next,
-                          cycle: Array.contains(offered, cycle) ? cycle : (offered[0] ?? cycle),
-                        });
-                      },
+            const { set, value } = form.whole;
+            const chosen = Array.filter(value.offered, (one) => Array.contains(value.chosen, keyOf(one)));
+            const offerOf = ({ key }: Row) => Array.findFirst(value.offered, (one) => keyOf(one) === key);
+            const effects = effectsOf(compared, chosen);
+            return fields.sections(
+              form.control(h, "chosen", (within, tell) => {
+                const treatment = (row: Row) => {
+                  if (row._tag === "Stray") {
+                    return (
+                      visit.may("services.change") &&
+                      LinkButton(within, {
+                        label: own.take.submit,
+                        href: StaffRoute.ServerAccounts.href({
+                          params,
+                          search: { show: search.show, take: row.of.account.id },
+                        }),
+                        look: "text",
+                      })
+                    );
+                  }
+                  if (row._tag === "Agreeing") return null;
+                  if (row._tag === "Lost") return own.settle.End;
+                  const { difference, of } = row;
+                  const { _tag: kind } = difference;
+                  // Only a plan that a product is set up with can be the plan of a service.
+                  const canHere = difference._tag !== "Plan" || difference.product !== null;
+                  if (!isPanelKind(kind)) return own.settle.Here;
+                  if (!canHere)
+                    return within.div.children(own.settle.There, within.p.class("faint small").children(own.noProduct));
+                  const sides: Readonly<Record<"Here" | "There", Settlement>> = {
+                    Here: { _tag: "Here", serviceId: of.service.id, kind },
+                    There: { _tag: "There", serviceId: of.service.id, kind },
+                  };
+                  const now = Option.getOrElse(offerOf(row), () => sides.There);
+                  return within.div.class("cell-field").children(
+                    BareSelect(within, {
+                      id: `settle-${row.key}`,
+                      label: `${own.treatment}: ${own.kinds[kind]}, ${serviceTitle(words, texts, of.service)}`,
+                      isRequired: true,
+                      name: `settle-${row.key}`,
+                      options: [
+                        { value: "There", label: own.settle.There },
+                        { value: "Here", label: own.settle.Here },
+                      ],
+                      value: now._tag === "End" ? null : now._tag,
+                      // Whoever says what becomes of it wants it to be so.
+                      onPick: (side) =>
+                        tell(
+                          set({
+                            offered: Array.map(value.offered, (one) => (keyOf(one) === row.key ? sides[side] : one)),
+                            chosen: Array.dedupe([...value.chosen, row.key]),
+                          }),
+                        ),
+                    }),
+                  );
+                };
+                return Rows(within, words, {
+                  rows,
+                  key: ({ key }) => key,
+                  choosing: {
+                    chosen: Array.filter(rows, ({ key }) => Array.contains(value.chosen, key)),
+                    onChosen: (next) => tell(set({ ...value, chosen: Array.map(next, ({ key }) => key) })),
+                    isOff: (row) => Option.isNone(offerOf(row)),
+                    name: (row) => {
+                      const { field } = partsOf(row);
+                      const name =
+                        row._tag === "Stray"
+                          ? nameOf(words, row.of.account)
+                          : serviceTitle(words, texts, row.of.service);
+                      return field === null ? name : `${name}: ${field}`;
                     },
-                    {
-                      label: own.stray.product,
-                      none: own.stray.newProduct,
-                      options: products,
-                    },
-                  ),
-                  fields.select(Form.at(plan, "cycle"), {
-                    label: own.stray.cycle,
-                    options: Array.map(cyclesOf(productId), (value) => ({ value, label: vocabulary.cycle[value] })),
-                  }),
-                  productId === null &&
-                    cycle !== "free" &&
-                    fields.amount(Form.at(plan, "price"), compared.currency, { label: own.stray.price }),
-                ),
-                fields.everyone(accountsOf, ids, own.stray.all(format.count(ids.length))),
-                Table(h, words, {
-                  rows: accounts,
-                  key: ({ account }) => account.id,
-                  empty: { add: null },
+                  },
                   columns: [
                     {
                       name: own.account,
-                      cell: ({ account, address }) =>
-                        fields.member(accountsOf, account.id, {
-                          label: nameOf(words, account),
-                          isOff: address === null,
-                        }),
-                    },
-                    { name: own.username, cell: ({ account }) => account.username },
-                    {
-                      name: own.stray.email,
-                      cell: ({ account, address }) =>
-                        account.email === null && address !== null
-                          ? h.span.class("faint").children(address)
-                          : (address ?? ""),
+                      cell: (row) =>
+                        row._tag === "Stray"
+                          ? nameOf(words, row.of.account)
+                          : ServiceLink(within, words, visit, row.of.service),
                     },
                     {
                       name: own.customer,
-                      cell: ({ address, customer }) =>
-                        address === null
-                          ? h.span.class("faint").children(own.stray.nobody)
-                          : customer === null
-                            ? Status(h, "quiet", own.stray.newCustomer)
-                            : CustomerLink(h, words, visit, customer),
+                      cell: ({ of }) => of.customer && CustomerLink(within, words, visit, of.customer),
                     },
-                    {
-                      name: own.stray.since,
-                      cell: ({ account }) => (account.since === null ? "" : Day(h, words, account.since)),
-                    },
-                    {
-                      name: own.state,
-                      cell: ({ account }) => ServiceBadge(h, words, account.suspended ? "suspended" : "active"),
-                    },
+                    { name: own.field, cell: (row) => partsOf(row).field },
+                    { name: "wsctl", cell: (row) => partsOf(row).here },
+                    { name: texts.titles.Server, cell: (row) => partsOf(row).there },
+                    { name: own.treatment, cell: treatment },
                   ],
-                }),
-              );
-            };
-
-            return fields.sections(
-              fields.group(
-                "plans",
-                { label: own.stray.accounts },
-                h.div.class("stack stack-l").children(...Array.map(Form.entriesOf(fields.cell("plans")), planPart)),
-              ),
-              fields.group(
-                "billing",
-                { label: own.stray.billing },
-                h.div.class("form").children(
-                  isNew &&
-                    fields.optionalSelect(fields.cell("groupId"), {
-                      label: own.stray.group,
-                      none: own.stray.newGroup(compared.server.name),
-                      options: Array.map(compared.groups, ({ id: value, name }) => ({
-                        value,
-                        label: translate(name),
-                      })),
-                    }),
-                  fields.segments(
-                    {
-                      path: "due",
-                      value: due._tag,
-                      set: (tag) => ({
-                        ...form.whole.value,
-                        due: tag === "Day" ? { _tag: "Day", day: "" } : { _tag: "Anniversary" },
-                      }),
-                    },
-                    {
-                      label: own.stray.due,
-                      options: [
-                        { value: "Anniversary", label: own.stray.anniversary },
-                        { value: "Day", label: own.stray.oneDay },
-                      ],
-                    },
+                });
+              }),
+              Array.isReadonlyArrayNonEmpty(chosen) &&
+                h.div
+                  .class("card")
+                  .children(
+                    Array.isReadonlyArrayNonEmpty(effects) && Effects(h, words, effects),
+                    fields.submit(own.apply(format.count(chosen.length))),
                   ),
-                  due._tag === "Day" &&
-                    fields.day(
-                      {
-                        path: "due.day",
-                        value: due.day,
-                        set: (day) => ({ ...form.whole.value, due: { _tag: "Day", day } }),
-                      },
-                      { label: own.stray.dueOn },
-                    ),
-                  fields.checkbox(fields.cell("invites"), { label: own.stray.invites }),
-                ),
-              ),
-              fields.submit(own.stray.submit),
-            );
-          },
-        });
-
-      const lostPart = (compared: Compared) =>
-        EndingForm(h, {
-          props: { subject: id, initial: { services: [] }, success: own.lost.ended },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const services = fields.cell("services");
-            const ids = Array.map(compared.lost, ({ service }) => service.id);
-            return fields.sections(
-              fields.group(
-                "services",
-                { label: own.lost.services },
-                fields.everyone(services, ids, own.lost.all(format.count(ids.length))),
-                Table(h, words, {
-                  rows: compared.lost,
-                  key: ({ service }) => service.id,
-                  empty: { add: null },
-                  columns: [
-                    {
-                      name: own.lost.service,
-                      cell: ({ service }) =>
-                        h.div.class("with-box").children(
-                          fields.member(services, service.id, {
-                            label: service.domain === null ? translate(service.product) : format.host(service.domain),
-                            isBare: true,
-                          }),
-                          ServiceLink(h, words, visit, service),
-                        ),
-                    },
-                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    { name: own.username, cell: ({ username }) => username },
-                    { name: own.state, cell: ({ status }) => ServiceBadge(h, words, status) },
-                  ],
-                }),
-              ),
-              fields.submit(own.lost.submit),
-            );
-          },
-        });
-
-      /** What a service says beside what its account says. */
-      const said = (difference: Difference) => {
-        const { change, kinds, none } = own.different;
-        const [here, there] = Match.valueTags(difference, {
-          Domain: (domain) => [domain.here === null ? none : format.host(domain.here), format.host(domain.there)],
-          Username: (username) => [username.here || none, username.there],
-          Address: (address) => [address.here, address.there],
-          Plan: (plan) => [plan.here || none, plan.there],
-          Status: (status) => [vocabulary.serviceStatus[status.here], vocabulary.serviceStatus[status.there]],
-          Since: (since) => [format.day(since.here), format.day(since.there)],
-        });
-        return change(kinds[difference._tag], here ?? none, there ?? none);
-      };
-
-      const differentPart = (compared: Compared) =>
-        CorrectionForm(h, {
-          props: {
-            subject: id,
-            initial: {
-              corrections: Array.map(compared.different, ({ service }) => ({ serviceId: service.id, kinds: [] })),
-            },
-            success: own.different.corrected,
-          },
-          view: (form) => {
-            const fields = Fields.of(h, words, form);
-            const rows = Array.zipWith(
-              compared.different,
-              Form.entriesOf(fields.cell("corrections")),
-              (different, entry) => ({ ...different, entry }),
-            );
-            return fields.sections(
-              fields.group(
-                "corrections",
-                { label: own.different.differences },
-                Table(h, words, {
-                  rows,
-                  key: ({ service }) => service.id,
-                  empty: { add: null },
-                  columns: [
-                    { name: own.different.service, cell: ({ service }) => ServiceLink(h, words, visit, service) },
-                    { name: own.customer, cell: ({ customer }) => CustomerLink(h, words, visit, customer) },
-                    {
-                      name: own.different.differences,
-                      cell: ({ differences, entry }) =>
-                        h.div.class("stack").children(
-                          ...Array.map(differences, (difference) => {
-                            const kind: DifferenceKind = difference._tag;
-                            const isPossible = difference._tag !== "Plan" || difference.product !== null;
-                            return h.div.key(kind).children(
-                              fields.member(Form.at(entry, "kinds"), kind, {
-                                label: said(difference),
-                                isOff: !isPossible,
-                              }),
-                              !isPossible && h.p.class("group-hint").children(own.different.noProduct),
-                            );
-                          }),
-                        ),
-                    },
-                  ],
-                }),
-              ),
-              fields.submit(own.different.submit),
             );
           },
         });
 
       const listsOf = (compared: Compared) => {
-        const counts = {
-          stray: compared.stray.length,
-          lost: compared.lost.length,
-          different: compared.different.length,
-        };
-        const shown =
-          search.show ??
-          Option.getOrElse(
-            Array.findFirst(views, (view) => counts[view] > 0),
-            () => "stray" as const,
-          );
-        const parts = { stray: strayPart, lost: lostPart, different: differentPart };
-        return h.div.class("stack").children(
-          h.p.class("faint").children(own.agree(format.count(compared.equal))),
-          compared.resold > 0 && h.p.class("faint").children(own.resold(format.count(compared.resold))),
-          Views(
-            h,
-            own.views,
-            Array.map(views, (view) => ({
-              href: StaffRoute.ServerAccounts.href({ params, search: { show: view } }),
-              label: own[view].tab,
-              isCurrent: view === shown,
-              count: counts[view] > 0 ? format.number(counts[view]) : undefined,
-            })),
-          ),
+        const [differences, agreeing] = [differencesIn(compared), agreeingIn(compared)];
+        const { accounts, at, different, lost, resold, stray } = compared;
+        const views = [
+          { show: undefined, label: own.differences, rows: differences },
+          { show: "agreeing", label: own.agreeing, rows: agreeing },
+          { show: "all", label: own.all, rows: [...differences, ...agreeing] },
+        ] as const;
+        const rows = pipe(
+          views,
+          Array.findFirst(({ show }) => show === search.show),
+          Option.match({ onNone: () => differences, onSome: (view) => view.rows }),
+        );
+        const red = (count: number) =>
+          count === 0 ? format.number(0) : h.span.class("late").children(format.number(count));
+        return h.div.class("stack stack-l").children(
+          Figures(h, [
+            [own.at, Moment(h, words, at)],
+            [own.accounts, format.number(accounts)],
+            [own.agreeing, format.number(agreeing.length)],
+            [own.different, red(different.length)],
+            [own.onlyThere, red(stray.length)],
+            [own.onlyHere, red(lost.length)],
+          ]),
           Array.isReadonlyArrayNonEmpty(left) &&
-            h.section.class("stack").children(
-              h.h2(own.stray.left),
-              Table(h, words, {
+            Part(
+              h,
+              { title: own.take.left },
+              Rows(h, words, {
                 rows: left,
                 key: ({ account }) => account,
-                empty: { add: null },
                 columns: [
                   { name: own.account, cell: ({ account }) => account },
-                  { name: own.stray.why, cell: (refused) => explain(new Refused(refused), words) },
+                  { name: own.take.why, cell: (refused) => explain(new Refused(refused), words) },
                 ],
               }),
             ),
-          counts[shown] === 0 ? h.p.class("empty").children(own[shown].empty) : parts[shown](compared),
+          resold > 0 && h.p.class("faint").children(own.resold(format.count(resold))),
+          Views(
+            h,
+            own.views,
+            Array.map(views, ({ label, rows: listed, show }) => ({
+              href: StaffRoute.ServerAccounts.href({ params, search: { show } }),
+              label,
+              isCurrent: show === search.show,
+              count: listed.length > 0 ? format.number(listed.length) : undefined,
+            })),
+          ),
+          Array.isReadonlyArrayNonEmpty(rows)
+            ? settling(compared, rows)
+            : h.p.class("empty").children(search.show === "agreeing" ? own.noneAgrees : own.empty),
+          AccountTakeover(h, {
+            props: { serverId: id, take: search.take ?? null, compared, back },
+            onEmit: { TakenOver: ({ result }) => Message.TakenOver({ result }) },
+          }),
         );
       };
 
-      return Page(h, {
-        props: { title: texts.titles.ServerAccounts },
-        view: (page) =>
-          h.section.class("stack").children(
-            Loaded(h, words, h.queries.comparison, (comparison) => {
-              const { server } = comparison;
-              return h.div.class("stack").children(
-                Head(h, {
-                  title: page.title(h.h1),
-                  about: h.span
-                    .class("row")
-                    .children(
-                      visit.sees("Server")
-                        ? h.a.attr("href", StaffRoute.Server.href({ params })).children(server.name)
-                        : h.span(server.name),
-                      h.span.class("faint").children(moduleName(server.module, words.naming)),
-                    ),
-                }),
-                comparison._tag === "Unanswered"
-                  ? Trouble(h, texts, server.hostname, comparison.trouble)
-                  : listsOf(comparison),
-              );
-            }),
-          ),
-      });
+      return LoadedPage(h, words, h.queries.comparison, (comparison) =>
+        Page(h, {
+          props: { title: own.open },
+          view: (page) =>
+            h.section.class("stack stack-l").children(
+              Head(h, {
+                title: page.title(h.h1),
+                actions: [
+                  CheckButton(h, {
+                    props: { subject: id, label: own.again, look: "side", success: own.checked },
+                  }),
+                ],
+              }),
+              comparison._tag === "Unanswered"
+                ? Trouble(h, texts, comparison.server.hostname, comparison.trouble)
+                : listsOf(comparison),
+            ),
+        }),
+      );
     },
   })
-  .pipe(Component.provide([Compare.layer, TakeOver.layer, Correct.layer, End.layer]));
+  .pipe(Component.provide([Close.layer, Compare.layer, Settle.layer, CheckAccounts.layer]));

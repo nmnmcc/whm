@@ -1,5 +1,7 @@
 /** How wsctl reads the certificates that websites show, and what it makes of them. */
-import { Context, DateTime, type Effect, Option, String } from "effect";
+import type { PeerCertificate } from "node:tls";
+
+import { Array, Context, DateTime, type Effect, Option, String } from "effect";
 
 import type { Certificate, Unread } from "#domain/Hosted";
 import type { HostName } from "#domain/Text";
@@ -24,9 +26,16 @@ export const missing = (reason: Unread, detail: string | null = null): Certifica
   detail: detail === null ? null : said(detail),
 });
 
+/** One field of the name of an issuer. A certificate may repeat a field, which is then a list. */
+const fieldOf = (value: string | ReadonlyArray<string> | undefined): string =>
+  value === undefined ? "" : typeof value === "string" ? value : Array.join(value, ", ");
+
+/** The organization that issued a certificate, or its common name. */
+export const issuerOf = ({ issuer }: Pick<PeerCertificate, "issuer">): string =>
+  said(fieldOf(issuer.O) || fieldOf(issuer.CN));
+
 /** What a certificate says, as TLS libraries describe it. */
 export interface Shown {
-  /** The organization that issued it, or its common name. */
   readonly issuer: string;
   /** As in `Mar 14 12:00:00 2027 GMT`. */
   readonly validTo: string;
@@ -41,7 +50,7 @@ export const certificateOf = ({ issuer, validTo }: Shown, problem: string | null
     onNone: () => missing("no_end"),
     onSome: (validUntil) => ({
       _tag: "Shown",
-      issuer: said(issuer),
+      issuer,
       validUntil: DateTime.toUtc(validUntil),
       problem: problem === null ? null : said(problem),
     }),

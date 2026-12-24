@@ -325,6 +325,8 @@ layer(Post.layer, { buildPerTest: true })("A handover", (test) => {
           Proposals: ({ count }) => `proposals: ${count}`,
           Mails: ({ count }) => `mails: ${count}`,
           Suspension: ({ from, to }) => `suspended: ${from}, ${to}`,
+          Customer: ({ name }) => `customer: ${name}`,
+          Renewal: ({ day }) => `renewal: ${day}`,
         }),
       );
       // Both hear of it, the old customer gets a credit note, and the new one an invoice.

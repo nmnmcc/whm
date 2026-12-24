@@ -1,0 +1,707 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "c5d1f5cd-8ca7-49d0-aebc-a0fe8ffcd762",
+  "prevIds": [
+    "d7ca4e05-0a3c-4c4d-b9e9-cf2bbab9c4b1",
+    "d97226e4-40c3-4fb5-b812-df38f7007d7c",
+    "6d7cfec3-598c-46f9-92e3-fbccc8ba4893"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "daily_task"
+      ],
+      "writes": [
+        "s|enum|public.daily_task"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "followers"
+      ],
+      "writes": [
+        "s|tbl|public.followers",
+        "n|tbl|public.followers",
+        "e|tbl|public.followers",
+        "n|rel|public.followers",
+        "n|type|public.followers",
+        "n|rel|public.followers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "issue_followings"
+      ],
+      "writes": [
+        "s|tbl|public.issue_followings",
+        "n|tbl|public.issue_followings",
+        "e|tbl|public.issue_followings",
+        "n|rel|public.issue_followings",
+        "n|type|public.issue_followings",
+        "n|rel|public.issue_followings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_followings"
+      ],
+      "writes": [
+        "s|tbl|public.server_followings",
+        "n|tbl|public.server_followings",
+        "e|tbl|public.server_followings",
+        "n|rel|public.server_followings",
+        "n|type|public.server_followings",
+        "n|rel|public.server_followings_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "network_news"
+      ],
+      "writes": [
+        "s|col|public.customers.network_news",
+        "n|col|public.customers.network_news",
+        "e|col|public.customers.network_news"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "network_issues",
+        "mailed_at"
+      ],
+      "writes": [
+        "s|col|public.network_issues.mailed_at",
+        "n|col|public.network_issues.mailed_at",
+        "e|col|public.network_issues.mailed_at"
+      ],
+      "reads": [
+        "n|tbl|public.network_issues",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "customers",
+        "mail_kinds"
+      ],
+      "writes": [
+        "s|colprop|public.customers.mail_kinds.default"
+      ],
+      "reads": [
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.customers.mail_kinds"
+      ],
+      "sqlHash": "3bb0c593eb368383"
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "issue_followings",
+        "issue_followings_issue_id_index"
+      ],
+      "writes": [
+        "s|idx|public.issue_followings_issue_id_index",
+        "n|idx|public.issue_followings_issue_id_index",
+        "e|idx|public.issue_followings_issue_id_index",
+        "n|rel|public.issue_followings_issue_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.issue_followings",
+        "n|sch|public",
+        "n|col|public.issue_followings.issue_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "server_followings",
+        "server_followings_server_id_index"
+      ],
+      "writes": [
+        "s|idx|public.server_followings_server_id_index",
+        "n|idx|public.server_followings_server_id_index",
+        "e|idx|public.server_followings_server_id_index",
+        "n|rel|public.server_followings_server_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.server_followings",
+        "n|sch|public",
+        "n|col|public.server_followings.server_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "issue_followings"
+      ],
+      "writes": [
+        "s|fk|public.issue_followings.issue_followings_customer_id_customers_id_fkey",
+        "n|fk|public.issue_followings.issue_followings_customer_id_customers_id_fkey",
+        "e|fk|public.issue_followings.issue_followings_customer_id_customers_id_fkey",
+        "n|con|public.issue_followings.issue_followings_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.issue_followings",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.issue_followings.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "issue_followings"
+      ],
+      "writes": [
+        "s|fk|public.issue_followings.issue_followings_issue_id_network_issues_id_fkey",
+        "n|fk|public.issue_followings.issue_followings_issue_id_network_issues_id_fkey",
+        "e|fk|public.issue_followings.issue_followings_issue_id_network_issues_id_fkey",
+        "n|con|public.issue_followings.issue_followings_issue_id_network_issues_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.issue_followings",
+        "n|sch|public",
+        "n|tbl|public.network_issues",
+        "n|sch|public",
+        "n|col|public.issue_followings.issue_id",
+        "n|col|public.network_issues.id",
+        "e|uniqueness|public.network_issues.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_followings"
+      ],
+      "writes": [
+        "s|fk|public.server_followings.server_followings_customer_id_customers_id_fkey",
+        "n|fk|public.server_followings.server_followings_customer_id_customers_id_fkey",
+        "e|fk|public.server_followings.server_followings_customer_id_customers_id_fkey",
+        "n|con|public.server_followings.server_followings_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_followings",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.server_followings.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "server_followings"
+      ],
+      "writes": [
+        "s|fk|public.server_followings.server_followings_server_id_servers_id_fkey",
+        "n|fk|public.server_followings.server_followings_server_id_servers_id_fkey",
+        "e|fk|public.server_followings.server_followings_server_id_servers_id_fkey",
+        "n|con|public.server_followings.server_followings_server_id_servers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.server_followings",
+        "n|sch|public",
+        "n|tbl|public.servers",
+        "n|sch|public",
+        "n|col|public.server_followings.server_id",
+        "n|col|public.servers.id",
+        "e|uniqueness|public.servers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "followers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "issue_followings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "server_followings",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "customers",
+        "name": "network_news",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'[\"outage\",\"maintenance\"]'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "followers",
+        "name": "email",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "followers",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "followers",
+        "name": "since",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "issue_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "is_followed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "network_issues",
+        "name": "mailed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "server_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "is_followed",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "issue_followings_issue_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "issue_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "server_followings_server_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "server_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "issue_followings_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "issue_followings_issue_id_network_issues_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "issue_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "network_issues",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "server_followings_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "server_followings_server_id_servers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "server_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "servers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "issue_followings",
+        "name": "issue_followings_pkey",
+        "columns": [
+          "customer_id",
+          "issue_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "server_followings",
+        "name": "server_followings_pkey",
+        "columns": [
+          "customer_id",
+          "server_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "followers",
+        "name": "followers_pkey",
+        "columns": [
+          "email"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "followers",
+        "name": "followers_email_lower",
+        "value": "\"email\" = lower(\"email\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "enums\u0000[\"public\",\"daily_task\"]",
+      "set": {
+        "values": [
+          "tax_rates",
+          "exchange_rates",
+          "reprice",
+          "price_change",
+          "change_plan",
+          "meter",
+          "invoice",
+          "lapse",
+          "charge",
+          "tell_charge",
+          "warn_card",
+          "forget_card",
+          "remind",
+          "remind_quote",
+          "late_fee",
+          "give_up",
+          "end",
+          "last_day",
+          "resume",
+          "suspend",
+          "terminate",
+          "withdraw",
+          "expire",
+          "extra_end",
+          "notice",
+          "renew",
+          "findings",
+          "look",
+          "rest",
+          "tax_ids",
+          "usage",
+          "test",
+          "announce_work",
+          "follow_up",
+          "affiliate_month",
+          "delete",
+          "erase",
+          "sweep",
+          "move",
+          "backup"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"customers\",\"mail_kinds\"]",
+      "set": {
+        "default": "'[\"general\",\"invoice\",\"product\",\"domain\",\"support\",\"network\",\"affiliate\"]'"
+      }
+    }
+  ]
+}

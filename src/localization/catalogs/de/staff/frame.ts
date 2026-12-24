@@ -9,6 +9,8 @@ export const frame: StaffTexts["frame"] = {
     reduced: (number: string) => `Rechnung ${number} verringert`,
     bill: (customer: string) => `Neue Rechnung an ${customer}`,
     proposals: "Vorgeschlagene kostenpflichtige Arbeiten gelöscht",
+    customer: (name: string) => `Neues Kundenkonto ${name}`,
+    renewal: (service: string, day: string) => `Rechnung für ${service}, ${day}`,
   },
   related: "Zugehörig",
   areas: {

@@ -66,6 +66,8 @@ const answering = (accounts: Ref.Ref<HashMap.HashMap<string, Kept>>, url: string
         const search = said("search");
         return { acct: Array.filter(all, (each) => search === "" || each.user === search) };
       }
+      case "get_nameserver_config":
+        return { nameservers: ["ns1.example.net", "ns2.example.net"] };
       case "listpkgs":
         return { pkg: packages };
       case "createacct": {

@@ -28,7 +28,7 @@ import { isOpenService } from "#domain/Vocabulary";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { counted } from "#localization/Counted";
 
-import { commands, queries } from "../../Client.ts";
+import { commands } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { History } from "../../History.ts";
 import { CustomerLink, DomainLink, InvoiceLink, OrderLink, ServiceLink } from "../../Links.ts";
@@ -38,7 +38,8 @@ import { Visit } from "../../Visit.ts";
 import { ListWatched, watchEntryOf } from "../../Watch.ts";
 import { wayText } from "../billing/InvoiceState.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
-import { AtServer, Attempts, ByHandButton, FailedFigures } from "./FailedSetup.ts";
+import { AtServer, Attempts, FailedFigures } from "./FailedSetup.ts";
+import { GetCourse, GetService } from "./GetService.ts";
 import { Machine } from "./Machine.ts";
 import { Metering } from "./Metering.ts";
 import { Recurring } from "./Recurring.ts";
@@ -49,21 +50,11 @@ import { entriesOf, GetAbilities, ServiceDeeds, SignInButton } from "./ServiceMe
 import { ServiceLeniency, UnpaidInvoices } from "./ServiceOverdue.ts";
 import { DismissButton, KeepButton } from "./TakingBack.ts";
 
-export class GetService extends UiHttpApi.QueryService<GetService>()("staff/GetService", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "get",
-}) {}
 class ShowAnswer extends UiHttpApi.CommandService<ShowAnswer>()("staff/ShowServiceAnswer", {
   ...commands,
   invalidates: () => [],
   group: "staffServices",
   endpoint: "showAnswer",
-}) {}
-class GetCourse extends UiHttpApi.QueryService<GetCourse>()("staff/GetServiceCourse", {
-  ...queries,
-  group: "staffServices",
-  endpoint: "course",
 }) {}
 const FieldPassword = Revealed.make("ServiceFieldPassword", Schema.Struct({ id: ServiceId, key: FieldKey }), {
   command: ShowAnswer,
@@ -318,15 +309,10 @@ export const Service = Html.component({
                         : ServiceBadge(h, words, status),
                   actions: [
                     failedSetup !== null &&
-                      ByHandButton(h, {
-                        props: {
-                          subject: id,
-                          label: own.failed.byHand,
-                          doubt: {
-                            question: own.failed.byHandQuestion(title),
-                            consequence: own.failed.byHandConsequence,
-                          },
-                        },
+                      visit.may("services.commands") &&
+                      LinkButton(h, {
+                        label: own.failed.byHand,
+                        href: StaffRoute.Service.href({ params: { id }, search: { form: "hand" } }),
                       }),
                     isLate &&
                       visit.may("billing.change") &&

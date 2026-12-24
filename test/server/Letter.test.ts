@@ -33,7 +33,7 @@ const composed = (purpose: Purpose, body: string, factsOf: (wording: Wording) =>
         reader: null,
         ticket: undefined,
         isAnswerable: false,
-        unsubscribe: null,
+        ending: null,
       };
       const words = { purpose, draft: { subject: "News", body }, ...about };
       return compose(words, wording, settings, new URL("https://my.example")).rendition;

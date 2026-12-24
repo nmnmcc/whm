@@ -38,7 +38,7 @@ export const entrance: CustomerTexts["entrance"] = {
     show: "Passwort anzeigen",
   },
   unsubscribe: {
-    intro: "Rechnungen und Nachrichten zu Diensten kommen weiterhin",
+    intro: "Rechnungen und Nachrichten zu Diensten sind davon nicht betroffen",
     confirm: "Abbestellen",
     done: "Abbestellt",
   },

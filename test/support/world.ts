@@ -70,6 +70,7 @@ import { Phone } from "#domain/Phone";
 import { PaidCycle } from "#domain/Prices";
 import * as Rate from "#domain/Rate";
 import { inRoles, onlyRegistrant } from "#domain/Registrant";
+import { Fingerprint, type ShownCertificate } from "#domain/Servers";
 import { PanelWork, type PasswordChange, type StaffSuspension, type Usage } from "#domain/Services";
 import type { Settings } from "#domain/Settings";
 import { CountryCode, CurrencyCode, Email, Extension, HostName, Slug } from "#domain/Text";
@@ -105,6 +106,7 @@ import type * as Gateway from "#server/modules/Gateway";
 import { Http } from "#server/modules/Http";
 import { ModuleError, refused } from "#server/modules/ModuleError";
 import type * as Panel from "#server/modules/Panel";
+import { type Knocked, Probe } from "#server/modules/Probe";
 import { Registries } from "#server/modules/Registries";
 import { StandardRates } from "#server/modules/StandardRates";
 import { customerOf, known, first, inquiry, operation, withAccount } from "#server/Operation";
@@ -195,6 +197,15 @@ interface MailboxContent {
 }
 
 /** What is outside of wsctl, as a test sees and changes it. */
+/** What a server shows whose certificate an authority has issued. */
+export const validCertificate: ShownCertificate = {
+  issuer: "Let’s Encrypt",
+  validFrom: DateTime.makeUnsafe("2025-01-01T00:00:00Z"),
+  validUntil: DateTime.makeUnsafe("2025-04-01T00:00:00Z"),
+  fingerprint: Fingerprint.make(Array.join(Array.replicate("0C", 32), ":")),
+  problem: null,
+};
+
 export class Outside extends Context.Service<
   Outside,
   {
@@ -227,6 +238,8 @@ export class Outside extends Context.Service<
     /** Websites other than those on the server of the world. */
     readonly websites: Ref.Ref<Websites>;
     readonly mailbox: Ref.Ref<MailboxContent>;
+    /** How far one comes with any server before one signs in there. */
+    readonly knocked: Ref.Ref<Knocked>;
     /** What the access point to Peppol was given, and what it says has become of each. */
     readonly peppol: Ref.Ref<ReadonlyArray<Handed>>;
   }
@@ -243,6 +256,7 @@ export class Outside extends Context.Service<
       trouble: Ref.make<ModuleError | undefined>(undefined),
       calls: Ref.make<ReadonlyArray<string>>([]),
       questions: Ref.make<ReadonlyArray<string>>([]),
+      knocked: Ref.make<Knocked>({ address: "192.0.2.2", took: 12, certificate: validCertificate, trouble: null }),
       waiting: Ref.make<ReadonlyArray<Waiting>>([]),
       mails: Ref.make<ReadonlyArray<Message>>([]),
       told: Ref.make<ReadonlyArray<Told>>([]),
@@ -396,7 +410,7 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
   signIn: ({ username }) => Effect.as(called(outside, `sign in ${username}`), new URL("https://whm.example/session")),
   accounts: () =>
     Effect.andThen(
-      called(outside, "list"),
+      answering(outside),
       Effect.map(Ref.get(outside.accounts), (all) =>
         Array.map(Array.fromIterable(all), ([username, account]): Panel.Listed => ({
           id: username,
@@ -414,6 +428,8 @@ const panel = (outside: Outer): Panel.PanelDriver => ({
         })),
       ),
     ),
+  nameservers: () =>
+    Effect.as(asked(outside, "nameservers"), [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")]),
   packages: () => Effect.andThen(asked(outside, "packages"), Ref.get(outside.packages)),
   open: (_, settings) =>
     Effect.succeed({
@@ -752,6 +768,15 @@ const outer = Layer.mergeAll(
   Layer.effect(Mailer, Effect.map(Outside, mailer)),
   Layer.effect(Mailboxes, Effect.map(Outside, mailboxes)),
   Layer.succeed(Reach, Reach.within([])),
+  // Every server takes connections, and none tells about itself.
+  Layer.effect(
+    Probe,
+    Effect.map(Outside, ({ knocked }) => ({
+      isAnswering: () => Effect.succeed(true),
+      knock: () => Ref.get(knocked),
+      vitals: () => Effect.fail(unreachable),
+    })),
+  ),
   Layer.effect(
     Postman,
     Effect.map(Outside, ({ mails }) => ({ deliver: ({ message }) => Ref.update(mails, Array.append(message)) })),
@@ -1302,13 +1327,16 @@ export const waiting = Outside.use(({ waiting: all }) =>
   ),
 );
 
+/** Does a job as a worker does that takes it out of the queue, for the first time or once more. */
+export const handle = (job: Job, attempt: number) => Worker.handle(job, { id: "job", attempt });
+
 /** Has the waiting jobs done, and those that follow from them. A job that shall be tried again later is dropped. */
 export const work: Effect.Effect<void, never, Outside | Effect.Services<ReturnType<typeof Worker.handle>>> = Effect.gen(
   function* () {
     const { waiting: all } = yield* Outside;
     const next = yield* Ref.modify(all, (jobsNow) => [Array.head(jobsNow), Array.drop(jobsNow, 1)] as const);
     if (Option.isNone(next)) return;
-    yield* Effect.exit(Worker.handle(next.value.job, 1));
+    yield* Effect.exit(Worker.handle(next.value.job, { id: next.value.id ?? "", attempt: 1 }));
     yield* Effect.suspend(() => work);
   },
 );

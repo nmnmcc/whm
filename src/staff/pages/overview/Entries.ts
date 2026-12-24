@@ -5,7 +5,7 @@ import type { Html } from "effect/ui/html";
 import { Day, Moment, Status } from "#components/Show";
 import { InvoiceBadge } from "#components/Status";
 import type { Wording } from "#components/Words";
-import { DisputeId, PayoutRequestId, TodoId } from "#domain/Ids";
+import { DisputeId, FailureId, PayoutRequestId, TodoId } from "#domain/Ids";
 import { type Due, type QueueEntry, Waiting } from "#domain/Workbench";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
@@ -46,7 +46,7 @@ export const placeOf = (
     Todo: ({ title }) => ({ name: title, href: StaffRoute.Todo.href({ params: { id: TodoId.make(id) } }) }),
     Failure: ({ subject, task }) => ({
       name: workName(reads, { subject, task }),
-      href: StaffRoute.Failures.href({ search: subject === "" ? {} : { search: subject } }),
+      href: StaffRoute.Failure.href({ params: { id: FailureId.make(id) } }),
     }),
   });
 };

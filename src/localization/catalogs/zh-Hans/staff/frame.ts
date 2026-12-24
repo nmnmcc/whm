@@ -9,6 +9,8 @@ export const frame: StaffTexts["frame"] = {
     reduced: (number: string) => `账单 ${number} 减少`,
     bill: (customer: string) => `新账单，${customer}`,
     proposals: "已提出的收费工作将删除",
+    customer: (name: string) => `新客户 ${name}`,
+    renewal: (service: string, day: string) => `${service} 的账单，${day}`,
   },
   related: "相关",
   areas: {

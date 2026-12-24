@@ -2,12 +2,14 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, HashMap, Option, Redacted, Ref, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
+import { CalendarDate } from "#domain/CalendarDate";
 import type { ServerId, ServiceId } from "#domain/Ids";
-import type { SetupInput } from "#domain/Services";
+import type { ByHandInput, SetupInput } from "#domain/Services";
 import { HostName } from "#domain/Text";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Failures from "#server/Failures";
+import { provision } from "#server/Jobs";
 import { refused } from "#server/modules/ModuleError";
 import { first, inquiry, known, operation } from "#server/Operation";
 import * as Provisioning from "#server/Provisioning";
@@ -70,6 +72,14 @@ const again = (service: Pick<Services.Service, "customerId" | "id">, values: Par
     yield* Provisioning.createAgain(service, { serverId, username, ...values });
   });
 
+const byHand = ({ domain, username }: Services.Service, values: Partial<ByHandInput> = {}): ByHandInput => ({
+  username,
+  domain,
+  note: "",
+  isMailed: true,
+  ...values,
+});
+
 layer(World.layer, { buildPerTest: true })("A service that could not be set up", (test) => {
   test.effect("says why, how often it was tried, and where", () =>
     Effect.gen(function* () {
@@ -93,6 +103,20 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
         attempts: 2,
         trouble: { _tag: "Elsewhere", detail: "There is no such package." },
       });
+    }),
+  );
+
+  test.effect("keeps in mind whether its customer was to be told", () =>
+    Effect.gen(function* () {
+      const one = yield* refusedOne;
+      assert.isTrue((yield* viewOf(one.id)).failedSetup?.isWelcomed);
+      yield* operation(provision(one.id, "createSilently"));
+      yield* troubledBy("The disk is full.");
+      yield* World.work;
+      yield* troubledBy(null);
+      assert.isFalse((yield* viewOf(one.id)).failedSetup?.isWelcomed);
+      yield* again(one);
+      assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
     }),
   );
 
@@ -140,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
           links: [],
         }),
       );
-      yield* Provisioning.createdByHand(one);
+      yield* Provisioning.createdByHand(one, byHand(one.service));
       yield* World.work;
       World.isWith(yield* World.serviceNow(one.id), {
         status: "active",
@@ -149,7 +173,50 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
       assert.notInclude(yield* Ref.get(calls), "create ada.example");
       assert.deepStrictEqual(yield* World.failures, []);
       assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 1);
-      World.isWith(yield* Effect.flip(Provisioning.createdByHand(one)), { rule: "service_not_in_state" });
+      World.isWith(yield* Effect.flip(Provisioning.createdByHand(one, byHand(one.service))), {
+        rule: "service_not_in_state",
+      });
+    }),
+  );
+
+  test.effect(
+    "has the name, the domain and the days that staff say it has, and tells nobody if they do not want that",
+    () =>
+      Effect.gen(function* () {
+        const one = yield* refusedOne;
+        const { id } = one;
+        yield* World.setRules({ panelLinks: [] });
+        yield* Provisioning.createdByHand(
+          one,
+          byHand(one.service, {
+            username: "",
+            domain: HostName.make("lovelace.example"),
+            nextDue: CalendarDate.make("2025-03-01"),
+            note: "Made at the panel.",
+            isMailed: false,
+          }),
+        );
+        yield* World.work;
+        World.isWith(yield* World.serviceNow(id), {
+          status: "active",
+          username: one.service.username,
+          domain: "lovelace.example",
+          nextDue: "2025-03-01",
+          notes: "Made at the panel.",
+        });
+        assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
+        assert.deepStrictEqual(yield* World.failures, []);
+      }),
+  );
+
+  test.effect("is tried with another domain, and with or without the mail to the customer", () =>
+    Effect.gen(function* () {
+      const one = yield* refusedOne;
+      yield* again(one, { domain: HostName.make("lovelace.example"), isMailed: false });
+      yield* World.work;
+      World.isWith(yield* World.serviceNow(one.id), { status: "active", domain: "lovelace.example" });
+      assert.include(yield* Ref.get((yield* World.Outside).calls), "create lovelace.example");
+      assert.strictEqual(yield* World.mailsOf("ServiceWelcome"), 0);
     }),
   );
 

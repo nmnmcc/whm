@@ -7,10 +7,11 @@ import { ActivityId, AdminId, CustomerId, FailureId, MistakeId, ModuleLogId, Ser
 import { Task } from "./Job.ts";
 import { StaffMailEntry } from "./Mail.ts";
 import { LogFilter, Matter, RecordId } from "./Matter.ts";
+import { Money } from "./Money.ts";
 import { Network } from "./Network.ts";
-import { CustomerName, UserName } from "./Reference.ts";
+import { CustomerName, OrderName, UserName } from "./Reference.ts";
 import { some } from "./Several.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { HostName, Line, OptionalLine } from "./Text.ts";
 import { Trouble } from "./Trouble.ts";
 import { ActorKind } from "./Vocabulary.ts";
 
@@ -88,9 +89,40 @@ export const FailureEntry = Schema.Struct({
   subject: Schema.String,
   matter: Schema.NullOr(Matter),
   trouble: Trouble,
+  /** How often it was tried. */
+  tries: Schema.Int,
   createdAt: Schema.DateTimeUtc,
 });
 export type FailureEntry = typeof FailureEntry.Type;
+
+/** One time that wsctl has tried to do a job, and why it did not work. */
+export const JobAttempt = Schema.Struct({
+  /** When it had failed. */
+  at: Schema.DateTimeUtc,
+  /** How many milliseconds that took, if it was measured. */
+  took: Schema.NullOr(Schema.Int),
+  trouble: Trouble,
+});
+export type JobAttempt = typeof JobAttempt.Type;
+
+/** A job that was given up, how often it was tried, and what it was to do, without any secret. */
+export const FailureView = Schema.Struct({
+  ...FailureEntry.fields,
+  /** Each time that it was tried, the latest first. */
+  attempts: Schema.NonEmptyArray(JobAttempt),
+  customer: Schema.NullOr(CustomerName),
+  order: Schema.NullOr(OrderName),
+  /** Where it was to be done. */
+  server: Schema.NullOr(Schema.Struct({ id: ServerId, name: Schema.String, hostname: HostName })),
+  /** The name of the account at the panel. */
+  username: Schema.NullOr(Schema.String),
+  domain: Schema.NullOr(HostName),
+  /** What was to be charged. */
+  amount: Schema.NullOr(Money),
+  /** What another system was asked the last time that it did not do it, and what it has answered. */
+  call: Schema.NullOr(ModuleLogEntry),
+});
+export type FailureView = typeof FailureView.Type;
 
 export const FailureFilter = Schema.Struct({
   ...LogFilter.fields,

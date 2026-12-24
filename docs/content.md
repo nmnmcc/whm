@@ -131,6 +131,23 @@ Who sees the network status is a setting under **Settings → Help, news and net
 in, or only staff. Programs that read feeds cannot sign in, so there is a feed only if everyone may see it, and calendar programs
 can subscribe only then. Customers hear in any case of trouble with a server that they use, and can open the page of it.
 
+### Mails about the network
+
+**Mail it to customers**, beside each update, sends it to those who follow the network. A summary goes out by itself when it is
+published first. Of planned work wsctl tells again seven days before and one day before, with the
+[daily work](operating.md#the-daily-work), unless a mail about it has gone out since.
+
+An account follows the servers on which it has an active or suspended service, and hears of outages and planned work. An issue
+without a server goes to all who have such a service. With **Notifications** on the page about the network, the owner of an account
+chooses other servers, whether summaries come too, and who gets the mails: the address of the account and any of its contacts. The
+page of an issue has **Subscribe** and **Unsubscribe** for that issue alone.
+
+Visitors can follow the network as well, if everyone may see it. They enter an address, and get a mail with a link that they have to
+confirm within a day, so nobody can sign up somebody else. They hear of outages and planned work of all servers, in the language in
+which they signed up. Each mail has a link that ends them.
+
+If only staff see the network status, a mail goes to those with a service on the server that it is about, and nobody chooses anything.
+
 ### How the servers were
 
 For each server that has a **name for customers** the page shows the last 90 days, with a bar for each day, and for how much of that
@@ -149,16 +166,17 @@ Automation** is on. Enter at the server, under **Operations → Servers**:
   not available. The staff [get a mail](mail.md#what-is-sent-and-to-whom) when that happens and when the server answers
   again, **Operations → Status → Health** shows it for as long as it lasts, and [notifications](notifications.md) can
   tell others.
-- **Status address**: an address on the server that answers with its load and with the seconds since it was started.
+- **Status address**: an address on the server that answers with its load, with the seconds since it was started and, if
+  you like, with how much of its storage is taken, in megabytes. Only the staff see the storage.
 
 ```json
-{ "load": 0.42, "uptime": 1234567.8 }
+{ "load": 0.42, "uptime": 1234567.8, "storage": { "used": 1400000, "size": 4000000 } }
 ```
 
 On Linux, a line in `/etc/cron.d/wsctl-status` is enough to write such a file where your web server finds it:
 
 ```bash
-* * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; echo "{\"load\": $l, \"uptime\": $u}") > /var/www/html/status.json
+* * * * * root (read l _ < /proc/loadavg; read u _ < /proc/uptime; set -- $(df -BM --output=used,size /home | tail -1 | tr -d M); echo "{\"load\": $l, \"uptime\": $u, \"storage\": {\"used\": $1, \"size\": $2}}") > /var/www/html/status.json
 ```
 
 Visitors get what wsctl has found out, and never ask your servers themselves. If a server no longer answers at its

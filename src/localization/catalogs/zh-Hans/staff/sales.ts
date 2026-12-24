@@ -241,7 +241,6 @@ export const sales: StaffTexts["sales"] = {
       next: "下一台有余量的服务器",
       usernameHint: "留空则自动生成",
       byHand: "标为已开通",
-      byHandQuestion: (name: string) => `将 ${name} 标为已开通`,
       byHandConsequence: "不更改服务器上的内容",
       test: "测试连接",
       work: "同一服务器的失败任务",

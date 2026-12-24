@@ -81,6 +81,7 @@ export const content = {
     course: "Updates",
     next: "New update",
     nextAt: "Next update by",
+    isMailed: "Mail it to customers",
     summary: "Summary",
     measures: "Measures",
     measure: "Measure",
