@@ -1,12 +1,17 @@
+import { createSocket } from "node:dgram";
 // oxlint-disable-next-line effecttsgo/node-builtin-import -- The server of Effect for tests listens on 127.0.0.1 alone, which is where these redirects must not lead.
 import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 
+import { NodeDns } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect } from "effect";
+import { Array, Effect, Layer, Option } from "effect";
+import type { DnsRecord } from "effect/net/Dns";
+import * as NetAddress from "effect/net/NetAddress";
 
+import * as Played from "#demo/Internet";
 import { HostName } from "#domain/Text";
-import { layer as internet, registriesWithin, whoisOver } from "#server/modules/Internet";
+import { layer as internet, nameServersWithin, registriesWithin, whoisOver } from "#server/modules/Internet";
 import { Registries } from "#server/modules/Registries";
 import { isPublic } from "#server/security/Reach";
 
@@ -56,7 +61,7 @@ const sending = Effect.acquireRelease(
   ({ close }) => Effect.sync(close),
 );
 
-layer(internet, { excludeTestServices: true })("Registries on the internet", (test) => {
+layer(Layer.provide(internet, NodeDns.layer), { excludeTestServices: true })("Registries on the internet", (test) => {
   test.effect("are only those with addresses on the internet", () =>
     Effect.sync(() => {
       const inward = ["127.0.0.1", "10.1.2.3", "172.16.0.1", "192.168.1.1", "169.254.169.254", "100.64.0.1", "0.0.0.0"];
@@ -154,5 +159,59 @@ layer(internet, { excludeTestServices: true })("Registries on the internet", (te
         }
       }),
     ),
+  );
+});
+
+/** A name server on this machine that says 203.0.113.7 of every name, and counts how often it was asked. */
+const naming = Effect.acquireRelease(
+  Effect.callback<{ readonly port: number; readonly asked: () => number; readonly close: () => void }>((resume) => {
+    let asked = 0;
+    const server = createSocket("udp4");
+    server.on("message", (query, from) => {
+      asked += 1;
+      // The question, which the answer repeats, is a name that ends with an empty part, its type and its class.
+      const question = query.subarray(12, query.indexOf(0, 12) + 5);
+      const head = Buffer.from([...query.subarray(0, 2), 0x84, 0, 0, 1, 0, 1, 0, 0, 0, 0]);
+      const answer = Buffer.from([0xc0, 12, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, 203, 0, 113, 7]);
+      server.send(Buffer.concat([head, question, answer]), from.port, from.address);
+    });
+    server.bind(0, "127.0.0.1", () => {
+      resume(Effect.succeed({ port: server.address().port, asked: () => asked, close: () => server.close() }));
+    });
+  }),
+  ({ close }) => Effect.sync(close),
+);
+
+/** One name server is on this machine, and the other nowhere. */
+const placed = Played.layer(
+  Effect.succeed({
+    "ns1.example.net": { addresses: ["127.0.0.1"], shows: null },
+    "ns2.example.net": { addresses: [], shows: null },
+  }),
+);
+const [first, second] = [HostName.make("ns1.example.net"), HostName.make("ns2.example.net")];
+
+const addressOf = (record: DnsRecord) => (record._tag === "A" ? NetAddress.formatIp(record.address) : record._tag);
+
+layer(placed, { excludeTestServices: true })("Name servers that are named", (test) => {
+  test.effect("are asked themselves", () =>
+    Effect.gen(function* () {
+      const { asked, port } = yield* naming;
+      const { among } = yield* nameServersWithin({ admits: () => true, port });
+      const dns = yield* Effect.fromOption(yield* among([first, second]));
+      const records = yield* dns.resolve("shop.example.com", "A");
+      assert.deepStrictEqual(Array.map(records, addressOf), ["203.0.113.7"]);
+      assert.strictEqual(asked(), 1);
+      assert.isTrue(Option.isNone(yield* among([second])));
+    }).pipe(Effect.scoped),
+  );
+
+  test.effect("are not asked at an address in one's own network", () =>
+    Effect.gen(function* () {
+      const { asked, port } = yield* naming;
+      const { among } = yield* nameServersWithin({ admits: isPublic, port });
+      assert.isTrue(Option.isNone(yield* among([first, second])));
+      assert.strictEqual(asked(), 0);
+    }).pipe(Effect.scoped),
   );
 });

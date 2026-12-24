@@ -42,12 +42,12 @@ export type ServiceRights = ReturnType<typeof rightsOf>;
 /** The pages beside the first one that have something to show. */
 export const partsOf = (
   { changesPlan, ends, makesMailboxes, seesMailboxes }: ServiceRights,
-  { abilities, cancellation, server, space, status }: OwnServiceView,
+  { abilities, cancellation, isMetered, server, space, status }: OwnServiceView,
 ): ReadonlyArray<ServicePart> => {
   const isLive = isLiveService(status);
   const there: Readonly<Record<ServicePart, boolean>> = {
     mail: seesMailboxes || makesMailboxes,
-    usage: abilities.usage || space !== null,
+    usage: abilities.usage || space !== null || isMetered,
     access: isLive && server !== null,
     plan: changesPlan,
     cancel: ends && cancellation === null,

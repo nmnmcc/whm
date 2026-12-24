@@ -258,6 +258,7 @@ time you press **Schedule**, wsctl plans nothing, and you look at it again.
 - The prices are those before the discount of a customer's group, with the options and the quantity of the service in them.
   The mail names what the customer pays, with the discount.
 - What is free stays free, unless you give 0 as the present price. Premium domains cost what their registry says.
+- Customers see the new price and the first day that costs it on the page of the service or domain.
 - A service has one planned price at most. It is dropped if the service gets another price, plan or owner before, or ends.
 
 The page of a price change shows who got the mail, who did not, and who pays the new price already. **Withdraw** takes it back as
@@ -565,10 +566,25 @@ twelve months will cost, with what is overdue in the first of them. It can be ke
 renewed. For a service, off asks for its end after the time that is paid, and on withdraws that. So it can be switched for
 services only with **Cancellation by customers**.
 
+### The invoices of a customer
+
+**Invoices** has every invoice of a customer, with what it is for, how it was paid or what will be charged for it, and how it
+stands. Above them is what is unpaid, when the next payment is due, and what the customer has paid this year; as soon as
+something is overdue, how many invoices are, and the day on which the first service is suspended for one. The list can be
+narrowed down by status, website and year, searched by number, contents and amount, and kept as a CSV file. Invoices that are
+ticked are downloaded as one PDF.
+
+**Scheduled** below the list says what comes next by itself: the day on which each renewal is invoiced, the day on which its
+[payment method is charged](#kept-payment-methods) or, without one, on which it is due, and the same for what is unpaid now.
+Contacts read there about services and domains what they may see of them.
+
+Payments name the card or the account that was charged if the payment provider tells it, such as Visa •••• 4242, and
+the provider otherwise.
+
 ### Several invoices at once
 
-Customers with more than one unpaid invoice find **Pay several** above their invoices. They choose which, and pay the
-sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
+Customers with more than one unpaid invoice pay all of them with one click, on their first page or above their invoices, or
+tick in the list which. They pay the sum with one payment, in any way that you offer. Each invoice stays as it is and gets its part. Nothing new is owed:
 what brings the invoices together has no number, and neither lists nor reports know it. If one of them is paid in
 another way meanwhile, only the rest is asked for, and what arrives too much becomes credit.
 
@@ -590,7 +606,8 @@ Credit is money that the customer has with you. It comes from
 **Credit given** under **Reports** lists day by day what came to the credit of each account, and why.
 
 With **Pay with credit**, which is on at first, each new invoice takes what it can from the credit. Otherwise customers and
-staff decide for each invoice. Credit cannot buy credit.
+staff decide for each invoice. A customer who pays can use the credit and pay the rest in another way in one step. Credit
+cannot buy credit.
 
 You decide how much credit customers can buy: the smallest and the largest amount at once, the balance up to which they can add,
 and whether only those with an active order can add any. Amounts are in your default currency and converted for the others. What
@@ -620,13 +637,21 @@ one here removes it at the provider as well. wsctl charges the preferred one:
 - and, if it was declined, again so many days after the first try and so often as **Charge again after a decline** says.
   Providers count declined tries and may block a card after too many, so wsctl does not try every day.
 
+Customers can move the next charge of an invoice to a later day, from the menu of its page. **Postponing a charge by
+customers** in **Settings → Invoices** says how many days after the one on which the invoice is due that can be, seven at
+first; if it is empty, customers cannot move any. They never get as far as a day on which a late fee is added, or something is
+suspended or ends. Until the new day the invoice shows **Charge postponed**, the customer gets no reminders, and can still pay by
+themselves.
+
 It charges what a customer owes: renewals, and invoices that staff wrote. It does not charge the invoice of an order, of a
 change of plan or of credit, which the customer pays by themselves or not at all. If a charge is declined, the customer gets
 a mail. A payment that the bank wants the customer to confirm counts as declined.
 
 What came of each attempt to pay stands in the log of the invoice, which the [API](api.md) gives with everything else that
 happened to it: when a customer went on to a provider, which kept payment method was charged with how much, by whom, and what
-the provider said if it failed. A customer reads only that the latest attempt failed, and with which payment method.
+the provider said if it failed. A customer reads on the page of the invoice which attempts failed, when, and with
+which payment method, and whether its card had expired. The page also names the days ahead on which it is charged, and on
+which something is suspended or ends if nobody pays.
 
 Each charge tells the provider who started it, as banks want to know: the customer, who pays an invoice on its page with
 a kept payment method, or you, when wsctl charges by itself or staff charge one.
@@ -665,7 +690,7 @@ Each provider in **Settings → Payment providers** has, below its own settings,
 ### Payments in another currency
 
 A way with a **Payment currency** asks the provider for what is owed in that currency, at the [exchange
-rate](#several-currencies) of the moment. That rate holds for a day for the same amount, so that what the customer saw
+rate](#several-currencies) of the moment. The customer sees the rate and the amount before they pay. That rate holds for a day for the same amount, so that what the customer saw
 is what is taken, even if the rates change in between. The books stay in the currency of the invoice:
 
 - A payment settles what it was asked for. If the provider takes less or more, it settles as much at the same rate.
@@ -673,7 +698,7 @@ is what is taken, even if the rates change in between. The books stay in the cur
   what it settled. A refund from wsctl asks the provider to pay back in that currency, in the same share.
 - What the provider took, and the rate, stand beside the payment on the page of the transaction, on the statement of the
   customer and in the description of the journal.
-- For a bank transfer, the instructions name the amount in that currency. Staff enter what it settled, as for any payment
+- A bank transfer names the amount in that currency. Staff enter what it settled, as for any payment
   that they enter.
 
 The provider pays out in the currency that it took, on another day and maybe at another rate. wsctl does not book that
@@ -683,7 +708,10 @@ difference: what arrives in your bank account, and its gain or loss of exchange,
 
 A bank debit or a transfer is under way for days. Stripe, PayPal, Mollie and GoCardless tell wsctl when one begins, and
 the invoice then shows **Payment under way** for at most 14 days. For a payment that only you know of, staff open the
-invoice, choose **Await payment** and the day until which they wait for it. In the meantime
+invoice, choose **Await payment** and the day until which they wait for it. A customer who pays by bank transfer
+can announce the transfer: the invoice then shows **Transfer announced**, and wsctl waits as many days as **Wait for announced
+transfers** in **Settings → Invoices** says, seven at first. If that is empty, customers cannot announce any. Announcing it once more does not make
+the wait longer, and as long as nothing has arrived they can take it back. In the meantime
 
 - the customer gets no reminders, is not charged and pays no late fee,
 - what the invoice is for is neither suspended nor deleted, and
@@ -709,16 +737,16 @@ charged. **Overdue** can be narrowed down to what is late for at least 7, 14, 30
 
 Tick some invoices to do something to all of them. A bar at the lower edge has the likeliest as buttons, and the rest in its menu:
 
-| What                        | With which invoices       | What happens                                                         |
-| --------------------------- | ------------------------- | -------------------------------------------------------------------- |
-| **Send reminder**           | unpaid, not in collection | As [below](#reminders-of-your-own)                                   |
-| **Send again**              | unpaid or paid            | Each customer gets the mail about the invoice, or the receipt, again |
-| **Extend due date**         | unpaid                    | All get the same later day                                           |
-| **Await payment**           | unpaid                    | All wait until the same day                                          |
-| **Hand over to collection** | unpaid and not on hold    | As [below](#debts-that-somebody-else-collects)                       |
-| **Cancel invoices**         | drafts or unpaid          | With one reason for all of them                                      |
-| **Merge invoices**          | unpaid, of one customer   | As [with others](#copies-parts-and-one-for-several)                  |
-| **Open as PDF**             | all that have a number    | One file with all of them                                            |
+| What                        | With which invoices     | What happens                                                         |
+| --------------------------- | ----------------------- | -------------------------------------------------------------------- |
+| **Send reminder**           | unpaid, with exceptions | As [below](#reminders-of-your-own)                                   |
+| **Send again**              | unpaid or paid          | Each customer gets the mail about the invoice, or the receipt, again |
+| **Extend due date**         | unpaid                  | All get the same later day                                           |
+| **Await payment**           | unpaid                  | All wait until the same day                                          |
+| **Hand over to collection** | unpaid and not on hold  | As [below](#debts-that-somebody-else-collects)                       |
+| **Cancel invoices**         | drafts or unpaid        | With one reason for all of them                                      |
+| **Merge invoices**          | unpaid, of one customer | As [with others](#copies-parts-and-one-for-several)                  |
+| **Open as PDF**             | all that have a number  | One file with all of them                                            |
 
 An action is offered only if it fits all that you chose. What is refused stays ticked, with the reason. All others are done.
 
@@ -740,7 +768,8 @@ If the money is not there by then, everything goes on the next day, and the log 
 
 Before you send it, the form shows the **Effects**: how many mails go out, and which services are suspended on another day than
 before. wsctl finds them out by doing all of it and taking it back again, so they are what will happen, as long as nothing else
-changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of.
+changes meanwhile. An invoice that is paid, on its way or in collection cannot be reminded of, and neither can one that the
+customer objects to or whose charge they have postponed.
 
 ### Debts that somebody else collects
 
@@ -885,6 +914,7 @@ extensions** has a price per year for each. 0 gives an extra away, and one witho
 
 - Customers choose extras when they order a domain, or later at the domain. Later, they pay the share of the price, by days,
   until the domain is renewed. An extra is switched on once it is paid.
+- ID protection that costs nothing has a switch at the domain instead.
 - From then on it is invoiced with each renewal of the domain, at the price that was agreed when it was ordered.
 - A customer who cancels an extra has it until the domain is renewed the next time, and one that is free ends at once.
 - When forwarding ends, wsctl deletes the forwards at the registrar. Records stay as they are, so that nothing breaks,
@@ -1026,8 +1056,8 @@ Who sees disputes, who answers them and who gives them up are three permissions 
 ## Statement of account
 
 A statement shows what a customer owed when a period began, every change in it with what they owed after it, and what they
-owe at its end. What is negative, they have in credit. Customers find it as **Statement** among their billing pages, and
-keep it as a PDF. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
+owe at its end. What is negative, they have in credit. Customers find it as **Statement** beside their invoices, for the
+last twelve months or for the days that they choose, and keep it as a PDF or as a CSV file. Staff find it on the page of the customer, where **Send by mail** sends it to the customer with the PDF
 in their language.
 
 It is written from the same entries as the invoices, the payments and the credit, so it always agrees with them:
@@ -1069,7 +1099,7 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
-notes**. Customers see those of their invoices. wsctl issues them by itself where something changes an invoice:
+notes**. wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |
@@ -1081,6 +1111,12 @@ notes**. Customers see those of their invoices. wsctl issues them by itself wher
 | A late fee                                                         | A debit note                              |
 
 Customers get these by mail, with the PDF. For those that staff write, staff choose.
+
+Customers find them as **Refunds and corrections** beside their invoices, together with money that went back without a
+document, such as what was paid too much. Each says what it is about, why, and where the money went: it was taken off the
+invoice, became credit, or went back to the card or account that had paid. Above them is what the documents and refunds of
+this year come to. The list can be narrowed down by kind and year, searched by number, and kept as a CSV file. The page of a
+credit note or debit note has its lines and shows the invoice before and after it.
 
 All of this is in the menu on the page of the invoice, under **Correct**.
 
@@ -1095,6 +1131,25 @@ orders and quotes belong to the new one from then on.
 
 Only the day until which an invoice can be paid is yours to change without a document: **Extend due date** sets a later
 one. The invoice keeps the day that it says, and reminders, late fees and suspension go by the later one.
+
+### When a customer objects
+
+With **Requests for corrections by customers** in **Settings → Invoices**, customers have **Request a correction** in the menu
+of an invoice. You choose the department that looks into it, and for how many days the invoice is left alone meanwhile. The
+customer says whether the amount, the contents or the billing details are wrong, which line it is about, and what it should
+come to, and can add files.
+
+- That opens a [ticket](support.md) which begins with these details. The invoice leads to the ticket, and the ticket to the
+  invoice.
+- Until the days are over, an unpaid invoice is **Under review**: the customer gets no reminders, is not charged and pays no
+  late fee, and what it is for is not suspended. They can pay it all the same. If money for it is on its way, or it is left
+  alone for longer already, that stays as it is.
+- Each invoice can be objected to once, so that nobody puts off a payment again and again. Everything else is said in the
+  ticket.
+- Nothing is corrected by itself. Staff do it as above, or answer why the invoice is right, and take it [off
+  hold](#payments-that-take-some-days) if it need not wait any longer.
+
+Without the setting, customers write a ticket as about anything else.
 
 ### Copies, parts and one for several
 
@@ -1277,7 +1332,7 @@ curl --request PUT "$WSCTL/api/staff/products/$PRODUCT/usage-prices" --header "A
   reached** (`reached`), all of them cost what the last step says that was reached.
 - Every step needs a price in your default currency. What has none in another currency follows the exchange rate.
 - Who has [several in one service](#quantities) has what is included as many times. The steps stay where they are.
-- What a plan costs by use is shown with the product and with a change of plan, at the price of that customer.
+- What a plan costs by use is shown on its page in the store and with a change of plan, at the price of that customer.
 
 **It is invoiced after the month.** With the daily work of the first, wsctl adds up the month and puts the sum on an
 invoice, together with whatever else is due on that day, and that whatever the billing cycle of the service. The invoice
@@ -1315,9 +1370,11 @@ months came to, each with its invoice.
   shows: the first number says only where it begins, and each later one what went through since then.
 - If the panel gives no answer, the page says since when, and why.
 
-**Customers get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. With
-**Set limit**, staff say what the use of a service may cost in a month. Customers can do that for themselves through the API,
-and so can a program of yours:
+**Customers see the same** under **Usage** of the service, and what this month costs until now on its first page.
+
+**They get a mail** when they have used 80 percent of what a month includes, and when they have used all of it. With
+**Set limit**, customers say for themselves what the use of a service may cost in a month. Staff can do that too, and so can
+a program of yours:
 
 ```bash
 curl --request PUT "$WSCTL/api/staff/services/$SERVICE/usage-limit" --header "Authorization: Bearer $KEY" --json '{

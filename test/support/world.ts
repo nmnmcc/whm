@@ -136,6 +136,15 @@ import { placedRegistrant } from "./places.ts";
 import * as S3 from "./s3.ts";
 
 export const usd = CurrencyCode.make("USD");
+/** The settings of payment by bank transfer. */
+export const bankAccount = {
+  holder: "Example Hosting",
+  account: "DE02 1203 0000 0000 2020 51",
+  bank: "",
+  bic: "",
+  instructions: { en: "One transfer for each invoice." },
+};
+
 export const dollars = (cents: number): Money => ({
   amount: Amount.Amount.make(cents),
   currency: { code: usd, decimals: 2 },

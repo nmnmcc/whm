@@ -1,12 +1,13 @@
 /** What is done with a domain at its registrar. It is the same for customers and staff. */
 import { Schema } from "effect";
-import { HttpApiEndpoint } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiSchema } from "effect/http-api";
 
 import { Delegation, DomainOutcome, DomainsChange, Information, ManyDomains, Verification } from "../Domains.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import { DomainId } from "../Ids.ts";
 import { ContactsInput, DomainContacts } from "../Registrant.ts";
 import {
+  Compared,
   Forwarding,
   ForwardsChange,
   ForwardsInput,
@@ -33,6 +34,19 @@ export const registrarViews = [
   HttpApiEndpoint.get("verification", "/domains/:id/verification", { params, success: Verification, error }),
   /** Where the names below the domain lead while it uses the name servers of the registrar. An extra of the domain. */
   HttpApiEndpoint.get("records", "/domains/:id/records", { params, success: ZoneView, error }),
+  /** The same as a zone file, which other name servers read. */
+  HttpApiEndpoint.get("zoneFile", "/domains/:id/records/file", {
+    params,
+    success: Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/dns" })),
+    error,
+  }),
+  /** What these name servers answer for each of the records, for whoever wants to lead the domain to them. */
+  HttpApiEndpoint.get("comparison", "/domains/:id/records/comparison", {
+    params,
+    query: { nameservers: Delegation },
+    success: Schema.Array(Compared),
+    error,
+  }),
   /** To whom the mail of the domain goes on. An extra of the domain. */
   HttpApiEndpoint.get("forwards", "/domains/:id/forwards", { params, success: Forwarding, error }),
   /** The name servers below the domain, whose addresses the registry tells. */

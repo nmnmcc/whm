@@ -17,6 +17,7 @@ import * as Invoices from "#server/Invoices";
 import * as Ledger from "#server/Ledger";
 import * as Numbers from "#server/Numbers";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnCorrections from "#server/OwnCorrections";
 import * as Payments from "#server/Payments";
 
 import { answerOf, telling } from "../support/desk.ts";
@@ -119,8 +120,8 @@ const change = <A, E, R>(run: (writer: Writer["Service"]) => Effect.Effect<A, E,
   Effect.map(Effect.exit(operation(Writer.use(run))), ({ _tag }) => _tag);
 
 const listed = (who: CustomerId) =>
-  Effect.map(inquiry(ofAccount(who)(Billing.corrections({}))), ({ entries }) =>
-    Array.map(entries, ({ invoice, number, total }) => [number, invoice.number, total]),
+  Effect.map(inquiry(ofAccount(who)(OwnCorrections.list({}))), ({ entries }) =>
+    Array.map(entries, ({ amount, invoice, number }) => [number, invoice?.number, amount]),
   );
 
 const numbered = (id: CustomerId) => Effect.map(raise(id, [1000]), ({ number }) => number);
@@ -334,7 +335,7 @@ layer(World.layer, { buildPerTest: true })("A credit note", (test) => {
       const own = (who: CustomerId) => inquiry(ofAccount(who)(ownCorrectionPdf(correctionId)));
       assert.strictEqual(yield* answerOf(own(customerId)), "done");
       assert.strictEqual(yield* answerOf(own(grace.id)), "NotFound");
-      assert.deepStrictEqual(yield* listed(customerId), [["CN-1", "INV-1", World.dollars(595)]]);
+      assert.deepStrictEqual(yield* listed(customerId), [["CN-1", "INV-1", World.dollars(-595)]]);
       assert.deepStrictEqual(yield* listed(grace.id), []);
       const found = yield* inquiry(Billing.staffCorrections({ search: "lovelace", kind: "credit_note" }));
       assert.lengthOf(found.entries, 1);

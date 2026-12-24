@@ -44,6 +44,7 @@ export const document: Messages["document"] = {
   total: "Total",
   deposit: (share) => `Deposit of ${share}, due on acceptance`,
   rest: (days) => `Rest, due ${plural(days, { one: `${days.text} day`, other: `${days.text} days` })} later`,
+  credit: "Credit",
   fromCredit: "Paid from credit",
   toCredit: "Added to credit",
   refunded: "Refunded",

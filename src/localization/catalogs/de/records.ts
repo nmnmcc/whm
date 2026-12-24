@@ -603,6 +603,13 @@ export const event: Messages["event"] = {
   open: "In wsctl öffnen",
 };
 
+export const objection: Messages["objection"] = {
+  fact: (name, value) => `${name}: ${value}`,
+  subject: (number) => `Korrektur der Rechnung ${number}`,
+  kind: "Art",
+  expected: "Erwarteter Betrag",
+};
+
 export const handWork: Messages["handWork"] = {
   subject: (action, service) =>
     ({

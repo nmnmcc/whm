@@ -162,6 +162,7 @@ export const report: Messages["report"] = {
     domain: "網域",
     ending: "生效時間",
     reason: "原因",
+    destination: "去向",
     registrar: "註冊商",
     expiresOn: "到期日期",
     daysFromExpiry: "距到期天數",

@@ -94,7 +94,7 @@ const resigned = Effect.fnUntraced(function* (
 });
 
 /** Pays the latest checkout as the customer would, and gives what Antom then tells. */
-const checkoutAndPay = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Gateway>) {
+const checkoutAndPay = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Processor>) {
   yield* gateway.checkout(payable, computer);
   const [waiting] = yield* fake.waiting;
   assert.isDefined(waiting);
@@ -107,7 +107,7 @@ const referenceOf = (events: ReadonlyArray<Gateway.Event>) => {
 };
 
 /** Keeps the holder's Alipay account as the holder would, and gives its token. */
-const kept = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Gateway>) {
+const kept = Effect.fnUntraced(function* (fake: Fake.Fake, gateway: Required<Gateway.Processor>) {
   const begun = yield* gateway.keep({
     customer: payable.customer,
     onPage: true,

@@ -92,6 +92,24 @@ const linksOn = (page: Page) =>
     Array.filter((link) => link !== null),
   );
 
+/** Links to where the installation is not, although its own host has them: one that forgets the path that it is below. */
+const astray = (page: Page) =>
+  Effect.map(
+    asked(() =>
+      page.locator("a[href]").evaluateAll(
+        (all, base) =>
+          // oxlint-disable-next-line effecttsgo/prefer-effect-array -- This runs in the page, which does not have it.
+          all.flatMap((link) => {
+            const { origin, pathname } = new URL(link.getAttribute("href") ?? "", document.baseURI);
+            // oxlint-disable-next-line effecttsgo/prefer-effect-string -- Neither does it have this.
+            return origin === location.origin && !`${pathname}/`.startsWith(`${base}/`) ? [link.outerHTML] : [];
+          }),
+        path,
+      ),
+    ),
+    Array.map((html) => `leads out of the installation: ${String.takeLeft(200)(html)}`),
+  );
+
 /** Looks at a page for everything that is wrong with it. */
 export const look = Effect.fn("look")(function* (context: BrowserContext, address: string) {
   const page = yield* opened(context);
@@ -108,8 +126,17 @@ export const look = Effect.fn("look")(function* (context: BrowserContext, addres
   const missing = yield* asked(() => page.locator("main [role=alert]").allInnerTexts());
   const offers = (yield* asked(() => page.locator(changing).count())) > 0;
   const cut = yield* cutOff(page);
+  const lost = yield* astray(page);
   // From here on the page complains, as nothing that it sends arrives.
-  const problems = [...(isThere ? [] : ["is never all there"]), ...heard, ...strange, ...found, ...missing, ...cut];
+  const problems = [
+    ...(isThere ? [] : ["is never all there"]),
+    ...heard,
+    ...strange,
+    ...found,
+    ...missing,
+    ...cut,
+    ...lost,
+  ];
   return {
     links,
     problems: [...problems, ...(yield* untrueFields(page))],
@@ -231,6 +258,14 @@ export const serverOf = Effect.fn("serverOf")(function* () {
   return at(`/services/${id}`);
 });
 
+/** The page that says where the money for an unpaid invoice goes. The form to pay leads there, and no link. */
+export const transferOf = Effect.fn("transferOf")(function* (customer: BrowserContext) {
+  const found = yield* asked(() => customer.request.get(at("/api/invoices?status=unpaid")));
+  const { entries } = yield* Schema.decodeUnknownEffect(Found)(yield* asked(() => found.json()));
+  const { id } = yield* Effect.fromOption(Array.head(entries));
+  return at(`/transfers/${id}/banktransfer`);
+});
+
 const Entry = Schema.Struct({ url: Schema.String });
 
 /** A link with which a program of the operator lets the sample customer in. It works once. */
@@ -253,13 +288,17 @@ export const entryOf = Effect.fn("entryOf")(function* () {
 const Added = Schema.Struct({ clientId: Schema.String });
 
 /** The page on which a customer allows an application, which staff add first, to learn who they are. */
-export const consentOf = Effect.fn("consentOf")(function* (customer: BrowserContext, url: string) {
+export const consentOf = Effect.fn("consentOf")(function* (
+  customer: BrowserContext,
+  url: string,
+  { address, name }: { readonly name: string; readonly address: string },
+) {
   const staff = yield* Office;
-  const back = "https://forum.example/back";
+  const back = `${address}/back`;
   const added = yield* asked(() =>
     staff.request.post(at("/api/staff/applications"), {
       headers: { "sec-fetch-site": "same-origin" },
-      data: { name: "Forum", address: "https://forum.example", returnAddresses: [back] },
+      data: { name, address, returnAddresses: [back] },
     }),
   );
   const { clientId } = yield* Schema.decodeUnknownEffect(Added)(yield* asked(() => added.json()));

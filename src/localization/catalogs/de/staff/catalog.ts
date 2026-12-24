@@ -92,11 +92,8 @@ export const catalog: StaffTexts["catalog"] = {
     left: "Noch verfügbar",
     stockHint: "Gilt sofort; jede Bestellung verringert den Vorrat",
     usage: {
-      title: "Abrechnung nach Verbrauch",
       hint: "Zusätzlich zum Preis, je Kalendermonat; Änderungen gelten ab dem nächsten Monat",
-      included: "Im Monat enthalten",
       scheme: "Berechnung",
-      schemes: { graduated: "Jede Stufe zu ihrem Preis", reached: "Alles zum Preis der erreichten Stufe" },
       from: "Über",
       perUnit: (currency) => `Je GB, ${currency}`,
       byRate: "Nach Wechselkurs",

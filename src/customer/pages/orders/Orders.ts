@@ -4,7 +4,7 @@ import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
 import { List } from "#components/List";
 import { Loaded } from "#components/Loaded";
@@ -77,11 +77,10 @@ export const Orders = Html.component({
               title: page.title(h.h1),
               actions: [
                 LinkButton(h, { ...order, icon: "add", look: "main" }),
-                LinkButton(h, {
+                DownloadButton(h, visit.site, {
                   label: texts.products.export,
-                  icon: "download",
-                  href: addresses.orders.file({ query: filter }),
-                }).attrs({ rel: "external", download: "" }),
+                  path: addresses.orders.file({ query: filter }),
+                }),
               ],
             }),
             Views(h, own.part, [

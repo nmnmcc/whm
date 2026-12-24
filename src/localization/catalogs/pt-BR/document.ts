@@ -45,6 +45,7 @@ export const document: Messages["document"] = {
   deposit: (share) => `Entrada de ${share}, ao aceitar`,
   rest: (days) =>
     `Restante, ${plural(days, { one: `${days.text} dia`, many: `${days.text} de dias`, other: `${days.text} dias` })} depois`,
+  credit: "Crédito",
   fromCredit: "Pago com crédito",
   toCredit: "Adicionado ao crédito",
   refunded: "Reembolsado",

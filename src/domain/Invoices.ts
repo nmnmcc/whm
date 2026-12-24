@@ -2,23 +2,36 @@
 import { Schema, Struct } from "effect";
 
 import { Amount } from "./Amount.ts";
-import { CalendarDate } from "./CalendarDate.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CorrectionView, TimeLeft } from "./Corrections.ts";
 import { Printed } from "./CustomFields.ts";
 import { Format } from "./Electronic.ts";
 import { Hold, HoldKind } from "./Hold.ts";
-import { CorrectionId, CustomerId, DomainId, InvoiceId, InvoiceItemId, JointPaymentId, ServiceId } from "./Ids.ts";
+import {
+  ActivityId,
+  CorrectionId,
+  CustomerId,
+  DomainId,
+  InvoiceId,
+  InvoiceItemId,
+  JointPaymentId,
+  ServiceId,
+  TicketId,
+} from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { Objecting } from "./Objections.ts";
 import { ordering } from "./Page.ts";
 import { Party } from "./Party.ts";
 import { KeptMethod, PaymentView, StaffPaymentView, WaysToPay } from "./Payments.ts";
 import { Purchases } from "./Purchases.ts";
 import { Pursuit } from "./Pursuit.ts";
 import { CustomerName, InvoiceName, OrderName } from "./Reference.ts";
+import { Renewing } from "./Renewals.ts";
+import { TicketNumber } from "./Support.ts";
 import { Charged } from "./Tax.ts";
-import { CurrencyCode, Line, Notes, OptionalLine } from "./Text.ts";
+import { CurrencyCode, HostName, Line, Notes, OptionalLine } from "./Text.ts";
 import { InvoiceItemKind, InvoiceStatus, Standing } from "./Vocabulary.ts";
 
 /** A line in the list of a customer's invoices. */
@@ -36,7 +49,28 @@ export const InvoiceEntry = Schema.Struct({
 });
 export type InvoiceEntry = typeof InvoiceEntry.Type;
 
-const InvoiceLine = Schema.Struct({
+/** A charge that comes by itself, and what is charged. */
+export const Charge = Schema.Struct({ day: CalendarDate, method: KeptMethod });
+
+/** The first and the last of some days on which something can be charged. */
+export const ChargeSpan = Schema.Struct({ from: CalendarDate, until: CalendarDate });
+
+/** A line in the list of a customer's own invoices: what it is for, how it was or will be paid, and what comes if it is not. */
+export const OwnInvoiceEntry = Schema.Struct({
+  ...InvoiceEntry.fields,
+  about: Purchases,
+  /** What money came for it so far, each way once. */
+  paidBy: Schema.Array(Schema.Struct(Struct.pick(PaymentView.fields, ["gateway", "method"]))),
+  /** Whether some of it was paid with the credit of the account. */
+  usesCredit: Schema.Boolean,
+  /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
+  charge: Schema.NullOr(Charge),
+  /** The day on which the first service on it is suspended if nobody pays until then. */
+  suspendsOn: Schema.NullOr(CalendarDate),
+});
+export type OwnInvoiceEntry = typeof OwnInvoiceEntry.Type;
+
+export const InvoiceLine = Schema.Struct({
   id: InvoiceItemId,
   description: Schema.String,
   amount: Amount,
@@ -45,11 +79,16 @@ const InvoiceLine = Schema.Struct({
 });
 
 /** An attempt to pay that failed. What the provider said about it is for staff. */
-const PaymentFailure = Schema.Struct({
+const FailedPayment = Schema.Struct({
+  id: ActivityId,
   at: Schema.DateTimeUtc,
   gateway: Schema.String,
   /** The name of the kept payment method, or empty if none was charged. */
   method: Schema.String,
+  /** What was charged, as far as it is known. */
+  amount: Schema.NullOr(Money),
+  /** Whether the last month of the payment method had passed by then. */
+  isEnded: Schema.Boolean,
 });
 
 /** An invoice as its customer sees it, and what corrects it. All amounts are in the currency of the total. */
@@ -78,16 +117,41 @@ export const InvoiceView = Schema.Struct({
   credit: Amount,
   payments: Schema.Array(PaymentView),
   notes: Schema.String,
-  /** Nothing unless it is unpaid. */
+  /** Nothing unless it is unpaid, and no payment for it is under way. */
   ways: Schema.NullOr(WaysToPay),
-  /** The latest attempt to pay it that failed. Nothing unless it is to be paid now. */
-  failure: Schema.NullOr(PaymentFailure),
   /** The latest payment of several invoices at once that it can be paid with, as long as it is unpaid. */
   together: Schema.NullOr(JointPaymentId),
   /** What its e-invoice is, if it has one. One for an account that receives the PDF alone is for staff. */
   einvoice: Schema.NullOr(Format),
 });
 export type InvoiceView = typeof InvoiceView.Type;
+
+/** The same for its customer, with what it is for, what was tried to pay it, and what comes next. */
+export const OwnInvoiceView = Schema.Struct({
+  ...InvoiceView.fields,
+  ...OwnInvoiceEntry.fields,
+  /** The orders that it is the first payment of. */
+  orders: Schema.Array(OrderName),
+  /** The payment that is under way, if one is. */
+  awaited: Schema.NullOr(
+    Schema.Struct({
+      /** How it is made and what its processor calls it, as far as anybody told. */
+      gateway: Schema.NullOr(Schema.String),
+      reference: Schema.NullOr(Schema.String),
+      /** The last day on which it is waited for. Then everything goes on. */
+      until: CalendarDate,
+    }),
+  ),
+  /** The days to which its customer can move the next charge, from the one on which it would be by itself. */
+  movable: Schema.NullOr(ChargeSpan),
+  /** Whether the customer has said that it is wrong, or could. Null if the operator takes that as any other ticket. */
+  objecting: Schema.NullOr(Objecting),
+  /** The attempts to pay it that failed, the latest first. */
+  failures: Schema.Array(FailedPayment),
+  /** What it costs and ends after today if nobody pays it, day by day. The mails about it are not named. */
+  steps: Schema.Array(Pursuit),
+});
+export type OwnInvoiceView = typeof OwnInvoiceView.Type;
 
 /** Several invoices that are paid at once. What was paid in another way meanwhile is not asked for again. */
 export const JointPaymentView = Schema.Struct({
@@ -132,6 +196,8 @@ export const StaffInvoiceView = Schema.Struct({
   language: Language,
   /** The orders that it is the first payment of. */
   orders: Schema.Array(OrderName),
+  /** The ticket in which the customer says that it is wrong. */
+  objection: Schema.NullOr(Schema.Struct({ id: TicketId, number: TicketNumber })),
   lines: Schema.Array(
     Schema.Struct({
       ...InvoiceLine.fields,
@@ -158,11 +224,69 @@ export type StaffInvoiceView = typeof StaffInvoiceView.Type;
 /** Customers do not see drafts. */
 export const IssuedStatus = InvoiceStatus.pick(["unpaid", "paid", "cancelled", "refunded"]);
 
-export const InvoiceFilter = Schema.Struct({
+/** Which of the invoices of the account are meant. */
+export const OwnInvoiceSelection = Schema.Struct({
   status: Schema.optionalKey(IssuedStatus),
+  /** A part of a number or of what is on an invoice, or an amount. */
+  search: Schema.optionalKey(OptionalLine),
+  /** The name of a website or domain that they are for. */
+  site: Schema.optionalKey(HostName),
+  /** The year in which they were issued. */
+  year: Schema.optionalKey(Year),
+});
+export type OwnInvoiceSelection = typeof OwnInvoiceSelection.Type;
+
+export const OwnInvoiceFilter = Schema.Struct({
+  ...OwnInvoiceSelection.fields,
   before: Schema.optionalKey(InvoiceId),
 });
-export type InvoiceFilter = typeof InvoiceFilter.Type;
+export type OwnInvoiceFilter = typeof OwnInvoiceFilter.Type;
+
+/** By what the invoices of an account can be narrowed down, and what stands above them. */
+export const OwnInvoiceSummary = Schema.Struct({
+  /** The credit that there is now. */
+  credit: Money,
+  /** What is charged by itself for whatever has no way to pay of its own, or nothing if all is paid by hand. */
+  method: Schema.NullOr(KeptMethod),
+  /** The money that came this year, less what went back. */
+  paidThisYear: Money,
+  /** The years in which invoices were issued, the latest first. */
+  years: Schema.Array(Year),
+  /** The websites and domains that invoices are for. */
+  sites: Schema.Array(HostName),
+});
+export type OwnInvoiceSummary = typeof OwnInvoiceSummary.Type;
+
+/** The columns of the list as a file. */
+export const OwnInvoiceColumn = Schema.Literals([
+  "number",
+  "issuedOn",
+  "dueOn",
+  "contents",
+  "gateway",
+  "status",
+  "amount",
+  "outstanding",
+]);
+export type OwnInvoiceColumn = typeof OwnInvoiceColumn.Type;
+
+/** What comes next by itself: an invoice is issued, it is charged, or it is due to be paid by hand. */
+export const ScheduledStep = Schema.Literals(["invoice", "charge", "due"]);
+export type ScheduledStep = typeof ScheduledStep.Type;
+
+export const Scheduled = Schema.Struct({
+  day: CalendarDate,
+  step: ScheduledStep,
+  /** The invoice that waits for its payment, or what will be on one. */
+  about: Schema.Union([
+    Schema.TaggedStruct("Invoice", InvoiceName.fields),
+    Schema.TaggedStruct("Renewal", { what: Renewing }),
+  ]),
+  /** What is charged. */
+  method: Schema.NullOr(KeptMethod),
+  amount: Money,
+});
+export type Scheduled = typeof Scheduled.Type;
 
 /** The parts of the list that staff go through every day. An unpaid invoice may be late, left alone, or both. */
 export const InvoiceShelf = Schema.Literals(["unpaid", "overdue", "held", "draft"]);
@@ -257,23 +381,12 @@ export const InvoiceMerger = Schema.Struct({
 });
 export type InvoiceMerger = typeof InvoiceMerger.Type;
 
-/** What is to be paid of an invoice, whether that happens by itself, and what happens if it does not. */
-export const OwedInvoice = Schema.Struct({
-  ...Struct.pick(InvoiceEntry.fields, ["id", "number", "dueOn", "balance", "hold"]),
-  about: Purchases,
-  /** What is charged for it by itself, and when. Nothing if the customer pays it by hand. */
-  charge: Schema.NullOr(Schema.Struct({ day: CalendarDate, method: KeptMethod })),
-  /** The day on which the first service on it is suspended if nobody pays until then. */
-  suspendsOn: Schema.NullOr(CalendarDate),
-});
-export type OwedInvoice = typeof OwedInvoice.Type;
-
 /** What the account owes. */
 export const Owed = Schema.Struct({
   /** What can be paid now. Left out is what a payment is under way for. */
   balance: Money,
   /** The unpaid invoices, those that are due first before the others. */
-  invoices: Schema.Array(OwedInvoice),
+  invoices: Schema.Array(OwnInvoiceEntry),
 });
 export type Owed = typeof Owed.Type;
 

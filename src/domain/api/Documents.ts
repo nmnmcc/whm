@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
-import { InvoicesInFile } from "../Documents.ts";
+import { InvoicesInFile, OwnInvoicesInFile } from "../Documents.ts";
 import { Syntax } from "../Electronic.ts";
 import { NotFound, Refused } from "../Errors.ts";
 import { CorrectionId, InvoiceId, QuoteId } from "../Ids.ts";
@@ -46,6 +46,11 @@ const electronicOfCorrection = HttpApiEndpoint.get("correctionXml", "/correction
 export class DocumentsApi extends HttpApiGroup.make("documents")
   .add(
     ofInvoice.annotate(NeedsOfCustomer, "billing"),
+    /** Several invoices in one PDF. */
+    HttpApiEndpoint.get("invoices", "/documents/invoices", { query: OwnInvoicesInFile, success, error }).annotate(
+      NeedsOfCustomer,
+      "billing",
+    ),
     ofCorrection.annotate(NeedsOfCustomer, "billing"),
     electronicOfInvoice.annotate(NeedsOfCustomer, "billing"),
     electronicOfCorrection.annotate(NeedsOfCustomer, "billing"),

@@ -1,13 +1,14 @@
 import { Array, Effect } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
-import { mayAccess } from "#domain/Access";
+import { type CustomerSession, mayAccess } from "#domain/Access";
 import type { DomainAction } from "#domain/Activity";
 import { CurrentCustomer } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
 import { type Delegation, needOfDomainAction } from "#domain/Domains";
 import type { Refused } from "#domain/Errors";
 import type { DomainId } from "#domain/Ids";
+import type { OwnDomainView } from "#domain/OwnDomains";
 import type { ContactsInput } from "#domain/Registrant";
 import type {
   ForwardsChange,
@@ -19,6 +20,7 @@ import type {
   ZoneInput,
 } from "#domain/Zone";
 
+import * as Delegations from "../Delegations.ts";
 import * as DomainExtras from "../DomainExtras.ts";
 import * as Domains from "../Domains.ts";
 import * as Findings from "../Findings.ts";
@@ -27,6 +29,7 @@ import * as Hosted from "../Hosted.ts";
 import * as Management from "../Management.ts";
 import type { ModuleError } from "../modules/ModuleError.ts";
 import { inquiry, operation } from "../Operation.ts";
+import * as OwnDomains from "../OwnDomains.ts";
 import type { Subject } from "../Registrars.ts";
 import * as Registration from "../Registration.ts";
 import * as Renewals from "../Renewals.ts";
@@ -62,6 +65,12 @@ const atRegistrar = <E2, R2>(
     verification: ({ params: { id } }: Asked) => at(id, Management.verification),
     resendVerification: ({ params: { id } }: Asked) => at(id, Management.resendVerification),
     records: ({ params: { id } }: Asked) => at(id, Management.records),
+    zoneFile: ({ params: { id } }: Asked) => at(id, Delegations.zoneFile),
+    comparison: ({
+      params: { id },
+      query: { nameservers },
+    }: Asked & { readonly query: { readonly nameservers: Delegation } }) =>
+      at(id, (subject) => Delegations.compare(subject, nameservers)),
     setRecords: ({ params: { id }, payload }: Told<ZoneInput>) =>
       at(id, (subject) => Management.setRecords(subject, payload)),
     changeRecords: ({ params: { id }, payload }: Told<ZoneChange>) =>
@@ -93,6 +102,14 @@ const allowed = Effect.map(
       Array.filter(actions, (action) => mayAccess(session, needOfDomainAction(action))),
 );
 
+/** A domain of the account, with what whoever asks may see of it and may have done with it. */
+const ownDomain = <E, R>(found: (session: CustomerSession) => Effect.Effect<OwnDomainView, E, R>) =>
+  Effect.gen(function* () {
+    const { session } = yield* CurrentCustomer;
+    const domain = yield* readOwn(found(session));
+    return { ...domain, actions: (yield* allowed)(domain.actions) };
+  });
+
 export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
   handlers.handleAll({
     list: ({ query }) =>
@@ -100,11 +117,8 @@ export const DomainsLive = HttpApiBuilder.group(Api, "domains", (handlers) =>
         ...page,
         entries: Array.map(entries, (domain) => ({ ...domain, together: among(domain.together) })),
       })),
-    get: ({ params }) =>
-      Effect.zipWith(readOwn(Domains.view(params.id)), allowed, (domain, among) => ({
-        ...domain,
-        actions: among(domain.actions),
-      })),
+    get: ({ params }) => ownDomain((session) => OwnDomains.view(session, params.id)),
+    named: ({ params }) => ownDomain((session) => OwnDomains.named(session, params.name)),
     look: ({ params }) => readOwn(Hosted.ofDomain(params.id)),
     renewals: ({ query }) => readOwn(Renewals.renewable(query)),
     ...atRegistrar((id) => Effect.map(wisher, (customerId) => ({ customerId, id })), summarized),

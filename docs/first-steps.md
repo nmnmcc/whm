@@ -77,7 +77,7 @@ is in [Mail](mail.md).
 
 ## 5. A way to pay
 
-Open **Settings → Payment providers**. For **Bank transfer** you enter the instructions that customers see. **Stripe**
+Open **Settings → Payment providers**. For **Bank transfer** you enter the account that customers send the money to. **Stripe**
 and **PayPal** need keys from there, and have to be told the address under **Notifications**. Switch on **Offer to
 customers** and save. [Panels, registrars and payments](integrations.md#payment-providers) has the details.
 

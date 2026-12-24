@@ -5,6 +5,7 @@ import type { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
 import { Loaded } from "#components/Loaded";
+import { OfferedUse } from "#components/Metering";
 import type { Wording } from "#components/Words";
 import type { KeptDomain } from "#domain/Cart";
 import type { Cycle } from "#domain/Cycle";
@@ -194,6 +195,7 @@ export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fie
   return fields.beside(
     h.div.class("stack stack-l").children(
       Described(h, words, texts, product),
+      Array.isReadonlyArrayNonEmpty(product.usage) && OfferedUse(h, words, currency, product.usage),
       h.div.class("form").children(
         // Where there is only one way to pay, there is nothing to choose.
         Array.isReadonlyArrayEmpty(Array.drop(offers, 1))

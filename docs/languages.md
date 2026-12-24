@@ -38,7 +38,7 @@ too. With an account, the currency is that of the account.
 
 ## Your own texts
 
-Names of products, descriptions, announcements, help articles, instructions for a bank transfer, names of departments and the
+Names of products, descriptions, announcements, help articles, further instructions for a bank transfer, names of departments and the
 like have a field for each language. Fill in those that your customers read. Who reads a language that is missing gets the
 text in your default language, or else in one that is there.
 

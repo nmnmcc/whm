@@ -11,7 +11,7 @@ import * as More from "#components/More";
 import * as Several from "#components/Several";
 import { Words } from "#components/Words";
 import { addDays } from "#domain/CalendarDate";
-import { PaymentAwaited, usualWait } from "#domain/Hold";
+import { isRemindable, PaymentAwaited, usualWait } from "#domain/Hold";
 import { CustomerId, InvoiceId } from "#domain/Ids";
 import { Deferral, StaffInvoiceEntry, usualDays, Withdrawal } from "#domain/Invoices";
 import { Refusals } from "#domain/Several";
@@ -90,9 +90,6 @@ const CancelForm = Form.about("CancelInvoicesForm", Invoices, {
 const Refused = { refused: Refusals(Schema.String) };
 const Message = UiSchema.TaggedEnum({ Done: Refused, Sent: Refused });
 
-/** Nobody is reminded of what they are paying, or of what somebody else asks them for. */
-const canRemind = (hold: StaffInvoiceEntry["hold"]) => hold === null || hold === "Promise";
-
 /** The likeliest of what can be done with them are buttons, and a menu has the rest. What fits only some is not offered. */
 export const InvoicesActions = Html.component({
   name: "InvoicesActions",
@@ -128,7 +125,7 @@ export const InvoicesActions = Html.component({
 
       const titles = { remind: texts.billing.reminder.title, defer: own.defer, await: own.await, cancel: many.cancel };
       const isPossible = {
-        remind: mayChange && Array.every(chosen, ({ hold, status }) => status === "unpaid" && canRemind(hold)),
+        remind: mayChange && Array.every(chosen, ({ hold, status }) => status === "unpaid" && isRemindable(hold)),
         defer: mayChange && areOwed,
         await: mayChange && areOwed,
         cancel: mayChange && areIn("draft", "unpaid"),

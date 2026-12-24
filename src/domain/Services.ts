@@ -12,7 +12,7 @@ import { Agreed } from "./Discount.ts";
 import { DomainEntry } from "./Domains.ts";
 import { CertificateState, HostedLook } from "./Hosted.ts";
 import { CancelRequestId, CustomerId, DomainId, ModuleLogId, OrderId, ProductId, ServerId, ServiceId } from "./Ids.ts";
-import { OwedInvoice } from "./Invoices.ts";
+import { InvoiceEntry } from "./Invoices.ts";
 import { ServiceUse } from "./Metering.ts";
 import { GatewayName, MachineAction, PanelName, Secret, Shortcut } from "./Modules.ts";
 import { Money } from "./Money.ts";
@@ -341,12 +341,14 @@ export const OwnServiceView = Schema.Struct({
   ...Struct.omit(ServiceView.fields, ["cancellation", "registration"]),
   ...Struct.pick(OwnServiceEntry.fields, ["isWebsite", "site", "prices", "paidOnce", "space"]),
   abilities: PanelAbilities,
+  /** Whether something of what it uses is paid for by how much that is. */
+  isMetered: Schema.Boolean,
   /** What is paid for it next, together with the add-ons that are due on the same day. Nothing if it is never due again. */
   outlook: Schema.NullOr(OutlookEntry),
   /** What is to be paid for it now: the unpaid invoice that is due first. */
   owed: Schema.NullOr(
     Schema.Struct({
-      ...Struct.pick(OwedInvoice.fields, ["id", "number", "dueOn", "balance", "hold"]),
+      ...Struct.pick(InvoiceEntry.fields, ["id", "number", "dueOn", "balance", "hold"]),
       /** Whether nobody has to pay it any more once the service is cancelled, as nothing else is on it. */
       isWaived: Schema.Boolean,
     }),

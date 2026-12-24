@@ -24,7 +24,7 @@ import { extensions } from "#server/database/Pglite";
 import * as PgliteMigrations from "#server/database/PgliteMigrations";
 import { currencies } from "#server/database/schema/catalog";
 import { customers, users } from "#server/database/schema/customers";
-import type { Gateway, Payable, Visitor } from "#server/modules/Gateway";
+import type { Gateway, Payable, Processor, Visitor } from "#server/modules/Gateway";
 import { type Placed, verifyArea } from "#server/Places";
 import { problems } from "#server/plugins/Loader";
 
@@ -197,13 +197,14 @@ const missing = () => Effect.die("The gateway has no such function.");
  *
  * @since 0.1.0
  */
-export const complete = (gateway: Gateway): Required<Gateway> => ({
+export const complete = (gateway: Gateway): Required<Processor> => ({
   element: "Stripe",
   currencies: [],
   isTest: false,
   keepsFromHolder: false,
   chargesAbsentOnly: false,
   trial: missing(),
+  checkout: missing,
   notified: missing,
   returned: missing,
   charge: missing,

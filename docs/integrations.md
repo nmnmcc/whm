@@ -607,6 +607,16 @@ the **Reseller ID** stands in your profile there.
 - Names that the registry wants more for are sold [if you want that](billing.md#names-that-cost-more), at Namecheap and
   ResellerClub. NameSilo has no way to order them.
 
+### The pages of a domain
+
+Customers find each domain under its name, such as `/domains/example.com`. The first page says until when it is
+registered, what is due for it next, where it leads, and what it is set to. Once it has expired, the page says until
+when it can still be renewed and what that costs in each stage. Further pages have its records and name servers, its
+forwarding, its contacts, what protects it, and its transfer to another provider. Each is only there if the registrar can do
+what it is for, and changes need the [permission](security.md#people-and-accounts) for that.
+
+While a registration or a transfer is under way, there is one page, with what is done and what comes next.
+
 ### What registrars know
 
 wsctl asks the registrar about each domain once in so many hours, as **Check domains every** says, and about those
@@ -693,6 +703,19 @@ offer to switch. At Namecheap nothing can be prepared before that.
 wsctl shows every record that the registrar has, and changes those of the kinds in the table. Others stay as they are.
 It keeps no copy: what somebody changes at the registrar itself is on the page the next time.
 
+For customers, the page of the records has more:
+
+- **New** and **Edit** warn at once if a record cannot stand beside another: each is there once, and an alias (CNAME) alone at
+  its name. A record that the website or the mail needs is changed or deleted only after a tick or a question that says what may stop.
+- **Versions** has every change. **Restore** brings back the records of that time.
+- **Export** writes a zone file, as most providers read it. Redirects and frames are only noted in it, as no other name server
+  knows them. **Import** reads such a file, shows what it would add, and lists what it skips: records that cannot stand beside
+  those that are there, and kinds that wsctl does not know. It deletes nothing.
+- Before a domain gets other name servers, **Check** asks these for each of its records and says which are missing there or
+  different. Only name servers on the internet are asked, and up to 20 times an hour for one domain.
+
+**Forwarding** has the redirects and the mail forwards together, and says of any address where it goes.
+
 The activity log has every change of records with what they were before and after. Through [the API](api.md), a call can put
 single records or forwards in the place of others and leaves the rest alone. If one of those that shall go is not there any
 more as it was, wsctl refuses the call and changes nothing.
@@ -727,13 +750,13 @@ entry that staff get is for them to have it done.
 They are in **Settings → Payment providers**. Switching one off ends new payments only. What was paid before still
 arrives, and can be paid back.
 
-| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer        |
-| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | -------------------- |
-| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | by your instructions |
-| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no                   |
-| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it     |
-| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no                   |
-| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                      |
+| What it can do        | Stripe                                       | PayPal               | Mollie                                              | Authorize.net                                | GoCardless                                | Bank transfer    |
+| --------------------- | -------------------------------------------- | -------------------- | --------------------------------------------------- | -------------------------------------------- | ----------------------------------------- | ---------------- |
+| Pay an invoice        | in a form of Stripe, or on a page of it      | on a page of PayPal  | on a page of Mollie                                 | on a page of Authorize.net                   | by debit, after a mandate on a page of it | to your account  |
+| Keep a payment method | cards and bank accounts, also without paying | the PayPal account   | what the first payment leaves, cards without paying | cards and bank accounts, also without paying | the mandate, also without paying          | no               |
+| Pay back from wsctl   | yes                                          | yes                  | yes                                                 | cards                                        | yes, once you allow refunds there         | no, only note it |
+| Tell its balance      | yes                                          | if the app may       | no                                                  | no                                           | no                                        | no               |
+| Test environment      | keys of the test mode                        | **Test environment** | an API key of the test mode                         | **Test environment**                         | **Test environment**                      |                  |
 
 wsctl never sees the number of a card. It books a payment only when the provider has confirmed it: by a signed
 notification, or because wsctl asked. What cannot be booked although the money has moved, for example because it is in
@@ -1016,9 +1039,13 @@ that the money went back.
 
 ### Bank transfer
 
-Write the instructions in every language that your customers read: bank, account holder, account number. The customer
-sees them with the amount and the number of the invoice, which they give with the transfer. When the money is there,
-staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
+Enter the account holder and the account number, which is an IBAN or whatever banks in your country ask for. The bank, the BIC
+and **Further instructions**, in every language that your customers read, are for whoever needs them. An IBAN with a mistake
+in it is not saved. The customer sees each of them with the amount and the number of the invoice as reference, and can copy each by
+itself. For an amount in euros to an IBAN there is a QR code as well, which banking apps in Europe read.
+
+With **Announce the transfer** the customer says that the money is on its way, and the invoice [waits for
+it](billing.md#payments-that-take-some-days). When it is there, staff open the invoice and choose **Record payment**. If one transfer is for several invoices, record it in **Billing → Payments**. wsctl does not read statements of accounts.
 
 ### What the providers hold
 

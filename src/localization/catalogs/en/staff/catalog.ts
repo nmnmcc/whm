@@ -88,14 +88,8 @@ export const catalog = {
     left: "Units left",
     stockHint: "Applies at once; every order takes one away",
     usage: {
-      title: "Billing by usage",
       hint: "On top of the price, per calendar month; changes apply from the next month",
-      included: "Included per month",
       scheme: "Calculation",
-      schemes: {
-        graduated: "Each step at its own price",
-        reached: "Everything at the price of the step reached",
-      },
       from: "Above",
       perUnit: (currency: string) => `Per GB, ${currency}`,
       byRate: "By exchange rate",

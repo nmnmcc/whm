@@ -16,7 +16,13 @@ import type { Realm } from "#domain/Access";
 
 import { proofFor } from "../support/proof.ts";
 
-export const asked = <A>(ask: () => Promise<A>) => Effect.promise(ask);
+/** Something that a browser is asked. One that never answers is named with its place, while the test still has time for it. */
+export const asked = <A>(ask: () => Promise<A>) => {
+  const unanswered = new Cause.TimeoutError("The browser never answered.");
+  return Effect.promise(ask).pipe(
+    Effect.timeoutOrElse({ duration: "40 seconds", orElse: () => Effect.die(unanswered) }),
+  );
+};
 
 export const running = (browser: BrowserType) =>
   Effect.acquireRelease(

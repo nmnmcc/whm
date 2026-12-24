@@ -145,6 +145,22 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "Cancelled",
     refunded: "Refunded",
   },
+  objectionKind: {
+    amount: "Quantity or amount",
+    contents: "Contents",
+    party: "Billing details",
+    other: "Other",
+  },
+  pursuitStep: {
+    charge: "Charge",
+    reminder: "Reminder",
+    notice: "Overdue notice",
+    late_fee: "Late fee",
+    suspension: "Suspension",
+    termination: "Termination",
+    cancellation: "Cancellation",
+    expiry: "Domain expires",
+  },
   documentKind: {
     invoice: "Invoice",
     proforma: "Pro forma invoice",
@@ -159,7 +175,14 @@ export const vocabulary: Messages["vocabulary"] = {
     restore: "Reversal undone",
   },
   standing: { billed: "Billed", withdrawn: "Withdrawn", waived: "Waived" },
-  hold: { Payment: "Payment under way", Promise: "Payment promised", Collections: "In collection" },
+  hold: {
+    Payment: "Payment under way",
+    Transfer: "Transfer announced",
+    Promise: "Payment promised",
+    Postponed: "Charge postponed",
+    Objection: "Under review",
+    Collections: "In collection",
+  },
   disputeState: { answer: "To be answered", waits: "Waiting", won: "Won", lost: "Lost" },
   restart: { never: "Continuous", yearly: "From 1 each year", monthly: "From 1 each month" },
   quoteStage: {

@@ -73,7 +73,10 @@ export const DisputeBadge = badge<DisputeState>((names) => names.disputeState, {
 
 export const HoldBadge = badge<HoldKind>((names) => names.hold, {
   Payment: "quiet",
+  Transfer: "quiet",
   Promise: "quiet",
+  Postponed: "quiet",
+  Objection: "quiet",
   Collections: "bad",
 });
 

@@ -3,7 +3,8 @@ import type { SharedMessages } from "../../Messages.ts";
 import { common } from "./common.ts";
 import { document } from "./document.ts";
 import { entrance } from "./entrance.ts";
-import { activity, credit, invoice, suspension } from "./records.ts";
+import { metering } from "./metering.ts";
+import { activity, credit, invoice, objection, suspension } from "./records.ts";
 import { registry } from "./registry.ts";
 import { denial, rule } from "./rules.ts";
 import { statement } from "./statement.ts";
@@ -22,6 +23,8 @@ export const shared: SharedMessages = {
     reinstallQuestion: (name) => `重装 ${name}`,
     reinstallConsequence: "删除磁盘上的全部数据，保留地址",
   },
+  metering,
+  objection,
   registry,
   rule,
   statement,

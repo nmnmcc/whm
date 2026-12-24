@@ -86,16 +86,8 @@ export const services: CustomerTexts["services"] = {
     wrong: "Différences",
   },
   setup: {
-    title: "Mise en service",
-    steps: { payment: "Paiement", review: "Vérification", setup: "Mise en service", done: "Terminé" },
-    task: "Tâche",
-    by: "Par",
-    payment: (amount: string) => `Paiement de ${amount}`,
-    review: (order: string) => `Vérification de la commande ${order}`,
+    step: "Mise en service",
     create: (product: string) => `Mise en service de ${product}`,
-    waiting: "Pas commencé",
-    underWay: "En cours",
-    done: "Terminé",
   },
   panel: {
     open: "Panneau de contrôle",

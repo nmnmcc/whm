@@ -23,7 +23,6 @@ export const registry = {
     hosts: (domain: string) => `Name servers below ${domain}`,
   },
   contacts: {
-    hint: "A change of the registrant can need consent and lock transfers for 60 days",
     role: {
       registrant: "Registrant",
       admin: "Administrative contact",
@@ -35,6 +34,10 @@ export const registry = {
       tech: "Other technical contact",
       billing: "Other billing contact",
     },
+    others: "Other contacts",
+    changes: { title: "Changes", field: "Field", before: "Before", after: "After" },
+    /** What a registry may do before it takes somebody else. */
+    effects: { consent: "Consent, if asked for", lock: "Transfer lock", lockedFor: "up to 60 days" },
     saved: "Contacts saved",
   },
   verification: {
@@ -51,7 +54,7 @@ export const registry = {
   },
   records: {
     label: "Records",
-    hostHint: (domain: string) => `Before .${domain}; @ the domain itself, * every other name`,
+    hostHint: "@ the domain itself, * every other name",
     kind: "Type",
     kinds: {
       A: "A (IPv4 address)",
@@ -73,7 +76,7 @@ export const registry = {
     text: "Text",
     url: "Web address",
     isPermanent: "Permanent",
-    ttl: "Validity in seconds",
+    ttl: "TTL in seconds",
     add: "New record",
     others: "Other records",
     saved: "Records saved; in effect within hours",
@@ -87,12 +90,11 @@ export const registry = {
     saved: "Forwarding saved",
   },
   hosts: {
-    hint: (example: string) => `Such as ${example}`,
+    list: "Servers",
     none: "None",
     name: "Name",
     addresses: "Addresses",
     add: "New name server",
-    label: (domain: string) => `Name before .${domain}`,
     labelHint: "An existing one gets the new addresses",
     addressLines: "IP addresses, one per line",
     addressHint: "IPv4 or IPv6, such as 203.0.113.10 and 2001:db8::10",

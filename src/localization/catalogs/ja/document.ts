@@ -41,6 +41,7 @@ export const document: Messages["document"] = {
   total: "合計",
   deposit: (share) => `前払い金 ${share}（承諾時）`,
   rest: ({ text }) => `残金（${text} 日後）`,
+  credit: "残高",
   fromCredit: "残高からの充当",
   toCredit: "残高への繰り入れ",
   refunded: "返金済み",

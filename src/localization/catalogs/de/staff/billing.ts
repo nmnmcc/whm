@@ -27,16 +27,6 @@ export const billing: StaffTexts["billing"] = {
     next: "Geplant",
     lateBy: "Tage überfällig",
     lateFor: (n: Count) => plural(n, { one: `Ab ${n.text} Tag`, other: `Ab ${n.text} Tagen` }),
-    step: {
-      charge: "Abbuchung",
-      reminder: "Zahlungserinnerung",
-      notice: "Mahnung",
-      late_fee: "Mahngebühr",
-      suspension: "Sperrung",
-      termination: "Löschung",
-      cancellation: "Stornierung",
-      expiry: "Domain läuft ab",
-    },
     group: "Gruppieren nach",
     ungrouped: "Nicht gruppieren",
     contents: "Für",
@@ -91,6 +81,12 @@ export const billing: StaffTexts["billing"] = {
     deferUntil: "Neues Fälligkeitsdatum",
     await: "Zahlung abwarten",
     awaitHint: "Bis zum Eingang keine Mahnungen, Mahngebühren oder Sperrungen",
+    transferHint: (day: string) =>
+      `Überweisung vom Kunden angekündigt; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
+    postponedHint: (day: string) =>
+      `Abbuchung vom Kunden verschoben; bis einschließlich ${day} keine Mahnungen oder Sperrungen`,
+    objectionHint: (day: string) =>
+      `Vom Kunden beanstandet; bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     promiseHint: (day: string) => `Bis einschließlich ${day} keine Mahnungen, Abbuchungen oder Sperrungen`,
     awaitUntil: "Abwarten bis",
     awaitNoMore: "Nicht länger abwarten",

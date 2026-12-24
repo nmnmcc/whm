@@ -62,16 +62,16 @@ export const pages = {
   Project: Component.lazy("Project", () => import("./pages/services/Project.ts").then((file) => file.Project)),
   Domain: Component.lazy("Domain", () => import("./pages/domains/Domain.ts").then((file) => file.Domain)),
   Renewals: Component.lazy("Renewals", () => import("./pages/renewals/Renewals.ts").then((file) => file.Renewals)),
-  DomainPart: Component.lazy("DomainPart", () =>
-    import("./pages/domains/DomainPart.ts").then((file) => file.DomainPart),
-  ),
   Invoices: Component.lazy("Invoices", () => import("./pages/billing/Invoices.ts").then((file) => file.Invoices)),
   Invoice: Component.lazy("Invoice", () => import("./pages/billing/Invoice.ts").then((file) => file.Invoice)),
   Corrections: Component.lazy("Corrections", () =>
     import("./pages/billing/Corrections.ts").then((file) => file.Corrections),
   ),
-  GatherInvoices: Component.lazy("GatherInvoices", () =>
-    import("./pages/billing/GatherInvoices.ts").then((file) => file.GatherInvoices),
+  Correction: Component.lazy("Correction", () =>
+    import("./pages/billing/Correction.ts").then((file) => file.Correction),
+  ),
+  BankTransfer: Component.lazy("BankTransfer", () =>
+    import("./pages/billing/BankTransfer.ts").then((file) => file.BankTransfer),
   ),
   JointPayment: Component.lazy("JointPayment", () =>
     import("./pages/billing/JointPayment.ts").then((file) => file.JointPayment),
@@ -146,12 +146,15 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: CustomerRoute) => {
     Domains: (route) => pages.Products(h, of(route)),
     Domain: (route) => pages.Domain(h, of(route)),
     Renewals: (route) => pages.Renewals(h, of(route)),
-    DomainPart: (route) => pages.DomainPart(h, of(route)),
+    DomainPart: (route) => pages.Domain(h, of(route)),
+    DomainServers: (route) => pages.Domain(h, of(route)),
+    DomainHosts: (route) => pages.Domain(h, of(route)),
     Invoices: (route) => pages.Invoices(h, of(route)),
     Invoice: (route) => pages.Invoice(h, of(route)),
     Corrections: (route) => pages.Corrections(h, of(route)),
-    GatherInvoices: (route) => pages.GatherInvoices(h, of(route)),
+    Correction: (route) => pages.Correction(h, of(route)),
     JointPayment: (route) => pages.JointPayment(h, of(route)),
+    BankTransfer: (route) => pages.BankTransfer(h, of(route)),
     Credit: (route) => pages.Credit(h, of(route)),
     Statement: (route) => pages.Statement(h, of(route)),
     PayMethods: (route) => pages.PayMethods(h, of(route)),

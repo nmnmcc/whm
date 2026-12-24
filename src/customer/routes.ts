@@ -3,31 +3,34 @@ import { Array, Schema, Struct } from "effect";
 import { Route } from "effect/ui";
 
 import { AnnouncementFilter } from "#domain/Content";
-import { CorrectionFilter } from "#domain/Corrections";
+import { OwnCorrectionFilter } from "#domain/Corrections";
 import { SignInPart } from "#domain/Credentials";
 import { CreditFilter } from "#domain/Credit";
 import { Given } from "#domain/CustomFields";
-import { DomainPart } from "#domain/Domains";
 import {
   AnnouncementId,
   ArticleId,
   CategoryId,
   CommissionId,
   ContactId,
+  CorrectionId,
   DomainId,
   EmailLogId,
   InvoiceId,
   JointPaymentId,
   NetworkIssueId,
   OrderId,
+  PayableId,
   PayoutId,
   ProjectId,
   QuoteId,
   ServiceId,
 } from "#domain/Ids";
-import { InvoiceFilter } from "#domain/Invoices";
+import { OwnInvoiceFilter } from "#domain/Invoices";
 import { MailFilter } from "#domain/Mail";
+import { GatewayName } from "#domain/Modules";
 import { OrderFilter } from "#domain/Orders";
+import { OwnDomainPart } from "#domain/OwnDomains";
 import { OwnProductFilter } from "#domain/OwnProducts";
 import { PayMethodsSearch, Unpaid } from "#domain/Payments";
 import { QuoteFilter } from "#domain/Quotes";
@@ -35,7 +38,8 @@ import { ServicePart } from "#domain/Services";
 import { SpanFilter } from "#domain/Spans";
 import { Narrowing } from "#domain/Store";
 import { OwnTicketFilter, TicketNumber } from "#domain/Support";
-import { HostName, Line, Slug, Tag } from "#domain/Text";
+import { HostName, Line, OptionalLine, Slug, Tag } from "#domain/Text";
+import { RecordKind, RecordUse } from "#domain/Zone";
 
 const text = Schema.optional(Schema.String);
 const New = Schema.Literal("new");
@@ -65,7 +69,19 @@ const SecurityPart = Schema.Literals([
 export type SecurityPart = typeof SecurityPart.Type;
 
 /** The pages about a service beside its first one, some of which have a form in front of them. */
-const servicePart = { form: Schema.optionalKey(Schema.Literal("mailbox")) };
+const servicePart = { form: Schema.optionalKey(Schema.Literals(["mailbox", "limit"])) };
+
+/** The pages about a domain beside its first one. */
+const domainPart = {
+  /** What is entered in front of the page. */
+  form: Schema.optionalKey(Schema.Literals(["new", "import", "mail", "web"])),
+  /** The record or the forward that is changed there. */
+  record: Schema.optionalKey(Schema.String),
+  /** What narrows the records down. */
+  search: Schema.optionalKey(OptionalLine),
+  kind: Schema.optionalKey(RecordKind),
+  use: Schema.optionalKey(RecordUse),
+};
 
 /** What a list of products shows of its part, and the form for those that are ticked, which stands in front of it. */
 const productSearch = {
@@ -165,11 +181,14 @@ export const CustomerRoute = Route.union({
     search: { renew: Schema.optionalKey(Schema.Array(Schema.Union([ServiceId, DomainId]))) },
   }),
   Domains: Route.make("/domains", { search: productSearch }),
-  Domain: Route.make("/domains/:id", {
-    params: { id: DomainId },
-    search: { edit: Schema.optionalKey(Schema.Literal("nameservers")) },
+  /** A domain is found by its name. */
+  Domain: Route.make("/domains/:name", { params: { name: HostName } }),
+  DomainPart: Route.make("/domains/:name/:part", {
+    params: { name: HostName, part: OwnDomainPart },
+    search: domainPart,
   }),
-  DomainPart: Route.make("/domains/:id/:part", { params: { id: DomainId, part: DomainPart } }),
+  DomainServers: Route.make("/domains/:name/dns/servers", { params: { name: HostName } }),
+  DomainHosts: Route.make("/domains/:name/dns/hosts", { params: { name: HostName } }),
   Projects: Route.make("/projects", { search: { before: Schema.optionalKey(ProjectId) } }),
   Project: Route.make("/projects/:id", { params: { id: ProjectId } }),
   Orders: Route.make("/orders", { search: OrderFilter.fields }),
@@ -178,18 +197,23 @@ export const CustomerRoute = Route.union({
     search: { edit: Schema.optionalKey(Schema.Literal("notes")) },
   }),
 
-  Invoices: Route.make("/invoices", { search: InvoiceFilter.fields }),
+  Invoices: Route.make("/invoices", { search: OwnInvoiceFilter.fields }),
   /** Whoever comes back from a payment processor and has not paid learns why. */
   Invoice: Route.make("/invoices/:id", {
     params: { id: InvoiceId },
-    search: { payment: Schema.optional(Unpaid) },
+    search: {
+      payment: Schema.optional(Unpaid),
+      form: Schema.optionalKey(Schema.Literals(["pay", "later", "objection"])),
+    },
   }),
-  GatherInvoices: Route.make("/joint-payments"),
   JointPayment: Route.make("/joint-payments/:id", {
     params: { id: JointPaymentId },
     search: { payment: Schema.optional(Unpaid) },
   }),
-  Corrections: Route.make("/corrections", { search: CorrectionFilter.fields }),
+  /** Where to send the money, for whoever pays by themselves. */
+  BankTransfer: Route.make("/transfers/:id/:gateway", { params: { id: PayableId, gateway: GatewayName } }),
+  Corrections: Route.make("/corrections", { search: OwnCorrectionFilter.fields }),
+  Correction: Route.make("/corrections/:id", { params: { id: CorrectionId } }),
   Credit: Route.make("/credit", { search: CreditFilter.fields }),
   Statement: Route.make("/statement", { search: SpanFilter.fields }),
   Quotes: Route.make("/quotes", { search: QuoteFilter.fields }),

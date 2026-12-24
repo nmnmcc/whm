@@ -598,6 +598,13 @@ export const event: Messages["event"] = {
   open: "Abrir no wsctl",
 };
 
+export const objection: Messages["objection"] = {
+  fact: (name, value) => `${name}: ${value}`,
+  subject: (number) => `Correção da fatura ${number}`,
+  kind: "Tipo",
+  expected: "Valor esperado",
+};
+
 export const handWork: Messages["handWork"] = {
   subject: (action, service) =>
     ({

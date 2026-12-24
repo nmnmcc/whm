@@ -614,6 +614,28 @@
   inline-size: 12rem;
   background: #fff;
 }
+/* What is written on a transfer: each part large, with the button that copies it at the end of its line. */
+.payee {
+  display: grid;
+  gap: 1rem;
+
+  & > :not(:last-child) {
+    padding-block-end: 1rem;
+    border-block-end: 1px solid var(--line);
+  }
+  & dt {
+    color: var(--dim);
+    font: 400 var(--size-14) var(--face);
+  }
+  & dd {
+    font: 700 var(--size-20) var(--face);
+  }
+  & .copyable {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+  }
+}
 .stars {
   display: inline-flex;
 }

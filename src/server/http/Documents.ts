@@ -17,6 +17,7 @@ import {
   ownCorrectionPdf,
   ownCorrectionXml,
   ownInvoicePdf,
+  ownInvoicesPdf,
   ownInvoiceXml,
   ownQuotePdf,
   quotePdf,
@@ -46,6 +47,7 @@ export const send = Effect.fnUntraced(function* ({ content, name, type }: Enclos
 export const DocumentsLive = HttpApiBuilder.group(Api, "documents", (handlers) =>
   handlers.handleAll({
     invoice: ({ params }) => Effect.flatMap(readOwn(ownInvoicePdf(params.id)), send),
+    invoices: ({ query }) => Effect.flatMap(readOwn(ownInvoicesPdf(query)), send),
     correction: ({ params }) => Effect.flatMap(readOwn(ownCorrectionPdf(params.id)), send),
     invoiceXml: ({ params }) => Effect.flatMap(readOwn(ownInvoiceXml(params.id, params.syntax)), send),
     correctionXml: ({ params }) => Effect.flatMap(readOwn(ownCorrectionXml(params.id, params.syntax)), send),

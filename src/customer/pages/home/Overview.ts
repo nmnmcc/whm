@@ -20,7 +20,8 @@ import { queries } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { areLate, GetOwed, OwedBrief, OwedTable, PayAll } from "../billing/Owed.ts";
+import { areLate, GetOwed, isPayable, OwedBrief, OwedTable } from "../billing/Owed.ts";
+import { PayInvoices } from "../billing/PayInvoices.ts";
 import { OrderState } from "../orders/OrderState.ts";
 import { GetOutlook } from "../renewals/Queries.ts";
 import { RenewalTable } from "../renewals/RenewalTable.ts";
@@ -125,12 +126,11 @@ export const Overview = Html.component({
 
       const unpaid = () => {
         const { title } = texts.billing.owed;
-        const together =
-          visit.site.jointPayments &&
-          Option.match(AsyncResult.value(owed), {
-            onNone: () => null,
-            onSome: (open) => PayAll(h, words, texts, open),
-          });
+        const together = Option.match(AsyncResult.value(owed), {
+          onNone: () => null,
+          onSome: ({ invoices }) =>
+            Array.countBy(invoices, isPayable) > 1 && PayInvoices(h, { props: { invoices, look: "text" } }),
+        });
         return Part(
           h,
           { title, more: h.div.class("row").children(together, all(CustomerRoute.Invoices.href(), title)) },

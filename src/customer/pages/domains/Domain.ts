@@ -1,250 +1,73 @@
-/** One domain: how long it is registered, for whom, and what its customer can do with it. */
-import { Array, Option, Schema, Struct } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { Component, UiHttpApi } from "effect/ui";
+/** The pages about one domain. */
+import { Array, Schema } from "effect";
+import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
-import { keptFacts } from "#components/CustomFields";
-import { Verification } from "#components/domain/Verification";
 import { LoadedPage } from "#components/Loaded";
-import { Page } from "#components/Page";
-import { PartyLines } from "#components/PartyLines";
-import { Detail, Figures } from "#components/Record";
-import { Day, Facts } from "#components/Show";
-import { DomainBadge } from "#components/Status";
-import { Timeline } from "#components/Timeline";
+import { Missing } from "#components/Missing";
 import { Words } from "#components/Words";
-import { type CustomerNeed, mayAccess } from "#domain/Access";
-import type { DomainView } from "#domain/Domains";
-import { DomainId } from "#domain/Ids";
-import { nameOf } from "#domain/Registrant";
-import { isLiveDomain } from "#domain/Vocabulary";
+import { OwnDomainView } from "#domain/OwnDomains";
+import { isComingDomain } from "#domain/Vocabulary";
 
-import { commands, queries } from "../../Client.ts";
-import { CustomerRoute } from "../../routes.ts";
-import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { DomainLook } from "./DomainLook.ts";
-import { Extras } from "./Extras.ts";
-import { Nameservers } from "./Nameservers.ts";
+import { DomainRoute } from "./Address.ts";
+import { Contacts } from "./Contacts.ts";
+import { Dns } from "./Dns.ts";
+import { Forwarding } from "./Forwarding.ts";
+import { Hosts } from "./Hosts.ts";
+import { Incoming } from "./Incoming.ts";
 import { GetDomain } from "./Queries.ts";
-import { Registrar } from "./Registrar.ts";
+import { partsOf, rightsOf } from "./Rights.ts";
+import { Security } from "./Security.ts";
+import { Servers } from "./Servers.ts";
+import { Summary } from "./Summary.ts";
+import { Transfer } from "./Transfer.ts";
 
-/** What this one can be renewed for ahead of time. */
-class GetRenewable extends UiHttpApi.QueryService<GetRenewable>()("customer/GetRenewable", {
-  ...queries,
-  group: "domains",
-  endpoint: "renewals",
-}) {}
-class SetAutoRenew extends UiHttpApi.CommandService<SetAutoRenew>()("customer/SetAutoRenew", {
-  ...commands,
-  group: "domains",
-  endpoint: "setAutoRenew",
-}) {}
-
-const RenewalButton = Action.make("RenewalButton", Schema.Struct({ id: DomainId, isAutomatic: Schema.Boolean }), {
-  command: SetAutoRenew,
-  args: ({ id, isAutomatic }) => ({ params: { id }, payload: { isAutomatic } }),
+/** The page about it that was asked for. */
+const Asked = Html.component({
+  name: "AskedDomainPart",
+  props: Schema.Struct({ route: DomainRoute, domain: OwnDomainView }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { visit: Visit },
+}).make({
+  init: () => null,
+  update: ($) => $.model,
+  view: (h) => {
+    const { domain, route } = h.props;
+    const props = { domain };
+    const rights = rightsOf(h.reads.visit, domain);
+    if (route._tag === "Domain")
+      return domain.status === "pending" || isComingDomain(domain.status)
+        ? Incoming(h, { props })
+        : Summary(h, { props });
+    if (route._tag === "DomainServers") return rights.can("nameservers") ? Servers(h, { props }) : Missing(h, {});
+    if (route._tag === "DomainHosts") return rights.can("hosts") ? Hosts(h, { props }) : Missing(h, {});
+    const { params, search } = route;
+    // Whoever comes to a page that says nothing about this domain learns that there is none.
+    if (!Array.contains(partsOf(rights, domain), params.part)) return Missing(h, {});
+    return {
+      dns: () => Dns(h, { props: { domain, search } }),
+      forwarding: () => Forwarding(h, { props: { domain, search } }),
+      contacts: () => Contacts(h, { props }),
+      security: () => Security(h, { props }),
+      transfer: () => Transfer(h, { props }),
+    }[params.part]();
+  },
 });
 
 export const Domain = Html.component({
   name: "Domain",
-  props: Schema.Struct({ route: CustomerRoute.subset(["Domain"]) }),
+  props: Schema.Struct({ route: DomainRoute }),
   model: Schema.Null,
   message: Schema.Never,
-  reads: { words: Words, texts: Texts, visit: Visit },
-  queries: {
-    domain: { query: GetDomain, args: ({ props }) => ({ params: props.route.params }) },
-    renewable: {
-      query: GetRenewable,
-      args: ({ props, reads: { visit } }) =>
-        visit.session !== null && mayAccess(visit.session, "orders")
-          ? { query: { domains: [props.route.params.id] } }
-          : undefined,
-    },
-  },
+  reads: { words: Words },
+  queries: { domain: { query: GetDomain, args: ({ props }) => ({ params: { name: props.route.params.name } }) } },
 })
   .make({
     init: () => null,
     update: ($) => $.model,
-    view: (h) => {
-      const { texts, visit, words } = h.reads;
-      const { format } = words;
-      const { domain: own, registrant: ownRegistrant, renewal, renewals, years: yearsOf } = texts.domains;
-      const { session, site } = visit;
-      const may = (needed: CustomerNeed) => session !== null && mayAccess(session, needed);
-
-      const renewable = AsyncResult.value(h.queries.renewable).pipe(
-        Option.flatMap(({ entries }) => Array.head(entries)),
-      );
-
-      const renewNow = Option.map(
-        Option.filter(renewable, ({ from }) => from === null),
-        ({ id }) =>
-          LinkButton(h, {
-            label: texts.products.renew,
-            href: CustomerRoute.Renewals.href({ search: { renew: [id] } }),
-          }),
-      );
-
-      /** What its customer should know first. */
-      const state = ({ order, status }: DomainView) => {
-        if (status === "pending") {
-          return h.div
-            .class("notice notice-warn row")
-            .children(
-              h.p(own.pending),
-              order !== null &&
-                may("orders") &&
-                h.a.attr("href", CustomerRoute.Order.href({ params: { id: order.id } })).children(own.toOrder),
-            );
-        }
-        if (status === "pending_registration") {
-          return h.p.class("notice notice-warn").children(own.pendingRegistration);
-        }
-        if (status === "pending_transfer") return h.p.class("notice notice-warn").children(own.pendingTransfer);
-        if (status === "grace" || status === "redemption") {
-          return h.div
-            .class("notice notice-bad row")
-            .children(
-              h.p(own[status]),
-              may("billing") &&
-                h.a
-                  .attr("href", CustomerRoute.Invoices.href({ search: { status: "unpaid" } }))
-                  .children(own.toInvoices),
-            );
-        }
-        return status === "expired" ? h.p.class("notice notice-bad").children(own.expired) : null;
-      };
-
-      const renewing = ({ autoRenew, id, isPremium, name, nextDue, recurring, years }: DomainView) =>
-        h.section.class("stack").children(
-          h.h2(renewal.title),
-          h.p(
-            autoRenew
-              ? renewal.isOn(format.day(nextDue), yearsOf(format.count(years)), format.money(recurring))
-              : renewal.isOff,
-          ),
-          isPremium && h.p.class("faint").children(renewal.premium),
-          Option.match(renewable, {
-            onNone: () => null,
-            onSome: ({ fee, from }) =>
-              from === null
-                ? fee.amount > 0 && h.p.class("faint").children(renewals.withFee(format.money(fee)))
-                : h.p.class("faint").children(renewal.from(format.day(from))),
-          }),
-          may("domains.change") &&
-            h.div.children(
-              autoRenew
-                ? RenewalButton(h, {
-                    key: "off",
-                    props: {
-                      subject: { id, isAutomatic: false },
-                      label: renewal.turnOff,
-                      doubt: { question: renewal.question(format.host(name)), consequence: renewal.consequence },
-                    },
-                  })
-                : RenewalButton(h, {
-                    key: "on",
-                    props: { subject: { id, isAutomatic: true }, label: renewal.turnOn },
-                  }),
-            ),
-        );
-
-      return LoadedPage(h, words, h.queries.domain, (domain) => {
-        const { actions, expiresOn, id, name, order, postal, registeredOn, registrant, status } = domain;
-        const told = keptFacts(words, domain.registryFields);
-        return Page(h, {
-          props: { title: format.host(name), isPrivate: true },
-          view: (page) =>
-            Detail(
-              h,
-              {
-                title: page.title(h.h1),
-                state: DomainBadge(h, words, status),
-                actions: [Option.getOrNull(renewNow)],
-                notices: [
-                  h.div
-                    .class("as-is")
-                    .children(
-                      state(domain),
-                      Array.contains(actions, "verification") &&
-                        Verification(h, { props: { id, email: registrant.email } }),
-                    ),
-                ],
-                figures: Figures(h, [
-                  [ownRegistrant.title, nameOf(registrant)],
-                  [texts.domains.list.expires, expiresOn === null ? null : Day(h, words, expiresOn)],
-                  [
-                    own.order,
-                    order === null
-                      ? null
-                      : may("orders")
-                        ? h.a
-                            .attr("href", CustomerRoute.Order.href({ params: { id: order.id } }))
-                            .children(order.number)
-                        : order.number,
-                  ],
-                  [texts.services.list.price, format.money(domain.recurring)],
-                ]),
-                timeline: Timeline(
-                  h,
-                  words,
-                  isLiveDomain(status) ? words.messages.vocabulary.domainStatus[status] : null,
-                  [
-                    [own.since, registeredOn],
-                    [renewal.title, domain.autoRenew && isLiveDomain(status) ? domain.nextDue : null],
-                    [texts.domains.list.expires, expiresOn],
-                  ],
-                ),
-                aside: [
-                  isLiveDomain(status) && renewing(domain),
-                  h.section.class("stack").children(
-                    h.h2(ownRegistrant.title),
-                    PartyLines(h, words, {
-                      name: nameOf(registrant),
-                      company: registrant.organization,
-                      address: postal,
-                      country: registrant.address.country,
-                      taxId: "",
-                    }),
-                    h.div.children(h.div(registrant.email), h.div(format.phone(registrant.phone))),
-                    Array.contains(actions, "contacts")
-                      ? h.p(
-                          LinkButton(h, {
-                            label: words.messages.registry.part.contacts,
-                            href: CustomerRoute.DomainPart.href({ params: { id, part: "contacts" } }),
-                          }),
-                        )
-                      : null,
-                  ),
-                  h.a
-                    .attr("href", CustomerRoute.Whois.href({ params: { name } }))
-                    .children(words.messages.registry.whois.link),
-                ],
-              },
-              (isLiveDomain(status) || Array.isReadonlyArrayNonEmpty(domain.nameservers)) &&
-                Nameservers(h, {
-                  props: {
-                    ...Struct.pick(domain, ["actions", "id", "nameservers", "hostNameservers"]),
-                    isChanging: h.props.route.search.edit === "nameservers",
-                  },
-                }),
-              isLiveDomain(status) && site.looksAtDomains && DomainLook(h, { props: { id } }),
-              Extras(h, {
-                props: { actions, id, extras: domain.extras, mayOrder: may("orders") && isLiveDomain(status) },
-              }),
-              Array.isReadonlyArrayNonEmpty(actions) &&
-                Registrar(h, {
-                  props: { actions, ...Struct.pick(domain, ["id", "name", "registrant"]) },
-                }),
-              Array.some(told, ([, kept]) => kept !== "") &&
-                h.section.class("stack").children(h.h2(words.messages.registry.asked.title), Facts(h, told)),
-            ),
-        });
-      });
-    },
+    view: (h) =>
+      LoadedPage(h, h.reads.words, h.queries.domain, (domain) => Asked(h, { props: { route: h.props.route, domain } })),
   })
-  .pipe(Component.provide([GetDomain.layer, GetRenewable.layer, SetAutoRenew.layer]));
+  .pipe(Component.provide(GetDomain.layer));

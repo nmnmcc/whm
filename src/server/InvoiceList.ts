@@ -41,8 +41,11 @@ import { Office } from "./Operation.ts";
 
 const { allocations, currencies, customerGroups, customers, invoices, transactions } = tables;
 
+const openOf = ({ credit, paid, payable }: Readonly<Record<"credit" | "paid" | "payable", SQLWrapper>>) =>
+  sql`(${payable} - ${paid} - ${credit})`;
+
 /** What is still to be paid for an invoice. */
-export const open = sql`(${invoices.payable} - ${invoices.paid} - ${invoices.credit})`;
+export const open = openOf(invoices);
 
 /** Which invoices are in each part of the list. */
 export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL | undefined>> => {
@@ -58,11 +61,15 @@ export const shelves = (today: CalendarDate): Readonly<Record<InvoiceShelf, SQL 
 /** How people write an amount, with one of the usual signs before its decimals. */
 const amount = /^(\d{1,15})(?:[.,](\d{1,3}))?$/;
 
-/** The invoices that say or are still owed exactly what someone has typed, in whatever currency. */
-const coming = (search: string): SQL | undefined => {
+/** Whether an invoice says exactly what someone has typed, or that is still owed for it, in its currency. */
+export const comingTo = (
+  search: string,
+  invoice: Readonly<Record<"credit" | "paid" | "payable" | "total", SQLWrapper>>,
+  decimals: SQLWrapper,
+): SQL | undefined => {
   const [text, whole = "", fraction = "0"] = amount.exec(String.trim(search)) ?? [];
-  const units = sql`${`${whole}.${fraction}`}::numeric * 10::numeric ^ ${currencies.decimals}`;
-  return text === undefined ? undefined : sql`${units} in (${invoices.total}, ${invoices.payable}, ${open})`;
+  const units = sql`${`${whole}.${fraction}`}::numeric * 10::numeric ^ ${decimals}`;
+  return text === undefined ? undefined : sql`${units} in (${invoice.total}, ${invoice.payable}, ${openOf(invoice)})`;
 };
 
 const counted = (condition: SQL | undefined) => sql<number>`(count(*) filter (where ${condition}))::int`;
@@ -104,7 +111,7 @@ export const meant = Effect.fnUntraced(function* (filter: InvoiceSumsFilter) {
           .from(customers)
           .where(matching(text, searchable.customer(customers))),
       ),
-      coming(text),
+      comingTo(text, invoices, currencies.decimals),
     );
   return and(
     customerId === undefined ? undefined : eq(invoices.customerId, customerId),

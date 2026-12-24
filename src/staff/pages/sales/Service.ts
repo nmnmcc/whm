@@ -207,7 +207,7 @@ export const Service = Html.component({
             sales.priceChange.next,
             service.planned === null
               ? null
-              : sales.planned(format.money(service.planned.price), format.day(service.planned.from)),
+              : common.priceFrom(format.money(service.planned.price), format.day(service.planned.from)),
           ],
         ]);
         // Another try has a form of its own.

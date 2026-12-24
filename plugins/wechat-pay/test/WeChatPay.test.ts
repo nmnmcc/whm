@@ -199,9 +199,9 @@ layer(Layer.merge(crypto, tables), { buildPerTest: true })("WeChat Pay", (test) 
         userAgent: `${Testing.telephone.userAgent} MicroMessenger/8.0.50(0x1800323a) NetType/WIFI Language/zh_CN`,
       };
       const checkout = yield* gateway.checkout(payable, inWeChat);
-      assert.strictEqual(checkout._tag, "Instructions");
+      assert.strictEqual(checkout._tag, "Elsewhere");
       assert.strictEqual(
-        checkout._tag === "Instructions" ? checkout.text["zh-Hans"] : "",
+        checkout._tag === "Elsewhere" ? checkout.text["zh-Hans"] : "",
         "如需使用微信支付付款，请在手机浏览器中打开本页面：点击右上角的“···”，选择在浏览器中打开。",
       );
       assert.deepStrictEqual(yield* received, []);

@@ -21,6 +21,7 @@ import type { Item } from "#server/Invoices";
 import * as Metering from "#server/Metering";
 import { ModuleError } from "#server/modules/ModuleError";
 import { inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnServices from "#server/OwnServices";
 import * as Provisioning from "#server/Provisioning";
 import * as Renewals from "#server/Renewals";
 import * as Services from "#server/Services";
@@ -122,6 +123,7 @@ layer(World.layer, { buildPerTest: true })("What is paid for by how much of it i
       assert.isEmpty(past);
       World.isWith(running[0], { metric: "traffic", from: "2025-03-05" });
       World.isWith(running[0]?.statement, { used: 1_250_000, included: 1_000_000 });
+      World.isWith(yield* inquiry(ofAccount(machine.customerId)(OwnServices.view(machine.id))), { isMetered: true });
 
       yield* World.liveThrough("2025-03-31");
       assert.isEmpty(yield* billed(machine.customerId));

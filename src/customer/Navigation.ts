@@ -39,8 +39,6 @@ const pages: Readonly<Record<Area, ReadonlyArray<Entry>>> = {
     { tag: "Credit", icon: "currency", href: CustomerRoute.Credit.href, needs: "billing" },
     { tag: "PayMethods", icon: "payment", href: CustomerRoute.PayMethods.href, needs: "billing" },
     { tag: "Quotes", icon: "file", href: CustomerRoute.Quotes.href, needs: "quotes" },
-    { tag: "Corrections", icon: "invoice", href: CustomerRoute.Corrections.href, needs: "billing" },
-    { tag: "Statement", icon: "report", href: CustomerRoute.Statement.href, needs: "billing" },
     { tag: "Affiliate", icon: "handshake", href: CustomerRoute.Affiliate.href, needs: "affiliate" },
   ],
   support: [{ tag: "Tickets", icon: "ticket", href: CustomerRoute.Tickets.href, needs: "support" }],
@@ -79,6 +77,8 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Domains: { area: "products", of: "Domains" },
   Domain: { area: "products", of: "Domains" },
   DomainPart: { area: "products", of: "Domains" },
+  DomainServers: { area: "products", of: "Domains" },
+  DomainHosts: { area: "products", of: "Domains" },
   Renewals: { area: "products", of: "Products" },
   Orders: { area: "products", of: "Orders" },
   Order: { area: "products", of: "Orders" },
@@ -86,11 +86,12 @@ const home: Partial<Record<Tag, { readonly area: Area; readonly of: Tag }>> = {
   Project: { area: "products", of: "Projects" },
   Invoices: { area: "billing", of: "Invoices" },
   Invoice: { area: "billing", of: "Invoices" },
-  GatherInvoices: { area: "billing", of: "Invoices" },
   JointPayment: { area: "billing", of: "Invoices" },
-  Corrections: { area: "billing", of: "Corrections" },
+  BankTransfer: { area: "billing", of: "Invoices" },
+  Corrections: { area: "billing", of: "Invoices" },
+  Correction: { area: "billing", of: "Invoices" },
   Credit: { area: "billing", of: "Credit" },
-  Statement: { area: "billing", of: "Statement" },
+  Statement: { area: "billing", of: "Invoices" },
   PayMethods: { area: "billing", of: "PayMethods" },
   Quotes: { area: "billing", of: "Quotes" },
   Quote: { area: "billing", of: "Quotes" },
@@ -168,9 +169,16 @@ const whole = ({ format }: Wording, { titles }: CustomerTexts, route: CustomerRo
           href: CustomerRoute.Site.href({ params: { domain: route.params.domain } }),
         },
       ]
-    : route._tag === "ServicePart"
-      ? [{ label: titles.Service, href: CustomerRoute.Service.href({ params: { id: route.params.id } }) }]
-      : [];
+    : route._tag === "DomainPart" || route._tag === "DomainServers" || route._tag === "DomainHosts"
+      ? [
+          {
+            label: format.host(route.params.name),
+            href: CustomerRoute.Domain.href({ params: { name: route.params.name } }),
+          },
+        ]
+      : route._tag === "ServicePart"
+        ? [{ label: titles.Service, href: CustomerRoute.Service.href({ params: { id: route.params.id } }) }]
+        : [];
 
 /** The pages above one that has no place in the menu itself. */
 export const above = (

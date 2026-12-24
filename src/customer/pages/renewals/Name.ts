@@ -31,5 +31,5 @@ export const kindOf = (words: Wording, { renewals: own }: CustomerTexts, what: R
 
 export const pageOf = (what: Renewing): string =>
   what._tag === "Domain"
-    ? CustomerRoute.Domain.href({ params: { id: what.id } })
+    ? CustomerRoute.Domain.href({ params: { name: what.name } })
     : CustomerRoute.Service.href({ params: { id: what.id } });

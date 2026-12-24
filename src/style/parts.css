@@ -17,6 +17,21 @@
 .stack > legend {
   font: 700 var(--size-16) var(--face);
 }
+/* The short fields of a long form stand beside each other. What needs the width has it. */
+.form-pairs :is(fieldset.field, .stack):has(> .field > .box) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: var(--gap-l);
+  align-items: start;
+
+  & > :not(.field:has(> .box)) {
+    grid-column: 1 / -1;
+  }
+}
+/* Those of a person or an address stand two and two at most, as they are read in pairs. */
+.form-pairs div.stack:has(> .field > .box) {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(13rem, 50% - var(--gap-l))), 1fr));
+}
 .stack > :is(.action, .button) {
   justify-self: start;
   align-self: start;
@@ -72,6 +87,10 @@
 .columns-l {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
 }
+/* And for what needs little, such as short fields. */
+.columns-s {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
 .narrow {
   max-inline-size: var(--measure);
 }
@@ -110,6 +129,16 @@
 /* A section begins with its name, and what leads on from it. */
 section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   margin-block-end: -0.25rem;
+}
+
+/* What is done with a row, a line or a part looks like the links to what else is done with one. */
+:is(tbody, .lines-end, section > .row-apart) .button-text {
+  min-block-size: 0;
+  padding-block: 0;
+  border: 0;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
 }
 
 /* The head of a page: what it shows, its state, a line about it, and what can be done. */
@@ -836,18 +865,14 @@ div.empty {
   & tbody td[data-name]:empty::after {
     content: "–" / "";
   }
-  /* What is done with a row looks like the links to what else is done with one. */
-  & tbody .button-text {
-    min-block-size: 0;
-    padding-block: 0;
-    border: 0;
-    font-weight: 400;
-    text-decoration: underline;
-    text-underline-offset: 0.25em;
-  }
   /* What can be done with a row ends where the row does. */
   & tbody .cell-beside:not([data-name]) {
     text-align: end;
+  }
+  & tbody .next {
+    font-weight: 700;
+    text-align: end;
+    white-space: nowrap;
   }
   & tbody tr + tr {
     border-block-start: 1px solid var(--line);
@@ -1092,6 +1117,13 @@ div.empty {
     }
     & tbody .cell-beside::before {
       content: none;
+    }
+    & tbody .next {
+      text-align: start;
+
+      &:empty {
+        display: none;
+      }
     }
     & .group .cell-beside {
       font-weight: 700;
@@ -1824,7 +1856,8 @@ summary {
   & > ol {
     position: relative;
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    /* A year fills any page. A few bars stay bars, and do not become walls. */
+    grid-auto-columns: minmax(0, 8rem);
     grid-auto-flow: column;
     column-gap: 6px;
     padding-block-start: 1.5rem;

@@ -41,7 +41,7 @@ const Asked = Html.component({
     if (!Array.contains(partsOf(rightsOf(h.reads.visit, service), service), params.part)) return Missing(h, {});
     return {
       mail: () => Mail(h, { props: { service, isAdding: search.form === "mailbox" } }),
-      usage: () => UsagePage(h, { props }),
+      usage: () => UsagePage(h, { props: { service, isLimiting: search.form === "limit" } }),
       access: () => Panel(h, { props }),
       plan: () => Plan(h, { props }),
       cancel: () => Cancel(h, { props }),

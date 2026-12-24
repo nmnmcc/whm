@@ -11,6 +11,7 @@ import * as tables from "#server/database/schema/index";
 import * as Holds from "#server/Holds";
 import * as Invoices from "#server/Invoices";
 import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 
 import * as World from "../support/world.ts";
 
@@ -18,7 +19,7 @@ import * as World from "../support/world.ts";
 const exact = { onExcessProperty: "error" } as const;
 
 const owedBy = (id: CustomerId) =>
-  inquiry(ofAccount(id)(Billing.owed)).pipe(Effect.tap(Schema.decodeEffect(Schema.toType(Owed), exact)));
+  inquiry(ofAccount(id)(OwnInvoices.owed)).pipe(Effect.tap(Schema.decodeEffect(Schema.toType(Owed), exact)));
 
 const write = (due: string, amount: number, ...descriptions: Array.NonEmptyReadonlyArray<string>) =>
   Billing.write({

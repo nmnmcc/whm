@@ -1,5 +1,5 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Redacted, Ref } from "effect";
+import { Array, Effect, Redacted, Ref, Struct } from "effect";
 
 import { type CustomerId, InvoiceId } from "#domain/Ids";
 import { computer } from "#plugin/Testing";
@@ -8,6 +8,7 @@ import { Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import * as OwnInvoices from "#server/OwnInvoices";
 import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 
@@ -39,47 +40,54 @@ const attempts = (id: InvoiceId) =>
     ),
   );
 
-const failure = (customerId: CustomerId, id: InvoiceId) =>
-  Effect.map(inquiry(ofAccount(customerId)(Billing.view(id))), (invoice) => invoice.failure);
+/** What the customer is told of those that failed, the latest first. */
+const failures = (customerId: CustomerId, id: InvoiceId) =>
+  Effect.map(inquiry(ofAccount(customerId)(OwnInvoices.view(id))), (invoice) =>
+    Array.map(invoice.failures, Struct.omit(["at", "id"])),
+  );
 
 layer(World.layer, { buildPerTest: true })("Attempts to pay an invoice", (test) => {
-  test.effect("stand in its log with what came of them, and the customer reads that the latest failed", () =>
-    Effect.gen(function* () {
-      const { trouble } = yield* World.Outside;
-      const { id: customerId } = yield* World.addCustomer();
-      const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
-      const { id } = invoice;
-      const about = { gateway: "stripe", invoice: "INV-1", invoiceId: id };
-      const amount = World.dollars(1000);
-      assert.isNull(yield* failure(customerId, id));
+  test.effect(
+    "stand in its log with what came of them, and the customer reads which failed, but not what the provider said",
+    () =>
+      Effect.gen(function* () {
+        const { trouble } = yield* World.Outside;
+        const { id: customerId } = yield* World.addCustomer();
+        const plan = yield* World.addProduct({ prices: { monthly: 1000 } });
+        const { invoice } = yield* World.order(customerId, { products: [World.cartProduct(plan)] });
+        const { id } = invoice;
+        const about = { gateway: "stripe", invoice: "INV-1", invoiceId: id };
+        const amount = World.dollars(1000);
+        assert.deepStrictEqual(yield* failures(customerId, id), []);
 
-      const { id: visa } = yield* card(customerId);
-      yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Insufficient funds." }));
-      yield* Effect.flip(Payments.pay({ customerId, id }, visa));
-      yield* Ref.set(trouble, undefined);
-      World.isWith((yield* failure(customerId, id)) ?? undefined, { gateway: "stripe", method: "Visa 4242" });
+        const { id: visa } = yield* card(customerId);
+        yield* Ref.set(trouble, new ModuleError({ reason: "Refused", detail: "Insufficient funds." }));
+        yield* Effect.flip(Payments.pay({ customerId, id }, visa));
+        yield* Ref.set(trouble, undefined);
+        const charged = { gateway: "stripe", method: "Visa 4242", amount, isEnded: false };
+        assert.deepStrictEqual(yield* failures(customerId, id), [charged]);
 
-      yield* Payments.checkout({ customerId, id }, "stripe", computer);
-      const failed = { _tag: "Failed", payableId: id, reference: "card-1", reason: "Declined" } as const;
-      // The provider says so when the customer comes back, and once more by itself.
-      yield* World.tell(failed, failed);
-      World.isWith((yield* failure(customerId, id)) ?? undefined, { gateway: "stripe", method: "" });
-      yield* Payments.checkout({ customerId, id }, "stripe", computer);
-      yield* World.tell(failed);
-      assert.deepStrictEqual(yield* attempts(id), [
-        { _tag: "ChargeFailed", ...about, method: "Visa 4242", amount, reason: "Insufficient funds." },
-        { _tag: "PaymentBegun", ...about, amount },
-        { _tag: "PaymentFailed", ...about, reason: "Declined" },
-        { _tag: "PaymentBegun", ...about, amount },
-        { _tag: "PaymentFailed", ...about, reason: "Declined" },
-      ]);
+        yield* Payments.checkout({ customerId, id }, "stripe", computer);
+        const failed = { _tag: "Failed", payableId: id, reference: "card-1", reason: "Declined" } as const;
+        // The provider says so when the customer comes back, and once more by itself.
+        yield* World.tell(failed, failed);
+        const begun = { gateway: "stripe", method: "", amount: null, isEnded: false };
+        assert.deepStrictEqual(yield* failures(customerId, id), [begun, charged]);
+        yield* Payments.checkout({ customerId, id }, "stripe", computer);
+        yield* World.tell(failed);
+        assert.deepStrictEqual(yield* attempts(id), [
+          { _tag: "ChargeFailed", ...about, method: "Visa 4242", amount, reason: "Insufficient funds." },
+          { _tag: "PaymentBegun", ...about, amount },
+          { _tag: "PaymentFailed", ...about, reason: "Declined" },
+          { _tag: "PaymentBegun", ...about, amount },
+          { _tag: "PaymentFailed", ...about, reason: "Declined" },
+        ]);
 
-      yield* World.pay(invoice, "pi_1", 1000);
-      yield* World.tell(failed);
-      assert.isNull(yield* failure(customerId, id));
-      assert.lengthOf(yield* attempts(id), 5);
-    }),
+        yield* World.pay(invoice, "pi_1", 1000);
+        yield* World.tell(failed);
+        assert.lengthOf(yield* failures(customerId, id), 3);
+        assert.lengthOf(yield* attempts(id), 5);
+      }),
   );
 
   test.effect("are not in the log of another invoice, and there is none of an invoice that does not exist", () =>

@@ -6,9 +6,11 @@
  */
 import { connect } from "node:tls";
 
-import { NodeSocket } from "@effect/platform-node";
+import { NodeDns, NodeSocket } from "@effect/platform-node";
 import { Array, Duration, Effect, Exit, HashMap, Layer, Option, Schema, Stream, String } from "effect";
 import { HttpClient, HttpClientRequest } from "effect/http";
+import * as Dns from "effect/net/Dns";
+import * as NetAddress from "effect/net/NetAddress";
 import * as Socket from "effect/socket/Socket";
 
 import type { Certificate } from "#domain/Hosted";
@@ -20,6 +22,7 @@ import { certificateOf, Certificates, missing } from "./Certificates.ts";
 import { type Admits, barring, connector, isBarred, lookingUp } from "./Guard.ts";
 import { exchange, isSuccess, json } from "./Http.ts";
 import { unreachable } from "./ModuleError.ts";
+import { NameServers } from "./NameServers.ts";
 import { rdapAddress, Registries } from "./Registries.ts";
 import { clientOf } from "./Undici.ts";
 
@@ -102,6 +105,32 @@ export const registriesWithin = Effect.fnUntraced(function* (admits: Admits) {
   });
 });
 
+/** So many addresses are asked at most. Others would hardly answer if none of these does. */
+const mostServers = 4;
+
+/** Name servers whose addresses a rule admits. DNS knows no encryption. */
+export const nameServersWithin = ({ admits, port }: { readonly admits: Admits; readonly port: number }) =>
+  Effect.map(Dns.Dns, (dns) =>
+    NameServers.of({
+      among: (names) =>
+        Effect.gen(function* () {
+          yield* beyond;
+          const found = yield* Effect.forEach(
+            names,
+            (name) => Effect.orElseSucceed(dns.lookup(name), () => Array.empty<NetAddress.IpAddress>()),
+            { concurrency: "unbounded" },
+          );
+          const admitted = Array.filter(
+            Array.dedupe(Array.map(Array.flatten(found), NetAddress.formatIp)),
+            (address) => !isBarred(admits, address, false),
+          );
+          if (Array.isReadonlyArrayEmpty(admitted)) return Option.none();
+          const nameServers = Array.map(Array.take(admitted, mostServers), (address) => ({ address, port }));
+          return Option.some(yield* Effect.orDie(NodeDns.make({ nameServers, timeout: "3 seconds", tries: 1 })));
+        }),
+    }),
+  );
+
 /** One field of the name of an issuer. A certificate may repeat a field, which is then a list. */
 const fieldOf = (value: string | ReadonlyArray<string> | undefined): string =>
   value === undefined ? "" : typeof value === "string" ? value : Array.join(value, ", ");
@@ -136,7 +165,8 @@ export const readCertificate = (name: HostName, address: string): Effect.Effect<
         return Effect.sync(() => socket.destroy());
       });
 
-export const layer = Layer.merge(
+export const layer = Layer.mergeAll(
   Layer.effect(Registries, registriesWithin(onTheInternet)),
+  Layer.effect(NameServers, nameServersWithin({ admits: isPublic, port: 53 })),
   Layer.succeed(Certificates, Certificates.of({ read: readCertificate })),
 );

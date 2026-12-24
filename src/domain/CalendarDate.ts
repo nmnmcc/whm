@@ -5,7 +5,7 @@
  * only in the operator's time zone, through `today` and `ofInstant`. Days in
  * this form compare as text.
  */
-import { DateTime, Effect, MutableHashMap, Number, Option, Order, pipe, Schema } from "effect";
+import { DateTime, Effect, MutableHashMap, Number, Option, Order, pipe, Schema, String } from "effect";
 
 import { expects } from "./Problem.ts";
 
@@ -103,6 +103,11 @@ export const startOfWeek = (self: CalendarDate, first: number): CalendarDate =>
 
 /** The first of its month. */
 export const startOfMonth = (self: CalendarDate): CalendarDate => addMonths(self, 0, 1);
+
+/** A year alone, as addresses have it. */
+export const Year = Schema.String.check(Schema.isPattern(/^[12]\d{3}$/));
+
+export const yearOf = (self: CalendarDate): typeof Year.Type => String.slice(0, 4)(self);
 
 /** The first of January. */
 export const startOfYear = (self: CalendarDate): CalendarDate => fromMidnight(DateTime.startOf(midnight(self), "year"));

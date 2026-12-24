@@ -7,7 +7,19 @@ import { lena } from "#demo/Sample";
 
 import { Installation } from "../installation.ts";
 import { asked, browsers, opened, signIn, visitor } from "../person.ts";
-import { affiliateOf, at, consentOf, entryOf, fillCart, look, serverOf, services, walk, walking } from "../walk.ts";
+import {
+  affiliateOf,
+  at,
+  consentOf,
+  entryOf,
+  fillCart,
+  look,
+  serverOf,
+  services,
+  transferOf,
+  walk,
+  walking,
+} from "../walk.ts";
 
 const isOfService = (tag: string) => tag === "Service" || tag === "ServicePart";
 
@@ -39,12 +51,13 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
         yield* asked(() => page.goto(at("/store")));
         yield* fillCart(page);
         // Other applications send customers here, to ask them whether they may learn who they are.
-        const consent = yield* consentOf(context, url);
+        const consent = yield* consentOf(context, url, { name: "Forum", address: "https://forum.example" });
         const customers = yield* walk(context, CustomerRoute, [
           at("/cart"),
           at("/"),
           at("/verify/token"),
           consent,
+          yield* transferOf(context),
           // Nothing leads there while no way to pay keeps payment methods.
           at("/account/payment-methods"),
         ]);
@@ -58,9 +71,11 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The pages"
           [],
         );
         assert.deepStrictEqual(running.unseen, []);
+        // Only a registrar has name servers of one's own, and none is connected here.
         assert.deepStrictEqual(Array.intersection(strangers.unseen, customers.unseen), [
           "Enter",
           "ServicePart",
+          "DomainHosts",
           "NotFound",
         ]);
       }),

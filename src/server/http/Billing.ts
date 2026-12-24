@@ -6,6 +6,7 @@ import { Api } from "#domain/api/Api";
 import type { PayableId } from "#domain/Ids";
 
 import * as Balances from "../Balances.ts";
+import * as BankTransfers from "../BankTransfers.ts";
 import * as Billables from "../Billables.ts";
 import * as Billing from "../Billing.ts";
 import { changing } from "../database/Changes.ts";
@@ -14,7 +15,10 @@ import * as Disputes from "../Disputes.ts";
 import * as Holds from "../Holds.ts";
 import * as InvoiceList from "../InvoiceList.ts";
 import * as Invoices from "../Invoices.ts";
+import * as Objections from "../Objections.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
+import * as OwnCorrections from "../OwnCorrections.ts";
+import * as OwnInvoices from "../OwnInvoices.ts";
 import * as Payables from "../Payables.ts";
 import * as Payments from "../Payments.ts";
 import * as Peppol from "../Peppol.ts";
@@ -23,10 +27,13 @@ import * as Rewriting from "../Rewriting.ts";
 import * as Several from "../Several.ts";
 import * as Simulation from "../Simulation.ts";
 import * as Transactions from "../Transactions.ts";
+import { admitted } from "./Access.ts";
 import { changeOwn, readOwn } from "./Account.ts";
 import { change, read } from "./Customers.ts";
 import { explained, summarized } from "./Elsewhere.ts";
+import { keeping } from "./Files.ts";
 import { holdNote, visitor } from "./Gateways.ts";
+import { send } from "./Reports.ts";
 
 /** What someone wants to pay who is signed in. */
 const own = (id: PayableId) => Effect.map(CurrentCustomer, ({ session }) => ({ customerId: session.id, id }));
@@ -35,22 +42,48 @@ const outcome = (isBooked: boolean) => ({ isBooked });
 
 export const BillingLive = HttpApiBuilder.group(Api, "billing", (handlers) =>
   handlers.handleAll({
-    invoices: ({ query }) => readOwn(Billing.list(query)),
-    owed: () => readOwn(Billing.owed),
-    invoice: ({ params }) => readOwn(Billing.view(params.id)),
-    corrections: ({ query }) => readOwn(Billing.corrections(query)),
+    invoices: ({ query }) => readOwn(OwnInvoices.list(query)),
+    invoiceSummary: () => readOwn(OwnInvoices.summary),
+    invoicesFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnInvoices.file(session, query)), send)),
+    scheduled: () => Effect.flatMap(CurrentCustomer, ({ session }) => readOwn(OwnInvoices.scheduled(session))),
+    owed: () => readOwn(OwnInvoices.owed),
+    invoice: ({ params }) => readOwn(OwnInvoices.view(params.id)),
+    corrections: ({ query }) => readOwn(OwnCorrections.list(query)),
+    correctionSummary: () => readOwn(OwnCorrections.summary),
+    correctionsFile: ({ query }) =>
+      Effect.flatMap(CurrentCustomer, ({ session }) => Effect.map(readOwn(OwnCorrections.file(session, query)), send)),
+    correction: ({ params }) => readOwn(OwnCorrections.view(params.id)),
     gatherInvoices: ({ payload }) => changeOwn(Payables.gatherOwn(payload)),
     jointPayment: ({ params }) => readOwn(Billing.jointView(params.id)),
     checkOut: ({ params, payload }) =>
-      Effect.flatMap(Effect.all([own(params.id), visitor]), ([subject, who]) =>
-        summarized(Payments.checkout(subject, payload.gateway, who)),
-      ),
+      Effect.gen(function* () {
+        const subject = yield* own(params.id);
+        if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
+        return yield* summarized(Payments.checkout(subject, payload.gateway, yield* visitor));
+      }),
+    transfer: ({ params }) => summarized(readOwn(BankTransfers.view(params.id, params.gateway))),
+    announceTransfer: ({ params }) => summarized(changeOwn(BankTransfers.announce(params.id, params.gateway))),
+    moveCharge: ({ params, payload }) => changeOwn(OwnInvoices.moveCharge(params.id, payload.on)),
+    object: ({ params, payload }) =>
+      Effect.gen(function* () {
+        // What comes of it is a ticket.
+        yield* admitted((yield* CurrentCustomer).session, "support");
+        return yield* keeping(
+          payload,
+          (input, files) => changeOwn(Objections.raise(params.id, input, files)),
+          "attachments",
+        );
+      }),
+    withdrawTransfer: ({ params }) => changeOwn(BankTransfers.withdraw(params.id)),
     scanned: ({ params }) =>
       Effect.flatMap(own(params.id), (subject) => summarized(changing(Payments.scanned(subject, params.gateway)))),
     pay: ({ params, payload }) =>
-      Effect.flatMap(own(params.id), (subject) => summarized(Payments.pay(subject, payload.payMethodId))).pipe(
-        Effect.map(outcome),
-      ),
+      Effect.gen(function* () {
+        const subject = yield* own(params.id);
+        if (payload.credit !== undefined) yield* changeOwn(Billing.useCredit(params.id, payload.credit));
+        return outcome(yield* summarized(Payments.pay(subject, payload.payMethodId)));
+      }),
     payFromCredit: ({ params }) => changeOwn(Billing.payFromCredit(params.id)),
     credit: ({ query }) => readOwn(Billing.creditList(query)),
     buyCredit: ({ payload }) => changeOwn(Billing.buyCredit(payload)),

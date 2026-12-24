@@ -3,7 +3,7 @@ import { Array, Option, Order, pipe, Schema, String, Struct } from "effect";
 import { Component } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import { LinkButton } from "#components/Button";
+import { DownloadButton, LinkButton } from "#components/Button";
 import { Columns } from "#components/Chart";
 import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
@@ -110,11 +110,7 @@ export const Renewals = Html.component({
                   mayAccess(session, "billing") &&
                   site.keepsPayMethods &&
                   LinkButton(h, { label: titles.PayMethods, href: CustomerRoute.PayMethods.href() }),
-                LinkButton(h, {
-                  label: "CSV",
-                  icon: "download",
-                  href: addresses.account.renewalsFile(),
-                }).attrs({ rel: "external", download: "" }),
+                DownloadButton(h, visit.site, { label: "CSV", path: addresses.account.renewalsFile() }),
               ],
             }),
             Loaded(h, words, h.queries.outlook, ({ entries }) => {

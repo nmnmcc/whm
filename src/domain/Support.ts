@@ -22,7 +22,7 @@ import {
 } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { expects, fitting } from "./Problem.ts";
-import { GroupName, ServiceName } from "./Reference.ts";
+import { GroupName, InvoiceName, ServiceName } from "./Reference.ts";
 import { ReplyTargets } from "./ReplyTimes.ts";
 import { Body, Email, Line, Notes, OptionalLine, Tag, Tags } from "./Text.ts";
 import { ListConditions } from "./TicketConditions.ts";
@@ -416,6 +416,8 @@ export const TicketView = Schema.Struct({
   ...TicketEntry.fields,
   ...filled(FilledField),
   service: Schema.NullOr(ServiceName),
+  /** The invoices that the customer says are wrong. */
+  invoices: Schema.Array(InvoiceName),
   /** The numbers of the tickets that have become a part of this one. They lead to it. */
   formerNumbers: Schema.Array(TicketNumber),
   /** Who else gets a copy of each answer and may answer by mail. */
@@ -507,6 +509,8 @@ export const StaffTicketView = Schema.Struct({
   /** Who asks for the customer, if they sign in. */
   userId: Schema.NullOr(UserId),
   service: Schema.NullOr(ServiceName),
+  /** The invoices that the customer says are wrong. */
+  invoices: Schema.Array(InvoiceName),
   formerNumbers: Schema.Array(TicketNumber),
   replies: Schema.Array(StaffReplyView),
   /** Who gets a mail about everything that happens to it. */
