@@ -26,6 +26,7 @@ import {
   ProductEdit,
   ProductEntry,
   ProductIncomes,
+  ProductMatches,
   ProductInput,
   ProductPart,
   ProductPublication,
@@ -187,6 +188,12 @@ export class CatalogApi extends HttpApiGroup.make("catalog")
       success: ProductSales,
       error,
     }).annotate(NeedsOfStaff, "reports"),
+    /** How much what goes with a product is used: its add-ons now, and changes to other products since the year began. */
+    HttpApiEndpoint.get("productMatches", "/products/:id/matches", {
+      params: product,
+      success: ProductMatches,
+      error,
+    }),
     /** What was published of a product, the newest first. */
     HttpApiEndpoint.get("productVersions", "/products/:id/versions", {
       params: product,

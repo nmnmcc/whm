@@ -171,7 +171,10 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
             state: ends === null ? ProductState(h, texts, known.product) : Status(h, "warn", own.retires(ends)),
             about: Option.match(group, {
               onNone: () => texts.titles.Addons,
-              onSome: ({ name: called }) => words.translate(called),
+              onSome: ({ id: groupId, name: called }) =>
+                h.a
+                  .attr("href", StaffRoute.ProductGroup.href({ params: { id: groupId } }))
+                  .children(words.translate(called)),
             }),
             actions: [
               waiting > 0 &&

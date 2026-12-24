@@ -58,6 +58,7 @@ import { type CurrencyCode, type Extension, HostName, type Slug } from "#domain/
 import { MaybeLine, TranslatedLine, TranslatedNotes } from "#domain/Translated";
 import { StepTaken, type TrialResult } from "#domain/Trials";
 import {
+  ExchangeBy,
   ExtensionLabel,
   type Hue,
   Metric,
@@ -79,6 +80,7 @@ import { admins, mailTemplates } from "./system.ts";
 export const cycle = pgEnum("cycle", Cycle.literals);
 export const metric = pgEnum("metric", Metric.literals);
 export const optionKind = pgEnum("option_kind", OptionKind.literals);
+export const exchangeBy = pgEnum("exchange_by", ExchangeBy.literals);
 export const payType = pgEnum("pay_type", PayType.literals);
 export const productKind = pgEnum("product_kind", ProductKind.literals);
 export const productStatus = pgEnum("product_status", ProductStatus.literals);
@@ -492,6 +494,7 @@ export const productUpgrades = snakeCase.table(
       .$type<ProductId>()
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    by: exchangeBy().notNull().default("customer"),
   },
   (t) => [
     primaryKey({ columns: [t.productId, t.upgradeId] }),
@@ -511,6 +514,8 @@ export const productAddons = snakeCase.table(
       .$type<ProductId>()
       .notNull()
       .references(() => products.id, { onDelete: "cascade" }),
+    /** Whether the store shows it while the product is ordered. */
+    atOrder: boolean().notNull().default(true),
   },
   (t) => [
     primaryKey({ columns: [t.productId, t.addonId] }),

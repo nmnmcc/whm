@@ -251,6 +251,30 @@ layer(World.layer, { buildPerTest: true })("Upgrades", (test) => {
     }),
   );
 
+  test.effect("to some products are made by staff alone", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const { small, big } = yield* plans;
+      const special = yield* World.addProduct({ prices: { monthly: 2000 } });
+      yield* World.makeExchangeable(small, special, "staff");
+      const service = yield* World.running(id, small);
+      const named = Array.map(({ product }: { readonly product: { readonly id: ProductId } }) => product.id);
+      const offered = yield* World.onAccount(id, Upgrades.plans(service.id));
+      assert.sameMembers([...named(offered)], [small, big]);
+      yield* refusal(quote(id, service.id, { productId: special }), "upgrade_not_offered");
+      yield* refusal(upgrade(id, service.id, { productId: special }), "upgrade_not_offered");
+
+      const { plans: own } = yield* World.onAccount(id, Upgrades.staffPlans(service.id));
+      assert.sameMembers([...named(own)], [small, big, special]);
+      const change = { ...(yield* changeOf(service.id, { productId: special })), starts: "now" } as const;
+      World.isWith(yield* World.onAccount(id, Upgrades.staffQuote(service.id, change)), {
+        recurring: World.dollars(2000),
+      });
+      yield* World.onAccount(id, Upgrades.decide(service.id, change));
+      World.isWith(yield* World.serviceNow(service.id), { productId: special, recurringAmount: 2000 });
+    }),
+  );
+
   test.effect("come with the renewal, which bills the new plan, and are made on its day", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();

@@ -8,7 +8,14 @@ import { Recurring } from "#domain/Cycle";
 import type { ModuleSettings } from "#domain/Modules";
 import type { OptionGroupEntry } from "#domain/Options";
 import { PaidCycle } from "#domain/Prices";
-import { type Payment, pricesOf, type ProductChange, type ProductPart, type ProductView } from "#domain/Products";
+import {
+  type Extra,
+  type Payment,
+  pricesOf,
+  type ProductChange,
+  type ProductPart,
+  type ProductView,
+} from "#domain/Products";
 import type { TranslatedNotes } from "#domain/Translated";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import { moduleName } from "#localization/Cells";
@@ -45,7 +52,11 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
     const names = new Map(Array.map(all, ({ id, name }) => [id, translate(name)] as const));
     return (id: Id) => names.get(id) ?? "–";
   };
-  const productNames = each(nameIn(products));
+  const nameOf = nameIn(products);
+  const extras = Array.map(({ atOrder, id }: Extra) => ({
+    about: nameOf(id),
+    text: atOrder ? own.atOrder : own.notAtOrder,
+  }));
   const mail = perhaps((id: string) =>
     Option.match(
       Array.findFirst(choices.welcomeTemplates, (one) => one.id === id),
@@ -162,9 +173,9 @@ const tellingIn = (words: Wording, texts: StaffTexts, around: Around): Telling =
       }),
       ...priced(payment),
     ],
-    upgrades: productNames,
-    addons: productNames,
-    parents: productNames,
+    upgrades: Array.map(({ by, id }) => ({ about: nameOf(id), text: own.exchangeBy[by] })),
+    addons: extras,
+    parents: extras,
     optionGroups: each(nameIn(optionGroups)),
   };
 };

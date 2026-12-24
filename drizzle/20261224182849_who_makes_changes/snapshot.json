@@ -1,0 +1,113 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "6f014762-0e35-4c1a-b60d-45a0316e7266",
+  "prevIds": [
+    "f18d5f07-d230-4ca6-8947-5fc90c98244d",
+    "715a7aa6-8755-452a-aed4-daa1c7e44235",
+    "cf73d8c9-3fd5-4164-a36f-111dbabe14cd"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "exchange_by"
+      ],
+      "writes": [
+        "s|enum|public.exchange_by",
+        "n|enum|public.exchange_by",
+        "e|enum|public.exchange_by",
+        "n|type|public.exchange_by"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_addons",
+        "at_order"
+      ],
+      "writes": [
+        "s|col|public.product_addons.at_order",
+        "n|col|public.product_addons.at_order",
+        "e|col|public.product_addons.at_order"
+      ],
+      "reads": [
+        "n|tbl|public.product_addons",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "product_upgrades",
+        "by"
+      ],
+      "writes": [
+        "s|col|public.product_upgrades.by",
+        "n|col|public.product_upgrades.by",
+        "e|col|public.product_upgrades.by"
+      ],
+      "reads": [
+        "n|tbl|public.product_upgrades",
+        "n|sch|public",
+        "n|enum|public.exchange_by"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "exchange_by",
+        "values": [
+          "customer",
+          "staff"
+        ],
+        "entityType": "enums"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_addons",
+        "name": "at_order",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "true",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "product_upgrades",
+        "name": "by",
+        "type": "exchange_by",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": "'customer'",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

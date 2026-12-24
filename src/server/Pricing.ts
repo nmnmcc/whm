@@ -115,7 +115,8 @@ export const findProducts = Effect.fn("Pricing.findProducts")(function* (
         with: { prices: { where: { currency } } },
         orderBy: { position: "asc", id: "asc" },
       },
-      upgrades: { columns: { id: true } },
+      ownAddons: { columns: { addonId: true }, where: { atOrder: true } },
+      exchanges: { columns: { upgradeId: true, by: true } },
       optionGroups: {
         orderBy: { id: "asc" },
         with: {
@@ -811,6 +812,13 @@ const parentFor = Effect.fnUntraced(function* (id: ServiceId, buyer: Buyer) {
   return { service, product: yield* known(findProduct(service.productId, buyer.currency)) };
 });
 
+/** The add-ons that can be ordered together with a product. Staff can add any of them. */
+export const addonsAtOrder = ({ addons, ownAddons }: Product, { seesHidden }: Pick<Buyer, "seesHidden">) =>
+  Array.filter(
+    addons,
+    ({ id, status }) => seesHidden || (status === "listed" && Array.some(ownAddons, ({ addonId }) => addonId === id)),
+  );
+
 /** The add-ons that a running service can get. One that it can have once is not offered again. */
 export const addonsFor = Effect.fn("Pricing.addonsFor")(function* (
   service: Services.Service,
@@ -885,12 +893,7 @@ const pricedItem = Effect.fn("Pricing.item")(function* (
   const addons = yield* Effect.forEach(
     item.addons,
     Effect.fnUntraced(function* (chosen) {
-      if (
-        !Array.some(
-          product.addons,
-          ({ id, status }) => id === chosen.productId && (buyer.seesHidden || status === "listed"),
-        )
-      ) {
+      if (!Array.some(addonsAtOrder(product, buyer), ({ id }) => id === chosen.productId)) {
         return yield* refuse("addon_not_offered");
       }
       const addon = yield* offered(chosen.productId);

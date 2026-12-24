@@ -209,6 +209,10 @@ export type EndCause = typeof EndCause.Type;
 export const ChangeStart = Schema.Literals(["paid", "renewal", "now"]);
 export type ChangeStart = typeof ChangeStart.Type;
 
+/** Who can change a service to another product: its customer as well as staff, or staff alone. */
+export const ExchangeBy = Schema.Literals(["customer", "staff"]);
+export type ExchangeBy = typeof ExchangeBy.Type;
+
 export const DomainKind = Schema.Literals(["register", "transfer"]);
 export type DomainKind = typeof DomainKind.Type;
 

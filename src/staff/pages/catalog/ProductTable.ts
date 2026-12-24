@@ -7,9 +7,9 @@ import * as Order from "#components/Order";
 import type { Nothing } from "#components/Show";
 import { Table } from "#components/Table";
 import type { Wording } from "#components/Words";
-import { type Amount, sumAll } from "#domain/Amount";
+import { sumAll } from "#domain/Amount";
 import { ProductId } from "#domain/Ids";
-import type { Currency } from "#domain/Money";
+import type { Currency, Money } from "#domain/Money";
 import { PaidCycle } from "#domain/Prices";
 import type { ProductEntry, ProductIncomes } from "#domain/Products";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
@@ -41,7 +41,7 @@ const ProductOrder = Order.make(
 const mostCycles = 2;
 
 /** The cycles for which most of the products have a price, from the shortest on. */
-const cyclesOf = (rows: ReadonlyArray<ProductEntry>) =>
+export const cyclesOf = (rows: ReadonlyArray<ProductEntry>) =>
   pipe(
     PaidCycle.literals,
     Array.map((cycle, place) => ({
@@ -54,6 +54,22 @@ const cyclesOf = (rows: ReadonlyArray<ProductEntry>) =>
     Array.take(mostCycles),
     Array.sortWith(({ place }) => place, Ordering.Number),
     Array.map(({ cycle }) => cycle),
+  );
+
+/** What a product costs in a cycle, in the currency that all of them are listed in. */
+export const priceIn = (
+  currencies: ReadonlyArray<Currency>,
+  { prices }: Pick<ProductEntry, "prices">,
+  cycle: PaidCycle,
+): Option.Option<Money> =>
+  pipe(
+    Array.findFirst(prices, (price) => price.cycle === cycle),
+    Option.flatMap(({ currency: code, price: amount }) =>
+      Option.map(
+        Array.findFirst(currencies, (one) => one.code === code),
+        (currency) => ({ amount, currency }),
+      ),
+    ),
   );
 
 /** What some of the products bring in together. */
@@ -116,11 +132,6 @@ export const ProductTable = <M>(
   const { cycle: cycles, payType, setup } = words.messages.vocabulary;
   const { format } = words;
   const all = Array.map(rows, ({ id }) => id);
-  const priceIn = (code: string, amount: Amount) =>
-    pipe(
-      Array.findFirst(visit.site.currencies, (one) => one.code === code),
-      Option.match({ onNone: () => null, onSome: (currency) => format.money({ amount, currency }) }),
-    );
   return Table(h, words, {
     rows,
     key: ({ id }) => id,
@@ -148,14 +159,11 @@ export const ProductTable = <M>(
       ...Array.map(cyclesOf(rows), (cycle, index) => ({
         name: cycles[cycle],
         isNumber: true,
-        cell: ({ payType: way, prices }: ProductEntry) =>
-          pipe(
-            Array.findFirst(prices, (price) => price.cycle === cycle),
-            Option.match({
-              onNone: () => (way === "free" && index === 0 ? payType.free : null),
-              onSome: ({ currency, price }) => priceIn(currency, price),
-            }),
-          ),
+        cell: (product: ProductEntry) =>
+          Option.match(priceIn(visit.site.currencies, product, cycle), {
+            onNone: () => (product.payType === "free" && index === 0 ? payType.free : null),
+            onSome: format.money,
+          }),
       })),
       {
         name: titles.Services,
