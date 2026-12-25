@@ -25,6 +25,7 @@ import * as RegistryFields from "./RegistryFields.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Store from "./Store.ts";
+import * as TaxIdStates from "./TaxIdStates.ts";
 import * as Upgrades from "./Upgrades.ts";
 import { wordingFor } from "./Wording.ts";
 
@@ -127,7 +128,6 @@ const reducing = Effect.fnUntraced(function* (reduction: Reduction | null, buyer
 /** What an order would cost, in the words of a reader who need not be the customer. */
 export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart }: SoldCart, language: Language) {
   const { settings } = yield* Office;
-  const { customer } = yield* Account;
   const { buyer: usual, currency } = yield* sellingTo;
   const buyer = { ...usual, wording: wordingFor({ language, region: null, timeZone: null }, settings) };
   const promotion = yield* reducing(reduction, buyer);
@@ -140,7 +140,7 @@ export const quote = Effect.fn("Selling.quote")(function* ({ reduction, ...cart 
     ...Array.getFailures([quoted.promotion]),
   ];
   if (refused !== undefined) return yield* refused;
-  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, customer);
+  return yield* CartQuotes.quoteOf(wanted, quoted, buyer, currency, yield* TaxIdStates.ofPayer);
 });
 
 /** Records what was agreed for one order as a promotion that nobody can use again, and gives its code. */

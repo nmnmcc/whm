@@ -621,7 +621,12 @@ const authority = (outside: Outer): Authority.Authority => ({
     Effect.gen(function* () {
       yield* called(outside, `check ${text}`);
       return HashSet.has(yield* Ref.get(outside.taxIds), text)
-        ? { isValid: true, name: "Ada Ltd", address: "Main street 1", reference: asker === null ? "" : asker.text }
+        ? {
+            isValid: true,
+            name: "Ada Ltd",
+            address: "RING 1\nAT-1010 WIEN\n",
+            reference: asker === null ? "" : asker.text,
+          }
         : Authority.notFound;
     }),
 });

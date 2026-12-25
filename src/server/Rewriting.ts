@@ -4,13 +4,16 @@
  * one that is wrong is replaced, and a credit note takes the old one back.
  */
 import { eq, inArray } from "drizzle-orm";
-import { Array, Effect, HashSet, Order, pipe, Predicate, String, Struct } from "effect";
+import { Array, Effect, HashSet, Option, Order, pipe, Predicate, Result, String, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
 import { restOf } from "#domain/Corrections";
+import { charged } from "#domain/Discount";
 import type { InvoiceId } from "#domain/Ids";
 import type { InvoiceMerger, InvoiceReplacement, InvoiceSplit } from "#domain/Invoices";
+import * as Rate from "#domain/Rate";
+import * as TaxId from "#domain/TaxId";
 
 import * as Billing from "./Billing.ts";
 import * as Corrections from "./Corrections.ts";
@@ -19,7 +22,8 @@ import * as tables from "./database/schema/index.ts";
 import * as Holds from "./Holds.ts";
 import * as Invoices from "./Invoices.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountWording, among, auditAccount, Office } from "./Operation.ts";
+import { Account, accountWording, among, auditAccount, Office } from "./Operation.ts";
+import * as Taxes from "./Taxes.ts";
 
 /** Writes a draft with the lines of an invoice. It sells nothing twice: its lines are only words and amounts. */
 export const copy = Effect.fn("Rewriting.copy")(function* (id: InvoiceId) {
@@ -121,6 +125,54 @@ const replaceAll = Effect.fnUntraced(function* (
     { discard: true },
   );
   return invoice.id;
+});
+
+/**
+ * Settles the invoices with taxes that only waited for an authority to confirm the number of their buyer, once it has
+ * answered. With the number confirmed they are issued again without the taxes, and what was paid beyond that is credit
+ * from then on. One that is on hold goes on waiting until it is not. All others keep the taxes for good.
+ */
+export const relieve = Effect.fn("Rewriting.relieve")(function* () {
+  const writer = yield* Writer;
+  const { customer } = yield* Account;
+  const { messages } = yield* accountWording;
+  const { relief, taxes } = yield* Taxes.ofAccount(customer);
+  const waiting = yield* writer.query.invoices.findMany({
+    where: { customerId: customer.id, awaitsTaxId: true },
+    with: Ledger.withLines,
+    orderBy: { id: "asc" },
+  });
+  const [relieved, kept] = Array.partition(waiting, (invoice) =>
+    // They may have moved in the meantime, or entered another number.
+    taxes.reverseCharge &&
+    TaxId.read(invoice.buyer.taxId).pipe(Option.exists(({ text }) => text === customer.confirmedTaxId)) &&
+    (invoice.status === "unpaid" || invoice.status === "paid") &&
+    Amount.sum(invoice.tax1, invoice.tax2) > 0 &&
+    Ledger.fundsOf(invoice) === 0
+      ? Result.succeed(invoice)
+      : Result.fail(invoice.id),
+  );
+  if (Array.isReadonlyArrayNonEmpty(kept)) {
+    yield* writer.update(tables.invoices).set({ awaitsTaxId: false }).where(inArray(tables.invoices.id, kept));
+  }
+  yield* Effect.forEach(
+    Array.filter(relieved, ({ hold }) => hold === null),
+    (invoice) =>
+      replaceAll(
+        [invoice],
+        {
+          due: invoice.dueOn,
+          lines: Array.map(Corrections.billedOf(invoice), (item) => ({
+            ...subjectOf(item),
+            ...Struct.pick(item, ["description", "taxable"]),
+            amount: charged(restOf(item), { discount: Rate.zero, relief }, item),
+          })),
+          ...Struct.pick(invoice, ["notes", "purchaseOrder"]),
+        },
+        messages.invoice.taxIdConfirmed,
+      ),
+    { discard: true },
+  );
 });
 
 /**

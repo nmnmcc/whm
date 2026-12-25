@@ -383,6 +383,7 @@ export const place = Effect.fn("Orders.place")(function* (placement: Placement) 
       priced.products.length + priced.domains.length + priced.renewedServices.length === 0 &&
       Array.every(priced.renewals, ({ domain }) => domain.autoRenew),
     gateway: gateway ?? undefined,
+    purchaseOrder: placement.purchaseOrder,
     announce: settings.mailFirstInvoice,
   });
   return { order, invoice };

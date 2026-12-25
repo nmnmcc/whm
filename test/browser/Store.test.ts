@@ -162,6 +162,47 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("tell a company whose number it has entered, and leave alone what it has written itself", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en" }));
+      yield* asked(() => page.goto(at("/store")));
+      yield* fillCart(page);
+      yield* checkOut(page);
+      // The installation asks no authority, so what one would say is put into the answer on its way.
+      const lyon = { area: "", locality: "LYON", district: "", postcode: "69001", sortingCode: "" };
+      const found = {
+        name: "CAMILLE CUISINE",
+        address: { ...lyon, country: "FR", lines: ["12 RUE DE LA REPUBLIQUE"] },
+      };
+      yield* asked(() =>
+        page.route("**/api/store/quotes*", (route) => {
+          const asks = String.includes("FR00123456789")(route.request().postData() ?? "");
+          const taxId = asks ? { state: "confirmed", ...found } : null;
+          return route
+            .fetch()
+            .then((response) =>
+              response.json().then((quote) => route.fulfill({ response, json: { ...quote, taxId } })),
+            );
+        }),
+      );
+      const field = (name: string) => page.locator(`main form [name="${name}"]`);
+      const holds = (name: string) => asked(() => field(`account.${name}`).inputValue());
+      yield* asked(() => page.getByRole("combobox", { name: "Buyer" }).selectOption({ label: "Company" }));
+      yield* asked(() => field("account.taxId").fill("FR00123456789"));
+      yield* asked(() => page.getByText("Confirmed by the tax authority").waitFor());
+      assert.deepStrictEqual(
+        yield* Effect.forEach(["company", "address.country", "address.lines", "address.postcode"], holds),
+        ["CAMILLE CUISINE", "FR", "12 RUE DE LA REPUBLIQUE", "69001"],
+      );
+      // The address belongs to that country alone, and the name was changed by hand.
+      yield* asked(() => field("account.company").fill("Camille Cuisine SARL"));
+      yield* asked(() => field("account.address.country").selectOption("BE"));
+      yield* settled(page);
+      assert.deepStrictEqual(yield* Effect.forEach(["company", "address.lines"], holds), ["Camille Cuisine SARL", ""]);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("keep what somebody new has written while nobody says what it costs", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

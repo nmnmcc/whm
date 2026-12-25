@@ -10,7 +10,6 @@ import type { ProductId } from "#domain/Ids";
 import type { Currency } from "#domain/Money";
 import type { CartQuote } from "#domain/Store";
 import * as Tax from "#domain/Tax";
-import type { Taxed } from "#domain/TaxRules";
 import { counted } from "#localization/Counted";
 
 import * as CustomFields from "./CustomFields.ts";
@@ -18,7 +17,6 @@ import { Office } from "./Operation.ts";
 import * as Pricing from "./Pricing.ts";
 import * as RegistryFields from "./RegistryFields.ts";
 import type * as Renewals from "./Renewals.ts";
-import * as TaxIds from "./TaxIds.ts";
 
 type Line = CartQuote["renewals"][number]["lines"][number];
 type ProductLine = CartQuote["products"][number]["lines"][number];
@@ -309,7 +307,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
   cart: Renewals.QuotedCart,
   buyer: Pricing.Buyer,
   currency: Currency,
-  taxed: Taxed,
+  taxId: CartQuote["taxId"],
 ) {
   const { today } = yield* Office;
   const { renewals, renewedServices, taxes, taxInclusive, totals } = cart;
@@ -391,7 +389,7 @@ export const quoteOf = Effect.fn("CartQuotes.quoteOf")(function* (
     subtotal: totals.subtotal,
     taxes,
     taxInclusive,
-    awaitsTaxId: yield* TaxIds.isAwaited(taxed),
+    taxId,
     total: totals.total,
     later: laterOf(entries, buyer.taxes),
     year: yearOf(entries, cart, buyer, today),

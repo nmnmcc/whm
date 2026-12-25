@@ -17,6 +17,13 @@ import { OrderPart } from "./OrderPart.ts";
 import { domainIn, type Priced, productIn } from "./Priced.ts";
 import { Promotion } from "./Promotion.ts";
 
+/** The number that the order has with whoever buys, for its invoice. */
+export const PurchaseOrder = <M, Whole extends object>(
+  { messages: { document } }: Wording,
+  fields: Fields<M, Whole>,
+  order: Form.Cell<OrderWritten, Whole>,
+) => fields.text(Form.at(order, "purchaseOrder"), { label: document.purchaseOrder });
+
 export const OrderFields = <M, Whole extends object, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,

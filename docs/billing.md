@@ -528,15 +528,22 @@ get a mail. Nobody is told anything while the authority does not answer: wsctl t
 in **Operations → Status → Health**, and asks again with the next daily work.
 
 Somebody who orders for the first time does not have to wait for that. wsctl asks while they fill in the checkout, and the
-sum there has no tax as soon as the authority confirms the number. If it takes longer than eight seconds, they see the
-sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
+sum there has no tax as soon as the authority confirms the number. The name and the address that the authority has for the
+number are filled in where they have not written any, and can be changed. If it takes longer than eight seconds, they see
+the sum with taxes, and that is what they are charged. The answer is kept with the account that the order makes.
 
 Each answer is kept, with the name and address that the authority has for the number, and with a reference that proves
 your question if your own VAT number is in **Settings → Company**. You find them at the customer, under **VAT number**,
 where you can ask again as well. Nobody can change them.
 
-What is written already stays as it is: if a number is confirmed later, an invoice with taxes keeps them. Cancel it and write
-a new one if it is not paid.
+What was charged only because the authority had not answered yet is given back. As soon as it confirms the number, a credit
+note takes back each invoice that was written while wsctl was waiting, and a new one without the tax takes its place. What
+was paid pays the new one, and the rest is credit. If an invoice is on hold, for example because [the money is on
+its way](#payments-that-take-some-days), this happens within a day after that ends.
+
+Other invoices keep their taxes: those from before the number was entered, those that were written after an authority had
+said that it does not know the number, and those from a time in which no authority was switched on. If one of them should
+have had no tax, [replace it with a corrected one](#correcting-an-invoice).
 
 Whether your service falls under the reverse charge, and what you have to report about it, is for you and your tax adviser to
 decide. With the authorities switched off, wsctl never applies it.
@@ -2087,8 +2094,8 @@ share of the deposit, due at once, and one for the rest, due the given number of
 between them, so that both are together what the quote costs, and each has its own taxes, which may differ by a cent
 from those of the whole. The quote shows both amounts before it is accepted.
 
-Whoever accepts a quote can give the number of their own order. The invoices name it as **Purchase order number**, on
-paper and in electronic invoices, and keep it when they are merged or split.
+Whoever accepts a quote can give the number of their own order, and so can a company at the checkout. The invoices name
+it as **Purchase order number**, on paper and in electronic invoices, and keep it when they are merged or split.
 
 Staff can **Put on hold**, **Mark as lost** or **Withdraw** a quote that was sent, and the customer can decline it. Then
 nobody can accept it, until it is sent again. One that was accepted cannot change any more.
