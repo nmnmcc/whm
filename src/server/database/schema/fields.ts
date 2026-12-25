@@ -38,7 +38,8 @@ export const fields = snakeCase.table(
       .references(() => products.id, { onDelete: "cascade" }),
     departmentId: uuid()
       .$type<DepartmentId>()
-      .references(() => departments.id, { onDelete: "cascade" }),
+      // What was filled in hangs on them, so a department cannot go before another one has them.
+      .references(() => departments.id),
     key: text().$type<FieldKey>().notNull(),
     name: json(TranslatedLine).notNull(),
     description: json(TranslatedNotes).notNull().default({}),

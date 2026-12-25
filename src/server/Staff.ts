@@ -41,7 +41,7 @@ import * as Tokens from "./security/Tokens.ts";
 import { staffColumns } from "./Sessions.ts";
 import * as Sessions from "./Sessions.ts";
 
-const { activities, adminDepartments, admins, apiKeys, roles } = tables;
+const { activities, adminDepartments, admins, apiKeys, roles, tickets } = tables;
 
 const personOf = (id: AdminId): Person => ({ _tag: "Admin", id });
 
@@ -162,6 +162,45 @@ const assign = Effect.fnUntraced(function* (adminId: AdminId, departments: Reado
   yield* writer
     .insert(adminDepartments)
     .values(Array.map(Array.dedupe(departments), (departmentId) => ({ adminId, departmentId })));
+});
+
+/** Who belongs to which departments, and how many open tickets each has. Whoever was shut out has no part in it. */
+export const departmentMembers = Effect.gen(function* () {
+  const { read } = yield* Database;
+  const found = yield* read.query.admins.findMany({
+    where: { disabled: false },
+    orderBy: { name: "asc", id: "asc" },
+    columns: { id: true, name: true },
+    with: { departments: { columns: { id: true } } },
+    extras: {
+      open: ({ id }) =>
+        sql`(select count(*) from ${tickets} where ${tickets.assigneeId} = ${id} and ${isNull(tickets.closedAt)})`.mapWith(
+          globalThis.Number,
+        ),
+    },
+  });
+  return yield* Effect.forEach(found, ({ departments, id, ...admin }) =>
+    Effect.map(Logins.byPerson(personOf(id)), (login) => ({
+      ...admin,
+      id,
+      isInvited: Logins.isInvited(login),
+      departments: Array.map(departments, (department) => department.id),
+    })),
+  );
+}).pipe(Effect.withSpan("Staff.departmentMembers"));
+
+/** Has a colleague belong to a department or not. */
+export const belong = Effect.fn("Staff.belong")(function* (id: AdminId, departmentId: DepartmentId, belongs: boolean) {
+  const writer = yield* Writer;
+  const { name } = yield* managed(id);
+  if (belongs) {
+    yield* writer.insert(adminDepartments).values({ adminId: id, departmentId }).onConflictDoNothing();
+  } else {
+    yield* writer
+      .delete(adminDepartments)
+      .where(and(eq(adminDepartments.adminId, id), eq(adminDepartments.departmentId, departmentId)));
+  }
+  yield* adminSaved(name);
 });
 
 /** Makes accounts for some colleagues, who each get a link to join. They are called by their address until then. */

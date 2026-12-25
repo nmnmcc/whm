@@ -108,7 +108,7 @@ What a customer has written and not sent is still there when they come back to t
 ## What a department asks
 
 A department can ask for more than a subject and a message, such as the name of a server or the version of a program:
-its [custom fields](fields.md), under **Settings → Custom fields**. They are asked when a ticket is opened there, by a
+its [custom fields](fields.md), on its page under **Settings → Departments**. They are asked when a ticket is opened there, by a
 customer, by a visitor, by your staff and through [the API](api.md), and checked in the same way everywhere. Visitors
 are asked what customers are asked, and see as little of what is marked **Staff only**.
 
@@ -344,8 +344,7 @@ what it means:
 A [reply is due](#when-an-answer-is-due) only while a ticket needs one.
 
 If you remove a status, you choose the one that takes its place: at tickets, in rules, in what is planned, in saved views and in
-the conditions of [notifications](notifications.md#conditions). Before you do, you see how many of each name it. A department
-that is removed has its place taken in the same way.
+the conditions of [notifications](notifications.md#conditions). Before you do, you see how many of each name it.
 
 ## When an answer is due
 
@@ -443,15 +442,33 @@ capital letters, digits, hyphens, the year, the month and the day, and needs `{{
 
 ## Departments
 
-Under **Settings → Departments** you say for each of them:
+**Settings → Departments** has all of them, in the order in which people choose among them. Drag one to another place, and
+switch off **Public** for one that nobody can choose on your website, so that it only takes mail. Below, tick which departments
+each colleague belongs to. They see the tickets of those, and whoever belongs to none sees all tickets.
 
+Open a department to say of it:
+
+- its **Email**, which answers come from, and **Further addresses** whose mail becomes tickets of it as well. Each address
+  belongs to one department,
+- **who can write** to it: everyone, or customers only,
 - whether a mail that answers no ticket opens a new one (**New tickets by mail**). Without it, mail only answers tickets, and
   whoever writes a new one by mail is told to use your website,
-- whether **only customers** can write to it, and whether it is **hidden**, so that it only takes mail,
+- its **Fields**, which whoever opens a ticket there is asked,
+- within which time its tickets are answered. What you leave open is as under **Settings → Reply times**, whose page shows
+  these times as well. An answer that somebody waits for already is due when it was,
 - whether new tickets are **confirmed** by mail. A visitor finds their way back by the link in it,
 - **who can close a ticket**. If that is left to staff, customers have no button for it. A single ticket can be different, under
   **Properties**,
+- after how many hours a ticket is **closed without a reply**, if that is not as **Settings → Support** says for all,
 - whether whoever asked is **asked for an opinion** once their ticket is closed.
+
+Beside it are the colleagues who belong to it, and how it did in the last 30 days: how many tickets were opened, how many
+answers came in time, how long the first ones took, and what those who asked thought of it.
+
+Whoever deletes a department says which one takes its place, and sees before what names it, as with a [status](#statuses). The
+other one gets its tickets, its staff, its addresses and the mailboxes that are read for it. It gets its fields too, with
+everything that was filled in, and asks them from then on. A field that both ask alike under the same key becomes one, and one
+whose key means something else there gets another, such as `server_2`.
 
 ## Opinions
 

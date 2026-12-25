@@ -7,7 +7,7 @@ import { and, count, eq, gte, inArray, isNotNull, isNull, lte, notInArray, or, t
 import { Array, DateTime, Duration, Effect, Equal, Number, Option, pipe, Struct } from "effect";
 
 import { addDays } from "#domain/CalendarDate";
-import type { TicketId, TicketReplyId } from "#domain/Ids";
+import type { DepartmentId, TicketId, TicketReplyId } from "#domain/Ids";
 import {
   countedDays,
   daysAhead,
@@ -186,6 +186,35 @@ const readerOf = ({
 const reminderOf = ({ minutes, ...row }: typeof replyReminders.$inferSelect): ReplyReminder => ({
   minutes,
   reader: readerOf(row),
+});
+
+/** How well a department kept its times of late, and after how many minutes the first answer came on average. */
+export const keptBy = Effect.fn("ReplyTimes.keptBy")(function* (id: DepartmentId) {
+  const { read } = yield* Database;
+  const { now } = yield* Office;
+  const [found] = yield* read
+    .select({
+      firstReply:
+        sql`round(avg(extract(epoch from ${ticketWaits.answeredAt} - ${ticketReplies.createdAt})) / 60)`.mapWith(
+          Number.Number,
+        ),
+    })
+    .from(ticketWaits)
+    .innerJoin(ticketReplies, eq(ticketReplies.id, ticketWaits.replyId))
+    .innerJoin(tickets, eq(tickets.id, ticketReplies.ticketId))
+    .where(
+      and(
+        eq(tickets.departmentId, id),
+        eq(ticketWaits.isFirst, true),
+        isNotNull(ticketWaits.answeredAt),
+        gte(ticketReplies.createdAt, DateTime.subtractDuration(now, Duration.days(countedDays))),
+      ),
+    );
+  const kept = Array.findFirst(yield* keptByDepartment, ({ departmentId }) => departmentId === id);
+  return {
+    firstReply: found?.firstReply ?? null,
+    kept: Option.match(kept, { onNone: () => none, onSome: Struct.pick(["inTime", "all"]) }),
+  };
 });
 
 /** What the operator has said, and how well it is kept. */

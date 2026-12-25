@@ -12,11 +12,21 @@ import { CountryCode, Line } from "./Text.ts";
 import { inEach, TranslatedLine, TranslatedNotes } from "./Translated.ts";
 import { normalized } from "./Unicode.ts";
 
-const keyed = Schema.String.check(Schema.isPattern(/^[a-z][a-z0-9_]{0,39}$/, expects("field_key")));
+const longestKey = 40;
+const keyed = Schema.String.check(
+  Schema.isPattern(new RegExp(`^[a-z][a-z0-9_]{0,${longestKey - 1}}$`), expects("field_key")),
+);
 
 /** How a field is named in placeholders, for modules and in the API, such as `tax_office`. */
 export const FieldKey = keyed.pipe(Schema.brand("FieldKey"));
 export type FieldKey = typeof FieldKey.Type;
+
+/** A key like another one that none of the `taken` is, such as `server_2`. */
+export const otherKey = (key: FieldKey, taken: ReadonlyArray<string>, number = 2): FieldKey => {
+  const end = `_${number}`;
+  const next = FieldKey.make(`${String.takeLeft(key, longestKey - end.length)}${end}`);
+  return Array.contains(taken, next) ? otherKey(key, taken, number + 1) : next;
+};
 
 /**
  * A regular expression in the syntax of RE2, which a whole value has to match. One that cannot be read is refused when
