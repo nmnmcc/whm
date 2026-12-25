@@ -247,6 +247,7 @@ export const rule: Messages["rule"] = {
   permission_not_yours: "Permission missing in one’s own role",
   copies_not_yours: "No permission to see the content of these mails",
   copies_beyond_website: "Mails about the whole account not possible for somebody limited to one website",
+  permission_beyond_website: "Permission about the whole account not possible for somebody limited to one website",
   limits_not_yours: "Limits wider than those of one’s own access",
   rights_of_oneself: "Own permissions changed only by somebody else",
   website_unknown: "No website with this domain in the account",

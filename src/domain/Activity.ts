@@ -41,6 +41,7 @@ import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
   CancelReason,
+  ContactPermission,
   CorrectionKind,
   CustomerStatus,
   DocumentKind,
@@ -470,6 +471,17 @@ export const Activity = Schema.TaggedUnion({
   InvitationDeclined: { name: Text },
   /** Somebody asked for a new link, as they came when the time of the one before was over. */
   InvitationWanted: { name: Text },
+  /** A member asked to do more in the account. */
+  PermissionsRequested: { name: Text, permissions: Schema.Array(ContactPermission) },
+  /** Somebody let them do it, until then or from now on. */
+  PermissionsGranted: {
+    name: Text,
+    permissions: Schema.Array(ContactPermission),
+    until: Schema.NullOr(Schema.DateTimeUtc),
+  },
+  PermissionsDeclined: { name: Text },
+  /** What a member could do for a while was ended before its time. */
+  PermissionsEnded: { name: Text },
   /** The owner wants to give the account to a member, who has until that day to accept. */
   AccountOffered: { name: Text, until: CalendarDate },
   /** The owner did not want that any more. */

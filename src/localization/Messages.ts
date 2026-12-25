@@ -76,6 +76,7 @@ import type {
   PayType,
   PermissionArea,
   PermissionSet,
+  PermissionTime,
   PlanLimit,
   PlanState,
   PriceInvoicing,
@@ -315,6 +316,7 @@ export interface Vocabulary {
   readonly permissionInArea: Names<ContactPermission>;
   /** The parts of an account, above the permissions for each. */
   readonly permissionArea: Names<PermissionArea>;
+  readonly permissionTime: Names<PermissionTime>;
   readonly permissionSet: Names<PermissionSet>;
   readonly productKind: Names<ProductKind>;
   readonly payType: Names<PayType>;

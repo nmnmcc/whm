@@ -8,7 +8,6 @@ import {
   type ContactDetails,
   type ContactInput,
   contactName,
-  type ContactView,
   type Invitation,
   kindsOfAccount,
   type MailChoice,
@@ -16,10 +15,16 @@ import {
   type Recipients,
 } from "#domain/Accounts";
 import type { CalendarDate } from "#domain/CalendarDate";
-import { isCopied, isOver, isWithin, mayRead, type Rights } from "#domain/ContactRights";
+import { completed, currentOf, isCopied, isOver, isWithin, mayRead, openOf, type Rights } from "#domain/ContactRights";
 import type { ContactId } from "#domain/Ids";
 import { includes } from "#domain/Permission";
-import { AccountMailKind, type ContactState, isOpenDomain, isOpenService } from "#domain/Vocabulary";
+import {
+  AccountMailKind,
+  type ContactPermission,
+  type ContactState,
+  isOpenDomain,
+  isOpenService,
+} from "#domain/Vocabulary";
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, contactId } from "./Actor.ts";
@@ -44,7 +49,7 @@ export const contactOf = Effect.fnUntraced(function* (id: ContactId) {
 });
 
 /** The contact as whom somebody acts, unless they are the owner or staff. */
-const acting = Effect.gen(function* () {
+export const acting = Effect.gen(function* () {
   const id = contactId(yield* Actor);
   return Predicate.isNull(id) ? null : yield* contactOf(id);
 });
@@ -90,7 +95,7 @@ const requireUnlocked = Effect.gen(function* () {
 });
 
 /** A contact who may do and read no more than whoever acts. */
-const managed = Effect.fnUntraced(function* (id: ContactId) {
+export const managed = Effect.fnUntraced(function* (id: ContactId) {
   const contact = yield* contactOf(id);
   yield* requireOwn(contact);
   return contact;
@@ -140,16 +145,36 @@ const setRights = Effect.fnUntraced(function* (before: Contact, rights: Rights |
   yield* requireOwn(before);
   if ((yield* acting)?.id === before.id) return yield* refuse("rights_of_oneself");
   const writer = yield* Writer;
+  // Whoever says it says all of it: what was let for a while ends, and what was asked for is answered.
+  const anew = { rights, grants: [], request: null };
   if (rights === null) {
-    yield* writer.update(contacts).set({ rights, userId: null, joinedAt: null }).where(eq(contacts.id, before.id));
+    yield* writer
+      .update(contacts)
+      .set({ ...anew, userId: null, joinedAt: null })
+      .where(eq(contacts.id, before.id));
     // Whoever is no member any more does not get the whole account either.
     yield* writer.delete(handovers).where(eq(handovers.contactId, before.id));
     return yield* Invitations.withdraw(before.id);
   }
   yield* requireGrantable(rights);
   const copies = Array.filter(before.copies, isCopied(rights));
-  yield* writer.update(contacts).set({ rights, copies }).where(eq(contacts.id, before.id));
+  yield* writer
+    .update(contacts)
+    .set({ ...anew, copies })
+    .where(eq(contacts.id, before.id));
   return Predicate.isNull(before.rights) ? yield* Invitations.send(before) : undefined;
+});
+
+/** What a member may do with these permissions besides, if whoever acts can let them. Nobody lets themselves do more. */
+export const extended = Effect.fnUntraced(function* (
+  { id, rights: before }: Contact,
+  permissions: ReadonlyArray<ContactPermission>,
+) {
+  if (Predicate.isNull(before)) return yield* refuse("contact_not_member");
+  if ((yield* acting)?.id === id) return yield* refuse("rights_of_oneself");
+  const rights = { ...before, permissions: completed([...before.permissions, ...permissions]) };
+  yield* requireGrantable(rights);
+  return rights;
 });
 
 /** Adds somebody, and invites them if they are to sign in. */
@@ -359,6 +384,7 @@ export const recipients = Effect.gen(function* () {
 export const members = Effect.gen(function* () {
   const { read } = yield* Database;
   const { customer } = yield* Account;
+  const { now } = yield* Office;
   const own = yield* acting;
   const owner = yield* known(
     read.query.users.findFirst({
@@ -369,8 +395,18 @@ export const members = Effect.gen(function* () {
   );
   return {
     owner: { ...Struct.pick(owner, ["name", "email", "lastLoginAt"]), isTwoStep: isTwoStep(owner) },
-    others: Array.flatMap(yield* list, ({ rights, ...contact }: ContactView) =>
-      rights === null ? [] : [{ ...contact, rights, isChangeable: mayDo(own, rights) && own?.id !== contact.id }],
+    others: Array.flatMap(yield* list, ({ grants, request, rights, ...contact }) =>
+      rights === null
+        ? []
+        : [
+            {
+              ...contact,
+              rights,
+              isChangeable: mayDo(own, rights) && own?.id !== contact.id,
+              grants: currentOf(grants, now),
+              request: openOf(request, now),
+            },
+          ],
     ),
     websites: yield* websites,
   } satisfies Members;

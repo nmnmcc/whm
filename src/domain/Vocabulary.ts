@@ -35,6 +35,10 @@ export type ContactPermission = typeof ContactPermission.Type;
 export const PermissionArea = Schema.Literals(["services", "domains", "billing", "support", "account"]);
 export type PermissionArea = typeof PermissionArea.Type;
 
+/** For how long a member asks to do more in an account: for some time, or from then on. */
+export const PermissionTime = Schema.Literals(["day", "week", "month", "always"]);
+export type PermissionTime = typeof PermissionTime.Type;
+
 /** The sets of permissions that many want. */
 export const NamedSet = Schema.Literals(["everything", "billing", "technical", "look"]);
 export type NamedSet = typeof NamedSet.Type;

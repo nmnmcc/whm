@@ -3,7 +3,7 @@ import { Array } from "effect";
 import type { ProjectChange, RecordKind, TicketChange } from "#domain/Activity";
 import type { DailyTask } from "#domain/DailyWork";
 import { endonyms } from "#domain/Language";
-import type { ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
+import type { ContactPermission, ServerCheck, SignInNotice, SignInWay } from "#domain/Vocabulary";
 import { outlineOf } from "#domain/Zone";
 
 import type { Format } from "../../Format.ts";
@@ -174,6 +174,9 @@ const signedInWith = ({ list }: Format, ways: ReadonlyArray<SignInWay>): string 
 /** What somebody has mails about that concerns how they sign in. */
 const noticed = ({ list }: Format, notices: ReadonlyArray<SignInNotice>): string =>
   Array.isReadonlyArrayEmpty(notices) ? "無" : list(Array.map(notices, (notice) => vocabulary.signInNotice[notice]));
+
+const allowed = (format: Format, permissions: ReadonlyArray<ContactPermission>) =>
+  format.list(Array.map(permissions, (each) => vocabulary.contactPermission[each]));
 
 export const activity: Messages["activity"] = (format) => ({
   DraftCreated: ({ total }) => `建立帳單草稿，金額 ${format.money(total)}`,
@@ -431,6 +434,13 @@ export const activity: Messages["activity"] = (format) => ({
   AccountLeft: () => "退出帳戶",
   InvitationDeclined: ({ name }) => `拒絕加入帳戶的邀請：${name}`,
   InvitationWanted: ({ name }) => `申請新的邀請：${name}`,
+  PermissionsRequested: ({ name, permissions }) => `${name} 申請權限：${allowed(format, permissions)}`,
+  PermissionsGranted: ({ name, permissions, until }) =>
+    until === null
+      ? `授予 ${name} 權限：${allowed(format, permissions)}`
+      : `授予 ${name} 權限（至 ${format.instant(until)}）：${allowed(format, permissions)}`,
+  PermissionsDeclined: ({ name }) => `拒絕 ${name} 的權限申請`,
+  PermissionsEnded: ({ name }) => `結束 ${name} 的臨時權限`,
   AccountOffered: ({ name, until }) => `向 ${name} 提出帳戶轉讓，接受期限 ${format.day(until)}`,
   OfferWithdrawn: ({ name }) => `取消向 ${name} 轉讓帳戶`,
   OfferDeclined: ({ name }) => `拒絕接受帳戶轉讓：${name}`,

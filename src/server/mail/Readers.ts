@@ -60,6 +60,7 @@ const contactOf = ({ customerId, email, language, name, rights }: Contact, custo
   name,
   reads: { ...customerReads(customer), language },
   customerId,
+  // What somebody may do for a while does not count here, as a mail stays with them.
   getsIn: rights !== null && includes(rights.permissions, "services.access"),
 });
 

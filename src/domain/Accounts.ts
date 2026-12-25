@@ -5,7 +5,7 @@ import { Address, addressIn, Whereabouts } from "./Address.ts";
 import { Amount } from "./Amount.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { Cart } from "./Cart.ts";
-import { Rights, RightsForm } from "./ContactRights.ts";
+import { OpenRequest, PermissionGrant, Rights, RightsForm } from "./ContactRights.ts";
 import { FirstKey } from "./Credentials.ts";
 import { Answers, FilledField } from "./CustomFields.ts";
 import { Receiving } from "./Electronic.ts";
@@ -445,7 +445,17 @@ export const Members = Schema.Struct({
     lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),
   }),
   /** Those who were let in, by their names. */
-  others: Schema.Array(Schema.Struct({ ...ContactView.fields, rights: Rights, isChangeable })),
+  others: Schema.Array(
+    Schema.Struct({
+      ...ContactView.fields,
+      rights: Rights,
+      isChangeable,
+      /** What they may do besides that for a while. */
+      grants: Schema.Array(PermissionGrant),
+      /** What they ask for, as long as it waits for an answer. */
+      request: Schema.NullOr(OpenRequest),
+    }),
+  ),
   /** The domains by which a website can be named that somebody gets to, those with a running service or domain first. */
   websites: Schema.Array(HostName),
 });
