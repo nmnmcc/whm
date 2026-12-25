@@ -11,6 +11,8 @@ export const frame = {
     withdrawn: (number: string) => `Invoice ${number} withdrawn`,
     reduced: (number: string) => `Invoice ${number} reduced`,
     settled: (number: string) => `Invoice ${number}, unpaid`,
+    settledOn: (number: string, day: string) => `Invoice ${number}, paid from credit on ${day}`,
+    splittable: "Can be split again until",
     bill: (customer: string) => `New invoice for ${customer}`,
     creditNote: (number: string) => `Credit note ${number}`,
     proposals: "Proposed paid work deleted",
@@ -38,7 +40,6 @@ export const frame = {
     files: "Files",
     health: "Status",
     work: "Automatic tasks",
-    records: "Records",
   },
   /** The list of the keys that do something. */
   keys: {
@@ -70,4 +71,9 @@ export const frame = {
   /** What a number beside a link means, for whoever does not see where it stands. */
   waiting: (count: string) => `Waiting: ${count}`,
   closed: "Customer pages closed",
+  /** While somebody sees everything as another role does. */
+  looking: {
+    as: (role: string) => `Role ${role}, read-only`,
+    end: "Exit",
+  },
 };

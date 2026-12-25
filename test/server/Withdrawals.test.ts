@@ -379,7 +379,7 @@ layer(World.layer, { buildPerTest: true })("Orders in the hands of staff", (test
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("OrderCancelled"), 1);
       World.isWith(yield* orderNow(other.id), { status: "fraud" });
-      const { entries } = yield* inquiry(Logs.activities({ customerId: id }));
+      const { entries } = yield* inquiry(Logs.activities({ about: id }));
       assert.deepStrictEqual(
         Array.flatMap(entries, ({ activity }) => (activity._tag === "OrderCancelled" ? [activity.cause] : [])),
         ["unavailable"],

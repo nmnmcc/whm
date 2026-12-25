@@ -45,6 +45,7 @@ import {
   itemTaxable,
   ofCustomer,
   ofInvoice,
+  ofMistake,
   ofName,
   ofOrder,
   ofPayer,
@@ -311,6 +312,7 @@ export const places = {
       const { read } = yield* Database;
       const found = yield* read.query.mistakes.findMany({
         where: { id: { in: Array.map(ids, (id) => MistakeId.make(id)) } },
+        ...ofMistake,
       });
       return Array.map(found, (mistake) => [mistake.id, { _tag: "Mistake", ...mistake }]);
     }),

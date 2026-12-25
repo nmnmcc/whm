@@ -5,8 +5,9 @@ const plural = pluralOf("de");
 
 export const support: StaffTexts["support"] = {
   tickets: {
+    ticket: "Anfrage",
     subject: "Betreff",
-    requester: "Von",
+    search: "Betreff, Nummer oder Kundschaft",
     department: "Abteilung",
     state: "Status",
     assignee: "Zuständig",
@@ -15,14 +16,25 @@ export const support: StaffTexts["support"] = {
     me: (name) => `${name} (ich)`,
     states: "Anfragen nach Status",
     waiting: "Zu beantworten",
+    mine: "Meine",
+    unassigned: "Nicht zugewiesen",
+    resting: "Warten auf Kundschaft",
     pending: "Alle offenen",
+    closed: "Geschlossen",
     all: "Alle",
     pinned: "Angeheftet",
     high: "Hohe Priorität",
     of: (name) => `Anfragen von ${name}`,
     ofOne: "Anfragen eines Kundenkontos",
     tag: "Schlagwort",
+    tagged: "Hinzufügen",
+    untagged: "Entfernen",
+    dueAt: "Fällig",
+    closesAt: "Schließt automatisch",
+    look: { label: "Ansicht", split: "Geteilt", table: "Tabelle" },
     deeds: {
+      state: "Status",
+      tags: "Schlagwörter",
       close: "Schließen",
       pin: "Anheften",
       unpin: "Loslösen",
@@ -30,6 +42,15 @@ export const support: StaffTexts["support"] = {
       remove: "Löschen",
     },
     deedTitles: {
+      hand: (tickets) =>
+        plural(tickets, { one: `${tickets.text} Anfrage übergeben`, other: `${tickets.text} Anfragen übergeben` }),
+      state: (tickets) =>
+        plural(tickets, { one: `Status von ${tickets.text} Anfrage`, other: `Status von ${tickets.text} Anfragen` }),
+      tags: (tickets) =>
+        plural(tickets, {
+          one: `Schlagwörter von ${tickets.text} Anfrage`,
+          other: `Schlagwörter von ${tickets.text} Anfragen`,
+        }),
       merge: (tickets) =>
         plural(tickets, {
           one: `${tickets.text} Anfrage zusammenführen`,

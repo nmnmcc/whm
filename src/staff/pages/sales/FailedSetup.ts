@@ -326,9 +326,9 @@ export const Attempts = Html.component({
         {
           title: own.failed.attempts,
           more:
-            attempts > latest.length && visit.sees("ModuleCalls")
+            attempts > latest.length && visit.sees("Log")
               ? h.a
-                  .attr("href", StaffRoute.ModuleCalls.href({ search: { about: id, only: "failed" } }))
+                  .attr("href", StaffRoute.Log.href({ search: { kind: "Call", about: id, only: "failed" } }))
                   .children(own.failed.all(words.format.number(attempts)))
               : null,
         },

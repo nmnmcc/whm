@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `帳單 ${number} 作廢`,
     reduced: (number: string) => `帳單 ${number} 減少`,
     settled: (number: string) => `帳單 ${number}，未付`,
+    settledOn: (number: string, day: string) => `帳單 ${number}，${day}用餘額支付`,
+    splittable: "可拆分至",
     bill: (customer: string) => `新帳單，${customer}`,
     creditNote: (number: string) => `貸項通知單 ${number}`,
     proposals: "已提出的收費工作將刪除",
@@ -37,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "檔案",
     health: "狀態",
     work: "自動工作",
-    records: "紀錄",
   },
   keys: {
     title: "快速鍵",
@@ -65,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待處理：${count}`,
   closed: "客戶頁面已關閉",
+  looking: {
+    as: (role) => `角色 ${role}，唯讀`,
+    end: "結束",
+  },
 };

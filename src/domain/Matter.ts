@@ -7,6 +7,7 @@ import {
   DomainId,
   InvoiceId,
   MailAccountId,
+  OccasionId,
   OrderId,
   ProjectId,
   QuoteId,
@@ -15,6 +16,7 @@ import {
   TicketId,
   TransactionId,
 } from "./Ids.ts";
+import { OptionalLine } from "./Text.ts";
 
 export const matters = {
   /** A customer, and all that they have. */
@@ -52,10 +54,14 @@ export type RelatedKind = typeof RelatedKind.Type;
 export const RecordId = Schema.String.check(Schema.isUUID(7));
 export type RecordId = typeof RecordId.Type;
 
-/** What can be asked of every log: the record that an entry is about, and the days on which it was written. */
+/** What can be asked of every log. */
 export const LogFilter = Schema.Struct({
   /** Only what is about the record with this ID, whatever kind of record it is. Of a service, a domain or an order its invoices are part. */
   about: Schema.optionalKey(RecordId),
+  /** Only what follows from one request, or from one thing that wsctl did by itself. */
+  occasion: Schema.optionalKey(OccasionId),
+  /** Each of these words has to be in the entry, or in the name of its customer: a number, an address, a code. */
+  search: Schema.optionalKey(OptionalLine),
   /** The first and the last day, on the clocks of the operator. */
   from: Schema.optionalKey(CalendarDate),
   until: Schema.optionalKey(CalendarDate),

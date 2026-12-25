@@ -33,7 +33,7 @@ export const keyIn = <E>(
 
 /** What programs did with a key. */
 export const usesOf = ({ admin, description }: ApiKeyView): string =>
-  StaffRoute.Activities.href({ search: { adminId: admin.id, program: description } });
+  StaffRoute.Log.href({ search: { kind: "Activity", adminId: admin.id, program: description } });
 
 /** How it stands with a key. What was replaced is to end, so nobody has to be warned of that. */
 export const KeyState = <M>(

@@ -29,13 +29,14 @@ import {
   StaffInPerson,
   UserAccess,
   VisitorAccess,
+  WhileLooking,
   WithinWebsite,
 } from "#domain/api/Access";
 import { proofHeader } from "#domain/Captcha";
 import { Forbidden, NotFound, Unauthorized, Unconfirmed } from "#domain/Errors";
-import { visitorAt } from "#domain/Network";
 import { grants, type Need, onlyLooks } from "#domain/Permission";
 
+import { inPerson } from "../Actor.ts";
 import * as Captcha from "../Captcha.ts";
 import type { Database } from "../database/Database.ts";
 import { OwnSession } from "../Logins.ts";
@@ -46,6 +47,7 @@ import * as Sessions from "../Sessions.ts";
 import { Site } from "../Site.ts";
 import * as Staff from "../Staff.ts";
 import { byStranger, once } from "./Once.ts";
+import { address } from "./Whence.ts";
 
 const changesNothing = ["GET", "HEAD", "OPTIONS"];
 
@@ -56,11 +58,6 @@ interface Called {
 
 /** What an endpoint says of itself comes before what its group says of all. */
 const annotationsOf = ({ endpoint, group }: Called) => Context.merge(group.annotations, endpoint.annotations);
-
-/** Where a call comes from. */
-export const address = Effect.map(HttpServerRequest.HttpServerRequest, ({ remoteAddress }) =>
-  Option.getOrElse(Option.flatMap(remoteAddress, visitorAt), () => ""),
-);
 
 /** Nobody has the empty credential, which stands for none. */
 const given = <A, E, R>(credential: Redacted.Redacted, find: Effect.Effect<Option.Option<A>, E, R>) =>
@@ -108,21 +105,30 @@ const staffAccess = Layer.effect(
     (onlyOnce) => (httpEffect, called) =>
       Effect.gen(function* () {
         const call = yield* StaffCaller;
-        const { id, needsSecondStep, permissions } = call.session;
-        const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotationsOf(called)), () => []);
+        const { id, looksAs, needsSecondStep, permissions } = call.session;
+        const annotations = annotationsOf(called);
+        const onlyReads = Array.contains(changesNothing, called.endpoint.method);
+        const need = Option.getOrElse(needOfStaff(called.endpoint.method, annotations), () => []);
         // Who has to set up a second step does nothing else before.
         if (need !== "self" && needsSecondStep) return yield* new Forbidden({ why: "second_step" });
         if (need !== "self" && need !== "any" && !Array.some(need, (each) => grants(permissions, each)))
           return yield* new Forbidden({ why: "permission", needs: need });
         // What everybody may do for themselves needs no permission, but it changes something all the same.
         const isIdle = call.program !== null && onlyLooks(call.program.permissions);
-        if (isIdle && !Array.contains(changesNothing, called.endpoint.method))
-          return yield* new Forbidden({ why: "read_only" });
+        if (isIdle && !onlyReads) return yield* new Forbidden({ why: "read_only" });
+        if (looksAs !== null && !onlyReads && !Context.get(annotations, WhileLooking))
+          return yield* new Forbidden({ why: "looks_as_role" });
         return yield* onlyOnce(callerOf(call), httpEffect).pipe(
           Effect.provideService(CurrentStaff, call),
           Effect.provideService(SessionToken, call.token),
           Effect.provideService(OwnSession, call.token),
-          Effect.provideService(Actor, { _tag: "Admin", id, ip: call.ip, program: call.program }),
+          Effect.provideService(Actor, {
+            _tag: "Admin",
+            id,
+            ip: call.ip,
+            program: call.program,
+            looksAsId: looksAs?.id ?? null,
+          }),
         );
       }),
   ),
@@ -131,7 +137,7 @@ const staffAccess = Layer.effect(
 /** Who the log says did it: an administrator who acts for a customer stays one. */
 const actorOf = ({ as }: CustomerSession, ip: string): ActorKind =>
   as._tag === "Staff"
-    ? { _tag: "Admin", id: as.id, ip, program: null }
+    ? inPerson(as.id, ip)
     : as._tag === "Contact"
       ? { _tag: "User", id: as.userId, contactId: as.id, ip }
       : { _tag: "User", id: as.id, contactId: null, ip };

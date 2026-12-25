@@ -1,0 +1,739 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "1b0662f9-2e36-461a-808a-940aa28e87fd",
+  "prevIds": [
+    "a5f4665a-c605-4a8b-b974-a3af947391d1",
+    "03ac768f-ef60-4f24-b1c4-b65abd54f67d"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "customer_id"
+      ],
+      "writes": [
+        "s|col|public.mistakes.customer_id",
+        "n|col|public.mistakes.customer_id",
+        "e|col|public.mistakes.customer_id"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "device"
+      ],
+      "writes": [
+        "s|col|public.mistakes.device",
+        "n|col|public.mistakes.device",
+        "e|col|public.mistakes.device"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "version"
+      ],
+      "writes": [
+        "s|col|public.mistakes.version",
+        "n|col|public.mistakes.version",
+        "e|col|public.mistakes.version"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "mistakes",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.mistakes.occasion",
+        "n|col|public.mistakes.occasion",
+        "e|col|public.mistakes.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "module_logs",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.module_logs.occasion",
+        "n|col|public.module_logs.occasion",
+        "e|col|public.module_logs.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "activities",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.activities.occasion",
+        "n|col|public.activities.occasion",
+        "e|col|public.activities.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "content"
+      ],
+      "writes": [
+        "s|col|public.email_logs.content",
+        "n|col|public.email_logs.content",
+        "e|col|public.email_logs.content"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.email_logs.occasion",
+        "n|col|public.email_logs.occasion",
+        "e|col|public.email_logs.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "incoming_mails",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.incoming_mails.occasion",
+        "n|col|public.incoming_mails.occasion",
+        "e|col|public.incoming_mails.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "failures",
+        "occasion"
+      ],
+      "writes": [
+        "s|col|public.failures.occasion",
+        "n|col|public.failures.occasion",
+        "e|col|public.failures.occasion"
+      ],
+      "reads": [
+        "n|tbl|public.failures",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mistakes",
+        "mistakes_occasion_index"
+      ],
+      "writes": [
+        "s|idx|public.mistakes_occasion_index",
+        "n|idx|public.mistakes_occasion_index",
+        "e|idx|public.mistakes_occasion_index",
+        "n|rel|public.mistakes_occasion_index"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public",
+        "n|col|public.mistakes.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "mistakes",
+        "mistakes_customer_id_index"
+      ],
+      "writes": [
+        "s|idx|public.mistakes_customer_id_index",
+        "n|idx|public.mistakes_customer_id_index",
+        "e|idx|public.mistakes_customer_id_index",
+        "n|rel|public.mistakes_customer_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public",
+        "n|col|public.mistakes.customer_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "module_logs",
+        "module_logs_occasion_index"
+      ],
+      "writes": [
+        "s|idx|public.module_logs_occasion_index",
+        "n|idx|public.module_logs_occasion_index",
+        "e|idx|public.module_logs_occasion_index",
+        "n|rel|public.module_logs_occasion_index"
+      ],
+      "reads": [
+        "n|tbl|public.module_logs",
+        "n|sch|public",
+        "n|col|public.module_logs.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "activities",
+        "activities_occasion_index"
+      ],
+      "writes": [
+        "s|idx|public.activities_occasion_index",
+        "n|idx|public.activities_occasion_index",
+        "e|idx|public.activities_occasion_index",
+        "n|rel|public.activities_occasion_index"
+      ],
+      "reads": [
+        "n|tbl|public.activities",
+        "n|sch|public",
+        "n|col|public.activities.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_occasion_index"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_occasion_index",
+        "n|idx|public.email_logs_occasion_index",
+        "e|idx|public.email_logs_occasion_index",
+        "n|rel|public.email_logs_occasion_index"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public",
+        "n|col|public.email_logs.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "email_logs",
+        "email_logs_searchable"
+      ],
+      "writes": [
+        "s|idx|public.email_logs_searchable",
+        "n|idx|public.email_logs_searchable",
+        "e|idx|public.email_logs_searchable",
+        "n|rel|public.email_logs_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_occasion_index"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_occasion_index",
+        "n|idx|public.incoming_mails_occasion_index",
+        "e|idx|public.incoming_mails_occasion_index",
+        "n|rel|public.incoming_mails_occasion_index"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public",
+        "n|col|public.incoming_mails.occasion"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "incoming_mails",
+        "incoming_mails_searchable"
+      ],
+      "writes": [
+        "s|idx|public.incoming_mails_searchable",
+        "n|idx|public.incoming_mails_searchable",
+        "e|idx|public.incoming_mails_searchable",
+        "n|rel|public.incoming_mails_searchable"
+      ],
+      "reads": [
+        "n|tbl|public.incoming_mails",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "mistakes"
+      ],
+      "writes": [
+        "s|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "n|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "e|fk|public.mistakes.mistakes_customer_id_customers_id_fkey",
+        "n|con|public.mistakes.mistakes_customer_id_customers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.mistakes",
+        "n|sch|public",
+        "n|tbl|public.customers",
+        "n|sch|public",
+        "n|col|public.mistakes.customer_id",
+        "n|col|public.customers.id",
+        "e|uniqueness|public.customers.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "customer_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "device",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "version",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "content",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "failures",
+        "name": "occasion",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "mistakes_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "mistakes_customer_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "customer_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "module_logs",
+        "name": "module_logs_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "activities",
+        "name": "activities_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "email_logs_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"subject\", '') || ' ' || coalesce(\"recipient\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_occasion_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "occasion",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "incoming_mails",
+        "name": "incoming_mails_searchable",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "folded(coalesce(\"subject\", '') || ' ' || coalesce(\"sender\", '') || ' ' || coalesce(\"sender_name\", '') || ' ' || coalesce(\"recipient\", '')) gin_trgm_ops",
+            "isExpression": true,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "gin",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "mistakes",
+        "name": "mistakes_customer_id_customers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "customer_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "customers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    }
+  ]
+}

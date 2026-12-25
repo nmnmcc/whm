@@ -130,7 +130,7 @@ export const Plugins = Html.component({
                         .key(module)
                         .children(
                           h.a
-                            .attr("href", StaffRoute.ModuleCalls.href({ search: { module, only: "failed" } }))
+                            .attr("href", StaffRoute.Log.href({ search: { kind: "Call", module, only: "failed" } }))
                             .children(format.instant(at)),
                         ),
                     ),

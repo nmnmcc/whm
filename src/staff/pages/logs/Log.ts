@@ -1,114 +1,152 @@
-/** How the logs look: their entries by days, each of which may open beside the others. */
-import { Array, type DateTime, Schema, Struct } from "effect";
-import { UiHttpApi, UiSchema, type View } from "effect/ui";
-import type { Html } from "effect/ui/html";
+/** All logs in one list: what was done, what other systems were asked, the mails of both ways, and what went wrong. */
+import { Array, pipe, Record, Schema, Struct } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import { Component } from "effect/ui";
+import { Html } from "effect/ui/html";
 
-import type { IconName } from "#components/Icon";
-import { LineItem } from "#components/Lines";
-import { opensBeside } from "#components/Panes";
-import { Empty } from "#components/Show";
-import type { Wording } from "#components/Words";
-import { addDays } from "#domain/CalendarDate";
-import type { StaffTexts } from "#localization/catalogs/en/staff/index";
+import { Filter, FilterChoice, FilterSpan, FilterText } from "#components/Filter";
+import { Loaded } from "#components/Loaded";
+import { Page } from "#components/Page";
+import { Head } from "#components/Record";
+import { Empty, Pager } from "#components/Show";
+import { nextOf } from "#components/Table";
+import { Views } from "#components/Views";
+import { Words } from "#components/Words";
+import { type TimelineFilter, TimelineKind } from "#domain/Logs";
+import { ActorKind } from "#domain/Vocabulary";
+import { moduleName } from "#localization/Cells";
 
-import { queries } from "../../Client.ts";
+import { StaffRoute } from "../../routes.ts";
+import { Texts } from "../../Texts.ts";
+import { Visit } from "../../Visit.ts";
+import { ListAdmins } from "../setup/Parts.ts";
+import { ListTimeline, LogRows } from "./LogParts.ts";
 
-/** What other systems were asked, and what they answered. */
-export class ListCalls extends UiHttpApi.QueryService<ListCalls>()("staff/ListModuleCalls", {
-  ...queries,
-  group: "logs",
-  endpoint: "calls",
-}) {}
+/** What a page asks for that leads here, and what no field of the filter says. */
+const partIn = (
+  { about, occasion, program }: TimelineFilter,
+  texts: { readonly ofRecord: string; readonly ofOccasion: string; readonly ofKey: string },
+): string | undefined =>
+  occasion !== undefined
+    ? texts.ofOccasion
+    : program !== undefined
+      ? texts.ofKey
+      : about !== undefined
+        ? texts.ofRecord
+        : undefined;
 
-interface Reads {
-  readonly words: Wording;
-  readonly texts: StaffTexts;
-}
-
-/** Entries of one day stand together, so that for each of them the time is enough. */
-// oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The page sees through it what its lines need.
-export const Days = <M, A extends { readonly createdAt: DateTime.Utc }, C extends View.Children<M>[number]>(
-  h: Html.H<M>,
-  { texts: { logs }, words: { format, openedAt } }: Reads,
-  entries: Array.NonEmptyReadonlyArray<A>,
-  line: (entry: A) => C,
-) => {
-  const today = format.dayOf(openedAt);
-  const yesterday = addDays(today, -1);
-  return h.div.class("stack").children(
-    ...Array.map(
-      Array.groupWith(entries, (one, other) => format.dayOf(one.createdAt) === format.dayOf(other.createdAt)),
-      (ofDay) => {
-        const day = format.dayOf(ofDay[0].createdAt);
-        const name = day === today ? logs.today : day === yesterday ? logs.yesterday : format.day(day);
-        return h.section
-          .key(day)
-          .class("log-day")
-          .children(
-            h.h2(name),
-            h.ul
-              .class("lines")
-              .attr("aria-label", name)
-              .children(...Array.map(ofDay, line)),
-          );
-      },
-    ),
-  );
-};
-
-interface Entry {
-  readonly id: string;
-  readonly title: string;
-  /** Who and what it was about. */
-  readonly about: ReadonlyArray<string>;
-  readonly createdAt: DateTime.Utc;
-  readonly icon: IconName;
-}
-
-const lineOf = ({ format }: Wording, { about, createdAt, icon, id, title }: Entry) => ({
-  key: id,
-  name: title,
-  about: Array.join(
-    Array.filter(about, (part) => part !== ""),
-    " · ",
-  ),
-  icon,
-  end: format.time(createdAt),
-});
-
-/** An entry that says everything in its line, and may lead to what it was about. */
-export const LogLine = <M>(h: Html.H<M>, words: Wording, { href, ...entry }: Entry & { readonly href?: string }) =>
-  LineItem(h, { ...lineOf(words, entry), href });
-
-export const Message = UiSchema.TaggedEnum({ Opened: { id: Schema.String } });
-
-/** Nothing is there. With filters that says little of the log itself. */
-export const NoEntries = <M>(h: Html.H<M>, { messages }: Wording, filter: object) =>
-  Empty(h, { text: Struct.keys(filter).length > 0 ? messages.common.notFound : messages.common.nothing });
-
-/**
- * An entry that opens. Beside the list the page stays as it is, with the focus
- * on the line. In a narrow window the link leads away from the list.
- */
-export const EntryLine = <M>(
-  h: Html.H<M | typeof Message.Type>,
-  words: Wording,
-  {
-    href,
-    isBad = false,
-    isOpen,
-    isWide,
-    ...entry
-  }: Entry & {
-    readonly href: string;
-    readonly isOpen: boolean;
-    readonly isWide: boolean;
-    readonly isBad?: boolean;
+export const Log = Html.component({
+  name: "Log",
+  props: Schema.Struct({ route: StaffRoute.subset(["Log"]) }),
+  model: Schema.Null,
+  message: Schema.Never,
+  reads: { words: Words, texts: Texts, visit: Visit },
+  queries: {
+    entries: { query: ListTimeline, args: ({ props }) => ({ query: props.route.search }) },
+    admins: {
+      query: ListAdmins,
+      args: ({ props, reads: { visit } }) =>
+        props.route.search.kind === "Activity" && visit.sees("Admins") ? {} : undefined,
+    },
   },
-) =>
-  LineItem(h, {
-    ...lineOf(words, entry),
-    href,
-    isCurrent: isOpen,
-    link: isWide ? opensBeside(h.a, () => Message.Opened({ id: entry.id })) : h.a,
-  }).class(isBad && "lines-bad");
+})
+  .make({
+    init: () => null,
+    update: ($) => $.model,
+    view: (h) => {
+      const { texts, visit, words } = h.reads;
+      const { logs: own, titles } = texts;
+      const { vocabulary } = words.messages;
+      const { before, ...filter } = h.props.route.search;
+      const { kind } = filter;
+      const part = partIn(filter, own.parts);
+      // What only one of the logs knows is not asked of another.
+      const everywhere = Struct.pick(filter, ["about", "from", "occasion", "search", "until"]);
+      const view = (value: TimelineKind | undefined, label: string) => ({
+        label,
+        href: StaffRoute.Log.href({ search: value === undefined ? everywhere : { ...everywhere, kind: value } }),
+        isCurrent: kind === value,
+      });
+      const isOf = (value: TimelineKind) => kind === undefined || kind === value;
+
+      return Page(h, {
+        props: { title: titles.Log },
+        view: (page) =>
+          h.section.class("stack").children(
+            Head(h, { title: page.title(h.h1) }),
+            Views(h, titles.Log, [
+              view(undefined, words.messages.common.all),
+              ...pipe(
+                TimelineKind.literals,
+                // What came in is about tickets, or was to be.
+                Array.filter((value) => value !== "Incoming" || visit.may("support")),
+                Array.map((value) => view(value, own.views[value])),
+              ),
+            ]),
+            part !== undefined && h.p(part, " ", h.a.attr("href", StaffRoute.Log.href()).children(own.parts.all)),
+            Filter(
+              h,
+              FilterText({ label: words.messages.common.search, name: "search", value: filter.search }),
+              isOf("Activity") &&
+                FilterChoice({
+                  label: own.by,
+                  name: "actor",
+                  value: filter.actor,
+                  options: Array.map(ActorKind.literals, (value) => ({ value, label: vocabulary.actorKind[value] })),
+                }),
+              ...AsyncResult.match(h.queries.admins, {
+                onInitial: () => [],
+                onFailure: () => [],
+                onSuccess: ({ value }) => [
+                  FilterChoice({
+                    label: vocabulary.actorKind.admin,
+                    name: "adminId",
+                    value: filter.adminId,
+                    options: Array.map(value, ({ id, name }) => ({ value: id, label: name })),
+                  }),
+                ],
+              }),
+              isOf("Call") &&
+                FilterChoice({
+                  label: own.failures.system,
+                  name: "module",
+                  value: filter.module,
+                  options: Array.map(Record.keys(words.naming.modules), (value) => ({
+                    value,
+                    label: moduleName(value, words.naming),
+                  })),
+                }),
+              kind !== "Activity" &&
+                FilterChoice({
+                  label: own.calls.result,
+                  name: "only",
+                  value: filter.only,
+                  options: [{ value: "failed", label: own.calls.failed }],
+                }),
+              FilterSpan({
+                label: own.daily.plan.period,
+                from: { name: "from", value: filter.from },
+                until: { name: "until", value: filter.until },
+              }),
+            ),
+            Loaded(h, words, h.queries.entries, (found) =>
+              h.div.class("stack").children(
+                Array.isReadonlyArrayNonEmpty(found.entries)
+                  ? LogRows(h, h.reads, found.entries)
+                  : Empty(h, {
+                      // With filters that says little of the log itself.
+                      text:
+                        Struct.keys(Struct.omit(filter, ["kind"])).length > 0
+                          ? words.messages.common.notFound
+                          : words.messages.common.nothing,
+                    }),
+                Pager(h, words, before, nextOf(found), (more) =>
+                  StaffRoute.Log.href({ search: { ...filter, ...more } }),
+                ),
+              ),
+            ),
+          ),
+      });
+    },
+  })
+  .pipe(Component.provide([ListTimeline.layer, ListAdmins.layer]));

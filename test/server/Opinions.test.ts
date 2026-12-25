@@ -37,7 +37,7 @@ const judge = (id: CustomerId, ticket: TicketNumber, opinion: OpinionInput) =>
 const closeOwn = (id: CustomerId, ticket: TicketNumber) =>
   World.onAccount(id, Support.asCustomer(Support.close(ticket)));
 const closeByStaff = (admin: AdminId, id: TicketId) =>
-  Filing.handle({ does: "close", tickets: [id] }).pipe(asAdmin(admin));
+  Filing.editSome({ status: "closed", tickets: [id] }).pipe(asAdmin(admin));
 
 layer(Post.layer, { buildPerTest: true })("An opinion", (test) => {
   test.effect("is asked for once, when a ticket is closed that staff have answered", () =>

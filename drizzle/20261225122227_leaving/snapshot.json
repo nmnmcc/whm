@@ -1,0 +1,248 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e468eb18-edf6-4d8c-aca3-c8d26e7be384",
+  "prevIds": [
+    "1b0662f9-2e36-461a-808a-940aa28e87fd"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "sessions",
+        "looks_as_id"
+      ],
+      "writes": [
+        "s|col|public.sessions.looks_as_id",
+        "n|col|public.sessions.looks_as_id",
+        "e|col|public.sessions.looks_as_id"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "leaves_at"
+      ],
+      "writes": [
+        "s|col|public.admins.leaves_at",
+        "n|col|public.admins.leaves_at",
+        "e|col|public.admins.leaves_at"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "admins",
+        "departure"
+      ],
+      "writes": [
+        "s|col|public.admins.departure",
+        "n|col|public.admins.departure",
+        "e|col|public.admins.departure"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|fk|public.sessions.sessions_looks_as_id_roles_id_fkey",
+        "n|fk|public.sessions.sessions_looks_as_id_roles_id_fkey",
+        "e|fk|public.sessions.sessions_looks_as_id_roles_id_fkey",
+        "n|con|public.sessions.sessions_looks_as_id_roles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|tbl|public.roles",
+        "n|sch|public",
+        "n|col|public.sessions.looks_as_id",
+        "n|col|public.roles.id",
+        "e|uniqueness|public.roles.id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "sessions"
+      ],
+      "writes": [
+        "s|ck|public.sessions.sessions_look_of_staff",
+        "n|ck|public.sessions.sessions_look_of_staff",
+        "e|ck|public.sessions.sessions_look_of_staff",
+        "n|con|public.sessions.sessions_look_of_staff"
+      ],
+      "reads": [
+        "n|tbl|public.sessions",
+        "n|sch|public",
+        "n|col|public.sessions.looks_as_id",
+        "n|col|public.sessions.admin_id"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "admins"
+      ],
+      "writes": [
+        "s|ck|public.admins.admins_leaves_once",
+        "n|ck|public.admins.admins_leaves_once",
+        "e|ck|public.admins.admins_leaves_once",
+        "n|con|public.admins.admins_leaves_once"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.admins.leaves_at",
+        "n|col|public.admins.departure"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "admins"
+      ],
+      "writes": [
+        "s|ck|public.admins.admins_stays_out",
+        "n|ck|public.admins.admins_stays_out",
+        "e|ck|public.admins.admins_stays_out",
+        "n|con|public.admins.admins_stays_out"
+      ],
+      "reads": [
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.admins.leaves_at",
+        "n|col|public.admins.disabled"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "looks_as_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "leaves_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "departure",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_looks_as_id_roles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "looks_as_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "roles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "sessions",
+        "name": "sessions_look_of_staff",
+        "value": "\"looks_as_id\" is null or \"admin_id\" is not null",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "admins_leaves_once",
+        "value": "(\"leaves_at\" is null) = (\"departure\" is null)",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "admins",
+        "name": "admins_stays_out",
+        "value": "\"leaves_at\" is null or not \"disabled\"",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

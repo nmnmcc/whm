@@ -5,7 +5,7 @@ import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 import { TicketPlanInput } from "../Automation.ts";
 import { Consequences } from "../Consequences.ts";
 import { DraftInput, DraftOwner, Drafts, DraftView, Present, PresentInTicket, Sending } from "../Drafts.ts";
-import { Forbidden, NotFound, Refused } from "../Errors.ts";
+import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { TicketBill, TicketPayer } from "../Fees.ts";
 import {
   AttachmentId,
@@ -13,14 +13,16 @@ import {
   CustomerId,
   DepartmentId,
   FieldId,
+  IncomingMailId,
   MailFilterId,
   OwnTicketStatusId,
-  TicketId,
   TicketFeeId,
+  TicketId,
   TicketPlanId,
   TicketReplyId,
   TicketRuleId,
 } from "../Ids.ts";
+import { TicketFromMail } from "../Incoming.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Redaction } from "../Redaction.ts";
@@ -43,7 +45,7 @@ import {
   StaffReplyInput,
   StaffTicketEntry,
   StaffTicketView,
-  TicketCount,
+  TicketCounts,
   TicketEditInput,
   TicketFilter,
   TicketForCustomerInput,
@@ -53,7 +55,8 @@ import {
   TicketOwner,
   TicketPeople,
   TicketRemoval,
-  TicketsHandling,
+  TicketsEdit,
+  TicketsHandover,
   TicketSplit,
 } from "../Support.ts";
 import { Tag } from "../Text.ts";
@@ -75,14 +78,14 @@ const mailFilter = { id: MailFilterId };
 export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
   .add(
     /**
-     * The tickets that the administrator may see, the last written in first. If only open work is asked for, pinned
-     * ones and their own come first.
+     * The tickets that the administrator may see, the last written in first. If only open ones are asked for, those that
+     * are pinned come first, and then those that are to be answered first.
      */
     HttpApiEndpoint.get("list", "/tickets", { query: TicketFilter, success: Page(StaffTicketEntry), error }),
     /** The ticket that has waited longest for an answer, if one does. */
     HttpApiEndpoint.get("nextWaiting", "/waiting-ticket", { success: Schema.NullOr(TicketId), error }),
-    /** How many tickets that are not done the administrator sees in each status. */
-    HttpApiEndpoint.get("counts", "/ticket-counts", { success: Schema.Array(TicketCount), error }),
+    /** How many tickets that are not done the administrator sees, and how many of them wait for whom. */
+    HttpApiEndpoint.get("counts", "/ticket-counts", { success: TicketCounts, error }),
     /** What waits for staff among the tickets that the one who asks sees, and for how long. */
     HttpApiEndpoint.get("desk", "/ticket-desk", { success: TicketDesk, error }),
     /** What each colleague has to do in these tickets, and has done lately. */
@@ -112,6 +115,16 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
     })
       .annotate(NeedsOfStaff, "support.change")
       .middleware(UploadLimit),
+    /**
+     * Opens a ticket with what a mail said that nobody got to read. The answers go to its sender. That needs `logs` too,
+     * and `customers.change` if the sender becomes a contact.
+     */
+    HttpApiEndpoint.post("openFromMail", "/incoming-mails/:id/ticket", {
+      params: { id: IncomingMailId },
+      payload: TicketFromMail,
+      success: MadeTicket,
+      error: [...error, Forbidden, TooMany],
+    }).annotate(NeedsOfStaff, "support.change"),
     /** A ticket with everything that was written in it. */
     HttpApiEndpoint.get("get", "/tickets/:id", { params, success: StaffTicketView, error }),
     /** What was said in a ticket, as a PDF in the language of whoever asked. Notes and mails that wait are not in it. */
@@ -164,8 +177,13 @@ export class StaffTicketsApi extends HttpApiGroup.make("staffTickets")
       NeedsOfStaff,
       "support.change",
     ),
-    /** Does something with some tickets at once. Those that are gone by now are left out. */
-    HttpApiEndpoint.post("handle", "/ticket-handlings", { payload: TicketsHandling, error }).annotate(
+    /** Changes some tickets in the same way. Those that are gone by now are left out. */
+    HttpApiEndpoint.post("editSome", "/ticket-edits", { payload: TicketsEdit, error }).annotate(
+      NeedsOfStaff,
+      "support.change",
+    ),
+    /** Gives some tickets to a department and to somebody there, with a note for them in each. */
+    HttpApiEndpoint.post("handOverSome", "/ticket-handovers", { payload: TicketsHandover, error }).annotate(
       NeedsOfStaff,
       "support.change",
     ),

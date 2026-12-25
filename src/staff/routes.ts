@@ -67,10 +67,8 @@ import {
   HookId,
   IdentityProviderId,
   ExtensionCategoryId,
-  IncomingMailId,
   InvoiceId,
   MailAccountId,
-  ModuleLogId,
   NetworkIssueId,
   OptionGroupId,
   OrderId,
@@ -105,12 +103,10 @@ import {
   UserId,
   TrialId,
 } from "#domain/Ids";
-import { IncomingFilter } from "#domain/Incoming";
 import { StaffInvoiceFilter } from "#domain/Invoices";
 import { NetworkIssueFilter } from "#domain/IssueRecords";
 import { Language } from "#domain/Language";
-import { ActivityFilter, MistakeFilter, ModuleLogFilter } from "#domain/Logs";
-import { StaffMailFilter } from "#domain/Mail";
+import { TimelineFilter } from "#domain/Logs";
 import { RecordId, RelatedKind } from "#domain/Matter";
 import { AccountKind, GatewayName, ModuleName, RegistrarName } from "#domain/Modules";
 import { StaffOrderFilter } from "#domain/Orders";
@@ -153,6 +149,8 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 
 /** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
 const saving = editing(SavedViewId);
+/** Whether a mail is about to go out once more. */
+const resending = { do: Schema.optionalKey(Schema.Literal("resend")) };
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -199,6 +197,10 @@ export type QueueForm = typeof QueueForm.Type;
 
 /** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
 const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
+
+/** How it stands with the account of an administrator. */
+export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut"]);
+export type AdminState = typeof AdminState.Type;
 
 export const StaffRoute = Route.union({
   Queue: Route.make("/admin", {
@@ -310,8 +312,7 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
     params: { id: CustomerId, mail: EmailLogId },
-    /** Whether it is being written again. */
-    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+    search: resending,
   }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
@@ -503,9 +504,13 @@ export const StaffRoute = Route.union({
   Tickets: Route.make("/admin/tickets", {
     search: {
       ...TicketFilter.fields,
-      /** Without one, those are shown that are not done, unless something is looked for. `any` shows them all. */
+      /** Without one, those are shown that wait for staff, unless something is looked for. `any` shows them all. */
       status: Schema.optionalKey(Schema.Union([Schema.Literal("any"), TicketFilter.fields.status.schema])),
-      form: Schema.optionalKey(Schema.Literal("remove")),
+      /** Without one, the list has the ticket that is open beside it. */
+      as: Schema.optionalKey(Schema.Literal("table")),
+      open: Schema.optionalKey(TicketId),
+      /** What is done with those that are chosen. */
+      form: Schema.optionalKey(Schema.Literals(["hand", "remove", "status", "tags"])),
       saving,
     },
   }),
@@ -809,7 +814,18 @@ export const StaffRoute = Route.union({
     params: { id: TemplateId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
+  Admins: Route.make("/admin/admins", {
+    search: {
+      search: text,
+      role: Schema.optionalKey(RoleId),
+      state: Schema.optionalKey(AdminState),
+      form: Schema.optionalKey(Schema.Literal("invite")),
+    },
+  }),
+  Admin: Route.make("/admin/admins/:id", {
+    params: { id: AdminId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "leave"])) },
+  }),
   /** The browser of a colleague that waits to be let in without the second step. */
   LettingIn: Route.make("/admin/admins/:id/recovery", { params: { id: AdminId } }),
   FlowSimulation: Route.make("/admin/settings/flow/simulation", {
@@ -848,16 +864,9 @@ export const StaffRoute = Route.union({
   NewExport: Route.make("/admin/exports/new"),
   Export: Route.make("/admin/exports/:id", { params: { id: ExportId } }),
 
-  Activities: Route.make("/admin/activities", { search: ActivityFilter.fields }),
-  ModuleCalls: Route.make("/admin/module-calls", {
-    search: { ...ModuleLogFilter.fields, open: Schema.optionalKey(ModuleLogId) },
-  }),
-  Mails: Route.make("/admin/mails", {
-    search: { ...StaffMailFilter.fields, open: Schema.optionalKey(EmailLogId) },
-  }),
-  IncomingMails: Route.make("/admin/incoming-mails", {
-    search: { ...IncomingFilter.fields, open: Schema.optionalKey(IncomingMailId) },
-  }),
+  /** All logs in one list. */
+  Log: Route.make("/admin/records", { search: TimelineFilter.fields }),
+  LogEntry: Route.make("/admin/records/:id", { params: { id: RecordId }, search: resending }),
   Calendar: Route.make("/admin/calendar", {
     search: {
       view: Schema.optionalKey(CalendarView),
@@ -893,7 +902,6 @@ export const StaffRoute = Route.union({
     params: { id: FailureId },
     search: { do: Schema.optionalKey(Schema.Literals(["retry", "dismiss"])) },
   }),
-  Mistakes: Route.make("/admin/errors", { search: MistakeFilter.fields }),
   /** What the daily work will do, with what is put off in front of it: what is chosen in the list, or one thing. */
   Automation: Route.make("/admin/automation", {
     search: {
@@ -1089,6 +1097,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
+  Admin: "admins",
   LettingIn: "admins.change",
   FlowSimulation: "settings",
   SettingsDraft: "settings",
@@ -1104,10 +1113,8 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Books: "billing",
   NewExport: "reports",
   Export: "reports",
-  Activities: "logs",
-  ModuleCalls: "logs",
-  Mistakes: "logs",
-  Mails: "logs",
+  Log: "logs",
+  LogEntry: "logs",
   Calendar: "any",
   Todos: "any",
   Todo: "any",
@@ -1115,7 +1122,6 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Notebook: "any",
   Health: "logs",
   FirstSteps: "settings",
-  IncomingMails: "logs",
   Failure: "logs",
   Automation: "logs",
   DailyWork: "logs",

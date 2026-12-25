@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `Rechnung ${number} zurückgezogen`,
     reduced: (number: string) => `Rechnung ${number} verringert`,
     settled: (number: string) => `Rechnung ${number}, unbezahlt`,
+    settledOn: (number: string, day: string) => `Rechnung ${number}, am ${day} aus Guthaben bezahlt`,
+    splittable: "Wieder trennbar bis",
     bill: (customer: string) => `Neue Rechnung an ${customer}`,
     creditNote: (number: string) => `Rechnungskorrektur ${number}`,
     proposals: "Vorgeschlagene kostenpflichtige Arbeiten gelöscht",
@@ -37,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "Dateien",
     health: "Zustand",
     work: "Automatische Aufgaben",
-    records: "Protokolle",
   },
   keys: {
     title: "Tastenkürzel",
@@ -65,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `Wartend: ${count}`,
   closed: "Seiten für die Kundschaft geschlossen",
+  looking: {
+    as: (role) => `Rolle ${role}, nur zum Lesen`,
+    end: "Beenden",
+  },
 };

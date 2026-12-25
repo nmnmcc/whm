@@ -152,7 +152,9 @@ export const Message = Schema.TaggedUnion({
   /** Goes to both the former owner of an account and the new one. */
   OwnerChanged: { customerId: CustomerId },
   /** Goes to the owners of two accounts that have become one, which had this name and this address. */
-  AccountsMerged: { customerId: CustomerId, former: Schema.String, email: Schema.String },
+  AccountsMerged: { customerId: CustomerId, other: Schema.String, email: Schema.String },
+  /** Goes to the owner of an account that was one with another one for some days, which has this name and this address. */
+  AccountsSplit: { customerId: CustomerId, other: Schema.String, email: Schema.String },
   /** Goes to a member who is to own the account from then on. */
   AccountOffered: { customerId: CustomerId, until: CalendarDate },
   /** A member does not want to own the account. */
@@ -371,6 +373,8 @@ export const letsIn = (name: MessageName): boolean => {
   return "link" in fields || "code" in fields;
 };
 
+export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
+
 /** The messages about the state of the network, which go to whoever follows it. */
 export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
 
@@ -434,6 +438,7 @@ export const kinds: Record<Purpose, MailKind> = {
   AccountsMerged: "general",
   AccountOffered: "general",
   OfferDeclined: "general",
+  AccountsSplit: "general",
   AccountClosed: "general",
   OrderConfirmation: "product",
   OrderCancelled: "product",

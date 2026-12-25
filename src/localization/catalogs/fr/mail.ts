@@ -152,7 +152,14 @@ export const mail: Messages["mail"] = {
     AccountsMerged: {
       subject: "Vos deux comptes chez {{company}} n’en font plus qu’un",
       body: letter(
-        "Le compte de {{former}} ({{email}}) chez {{company}} fait désormais partie du compte de {{customer}}. Ses services, domaines, factures et demandes s’y trouvent, et toute personne qui avait accès à l’un des deux a maintenant accès à l’ensemble.",
+        "Le compte de {{other}} ({{email}}) chez {{company}} fait désormais partie du compte de {{customer}}. Ses services, domaines, factures et demandes s’y trouvent, et toute personne qui avait accès à l’un des deux a maintenant accès à l’ensemble.",
+        "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
+      ),
+    },
+    AccountsSplit: {
+      subject: "Votre compte chez {{company}} est de nouveau indépendant",
+      body: letter(
+        "Le compte de {{customer}} chez {{company}} n’est plus fusionné avec celui de {{other}} ({{email}}). Chacun a retrouvé ses propres services, domaines, factures et demandes, et toute personne qui n’avait accès qu’à l’un des deux n’a de nouveau accès qu’à celui-là.",
         "Si vous ne vous y attendiez pas, veuillez nous contacter immédiatement.",
       ),
     },

@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `账单 ${number} 作废`,
     reduced: (number: string) => `账单 ${number} 减少`,
     settled: (number: string) => `账单 ${number}，未付`,
+    settledOn: (number: string, day: string) => `账单 ${number}，${day}用余额支付`,
+    splittable: "可拆分至",
     bill: (customer: string) => `新账单，${customer}`,
     creditNote: (number: string) => `贷项通知单 ${number}`,
     proposals: "已提出的收费工作将删除",
@@ -37,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "文件",
     health: "状态",
     work: "自动任务",
-    records: "记录",
   },
   keys: {
     title: "快捷键",
@@ -65,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `待处理：${count}`,
   closed: "客户页面已关闭",
+  looking: {
+    as: (role) => `角色 ${role}，只读`,
+    end: "退出",
+  },
 };

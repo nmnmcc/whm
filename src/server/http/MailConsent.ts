@@ -7,11 +7,10 @@ import { staffCookie } from "#domain/api/Access";
 import { consentPath } from "#domain/MailAccounts";
 import { grants } from "#domain/Permission";
 
-import { Actor } from "../Actor.ts";
+import { Actor, inPerson } from "../Actor.ts";
 import * as MailAccounts from "../MailAccounts.ts";
 import * as Sessions from "../Sessions.ts";
 import { mailAccountPage, mailAccountsPage } from "../Site.ts";
-import { address } from "./Access.ts";
 
 /**
  * Keeps what the administrator has brought along, and sends them to the page
@@ -26,10 +25,11 @@ const returned = Effect.gen(function* () {
   if (Option.isNone(admin)) return yield* mailAccountsPage;
   const { id } = admin.value;
   return yield* MailAccounts.consented(parameters, id).pipe(
-    Effect.provideService(Actor, { _tag: "Admin", id, ip, program: null }),
+    Effect.provideService(Actor, inPerson(id, ip)),
     Effect.flatMap(mailAccountPage),
     Effect.catchTag(["Refused", "NotFound"], () => mailAccountsPage),
   );
 }).pipe(Effect.map((page) => HttpServerResponse.redirect(page, { status: 303 })));
 
 export const route = HttpRouter.route("GET", consentPath, returned);
+import { address } from "./Whence.ts";

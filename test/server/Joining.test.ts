@@ -3,9 +3,8 @@ import { assert, layer } from "@effect/vitest";
 import { Effect, Option, Redacted, Schema } from "effect";
 
 import { Refused } from "#domain/Errors";
-import type { AdminInput } from "#domain/Staff";
 import { Email } from "#domain/Text";
-import { Actor, type ActorKind } from "#server/Actor";
+import { Actor, type ActorKind, inPerson } from "#server/Actor";
 import { Database } from "#server/database/Database";
 import * as Entrance from "#server/Entrance";
 import { inquiry, known, operation } from "#server/Operation";
@@ -33,19 +32,9 @@ const boss = World.installed({ name: "Ada", email: Email.make("ada@example.com")
 
 /** Has somebody make an account. Answers its ID, and the token of the link that the mail has. */
 const invited = Effect.fnUntraced(function* ({ id: madeBy }: Effect.Success<typeof boss>, email = grace) {
-  const asBoss = as({ _tag: "Admin", id: madeBy, ip, program: null });
+  const asBoss = as(inPerson(madeBy, ip));
   const role = Staff.addRole({ name: `Support ${email}`, permissions: ["support"], leavesOut: [] });
-  const input: AdminInput = {
-    name: "Grace",
-    email,
-    language: "en",
-    timeZone: null,
-    roleId: yield* operation(role).pipe(asBoss),
-    departments: [],
-    notices: {},
-    disabled: false,
-  };
-  const id = yield* operation(Staff.add(input)).pipe(asBoss);
+  const id = yield* World.invite(email, yield* operation(role).pipe(asBoss)).pipe(asBoss);
   return { id, link: yield* World.lastLink };
 });
 
@@ -58,7 +47,8 @@ layer(World.layer, { buildPerTest: true })("Somebody new among the staff", (test
       const { link } = yield* invited(yield* boss);
       World.isWith((yield* inquiry(Entrance.staffLink(link))) ?? {}, {
         _tag: "Invitation",
-        name: "Grace",
+        // Whoever has invited her has said no other name.
+        name: grace,
         email: grace,
         role: `Support ${grace}`,
         madeBy: "Ada",

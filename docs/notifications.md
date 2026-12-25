@@ -73,7 +73,8 @@ changed**, **E-mail address changed** and **Account closed** for that. The event
 one in any case.
 
 **Customer erased** tells such a program to forget someone too. It has the number of the customer and nothing else about them, as nothing else
-is there any more. **Accounts merged** has the number of the account that is gone, beside the one that remains.
+is there any more. **Accounts merged** has the number of the account that is gone, beside the one that remains. If
+the two are split again, **Accounts split again** comes for each of them, with the number of the other one.
 
 ## If nothing arrives
 

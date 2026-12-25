@@ -10,6 +10,7 @@ import { ticketPdf } from "../documents/Documents.ts";
 import * as Drafts from "../Drafts.ts";
 import * as Filing from "../Filing.ts";
 import * as GuestTickets from "../GuestTickets.ts";
+import * as Inbound from "../Inbound.ts";
 import * as Incoming from "../Incoming.ts";
 import { inquiry, operation, withAccount } from "../Operation.ts";
 import * as ReadyTexts from "../ReadyTexts.ts";
@@ -97,6 +98,13 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
       ),
     openForGuest: ({ payload }) =>
       keeping(payload, (input, files) => operation(Support.openForGuest(input, files)), "attachments"),
+    openFromMail: ({ params, payload }) =>
+      Effect.andThen(
+        payload.asker._tag === "Customer" && payload.asker.keepsSender
+          ? permitted("logs", "customers.change")
+          : permitted("logs"),
+        operation(Inbound.openFrom(params.id, payload)),
+      ),
     get: ({ params }) => inquiry(Support.staffView(params.id)),
     document: ({ params }) => Effect.flatMap(inquiry(ticketPdf(params.id)), send),
     edit: ({ params, payload }) => operation(Filing.edit(params.id, payload)),
@@ -107,7 +115,8 @@ export const StaffTicketsLive = HttpApiBuilder.group(Api, "staffTickets", (handl
     showPassword: ({ params }) => operation(Support.showPassword(params.id, params.field)),
     remove: ({ params }) => operation(Filing.remove(params.id)),
     merge: ({ payload }) => operation(Filing.merge(payload)),
-    handle: ({ payload }) => Filing.handle(payload),
+    editSome: ({ payload }) => Filing.editSome(payload),
+    handOverSome: ({ payload }) => Filing.handOverSome(payload),
     removeSome: ({ payload }) => Filing.removeSome(payload),
     foreseeRemoval: ({ payload }) => inquiry(Filing.foreseeRemoval(payload)),
     watch: ({ params, payload }) => operation(Support.watch(params.id, payload.watches)),

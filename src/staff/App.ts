@@ -6,6 +6,7 @@ import { Html, HtmlHead, HtmlSubscription } from "effect/ui/html";
 import { ToasterRelay } from "effect/ui/kit";
 
 import { AccountMenu } from "#components/AccountMenu";
+import * as Action from "#components/Action";
 import * as Address from "#components/Address";
 import { IconButton } from "#components/Button";
 import { StaffEntrance } from "#components/Entrance";
@@ -13,7 +14,7 @@ import { Telling } from "#components/Frame";
 import * as GoingOn from "#components/GoingOn";
 import { Icon } from "#components/Icon";
 import { Languages } from "#components/Languages";
-import { Leave } from "#components/Leave";
+import { AskAgain, Leave } from "#components/Leave";
 import { Menu, MenuButton, MenuLink, MenuPart } from "#components/Menu";
 import { Ways } from "#components/Missing";
 import { Page, titledBy } from "#components/Page";
@@ -30,7 +31,7 @@ import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 import type { SharedMessages } from "#localization/Messages";
 
 import * as Answering from "./Answering.ts";
-import { outside, portraitAt } from "./Client.ts";
+import { commands, outside, portraitAt } from "./Client.ts";
 import { Side } from "./CustomerBar.ts";
 import { going } from "./Going.ts";
 import * as Navigation from "./Navigation.ts";
@@ -58,6 +59,8 @@ const Message = UiSchema.TaggedEnum({
   Pressed: { tag: Schema.String },
   ChoseMode: { mode: Mode },
   SignedOut: {},
+  /** They see everything as themselves again. */
+  LookedNormally: {},
   /** Somebody takes back what they were just told of. */
   TookBack: { id: Schema.String },
 });
@@ -68,6 +71,14 @@ class GetSurroundings extends UiHttpApi.QueryService<GetSurroundings>()("staff/G
   group: "staffSelf",
   endpoint: "surroundings",
 }) {}
+
+class LookNormally extends UiHttpApi.CommandService<LookNormally>()("staff/LookNormally", {
+  ...commands,
+  invalidates: () => [],
+  group: "staffSignIn",
+  endpoint: "lookNormally",
+}) {}
+const LookButton = Action.make("LookButton", Schema.Null, { command: LookNormally, args: () => ({}) });
 
 const props = Schema.Struct({
   route: StaffRoute,
@@ -126,6 +137,7 @@ const Frame = Html.component({
     },
     ChoseMode: ($, { mode }) => ({ ...$.model, mode }),
     SignedOut: ($) => $.run(Leave.make({ to: StaffRoute.SignIn.href() }).pipe(Command.asNoop)),
+    LookedNormally: ($) => $.run(AskAgain.make().pipe(Command.asNoop)),
     TookBack: ($, { id }) => $.run(Undo.make({ id }).pipe(Command.asNoop)),
   },
   subscriptions: ({ model, props: { visit } }) => [
@@ -185,7 +197,7 @@ const Frame = Html.component({
         onSome: (counts) =>
           waitingOf(
             counts,
-            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => []),
+            Option.getOrElse(AsyncResult.value(h.queries.tickets), () => ({ waiting: 0 })),
           ),
       }),
       Queue: Number.sumAll(
@@ -354,9 +366,22 @@ const Frame = Html.component({
               },
             }),
           ),
-          site.isClosed &&
-            h.div
+          session.looksAs !== null &&
+            h.aside
               .class("notice notice-warn")
+              .attr("aria-label", frame.looking.as(session.looksAs.name))
+              .children(
+                Icon(h, "eye"),
+                h.p(frame.looking.as(session.looksAs.name)),
+                LookButton(h, {
+                  props: { subject: null, label: frame.looking.end, look: "side" },
+                  onEmit: { Done: () => Message.LookedNormally() },
+                }),
+              ),
+          site.isClosed &&
+            h.aside
+              .class("notice notice-warn")
+              .attr("aria-label", frame.closed)
               .children(
                 Icon(h, "warning"),
                 h.p(frame.closed),
@@ -435,6 +460,7 @@ const Provided = Component.provide(Frame, [
   CountQueue.layer,
   CountTickets.layer,
   FindEverything.layer,
+  LookNormally.layer,
   Answering.layer.pipe(Layer.provideMerge(Undo.layer)),
   GoingOn.layer,
 ]);

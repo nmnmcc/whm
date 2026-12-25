@@ -4,7 +4,7 @@
  * given, have a task of, or watch, and with a permission all of them.
  * Customers see their own as far as the operator shows them.
  */
-import { and, type AnyColumn, count, eq, inArray, isNotNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
+import { and, type AnyColumn, count, eq, inArray, isNotNull, isNull, max, or, sql, type SQLWrapper } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { Array, DateTime, Effect, Number, Option, Predicate, Record, String, Struct } from "effect";
 
@@ -65,6 +65,7 @@ import { projectStatusName } from "#localization/Statuses";
 
 import { Actor, actingAdmin, contactId } from "./Actor.ts";
 import { type StoredFile, sending } from "./Attachments.ts";
+import * as Authors from "./Authors.ts";
 import * as Currencies from "./Currencies.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -766,6 +767,28 @@ export const editTask = Effect.fn("Projects.editTask")(function* (
   yield* record(project, { _tag: "TaskEdited", ...named(project), projectTask: input.title });
 });
 
+/** Gives a project of somebody who has left to another, or to nobody, with what they had to do in it or in one of others. */
+export const passOn = Effect.fn("Projects.passOn")(function* (id: ProjectId, from: AdminId, to: AdminId | null) {
+  const writer = yield* Writer;
+  const project = yield* asked(first(writer.select().from(projects).where(eq(projects.id, id)).for("update")));
+  yield* addWatchers(id, [to]);
+  if (project.assigneeId === from) {
+    yield* writer.update(projects).set({ assigneeId: to }).where(eq(projects.id, id));
+    yield* recordChanges(project, { ...project, assigneeId: to });
+  }
+  const { assigneeId, doneAt, projectId, title } = projectTasks;
+  const handedOn = yield* writer
+    .update(projectTasks)
+    .set({ assigneeId: to })
+    .where(and(eq(projectId, id), eq(assigneeId, from), isNull(doneAt)))
+    .returning({ title });
+  yield* Effect.forEach(
+    handedOn,
+    (task) => audit({ _tag: "TaskEdited", ...named(project), projectTask: task.title }, project.customerId),
+    { discard: true },
+  );
+});
+
 /** Marks a task as done, or as not done after all. */
 export const tick = Effect.fn("Projects.tick")(function* (
   id: ProjectId,
@@ -1116,33 +1139,26 @@ export const billedOf = Effect.fnUntraced(function* (ids: ReadonlyArray<ProjectI
   };
 });
 
-const ofAuthor = { admin: { columns: { name: true } }, contact: { columns: { name: true } } } as const;
-
-interface Entered {
-  readonly isStaff: boolean;
-  readonly admin: { readonly name: string } | null;
-  readonly contact: { readonly name: string | null } | null;
-}
-
-/** Who has made an entry of a project. The account itself is its owner. */
+/** Who has made an entry of a project. */
 const authorOf = (
-  { admin, contact, isStaff }: Entered,
+  entry: Authors.Said,
   customer: { readonly name: string } | null,
 ): Pick<ProjectView["messages"][number], "isStaff" | "name"> => ({
-  isStaff,
-  name: (isStaff ? admin : (contact ?? customer))?.name ?? null,
+  isStaff: entry.isStaff,
+  name: Authors.nameOf(entry, customer),
 });
 
 const writtenBy =
-  (customer: { readonly name: string } | null) => (message: Entered & typeof projectMessages.$inferSelect) => ({
+  (customer: { readonly name: string } | null) => (message: Authors.Said & typeof projectMessages.$inferSelect) => ({
     ...Struct.pick(message, ["id", "message", "answer", "createdAt"]),
     ...authorOf(message, customer),
   });
 
-const addedBy = (customer: { readonly name: string } | null) => (file: Entered & typeof projectFiles.$inferSelect) => ({
-  ...Struct.pick(file, ["id", "name", "size", "createdAt"]),
-  by: authorOf(file, customer),
-});
+const addedBy =
+  (customer: { readonly name: string } | null) => (file: Authors.Said & typeof projectFiles.$inferSelect) => ({
+    ...Struct.pick(file, ["id", "name", "size", "createdAt"]),
+    by: authorOf(file, customer),
+  });
 
 export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member: Member) {
   yield* switchedOn;
@@ -1158,8 +1174,8 @@ export const view = Effect.fn("Projects.view")(function* (id: ProjectId, member:
         watchers: { ...colleague, orderBy: { name: "asc" } },
         tasks: { orderBy: { position: "asc", id: "asc" }, with: { assignee: colleague } },
         time: { orderBy: latest, with: { admin: colleague, billable } },
-        messages: { orderBy: { id: "desc" }, with: ofAuthor },
-        files: { orderBy: { id: "desc" }, with: { ...ofAuthor, message: { columns: { toCustomer: true } } } },
+        messages: { orderBy: { id: "desc" }, with: Authors.ofAuthor },
+        files: { orderBy: { id: "desc" }, with: { ...Authors.ofAuthor, message: { columns: { toCustomer: true } } } },
         tickets: { columns: { id: true, number: true, subject: true }, with: { state }, orderBy: { id: "desc" } },
       },
     }),
@@ -1409,8 +1425,8 @@ export const ownView = Effect.fn("Projects.ownView")(function* (id: ProjectId, s
           orderBy: latest,
           with: { admin: { columns: { name: true } }, task: { columns: { title: true } } },
         },
-        files: { where: forCustomer, orderBy: { id: "desc" }, with: ofAuthor },
-        messages: { where: { toCustomer: true }, orderBy: { id: "asc" }, with: ofAuthor },
+        files: { where: forCustomer, orderBy: { id: "desc" }, with: Authors.ofAuthor },
+        messages: { where: { toCustomer: true }, orderBy: { id: "asc" }, with: Authors.ofAuthor },
         tickets: {
           where: { customerId: customer.id, RAW: (ticket) => given(isReached(ticket)) },
           columns: { number: true, subject: true, createdAt: true },

@@ -197,6 +197,9 @@ export const addOwn = Effect.fn("Contacts.addOwn")(function* ({ isPayer, ...deta
   return id;
 });
 
+/** What a contact has of whom nothing but an address is known. */
+export const unknown = { name: null, company: "", phone: null, address: null, taxId: "", copies: [] };
+
 /** Lets somebody in who follows the invitation. Who has only got mails until now is let in as the same contact. */
 export const invite = Effect.fn("Contacts.invite")(function* ({ email, language, rights }: Invitation) {
   yield* requireProvenActor;
@@ -206,8 +209,7 @@ export const invite = Effect.fn("Contacts.invite")(function* ({ email, language,
     where: { customerId: customer.id, email, rights: { isNull: true } },
   });
   if (before === undefined) {
-    const nobody = { name: null, company: "", phone: null, address: null, taxId: "", copies: [] };
-    return yield* add({ ...nobody, email, language, rights });
+    return yield* add({ ...unknown, email, language, rights });
   }
   yield* setRights(before, rights);
   yield* auditAccount({ _tag: "RecordSaved", record: "contact", name: contactName(before) });

@@ -304,11 +304,20 @@ export const customers: StaffTexts["customers"] = {
     comparison: "Comparaison",
     currencies: (codes: string) => `Devises différentes : ${codes}`,
     consequence: {
-      this: "L’autre compte est intégré à celui-ci, avec un accès complet pour son titulaire ; action définitive",
-      other: "Ce compte est intégré à l’autre, avec un accès complet pour son titulaire ; action définitive",
+      this: "L’autre compte est intégré à celui-ci, avec un accès complet pour son titulaire",
+      other: "Ce compte est intégré à l’autre, avec un accès complet pour son titulaire",
     },
     submit: "Fusionner les comptes",
     done: "Comptes fusionnés",
+  },
+  split: {
+    open: (name: string, email: string, day: string) => `Fusionné avec ${name} (${email}), séparable jusqu’au ${day}`,
+    stuck: (name: string, email: string) => `Fusionné avec ${name} (${email}), n’est plus séparable`,
+    shared: "Commun aux deux comptes",
+    submit: "Séparer les comptes",
+    question: (name: string) => `Séparer de nouveau le compte de ${name}`,
+    consequence: "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné",
+    done: "Comptes séparés",
   },
   /** Forgetting a customer for good. */
   erase: {

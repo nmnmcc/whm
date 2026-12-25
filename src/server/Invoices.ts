@@ -33,6 +33,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Issuing from "./Issuing.ts";
 import { mailCustomer } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
+import * as Mergers from "./Mergers.ts";
 import { Account, accountMoney, accountWording, asked, auditAccount, first, known, Office } from "./Operation.ts";
 import * as Taxes from "./Taxes.ts";
 import { termsOf } from "./Terms.ts";
@@ -108,7 +109,7 @@ export const payFromCredit = Effect.fn("Invoices.payFromCredit")(function* (
   invoice: Ledger.Invoice,
   meant: Amount.Amount = Amount.zero,
 ) {
-  const credit = (yield* appliesCredit) ? yield* Ledger.creditNow : meant;
+  const credit = (yield* appliesCredit) ? yield* Mergers.creditBeside(invoice) : meant;
   return yield* Ledger.useCredit(invoice, Ledger.creditFor(invoice, credit));
 });
 

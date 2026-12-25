@@ -457,6 +457,8 @@ export const Activity = Schema.TaggedUnion({
   CustomerErased: {},
   /** Another account became part of this one, and is no more. Programs know it by its ID. */
   CustomersMerged: { from: Text, fromId: CustomerId },
+  /** It was one account with another one for some days, and both are there again. Each of them has this in its log. */
+  CustomersSplit: { from: Text, fromId: CustomerId },
   /** Staff have said that another account belongs to somebody else, although something of the two is alike. */
   DuplicateIgnored: { otherId: CustomerId },
   /** Staff list the two as possible duplicates again. */
@@ -583,6 +585,15 @@ export const Activity = Schema.TaggedUnion({
 
   /** Staff let the numbers of a kind of document go on from a higher one. */
   NumberAdvanced: { document: DocumentKind, number: Text },
+  /** A colleague was shut out. Their work went to others. */
+  ColleagueLeft: { name: Text },
+  /** It was decided when a colleague is to be shut out. */
+  ColleagueLeaving: { name: Text, at: Schema.DateTimeUtc },
+  /** A colleague whose departure was planned stays after all. */
+  ColleagueStays: { name: Text },
+  ColleagueReturned: { name: Text },
+  /** An administrator has begun to look at everything as a role does. */
+  LookedAsRole: { name: Text },
   /** Something that waits for the staff was given to an administrator, or taken from one. */
   WorkAssigned: { ...work, from: Schema.NullOr(Text), to: Schema.NullOr(Text) },
   /** It was decided until when something that waits has to be done, or left to itself again. */

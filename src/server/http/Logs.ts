@@ -13,7 +13,6 @@ import * as DailySchedule from "../DailySchedule.ts";
 import { beyond } from "../database/Changes.ts";
 import * as Failures from "../Failures.ts";
 import * as Health from "../Health.ts";
-import * as Logs from "../Logs.ts";
 import * as Notices from "../Notices.ts";
 import { inquiry, operation } from "../Operation.ts";
 import * as Reports from "../Reports.ts";
@@ -27,10 +26,8 @@ import { explained } from "./Elsewhere.ts";
 
 export const LogsLive = HttpApiBuilder.group(Api, "logs", (handlers) =>
   handlers.handleAll({
-    activities: ({ query }) => inquiry(Logs.activities(query)),
-    calls: ({ query }) => inquiry(Logs.calls(query)),
-    mistakes: ({ query }) => inquiry(Logs.mistakes(query)),
     timeline: ({ query }) => inquiry(Timeline.list(query)),
+    timelineEntry: ({ params }) => inquiry(Timeline.view(params.id)),
     failures: ({ query }) => inquiry(Failures.list(query)),
     failure: ({ params }) => inquiry(Failures.view(params.id)),
     retry: ({ params }) => operation(Failures.retry(params.id)),

@@ -1,7 +1,7 @@
 /** Everything one needs to know when a customer is on the phone: who it is, what they have, and what is open. */
 import { Array, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Component, type View } from "effect/ui";
+import { Component, UiHttpApi, type View } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { Brief } from "#components/Brief";
@@ -15,9 +15,9 @@ import { Breaking, Day, Moment } from "#components/Show";
 import { DomainBadge, OrderBadge, ProjectBadge, QuoteBadge, ServiceBadge, TicketBadge } from "#components/Status";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { activityText } from "#localization/ActivityText";
 import { moduleName } from "#localization/Cells";
 
+import { queries } from "../../Client.ts";
 import { InvoiceNumber, OrderLink, ServiceLink } from "../../Links.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -25,6 +25,7 @@ import { Visit } from "../../Visit.ts";
 import { planText } from "../billing/BillableFields.ts";
 import { DueInvoices } from "../billing/DueInvoices.ts";
 import { InvoiceState } from "../billing/InvoiceState.ts";
+import { actorOf, entryName, ListTimeline } from "../logs/LogParts.ts";
 import { ListProjects } from "../projects/Queries.ts";
 import { Recurring } from "../sales/Recurring.ts";
 import { AboutCustomer } from "./About.ts";
@@ -34,6 +35,7 @@ import { Erasing } from "./Erasing.ts";
 import { type Customer as Found, CustomerPage, GetCustomer } from "./Frame.ts";
 import { mayCheckCallers } from "./PinCheck.ts";
 import * as Records from "./Records.ts";
+import { Splitting } from "./Splitting.ts";
 import { Standing } from "./Standing.ts";
 import { ListNotes } from "./StickyNotes.ts";
 import { CustomerTerms } from "./Terms.ts";
@@ -58,6 +60,12 @@ const openFirst = <A>(found: Listed<A>, isOpen: (entry: A) => boolean): Listed<A
     })),
   );
 
+class GetMerger extends UiHttpApi.QueryService<GetMerger>()("staff/GetMerger", {
+  ...queries,
+  group: "customers",
+  endpoint: "merger",
+}) {}
+
 export const Customer = Html.component({
   name: "Customer",
   props: Schema.Struct({ route: StaffRoute.subset(["Customer"]) }),
@@ -66,6 +74,7 @@ export const Customer = Html.component({
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: {
     customer: { query: GetCustomer, args: ({ props }) => ({ params: props.route.params }) },
+    merger: { query: GetMerger, args: ({ props }) => ({ params: props.route.params }) },
     notes: { query: ListNotes, args: ({ props }) => ({ params: props.route.params }) },
     services: {
       query: Records.ListCustomerServices,
@@ -112,9 +121,9 @@ export const Customer = Html.component({
       args: ({ props }) => ({ params: { customerId: props.route.params.id }, query: {} }),
     },
     activities: {
-      query: Records.ListCustomerActivities,
+      query: ListTimeline,
       args: ({ props: { route }, reads: { visit } }) =>
-        visit.sees("Activities") ? { query: { customerId: route.params.id } } : undefined,
+        visit.sees("Log") ? { query: { kind: "Activity" as const, about: route.params.id } } : undefined,
     },
   },
 })
@@ -132,6 +141,7 @@ export const Customer = Html.component({
       const { params, search } = h.props.route;
       const ofCustomer = { customerId: params.id };
       const forThem = { customer: params.id };
+      const merger = Option.getOrNull(AsyncResult.value(h.queries.merger));
 
       const faint = (text: string) => h.div.class("faint small").children(text);
 
@@ -380,23 +390,23 @@ export const Customer = Html.component({
               state: () => null,
             }),
           CustomerTerms(h, { props: { id: found.id, terms: found.terms, group: found.group } }),
-          visit.sees("Activities") &&
+          visit.sees("Log") &&
             Part(
               h,
               {
-                title: titles.Activities,
+                title: texts.logs.views.Activity,
                 more: h.a
-                  .attr("href", StaffRoute.Activities.href({ search: ofCustomer }))
+                  .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }))
                   .children(messages.common.all),
               },
               Loaded(h, words, activities, ({ entries }) =>
                 Log(
                   h,
-                  Array.map(Array.take(entries, most), ({ activity, actor, createdAt, id, name }) => ({
-                    key: id,
-                    when: format.instant(createdAt),
-                    who: name ?? messages.vocabulary.actorKind[actor],
-                    what: activityText(h.reads.words, activity),
+                  Array.map(Array.take(entries, most), (entry) => ({
+                    key: entry.id,
+                    when: format.instant(entry.createdAt),
+                    who: actorOf(h.reads, entry),
+                    what: entryName(h.reads)(entry),
                   })),
                 ),
               ),
@@ -456,6 +466,7 @@ export const Customer = Html.component({
         (found) =>
           h.div.class("stack-l stack").children(
             found.status !== "active" && Standing(h, { props: { id: found.id, status: found.status } }),
+            merger !== null && Splitting(h, { props: { id: found.id, merger } }),
             figures(found),
             Beside(h, beside(found), ...holdings, Totals(h, { props: { id: params.id } })),
             Front(h, {
@@ -479,6 +490,7 @@ export const Customer = Html.component({
   .pipe(
     Component.provide([
       GetCustomer.layer,
+      GetMerger.layer,
       ListNotes.layer,
       ListProjects.layer,
       Records.ListCustomerServices.layer,
@@ -489,6 +501,6 @@ export const Customer = Html.component({
       Records.ListCustomerOrders.layer,
       Records.ListCustomerTickets.layer,
       Records.ListCustomerMails.layer,
-      Records.ListCustomerActivities.layer,
+      ListTimeline.layer,
     ]),
   );

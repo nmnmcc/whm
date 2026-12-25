@@ -55,6 +55,7 @@ import type { Authority } from "./modules/Authority.ts";
 import type { Gateway, GatewayModule } from "./modules/Gateway.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import type { Registrar } from "./modules/Registrar.ts";
+import { Occasion } from "./Occasion.ts";
 import { audit, inquiry, Office, officeWording, operation } from "./Operation.ts";
 import type { AccountModule, Module } from "./plugins/Module.ts";
 import { registrarOf, Registry } from "./plugins/Registry.ts";
@@ -795,9 +796,13 @@ interface Call {
 
 /** Writes into the log what a module was asked to do, or has told. */
 export const log = ({ customerId, matters }: Concern, call: Call) =>
-  Database.use(({ transaction }) =>
-    transaction(Writer.use((writer) => writer.insert(tables.moduleLogs).values({ ...call, customerId, matters }))),
-  );
+  Effect.gen(function* () {
+    const { transaction } = yield* Database;
+    const occasion = yield* Occasion;
+    yield* transaction(
+      Writer.use((writer) => writer.insert(tables.moduleLogs).values({ ...call, customerId, matters, occasion })),
+    );
+  });
 
 /** Keeps in the log what a module was asked to do and how that went, with what it was about. */
 export const logged =

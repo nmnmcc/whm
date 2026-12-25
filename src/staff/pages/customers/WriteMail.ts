@@ -27,6 +27,7 @@ import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { blankDraft, draftLayers } from "../setup/Drafts.ts";
 import { ListOwnTemplates } from "../setup/OwnTemplates.ts";
+import { Belonging, GetBelongings, keyOf, peopleIn } from "./Belongings.ts";
 import { countLayer, Reached } from "./Reached.ts";
 import { Writing } from "./Writing.ts";
 
@@ -42,11 +43,6 @@ class ListBeginnings extends UiHttpApi.QueryService<ListBeginnings>()("staff/Lis
   ...queries,
   group,
   endpoint: "beginnings",
-}) {}
-class GetBelongings extends UiHttpApi.QueryService<GetBelongings>()("staff/GetBelongings", {
-  ...queries,
-  group,
-  endpoint: "belongings",
 }) {}
 class KeepTemplate extends UiHttpApi.CommandService<KeepTemplate>()("staff/KeepTemplate", {
   ...commands,
@@ -86,27 +82,6 @@ const Beginnings = Html.component({
   update: ($) => $.model,
   parts: (p) => ({ found: p.queries.found }),
 });
-
-/** The people and the files of the account that a mail is about, as soon as that is chosen. */
-const Belonging = Html.component({
-  name: "Belonging",
-  props: Schema.Struct({ about: Schema.Option(About) }),
-  model: Schema.Null,
-  message: Schema.Never,
-  queries: {
-    found: {
-      query: GetBelongings,
-      args: ({ props: { about } }) => Option.getOrUndefined(Option.map(about, (payload) => ({ payload }))),
-    },
-  },
-}).make({
-  init: () => null,
-  update: ($) => $.model,
-  parts: (p) => ({ found: p.queries.found }),
-});
-
-/** How a form tells the people of an account apart. */
-const keyOf = (one: Addressee) => (one._tag === "Owner" ? "owner" : one.id);
 
 const SendButton = Action.make("SendButton", Mailing, {
   command: SendMailing,
@@ -223,13 +198,7 @@ export const WriteMail = Html.component({
               },
               {
                 label: own.people,
-                options: Array.map(all, ({ addressee, email, name }) => ({
-                  value: keyOf(addressee),
-                  label: Array.join(
-                    [...(name === null ? [] : [name]), email, ...(addressee._tag === "Owner" ? [own.owner] : [])],
-                    " · ",
-                  ),
-                })),
+                options: peopleIn(texts, all),
               },
             );
           };
@@ -392,11 +361,11 @@ export const WriteMail = Html.component({
                   h.p(sent === 0 ? own.nobody : own.sent(count(sent))),
                   h.div.class("row").children(
                     Button(h, { label: own.another, onPress: Message.Restarted() }),
-                    visit.sees("Mails") &&
+                    visit.sees("Log") &&
                       LinkButton(h, {
-                        label: texts.titles.Mails,
+                        label: texts.logs.views.Mail,
                         look: "text",
-                        href: StaffRoute.Mails.href(),
+                        href: StaffRoute.Log.href({ search: { kind: "Mail" } }),
                       }),
                   ),
                 ),

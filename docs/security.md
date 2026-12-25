@@ -119,13 +119,14 @@ is concerned is told.
 The account is offered to a member who has accepted their invitation, for a week unless the owner chooses another day within the
 next 30. Nothing changes until that member accepts, in **Accounts** or behind the mail about it, for which they
 [confirm that it is them](#before-what-weighs-much) as well. Until then the owner takes the offer back at any time. An offer is void as well once it is made to somebody else, once the member does not get in any more,
-and once the account is merged with another one. Before they send it, owners see what follows from it:
+and once the account is merged with another one or split from it. Before they send it, owners see what follows from it:
 
 - The mails about the account go to the new owner, if they went to the address of the owner until then.
 - Payment methods are deleted, here and at the processor. Nobody pays with the card of somebody else.
 - Unpaid invoices stay written to whom they are.
 - The owner until then stays as a member, with the role that they have chosen. If their address stood among the contacts
   already, that place is theirs.
+- What either has written stays theirs, in tickets as in quotes and projects.
 
 Staff with the permission **Sign-in and contacts** give an account to a member at once, in the menu of the contact. The owner until
 then stays with all permissions, and the rest is the same.
@@ -606,8 +607,27 @@ neither sees passwords nor acts as a customer, and it deletes nothing.
 Nobody can give away more than they have: not in a role, not with an account, not with an API key. There is always at least
 one administrator who may do everything. The database refuses to let the last one go.
 
+To see what a role shows, choose **View as this role** on its page, unless it may do more than you. You then get the pages with the
+permissions of that role, and can change nothing. A bar above every page says so, and its **Exit** ends it. It is only about the
+browser in which you do it.
+
 **Customers** decide the same [for the members of their account](#people-and-accounts). What belongs to other customers does not exist for a
 customer, and that is also what the API says.
+
+## Colleagues who leave
+
+**Settings → Administrators** leads to a page for each colleague, with their work, where they are signed in, their API keys and what
+they have done. **Lock account** is there for whoever leaves:
+
+- Without a time it happens at once: they are signed out everywhere, and neither their password nor their API keys let anybody in.
+  With a time wsctl does it then. Until it comes, **Call off locking** has them stay.
+- Under **Hand over** you choose who goes on with their open tickets, their to-dos, their projects with the tasks in them, and what
+  else [waits](operating.md#what-waits) for them. Whoever gets the tickets also takes their place in the rules that assign
+  tickets. What goes to **Nobody** is there for everyone who may see it. That takes a moment after the account is locked.
+- What they have written and done stays under their name.
+
+**Unlock account** lets them in again with the password and the second step that they had. What others have taken over by then
+stays with them. The last administrator who may do everything can neither be locked nor be planned to be.
 
 ## Limits
 

@@ -3,6 +3,7 @@ import { assert, layer } from "@effect/vitest";
 import { Array, Effect, Option, Redacted, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
+import { CalendarDate } from "#domain/CalendarDate";
 import { anyCustomer } from "#domain/Conditions";
 import { type Answers, FieldKey } from "#domain/CustomFields";
 import type { CustomerId } from "#domain/Ids";
@@ -14,7 +15,8 @@ import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
-import * as Erasure from "#server/Erasure";
+import * as Finality from "#server/Finality";
+import * as Holders from "#server/Holders";
 import * as Ledger from "#server/Ledger";
 import * as Merging from "#server/Merging";
 import { inquiry, ofAccount, operation } from "#server/Operation";
@@ -168,14 +170,18 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
           invoice: { id: invoiceId, number, status },
           from: World.dollars(4000),
           to: World.dollars(2500),
+          on: CalendarDate.make("2025-01-23"),
         },
         { _tag: "Mails", count: 2 },
+        { _tag: "Splittable", until: CalendarDate.make("2025-01-22") },
       ]);
       // Nothing of that has happened.
       assert.strictEqual(yield* World.creditOf(otherId), 1500);
       World.isWith(yield* World.invoiceNow(invoiceId), { credit: 0, customerId: id });
 
       yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      World.isWith(yield* World.invoiceNow(invoiceId), { credit: 0 });
+      yield* World.onAccount(id, Finality.finish());
       assert.strictEqual(yield* World.creditOf(id), 0);
       World.isWith(yield* World.invoiceNow(invoiceId), { credit: 1500, status: "unpaid" });
     }),
@@ -186,6 +192,7 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
       const { id, invoice, otherId } = yield* owing;
       yield* World.setRules({ applyCredit: false });
       yield* operation(Merging.mergeAs(id, mergerWith(otherId)));
+      yield* World.onAccount(id, Finality.finish());
       assert.strictEqual(yield* World.creditOf(id), 1500);
       World.isWith(yield* World.invoiceNow(invoice.id), { credit: 0 });
     }),
@@ -220,16 +227,18 @@ layer(World.layer, { buildPerTest: true })("Two accounts of one customer", (test
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Lena Schmidt");
       const { id: otherId } = yield* World.addCustomer("Lena Schmidt");
-      const elsewhere: Erasure.Holder = {
+      const elsewhere: Holders.Holder = {
         name: "elsewhere",
         erase: () => Ledger.refuse("in_use"),
         merge: () => Ledger.refuse("in_use"),
       };
-      const withHolder = Effect.provideService(Erasure.Holders, [elsewhere]);
+      const withHolder = Effect.provideService(Holders.Holders, [elsewhere]);
       const merger = mergerWith(otherId);
       assert.strictEqual(yield* Desk.answerOf(Merging.foresee(id, merger).pipe(withHolder)), "done");
-      assert.strictEqual(yield* Desk.answerOf(operation(Merging.mergeAs(id, merger)).pipe(withHolder)), "in_use");
       assert.strictEqual(yield* Desk.answerOf(Merging.foresee(id, mergerWith(id))), "accounts_same");
+      yield* operation(Merging.mergeAs(id, merger)).pipe(withHolder);
+      const finished = World.onAccount(id, Finality.finish()).pipe(withHolder);
+      assert.strictEqual(yield* Desk.answerOf(finished), "in_use");
     }),
   );
 });

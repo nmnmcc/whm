@@ -1,6 +1,6 @@
 import { NodeServices } from "@effect/platform-node";
 import { assert, describe, layer } from "@effect/vitest";
-import { Array, Effect, FileSystem, Number, Option, pipe, Result, String } from "effect";
+import { Array, Effect, FileSystem, Number, Option, pipe, Record, Result, String } from "effect";
 
 import { limitsOf } from "#domain/Files";
 import { texts } from "#localization/catalogs/en/staff/index";
@@ -17,7 +17,12 @@ const everything = { projects: true };
 const places: ReadonlyArray<string> = Array.flatMap(Navigation.sectionsFor(all, everything), ({ area, pages }) =>
   Array.flatMap(pages, ({ beside, group, tag }) => {
     const place = `${texts.frame.areas[area]} → ${group === undefined ? texts.titles[tag] : texts.frame.groups[group]}`;
-    return [place, ...Array.map(beside, (other) => `${place} → ${texts.titles[other.tag]}`)];
+    return [
+      place,
+      ...Array.map(beside, (other) => `${place} → ${texts.titles[other.tag]}`),
+      // What each log has is a view of the page that has all of them.
+      ...(tag === "Log" ? Array.map(Record.values(texts.logs.views), (view) => `${place} → ${view}`) : []),
+    ];
   }),
 );
 

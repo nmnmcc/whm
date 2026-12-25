@@ -1,5 +1,6 @@
 import type { TaskMark, TaskTopic } from "#domain/DailyRules";
 import type { DailyTask } from "#domain/DailyWork";
+import type { TimelineKind } from "#domain/Logs";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
 
@@ -14,22 +15,45 @@ const marks: Readonly<Record<TaskMark, string>> = {
   sign_in: "the last sign-in",
   entry: "creation",
   begin: "the beginning",
+  merger: "the merger",
 };
 
 export const logs = {
-  noneOpen: "No entry selected",
   when: "When",
-  activities: {
-    withKey: (key: string) => `API key “${key}”`,
-    ofOne: "Activities of one customer",
-    ofPerson: "Sign-in activities of one person",
+  entry: "Entry",
+  kind: "Kind",
+  by: "Done by",
+  person: "Person",
+  address: "IP address",
+  /** Who acted through a program. */
+  withKey: (name: string, key: string) => `${name}, API key “${key}”`,
+  /** What an entry is. */
+  kinds: {
+    Activity: "Activity",
+    Call: "Module call",
+    Mail: "Sent mail",
+    Incoming: "Received mail",
+    Failure: "Failed work",
+    Mistake: "Error of wsctl",
+  } satisfies Readonly<Record<TimelineKind, string>>,
+  /** The entries of each kind, which are a log of their own. */
+  views: {
+    Activity: "Activity log",
+    Call: "Module calls",
+    Mail: "Sent mails",
+    Incoming: "Received mails",
+    Failure: "Failed work",
+    Mistake: "Errors of wsctl",
+  } satisfies Readonly<Record<TimelineKind, string>>,
+  /** Entries that somebody has asked for on another page. */
+  parts: {
+    ofRecord: "Entries about one record",
+    ofOccasion: "Entries from the same cause",
     ofKey: "Activities of one API key",
-    ofAll: "Show all",
-    by: "Done by",
-    about: (customer: string) => `for ${customer}`,
+    all: "Show all",
   },
+  related: "From the same cause",
   calls: {
-    module: "Module",
     action: "Action",
     took: "Time taken",
     result: "Result",
@@ -37,34 +61,28 @@ export const logs = {
     succeeded: "Succeeded",
     request: "Request",
     response: "Answer",
-    search: "Request or answer",
   },
   mails: {
     withheld: "Sending was switched off; not sent later",
-    subject: "Subject",
     to: "To",
-    date: "Date",
-    state: "Status",
-    toCustomer: "Show customer",
     states: {
       sent: "Sent",
       returned: "Came back",
       failed: "Not sent",
       withheld: "Held back",
     },
-    search: "Subject or address",
     rules: "Mail settings",
     again: "Send again",
     sentAgain: "Mail sent again",
   },
   incoming: {
-    search: "Subject or sender",
     from: "From",
     unknown: "Not given",
     reason: "Why",
     filter: "Matching filter",
     ticket: "Ticket",
-    toTicket: "Show ticket",
+    keep: "Save the sender as a contact",
+    keepHint: "Otherwise only copies of this ticket",
     outcomes: {
       opened: "New ticket",
       answered: "Answer",
@@ -109,8 +127,13 @@ export const logs = {
   },
   mistakes: {
     code: "Code",
-    where: "Where",
     trace: "Trace",
+    times: "Occurrences",
+    customers: "Customers affected",
+    version: "Version of wsctl",
+    first: "First time",
+    last: "Last time",
+    journal: "In the log of the program",
   },
   daily: {
     parts: "Tasks",
@@ -154,6 +177,7 @@ export const logs = {
       announce_work: "Announce planned work",
       follow_up: "Send follow-ups",
       affiliate_month: "Tell affiliates what they earned in the month",
+      merge: "Make account mergers final",
       delete: "Delete old records",
       erase: "Erase inactive accounts",
       sweep: "Remove unused files",

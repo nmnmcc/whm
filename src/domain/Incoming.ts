@@ -1,10 +1,11 @@
 /** The mails that people have sent to the departments, and what became of them. */
 import { Schema } from "effect";
 
-import { IncomingMailId, TicketId } from "./Ids.ts";
+import { AdminId, CustomerId, DepartmentId, IncomingMailId, TicketId } from "./Ids.ts";
+import { CustomerName } from "./Reference.ts";
 import { TicketNumber } from "./Support.ts";
-import { Email, OptionalLine } from "./Text.ts";
-import { IgnoredMail, MailOutcome, RefusedMail } from "./Vocabulary.ts";
+import { Email } from "./Text.ts";
+import { IgnoredMail, MailOutcome, Priority, RefusedMail } from "./Vocabulary.ts";
 
 /** Why nobody gets to read a mail. */
 export const UnfiledMail = Schema.Literals([...IgnoredMail.literals, ...RefusedMail.literals]);
@@ -20,6 +21,8 @@ export const IncomingEntry = Schema.Struct({
   subject: Schema.String,
   outcome: MailOutcome,
   reason: Schema.NullOr(UnfiledMail),
+  /** Whose ticket it is in, or would have been. */
+  customer: Schema.NullOr(CustomerName),
   /** Where it is, or would have been. */
   ticket: Schema.NullOr(Schema.Struct({ id: TicketId, number: TicketNumber })),
   createdAt: Schema.DateTimeUtc,
@@ -32,13 +35,24 @@ export const IncomingView = Schema.Struct({
   message: Schema.String,
   /** The words or the address that were looked for, if they were in it. */
   filter: Schema.NullOr(Schema.String),
+  /** The accounts in which the address of its sender stands, as long as no ticket has the mail. */
+  accounts: Schema.Array(CustomerName),
 });
 export type IncomingView = typeof IncomingView.Type;
 
-export const IncomingFilter = Schema.Struct({
-  /** Part of a subject, or of the name or the address of a sender. */
-  search: Schema.optionalKey(OptionalLine),
-  outcome: Schema.optionalKey(MailOutcome),
-  before: Schema.optionalKey(IncomingMailId),
+/** The ticket that staff make of a mail that nobody got to read. */
+export const TicketFromMail = Schema.Struct({
+  asker: Schema.TaggedUnion({
+    /** The sender, who has no account. */
+    Guest: {},
+    Customer: {
+      id: CustomerId,
+      /** Whether the sender becomes a contact of the account, unless they are in it already. */
+      keepsSender: Schema.Boolean,
+    },
+  }),
+  departmentId: DepartmentId,
+  assigneeId: Schema.NullOr(AdminId),
+  priority: Priority,
 });
-export type IncomingFilter = typeof IncomingFilter.Type;
+export type TicketFromMail = typeof TicketFromMail.Type;

@@ -12,6 +12,8 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `請求書 ${number} の取り消し`,
     reduced: (number: string) => `請求書 ${number} の減額`,
     settled: (number: string) => `請求書 ${number}（未払い）`,
+    settledOn: (number: string, day: string) => `請求書 ${number}（${day}に残高から支払い）`,
+    splittable: "統合を解除できる期限",
     bill: (customer: string) => `新しい請求書、${customer}`,
     creditNote: (number: string) => `返還請求書 ${number}`,
     proposals: "提案済みの有償作業を削除",
@@ -37,7 +39,6 @@ export const frame: StaffTexts["frame"] = {
     files: "ファイル",
     health: "稼働状況",
     work: "自動タスク",
-    records: "記録",
   },
   keys: {
     title: "キーボードショートカット",
@@ -65,4 +66,8 @@ export const frame: StaffTexts["frame"] = {
   },
   waiting: (count) => `未対応：${count} 件`,
   closed: "顧客向けページは閉鎖中",
+  looking: {
+    as: (role) => `役割 ${role}、閲覧のみ`,
+    end: "終了",
+  },
 };

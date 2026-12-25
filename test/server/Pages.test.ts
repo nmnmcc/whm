@@ -18,22 +18,22 @@ import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerRespon
 import { SqlClient } from "effect/sql";
 import { TestClock } from "effect/testing";
 
-import { staffCookie } from "#domain/api/Access";
+import { customerCookie, staffCookie } from "#domain/api/Access";
 import { BackupStep, nameOf } from "#domain/Backups";
 import { FieldKey } from "#domain/CustomFields";
 import type { AdminId } from "#domain/Ids";
-import { HostName } from "#domain/Text";
+import { Email, HostName } from "#domain/Text";
 import { catalogs } from "#localization/Catalogs";
 import * as Captcha from "#server/Captcha";
 import * as CustomFields from "#server/CustomFields";
-import { Writer } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
 import { backupPlan, backupRuns } from "#server/database/schema/index";
 import { Assets } from "#server/http/Assets";
 import { Backend } from "#server/http/Backend";
 import * as Pages from "#server/http/Pages";
 import { traced } from "#server/http/Protocol";
 import * as Observability from "#server/Observability";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, known, operation } from "#server/Operation";
 import * as Search from "#server/Search";
 import * as Sessions from "#server/Sessions";
 
@@ -234,9 +234,18 @@ layer(services)("A page", (test) => {
         traced,
       );
       const trace = "4f2a1b3c5d6e7f8091a2b3c4d5e6f708";
+      const { person, token } = yield* World.signUp({
+        email: Email.make("lena@example.com"),
+        password: Redacted.make("correct horse battery"),
+      });
       const asked = (language: string) =>
         Effect.gen(function* () {
-          const headers = { "accept-language": language, traceparent: `00-${trace}-00f067aa0ba902b7-01` };
+          const headers = {
+            "accept-language": language,
+            cookie: `${customerCookie.key}=${Redacted.value(token)}`,
+            traceparent: `00-${trace}-00f067aa0ba902b7-01`,
+            "user-agent": "Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0",
+          };
           const response = yield* Effect.promise(() =>
             handler(new Request("https://my.example.com/news", { headers }), reporting),
           );
@@ -263,7 +272,11 @@ layer(services)("A page", (test) => {
       assert.include(partly.text, catalogs.en.denial.broken("4f2a1b3c"));
       assert.include(logged, "4f2a1b3c");
       const groups = yield* inquiry(Search.find({ q: "4f2a1b3c" })).pipe(asAdmin(yield* addAdmin("Finder")));
-      World.isWith(groups[0]?.entries[0], { _tag: "Mistake", trace });
+      const [found] = groups[0]?.entries ?? [];
+      World.isWith(found, { _tag: "Mistake", trace, device: { browser: "Firefox", system: "Linux" } });
+      const { read } = yield* Database;
+      const account = yield* known(read.query.customers.findFirst({ where: { ownerId: person.id } }));
+      assert.strictEqual(found !== undefined && "customer" in found ? found.customer?.id : undefined, account.id);
 
       // Nothing works, not even what says how the page looks.
       const { status, text } = yield* asked("de").pipe(without("settings"));

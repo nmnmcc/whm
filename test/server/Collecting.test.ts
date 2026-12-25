@@ -71,7 +71,7 @@ const view = (id: MailAccountId) => inquiry(MailAccounts.view(id));
 const subjects = Database.use(({ read }) => read.query.tickets.findMany({ orderBy: { id: "asc" } })).pipe(
   Effect.map(Array.map(({ subject }) => subject)),
 );
-const outcomes = Effect.map(Incoming.list({}), ({ entries }) =>
+const outcomes = Effect.map(inquiry(Incoming.list({})), ({ entries }) =>
   Array.map(entries, ({ outcome, reason }) => reason ?? outcome),
 );
 

@@ -5,7 +5,7 @@ import { TestClock } from "effect/testing";
 import { MailId } from "#domain/Ids";
 import { type MailAccountInput, MailWay } from "#domain/MailAccounts";
 import { Email, HostName } from "#domain/Text";
-import { Actor } from "#server/Actor";
+import { Actor, inPerson } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Health from "#server/Health";
@@ -56,7 +56,7 @@ const removeAll = Effect.gen(function* () {
 
 /** Runs something as an administrator who has an address. */
 const asGrace = Effect.map(Post.addAdmin({ email: Email.make("grace@example.com") }), ({ id }) =>
-  Effect.provideService(Actor, { _tag: "Admin", id, ip: "", program: null }),
+  Effect.provideService(Actor, inPerson(id)),
 );
 
 layer(Post.layer, { buildPerTest: true })("The sending of mails", (test) => {

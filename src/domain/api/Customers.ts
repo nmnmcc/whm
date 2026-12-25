@@ -31,7 +31,7 @@ import { DuplicateFilter, DuplicatePage } from "../Duplicates.ts";
 import { Forbidden, NotFound, Refused, TooMany } from "../Errors.ts";
 import { ContactId, CustomerGroupId, CustomerId } from "../Ids.ts";
 import { ActivityEntry } from "../Logs.ts";
-import { AccountComparison, AccountMerger } from "../Mergers.ts";
+import { AccountComparison, AccountMerger, OpenMerger } from "../Mergers.ts";
 import { Page } from "../Page.ts";
 import { ShownPassword } from "../Password.ts";
 import { Refusals, some } from "../Several.ts";
@@ -163,9 +163,10 @@ export class CustomersApi extends HttpApiGroup.make("customers")
     }).annotate(NeedsOfStaff, "customers.delete"),
     /**
      * Makes one account of this and another one, and answers which it is. Both need the same currency. Where they say
-     * different things, `facts` and `answers` tell whose words count. Open invoices are paid with the credit of both if
-     * new ones are too, and both owners get a mail. It cannot be undone. Whoever owned the other one gets into this one,
-     * so it needs `customers.access` too.
+     * different things, `facts` and `answers` tell whose words count. Both owners get a mail. For seven days they can be
+     * split again, and until then new invoices are for one of the two alone and take only its credit. After that, open
+     * invoices are paid with the credit of both if new ones are too. Whoever owned the other one gets into this one, so
+     * it needs `customers.access` too.
      */
     HttpApiEndpoint.post("merge", "/customers/:id/merger", {
       params,
@@ -173,6 +174,19 @@ export class CustomersApi extends HttpApiGroup.make("customers")
       success: CustomerId,
       error: [...limited, Forbidden],
     })
+      .annotate(NeedsOfStaff, "customers.delete")
+      .middleware(Confirmed),
+    /**
+     * The account that this one has taken in, as long as they can be split again, or nothing. As soon as something has
+     * to do with both of them, they cannot, and `hindrance` names it.
+     */
+    HttpApiEndpoint.get("merger", "/customers/:id/merger", { params, success: Schema.NullOr(OpenMerger), error }),
+    /**
+     * Makes two accounts again of one that has taken in another, and answers which is there again. Each gets back what
+     * it had, and what is new goes with what it belongs to. Whoever came in with the other account gets into that one
+     * alone. Both owners get a mail.
+     */
+    HttpApiEndpoint.delete("split", "/customers/:id/merger", { params, success: CustomerId, error })
       .annotate(NeedsOfStaff, "customers.delete")
       .middleware(Confirmed),
     /** Erases the customer. The books keep the invoices and payments as they were issued. It cannot be undone. */

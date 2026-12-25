@@ -8,7 +8,6 @@ import type { UserId } from "#domain/Ids";
 import { needOfTemplate, type TemplateKey } from "#domain/Templates";
 
 import * as Following from "../Following.ts";
-import * as Incoming from "../Incoming.ts";
 import * as Mails from "../Mails.ts";
 import { inquiry, operation } from "../Operation.ts";
 import { unsubscribePage } from "../Site.ts";
@@ -53,17 +52,14 @@ export const MailingsLive = HttpApiBuilder.group(Api, "mailings", (handlers) =>
     belongings: ({ payload }) => inquiry(Mails.belongings(payload)),
     beginnings: ({ query }) => inquiry(Templates.beginnings(query.topic)),
     again: ({ params, payload }) => operation(Mails.again(params.customerId, params.id, payload)),
+    previewAgain: ({ params, payload }) => inquiry(Mails.previewAgain(params.customerId, params.id, payload)),
   }),
 );
 
 export const MailLogLive = HttpApiBuilder.group(Api, "mailLog", (handlers) =>
   handlers.handleAll({
-    list: ({ query }) => inquiry(Mails.log(query)),
-    get: ({ params }) => inquiry(Mails.mail(params.id)),
     ofCustomer: ({ params, query }) => inquiry(Mails.log(query, params.customerId)),
     getOfCustomer: ({ params }) => inquiry(Mails.mail(params.id, params.customerId)),
-    incoming: ({ query }) => inquiry(Incoming.list(query)),
-    getIncoming: ({ params }) => inquiry(Incoming.view(params.id)),
   }),
 );
 
