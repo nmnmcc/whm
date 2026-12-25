@@ -1,5 +1,5 @@
 /** What staff write to customers, and the log of everything that was sent. */
-import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
+import { and, type AnyColumn, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
 import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
@@ -28,6 +28,7 @@ import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
 import { ownTemplate } from "./Templates.ts";
+import { sight } from "./TicketSight.ts";
 
 const { customers, domains, emailLogs, invoices, orders, projects, services, users } = tables;
 
@@ -197,11 +198,18 @@ const outcomes = {
   withheld: { sentAt: { isNull: true }, error: { isNull: true } },
 } as const satisfies Record<MailState, unknown>;
 
+/** Whether whoever reads the log may read a mail of it. One about a ticket is for those who see the ticket. */
+const isReadable = Effect.map(sight, (some) => (ticketId: AnyColumn) => {
+  const isElsewhere = isNull(ticketId);
+  return Option.match(some, { onNone: () => isElsewhere, onSome: (isSeen) => or(isElsewhere, isSeen(ticketId)) });
+});
+
 /** All mails, or those about one customer, also if they could not be sent. */
 export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, customerId?: CustomerId) {
   const { read } = yield* Database;
   const { before, search, state } = filter;
   const isMeant = yield* inLog(filter);
+  const isTheirs = yield* isReadable;
   const like = { ilike: containing(search ?? "") };
   return pageOf(
     yield* read.query.emailLogs.findMany({
@@ -211,7 +219,7 @@ export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, cu
         customerId: given(customerId),
         ...(search === undefined || search === "" ? {} : { OR: [{ subject: like }, { recipient: like }] }),
         ...(state === undefined ? {} : outcomes[state]),
-        RAW: (kept) => given(isMeant(kept)),
+        RAW: (kept) => given(and(isMeant(kept), isTheirs(kept.ticketId))),
       },
       orderBy: { id: "desc" },
       limit: size + 1,
@@ -222,10 +230,11 @@ export const log = Effect.fn("Mails.log")(function* (filter: StaffMailFilter, cu
 /** Any mail, or one about a customer. */
 export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId?: CustomerId) {
   const { read } = yield* Database;
+  const isTheirs = yield* isReadable;
   return yield* asked(
     read.query.emailLogs.findFirst({
       columns: { ...staffEntry, ...content },
-      where: { id, customerId: given(customerId) },
+      where: { id, customerId: given(customerId), RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
     }),
   );
 });

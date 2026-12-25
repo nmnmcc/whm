@@ -623,6 +623,19 @@ const workersAt = Effect.fnUntraced(function* (id: TicketId) {
   );
 });
 
+/** Those of some administrators who see a ticket, as nobody else is told of it. */
+export const amongWorkersAt = Effect.fnUntraced(function* (id: TicketId, adminIds: ReadonlyArray<AdminId>) {
+  return Array.isReadonlyArrayEmpty(adminIds)
+    ? []
+    : Array.intersection(adminIds, Array.map(yield* workersAt(id), Struct.get("id")));
+});
+
+/** Tells those of some administrators who see a ticket something about it. */
+export const tellAmong = (id: TicketId, adminIds: ReadonlyArray<AdminId>, message: OpenMessage) =>
+  Effect.flatMap(amongWorkersAt(id, adminIds), (seeing) =>
+    Effect.forEach(seeing, (adminId) => mailAdmin(adminId, message), { discard: true }),
+  );
+
 /** Who gets a mail about everything that happens to a ticket, as long as they see it. */
 const watchersOf = Effect.fnUntraced(function* (ticketId: TicketId) {
   const writer = yield* Writer;
@@ -630,11 +643,7 @@ const watchersOf = Effect.fnUntraced(function* (ticketId: TicketId) {
     .select({ adminId: ticketWatchers.adminId })
     .from(ticketWatchers)
     .where(eq(ticketWatchers.ticketId, ticketId));
-  if (Array.isReadonlyArrayEmpty(watching)) return [];
-  return Array.intersection(
-    Array.map(watching, Struct.get("adminId")),
-    Array.map(yield* workersAt(ticketId), Struct.get("id")),
-  );
+  return yield* amongWorkersAt(ticketId, Array.map(watching, Struct.get("adminId")));
 });
 
 interface News {

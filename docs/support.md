@@ -11,8 +11,9 @@ and what happened to it.
 ## Who sees a ticket
 
 Every ticket is in one department. Whoever belongs to departments sees the tickets of those, and the ones that they were
-given. Whoever belongs to none sees all of them. Customers see their own, and a visitor sees the one whose link was in
-their mail.
+given. Whoever belongs to none sees all of them. The mails about a ticket in **Operations → Records** and at its customer are
+for the same people. Mails that came in and are in no ticket are for everybody who may look at tickets. Customers see their
+own tickets, and a visitor sees the one whose link was in their mail.
 
 If visitors no longer have that link, the address of the ticket without its key, such as `/tickets/3UEDQ5LK`, asks for their
 e-mail address and sends another one there. Without a number they get a mail for each of their tickets that is not closed. The page

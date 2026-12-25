@@ -33,6 +33,7 @@ import { grants } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
 import { maxAttachments, taggedNumber, type TicketNumber, withoutTags } from "#domain/Support";
 import { Email } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
@@ -136,13 +137,7 @@ const longestHtml = 1_000_000;
 const cut = (length: number) => (text: string) => String.toWellFormed(String.takeLeft(length)(text));
 
 const inOneLine = (text: string): string =>
-  pipe(
-    text,
-    String.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, " "),
-    cut(longestSubject),
-    String.normalize("NFC"),
-    String.trim,
-  );
+  pipe(text, String.replace(/[\p{Cc}\p{Zl}\p{Zp}\s]+/gu, " "), cut(longestSubject), normalized("NFC"), String.trim);
 
 const inLines = (text: string): string =>
   pipe(
@@ -150,7 +145,7 @@ const inLines = (text: string): string =>
     String.replace(/\r\n?/g, "\n"),
     String.replace(/[^\P{Cc}\n\t]/gu, ""),
     cut(longestMessage),
-    String.normalize("NFC"),
+    normalized("NFC"),
     String.trim,
   );
 
@@ -298,8 +293,11 @@ const letterOf = Effect.fnUntraced(function* (
     ...texts.value,
     answer,
     others: Array.difference(addressesIn(mail, "cc"), [from, ...own.addresses]),
-    languages: Array.flatMap(["accept-language", "content-language"], (name) =>
-      Array.flatMap(headersOf(mail, name), accepted),
+    languages: accepted(
+      Array.join(
+        Array.flatMap(["accept-language", "content-language"], (name) => headersOf(mail, name)),
+        ",",
+      ),
     ),
   } satisfies Letter;
 });

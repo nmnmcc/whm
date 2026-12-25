@@ -1,8 +1,9 @@
 import { assert, layer } from "@effect/vitest";
+import { eq } from "drizzle-orm";
 import { Array, Effect, Redacted, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
-import type { ActivityId, AdminId, TicketId } from "#domain/Ids";
+import type { ActivityId, AdminId, CustomerId, TicketId } from "#domain/Ids";
 import { block } from "#domain/Redaction";
 import { noTargets } from "#domain/ReplyTimes";
 import type {
@@ -17,8 +18,11 @@ import { Email } from "#domain/Text";
 import { always } from "#domain/WorkTime";
 import type { ActorKind } from "#server/Actor";
 import { withFiles } from "#server/Attachments";
-import { Database } from "#server/database/Database";
+import { Database, Writer } from "#server/database/Database";
+import * as tables from "#server/database/schema/index";
 import * as Filing from "#server/Filing";
+import * as Incoming from "#server/Incoming";
+import * as Mails from "#server/Mails";
 import { inquiry, known, operation } from "#server/Operation";
 import * as ReplyTimes from "#server/ReplyTimes";
 import * as Staff from "#server/Staff";
@@ -52,6 +56,17 @@ const changesOf = ({ events }: StaffTicketView) =>
 
 const said = ({ replies }: TicketView) =>
   Array.map(replies, ({ author, message, name }) => `${author} ${name ?? ""}: ${message}`);
+
+/** Mails the customer that a ticket is closed, which repeats none of its messages. */
+const tell = (id: CustomerId, ticketId: TicketId) =>
+  Effect.gen(function* () {
+    yield* operation(
+      Writer.use((writer) =>
+        writer.update(tables.tickets).set({ status: "closed" }).where(eq(tables.tickets.id, ticketId)),
+      ),
+    );
+    yield* Post.deliver({ _tag: "Customer", id }, { _tag: "TicketClosed", ticketId, asksOpinion: false });
+  });
 
 const merge = (admin: AdminId, ...tickets: ReadonlyArray<TicketId>) =>
   operation(Filing.merge({ tickets })).pipe(asAdmin(admin));
@@ -201,6 +216,68 @@ layer(Post.layer, { buildPerTest: true })("Filing", (test) => {
       yield* answer(admin, ticket.id, { internal: true });
       const first = yield* known(Effect.succeed(asked));
       assert.strictEqual(yield* answerOf(removeReply(ticket.id, first.id)), "ticket_without_message");
+    }),
+  );
+
+  test.effect("goes with the mails that have only its subject", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const ticket = yield* open(id, desk);
+      const other = yield* open(id, desk);
+      yield* tell(id, other.id);
+      yield* merge(admin, ticket.id, other.id);
+      const logged = Effect.map(inquiry(Mails.log({})).pipe(asAdmin(admin)), ({ entries }) =>
+        Array.map(entries, ({ subject }) => subject),
+      );
+      const [before] = yield* logged;
+      assert.include(before, question.subject);
+      const redaction = { words: [question.subject] };
+      yield* operation(Filing.redact(ticket.id, redaction)).pipe(asAdmin(admin));
+      const [after] = yield* logged;
+      assert.notInclude(after, question.subject);
+      yield* operation(Filing.remove(ticket.id)).pipe(asAdmin(admin));
+      assert.isEmpty(yield* logged);
+    }),
+  );
+
+  test.effect("is told of by the logs of mails only to whoever sees it", () =>
+    Effect.gen(function* () {
+      const { admin, desk, id } = yield* office;
+      const { id: ticketId } = yield* open(id, desk);
+      yield* tell(id, ticketId);
+      const [sent] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
+      const mail = yield* known(Effect.succeed(sent));
+      const arrival = { sender: null, senderName: "Eve", recipient: null, subject: "Help", message: "Secret." };
+      const replyId = (yield* known(Effect.succeed((yield* staffView(admin, ticketId)).replies[0]))).id;
+      yield* operation(Incoming.record(arrival, { outcome: "answered", ticketId, replyId }));
+      yield* operation(Incoming.record(arrival, { outcome: "ignored", reason: "automatic", filter: null }));
+      const incoming = yield* Database.use(({ read }) => read.query.incomingMails.findMany({ orderBy: { id: "asc" } }));
+
+      const seen = Effect.gen(function* () {
+        const logs = yield* Effect.all([Mails.log({}), Mails.log({}, id), Incoming.list({})]);
+        const found = yield* Effect.all([
+          ...Array.map([undefined, id], (of) => Effect.isSuccess(Mails.mail(mail.id, of))),
+          ...Array.map(incoming, (one) => Effect.isSuccess(Incoming.view(one.id))),
+        ]);
+        return [...Array.map(logs, ({ entries }) => entries.length), ...found];
+      }).pipe(inquiry);
+      assert.deepStrictEqual(yield* seen.pipe(asAdmin(admin)), [1, 1, 2, true, true, true, true]);
+      // Nobody has filed the last one, so it is in no department.
+      const seller = yield* addAdmin("Sales", [yield* addDepartment("Sales")]);
+      assert.deepStrictEqual(yield* seen.pipe(asAdmin(seller)), [0, 0, 1, false, false, false, true]);
+      const auditor = yield* addAdmin("Auditor");
+      const { roleId } = yield* Database.use(({ read }) =>
+        known(read.query.admins.findFirst({ where: { id: auditor } })),
+      );
+      yield* operation(
+        Writer.use((writer) =>
+          writer
+            .update(tables.roles)
+            .set({ permissions: ["logs", "customers"] })
+            .where(eq(tables.roles.id, roleId)),
+        ),
+      );
+      assert.deepStrictEqual(yield* seen.pipe(asAdmin(auditor)), [0, 0, 0, false, false, false, false]);
     }),
   );
 

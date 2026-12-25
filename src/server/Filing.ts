@@ -374,20 +374,16 @@ export const remove = Effect.fn("Filing.remove")(function* (id: TicketId) {
 const isReply = (ticketId: TicketId, id: TicketReplyId) =>
   and(eq(ticketReplies.ticketId, ticketId), eq(ticketReplies.id, id), eq(ticketReplies.held, false));
 
-/** The mails that a ticket has left in wsctl: those that repeated what was said there, and those that came in for it. */
-const mailsOf = (of: ReadonlyArray<TicketId>) =>
-  Effect.map(Database, ({ read }) => ({
-    sent: inArray(
-      emailLogs.replyId,
-      read.select({ id: ticketReplies.id }).from(ticketReplies).where(inArray(ticketReplies.ticketId, of)),
-    ),
-    received: inArray(incomingMails.ticketId, of),
-  }));
+/** The mails that a ticket has left in wsctl: those that told of it, and those that came in for it. */
+const mailsOf = (of: ReadonlyArray<TicketId>) => ({
+  sent: inArray(emailLogs.ticketId, of),
+  received: inArray(incomingMails.ticketId, of),
+});
 
 /** What holds some words in a ticket. A mail that came in quotes what others wrote before it. */
 const holding = Effect.fnUntraced(function* (id: TicketId, { words }: Redaction) {
   const { read } = yield* Database;
-  const { received, sent } = yield* mailsOf([id]);
+  const { received, sent } = mailsOf([id]);
   const holds = (...columns: ReadonlyArray<AnyPgColumn>) =>
     or(...Array.flatMap(columns, (column) => Array.map(words, (word) => sql`strpos(${column}, ${word}) > 0`)));
   return yield* Effect.all({
@@ -499,6 +495,7 @@ export const merge = Effect.fn("Filing.merge")(function* ({ into, tickets: ids }
       yield* Effect.forEach(others, (other) => (isOfSame(ticket, other) ? Effect.void : nameWriters(other)));
       yield* writer.update(ticketReplies).set({ ticketId: id }).where(inArray(ticketReplies.ticketId, formerIds));
       yield* writer.update(incomingMails).set({ ticketId: id }).where(inArray(incomingMails.ticketId, formerIds));
+      yield* writer.update(emailLogs).set({ ticketId: id }).where(inArray(emailLogs.ticketId, formerIds));
       const strangers = Array.map(
         Array.filter(others, (other) => !isOfSame(ticket, other)),
         Struct.get("id"),
@@ -606,6 +603,7 @@ export const split = Effect.fn("Filing.split")(function* (id: TicketId, { replie
       });
       yield* writer.update(ticketReplies).set({ ticketId: made.id }).where(isChosen);
       yield* writer.update(incomingMails).set({ ticketId: made.id }).where(inArray(incomingMails.replyId, replies));
+      yield* writer.update(emailLogs).set({ ticketId: made.id }).where(inArray(emailLogs.replyId, replies));
       yield* settle(id);
       yield* settle(made.id);
       if (tells) yield* tellRequester(made, { _tag: "TicketOpened", replyId: begin.id });
@@ -667,7 +665,7 @@ const block = (id: TicketId) =>
 export const foreseeRemoval = Effect.fn("Filing.foreseeRemoval")(function* ({ tickets: ids }: SomeTickets) {
   const { read } = yield* Database;
   const seen = yield* ticketsSeen(ids);
-  const { received, sent } = yield* mailsOf(seen);
+  const { received, sent } = mailsOf(seen);
   const theirs = inArray(ticketReplies.ticketId, seen);
   const counts = yield* Effect.all({
     messages: read.$count(ticketReplies, theirs),

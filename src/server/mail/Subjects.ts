@@ -1590,9 +1590,10 @@ const abouts = {
     return {
       facts: ({ format }) => ({
         day: format.day(format.dayOf(toldAt)),
+        // It is made of what its reader may see. Who reads the log may see less.
         entries: Array.map(found, ({ createdAt, link, subject }) => ({
           at: format.instant(createdAt),
-          subject,
+          subject: Redacted.make(subject),
           link: link ?? "",
         })),
       }),

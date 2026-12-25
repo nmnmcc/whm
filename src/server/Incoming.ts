@@ -1,18 +1,20 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, gt, inArray } from "drizzle-orm";
-import { Array, DateTime, Duration, Effect, pipe, String } from "effect";
+import { and, type AnyColumn, eq, gt, inArray, isNull, or, sql } from "drizzle-orm";
+import { Array, DateTime, Duration, Effect, Option, pipe, String } from "effect";
 
 import type { IncomingMailId, MailFilterId, TicketId, TicketReplyId } from "#domain/Ids";
 import type { IncomingFilter } from "#domain/Incoming";
 import { pageOf, size } from "#domain/Page";
 import type { MailFilterInput } from "#domain/Support";
 import type { Email } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 import type { IgnoredMail, MailFilterKind, RefusedMail } from "#domain/Vocabulary";
 
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import { after, containing, given } from "./database/Search.ts";
 import { asked, audit, first, known, Office } from "./Operation.ts";
+import { sight } from "./TicketSight.ts";
 
 const { incomingMails, mailFilters } = tables;
 
@@ -76,7 +78,7 @@ export const refusedToday = Effect.fnUntraced(function* (sender: Email) {
 });
 
 /** The form in which words are compared. */
-const plain = (text: string): string => pipe(text, String.normalize("NFKC"), String.toLowerCase);
+const plain = (text: string): string => pipe(text, normalized("NFKC"), String.toLowerCase);
 
 type Examined = Pick<Arrival, "message" | "subject"> & { readonly sender: Email };
 
@@ -106,14 +108,26 @@ const entry = {
 } as const;
 const ofTicket = { ticket: { columns: { id: true, number: true } } } as const;
 
+/**
+ * Whether whoever reads the log may read a mail of it. Those that are in no ticket are for everybody who may look at
+ * tickets.
+ */
+const isReadable = Effect.map(
+  sight,
+  (some) => (ticketId: AnyColumn) =>
+    Option.match(some, { onNone: () => sql`false`, onSome: (isSeen) => or(isNull(ticketId), isSeen(ticketId)) }),
+);
+
 /** The mails that came in, the latest first. */
 export const list = Effect.fn("Incoming.list")(function* ({ before, outcome, search }: IncomingFilter) {
   const { read } = yield* Database;
   const like = { ilike: containing(search ?? "") };
+  const isTheirs = yield* isReadable;
   const found = yield* read.query.incomingMails.findMany({
     where: {
       id: after(before),
       outcome: given(outcome),
+      RAW: ({ ticketId }) => given(isTheirs(ticketId)),
       ...(search === undefined || search === ""
         ? {}
         : { OR: [{ subject: like }, { sender: like }, { senderName: like }, { recipient: like }] }),
@@ -129,9 +143,10 @@ export const list = Effect.fn("Incoming.list")(function* ({ before, outcome, sea
 /** One of them with its whole text. */
 export const view = Effect.fn("Incoming.view")(function* (id: IncomingMailId) {
   const { read } = yield* Database;
+  const isTheirs = yield* isReadable;
   return yield* asked(
     read.query.incomingMails.findFirst({
-      where: { id },
+      where: { id, RAW: ({ ticketId }) => given(isTheirs(ticketId)) },
       columns: { ...entry, message: true, filter: true },
       with: ofTicket,
     }),

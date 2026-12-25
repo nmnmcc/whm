@@ -19,12 +19,13 @@ import { Database, Writer } from "./database/Database.ts";
 import { last, placeIn } from "./database/Position.ts";
 import * as tables from "./database/schema/index.ts";
 import { changing } from "./Filing.ts";
-import { mail, mailAdmin, mailStaff } from "./Jobs.ts";
+import { mail, mailStaff } from "./Jobs.ts";
 import { asked, audit, first, inquiry, known, Office, office, onItsOwn, operation } from "./Operation.ts";
 import * as ReplyTimes from "./ReplyTimes.ts";
 import {
   actionColumns,
   actionOf,
+  amongWorkersAt,
   asStaff,
   fieldsChanged,
   isOpinionDue,
@@ -34,6 +35,7 @@ import {
   record,
   referenceOf,
   say,
+  tellAmong,
   tellAssignee,
   tellRequester,
   tellWatchers,
@@ -228,8 +230,8 @@ const follow = (rule: Rule, id: TicketId) =>
       const { adminIds, department } = rule.tells;
       const message = { _tag: "StaffTicketRule", ticketId: id, rule: rule.name } as const;
       yield* department
-        ? mail({ _tag: "Staff", notice: "tickets", also: adminIds }, message)
-        : Effect.forEach(adminIds, (adminId) => mailAdmin(adminId, message), { discard: true });
+        ? mail({ _tag: "Staff", notice: "tickets", also: yield* amongWorkersAt(id, adminIds) }, message)
+        : tellAmong(id, adminIds, message);
     }),
   );
 
@@ -284,7 +286,7 @@ const remind = ({ reader, reminderId, replyId, ticketId }: ReplyTimes.Unreminded
       yield* ReplyTimes.remember(still.value);
       const message = { _tag: "StaffReplyDue", replyId, dueAt: still.value.dueAt } as const;
       yield* ReminderReader.match(reader, {
-        Admin: ({ adminId }) => mailAdmin(adminId, message),
+        Admin: ({ adminId }) => tellAmong(ticketId, [adminId], message),
         Department: () => mailStaff(message),
         Assignee: () =>
           Predicate.isNull(assigneeId) ? mailStaff(message) : tellAssignee(ticketId, assigneeId, message),

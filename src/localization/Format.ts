@@ -19,6 +19,7 @@ import * as Phone from "#domain/Phone";
 import * as Rate from "#domain/Rate";
 import type { Span } from "#domain/Spans";
 import type { CountryCode, CurrencyCode, Extension, HostName } from "#domain/Text";
+import { normalized } from "#domain/Unicode";
 
 import { kept } from "./Kept.ts";
 import type { Count } from "./Plural.ts";
@@ -41,7 +42,7 @@ const numberParser = (locale: string) => {
     pipe(
       parts,
       Array.findFirst((part) => part.type === type),
-      Option.match({ onNone: () => usual, onSome: ({ value }) => String.normalize("NFKC")(value) }),
+      Option.match({ onNone: () => usual, onSome: ({ value }) => normalized("NFKC")(value) }),
     );
   const group = partOf("group", ",");
   const decimal = partOf("decimal", ".");
@@ -52,7 +53,7 @@ const numberParser = (locale: string) => {
   );
   return (text: string): Option.Option<string> =>
     pipe(
-      String.trim(String.normalize("NFKC")(text)),
+      String.trim(normalized("NFKC")(text)),
       String.replace("−", "-"),
       String.match(pattern),
       Option.map(
@@ -73,7 +74,7 @@ const hoursAlone = new RegExp(globalThis.String.raw`^(.+?)\s*(?:${hourWord})?$`,
 
 /** Reads some time in whole minutes. The words for hours and minutes begin alike in all languages that wsctl speaks. */
 const minutesParser = (parseNumber: (text: string) => Option.Option<string>) => (text: string) => {
-  const typed = String.trim(String.normalize("NFKC")(text));
+  const typed = String.trim(normalized("NFKC")(text));
   return pipe(
     String.match(typed, hoursAndMinutes),
     Option.map(([, hours, minutes]) => 60 * globalThis.Number(hours) + globalThis.Number(minutes)),

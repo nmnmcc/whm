@@ -2,16 +2,17 @@
  * A telephone number with its country calling code, such as `+81 3 1234 5678`, stored without spaces. People may leave
  * the code out where the country is known.
  */
-import { Predicate, Schema, SchemaTransformation, String } from "effect";
+import { Predicate, Schema, SchemaTransformation } from "effect";
 import { isSupportedCountry, parsePhoneNumberFromString } from "libphonenumber-js";
 
 import { completed } from "./Completed.ts";
 import { expects } from "./Problem.ts";
+import { normalized } from "./Unicode.ts";
 
 /** A number without a calling code is read as it is dialled in the country, if there is one. */
 const parse = (text: string, country = "") =>
   parsePhoneNumberFromString(
-    String.normalize("NFKC")(text),
+    normalized("NFKC")(text),
     isSupportedCountry(country) ? { defaultCountry: country } : undefined,
   );
 
