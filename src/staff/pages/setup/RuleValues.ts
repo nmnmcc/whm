@@ -170,7 +170,6 @@ const tellingIn = (words: Wording, texts: StaffTexts, { currencies, departments 
     panelPasswordSigns: onOff,
     acceptPaidOrders: onOff,
     checkNewCustomers: onOff,
-    afterOrder: named(own.afterOrder),
     mailFirstInvoice: onOff,
     firstInvoiceDays: days,
     priceNoticeDays: days,

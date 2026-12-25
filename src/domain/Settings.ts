@@ -36,7 +36,6 @@ import { NumberPattern } from "./Support.ts";
 import { CountryCode, Email, Extension, Line, Notes, OptionalLine, WebAddress } from "./Text.ts";
 import { inEach, MaybeLine, TranslatedNotes } from "./Translated.ts";
 import {
-  AfterOrder,
   type DocumentKind,
   LockableField,
   ProfileField,
@@ -415,8 +414,6 @@ const usual = {
   acceptPaidOrders: setting(Schema.Boolean, true),
   /** Whether orders of customers without a running service wait until staff have looked at them. */
   checkNewCustomers: setting(Schema.Boolean, false),
-  /** What customers see first when they have ordered: the order, its invoice, or the page of the payment provider. */
-  afterOrder: setting(AfterOrder, "invoice"),
   mailFirstInvoice: setting(Schema.Boolean, true),
   /** How many days customers have for the first invoice of an order. */
   firstInvoiceDays: setting(Days, 0),
@@ -739,7 +736,6 @@ export const sectionOf: Readonly<
   panelPasswordSigns: "services",
   acceptPaidOrders: "services",
   checkNewCustomers: "services",
-  afterOrder: "services",
   mailFirstInvoice: "services",
   firstInvoiceDays: "services",
   priceNoticeDays: "services",

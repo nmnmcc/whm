@@ -100,6 +100,7 @@ import {
   keptPage,
   notificationsPage,
   payMethodsPage,
+  orderReturnPage,
   returnPage,
   sharedPaymentPage,
   sharedReturnPage,
@@ -108,9 +109,8 @@ import * as Ways from "./Ways.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** What is paid, and whose it is. What belongs to someone else is not found. */
-export interface Subject {
+export interface Subject extends Payables.Payment {
   readonly customerId: CustomerId;
-  readonly id: PayableId;
   /** With what somebody else pays for the customer. */
   readonly link?: {
     readonly token: Redacted.Redacted;
@@ -415,7 +415,7 @@ const refundFailed = Effect.fnUntraced(function* (
  * Writes into the log that somebody could not pay at the provider. A provider
  * tells the same more than once, which is no news until it is tried again.
  */
-const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayName, reason: string) {
+const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: GatewayName, why: Holds.Why) {
   const writer = yield* Writer;
   const invoice = yield* Ledger.invoiceOf(id);
   if (invoice.status !== "unpaid") return;
@@ -429,8 +429,8 @@ const noteFailure = Effect.fnUntraced(function* (id: InvoiceId, gateway: Gateway
     orderBy: { id: "desc" },
   });
   const told = latest?.activity;
-  if (told !== undefined && "reason" in told && told.reason === reason) return;
-  yield* auditAccount({ _tag: "PaymentFailed", ...Ledger.reference(invoice), gateway, reason });
+  if (told !== undefined && "reason" in told && told.reason === why.reason) return;
+  yield* auditAccount({ _tag: "PaymentFailed", ...Ledger.reference(invoice), gateway, ...why });
 });
 
 const bookOther = Effect.fnUntraced(function* (
@@ -454,10 +454,11 @@ const bookOther = Effect.fnUntraced(function* (
           const waiting = yield* Effect.forEach(ids, (id) => Holds.wait(id, named));
           return Array.some(waiting, Boolean) ? yield* tellHowItStands("PaymentPending", payableId) : undefined;
         }
-        const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, event.reason));
+        const why = { reason: event.reason, cause: event.cause ?? null };
+        const failed = yield* Effect.forEach(ids, (id) => Holds.fail(id, named, why));
         // Nobody who waits for it has read yet that it did not go through.
         if (Array.some(failed, Boolean)) return yield* tellHowItStands("PaymentFailed", payableId);
-        return yield* Effect.forEach(ids, (id) => noteFailure(id, gateway, event.reason), { discard: true });
+        return yield* Effect.forEach(ids, (id) => noteFailure(id, gateway, why), { discard: true });
       }),
     ),
   );
@@ -598,7 +599,7 @@ const holder = Effect.map(Account, ({ customer }): Holder => ({
 }));
 
 /** What is paid, as a processor sees it. */
-const payableOf = Effect.fnUntraced(function* ({ id, link }: Subject, gateway: GatewayName) {
+const payableOf = Effect.fnUntraced(function* ({ id, link, order }: Subject, gateway: GatewayName) {
   const { settings } = yield* Office;
   const customer = yield* holder;
   const { messages } =
@@ -616,8 +617,8 @@ const payableOf = Effect.fnUntraced(function* ({ id, link }: Subject, gateway: G
       ? {
           payer: customer,
           holder: customer,
-          returnUrl: yield* returnPage(id, gateway),
-          cancelUrl: yield* Payables.pageOf(id),
+          returnUrl: yield* order === undefined ? returnPage(id, gateway) : orderReturnPage(order, gateway),
+          cancelUrl: yield* Payables.pageOf({ id, order }),
         }
       : {
           payer: { ...customer, language: link.language, email: link.email ?? customer.email },
@@ -750,6 +751,10 @@ export const checkout = Effect.fn("Payments.checkout")(function* (
 ) {
   yield* allow(subject.link === undefined ? subject.customerId : subject.id);
   yield* inquiry(holdTo(subject, gateway));
+  // They come back to nothing else than what they pay for.
+  if (subject.order !== undefined && (yield* Payables.ofOrder(subject.order)).id !== subject.id) {
+    return yield* new NotFound();
+  }
   const opened = yield* Modules.gateway(gateway);
   // Somebody else has nothing kept here with which they could pay.
   if (subject.link !== undefined && opened.paysFromKept === true) return yield* new NotFound();
@@ -885,8 +890,14 @@ export const cameBack = Effect.fn("Payments.cameBack")(function* (
 });
 
 /** The same for whoever it is that comes back: it counts only what the processor says. */
-export const returned = (id: PayableId, gateway: GatewayName, parameters: Readonly<Record<string, string>>) =>
-  Effect.flatMap(Payables.ownerOf(id), (customerId) => cameBack({ customerId, id }, gateway, parameters));
+export const returned = (
+  payment: Payables.Payment,
+  gateway: GatewayName,
+  parameters: Readonly<Record<string, string>>,
+) =>
+  Effect.flatMap(Payables.ownerOf(payment.id), (customerId) =>
+    cameBack({ ...payment, customerId }, gateway, parameters),
+  );
 
 /**
  * Whether what a customer pays by a code is paid. While they look at codes,
@@ -1091,7 +1102,7 @@ const alone = <A, E, R>(effect: Effect.Effect<A, E, R>, { customerId, id }: Subj
 const declined = <E, R>(
   { customerId, id }: Subject,
   { gateway, label: method }: Method,
-  { detail: reason }: ModuleError,
+  { cause, detail: reason }: ModuleError,
   then: Effect.Effect<void, E, R>,
 ) =>
   operation(
@@ -1109,6 +1120,7 @@ const declined = <E, R>(
               method,
               amount,
               reason,
+              cause: cause ?? null,
             });
           }),
         );

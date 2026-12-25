@@ -113,7 +113,6 @@ export const settings: Messages["settings"] = {
     panelPasswordSigns: { label: "新しいパスワードの記号" },
     acceptPaidOrders: { label: "支払い済みの注文を自動で承認する" },
     checkNewCustomers: { label: "新規顧客の注文を確認する" },
-    afterOrder: { label: "注文後のページ" },
     mailFirstInvoice: { label: "最初の請求書をメールで送る" },
     firstInvoiceDays: { label: "注文のお支払い期限" },
     priceNoticeDays: { label: "新しい料金の予告期間" },

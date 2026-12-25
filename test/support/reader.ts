@@ -39,7 +39,6 @@ const site: SiteView = {
   consent: { isAsked: true, text: {} },
   affiliates: true,
   cancellation: true,
-  afterOrder: "invoice",
   renewAhead: false,
   keepsPayMethods: true,
   looksAtDomains: true,

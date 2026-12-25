@@ -1,7 +1,6 @@
 /** An invoice: how it stands and what comes next, what was tried to pay it, what it bills, and in front the ways to pay it. */
 import { Array, DateTime, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, Router, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { DownloadButton, LinkButton } from "#components/Button";
@@ -26,7 +25,7 @@ import { addressIn } from "#domain/Site";
 import { moduleName, paidWith } from "#localization/Cells";
 import { settlementOf, sumsOf } from "#localization/Sums";
 
-import { addresses, queries } from "../../Client.ts";
+import { addresses } from "../../Client.ts";
 import { History } from "../../History.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -37,33 +36,11 @@ import { ChargeDay } from "./ChargeDay.ts";
 import { ObjectionForm } from "./Objection.ts";
 import { OpenLinks } from "./OpenLinks.ts";
 import { isLate, StandingOf } from "./Owed.ts";
+import { AwaitPayment, canBePaid, GetInvoice } from "./OwnInvoice.ts";
 import { payLink } from "./PayLink.ts";
 import { Payment } from "./Payment.ts";
 import { PurchaseLinks } from "./PurchaseLinks.ts";
 import { ShareForm } from "./ShareForm.ts";
-
-class GetInvoice extends UiHttpApi.QueryService<GetInvoice>()("customer/GetInvoice", {
-  ...queries,
-  group: "billing",
-  endpoint: "invoice",
-}) {}
-/** The same invoice while a payment for it is on its way. */
-class AwaitPayment extends UiHttpApi.QueryService<AwaitPayment>()("customer/AwaitPayment", {
-  ...queries,
-  group: "billing",
-  endpoint: "invoice",
-  refetchInterval: (result) =>
-    AsyncResult.isSuccess(result) && (result.value.status !== "unpaid" || result.value.hold !== null)
-      ? undefined
-      : "5 seconds",
-}) {}
-
-/** Whether anything can pay it at all. */
-const canBePaid = ({ ways }: OwnInvoiceView) =>
-  ways !== null &&
-  (ways.credit > 0 ||
-    Array.isReadonlyArrayNonEmpty(ways.gateways) ||
-    Array.some(ways.payMethods, ({ isUsable }) => isUsable));
 
 /** It only leads to the forms in front of the page, so it needs nothing itself. */
 const InvoiceMenu = More.make<InvoiceId, string, Readonly<Record<string, never>>>("InvoiceMenu", InvoiceId, {});
@@ -99,7 +76,7 @@ export const Invoice = Html.component({
     view: (h) => {
       const { texts, visit, words } = h.reads;
       const { format, messages, naming, today } = words;
-      const { common, document, vocabulary } = messages;
+      const { document, vocabulary } = messages;
       const { corrections: ofNotes, invoice: own, invoices: list, owed, share: ofLinks } = texts.billing;
       const { form, payment } = h.props.route.search;
 
@@ -266,7 +243,7 @@ export const Invoice = Html.component({
                             charge,
                             back: CustomerRoute.Invoice.href({ params: { id } }),
                           },
-                          onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Finished() },
+                          onEmit: { Begun: () => Message.Begun(), Done: () => Message.Finished() },
                         }),
                     },
                   }),
@@ -412,7 +389,7 @@ export const Invoice = Html.component({
                       { name: document.method, cell: triedWith },
                       {
                         name: ofNotes.reason,
-                        cell: ({ isEnded }) => isEnded && Status(h, "bad", common.payMethods.expired),
+                        cell: ({ cause }) => cause !== null && Status(h, "bad", vocabulary.failureCause[cause]),
                       },
                       {
                         name: document.amount,

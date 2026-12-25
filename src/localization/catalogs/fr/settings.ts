@@ -116,7 +116,6 @@ export const settings: Messages["settings"] = {
     panelPasswordSigns: { label: "Caractères spéciaux dans les nouveaux mots de passe" },
     acceptPaidOrders: { label: "Accepter automatiquement les commandes payées" },
     checkNewCustomers: { label: "Vérifier les commandes des nouveaux clients" },
-    afterOrder: { label: "Page après la commande" },
     mailFirstInvoice: { label: "Envoyer la première facture par e-mail" },
     firstInvoiceDays: { label: "Délai de paiement d’une commande" },
     priceNoticeDays: { label: "Préavis des nouveaux prix" },

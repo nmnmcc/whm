@@ -172,6 +172,27 @@ export const WaysToPay = Schema.Struct({
 });
 export type WaysToPay = typeof WaysToPay.Type;
 
+/** Why a payment did not go through, as far as whoever pays can do something about it and their bank tells it. */
+export const FailureCause = Schema.Literals([
+  /** The account has not enough money, or the card has no room left for the amount. */
+  "funds",
+  /** The card has expired. */
+  "expired",
+  /** The number, the last month or the security code is wrong. */
+  "details",
+  /** The bank has asked its customer to confirm the payment, and they did not. */
+  "unconfirmed",
+  /** The bank allows no such payments, such as those over the internet or in another currency. */
+  "disallowed",
+  /** The bank account is closed or blocked, or its holder has withdrawn the mandate. */
+  "closed",
+  /** Whoever wanted to pay gave up, or took too long. */
+  "abandoned",
+  /** The bank has declined it and says no more, or says what is better cleared up with the bank. */
+  "declined",
+]);
+export type FailureCause = typeof FailureCause.Type;
+
 /** What the customer does to pay. */
 export const Checkout = Schema.TaggedUnion({
   /** The customer goes to a page of the processor. */

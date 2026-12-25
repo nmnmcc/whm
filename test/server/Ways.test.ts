@@ -120,7 +120,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       yield* Payments.checkout({ customerId, id }, "stripe", computer);
       // The rate changes, but the customer pays what they were shown.
       yield* operation(Currencies.edit(eur, { decimals: 2, rate: 0.95 }));
-      yield* Payments.returned(id, "stripe", { session: "pay-1" });
+      yield* Payments.returned({ id }, "stripe", { session: "pay-1" });
       const [payment, ...others] = yield* paymentsOf(customerId);
       World.isWith(payment, { amount: 1000, takenAmount: 900, takenCurrency: eur, rate: 0.9 });
       assert.lengthOf(others, 0);
@@ -165,7 +165,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
       yield* Payments.checkout({ customerId, id }, "stripe", computer);
-      yield* Payments.returned(id, "stripe", { session: "pay-1" });
+      yield* Payments.returned({ id }, "stripe", { session: "pay-1" });
       const payment = yield* paymentOf(customerId);
       yield* Payments.refund(payment.id, {
         amount: Amount.Positive.make(500),
@@ -189,7 +189,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
       yield* Payments.checkout({ customerId, id }, "stripe", computer);
-      yield* Payments.returned(id, "stripe", { session: "pay-1" });
+      yield* Payments.returned({ id }, "stripe", { session: "pay-1" });
       yield* World.tell({
         _tag: "Disputed",
         payment: "pay-1",
@@ -213,7 +213,7 @@ layer(World.layer, { buildPerTest: true })("A way that takes another currency", 
       yield* inEuros;
       const { customerId, id } = yield* invoiced;
       yield* Payments.checkout({ customerId, id }, "stripe", computer);
-      yield* Payments.returned(id, "stripe", { session: "pay-1" });
+      yield* Payments.returned({ id }, "stripe", { session: "pay-1" });
       const { lines } = yield* inquiry(
         ofAccount(customerId)(
           Books.statement({ from: CalendarDate.make("2000-01-01"), until: CalendarDate.make("2099-12-31") }),

@@ -155,7 +155,7 @@ export const JointPayment = Html.component({
                     h.div.class("card").children(
                       Payment(h, {
                         props: { id, about: document.total, balance, ways, charge: null, back: null },
-                        onEmit: { Begun: () => Message.Begun(), Paid: () => Message.Paid() },
+                        onEmit: { Begun: () => Message.Begun(), Done: () => Message.Paid() },
                       }),
                     ),
                   ),

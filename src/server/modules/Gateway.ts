@@ -19,7 +19,7 @@ import type { Language } from "#domain/Language";
 import type { Means, Told, Words } from "#domain/Modules";
 import type { Money } from "#domain/Money";
 import type { Kept, MoneyMoved } from "#domain/MoneyMoved";
-import type { Element, Month } from "#domain/Payments";
+import type { Element, FailureCause, Month } from "#domain/Payments";
 import type { CountryCode, CurrencyCode, Email } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
 
@@ -99,7 +99,10 @@ export type Event =
       readonly _tag: "Failed";
       readonly payableId: PayableId;
       readonly reference: string;
+      /** In the words of the provider, for staff. */
       readonly reason: string;
+      /** The same for whoever has paid, if it is one of those that they can do something about. */
+      readonly cause?: FailureCause | undefined;
     }
   | {
       /**
