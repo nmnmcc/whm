@@ -275,6 +275,16 @@ export const neededFor: Readonly<Record<ExportKind, Permission>> = {
   transactions: "billing",
 };
 
+/** What somebody has to be allowed to see for what an export tells, also of those that it leaves out. */
+export const needsOfExport = ({
+  columns,
+  filters,
+  kind,
+}: Pick<ExportInput, "columns" | "filters" | "kind">): Array.NonEmptyReadonlyArray<Permission> =>
+  kind === "customers" && Array.contains([...columns, ...Array.map(filters, ({ column }) => column)], "credit")
+    ? [neededFor[kind], "billing"]
+    : [neededFor[kind]];
+
 export const changingOf = (kind: ExportKind): Permission => neededTo(Permission.literals, "POST", neededFor[kind]);
 
 /** The kinds of which someone may make exports, by what they may do. */

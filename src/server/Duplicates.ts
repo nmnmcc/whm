@@ -17,7 +17,7 @@ import { refuse } from "./Ledger.ts";
 import { Account, asked, auditAccount } from "./Operation.ts";
 import { postalOf } from "./Places.ts";
 import { ofCustomer } from "./Reference.ts";
-import { self } from "./Staff.ts";
+import { permitted, self } from "./Staff.ts";
 
 const { admins, customers, domains, ignoredDuplicates } = tables;
 const older = alias(customers, "older");
@@ -80,7 +80,8 @@ const pairs = Effect.fnUntraced(function* (
 /** What is shown of accounts beside each other, by their IDs. */
 const sidesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
   const { read } = yield* Database;
-  const products = yield* Accounts.productsOf(ids);
+  const may = yield* permitted;
+  const products = may("services") ? yield* Accounts.productsOf(ids) : {};
   const found = yield* read.query.customers.findMany({
     where: { id: { in: [...ids] } },
     ...ofCustomer,
@@ -101,7 +102,7 @@ const sidesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
     },
   });
   return Record.fromIterableWith(
-    Array.flatMap(found, ({ address, credit, email, money, status, ...customer }) =>
+    Array.flatMap(found, ({ address, credit, domains: held, email, money, status, ...customer }) =>
       email === null || status === "erased"
         ? []
         : [
@@ -110,8 +111,9 @@ const sidesOf = Effect.fnUntraced(function* (ids: ReadonlyArray<CustomerId>) {
               email,
               status,
               postal: postalOf(address),
-              credit: { amount: credit, currency: money },
-              products: products[customer.id] ?? [],
+              currency: money.code,
+              ...(may("billing") ? { credit: { amount: credit, currency: money } } : {}),
+              ...(may("services") ? { holdings: { products: products[customer.id] ?? [], domains: held } } : {}),
             },
           ],
     ),
@@ -136,7 +138,7 @@ export const list = Effect.fn("Duplicates.list")(function* ({ before, state, ...
         alike: [
           ...(hasOneName ? (["name"] as const) : []),
           ...by,
-          ...(one.credit.currency.code === other.credit.currency.code ? (["currency"] as const) : []),
+          ...(one.currency === other.currency ? (["currency"] as const) : []),
         ],
         ignored: ignoredAt === null ? null : { by: ignoredBy, at: ignoredAt },
       } satisfies DuplicateEntry,

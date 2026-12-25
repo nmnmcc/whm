@@ -86,7 +86,7 @@ export const TicketCustomer = Html.component({
       const search = { customerId: customer.id };
 
       const known = Option.getOrNull(AsyncResult.value(found));
-      const balances = visit.sees("Invoices") ? known : null;
+      const money = known?.money;
       /** The first of some records, and the way to the others if there are more. */
       const some = <A extends { readonly id: string }, const C extends View.Children<never>>(
         result: AsyncResult.AsyncResult<{ readonly entries: ReadonlyArray<A> }, unknown>,
@@ -147,16 +147,16 @@ export const TicketCustomer = Html.component({
             ],
             [
               labels.unpaid,
-              balances === null || balances.unpaid.amount === 0
+              money === undefined || money.unpaid.amount === 0
                 ? null
                 : h.div.class("stack stack-s").children(
-                    h.strong(format.money(balances.unpaid)),
+                    h.strong(format.money(money.unpaid)),
                     some(invoices, StaffRoute.Invoices.href({ search: unpaidOf(customer.id) }), (invoice) => [
                       InvoiceLink(h, words, visit, invoice),
                     ]),
                   ),
             ],
-            [labels.credit, balances === null || balances.credit.amount === 0 ? null : format.money(balances.credit)],
+            [labels.credit, money === undefined || money.credit.amount === 0 ? null : format.money(money.credit)],
             [
               titles.Tickets,
               Array.isReadonlyArrayEmpty(others)

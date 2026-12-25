@@ -662,8 +662,8 @@ layer(services, { buildPerTest: true })("The API", (test) => {
   test.effect("gives exports and the books to whom may see what they hold, and lets make them who may change it", () =>
     Effect.gen(function* () {
       const invoices = { name: "Open invoices", kind: "invoices", columns: ["number"], filters: [] };
-      const add = (headers: Readonly<Record<string, string>>) =>
-        Effect.map(send("/api/staff/exports", { method: "POST", body: invoices, headers }), ({ status }) => status);
+      const add = (headers: Readonly<Record<string, string>>, body: Schema.Json = invoices) =>
+        Effect.map(send("/api/staff/exports", { method: "POST", body, headers }), ({ status }) => status);
       const reader = yield* staffSession(yield* makeAdmin("reader", ["reports.income"]));
       const viewer = yield* staffSession(yield* makeAdmin("viewer", ["reports.income", "billing"]));
       const clerk = yield* staffSession(yield* makeAdmin("clerk", ["reports.income", "billing.change"]));
@@ -674,6 +674,14 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       assert.deepStrictEqual(yield* listed(reader), []);
       assert.strictEqual(yield* statusWith("/api/staff/books", reader.cookie), 403);
       assert.isTrue(isLetIn(yield* statusWith("/api/staff/books", viewer.cookie)));
+
+      // What customers have paid ahead is for whoever sees billing, also if an export only leaves out others by it.
+      const seller = yield* staffSession(yield* makeAdmin("seller", ["reports.income", "customers.change"]));
+      const customers = { name: "Customers", kind: "customers", columns: ["customer"], filters: [] };
+      assert.strictEqual(yield* add(seller, customers), 200);
+      assert.strictEqual(yield* add(seller, { ...customers, columns: ["customer", "credit"] }), 403);
+      const filters = [{ column: "credit", test: "atLeast", value: 1 }];
+      assert.strictEqual(yield* add(seller, { ...customers, filters }), 403);
     }),
   );
 

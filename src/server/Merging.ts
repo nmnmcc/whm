@@ -36,6 +36,7 @@ import {
   present,
   withAccount,
 } from "./Operation.ts";
+import { permitted } from "./Staff.ts";
 import * as Support from "./Support.ts";
 import * as Totals from "./Totals.ts";
 
@@ -129,11 +130,13 @@ const side = Effect.gen(function* () {
   const {
     customer: { id },
   } = yield* Account;
-  const products = yield* Accounts.productsOf([id]);
+  const may = yield* permitted;
   return {
     customer: yield* Accounts.staffView,
     totals: yield* Totals.ofCustomer,
-    products: Array.map(products[id] ?? [], Struct.pick(["name", "count"])),
+    ...(may("services")
+      ? { products: Array.map((yield* Accounts.productsOf([id]))[id] ?? [], Struct.pick(["name", "count"])) }
+      : {}),
     mails: yield* read.$count(tables.emailLogs, eq(tables.emailLogs.customerId, id)),
   };
 });

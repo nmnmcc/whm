@@ -107,7 +107,10 @@ layer(World.layer, { buildPerTest: true })("What staff see of a customer first",
       const { id } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
-      const owed = Effect.map(seen(id), ({ overdue, unpaid }) => [unpaid.amount, overdue.amount]);
+      const owed = Effect.map(seen(id), ({ money }): ReadonlyArray<number | undefined> => [
+        money?.unpaid.amount,
+        money?.overdue.amount,
+      ]);
       yield* World.setDay(invoice.dueOn);
       assert.deepStrictEqual(yield* owed, [1000, 0]);
       yield* World.setDay("2025-03-01");

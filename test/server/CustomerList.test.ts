@@ -13,11 +13,12 @@ import * as Accounts from "#server/Accounts";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Exports from "#server/Exports";
-import { inquiry, operation } from "#server/Operation";
+import { inquiry, ofAccount, operation } from "#server/Operation";
+import * as Orders from "#server/Orders";
 import * as Regrouping from "#server/Regrouping";
 import * as Several from "#server/Several";
 
-import { answerOf } from "../support/desk.ts";
+import { addAdmin, addColleague, answerOf, asAdmin } from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 type Address = typeof CustomerFilter.Encoded;
@@ -146,7 +147,7 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
       // 150 yen are a dollar, and have no cents.
       const { entries } = yield* part({ order: "-owed" });
       assert.deepStrictEqual(
-        Array.map(entries, ({ name, owed }) => [name, owed.amount, owed.currency]),
+        Array.map(entries, ({ debt, name }): ReadonlyArray<unknown> => [name, debt?.owed.amount, debt?.owed.currency]),
         [
           ["Further", 5000, { code: yen, decimals: 0 }],
           ["Near", 400, { code: World.usd, decimals: 2 }],
@@ -178,12 +179,12 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
 
       const { entries } = yield* part({ order: "name" });
       assert.deepStrictEqual(
-        Array.map(entries, ({ name, nextDue, overdueSince, owed, products }) => [
+        Array.map(entries, ({ debt, holdings, name }): ReadonlyArray<unknown> => [
           name,
-          owed.amount > Amount.zero,
-          overdueSince,
-          Array.map(products, Struct.get("count")),
-          nextDue,
+          debt?.owed.amount !== Amount.zero,
+          debt?.overdueSince,
+          Array.map(holdings?.products ?? [], Struct.get("count")),
+          holdings?.nextDue,
         ]),
         [
           ["Early", true, null, [], null],
@@ -326,6 +327,44 @@ layer(World.layer, { buildPerTest: true })("The list of customers", (test) => {
       const matching = String.split((yield* fileOf({ search: "two" })).text, "\r\n");
       assert.strictEqual(matching.length, 3);
       assert.include(matching[1], "Two,");
+    }),
+  );
+
+  test.effect("tells what customers owe and have only to those who may see it, also by whom it finds", () =>
+    Effect.gen(function* () {
+      yield* addAdmin("Root");
+      const clerk = yield* addColleague("Clerk", ["customers"]);
+      const { id } = yield* World.addCustomer("Late");
+      yield* World.addCustomer("Early");
+      const product = yield* World.addProduct({ prices: { monthly: 500 } });
+      const { order } = yield* World.order(id, { domains: [World.cartDomain("lates-shop.com")] });
+      yield* World.running(id, product);
+      yield* owing(id, 700);
+      yield* World.setDay("2025-03-15");
+
+      const { entries } = yield* part({ order: "-owed" }).pipe(asAdmin(clerk));
+      assert.deepStrictEqual(Array.map(entries, Struct.get("name")), ["Early", "Late"]);
+      for (const entry of entries) assert.doesNotHaveAnyKeys(entry, ["debt", "holdings"]);
+      assert.notProperty(yield* inquiry(ofAccount(id)(Accounts.staffView)).pipe(asAdmin(clerk)), "money");
+      assert.notProperty(yield* counted().pipe(asAdmin(clerk)), "overdue");
+      assert.deepStrictEqual((yield* inquiry(Accounts.choices).pipe(asAdmin(clerk))).products, []);
+      assert.include((yield* fileOf({})).text, "Credit");
+      const seller = yield* addColleague("Seller", ["orders"]);
+      const { checks } = yield* inquiry(Orders.staffView(order.id));
+      assert.lengthOf(checks.owed ?? [], 1);
+      assert.notProperty((yield* inquiry(Orders.staffView(order.id)).pipe(asAdmin(seller))).checks, "owed");
+      assert.notInclude((yield* fileOf({}).pipe(asAdmin(clerk))).text, "Credit");
+      const telling: ReadonlyArray<Address> = [
+        { owing: "any" },
+        { owing: "overdue" },
+        { productId: product },
+        { dueWithin: 60 },
+        { search: "lates-shop" },
+      ];
+      for (const address of telling) {
+        assert.include(Array.flatten(yield* all(address)), "Late");
+        assert.deepStrictEqual(yield* all(address).pipe(asAdmin(clerk)), [[]]);
+      }
     }),
   );
 });

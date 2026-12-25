@@ -67,7 +67,7 @@ layer(World.layer, { buildPerTest: true })("Accounts that may belong to the same
       assert.deepStrictEqual(alike, ["name", "address", "phone"]);
       assert.isNull(ignored);
       assert.deepStrictEqual(newer.postal, ["Linden weg 8", "50999 KOLN"]);
-      assert.deepStrictEqual(Array.map(older.products, Struct.get("count")), [1]);
+      assert.deepStrictEqual(Array.map(older.holdings?.products ?? [], Struct.get("count")), [1]);
 
       // It is enough that one of the two is whom staff look for.
       assert.deepStrictEqual(yield* pairs({ search: "noah" }), [["João", "Noah", "email"]]);

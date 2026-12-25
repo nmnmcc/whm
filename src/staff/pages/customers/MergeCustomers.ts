@@ -114,7 +114,7 @@ const MergerEffects = Html.component({
 
 const read = Schema.decodeUnknownOption(Two);
 const sides: ReadonlyArray<MergerSide> = ["this", "other"];
-const currencyOf = ({ customer }: ComparedAccount): string => customer.credit.currency.code;
+const currencyOf = ({ customer }: ComparedAccount): string => customer.currency;
 const invoicesOf = ({ totals: { money } }: ComparedAccount) =>
   money && Number.sumAll(Array.map(money.invoices, Struct.get("count")));
 
@@ -190,7 +190,7 @@ export const MergeCustomers = Html.component({
               ...countOf(titles.Tickets, both, ({ totals }) => totals.tickets?.all),
               ...countOf(titles.CustomerMails, both, Struct.get("mails")),
               ...sumOf(customers.totals.received, both, ({ totals }) => totals.money?.received),
-              ...sumOf(labels.credit, both, ({ customer }) => customer.credit),
+              ...sumOf(labels.credit, both, ({ customer }) => customer.money?.credit),
             ],
             key: ({ name }) => name,
             empty: { add: null },
@@ -207,15 +207,15 @@ export const MergeCustomers = Html.component({
       /** Two that cannot be one, with what tells whether they were meant. */
       const apart = (both: AccountComparison) => {
         const of = (account: ComparedAccount) => {
-          const { credit, createdAt, unpaid } = account.customer;
+          const { createdAt, money } = account.customer;
           const invoices = invoicesOf(account);
           return {
             name: CustomerLink(h, words, visit, account.customer),
             currency: h.span.class("late").children(currencyOf(account)),
-            products: format.list(productsIn(words, account.products)),
+            products: account.products === undefined ? null : format.list(productsIn(words, account.products)),
             invoices: invoices === undefined ? null : format.number(invoices),
-            unpaid: format.money(unpaid),
-            credit: format.money(credit),
+            unpaid: money === undefined ? null : format.money(money.unpaid),
+            credit: money === undefined ? null : format.money(money.credit),
             since: Day(h, words, format.dayOf(createdAt)),
           };
         };

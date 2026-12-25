@@ -331,7 +331,7 @@ layer(World.layer, { buildPerTest: true })("Customers", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       const product = yield* World.addProduct({ prices: { monthly: 1000 } });
-      const unpaid = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), (view) => view.unpaid.amount);
+      const unpaid = Effect.map(inquiry(ofAccount(id)(Accounts.staffView)), ({ money }) => money?.unpaid.amount);
       assert.strictEqual(yield* unpaid, 0);
       const { invoice } = yield* World.order(id, { products: [World.cartProduct(product)] });
       yield* World.order(id, { products: [World.cartProduct(product)] });

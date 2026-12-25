@@ -1,7 +1,7 @@
 /** Two accounts that are to be one: what each of them has and says, and whose words count from then on. */
 import { Array, Equal, Schema, Struct } from "effect";
 
-import { CustomerEntry, CustomerTotals, CustomerView } from "./Accounts.ts";
+import { CustomerTotals, CustomerView, HeldProducts } from "./Accounts.ts";
 import { FieldKey, type FilledField } from "./CustomFields.ts";
 import { CustomerId } from "./Ids.ts";
 
@@ -45,7 +45,8 @@ export type AccountMerger = typeof AccountMerger.Type;
 const ComparedAccount = Schema.Struct({
   customer: CustomerView,
   totals: CustomerTotals,
-  products: CustomerEntry.fields.products,
+  /** For whoever may see services. */
+  products: Schema.optionalKey(HeldProducts),
   /** How many mails it has got. */
   mails: Schema.Int,
 });
