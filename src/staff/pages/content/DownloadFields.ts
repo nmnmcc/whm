@@ -42,7 +42,7 @@ export const DownloadFields = <M>(
     goods,
     stored,
   }: {
-    readonly categories: ReadonlyArray<typeof CategoryRecord.Type>;
+    readonly categories: ReadonlyArray<CategoryRecord>;
     readonly goods: Goods;
     /** The name of the file that is there already. */
     readonly stored: string | null;

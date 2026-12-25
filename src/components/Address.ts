@@ -11,7 +11,7 @@ import { CountryCode } from "#domain/Text";
 import { countries } from "#localization/Names";
 
 import { explain } from "./Failure.ts";
-import type { Fields } from "./Fields.ts";
+import type { Fields, Labelled } from "./Fields.ts";
 import * as Form from "./Form.ts";
 import { Loaded } from "./Loaded.ts";
 import { shared } from "./SharedClient.ts";
@@ -141,6 +141,20 @@ export const CountryField = <M, Whole extends object>(
       ),
   });
 };
+
+/** A choice of a country, or of none. A form can have any number of them. */
+export const OptionalCountryField = <M, Whole extends object>(
+  h: Html.H<M>,
+  { format, language }: Wording,
+  fields: Fields<M, Whole>,
+  cell: Form.Cell<string | null, Whole>,
+  labelled: Labelled & { readonly none: string },
+) =>
+  PlaceForm(h, {
+    key: cell.path,
+    props: { country: Option.none(), language },
+    view: ({ codes }) => fields.optionalSelect(cell, { ...labelled, options: countries(format, codes) }),
+  });
 
 /** What an address has besides its country, which says what that is. */
 export const PartFields = <M, Whole extends object>(

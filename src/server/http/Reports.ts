@@ -10,6 +10,7 @@ import { grants } from "#domain/Permission";
 import { type ReportName, TalliedReport } from "#domain/Reports";
 
 import { dispositionOf } from "../Attachments.ts";
+import * as BooksByMonth from "../BooksByMonth.ts";
 import * as Dispatches from "../Dispatches.ts";
 import * as Exports from "../Exports.ts";
 import * as Journal from "../Journal.ts";
@@ -86,6 +87,12 @@ export const ReportsLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
     sendDispatch: ({ params }) => operation(Dispatches.send(params.id)),
     removeDispatch: ({ params }) => operation(Dispatches.remove(params.id)),
     books: ({ query }) => inquiry(Journal.view(query)),
+    booksYear: ({ query }) => inquiry(BooksByMonth.year(query)),
+    booksMonth: ({ params }) => inquiry(BooksByMonth.view(params.month)),
+    booksEntries: ({ params, query }) =>
+      Effect.flatMap(CurrentStaff, ({ session }) => inquiry(BooksByMonth.entries(params.month, query, session))),
+    handOverBooks: ({ params }) => operation(BooksByMonth.handOver(params.month)),
+    takeBooksBack: ({ params }) => operation(BooksByMonth.takeBack(params.id)),
     journal: ({ query }) =>
       Effect.flatMap(CurrentStaff, ({ session }) => Effect.map(inquiry(Journal.journal(query, session)), send)),
     datev: ({ query }) => Effect.map(inquiry(Journal.datev(query)), send),

@@ -1,13 +1,16 @@
 /** What the operator publishes to be read: announcements and the knowledge base. */
 import { Schema, Struct } from "effect";
 
+import { ArticleSource, ArticleText } from "./ArticleTexts.ts";
+import { Month } from "./CalendarDate.ts";
 import { DownloadEntry } from "./Downloads.ts";
-import { AnnouncementId, ArticleId, CategoryId } from "./Ids.ts";
+import { AdminId, AnnouncementId, ArticleId, CategoryId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { SearchTexts, SearchTextsView } from "./SearchTexts.ts";
 import { OptionalLine, Tag, Tags } from "./Text.ts";
 import { FoundText, TranslatedBody, TranslatedLine } from "./Translated.ts";
-import { Readers } from "./Vocabulary.ts";
+import { TranslationState } from "./Translations.ts";
+import { OutdatedText, Readers } from "./Vocabulary.ts";
 
 const text = { title: TranslatedLine, body: TranslatedBody };
 /** The same for a reader, in their language if there is one for it. */
@@ -38,17 +41,14 @@ export const AnnouncementPage = Schema.Struct({
   others: Schema.Array(Schema.Struct({ id: AnnouncementId, title: FoundText, publishedAt: Schema.DateTimeUtc })),
 });
 
-/** A month on the clocks of the operator, such as `2026-01`. */
-export const NewsMonth = Schema.String.check(Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])$/));
-
 export const AnnouncementFilter = Schema.Struct({
-  month: Schema.optionalKey(NewsMonth),
+  month: Schema.optionalKey(Month),
   before: Schema.optionalKey(AnnouncementId),
 });
 export type AnnouncementFilter = typeof AnnouncementFilter.Type;
 
-/** A month with news, and how many there are. */
-export const AnnouncementMonth = Schema.Struct({ month: NewsMonth, announcements: Schema.Int });
+/** A month on the clocks of the operator with news, and how many there are. */
+export const AnnouncementMonth = Schema.Struct({ month: Month, announcements: Schema.Int });
 
 /** A section of the knowledge base. */
 export const CategoryInput = Schema.Struct({
@@ -61,10 +61,26 @@ export const CategoryInput = Schema.Struct({
 });
 export type CategoryInput = typeof CategoryInput.Type;
 
-export const CategoryRecord = Schema.Struct({ ...CategoryInput.fields, id: CategoryId });
+const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000_000 }));
 
-export const ArticleInput = Schema.Struct({
-  ...text,
+/** How many of something are for whom. */
+const ForReaders = Schema.Struct({ everyone: Count, customers: Count, nobody: Count } satisfies Record<
+  Readers,
+  unknown
+>);
+
+export const CategoryRecord = Schema.Struct({
+  ...CategoryInput.fields,
+  id: CategoryId,
+  /** What stands in the section itself, and not in one within it, by whom it is for. */
+  articles: ForReaders,
+  /** A file for those who have certain products is for customers. */
+  files: ForReaders,
+});
+export type CategoryRecord = typeof CategoryRecord.Type;
+
+/** What there is to say of an article besides its texts. */
+export const ArticleSettings = Schema.Struct({
   /** What search engines show. It stays as it is if it is left out. */
   searchTexts: Schema.optionalKey(SearchTexts),
   categoryId: CategoryId,
@@ -72,31 +88,96 @@ export const ArticleInput = Schema.Struct({
   /** Those with small numbers come first in their section, and equal ones by their titles. */
   position: Schema.Int,
   tags: Tags,
+  /** Nobody but staff sees it before. Without a time it is a draft. */
+  publishedAt: Schema.NullOr(Schema.DateTimeUtc),
+});
+export type ArticleSettings = typeof ArticleSettings.Type;
+
+export const ArticleInput = Schema.Struct({
+  ...text,
+  ...ArticleSettings.fields,
 });
 export type ArticleInput = typeof ArticleInput.Type;
-
-const Count = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1_000_000_000 }));
 
 /** How often an article was read, how often it helped, and how often it did not. */
 export const ArticleCounts = Schema.Struct({ views: Count, useful: Count, useless: Count });
 export type ArticleCounts = typeof ArticleCounts.Type;
 
+/** When something was written, and by whom, unless they are no administrator any more. */
+/** An article in one language, as it is written by now: how far it has come, and what of it readers do not see yet. */
+export const ArticleTranslation = Schema.Struct({
+  language: Language,
+  /** One that is outdated lacks what was changed in the original since. */
+  state: TranslationState,
+  /** How many paragraphs of the original it has as they are now, and how many there are. */
+  paragraphs: Schema.Struct({ current: Schema.Int, all: Schema.Int }),
+  /** What it was translated from. The original has none, and neither has a language without a text. */
+  source: Schema.NullOr(ArticleSource),
+  /** Who has changed it last. */
+  written: Schema.NullOr(Schema.Struct({ changedAt: Schema.DateTimeUtc, admin: Schema.NullOr(Schema.String) })),
+  /** What was saved and is not published. All the rest is said of it, if there is one. */
+  draft: Schema.NullOr(ArticleText.mapFields(Struct.pick(["title", "body"]))),
+});
+export type ArticleTranslation = typeof ArticleTranslation.Type;
+
+/** Readers do not see a draft, see something that is planned from its time on, and see what is published. */
+export const Publication = Schema.Literals(["draft", "planned", "published"]);
+export type Publication = typeof Publication.Type;
+
 export const ArticleRecord = Schema.Struct({
   ...ArticleInput.fields,
+  /** Whether readers see it now, as its time says. */
+  state: Publication,
   searchTexts: SearchTexts,
   ...ArticleCounts.fields,
   id: ArticleId,
   updatedAt: Schema.DateTimeUtc,
+  /** Every language, also those without a text. One of them is the original, from which the others are translated. */
+  translations: Schema.Array(ArticleTranslation),
+  /** What readers get in a language whose translation is outdated, as the settings have it. */
+  whileOutdated: OutdatedText,
 });
+export type ArticleRecord = typeof ArticleRecord.Type;
 
 /** A line in the list of articles that staff edit. */
-export const StaffArticleEntry = ArticleRecord.mapFields(Struct.omit(["body", "searchTexts"]));
+export const StaffArticleEntry = Schema.Struct({
+  ...ArticleRecord.mapFields(Struct.omit(["body", "position", "searchTexts", "tags", "translations", "whileOutdated"]))
+    .fields,
+  /** The languages in which there is a text, and whether the original says something else by now. */
+  languages: Schema.Array(Schema.Struct({ language: Language, isOutdated: Schema.Boolean })),
+});
+export type StaffArticleEntry = typeof StaffArticleEntry.Type;
+
+/** What can be asked of an article: whether readers see it, will see it, or do not, and whether a translation is outdated. */
+export const ArticleState = Schema.Literals([...Publication.literals, "outdated"]);
+export type ArticleState = typeof ArticleState.Type;
 
 export const ArticleFilter = Schema.Struct({
+  /** Words in its titles, its tags or its texts. */
+  search: Schema.optionalKey(OptionalLine),
+  state: Schema.optionalKey(ArticleState),
   categoryId: Schema.optionalKey(CategoryId),
+  readers: Schema.optionalKey(Readers),
+  /** Only those with a text in this language. */
+  language: Schema.optionalKey(Language),
+  /** Who has written the original. */
+  writer: Schema.optionalKey(AdminId),
   before: Schema.optionalKey(ArticleId),
 });
 export type ArticleFilter = typeof ArticleFilter.Type;
+
+/** How many articles there are, and who has written them. */
+export const ArticleFigures = Schema.Struct({
+  all: Schema.Int,
+  states: Schema.Struct({
+    draft: Schema.Int,
+    planned: Schema.Int,
+    published: Schema.Int,
+    outdated: Schema.Int,
+  } satisfies Record<ArticleState, unknown>),
+  writers: Schema.Array(Schema.Struct({ id: AdminId, name: Schema.String })),
+});
+export type ArticleFigures = typeof ArticleFigures.Type;
 
 /** A line in the lists that readers see. */
 export const ArticleEntry = Schema.Struct({

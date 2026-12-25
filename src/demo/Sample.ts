@@ -8,6 +8,7 @@ import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
+import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -247,6 +248,28 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   });
   yield* setup.saveSettings({
     payload: yield* given(Publication, { note: "Larger files in tickets", attachmentMegabytes: 20 }),
+  });
+  yield* setup.saveSettings({
+    payload: yield* given(Publication, {
+      note: "Accounts for the books",
+      bookAccounts: {
+        receivable: "1130",
+        credit: "2150",
+        revenue: [
+          { rate: 10_000, account: "4110" },
+          { rate: 19_000, country: "DE", account: "4120" },
+        ],
+        untaxed: "4190",
+        reverseCharge: "4180",
+        tax: "2170",
+        money: { banktransfer: "1110", stripe: "1120" },
+        elsewhere: "1100",
+        noted: "2190",
+        fees: "6250",
+        grants: "6290",
+      },
+      datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
+    }),
   });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
   yield* setup.draftSafeguards({ payload: yield* given(RulesChange, { passwordLength: 14 }) });
@@ -1107,15 +1130,39 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       position: 1,
     }),
   });
-  yield* staffContent.addArticle({
+  const pointing = yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
       readers: "everyone",
+      publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
       position: 0,
       tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
-        en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
+        en: "Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there.\n\nIt can take a day until everyone sees the change.",
+        de: "Melden Sie sich bei Ihrem Registrar an, und öffnen Sie die Einstellungen der Domain.\n\nTragen Sie dort unsere beiden Nameserver ein.\n\nEs kann einen Tag dauern, bis alle die Änderung sehen.",
+      },
+    }),
+  });
+  // Since then the original says more than its translation.
+  yield* staffContent.writeArticle({
+    params: { id: pointing, language: "en" },
+    payload: yield* given(ArticleTextInput, {
+      title: "How to point a domain to us",
+      body: "Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there. You find them at your service, under **Domain**.\n\nIt can take a day until everyone sees the change.",
+    }),
+  });
+  yield* staffContent.publishArticle({ params: { id: pointing } });
+  yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: basics,
+      readers: "everyone",
+      publishedAt: null,
+      position: 9,
+      tags: ["domains"],
+      title: { en: "Which letters a domain can have" },
+      body: {
+        en: "Most extensions take more than the letters a to z.\n\n## Mail\n\nSome old mail programs do not know such addresses. Take a second domain without them for your mail.",
       },
     }),
   });
@@ -1154,6 +1201,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     payload: yield* given(ArticleInput, {
       categoryId: programs,
       readers: "everyone",
+      publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
       position: 0,
       tags: ["mail", "computer"],
       title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
@@ -1174,6 +1222,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
           ...article,
           categoryId: { basics, mail, programs }[category],
           readers: "everyone",
+          publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
           position: index + 1,
         }),
       });

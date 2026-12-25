@@ -423,6 +423,10 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Signed-in customers",
     nobody: "Only staff",
   },
+  outdatedText: {
+    translation: "Outdated translation",
+    original: "Original",
+  },
   serverPart: {
     web: "Web",
     mail: "Mail",

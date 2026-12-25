@@ -68,6 +68,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   line: ["Invalidenstraße 116"],
   locality: ["Berlin"],
   mailbox: ["info@example.com", "info"],
+  month: ["2026-11"],
   "mailbox.address": ["info@example.com"],
   message: ["Every page has taken ten seconds since this morning."],
   messages: [["InvoiceReminder", "InvoiceOverdue"]],
@@ -106,6 +107,7 @@ const meant: Readonly<Record<string, ReadonlyArray<Json>>> = {
   value: ["kim@example.com"],
   version: ["0.1.0"],
   website: ["example.com"],
+  year: ["2026"],
   // One entry of the plan of the daily work: a task and the record that it is for.
   what: [[`remind~${id}`]],
 };

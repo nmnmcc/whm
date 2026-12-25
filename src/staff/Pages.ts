@@ -228,9 +228,6 @@ export const pages = {
     import("./pages/content/NewArticle.ts").then((file) => file.NewArticle),
   ),
   Article: Component.lazy("Article", () => import("./pages/content/Article.ts").then((file) => file.Article)),
-  Categories: Component.lazy("Categories", () =>
-    import("./pages/content/Categories.ts").then((file) => file.Categories),
-  ),
   Downloads: Component.lazy("Downloads", () => import("./pages/content/Downloads.ts").then((file) => file.Downloads)),
   NewDownload: Component.lazy("NewDownload", () =>
     import("./pages/content/NewDownload.ts").then((file) => file.NewDownload),
@@ -511,7 +508,6 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Articles: (route) => pages.Articles(h, of(route)),
     NewArticle: (route) => pages.NewArticle(h, of(route)),
     Article: (route) => pages.Article(h, of(route)),
-    Categories: (route) => pages.Categories(h, of(route)),
     Downloads: (route) => pages.Downloads(h, of(route)),
     NewDownload: (route) => pages.NewDownload(h, of(route)),
     Download: (route) => pages.Download(h, of(route)),

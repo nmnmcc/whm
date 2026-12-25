@@ -1,0 +1,422 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "85d0981e-4857-4b84-965e-1c72aed2b32b",
+  "prevIds": [
+    "00415be2-9305-42dd-a02a-44c14c80904a"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "books_handed"
+      ],
+      "writes": [
+        "s|tbl|public.books_handed",
+        "n|tbl|public.books_handed",
+        "e|tbl|public.books_handed",
+        "n|rel|public.books_handed",
+        "n|type|public.books_handed",
+        "n|rel|public.books_handed_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "books_handovers"
+      ],
+      "writes": [
+        "s|tbl|public.books_handovers",
+        "n|tbl|public.books_handovers",
+        "e|tbl|public.books_handovers",
+        "n|rel|public.books_handovers",
+        "n|type|public.books_handovers",
+        "n|rel|public.books_handovers_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books_handed",
+        "books_handed_handover_id_index"
+      ],
+      "writes": [
+        "s|idx|public.books_handed_handover_id_index",
+        "n|idx|public.books_handed_handover_id_index",
+        "e|idx|public.books_handed_handover_id_index",
+        "n|rel|public.books_handed_handover_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.books_handed",
+        "n|sch|public",
+        "n|col|public.books_handed.handover_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books_handovers",
+        "books_handovers_month_index"
+      ],
+      "writes": [
+        "s|idx|public.books_handovers_month_index",
+        "n|idx|public.books_handovers_month_index",
+        "e|idx|public.books_handovers_month_index",
+        "n|rel|public.books_handovers_month_index"
+      ],
+      "reads": [
+        "n|tbl|public.books_handovers",
+        "n|sch|public",
+        "n|col|public.books_handovers.month"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "books_handovers",
+        "books_handovers_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.books_handovers_admin_id_index",
+        "n|idx|public.books_handovers_admin_id_index",
+        "e|idx|public.books_handovers_admin_id_index",
+        "n|rel|public.books_handovers_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.books_handovers",
+        "n|sch|public",
+        "n|col|public.books_handovers.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "books_handed"
+      ],
+      "writes": [
+        "s|fk|public.books_handed.books_handed_handover_id_books_handovers_id_fkey",
+        "n|fk|public.books_handed.books_handed_handover_id_books_handovers_id_fkey",
+        "e|fk|public.books_handed.books_handed_handover_id_books_handovers_id_fkey",
+        "n|con|public.books_handed.books_handed_handover_id_books_handovers_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.books_handed",
+        "n|sch|public",
+        "n|tbl|public.books_handovers",
+        "n|sch|public",
+        "n|col|public.books_handed.handover_id",
+        "n|col|public.books_handovers.id",
+        "e|uniqueness|public.books_handovers.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "books_handovers"
+      ],
+      "writes": [
+        "s|fk|public.books_handovers.books_handovers_admin_id_admins_id_fkey",
+        "n|fk|public.books_handovers.books_handovers_admin_id_admins_id_fkey",
+        "e|fk|public.books_handovers.books_handovers_admin_id_admins_id_fkey",
+        "n|con|public.books_handovers.books_handovers_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.books_handovers",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.books_handovers.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "books_handed",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "books_handovers",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handed",
+        "name": "entry_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handed",
+        "name": "handover_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "uuidv7()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "month",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "accounts",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "handed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handed",
+        "name": "books_handed_handover_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "handover_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "books_handovers_month_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "month",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "books_handovers_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handed",
+        "name": "books_handed_handover_id_books_handovers_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "handover_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "books_handovers",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "books_handovers_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handed",
+        "name": "books_handed_pkey",
+        "columns": [
+          "entry_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "books_handovers",
+        "name": "books_handovers_pkey",
+        "columns": [
+          "id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

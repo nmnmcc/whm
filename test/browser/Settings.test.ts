@@ -1,12 +1,13 @@
 /** The rules of the operator on the pages: they wait in a draft, are published as a version, and can be restored. */
 import { assert, layer } from "@effect/vitest";
-import { Effect, Schema, String } from "effect";
+import { Array, Effect, Option, Schema, String } from "effect";
 import type { Page } from "playwright-core";
 
 import { password } from "#demo/Browser";
 import { colleagueEmail, staffEmail } from "#demo/Sample";
+import { Page as PageOf } from "#domain/Page";
 import { SettingsForm } from "#domain/Settings";
-import { SettingsDraft } from "#domain/SettingsVersions";
+import { SettingsDraft, SettingsVersion } from "#domain/SettingsVersions";
 
 import { Installation } from "./installation.ts";
 import { asked, browsers, giveDevice, listenTo, obstacles, opened, signIn, visitor, wide } from "./person.ts";
@@ -35,6 +36,14 @@ layer(services, {
         return yield* Schema.decodeUnknownEffect(SettingsForm)(yield* asked(() => response.json()));
       });
       const press = (name: string) => asked(() => page.getByRole("button", { name, exact: true }).click());
+      // The sample has published some versions, and more as it grows.
+      const before = yield* Effect.gen(function* () {
+        const response = yield* asked(() => office.request.get(at("/api/staff/settings/versions")));
+        const { entries } = yield* Schema.decodeUnknownEffect(Schema.toCodecJson(PageOf(SettingsVersion)))(
+          yield* asked(() => response.json()),
+        );
+        return Array.head(entries).pipe(Option.match({ onNone: () => 0, onSome: ({ number }) => number }));
+      });
       // What a version is about stands in the list, and at the version itself.
       const seen = (text: string) => asked(() => page.getByText(text, { exact: true }).first().waitFor());
 
@@ -51,8 +60,8 @@ layer(services, {
       yield* asked(() => box("Suspend unpaid services").click());
       yield* asked(() => page.getByLabel("Note").fill("Longer passwords"));
       yield* press("Publish 2 changes");
-      yield* seen("Version 4 published");
-      yield* asked(() => page.getByRole("link", { name: "Version\u00A04" }).waitFor());
+      yield* seen(`Version ${before + 1} published`);
+      yield* asked(() => page.getByRole("link", { name: `Version\u00A0${before + 1}` }).waitFor());
       yield* seen("Longer passwords");
       const published = yield* now;
       assert.deepStrictEqual(
@@ -61,7 +70,7 @@ layer(services, {
       );
 
       yield* press("Undo");
-      yield* seen("Version 5 published");
+      yield* seen(`Version ${before + 2} published`);
       const restored = yield* now;
       assert.deepStrictEqual([restored.panelPasswordLength, restored.terminateAfter], [20, null]);
       assert.deepStrictEqual(problems, []);

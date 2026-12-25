@@ -121,6 +121,13 @@ export type ExportId = typeof ExportId.Type;
 export const DispatchId = id().pipe(Schema.brand("DispatchId"));
 export type DispatchId = typeof DispatchId.Type;
 
+/** Entries of the books that were handed over together. */
+export const BooksHandoverId = id().pipe(Schema.brand("BooksHandoverId"));
+export type BooksHandoverId = typeof BooksHandoverId.Type;
+/** Whatever is booked has the ID of its record: an invoice, a note, a transaction, or an entry of credit. */
+export const BookedId = id().pipe(Schema.brand("BookedId"));
+export type BookedId = typeof BookedId.Type;
+
 export const FailureId = id().pipe(Schema.brand("FailureId"));
 export type FailureId = typeof FailureId.Type;
 

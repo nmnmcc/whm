@@ -41,6 +41,7 @@ import {
   LockableField,
   ProfileField,
   ProjectPart,
+  OutdatedText,
   Readers,
   RegistrationMode,
 } from "./Vocabulary.ts";
@@ -479,6 +480,8 @@ const usual = {
   networkReaders: setting(Readers, "everyone"),
   /** The networks on which readers can tell others about the news. */
   shareOn: setting(Schema.UniqueArray(ShareNetwork), []),
+  /** What readers of the help get while a translation is outdated: what it says, or what the original says by now. */
+  outdatedArticles: setting(OutdatedText, "translation"),
 
   /** Whether staff keep projects here at all. */
   projects: setting(Schema.Boolean, false),
@@ -806,6 +809,7 @@ export const sectionOf: Readonly<
   projectsShown: "projects",
   networkReaders: "content",
   shareOn: "content",
+  outdatedArticles: "content",
   downloadMegabytes: "content",
   copyOfAll: "mails",
   staffSender: "mails",

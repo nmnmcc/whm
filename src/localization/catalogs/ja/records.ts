@@ -559,6 +559,11 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `サーバー「${name}」の証明書 ${fingerprint} を信頼済みに設定`,
   RecordDeleted: ({ record, name }) => `${records[record]}「${name}」を削除`,
   TextReworded: ({ language, text }) => `ページの文言を変更（${endonyms[language]}）：${text}`,
+  ArticleSaved: ({ name }) => `ヘルプ記事「${name}」を保存`,
+  ArticleWritten: ({ language, name }) => `ヘルプ記事「${name}」を執筆（${endonyms[language]}）`,
+  ArticlePublished: ({ languages, name }) =>
+    `ヘルプ記事「${name}」を公開（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
+  TranslationRemoved: ({ language, name }) => `ヘルプ記事「${name}」の翻訳を削除（${endonyms[language]}）`,
   RecordsArranged: ({ record }) => `並び順を変更：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `${prefix} で始まるプロモーションコードを ${format.number(count)} 件作成`,
   ProductTried: ({ name, server }) => `${server} で「${name}」の開設をテスト`,
@@ -592,6 +597,8 @@ export const activity: Messages["activity"] = (format) => ({
     tasks === null ? "日次処理を手動で開始" : `日次処理の一部を手動で開始：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `通知 ${hook} でテストを送信`,
   ReportsSent: ({ reports }) => `レポートを送信：${reports}`,
+  BooksHandedOver: ({ entries, month }) => `${format.month(month)} の帳簿を提出：仕訳 ${format.number(entries)} 件`,
+  BooksTakenBack: ({ month }) => `${format.month(month)} の帳簿の提出を取り消し`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null)
       return failures === 0 ? "日次処理を完了" : `日次処理を完了（${format.number(failures)} 件失敗）`;

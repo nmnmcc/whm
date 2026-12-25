@@ -175,6 +175,7 @@ export const settings: Messages["settings"] = {
 
     networkReaders: { label: "网络状态的可见范围" },
     shareOn: { label: "新闻分享到" },
+    outdatedArticles: { label: "译文过期期间显示" },
     downloadMegabytes: { label: "下载文件的大小上限" },
     copyOfAll: { label: "所有邮件的副本" },
     staffSender: { label: "发给员工的邮件的发件人名称" },

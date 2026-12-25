@@ -1,4 +1,5 @@
 export * from "./bank.ts";
+export * from "./books.ts";
 export * from "./calls.ts";
 export * from "./catalog.ts";
 export * from "./customers.ts";

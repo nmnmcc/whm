@@ -12,6 +12,8 @@ import { SomeTasks } from "./DailyWork.ts";
 import { DisputeState } from "./Disputes.ts";
 import { HoldKind } from "./Hold.ts";
 import {
+  ArticleId,
+  BooksHandoverId,
   CustomerId,
   DepartmentId,
   DomainId,
@@ -640,6 +642,12 @@ export const Activity = Schema.TaggedUnion({
   CertificateTrusted: { name: Text, fingerprint: Text },
   /** The text is the one of wsctl for which the operator has words, or had some. */
   TextReworded: { language: Language, text: Text },
+  ArticleSaved: { articleId: ArticleId, name: Text },
+  /** Somebody has written the text of an article in one language. Readers do not see it yet. */
+  ArticleWritten: { articleId: ArticleId, name: Text, language: Language },
+  /** Readers see what was written of an article from now on. */
+  ArticlePublished: { articleId: ArticleId, name: Text, languages: Schema.Array(Language) },
+  TranslationRemoved: { articleId: ArticleId, name: Text, language: Language },
   RecordDeleted: { record: RecordKind, name: Text },
   RecordsArranged: { record: RecordKind },
   /** Staff made many codes for promotions at once. */
@@ -668,6 +676,9 @@ export const Activity = Schema.TaggedUnion({
   HookTested: { hook: Text },
   /** Reports have gone out, by themselves or because somebody wanted them at once. */
   ReportsSent: { reports: Text },
+  /** Staff have given what was booked in a month to their accountant, or have said that they did not. The day is the first of it. */
+  BooksHandedOver: { handoverId: BooksHandoverId, month: CalendarDate, entries: Schema.Int },
+  BooksTakenBack: { month: CalendarDate },
   /** Staff have said until when the daily work leaves something alone, or that it leaves it out once if there is no day. */
   TaskPostponed: {
     matters: Schema.Array(Related),

@@ -261,7 +261,7 @@ export const ofService = Effect.fn("Downloads.ofService")(function* (id: Service
 });
 
 /** For whom a file is at most. Who has what it belongs to is another question. */
-const readersOf: Readonly<Record<DownloadAccess["_tag"], Readers>> = {
+export const readersOf: Readonly<Record<DownloadAccess["_tag"], Readers>> = {
   Everyone: "everyone",
   Customers: "customers",
   Owners: "customers",

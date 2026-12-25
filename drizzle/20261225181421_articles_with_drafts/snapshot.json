@@ -1,0 +1,685 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8f8efe81-62b5-47f5-9f34-6973e70a48e6",
+  "prevIds": [
+    "85d0981e-4857-4b84-965e-1c72aed2b32b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_drafts"
+      ],
+      "writes": [
+        "s|tbl|public.article_drafts",
+        "n|tbl|public.article_drafts",
+        "e|tbl|public.article_drafts",
+        "n|rel|public.article_drafts",
+        "n|type|public.article_drafts",
+        "n|rel|public.article_drafts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_texts"
+      ],
+      "writes": [
+        "s|tbl|public.article_texts",
+        "n|tbl|public.article_texts",
+        "e|tbl|public.article_texts",
+        "n|rel|public.article_texts",
+        "n|type|public.article_texts",
+        "n|rel|public.article_texts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "articles",
+        "published_at"
+      ],
+      "writes": [
+        "s|col|public.articles.published_at",
+        "n|col|public.articles.published_at",
+        "e|col|public.articles.published_at"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "article_drafts",
+        "article_drafts_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.article_drafts_admin_id_index",
+        "n|idx|public.article_drafts_admin_id_index",
+        "e|idx|public.article_drafts_admin_id_index",
+        "n|rel|public.article_drafts_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.article_drafts",
+        "n|sch|public",
+        "n|col|public.article_drafts.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "article_texts",
+        "article_texts_article_id_index"
+      ],
+      "writes": [
+        "s|idx|public.article_texts_article_id_index",
+        "n|idx|public.article_texts_article_id_index",
+        "e|idx|public.article_texts_article_id_index",
+        "n|rel|public.article_texts_article_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.article_texts",
+        "n|sch|public",
+        "n|col|public.article_texts.article_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "article_texts",
+        "article_texts_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.article_texts_admin_id_index",
+        "n|idx|public.article_texts_admin_id_index",
+        "e|idx|public.article_texts_admin_id_index",
+        "n|rel|public.article_texts_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.article_texts",
+        "n|sch|public",
+        "n|col|public.article_texts.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_drafts"
+      ],
+      "writes": [
+        "s|fk|public.article_drafts.article_drafts_article_id_articles_id_fkey",
+        "n|fk|public.article_drafts.article_drafts_article_id_articles_id_fkey",
+        "e|fk|public.article_drafts.article_drafts_article_id_articles_id_fkey",
+        "n|con|public.article_drafts.article_drafts_article_id_articles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.article_drafts",
+        "n|sch|public",
+        "n|tbl|public.articles",
+        "n|sch|public",
+        "n|col|public.article_drafts.article_id",
+        "n|col|public.articles.id",
+        "e|uniqueness|public.articles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_drafts"
+      ],
+      "writes": [
+        "s|fk|public.article_drafts.article_drafts_admin_id_admins_id_fkey",
+        "n|fk|public.article_drafts.article_drafts_admin_id_admins_id_fkey",
+        "e|fk|public.article_drafts.article_drafts_admin_id_admins_id_fkey",
+        "n|con|public.article_drafts.article_drafts_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.article_drafts",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.article_drafts.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_texts"
+      ],
+      "writes": [
+        "s|fk|public.article_texts.article_texts_article_id_articles_id_fkey",
+        "n|fk|public.article_texts.article_texts_article_id_articles_id_fkey",
+        "e|fk|public.article_texts.article_texts_article_id_articles_id_fkey",
+        "n|con|public.article_texts.article_texts_article_id_articles_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.article_texts",
+        "n|sch|public",
+        "n|tbl|public.articles",
+        "n|sch|public",
+        "n|col|public.article_texts.article_id",
+        "n|col|public.articles.id",
+        "e|uniqueness|public.articles.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "article_texts"
+      ],
+      "writes": [
+        "s|fk|public.article_texts.article_texts_admin_id_admins_id_fkey",
+        "n|fk|public.article_texts.article_texts_admin_id_admins_id_fkey",
+        "e|fk|public.article_texts.article_texts_admin_id_admins_id_fkey",
+        "n|con|public.article_texts.article_texts_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.article_texts",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.article_texts.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "articles"
+      ],
+      "writes": [
+        "s|fk|public.articles.articles_category_id_categories_id_fkey",
+        "n|fk|public.articles.articles_category_id_categories_id_fkey",
+        "e|fk|public.articles.articles_category_id_categories_id_fkey",
+        "n|con|public.articles.articles_category_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.articles",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.articles.category_id",
+        "n|col|public.categories.id",
+        "e|uniqueness|public.categories.id"
+      ],
+      "sqlHash": "efe86313b76aa5e3"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "categories"
+      ],
+      "writes": [
+        "s|fk|public.categories.categories_parent_id_categories_id_fkey",
+        "n|fk|public.categories.categories_parent_id_categories_id_fkey",
+        "e|fk|public.categories.categories_parent_id_categories_id_fkey",
+        "n|con|public.categories.categories_parent_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.categories.parent_id",
+        "n|col|public.categories.id",
+        "e|uniqueness|public.categories.id"
+      ],
+      "sqlHash": "60793a8763c3b147"
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "downloads"
+      ],
+      "writes": [
+        "s|fk|public.downloads.downloads_category_id_categories_id_fkey",
+        "n|fk|public.downloads.downloads_category_id_categories_id_fkey",
+        "e|fk|public.downloads.downloads_category_id_categories_id_fkey",
+        "n|con|public.downloads.downloads_category_id_categories_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.downloads",
+        "n|sch|public",
+        "n|tbl|public.categories",
+        "n|sch|public",
+        "n|col|public.downloads.category_id",
+        "n|col|public.categories.id",
+        "e|uniqueness|public.categories.id"
+      ],
+      "sqlHash": "4a2c50d5937c0504"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "article_drafts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "article_texts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "article_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "text",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "language",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "source",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "changed_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "articles",
+        "name": "published_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "article_drafts_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_texts_article_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "article_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"source\" is null",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_texts_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "article_drafts_article_id_articles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "article_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "articles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "article_drafts_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_texts_article_id_articles_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "article_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "articles",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_texts_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_drafts",
+        "name": "article_drafts_pkey",
+        "columns": [
+          "article_id",
+          "language"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "article_texts",
+        "name": "article_texts_pkey",
+        "columns": [
+          "article_id",
+          "language"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"articles\",\"articles_category_id_categories_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"categories\",\"categories_parent_id_categories_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"downloads\",\"downloads_category_id_categories_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}
