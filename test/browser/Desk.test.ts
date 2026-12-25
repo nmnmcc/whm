@@ -1271,9 +1271,13 @@ layer(services, {
       yield* asked(() => grip.press("Enter"));
       yield* asked(() => inFront.getByText("Called: place 1 of 2").waitFor({ state: "attached" }));
       assert.deepStrictEqual(yield* grips, ["Move Called", "Move Ask on Monday"]);
-      yield* asked(() => grip.dragTo(inFront.getByRole("button", { name: "Move Ask on Monday" })));
+      const other = inFront.getByRole("button", { name: "Move Ask on Monday" });
+      yield* asked(() => grip.dragTo(other));
+      // The rows are drawn anew a moment after the drop.
+      yield* asked(() => inFront.locator("li").last().getByRole("button", { name: "Move Called" }).waitFor());
       assert.deepStrictEqual(yield* grips, ["Move Ask on Monday", "Move Called"]);
       yield* asked(() => inFront.getByRole("button", { name: "Delete: Ask on Monday" }).click());
+      yield* asked(() => other.waitFor({ state: "detached" }));
       assert.deepStrictEqual(yield* grips, ["Move Called"]);
       assert.deepStrictEqual(yield* obstacles(page), []);
       yield* asked(() => page.setViewportSize(wide));
