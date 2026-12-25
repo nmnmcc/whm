@@ -8,9 +8,11 @@ import {
   Fiber,
   Layer,
   Logger,
+  Option,
   Redacted,
   References,
   type Scope,
+  String,
 } from "effect";
 import { HttpEffect, HttpRouter, HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 import { SqlClient } from "effect/sql";
@@ -164,7 +166,10 @@ layer(services)("A page", (test) => {
       );
       const page = yield* Effect.promise(() => HttpServerResponse.toWeb(response).text());
       // What the page is in, it keeps for the browser to go on with. What it shows is in between.
-      const shown = page.slice(page.indexOf("<main"), page.indexOf("</main>"));
+      const shown = Option.match(String.match(/<main.*<\/main>/su)(page), {
+        onNone: () => "",
+        onSome: ([main]) => main,
+      });
       assert.notInclude(shown, "555 0100");
       assert.include(shown, catalogs.en.rule.elsewhere_failed);
     }),
