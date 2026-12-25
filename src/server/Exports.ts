@@ -33,6 +33,7 @@ import * as OrderList from "./OrderList.ts";
 import { dayOf, money } from "./ReportQueries.ts";
 import { tableOf } from "./Reports.ts";
 import * as ServiceList from "./ServiceList.ts";
+import { permitted } from "./Staff.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
 const {
@@ -417,8 +418,10 @@ export const ofCustomers = Effect.fn("Exports.ofCustomers")(function* (
   { customers: chosen, ...filter }: CustomersInFile,
   reader: Omit<Reads, "region">,
 ) {
+  const may = yield* permitted;
+  const columns = Array.filter(Struct.keys(kinds.customers), (column) => column !== "credit" || may("billing"));
   return yield* written(
-    { name: "customers", kind: "customers", columns: Struct.keys(kinds.customers), filters: [] },
+    { name: "customers", kind: "customers", columns, filters: [] },
     reader,
     inArray(customers.id, yield* Accounts.whoMatch(filter)),
     ...(chosen === undefined ? [] : [inArray(customers.id, chosen)]),

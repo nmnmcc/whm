@@ -103,7 +103,7 @@ layer(Post.layer, { buildPerTest: true })("Mails that come back", (test) => {
       assert.strictEqual(mail?.customer?.id, id);
       assert.deepStrictEqual(yield* log("sent"), []);
       assert.strictEqual(yield* reason, "returned");
-      const news = { _tag: "MailReturned", recipient: email, subject: letter.subject, reason: why } as const;
+      const news = { _tag: "MailReturned", recipient: email, reason: why } as const;
       assert.deepStrictEqual(yield* told, [news]);
       assert.deepStrictEqual(yield* found, [{ _tag: "MailsReturned", mails: 1 }]);
       assert.lengthOf(yield* ordered, 1);

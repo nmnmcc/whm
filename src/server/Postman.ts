@@ -4,9 +4,11 @@
  * got theirs. If the mail server does not take all of them, only the others
  * are sent when the job is done again.
  */
+import { eq } from "drizzle-orm";
 import { Array, Context, DateTime, Effect, Layer, Option, pipe, Predicate, Result, Struct } from "effect";
 
 import type { Refused } from "#domain/Errors";
+import type { CustomerId } from "#domain/Ids";
 import type { Job } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import type { MailPreview } from "#domain/Mailings";
@@ -40,7 +42,7 @@ import { outgoing } from "./MailAccounts.ts";
 import type { Http } from "./modules/Http.ts";
 import { ModuleError } from "./modules/ModuleError.ts";
 import { Occasion } from "./Occasion.ts";
-import { type Herald, inquiry, Office } from "./Operation.ts";
+import { asked, first, type Herald, inquiry, Office } from "./Operation.ts";
 import type { Registry } from "./plugins/Registry.ts";
 import type { Vault } from "./security/Vault.ts";
 import { followingPage, Site, unsubscribeCall, unsubscribePage, Within } from "./Site.ts";
@@ -155,6 +157,53 @@ const senderOf = (
 };
 
 /**
+ * Where the log keeps a mail: at the account, the ticket or the project that it is about. Any of them can go while the
+ * mail server takes the mail, and a ticket can become part of another one. Once it is found, it stays until the log has
+ * the mail. Nothing if it is gone, as everything that the log had of it is gone too.
+ */
+const placeOf = Effect.fnUntraced(function* (
+  customerId: CustomerId | null,
+  { matter, subject: { ticket } }: Pick<Work, "matter" | "subject">,
+) {
+  const writer = yield* Writer;
+  const { customers, projects, ticketAliases, ticketReplies, tickets } = tables;
+  const none = { projectId: null, ticketId: null, replyId: null };
+  if (customerId !== null) {
+    const isTheirs = eq(customers.id, customerId);
+    yield* asked(first(writer.select({ id: customers.id }).from(customers).where(isTheirs).for("key share")));
+  }
+  if (matter?._tag === "Project") {
+    const { id: projectId } = yield* asked(
+      first(writer.select({ id: projects.id }).from(projects).where(eq(projects.id, matter.id)).for("key share")),
+    );
+    return { ...none, projectId };
+  }
+  if (ticket === undefined) return none;
+  const { id, replyId } = ticket;
+  if (replyId !== null) {
+    const { ticketId } = yield* asked(
+      first(
+        writer
+          .select({ ticketId: ticketReplies.ticketId })
+          .from(ticketReplies)
+          .where(eq(ticketReplies.id, replyId))
+          .for("share"),
+      ),
+    );
+    return { ...none, ticketId, replyId };
+  }
+  const own = yield* first(
+    writer.select({ ticketId: tickets.id }).from(tickets).where(eq(tickets.id, id)).for("share"),
+  );
+  const { ticketId } =
+    own ??
+    (yield* asked(
+      first(writer.select({ ticketId: ticketAliases.ticketId }).from(ticketAliases).where(eq(ticketAliases.id, id))),
+    ));
+  return { ...none, ticketId };
+});
+
+/**
  * What a reader gets to read, or somebody else who gets a copy of it. That
  * lacks what only the reader may know, and what only they can do.
  */
@@ -240,17 +289,17 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
   const names = yield* JobStore.namesOf({ _tag: "Mail", id, recipient, message });
   const occasion = yield* Occasion;
   yield* transaction(
-    Writer.use((writer) =>
-      writer
+    Effect.gen(function* () {
+      const writer = yield* Writer;
+      const place = yield* placeOf(customerId, work);
+      yield* writer
         .insert(tables.emailLogs)
         .values({
           ...entry,
+          ...place,
           customerId,
           isOwn: !isCopy && customerId !== null && reader.customerId === customerId,
           mailId: id,
-          projectId: matter?._tag === "Project" ? matter.id : null,
-          ticketId: ticket?.id ?? null,
-          replyId: ticket?.replyId ?? null,
           matter,
           message: message._tag,
           content: customerId === null ? null : keptOf(message, language),
@@ -259,9 +308,9 @@ const sendTo = Effect.fn("Postman.sendTo")(function* (work: Work, reader: Reader
           recipient: address,
           occasion,
         })
-        .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry }),
-    ),
-  );
+        .onConflictDoUpdate({ target: [tables.emailLogs.mailId, tables.emailLogs.recipient], set: entry });
+    }),
+  ).pipe(Effect.catchTag("NotFound", () => Effect.void));
   return Result.mapError(result, ({ reason, detail }) => ({ reason, detail: `${address}: ${detail}` }));
 }, Effect.uninterruptible);
 

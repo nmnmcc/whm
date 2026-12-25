@@ -320,7 +320,7 @@ const ofMessages = {
   StaffDisputeDecided: ["customer", "amount", "payment", "provider", "event", "link"],
   StaffRefundFailed: ["customer", "event", "link"],
   StaffDelivery: ["customer", "event", "reason", "link"],
-  StaffMailReturned: ["email", "subject", "customer", "reason", "link"],
+  StaffMailReturned: ["email", "customer", "reason", "link"],
   StaffCampaignHalted: ["event", "reason", "link"],
   StaffServer: ["event", "link"],
   StaffVisitorBlocked: ["network", "email", "until", "link"],

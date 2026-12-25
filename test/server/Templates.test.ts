@@ -84,6 +84,9 @@ layer(Post.layer, { buildPerTest: true })("Templates", (test) => {
       World.isWith(yield* refused("{{description}}"), { rule: "template_variable_unknown", detail: "description" });
       World.isWith(yield* refused("{{^lines}}{{description}}{{/lines}}"), { detail: "description" });
       World.isWith(yield* refused("{{#lines}}{{dueDay}}{{/lines}}"), { detail: "dueDay" });
+      // Ten lines that say ten lines each would soon be more than there is time for.
+      const nested = "{{#lines}}{{#link}}{{#lines}}{{amount}}{{/lines}}{{/link}}{{/lines}}";
+      World.isWith(yield* refused(nested), { rule: "template_list_in_list", detail: "lines" });
     }),
   );
 

@@ -301,7 +301,7 @@ export const customers: StaffTexts["customers"] = {
     shared: "同时属于两个账户",
     submit: "拆分账户",
     question: (name: string) => `拆分出 ${name} 的账户`,
-    consequence: "所有内容回到原账户，新内容归入所属账户",
+    consequence: "所有内容回到原账户，新内容归入所属账户；此后添加的付款方式归入添加者的账户，无法确定添加者时将被删除",
     done: "账户已拆分",
   },
   /** Forgetting a customer for good. */
@@ -428,6 +428,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "替换下方内容",
     wsctl: (name: string) => `${name}（wsctl）`,
     people: "账户中的收件人",
+    outsider: "此人在账户中看不到这封邮件所涉及的内容",
     owner: "账户所有者",
     along: "随附的账户文件",
     keep: "保存为模板",

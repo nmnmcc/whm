@@ -967,7 +967,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "Mail to {{email}} came back",
       body: paragraphs(
-        "The mail “{{subject}}” could not be delivered to {{email}}.",
+        "A mail could not be delivered to {{email}}.",
         given("customer", "Customer: {{customer}}"),
         "The mail server says: {{reason}}",
         "Mails to this address are probably not read by anybody. You are not told of others that come back from there within a month. The mail is here:\n{{link}}",

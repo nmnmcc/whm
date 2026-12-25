@@ -31,6 +31,7 @@ import * as tables from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { Office } from "./Operation.ts";
 import { queries, type Question } from "./ReportQueries.ts";
+import { permitted } from "./Staff.ts";
 import * as Taxes from "./Taxes.ts";
 import { type Reads, wordingFor } from "./Wording.ts";
 
@@ -206,26 +207,39 @@ export const figures = Effect.fn("Reports.figures")(function* (names: ReadonlyAr
   });
 });
 
-/** What waits for the staff, and how much there is. */
+const nothing = Effect.succeed({});
+
+/** What waits for the staff, and how much there is, as far as whoever asks may see it. */
 export const overview = Effect.gen(function* () {
   const { read } = yield* Database;
   const { today } = yield* Office;
+  const may = yield* permitted;
   const { cancelRequests, customers, domainFindings, domains, failures, invoices, orders, services } = tables;
-  return yield* Effect.all(
-    {
-      pendingOrders: read.$count(orders, eq(orders.status, "pending")),
-      overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),
-      cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
-      pendingServices: read.$count(services, eq(services.status, "pending")),
-      domainFindings: read.$count(domainFindings, eq(domainFindings.isTaken, false)),
-      failures: read.$count(failures),
-      activeServices: read.$count(services, eq(services.status, "active")),
-      activeDomains: read.$count(domains, eq(domains.status, "active")),
-      activeCustomers: read.$count(customers, eq(customers.status, "active")),
-      daily: DailyHistory.state,
-    } satisfies Record<keyof Overview, unknown>,
+  const [ofOrders, ofBilling, ofServices, ofCustomers, ofLogs] = yield* Effect.all(
+    [
+      may("orders") ? Effect.all({ pendingOrders: read.$count(orders, eq(orders.status, "pending")) }) : nothing,
+      may("billing")
+        ? Effect.all({
+            overdueInvoices: read.$count(invoices, and(eq(invoices.status, "unpaid"), lt(invoices.dueOn, today))),
+          })
+        : nothing,
+      may("services")
+        ? Effect.all({
+            cancelRequests: read.$count(cancelRequests, eq(cancelRequests.done, false)),
+            pendingServices: read.$count(services, eq(services.status, "pending")),
+            domainFindings: read.$count(domainFindings, eq(domainFindings.isTaken, false)),
+            activeServices: read.$count(services, eq(services.status, "active")),
+            activeDomains: read.$count(domains, eq(domains.status, "active")),
+          })
+        : nothing,
+      may("customers")
+        ? Effect.all({ activeCustomers: read.$count(customers, eq(customers.status, "active")) })
+        : nothing,
+      may("logs") ? Effect.all({ failures: read.$count(failures), daily: DailyHistory.state }) : nothing,
+    ],
     { concurrency: 3 },
   );
+  return { ...ofOrders, ...ofBilling, ...ofServices, ...ofCustomers, ...ofLogs } satisfies Overview;
 }).pipe(Effect.withSpan("Reports.overview"));
 
 type Sums = Readonly<Record<keyof Earned, { readonly now: Amount.Amount; readonly before: Amount.Amount }>>;

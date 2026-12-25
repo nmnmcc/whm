@@ -583,7 +583,7 @@ export const activity: Messages["activity"] = (format) => ({
   PhoneCodeHeard: () => "Code für ein Telefonat richtig",
   EntryLinksAllowed: ({ on }) => (on ? "Anmeldelinks erlaubt" : "Anmeldelinks nicht mehr erlaubt"),
   MailsSwitched: ({ on }) => (on ? "E-Mail-Versand wieder aufgenommen" : "E-Mail-Versand angehalten"),
-  MailReturned: ({ reason, recipient, subject }) => `E-Mail „${subject}“ an ${recipient} zurückgekommen: ${reason}`,
+  MailReturned: ({ reason, recipient }) => `E-Mail an ${recipient} zurückgekommen: ${reason}`,
   VisitorBlocked: ({ network }) =>
     `Anmeldung am Teambereich aus ${network} vorübergehend gesperrt: zu viele Fehlversuche`,
   ActingBegun: () => "Handeln für das Kundenkonto begonnen",

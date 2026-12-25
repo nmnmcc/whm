@@ -46,9 +46,14 @@ const isKnown = (name: string, variables: ReadonlyArray<string>): boolean => {
 
 /**
  * What a template says that cannot be filled in. A section says its content
- * once for each entry of a list, and there it can refer to that as well.
+ * once for each entry of a list, and there it can refer to that as well, but
+ * to no list: each one within another would multiply how much is said.
  */
-const mistakes = (spans: Mustache.TemplateSpans, variables: ReadonlyArray<string>): ReadonlyArray<Refused> =>
+const mistakes = (
+  spans: Mustache.TemplateSpans,
+  variables: ReadonlyArray<string>,
+  isInList = false,
+): ReadonlyArray<Refused> =>
   Array.flatMap(spans, ([kind, name, , , inner]) => {
     if (kind === "text" || kind === "!") return [];
     if (!isKnown(name, variables)) return [new Refused({ rule: "template_variable_unknown", detail: name })];
@@ -57,8 +62,13 @@ const mistakes = (spans: Mustache.TemplateSpans, variables: ReadonlyArray<string
     if (!isSection && Array.isReadonlyArrayNonEmpty(entries)) {
       return [new Refused({ rule: "template_list_alone", detail: name })];
     }
-    const within = kind === "#" ? [...variables, ...entries] : variables;
-    return Array.isArray(inner) ? mistakes(inner, within) : [];
+    if (isInList && Array.isReadonlyArrayNonEmpty(entries)) {
+      return [new Refused({ rule: "template_list_in_list", detail: name })];
+    }
+    const isList = kind === "#" && Array.isReadonlyArrayNonEmpty(entries);
+    return Array.isArray(inner)
+      ? mistakes(inner, isList ? [...variables, ...entries] : variables, isInList || isList)
+      : [];
   });
 
 const read = (template: string) =>

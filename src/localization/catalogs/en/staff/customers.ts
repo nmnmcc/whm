@@ -305,7 +305,8 @@ export const customers = {
     shared: "Belongs to both accounts",
     submit: "Split accounts",
     question: (name: string) => `Split off the account of ${name}`,
-    consequence: "Everything goes back to the account that it came from, and what is new to the one that it belongs to",
+    consequence:
+      "Everything goes back to the account that it came from, and what is new to the one that it belongs to; payment methods added since go to the account of whoever added them, or are deleted if that is not known",
     done: "Accounts split",
   },
   /** Forgetting a customer for good. */
@@ -432,6 +433,7 @@ export const customers = {
     templateHint: "Replaces the text below",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Recipients in the account",
+    outsider: "Does not see in the account what this mail is about",
     owner: "Owner",
     along: "Attached files of the account",
     keep: "Save as template",

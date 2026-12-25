@@ -211,7 +211,7 @@ const invoiceOf = Effect.fnUntraced(function* (terms: FeeTerms, total: Amount, s
   const chargedFor = yield* Payments.charged;
   const [next] =
     terms.invoicing === "now"
-      ? [{ invoicedOn: today, day: today, methods: chargedFor(null, total) }]
+      ? [{ invoicedOn: today, day: today, methods: chargedFor(null, total, null) }]
       : Array.sort(
           yield* Outlook.invoiced(session),
           Order.mapInput(Order.String, ({ invoicedOn }: { readonly invoicedOn: string }) => invoicedOn),

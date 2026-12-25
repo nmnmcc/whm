@@ -1914,10 +1914,14 @@ For seven days the two can be split again: the page of the customer says until w
 accounts**. Each account then gets back what it had, as it is by then: an invoice that was paid meanwhile stays paid. What
 is new goes with what it belongs to, such as a payment with its invoice or a ticket with its service, and what belongs to
 nothing of the other account stays. Whoever came in with the other account gets into that one alone, and both owners get a
-mail.
+mail. A payment method that was added meanwhile goes to the account of whoever added it. It is deleted if nobody can say
+who pays with it: because staff added it, or because whoever did is in both accounts and owns neither. Somebody who
+was in both accounts and was removed meanwhile gets into neither, and a payment method that both had and that was removed
+is in neither.
 
 Until then everything can be done with the account that could be done before, and wsctl itself keeps the two apart: each
-has renewal invoices of its own, which take only its own credit. But if you put invoices of both together, or somebody pays
+has renewal invoices of its own, which take only its own credit and are charged only to its own payment methods, or to those
+that were added since. But if you put invoices of both together, or somebody pays
 two of them at once or pays for the one with the credit of the other, nobody can say any more what belongs to whom. Then
 they stay one, and the page names the record because of which.
 

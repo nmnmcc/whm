@@ -493,6 +493,10 @@ export const payMethods = snakeCase.table(
       .$type<GatewayName>()
       .notNull()
       .references(() => gateways.name),
+    /** Who has left it here, if it is known to be somebody of the account. */
+    userId: uuid()
+      .$type<UserId>()
+      .references(() => users.id, { onDelete: "set null" }),
     /** Sealed for `payment`; the digest alone finds the method without revealing its token. */
     token: bytes().notNull(),
     digest: bytes().notNull(),
@@ -515,6 +519,7 @@ export const payMethods = snakeCase.table(
   (t) => [
     index("pay_methods_searchable").using("gin", sql`${searchable.payMethod(t)} gin_trgm_ops`),
     unique().on(t.customerId, t.gateway, t.digest),
+    index().on(t.userId),
     check("pay_methods_expires_month", sql`${t.expires} ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'`),
   ],
 );

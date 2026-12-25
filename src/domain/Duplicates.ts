@@ -1,12 +1,12 @@
 /** Two accounts that may belong to the same customer, as something of them is alike. */
 import { Schema } from "effect";
 
-import { CustomerCountsFilter, CustomerEntry } from "./Accounts.ts";
+import { CustomerCountsFilter, HeldProducts } from "./Accounts.ts";
 import { CustomerId } from "./Ids.ts";
 import { Money } from "./Money.ts";
 import { Phone } from "./Phone.ts";
 import { CustomerName } from "./Reference.ts";
-import { Email } from "./Text.ts";
+import { CurrencyCode, Email } from "./Text.ts";
 import { CustomerStatus } from "./Vocabulary.ts";
 
 /** By what they are found, whatever spaces and capitals an address has. */
@@ -27,10 +27,17 @@ const Side = Schema.Struct({
   phone: Schema.NullOr(Phone),
   /** The lines of the address in the order of its country, as on a letter. */
   postal: Schema.Array(Schema.String),
-  products: CustomerEntry.fields.products,
-  /** How many domains they have. */
-  domains: Schema.Int,
-  credit: Money,
+  /** For whoever may see services. */
+  holdings: Schema.optionalKey(
+    Schema.Struct({
+      products: HeldProducts,
+      /** How many domains they have. */
+      domains: Schema.Int,
+    }),
+  ),
+  currency: CurrencyCode,
+  /** For whoever may see billing. */
+  credit: Schema.optionalKey(Money),
   createdAt: Schema.DateTimeUtc,
   /** When the owner or a contact last came in. */
   lastLoginAt: Schema.NullOr(Schema.DateTimeUtc),

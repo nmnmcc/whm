@@ -115,15 +115,15 @@ DECLARE
     level integer := 0;
 BEGIN
     FOR place IN
-        -- The catalog is asked once, as that takes longer than all the rest.
-        WITH every AS MATERIALIZED (SELECT * FROM account_links())
+        WITH linked AS MATERIALIZED (SELECT * FROM account_links()),
+            there AS (SELECT DISTINCT f.holder, f.depth FROM linked AS f)
         SELECT l.holder, l.depth, key_in_account(l.holder) AS key,
                 EXISTS (SELECT FROM pg_attribute a WHERE a.attrelid = l.holder AND a.attname = 'id'
                     AND a.atttypid = 'uuid'::regtype AND NOT a.attisdropped) AS has_id,
                 coalesce(string_agg(format('t.%I', l.named), ', ' ORDER BY l.named) FILTER (WHERE l.named IS NOT NULL), '') AS links,
                 array_agg(format('t.%I IN (SELECT id FROM level_%s)', l.named, there.depth)) FILTER (WHERE there.depth < l.depth) AS ways
-            FROM every AS l
-            LEFT JOIN (SELECT DISTINCT every.holder, every.depth FROM every) AS there ON there.holder = l.target
+            FROM linked AS l
+            LEFT JOIN there ON there.holder = l.target
             GROUP BY l.holder, l.depth
             ORDER BY l.depth, l.holder::text
     LOOP

@@ -114,9 +114,9 @@ const MergerEffects = Html.component({
 
 const read = Schema.decodeUnknownOption(Two);
 const sides: ReadonlyArray<MergerSide> = ["this", "other"];
-const currencyOf = ({ customer }: ComparedAccount): string => customer.credit.currency.code;
-const invoicesOf = ({ totals }: ComparedAccount): number =>
-  Number.sumAll(Array.map(totals.invoices, Struct.get("count")));
+const currencyOf = ({ customer }: ComparedAccount): string => customer.currency;
+const invoicesOf = ({ totals: { money } }: ComparedAccount) =>
+  money && Number.sumAll(Array.map(money.invoices, Struct.get("count")));
 
 export const MergeCustomers = Html.component({
   name: "MergeCustomers",
@@ -165,14 +165,17 @@ export const MergeCustomers = Html.component({
         return written[fact]();
       };
 
-      const sumOf = (both: AccountComparison, of: (account: ComparedAccount) => Money) => {
+      /** A line for what is told of both, and what it comes to. Whoever may not see it gets none. */
+      const sumOf = (name: string, both: AccountComparison, of: (account: ComparedAccount) => Money | undefined) => {
         const [one, other] = [of(both.this), of(both.other)];
+        if (one === undefined || other === undefined) return [];
         const after = { ...one, amount: Amount.sum(one.amount, other.amount) };
-        return { this: format.money(one), other: format.money(other), after: format.money(after) };
+        return [{ name, this: format.money(one), other: format.money(other), after: format.money(after) }];
       };
-      const countOf = (both: AccountComparison, of: (account: ComparedAccount) => number) => {
+      const countOf = (name: string, both: AccountComparison, of: (account: ComparedAccount) => number | undefined) => {
         const [one, other] = [of(both.this), of(both.other)];
-        return { this: format.number(one), other: format.number(other), after: format.number(one + other) };
+        if (one === undefined || other === undefined) return [];
+        return [{ name, this: format.number(one), other: format.number(other), after: format.number(one + other) }];
       };
 
       const counts = (both: AccountComparison) =>
@@ -181,21 +184,22 @@ export const MergeCustomers = Html.component({
           { title: own.counts },
           Table(h, words, {
             rows: [
-              { name: titles.Services, of: countOf(both, ({ totals }) => totals.services.all) },
-              { name: titles.Domains, of: countOf(both, ({ totals }) => totals.domains.all) },
-              { name: titles.Invoices, of: countOf(both, invoicesOf) },
-              { name: titles.Tickets, of: countOf(both, ({ totals }) => totals.tickets.all) },
-              { name: titles.CustomerMails, of: countOf(both, Struct.get("mails")) },
-              { name: customers.totals.received, of: sumOf(both, ({ totals }) => totals.received) },
-              { name: labels.credit, of: sumOf(both, ({ customer }) => customer.credit) },
+              ...countOf(titles.Services, both, ({ totals }) => totals.services?.all),
+              ...countOf(titles.Domains, both, ({ totals }) => totals.domains?.all),
+              ...countOf(titles.Invoices, both, invoicesOf),
+              ...countOf(titles.Tickets, both, ({ totals }) => totals.tickets?.all),
+              ...countOf(titles.CustomerMails, both, Struct.get("mails")),
+              ...sumOf(customers.totals.received, both, ({ totals }) => totals.money?.received),
+              ...sumOf(labels.credit, both, ({ customer }) => customer.money?.credit),
             ],
             key: ({ name }) => name,
+            empty: { add: null },
             isNarrow: true,
             columns: [
               { name: own.kind, cell: ({ name }) => name },
-              { name: own.this, cell: ({ of }) => of.this, isNumber: true },
-              { name: own.other, cell: ({ of }) => of.other, isNumber: true },
-              { name: own.after, cell: ({ of }) => h.strong(of.after), isNumber: true },
+              { name: own.this, cell: ({ this: one }) => one, isNumber: true },
+              { name: own.other, cell: ({ other }) => other, isNumber: true },
+              { name: own.after, cell: ({ after }) => h.strong(after), isNumber: true },
             ],
           }),
         );
@@ -203,14 +207,15 @@ export const MergeCustomers = Html.component({
       /** Two that cannot be one, with what tells whether they were meant. */
       const apart = (both: AccountComparison) => {
         const of = (account: ComparedAccount) => {
-          const { credit, createdAt, unpaid } = account.customer;
+          const { createdAt, money } = account.customer;
+          const invoices = invoicesOf(account);
           return {
             name: CustomerLink(h, words, visit, account.customer),
             currency: h.span.class("late").children(currencyOf(account)),
-            products: format.list(productsIn(words, account.products)),
-            invoices: format.number(invoicesOf(account)),
-            unpaid: format.money(unpaid),
-            credit: format.money(credit),
+            products: account.products === undefined ? null : format.list(productsIn(words, account.products)),
+            invoices: invoices === undefined ? null : format.number(invoices),
+            unpaid: money === undefined ? null : format.money(money.unpaid),
+            credit: money === undefined ? null : format.money(money.credit),
             since: Day(h, words, format.dayOf(createdAt)),
           };
         };
@@ -224,11 +229,12 @@ export const MergeCustomers = Html.component({
           credit: labels.credit,
           since: labels.since,
         };
+        const told = Array.filter(Struct.keys(rows), (row) => one[row] !== null);
         return Part(
           h,
           { title: own.comparison },
           Table(h, words, {
-            rows: Struct.keys(rows),
+            rows: told,
             key: (row) => row,
             empty: { add: null },
             columns: [

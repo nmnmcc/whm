@@ -33,12 +33,13 @@ import type {
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import { Language } from "#domain/Language";
-import { About as Matter, Message, type Purpose, type Returned, type WordedName } from "#domain/Message";
+import { About as Matter, Message, needsOfMail, type Purpose, type Returned, type WordedName } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
 import type { QuoteView } from "#domain/Quotes";
 import * as Rate from "#domain/Rate";
+import { needsOfHit } from "#domain/Search";
 import { Suspension } from "#domain/Suspension";
 import * as Tax from "#domain/Tax";
 import { confirmed, read as readTaxId } from "#domain/TaxId";
@@ -905,7 +906,7 @@ const abouts = {
       invoices: [invoice],
     } = yield* aboutPayable({ payableId: invoiceId });
     const day = Invoices.nextCharge(invoice, yield* Office);
-    const [method] = yield* Payments.methodsFor(invoice.customerId, invoice.gateway);
+    const [method] = yield* Payments.methodsFor(invoice);
     // It may have been moved or paid, and the payment method removed, before the mail is written.
     if (day === null || method === undefined) return yield* new NotFound();
     return {
@@ -1600,12 +1601,20 @@ const abouts = {
   }),
   StaffTodo: Effect.fnUntraced(function* ({ todoId: id }) {
     const { read } = yield* Database;
-    const { dueOn, text, title } = yield* asked(
+    const { about, dueOn, text, title } = yield* asked(
       read.query.todos.findFirst({ where: { id, doneAt: { isNull: true } } }),
     );
     const { href: link } = yield* Site.staffTodoPage(id);
+    // Whoever has to do it reads it in any case. Who reads the log may not see what it is about.
+    const isOpen = about === null || needsOfHit[about._tag] === needsOfMail.StaffTodo;
+    const said = (words: string) => (isOpen ? words : Redacted.make(words));
     return {
-      facts: ({ format }) => ({ todo: title, details: text, dueOn: dueOn === null ? "" : format.day(dueOn), link }),
+      facts: ({ format }) => ({
+        todo: said(title),
+        details: said(text),
+        dueOn: dueOn === null ? "" : format.day(dueOn),
+        link,
+      }),
     };
   }),
   StaffView: Effect.fnUntraced(function* ({ count, names, viewId: id }) {
@@ -1690,17 +1699,16 @@ const abouts = {
   }),
   StaffMailReturned: Effect.fnUntraced(function* ({ logId: id }) {
     const { read } = yield* Database;
-    const { customer, recipient, returned, subject } = yield* asked(
+    const { customer, recipient, returned } = yield* asked(
       read.query.emailLogs.findFirst({
-        columns: { recipient: true, returned: true, subject: true },
+        columns: { recipient: true, returned: true },
         where: { id },
         with: { customer: { columns: { name: true } } },
       }),
     );
     const { href: link } = yield* Site.staffMailPage(id);
-    return {
-      facts: () => ({ customer: customer?.name ?? "", email: recipient, subject, reason: returned ?? "", link }),
-    };
+    // Its subject is for those who may read the mail, whom the link leads to it.
+    return { facts: () => ({ customer: customer?.name ?? "", email: recipient, reason: returned ?? "", link }) };
   }),
   StaffCampaignHalted: Effect.fnUntraced(function* ({ campaignId: id, halt }) {
     const { read } = yield* Database;

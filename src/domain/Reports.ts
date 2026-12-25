@@ -520,17 +520,22 @@ export type ReportView = typeof ReportView.Type;
 
 /** What waits for the staff, and how much there is of everything. */
 export const Overview = Schema.Struct({
-  pendingOrders: Schema.Int,
-  overdueInvoices: Schema.Int,
-  cancelRequests: Schema.Int,
-  pendingServices: Schema.Int,
+  /** For whoever may see orders. */
+  pendingOrders: Schema.optionalKey(Schema.Int),
+  /** For whoever may see billing. */
+  overdueInvoices: Schema.optionalKey(Schema.Int),
+  /** For whoever may see services, as all that is about services and domains here. */
+  cancelRequests: Schema.optionalKey(Schema.Int),
+  pendingServices: Schema.optionalKey(Schema.Int),
   /** Differences at registrars that staff have not decided about yet. */
-  domainFindings: Schema.Int,
-  failures: Schema.Int,
-  activeServices: Schema.Int,
-  activeDomains: Schema.Int,
-  activeCustomers: Schema.Int,
-  daily: DailyState,
+  domainFindings: Schema.optionalKey(Schema.Int),
+  activeServices: Schema.optionalKey(Schema.Int),
+  activeDomains: Schema.optionalKey(Schema.Int),
+  /** For whoever may see customers. */
+  activeCustomers: Schema.optionalKey(Schema.Int),
+  /** For whoever may read the logs, as what the daily work has done. */
+  failures: Schema.optionalKey(Schema.Int),
+  daily: Schema.optionalKey(DailyState),
 });
 export type Overview = typeof Overview.Type;
 

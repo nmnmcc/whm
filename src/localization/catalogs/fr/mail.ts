@@ -973,7 +973,7 @@ export const mail: Messages["mail"] = {
     StaffMailReturned: {
       subject: "E-mail à {{email}} retourné",
       body: paragraphs(
-        "L’e-mail « {{subject}} » n’a pas pu être remis à {{email}}.",
+        "Un e-mail n’a pas pu être remis à {{email}}.",
         given("customer", "Client : {{customer}}"),
         "Réponse du serveur de messagerie : {{reason}}",
         "Personne ne lit sans doute ce qui est envoyé à cette adresse. Les autres e-mails qui en reviennent ne vous sont pas signalés pendant un mois. L’e-mail se trouve ici :\n{{link}}",

@@ -28,8 +28,11 @@ export interface Facts extends Readonly<Record<Placeholder, string>> {
   readonly fields: Readonly<Record<string, string>>;
 }
 
-/** Code in a text with marks, or else a word in double braces. */
-const sought = /(`+|~{3,})[^]*?\1|\{\{\s*([\w.]+)\s*\}\}/g;
+/**
+ * Code in a text with marks, or else a word in double braces. Code begins with all the marks that stand together, as in
+ * Markdown. If fewer of them could begin it as well, a long row of them would be gone through again for each.
+ */
+const sought = /((?<!`)`+(?!`)|(?<!~)~{3,}(?!~))[^]*?\1|\{\{\s*([\w.]+)\s*\}\}/g;
 
 /** The words in double braces that are not within code. */
 const namesIn = (text: string): ReadonlyArray<string> =>

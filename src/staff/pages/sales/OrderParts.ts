@@ -340,7 +340,7 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
     ),
     ...Array.map(same.customers, (customer) => [customer.id, CustomerLink(h, words, visit, customer)] as const),
   ];
-  const dueFirst = Array.head(owed);
+  const dueFirst = Array.head(owed ?? []);
   const openedOn = format.dayOf(account.openedAt);
 
   return Part(
@@ -399,26 +399,32 @@ export const Checks = <M>(h: Html.H<M>, { texts, visit, words }: Reads, { checks
           value: lines(Array.map(frauds, (order) => [order.id, OrderLink(h, visit, order)] as const)),
           result: found(Array.isReadonlyArrayNonEmpty(frauds)),
         },
-        {
-          name: own.owed,
-          value: lines(
-            Array.map(
-              owed,
-              ({ balance, invoice }) =>
-                [
-                  invoice.id,
-                  h.span.class("row").children(InvoiceNumber(h, words, visit, invoice), h.span(format.money(balance))),
-                ] as const,
-            ),
-          ),
-          result: Option.match(dueFirst, {
-            onNone: () => found(false),
-            onSome: ({ dueOn }) =>
-              dueOn < words.today
-                ? Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(dueOn, words.today))))
-                : Status(h, "warn", own.dueOn(format.day(dueOn))),
-          }),
-        },
+        ...(owed === undefined
+          ? []
+          : [
+              {
+                name: own.owed,
+                value: lines(
+                  Array.map(
+                    owed,
+                    ({ balance, invoice }) =>
+                      [
+                        invoice.id,
+                        h.span
+                          .class("row")
+                          .children(InvoiceNumber(h, words, visit, invoice), h.span(format.money(balance))),
+                      ] as const,
+                  ),
+                ),
+                result: Option.match(dueFirst, {
+                  onNone: () => found(false),
+                  onSome: ({ dueOn }) =>
+                    dueOn < words.today
+                      ? Status(h, "bad", texts.billing.invoices.late(format.count(daysUntil(dueOn, words.today))))
+                      : Status(h, "warn", own.dueOn(format.day(dueOn))),
+                }),
+              },
+            ]),
       ),
       columns: [
         { name: own.check, cell: ({ name }) => name },

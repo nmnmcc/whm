@@ -251,8 +251,11 @@ layer(World.layer, { buildPerTest: true })("Several payment methods", (test) => 
       yield* keepCard(id, "tok_2", "2030-01");
       const kept = yield* inquiry(ofAccount(id)(Payments.methods));
       assert.deepStrictEqual(Array.map(kept, Struct.get("expires")), ["2024-12", "2030-01"]);
-      const charged = yield* inquiry(Payments.methodsFor(id, null));
-      assert.deepStrictEqual(Array.map(charged, Struct.get("expires")), ["2030-01", "2024-12"]);
+      const chargedFor = yield* inquiry(ofAccount(id)(Payments.charged));
+      assert.deepStrictEqual(Array.map(chargedFor(null, Amount.make(1000), null), Struct.get("expires")), [
+        "2030-01",
+        "2024-12",
+      ]);
     }),
   );
 
@@ -411,7 +414,10 @@ layer(World.layer, { buildPerTest: true })("The provider of an invoice", (test) 
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer();
       yield* World.addPayMethod(id);
-      const methodsFor = (gateway: GatewayName | null) => inquiry(Payments.methodsFor(id, gateway));
+      const methodsFor = (gateway: GatewayName | null) =>
+        Effect.map(inquiry(ofAccount(id)(Payments.charged)), (chargedFor) =>
+          chargedFor(gateway, Amount.make(1000), null),
+        );
       assert.lengthOf(yield* methodsFor("stripe"), 1);
       assert.lengthOf(yield* methodsFor("gocardless"), 1, "a way that is off is as if none was chosen");
       yield* Payments.saveGateway({

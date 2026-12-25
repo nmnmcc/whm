@@ -314,7 +314,8 @@ export const customers: StaffTexts["customers"] = {
     shared: "Commun aux deux comptes",
     submit: "Séparer les comptes",
     question: (name: string) => `Séparer de nouveau le compte de ${name}`,
-    consequence: "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné",
+    consequence:
+      "Tout retourne dans son compte d’origine, et ce qui est nouveau va dans le compte concerné ; les moyens de paiement ajoutés depuis vont dans le compte de la personne qui les a ajoutés, ou sont supprimés si elle n’est pas connue",
     done: "Comptes séparés",
   },
   /** Forgetting a customer for good. */
@@ -446,6 +447,7 @@ export const customers: StaffTexts["customers"] = {
     templateHint: "Remplace le texte ci-dessous",
     wsctl: (name: string) => `${name} (wsctl)`,
     people: "Destinataires du compte",
+    outsider: "Ne voit pas dans le compte ce dont parle cet e-mail",
     owner: "Titulaire",
     along: "Fichiers du compte en pièce jointe",
     keep: "Enregistrer comme modèle",
