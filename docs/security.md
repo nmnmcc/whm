@@ -277,7 +277,8 @@ wants to sign in with an address that nobody has here, the pages show the same, 
 
 wsctl keeps how far a browser has come, for fifteen minutes after the first step. The browser has only a random token in a
 cookie that scripts cannot read, and the database only digests of it and of the code. Once somebody chooses a new
-password or signs out everywhere else, all that was begun before is over, also a code that is on its way.
+password or signs out everywhere else, all that was begun before is over, also a code that is on its way. Whoever signs out
+of a browser ends what was begun in it as well.
 
 ### Wrong passwords
 

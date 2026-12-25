@@ -93,6 +93,11 @@ export const goOn = Effect.fnUntraced(function* (
   return answer;
 });
 
+/** Ends the sign-in that is under way in the browser, if there is one. */
+const forgetBegun = Effect.flatMap(underWay, (token) =>
+  Effect.andThen(operation(SignIns.end(token)), keepUnderWay(null)),
+);
+
 export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
   handlers.handleAll({
     requestAccountCode: ({ payload }) => Effect.flatMap(asStranger(Entrance.requestAccountCode(payload)), keepUnderWay),
@@ -118,8 +123,7 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
           ? Effect.succeed({ _tag: "Nothing" } as const)
           : Effect.andThen(beyond, inquiry(Entrance.begun(realm, token))),
       ),
-    forget: () =>
-      Effect.flatMap(underWay, (token) => Effect.andThen(operation(SignIns.end(token)), keepUnderWay(null))),
+    forget: () => forgetBegun,
     requestCode: ({ payload }) => Effect.flatMap(asStranger(Entrance.requestCode(payload)), keepUnderWay),
     enterCode: ({ payload: { code } }) =>
       Effect.flatMap(underWay, (token) =>
@@ -149,7 +153,8 @@ export const EntranceLive = HttpApiBuilder.group(Api, "entrance", (handlers) =>
       Effect.flatMap(HttpApiBuilder.securityDecode(cookies[realm]), (token) =>
         asStranger(Entrance.confirm(token, payload)),
       ),
-    signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), forget(realm)),
+    // Whoever leaves a browser leaves nothing in it that the next one there could finish.
+    signOut: ({ params: { realm } }) => Effect.andThen(leave(realm), Effect.andThen(forget(realm), forgetBegun)),
     requestReset: ({ payload: { email } }) => asStranger(Entrance.requestReset(email)),
     passwordLink: ({ query: { token } }) => Effect.andThen(beyond, inquiry(Entrance.passwordLink(token))),
     resetPassword: ({ payload }) =>
