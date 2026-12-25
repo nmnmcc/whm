@@ -205,6 +205,51 @@ layer(services, { buildPerTest: true })("Somebody who gets to one website only",
     }),
   );
 
+  test.effect("is told no price for what belongs to the others", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const theirs = yield* website(customerId, one);
+      const other = yield* website(customerId, two);
+      const permissions = Array.filter(ContactPermission.literals, isOfWebsites);
+      const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
+      const headers = { cookie: cookieOf("customer", yield* enter(member.userId)) };
+      const renewing = Effect.fnUntraced(function* (domainId: string) {
+        const cart = { products: [], domains: [], renewedServices: [], promotion: null };
+        const body = { ...cart, renewals: [{ domainId, years: 1 }] };
+        const answer = yield* send("/api/store/quotes?language=en", { method: "POST", headers, body });
+        return yield* Effect.promise(() => answer.text());
+      });
+      assert.include(yield* renewing(theirs.domain), one);
+      assert.notInclude(yield* renewing(other.domain), two);
+    }),
+  );
+
+  test.effect("sees a ticket of their own only as long as it is about nothing else", () =>
+    Effect.gen(function* () {
+      const { id: customerId } = yield* World.addCustomer();
+      const theirs = yield* website(customerId, one);
+      const other = yield* website(customerId, two);
+      const permissions = Array.filter(ContactPermission.literals, isOfWebsites);
+      const member = yield* Desk.addMember(customerId, { rights: { ...allRights, permissions, website: one } });
+      const headers = { cookie: cookieOf("customer", yield* enter(member.userId)) };
+      const { read } = yield* Database;
+      const { departmentId } = yield* known(read.query.tickets.findFirst({ where: { number: theirs.ticket } }));
+      const { number } = yield* World.onAccount(
+        customerId,
+        Support.open({ ...Desk.question, departmentId, serviceId: null }, []),
+      ).pipe(asMember(member), Effect.provideService(Reach.OnlyWebsite, { website: one, contactId: member.id }));
+      const status = Effect.map(send(`/api/tickets/${number}?language=en`, { headers }), (answer) => answer.status);
+      assert.strictEqual(yield* status, 200);
+      // Staff find that it is about the other website.
+      yield* operation(
+        Writer.use((writer) =>
+          writer.update(tables.tickets).set({ serviceId: other.service }).where(eq(tables.tickets.number, number)),
+        ),
+      );
+      assert.strictEqual(yield* status, 404);
+    }),
+  );
+
   test.effect("changes nothing of the others, nor asks about them", () =>
     Effect.gen(function* () {
       const { id: customerId } = yield* World.addCustomer();
