@@ -64,6 +64,25 @@ layer(World.layer, { buildPerTest: true })("A domain on the pages of its custome
     }),
   );
 
+  test.effect("names the invoice for its renewal and what is charged for it only to whoever sees the invoices", () =>
+    Effect.gen(function* () {
+      const { customer, domain } = yield* World.holding();
+      yield* World.addPayMethod(customer.id);
+      yield* World.liveThrough("2026-01-02");
+      const [invoice] = yield* World.unpaid(customer.id);
+      const told = yield* page(domain, "billing");
+      World.isWith(told.outlook?.invoice ?? undefined, { id: invoice?.id });
+      World.isWith(told.outlook?.method ?? undefined, { label: "4242" });
+      const { outlook } = yield* page(domain);
+      World.isWith(outlook ?? undefined, {
+        price: told.outlook?.price,
+        day: told.outlook?.day,
+        method: null,
+        invoice: null,
+      });
+    }),
+  );
+
   test.effect("shows its website to those who may see services", () =>
     Effect.gen(function* () {
       const { customer, domain } = yield* World.holding();

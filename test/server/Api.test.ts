@@ -1141,6 +1141,44 @@ layer(services, { buildPerTest: true })("The API", (test) => {
     }),
   );
 
+  test.effect("forgets what was begun in a browser once somebody signs out there", () =>
+    Effect.gen(function* () {
+      const email = Email.make("ada@example.com");
+      const { token } = yield* World.signUp({ email, password });
+      const asked = yield* proven((headers) =>
+        send("/api/sessions/customer/code", { method: "POST", headers, body: { email, purpose: "sign_in" } }),
+      );
+      const [begun] = String.split("; ")(asked.headers.get("set-cookie") ?? "");
+      const code = Redacted.value(yield* World.lastCode);
+      const out = yield* send("/api/sessions/customer", {
+        method: "DELETE",
+        headers: { cookie: `${begun}; ${cookieOf("customer", token)}` },
+      });
+      const cookies = out.headers.getSetCookie();
+      assert.isTrue(Array.some(cookies, (cookie) => /^__Host-wsctl-sign-in=;.*Max-Age=0/.test(cookie)));
+      // Whoever kept it gets no further either: the next one at the browser shall not finish what somebody began.
+      const entered = yield* send("/api/sessions/customer/code", {
+        method: "PUT",
+        headers: { cookie: begun },
+        body: { code },
+      });
+      assert.strictEqual(entered.status, 409);
+    }),
+  );
+
+  test.effect("has no browser and no proxy keep what it answers, unless an answer says itself for how long", () =>
+    Effect.gen(function* () {
+      const { token } = yield* World.signUp({ email: Email.make("ada@example.com"), password });
+      const own = yield* send("/api/account", { headers: { cookie: cookieOf("customer", token) } });
+      assert.strictEqual(own.status, 200);
+      assert.strictEqual(own.headers.get("cache-control"), "no-store");
+      const refused = yield* send("/api/account");
+      assert.strictEqual(refused.status, 401);
+      assert.strictEqual(refused.headers.get("cache-control"), "no-store");
+      assert.strictEqual((yield* send("/api/nowhere")).headers.get("cache-control"), "no-store");
+    }),
+  );
+
   test.effect("signs customers in with a code, in the browser that has asked for it and from no other page", () =>
     Effect.gen(function* () {
       const email = Email.make("ada@example.com");

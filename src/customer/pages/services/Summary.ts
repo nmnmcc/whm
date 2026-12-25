@@ -95,7 +95,7 @@ export const Summary = Html.component({
       /** What it costs from another day on, if that is planned. */
       const later =
         planned === null ? null : { ...planned, price: texts.store.price[service.cycle](format.money(planned.price)) };
-      const isPayable = owed !== null && !isPaying(owed.hold) && may("billing");
+      const isPayable = owed !== null && !isPaying(owed.hold);
 
       const state = isEnding
         ? Status(h, "warn", lastDay === null ? own.endsNow : texts.home.endsOn(format.day(lastDay)))
@@ -217,9 +217,7 @@ export const Summary = Html.component({
                   [texts.home.renewal, outlook === null ? null : dayOf(outlook.day)],
                   [
                     messages.common.payMethods.method,
-                    outlook === null || outlook.method === null || !may("billing")
-                      ? null
-                      : Charged(h, words, outlook.method, outlook.day),
+                    outlook === null || outlook.method === null ? null : Charged(h, words, outlook.method, outlook.day),
                   ],
                   [
                     list.price,

@@ -1835,8 +1835,8 @@ pays, such as the parent company or the client of an agency, add them in **Conta
 **Name on invoices** on there, or choose the name below the table of their contacts. Staff choose **Use name on invoices**
 in the menu of the contact. From then on new invoices have the name and the address of that contact, and the taxes of
 their place. Those that were issued stay as they are. The mails still
-go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, invoices
-are written to the account again.
+go to the account, and to the contact if they get copies of those about invoices. If the contact is deleted, leaves the account
+by themselves or becomes its owner, invoices are written to the account again, and its log says so.
 
 ## Closing an account
 

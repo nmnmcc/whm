@@ -25,7 +25,6 @@ import type { ContactState } from "#domain/Vocabulary";
 import { commands } from "../../Client.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
-import { Visit } from "../../Visit.ts";
 import { GetMembers, InviteAgain, RemoveContact } from "./MemberData.ts";
 
 class InviteMember extends UiHttpApi.CommandService<InviteMember>()("customer/InviteMember", {
@@ -111,14 +110,14 @@ export const Members = Html.component({
   props: Schema.Struct({ route: CustomerRoute.subset(["Members"]) }),
   model: Schema.Null,
   message: Message,
-  reads: { words: Words, texts: Texts, visit: Visit },
+  reads: { words: Words, texts: Texts },
   queries: { members: { query: GetMembers, args: () => ({}) } },
 })
   .make({
     init: () => null,
     update: { Sent: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
-      const { texts, visit, words } = h.reads;
+      const { texts, words } = h.reads;
       const { common, entrance, rights } = words.messages;
       const { members: own } = texts.account;
       const isInviting = h.props.route.search.do === "invite";
@@ -153,7 +152,7 @@ export const Members = Html.component({
                                 type: "email",
                               }),
                               RightsFields(h, words, fields, fields.cell("rights"), {
-                                held: visit.session?.permissions ?? [],
+                                held: found.held,
                                 websites: found.websites,
                               }),
                               fields.finish(own.send, CustomerRoute.Members.href()),

@@ -1,0 +1,46 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "e82d472b-d353-4798-b181-bccab71658bd",
+  "prevIds": [
+    "a68566e7-1fe0-4e85-8975-63d937c55273",
+    "c9b68daa-dd2a-4579-9b96-0ad1b0dbf7c1",
+    "332ab442-b4a7-49e1-9717-ba7fdf2c5d71"
+  ],
+  "footprints": [
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "invitations"
+      ],
+      "writes": [
+        "s|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "n|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "e|fk|public.invitations.invitations_inviter_id_users_id_fkey",
+        "n|con|public.invitations.invitations_inviter_id_users_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.invitations",
+        "n|sch|public",
+        "n|tbl|public.users",
+        "n|sch|public",
+        "n|col|public.invitations.inviter_id",
+        "n|col|public.users.id",
+        "e|uniqueness|public.users.id"
+      ],
+      "sqlHash": "7c72945b324d3bee"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"invitations\",\"invitations_inviter_id_users_id_fkey\"]",
+      "set": {
+        "onDelete": "CASCADE"
+      }
+    }
+  ]
+}

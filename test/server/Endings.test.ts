@@ -168,7 +168,10 @@ layer(World.layer, { buildPerTest: true })("The end of a service", (test) => {
     Effect.gen(function* () {
       const service = yield* monthly;
       yield* end(service, "2025-02-01", { cause: "abuse", reason: "Mass mails" });
-      const seen = yield* World.onAccount(service.customerId, OwnServices.view(service.id));
+      const seen = yield* World.onAccount(
+        service.customerId,
+        OwnServices.view(World.contactOf(service.customerId, ["services"]), service.id),
+      );
       const [said] = Array.fromNullishOr(seen.cancellation);
       assert.isDefined(said);
       assert.deepStrictEqual(Struct.omit(said, ["askedAt"]), {

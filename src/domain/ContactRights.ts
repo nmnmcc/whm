@@ -15,6 +15,7 @@ import {
   Struct,
 } from "effect";
 
+import { includesAll } from "./Access.ts";
 import { CalendarDate } from "./CalendarDate.ts";
 import { fitting } from "./Problem.ts";
 import { HostName, Notes } from "./Text.ts";
@@ -272,6 +273,53 @@ const readWith: Readonly<Record<AccountMailKind, ContactPermission>> = {
 /** Whether somebody with these permissions could read anyway what the mails of a kind say. */
 export const mayRead = (permissions: ReadonlyArray<ContactPermission>, kind: AccountMailKind): boolean =>
   Array.contains(permissions, "mails") || Array.contains(permissions, readWith[kind]);
+
+/** What a contact may do and gets copies of, which is what decides who has a say about them. */
+export interface Standing {
+  readonly copies: ReadonlyArray<AccountMailKind>;
+  readonly rights: Rights | null;
+}
+
+/**
+ * What keeps somebody from having a say about a contact: what that one may do, what they get copies of, or that they
+ * are limited less. So nobody gives more than they have, and nobody sends the invitation of somebody who was given more
+ * to an address of their own. The owner and staff, who are `null` here, have a say about everybody.
+ */
+export const beyond = (
+  own: Pick<Standing, "rights"> | null,
+  { copies, rights }: Standing,
+): Option.Option<"copies_not_yours" | "limits_not_yours" | "permission_not_yours"> => {
+  if (own === null) return Option.none();
+  const permissions = own.rights?.permissions ?? [];
+  return !includesAll(permissions, rights?.permissions ?? [])
+    ? Option.some("permission_not_yours")
+    : !Array.every(copies, (kind) => mayRead(permissions, kind))
+      ? Option.some("copies_not_yours")
+      : own.rights === null || rights === null || isWithin(own.rights, rights)
+        ? Option.none()
+        : Option.some("limits_not_yours");
+};
+
+/**
+ * A contact as whoever wants a say about them has to match them: with what they may do for a while, as long as that
+ * lasts. One's own side is what one has for good, so that nobody hands on what they were lent.
+ */
+export const standingAt = (
+  { copies, grants, rights }: Standing & Pick<Allowed, "grants">,
+  now: DateTime.Utc,
+): Standing => ({
+  copies,
+  rights: rights === null ? null : { ...rights, permissions: permissionsAt({ grants, rights }, now) },
+});
+
+/**
+ * Whether a member could invite somebody now: they are still let in, may change who gets into the account, and the
+ * other one is to have no more than they have.
+ */
+export const couldInvite = (member: Allowed, invited: Standing, now: DateTime.Utc, today: CalendarDate): boolean =>
+  !isOver(member.rights, today) &&
+  Array.contains(permissionsAt(member, now), "contacts") &&
+  Option.isNone(beyond(member, invited));
 
 /** The same as a form asks for it. */
 export const RightsForm = Schema.Struct({ permissions: PermissionChoice, ...limits }).check(fits);

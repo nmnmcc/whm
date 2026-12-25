@@ -53,6 +53,15 @@ const api = HttpRouter.toHttpEffect(Layer.merge(Api.layer, HttpRouter.addAll(bes
 );
 type Answer = Effect.Success<typeof api>;
 
+/**
+ * Most of what the API answers is about one reader. So no browser and nothing on the way keeps an answer, unless it
+ * says itself for how long it may be kept.
+ */
+const unkept = (response: HttpServerResponse.HttpServerResponse) =>
+  response.headers["cache-control"] === undefined
+    ? HttpServerResponse.setHeader(response, "cache-control", "no-store")
+    : response;
+
 export class Backend extends Context.Service<
   Backend,
   { readonly answer: Effect.Effect<Effect.Success<Answer>, Effect.Error<Answer>, Requested> }
@@ -63,7 +72,9 @@ export class Backend extends Context.Service<
       const services = yield* Effect.context<Exclude<Effect.Services<Answer>, Requested>>();
       const answer = yield* api;
       return Backend.of({
-        answer: Effect.updateContext(answer, (request: Context.Context<Requested>) => Context.merge(services, request)),
+        answer: Effect.updateContext(answer, (request: Context.Context<Requested>) =>
+          Context.merge(services, request),
+        ).pipe(Effect.map(unkept)),
       });
     }),
   );

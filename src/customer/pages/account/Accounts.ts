@@ -56,6 +56,11 @@ class AcceptOwn extends UiHttpApi.CommandService<AcceptOwn>()("customer/AcceptOw
   group: "self",
   endpoint: "acceptOwn",
 }) {}
+class TakeOver extends UiHttpApi.CommandService<TakeOver>()("customer/TakeOver", {
+  ...commands,
+  group: "self",
+  endpoint: "takeOver",
+}) {}
 class DeclineOwn extends UiHttpApi.CommandService<DeclineOwn>()("customer/DeclineOwn", {
   ...commands,
   group: "self",
@@ -64,6 +69,7 @@ class DeclineOwn extends UiHttpApi.CommandService<DeclineOwn>()("customer/Declin
 
 const ofInvitation = (id: ContactId) => ({ params: { id } });
 const AcceptButton = Action.make("AcceptOwnButton", ContactId, { command: AcceptOwn, args: ofInvitation });
+const TakeOverButton = Action.make("TakeOverButton", ContactId, { command: TakeOver, args: ofInvitation });
 const DeclineButton = Action.make("DeclineOwnButton", ContactId, { command: DeclineOwn, args: ofInvitation });
 
 const args = (id: CustomerId) => ({ params: { id } });
@@ -184,9 +190,10 @@ export const Accounts = Html.component({
               { name: own.expires, cell: ({ until }) => Day(h, words, until) },
               {
                 name: null,
-                cell: ({ id }) =>
+                cell: ({ id, rights }) =>
                   h.div.class("row row-end").children(
-                    AcceptButton(h, {
+                    // Without rights it is the whole account that they are offered.
+                    (rights === null ? TakeOverButton : AcceptButton)(h, {
                       props: { subject: id, label: texts.entrance.invitation.accept, look: "text" },
                       onEmit: { Done: ({ result }) => Message.Entered({ id: result }) },
                     }),
@@ -329,6 +336,7 @@ export const Accounts = Html.component({
       ChooseAccount.layer,
       OpenAccount.layer,
       AcceptOwn.layer,
+      TakeOver.layer,
       DeclineOwn.layer,
     ]),
   );

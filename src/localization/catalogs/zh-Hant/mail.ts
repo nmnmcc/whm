@@ -213,7 +213,7 @@ export const mail: Messages["mail"] = {
     NewSignIn: {
       subject: "{{company}} 有新的登入",
       body: letter(
-        "有人使用您先前未在 {{company}} 用過的瀏覽器，以您的名義登入。",
+        "有人使用您先前未在 {{company}} 用過、或自所有位置登出以來尚未用過的瀏覽器，以您的名義登入。",
         "時間：{{at}}\n裝置：{{device}}\n網路位址：{{origin}}",
         "如果是您本人，則無需任何操作。如果不是，請立即設定新密碼，並在其他所有位置登出：\n{{link}}",
       ),
