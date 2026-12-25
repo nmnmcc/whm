@@ -706,22 +706,6 @@
     font: 700 var(--size-24) var(--face);
   }
 }
-.traits > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--gap-m);
-  padding-block: 0.625rem;
-  border-block-start: 1px solid var(--line);
-}
-.traits dt {
-  color: var(--dim);
-}
-.traits dd {
-  position: relative;
-  text-align: end;
-}
-
 /* A form with what it comes to beside it. In a small window the total stays at the lower edge. */
 .form-beside {
   display: grid;
@@ -754,6 +738,72 @@
 }
 .sum [aria-busy="true"] {
   color: var(--dim);
+}
+/* Customers: a part of what is ordered, whose name stands beside what there is to choose where there is room. */
+.order-part {
+  display: grid;
+  gap: 1rem 1.5rem;
+
+  & > h2 {
+    font: 700 var(--size-20) var(--face);
+  }
+  @media (width >= 840px) {
+    grid-template-columns: 13rem minmax(0, 1fr);
+  }
+}
+.order-ticks > * {
+  padding-block: 0.75rem;
+
+  & + & {
+    border-block-start: 1px solid var(--line);
+  }
+  &:first-child {
+    padding-block-start: 0;
+  }
+}
+/* What is ordered with what is due for it, in large, and what comes again and again after that. */
+.order-sum {
+  display: grid;
+  gap: var(--gap-m);
+}
+.order-due {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--gap-m);
+  font-weight: 700;
+
+  & > strong {
+    font: 700 var(--size-48) var(--face);
+    letter-spacing: -0.02em;
+  }
+  &[aria-busy] {
+    color: var(--dim);
+  }
+  /* The last of the lines has room below it already. */
+  .brief + & {
+    margin-block-start: calc(-1 * var(--gap-m));
+    padding-block-start: 0.75rem;
+    border-block-start: 1px solid var(--edge);
+  }
+}
+.order-ways {
+  display: grid;
+  gap: 1rem;
+}
+.form-beside:has(> .order-sum) {
+  @media (width >= 1100px) {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  }
+  @media (width >= 600px) {
+    & > .order-sum {
+      position: sticky;
+      inset-block-start: calc(var(--bar) + var(--gap-m));
+      max-block-size: calc(100dvb - var(--bar) - 2 * var(--gap-m));
+      overflow-y: auto;
+    }
+  }
 }
 /* A form with all that it would do beside it, which needs more room than the form. */
 .form-effect {

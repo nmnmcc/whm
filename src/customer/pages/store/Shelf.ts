@@ -5,12 +5,11 @@ import type { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
 import { Icon } from "#components/Icon";
-import { foreign, Prose } from "#components/Prose";
+import { foreign } from "#components/Prose";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Currency } from "#domain/Money";
 import type { Offer, StoreExtra, StoreGroup, StoreProduct } from "#domain/Store";
-import type { Found } from "#domain/Translated";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
 import { CustomerRoute } from "../../routes.ts";
@@ -62,38 +61,6 @@ const Had = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, had: Option.Opt
         ? Sign(h, Icon(h, "check"), texts.included)
         : h.span.attr("lang", foreign(words, value)).children(value.text),
   });
-
-/** What something has, line by line. */
-const TraitLines = <M>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: StoreTexts,
-  lines: ReadonlyArray<{ readonly name: Found; readonly had: Option.Option<Traits[number]["value"]> }>,
-) =>
-  Array.isReadonlyArrayNonEmpty(lines) &&
-  h.dl
-    .class("traits")
-    .children(
-      ...Array.map(lines, ({ had, name }, index) =>
-        h.div
-          .key(`${index}`)
-          .children(h.dt.attr("lang", foreign(words, name)).children(name.text), h.dd(Had(h, words, texts, had))),
-      ),
-    );
-
-/** What there is to know of a product before one configures it. */
-export const Described = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, product: StoreProduct) =>
-  h.section.class("stack").children(
-    product.description.text !== "" &&
-      h.div.attr("lang", foreign(words, product.description)).children(Prose(h, product.description.text)),
-    ...Limits(h, words, texts, product),
-    TraitLines(
-      h,
-      words,
-      texts,
-      Array.map(product.traits, ({ name, value }) => ({ name, had: Option.some(value) })),
-    ),
-  );
 
 /**
  * The products of a section in columns, with a line for everything that they are compared by. What a narrow screen has

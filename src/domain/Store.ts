@@ -6,6 +6,7 @@ import { Array, Option, Order, pipe, Predicate, Record, Schema, Struct } from "e
 
 import { Address } from "./Address.ts";
 import { Amount, Price } from "./Amount.ts";
+import { CalendarDate } from "./CalendarDate.ts";
 import { Cart, isOrderable } from "./Cart.ts";
 import { AskedField } from "./CustomFields.ts";
 import { Cycle, Period } from "./Cycle.ts";
@@ -277,9 +278,38 @@ export type FoundDomain = typeof FoundDomain.Type;
 export const FoundDomains = Schema.Struct({ currency: Currency, domains: Schema.Array(FoundDomain) });
 export type FoundDomains = typeof FoundDomains.Type;
 
-const QuotedLine = Schema.Struct({ description: Schema.String, amount: Amount });
+const QuotedLine = Schema.Struct({
+  name: Schema.String,
+  /** What else there is to say of it, such as its period, and what was chosen for it. */
+  details: Schema.Array(Schema.String),
+  /** Before what a promotion takes off it. */
+  amount: Amount,
+});
 
-/** What a cart costs, in the order of the cart. The lines are those of the invoice that an order would raise. */
+/** What is paid again and again after an order, each time for everything that is renewed together. */
+const Returning = Schema.Struct({
+  /** How many months there are from one time to the next. */
+  months: Schema.Int,
+  from: CalendarDate,
+  /** The last time at this price, if it changes or ends then. */
+  until: Schema.NullOr(CalendarDate),
+  /** With the taxes of today. */
+  amount: Amount,
+});
+
+/** All that is paid for the periods that begin within twelve months, the first ones included. */
+const FirstYear = Schema.Struct({
+  /** Each line of the quote in the same order, with its renewals. */
+  items: Schema.Array(Schema.Struct(Struct.pick(QuotedLine.fields, ["name", "amount"]))),
+  /** What a promotion takes off all of them. */
+  off: Amount,
+  taxes: Schema.Array(Charged),
+  total: Amount,
+  /** When it is paid. Payments of the same amount that follow each other are one entry. */
+  payments: Schema.Array(Schema.Struct({ from: CalendarDate, until: CalendarDate, count: Schema.Int, each: Amount })),
+});
+
+/** What a cart costs, in the order of the cart: now, each time that it is renewed, and in a year. */
 export const CartQuote = Schema.Struct({
   currency: Currency,
   products: Schema.Array(
@@ -289,8 +319,6 @@ export const CartQuote = Schema.Struct({
       lines: Schema.Array(QuotedLine),
       /** The first period; nothing if it does not recur. */
       period: Schema.NullOr(Period),
-      /** What the next renewal costs with its add-ons, before taxes; nothing if it does not recur. */
-      renewal: Schema.NullOr(Amount),
       /** The custom fields of the product, which the order asks. */
       fields: Schema.Array(AskedField),
       /** Whether whoever orders it can choose the password of its root user, as it is a server. */
@@ -302,7 +330,6 @@ export const CartQuote = Schema.Struct({
       name: HostName,
       kind: DomainKind,
       lines: Schema.Array(QuotedLine),
-      renewal: Amount,
       /** Whether the registry wants more for this name than for others. It is ordered and renewed year by year. */
       premium: Schema.Boolean,
       /** What the registry asks, in the language of the reader, and has to know when the name is ordered. */
@@ -311,7 +338,8 @@ export const CartQuote = Schema.Struct({
   ),
   renewals: Schema.Array(Schema.Struct({ domainId: DomainId, lines: Schema.Array(QuotedLine) })),
   renewedServices: Schema.Array(Schema.Struct({ serviceId: ServiceId, lines: Schema.Array(QuotedLine) })),
-  promotion: Schema.NullOr(PromotionCode),
+  /** The promotion, with what it takes off the lines. */
+  promotion: Schema.NullOr(Schema.Struct({ code: PromotionCode, off: Amount })),
   /** Less the taxes, if the prices contain them. */
   subtotal: Amount,
   taxes: Schema.Array(Charged),
@@ -319,5 +347,7 @@ export const CartQuote = Schema.Struct({
   /** Whether taxes are charged only because the number of the buyer is not confirmed yet. */
   awaitsTaxId: Schema.Boolean,
   total: Amount,
+  later: Schema.Array(Returning),
+  year: FirstYear,
 });
 export type CartQuote = typeof CartQuote.Type;

@@ -143,6 +143,8 @@ export interface InvoiceWords {
   readonly registration: (domain: string, years: Count) => string;
   readonly transfer: (domain: string, years: Count) => string;
   readonly renewal: (domain: string, years: Count) => string;
+  /** The same below the name of the domain, before it is ordered. */
+  readonly forYears: Readonly<Record<"register" | "transfer", (years: Count) => string>>;
   readonly change: (from: string, to: string) => string;
   readonly changedOptions: (name: string) => string;
   /** What each period costs after a change. */

@@ -13,7 +13,16 @@ import type { Wanted } from "./Trial.ts";
 
 const { authCode, extras, language, name, years } = KeptDomain.fields;
 
-const Domain = Schema.Struct({ source: DomainSource, name, years, authCode, extras, language });
+const Domain = Schema.Struct({
+  source: DomainSource,
+  /** What is looked for to find a new name. */
+  wanted: Schema.String,
+  name,
+  years,
+  authCode,
+  extras,
+  language,
+});
 
 /** How many of each add-on. None of it means that it is not wanted. */
 const Extras = Schema.Record(ProductId, Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 1000 })));
@@ -25,6 +34,8 @@ export const Configuration = Schema.Struct({
   addons: Extras,
   /** Nothing if the product has no domain. */
   domain: Schema.NullOr(Domain),
+  /** Where whoever has configured it goes on. */
+  leadsTo: Schema.Literals(["checkout", "cart"]),
 });
 export type Configuration = typeof Configuration.Type;
 export type Written = typeof Configuration.Encoded;
@@ -38,14 +49,18 @@ export const Subject = Schema.Struct({
 });
 export type Subject = typeof Subject.Type;
 
-/** The product as it is offered at first: in the cycle that was asked for or its shortest, with as little as possible. */
-export const usual = (
-  { addons, offers, options, sources }: StoreProduct,
-  asked: StoreProduct["offers"][number]["cycle"] | undefined,
-): Written => ({
+/** How the link to a product may want it. */
+interface Asked {
+  readonly cycle?: Cycle;
+  readonly domain?: DomainSource;
+}
+
+/** The product as it is offered at first: as it was asked for or else for the shortest time, with as little as possible. */
+export const usual = ({ addons, offers, options, sources }: StoreProduct, asked: Asked): Written => ({
   quantity: 1,
+  leadsTo: "checkout",
   cycle: Option.getOrElse(
-    Array.findFirst(offers, ({ cycle }) => cycle === asked),
+    Array.findFirst(offers, ({ cycle }) => cycle === asked.cycle),
     () => offers[0],
   ).cycle,
   options: Record.fromEntries(
@@ -55,10 +70,33 @@ export const usual = (
     ]),
   ),
   addons: Record.fromEntries(Array.map(addons, ({ id }) => [id, 0])),
-  domain: Option.match(Array.head(sources), {
-    onNone: () => null,
-    onSome: (source) => ({ source, name: "", years: 1, authCode: null, extras: [], language: null }),
-  }),
+  domain: pipe(
+    Array.findFirst(sources, (source) => source === asked.domain),
+    Option.orElse(() => Array.head(sources)),
+    Option.match({
+      onNone: () => null,
+      onSome: (source) => ({
+        source,
+        wanted: "",
+        name: "",
+        years: 1,
+        authCode: null,
+        extras: [],
+        language: null,
+      }),
+    }),
+  ),
+});
+
+/** The same in another cycle. An add-on that cannot be had in that goes. */
+export const inCycle = (written: Written, { addons }: StoreProduct, cycle: Cycle): Written => ({
+  ...written,
+  cycle,
+  addons: Record.map(written.addons, (count, wanted) =>
+    Array.some(addons, ({ id, offers }) => id === wanted && Array.some(offers, (offer) => offer.with === cycle))
+      ? count
+      : 0,
+  ),
 });
 
 const productOf = (
@@ -79,7 +117,7 @@ const productOf = (
 
 const domainsOf = (domain: Configuration["domain"]): ReadonlyArray<KeptDomain> => {
   if (domain === null || domain.source === "own") return [];
-  const { source: kind, ...terms } = domain;
+  const { source: kind, wanted: _, ...terms } = domain;
   return [{ ...terms, kind, nameservers: [], language: languageFor(kind, terms.name, terms.language) }];
 };
 

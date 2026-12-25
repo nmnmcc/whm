@@ -1,93 +1,139 @@
-/** What there is to choose for a product, in fields that say what each choice costs. */
-import { Array, Option, pipe, Record, Schema } from "effect";
+/** What there is to choose for a product, part by part, with what each choice costs and what all of them come to. */
+import { Array, Option, pipe, Result, Schema } from "effect";
+import { AsyncResult } from "effect/reactivity";
+import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
 
+import { Button } from "#components/Button";
 import { rangeText } from "#components/Choices";
+import { Segments } from "#components/Control";
 import * as Fields from "#components/Fields";
 import * as Form from "#components/Form";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { OfferedUse } from "#components/Metering";
+import { foreign } from "#components/Prose";
+import { RadioBoxes } from "#components/RadioBoxes";
+import { Outcome, Wrong } from "#components/Submission";
 import type { Wording } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import type { KeptDomain } from "#domain/Cart";
-import type { Cycle } from "#domain/Cycle";
+import * as Cycle from "#domain/Cycle";
 import { WantedDomain } from "#domain/DomainIdeas";
 import type { Currency } from "#domain/Money";
-import type { Look, Offer, StoreProduct } from "#domain/Store";
-import { toAscii } from "#domain/Text";
+import type { FoundDomain, Look, Offer, StoreProduct } from "#domain/Store";
 
 import { Availability } from "./Availability.ts";
-import { pricedOf, type Written } from "./Configuration.ts";
-import { canOrder, Finds, TermFields } from "./Domains.ts";
-import { Estimate, Price } from "./Price.ts";
-import { Described, priceOf, type StoreTexts } from "./Shelf.ts";
+import { inCycle, pricedOf, type Written } from "./Configuration.ts";
+import { canOrder, Extensions, extraFields, Finds, TermFields } from "./Domains.ts";
+import { FirstYear } from "./FirstYear.ts";
+import { OrderPart } from "./OrderPart.ts";
+import { OrderSum } from "./OrderSum.ts";
+import { Price } from "./Price.ts";
+import { refusalOf } from "./Quoted.ts";
+import { priceOf, type StoreTexts } from "./Shelf.ts";
 
-interface Context {
+interface Context<M> {
   readonly words: Wording;
   readonly texts: StoreTexts;
   readonly look: Look;
   readonly product: StoreProduct;
   /** The domains that are in the cart already. */
   readonly domains: ReadonlyArray<KeptDomain>;
+  readonly referral: Parameters<typeof OrderSum<M, []>>[3]["referral"];
+  /** Whether the costs of the first year are told in front of the page, and where they are. */
+  readonly year: { readonly isOpen: boolean; readonly href: string };
 }
 
-/** What a choice adds to the price, if anything. */
-const addedBy = (
-  { format, ...words }: Wording,
+/** What a choice costs, and what it costs once. */
+const costOf = (
+  words: Wording,
   texts: StoreTexts,
   currency: Currency,
-  offer: Option.Option<Offer>,
-): ReadonlyArray<string> =>
-  Option.match(offer, {
-    onNone: () => [],
-    onSome: ({ cycle, price, setupFee }) => [
-      ...(price > 0 ? [priceOf({ format, ...words }, texts, currency, { cycle, price })] : []),
-      ...(setupFee > 0 ? [texts.setup(format.money({ amount: setupFee, currency }))] : []),
-    ],
-  });
-
-/** How many of something. What can be had once is ticked. */
-const CountField = <M>(
-  fields: Fields.Fields<M, Written>,
-  count: Form.Cell<number, Written>,
-  { isSingle, ...labelled }: Fields.Counted & { readonly isSingle: boolean },
-) =>
-  isSingle
-    ? fields.checkbox({ path: count.path, value: count.value > 0, set: (isOn) => count.set(isOn ? 1 : 0) }, labelled)
-    : fields.integer(count, labelled);
+  { cycle, price, setupFee }: Offer,
+): ReadonlyArray<string> => [
+  ...(price > 0 ? [priceOf(words, texts, currency, { cycle, price })] : []),
+  ...(setupFee > 0 ? [texts.setup(words.format.money({ amount: setupFee, currency }))] : []),
+];
 
 type OptionOf = StoreProduct["options"][number];
 
-const OptionField = <M>(
-  { product: { currency }, texts, words }: Context,
+/** So many are seen all at once. Of more there is a list. */
+const seen = 8;
+
+/** What an option adds to the price in a cycle, if anything. */
+const addedBy = <M>(
+  { product: { currency }, texts, words }: Context<M>,
+  cycle: Cycle.Cycle,
+  { offers }: Pick<OptionOf["values"][number], "offers">,
+): string =>
+  pipe(
+    Array.findFirst(offers, (offer) => offer.cycle === cycle),
+    Option.match({ onNone: () => [], onSome: (offer) => costOf(words, texts, currency, offer) }),
+    words.format.list,
+  );
+
+/** What there are few of, such as systems, all of which are seen. */
+const OptionPart = <M>(
+  h: Html.H<M>,
+  context: Context<M>,
   fields: Fields.Fields<M, Written>,
-  cycle: Cycle,
+  cycle: Cycle.Cycle,
+  { id, name, values }: OptionOf,
+) => {
+  const { words } = context;
+  const cell = Form.at(Form.at(fields.cell("options"), id), "value");
+  return OrderPart(
+    h,
+    { title: name.text, lang: foreign(words, name) },
+    fields.drawn(cell, (within, tell) =>
+      RadioBoxes(within, {
+        label: name.text,
+        name: cell.path,
+        isPaired: true,
+        options: Array.map(values, (value) => ({
+          value: value.id,
+          label: value.name.text,
+          lang: foreign(words, value.name),
+          end: addedBy(context, cycle, value),
+        })),
+        value: cell.value,
+        onPick: (picked) => tell(cell.set(picked)),
+      }),
+    ),
+  );
+};
+
+const OptionField = <M>(
+  context: Context<M>,
+  fields: Fields.Fields<M, Written>,
+  cycle: Cycle.Cycle,
   { id, kind, name, unit, values, ...range }: OptionOf,
 ) => {
+  const { texts, words } = context;
   const setting = Form.at(fields.cell("options"), id);
-  const labelled = ({ name: called, offers }: Pick<OptionOf["values"][number], "name" | "offers">): string => {
-    const added = addedBy(
-      words,
-      texts,
-      currency,
-      Array.findFirst(offers, (offer) => offer.cycle === cycle),
-    );
-    return Array.isReadonlyArrayEmpty(added) ? called.text : texts.plus(called.text, words.format.list(added));
+  const labelled = ({ text }: OptionOf["name"], value: OptionOf["values"][number]): string => {
+    const added = addedBy(context, cycle, value);
+    return added === "" ? text : texts.plus(text, added);
   };
   if (kind === "select") {
     return fields.select(Form.at(setting, "value"), {
       label: name.text,
-      options: Array.map(values, (value) => ({ value: value.id, label: labelled(value) })),
+      options: Array.map(values, (value) => ({ value: value.id, label: labelled(value.name, value) })),
     });
   }
   const quantity = Form.at(setting, "quantity");
   // Its only value has no name of its own.
-  const label = labelled({ name, offers: values[0].offers });
-  return CountField(fields, quantity, {
-    label,
-    isSingle: kind === "toggle",
-    hint: kind === "toggle" ? undefined : rangeText(words, range),
-    unit: unit?.text,
-  });
+  return kind === "toggle"
+    ? fields.checkbox(
+        { path: quantity.path, value: quantity.value > 0, set: (isOn) => quantity.set(isOn ? 1 : 0) },
+        { label: name.text, end: addedBy(context, cycle, values[0]) },
+      )
+    : fields.integer(quantity, {
+        label: labelled(name, values[0]),
+        hint: rangeText(words, range),
+        unit: unit?.text,
+      });
 };
 
 /** Whether it can be looked for already, which the first letters of a name cannot always. */
@@ -95,148 +141,312 @@ const isWanted = (name: string): boolean => Option.isSome(Schema.decodeOption(Wa
 
 type DomainWritten = NonNullable<Written["domain"]>;
 
-const DomainFields = <M>(
+/** Another way to come by a domain. What is new has to be found first, and any other name is known. */
+const from = (domain: DomainWritten, source: DomainWritten["source"]): DomainWritten => ({
+  ...domain,
+  source,
+  ...(source === "register" ? { name: "", wanted: domain.wanted === "" ? domain.name : domain.wanted } : {}),
+});
+
+/** What was found for a name, one of which is taken for the product. One that somebody has may be theirs. */
+const Found = <M>(
   h: Html.H<M>,
-  { domains, look, product: { sources }, texts, words }: Context,
-  fields: Fields.Fields<M, Written>,
+  { look, product: { sources }, texts, words }: Context<M>,
+  form: Fields.Parts<Written>,
   cell: Form.Cell<DomainWritten, Written>,
 ) => {
   const { domain } = texts;
   const { format } = words;
-  const { name, source } = cell.value;
-  /** A button that takes another name. */
-  const taking = (next: Partial<DomainWritten>, label: string) =>
-    fields.changes(label, cell.set({ ...cell.value, ...next }));
-  return h.fieldset.class("stack").children(
-    h.legend(h.h2(domain.title)),
-    Array.isReadonlyArrayNonEmpty(domains) &&
-      h.p
-        .class("row")
-        .children(
-          h.span.class("faint").children(domain.fromCart),
-          ...Array.map(domains, (one) =>
-            h.span
-              .key(one.name)
-              .children(taking({ source: "own", name: format.host(one.name) }, format.host(one.name))),
-          ),
-        ),
+  const { name, wanted } = cell.value;
+  const taking = (label: string, next: Partial<DomainWritten>, isOff = false) =>
+    form.changes(Button(h, { label, isOff }), cell.set({ ...cell.value, ...next }));
+  const action = (found: FoundDomain) => {
+    const host = format.host(found.name);
+    if (canOrder(found)) return taking(host === name ? domain.chosen : domain.take, { name: host }, host === name);
+    return found.state === "taken" && Array.contains(sources, "transfer")
+      ? taking(domain.bring, { source: "transfer", name: host })
+      : null;
+  };
+  return Availability(h, {
+    props: { name: wanted, look },
+    view: (found) =>
+      h.div(Loaded(h, words, found, (finds) => Finds(h, words, texts, finds, { action, isBrief: true }))),
+  });
+};
+
+const DomainPart = <M>(
+  h: Html.H<M>,
+  context: Context<M>,
+  fields: Fields.Fields<M, Written>,
+  form: Fields.Parts<Written>,
+  cell: Form.Cell<DomainWritten, Written>,
+) => {
+  const { domains, look, product, texts, words } = context;
+  const { domain } = texts;
+  const { source } = cell.value;
+  const { sources } = product;
+  const way = Form.at(cell, "source");
+  return OrderPart(
+    h,
+    { title: domain.title },
     // Where there is only one way to come by it, there is nothing to choose.
     Array.isReadonlyArrayEmpty(Array.drop(sources, 1))
       ? h.p(domain.sources[source])
-      : fields.radios(Form.at(cell, "source"), {
-          label: domain.source,
-          options: Array.map(sources, (value) => ({ value, label: domain.sources[value] })),
+      : fields.drawn(way, (within, tell) =>
+          Segments(within, {
+            label: domain.source,
+            name: way.path,
+            options: Array.map(sources, (value) => ({ value, label: domain.sources[value] })),
+            value: source,
+            onPick: (picked) => tell(cell.set(from(cell.value, picked))),
+          }),
+        ),
+    source === "own" &&
+      Array.isReadonlyArrayNonEmpty(domains) &&
+      h.p.class("row").children(
+        h.span.class("faint").children(domain.fromCart),
+        ...Array.map(domains, (one) => {
+          const name = words.format.host(one.name);
+          return h.span.key(one.name).children(fields.changes(name, cell.set({ ...cell.value, name })));
         }),
-    fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint }),
-    source === "register" &&
-      isWanted(name) &&
-      Availability(h, {
-        props: { name, look },
-        view: (found) =>
-          h.div(
-            Loaded(h, words, found, (finds) =>
-              Finds(h, words, texts, finds, (one) =>
-                one.name === toAscii(name) || !canOrder(one)
-                  ? null
-                  : taking({ name: format.host(one.name) }, domain.take),
-              ),
-            ),
-          ),
-      }),
+      ),
+    source === "register"
+      ? fields.text(Form.at(cell, "wanted"), {
+          label: domain.wanted,
+          type: "search",
+          isDemanded: true,
+          // What is ordered is one of those that were found.
+          wrong: form.problem(Form.at(cell, "name").path),
+        })
+      : fields.text(Form.at(cell, "name"), { label: domain.name, hint: domain.nameHint }),
+    source === "register" && isWanted(cell.value.wanted) && Found(h, context, form, cell),
     source !== "own" &&
       TermFields(h, words, texts, fields, look, {
         kind: source,
-        name,
-        years: Form.at(cell, "years"),
+        name: cell.value.name,
+        years: null,
         authCode: Form.at(cell, "authCode"),
-        extras: Form.at(cell, "extras"),
         language: Form.at(cell, "language"),
       }),
   );
 };
 
-/** What each cycle costs. */
-const cycleText = (words: Wording, texts: StoreTexts, currency: Currency, offer: Offer): string => {
-  const price = priceOf(words, texts, currency, offer);
-  return offer.setupFee > 0 ? texts.withSetup(price, words.format.money({ amount: offer.setupFee, currency })) : price;
+/** How often it is paid, with what a month of it comes to. */
+const TermPart = <M>(
+  h: Html.H<M>,
+  { product, texts, words }: Context<M>,
+  fields: Fields.Fields<M, Written>,
+  { value: written }: Form.Cell<Written, Written>,
+) => {
+  const { currency, offers } = product;
+  const { format, messages } = words;
+  const money = (amount: Amount.Amount) => format.money({ amount, currency });
+  return OrderPart(
+    h,
+    { title: texts.billed },
+    fields.drawn({ ...fields.cell("cycle"), path: "cycle" }, (within, tell) =>
+      RadioBoxes(within, {
+        label: texts.billed,
+        name: "cycle",
+        options: Array.map(offers, ({ cycle, price, setupFee }) => ({
+          value: cycle,
+          label: messages.vocabulary.cycle[cycle],
+          about: [
+            ...(Cycle.isRecurring(cycle) && Cycle.monthsOf(cycle) > 1 && price > 0
+              ? [texts.price.monthly(money(Amount.scale(price, 1, Cycle.monthsOf(cycle))))]
+              : []),
+            ...(setupFee > 0 ? [texts.setupFee(money(setupFee))] : []),
+          ],
+          end: money(price),
+        })),
+        value: written.cycle,
+        onPick: (picked) => tell(inCycle(written, product, picked)),
+      }),
+    ),
+  );
 };
 
-export const ConfigurationFields = <M>(h: Html.H<M>, context: Context, form: Fields.Parts<Written>) => {
+type AddonOf = StoreProduct["addons"][number];
+
+const AddonField = <M>(
+  { product: { currency }, texts, words }: Context<M>,
+  fields: Fields.Fields<M, Written>,
+  { description, id, name, quantities }: AddonOf,
+  offer: Offer,
+) => {
+  const count = Form.at(fields.cell("addons"), id);
+  const cost = costOf(words, texts, currency, offer);
+  const price = Array.isReadonlyArrayEmpty(cost)
+    ? priceOf(words, texts, currency, { cycle: "free", price: offer.price })
+    : words.format.list(cost);
+  return quantities === "one"
+    ? fields.checkbox(
+        { path: count.path, value: count.value > 0, set: (isOn) => count.set(isOn ? 1 : 0) },
+        { label: name.text, hint: description.text === "" ? undefined : description.text, end: price },
+      )
+    : fields.integer(count, { label: name.text, hint: price });
+};
+
+/** Another cycle to compare the chosen one with: a year, or the shortest for whoever has chosen that. */
+const otherOf = (offers: ReadonlyArray<Offer>, chosen: Cycle.Cycle): Option.Option<Cycle.Cycle> => {
+  const others = Array.filter(
+    Array.map(offers, ({ cycle }) => cycle),
+    (cycle) => cycle !== chosen && Cycle.isRecurring(cycle),
+  );
+  return Option.orElse(
+    Array.findFirst(others, (cycle) => cycle === "annually"),
+    () => Array.head(others),
+  );
+};
+
+/** What the configuration comes to, and what leads on with it. */
+const Coming = <M>(
+  h: Html.H<M>,
+  { look, product, referral, texts, words, year }: Context<M>,
+  form: Fields.Parts<Written>,
+) => {
+  const { value: written } = form.whole;
+  const priced = (one: Written) => Option.getOrNull(pricedOf(one, product.id));
+  return Price(h, {
+    props: { cart: priced(written), look },
+    view: (quoted) => {
+      const quote = AsyncResult.isSuccess(quoted) ? quoted.value : null;
+      const other = Option.getOrNull(otherOf(product.offers, written.cycle));
+      const refusal = Option.getOrNull(refusalOf(words, quoted));
+      const isPending = form.submission._tag === "Pending";
+      return OrderSum(
+        h,
+        words,
+        texts,
+        { quote, isWaiting: quoted.waiting, referral, toYear: year.href },
+        // What came of pressing the button says the same as the price, and more.
+        form.submission._tag === "Failed"
+          ? Outcome(h, words, form.submission)
+          : refusal !== null && Wrong(h, refusal.text),
+        h.div
+          .class("order-ways")
+          .children(
+            Button(h, { label: texts.cart.checkOut, look: "main", type: "submit", isBusy: isPending }),
+            form.sends(Button(h, { label: texts.put, isBusy: isPending }), { ...written, leadsTo: "cart" }),
+          ),
+        Front(h, {
+          props: { title: year.isOpen && quote !== null ? texts.year.title : null, name: "price" },
+          slots: {
+            form: h.div.children(
+              year.isOpen &&
+                quote !== null &&
+                (other === null
+                  ? FirstYear(h, words, texts, [{ cycle: written.cycle, quote }])
+                  : Price(h, {
+                      key: other,
+                      props: { cart: priced(inCycle(written, product, other)), look },
+                      view: (compared) =>
+                        FirstYear(h, words, texts, [
+                          { cycle: written.cycle, quote },
+                          ...(AsyncResult.isSuccess(compared) ? [{ cycle: other, quote: compared.value }] : []),
+                        ]),
+                    })),
+            ),
+          },
+        }),
+      );
+    },
+  });
+};
+
+export const ConfigurationFields = <M>(h: Html.H<M>, context: Context<M>, form: Fields.Parts<Written>) => {
   const { look, product, texts, words } = context;
-  const { addons, currency, offers, options } = product;
-  const { format } = words;
-  const { document } = words.messages;
+  const { addons, currency, offers, options, quantities, usage } = product;
   const fields = Fields.of(h, words, form);
-  const { value: written, set } = form.whole;
+  const { value: written } = form.whole;
   const { cycle } = written;
 
-  const addonsIn = (wanted: Cycle) =>
-    Array.flatMap(addons, (addon) =>
-      pipe(
-        Array.findFirst(addon.offers, (offer) => offer.with === wanted),
-        Option.match({ onNone: () => [], onSome: (offer) => [{ addon, offer }] }),
-      ),
-    );
-  const extras = addonsIn(cycle);
-  const extra = ({ addon: { id, name, quantities }, offer }: (typeof extras)[number]) => {
-    const added = addedBy(words, texts, currency, Option.some(offer));
-    return CountField(fields, Form.at(fields.cell("addons"), id), {
-      label: Array.isReadonlyArrayEmpty(added) ? name.text : texts.plus(name.text, format.list(added)),
-      isSingle: quantities === "one",
-    });
-  };
-  const domain = fields.cell("domain");
-
-  const cart = Option.getOrNull(pricedOf(written, product.id));
+  const [others, few] = Array.partition(options, (option) =>
+    option.kind === "select" && option.values.length <= seen ? Result.fail(option) : Result.succeed(option),
+  );
+  const [filled, switched] = Array.partition(others, (option) =>
+    option.kind === "toggle" ? Result.succeed(option) : Result.fail(option),
+  );
+  const hasCount = quantities !== "one";
+  const offered = Array.flatMap(addons, (addon) =>
+    Option.match(
+      Array.findFirst(addon.offers, (offer) => offer.with === cycle),
+      { onNone: () => [], onSome: (offer) => [{ addon, offer }] },
+    ),
+  );
+  const domainCell = fields.cell("domain");
+  const { value: domain } = domainCell;
+  const naming = domain === null ? null : { ...domainCell, value: domain };
+  const Addons = <T extends View.Content<M, any>>(ticks: ReadonlyArray<T>) =>
+    Array.isReadonlyArrayEmpty([...offered, ...ticks])
+      ? h.div()
+      : OrderPart(
+          h,
+          { title: texts.addons },
+          h.div
+            .class("order-ticks")
+            .children(
+              ...Array.map(offered, ({ addon, offer }) =>
+                h.div.key(addon.id).children(AddonField(context, fields, addon, offer)),
+              ),
+              ...ticks,
+            ),
+        );
   return fields.beside(
     h.div.class("stack stack-l").children(
-      Described(h, words, texts, product),
-      Array.isReadonlyArrayNonEmpty(product.usage) && OfferedUse(h, words, currency, product.usage),
-      h.div.class("form").children(
-        // Where there is only one way to pay, there is nothing to choose.
-        Array.isReadonlyArrayEmpty(Array.drop(offers, 1))
-          ? h.p.children(cycleText(words, texts, currency, offers[0]))
-          : fields.radios(
-              {
-                ...fields.cell("cycle"),
-                // An add-on that cannot be had in the new cycle goes.
-                set: (next: Cycle) =>
-                  set({
-                    ...written,
-                    cycle: next,
-                    addons: Record.map(written.addons, (count, id) =>
-                      Array.some(addonsIn(next), ({ addon }) => addon.id === id) ? count : 0,
-                    ),
-                  }),
-              },
-              {
-                label: texts.billed,
-                options: Array.map(offers, (offer) => ({
-                  value: offer.cycle,
-                  label: cycleText(words, texts, currency, offer),
-                })),
-              },
-            ),
-        product.quantities !== "one" && fields.integer(fields.cell("quantity"), { label: document.quantity }),
-        ...Array.map(options, (option) => h.div.key(option.id).children(OptionField(context, fields, cycle, option))),
-        Array.isReadonlyArrayNonEmpty(extras) &&
-          fields.group(
-            "addons",
-            { label: texts.addons },
-            h.div.class("stack").children(...Array.map(extras, (one) => h.div.key(one.addon.id).children(extra(one)))),
-          ),
-        domain.value !== null &&
-          (product.naming === "hostname"
-            ? fields.text(Form.at({ ...domain, value: domain.value }, "name"), {
-                label: texts.domain.hostname,
-                hint: texts.domain.hostnameHint,
-              })
-            : DomainFields(h, context, fields, { ...domain, value: domain.value })),
+      naming !== null && product.naming === "domain" && DomainPart(h, context, fields, form, naming),
+      ...Array.map(few, (option) =>
+        h.div
+          .key(option.id)
+          .class("as-is")
+          .children(OptionPart(h, context, fields, cycle, option)),
       ),
+      (hasCount || Array.isReadonlyArrayNonEmpty(others)) &&
+        OrderPart(
+          h,
+          { title: texts.specifications },
+          (hasCount || Array.isReadonlyArrayNonEmpty(filled)) &&
+            h.div
+              .class("columns columns-s")
+              .children(
+                hasCount && fields.integer(fields.cell("quantity"), { label: words.messages.document.quantity }),
+                ...Array.map(filled, (option) =>
+                  h.div.key(option.id).children(OptionField(context, fields, cycle, option)),
+                ),
+              ),
+          Array.isReadonlyArrayNonEmpty(switched) &&
+            h.div
+              .class("order-ticks")
+              .children(
+                ...Array.map(switched, (option) =>
+                  h.div.key(option.id).children(OptionField(context, fields, cycle, option)),
+                ),
+              ),
+        ),
+      naming !== null &&
+        product.naming === "hostname" &&
+        OrderPart(
+          h,
+          { title: texts.domain.hostname },
+          fields.text(Form.at(naming, "name"), { label: texts.domain.hostname, hint: texts.domain.hostnameHint }),
+        ),
+      // Where there is only one way to pay, there is nothing to choose.
+      Array.isReadonlyArrayNonEmpty(Array.drop(offers, 1)) && TermPart(h, context, fields, form.whole),
+      naming !== null && naming.value.source !== "own"
+        ? Extensions(h, {
+            key: "extras",
+            props: { look },
+            view: (list) =>
+              Addons(
+                extraFields(h, words, texts, fields, list, {
+                  name: naming.value.name,
+                  extras: Form.at(naming, "extras"),
+                }),
+              ),
+          })
+        : Addons([]),
+      Array.isReadonlyArrayNonEmpty(usage) && OfferedUse(h, words, currency, usage),
     ),
-    Price(h, {
-      props: { cart, look },
-      view: (quoted) => Estimate(h, words, texts, { cart, quoted, submission: form.submission }),
-    }),
+    Coming(h, context, form),
   );
 };

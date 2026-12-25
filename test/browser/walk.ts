@@ -393,9 +393,11 @@ export const boxOf = (part: Locator) =>
 export const fillCart = Effect.fn("fillCart")(function* (page: Page) {
   yield* follow(page, at("/store/web-hosting"));
   yield* follow(page, at("/store/web-hosting/starter"));
-  // One that they have already is the last choice.
-  yield* asked(() => page.getByRole("radio").last().check());
-  yield* send(page, { "domain.name": "flow.example" }, "**/cart");
+  yield* asked(() => page.locator("label", { has: page.locator('[name="domain.source"][value="own"]') }).click());
+  yield* asked(() => page.locator('main form [name="domain.name"]').fill("flow.example"));
+  // The other button leads to the checkout at once.
+  yield* asked(() => page.locator("main .order-ways button[type=button]").click());
+  yield* asked(() => page.waitForURL("**/cart"));
 });
 
 /** An installation with the sample in it, and staff who are signed in. */

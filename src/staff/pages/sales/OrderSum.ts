@@ -7,6 +7,7 @@ import { Html } from "effect/ui/html";
 import { explain, type Failure } from "#components/Failure";
 import { Outcome, type Submission, Submit, Wrong } from "#components/Submission";
 import { type Wording, Words } from "#components/Words";
+import * as Amount from "#domain/Amount";
 import { CustomerId } from "#domain/Ids";
 import { SoldCart } from "#domain/Selling";
 import type { CartQuote } from "#domain/Store";
@@ -43,6 +44,8 @@ export const Quoted = Html.component({
 
 interface Line {
   readonly name: string;
+  /** What else there is to say of it, such as for which time it is. */
+  readonly details: ReadonlyArray<string>;
   readonly amount: string;
   /** What is missing of it. */
   readonly lacks: string | null;
@@ -56,8 +59,9 @@ const linesOf = (
   unnamed: string,
 ): ReadonlyArray<Line> =>
   Array.flatMap([...products, ...domains], ({ lines }, item) =>
-    Array.map(lines, ({ amount, description }, index) => ({
-      name: description,
+    Array.map(lines, ({ amount, details, name }, index) => ({
+      name,
+      details,
       amount: format.money({ amount, currency }),
       lacks: index === 0 && isUnnamed(item) ? unnamed : null,
     })),
@@ -94,8 +98,21 @@ export const OrderSum = <M>(
   );
   const lines: ReadonlyArray<Line> = [
     ...(quote === null ? [] : linesOf(words, quote, isUnnamed, sell.missing.domain)),
-    ...Array.map(open, (name) => ({ name, amount: "", lacks: sell.missing.rest })),
-    ...Array.map(parts, ({ label, value }) => ({ name: label, amount: value, lacks: null })),
+    ...Array.map(open, (name) => ({ name, details: [], amount: "", lacks: sell.missing.rest })),
+    ...(quote === null || quote.promotion === null
+      ? []
+      : [
+          {
+            name: words.messages.document.discount,
+            details: [],
+            amount: words.format.money({
+              amount: Amount.negate(quote.promotion.off),
+              currency: quote.currency,
+            }),
+            lacks: null,
+          },
+        ]),
+    ...Array.map(parts, ({ label, value }) => ({ name: label, details: [], amount: value, lacks: null })),
   ];
   const failure = quoted === null ? Option.none() : AsyncResult.error(quoted);
   return h.section
@@ -111,12 +128,13 @@ export const OrderSum = <M>(
             : h.ul
                 .class("brief")
                 .children(
-                  ...Array.map(lines, ({ amount, lacks, name }, index) =>
+                  ...Array.map(lines, ({ amount, details, lacks, name }, index) =>
                     h.li
                       .key(`${index}`)
                       .children(
                         h.div.children(
                           h.span.class("written").children(name),
+                          ...Array.map(details, (detail) => h.p.key(detail).class("faint small").children(detail)),
                           lacks !== null && h.p.class("faint small").children(lacks),
                         ),
                         h.span.class("number").children(amount),

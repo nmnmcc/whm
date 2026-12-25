@@ -72,7 +72,13 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       const quote = yield* reading(id, Selling.quote(cart, "en"));
       yield* Schema.decodeEffect(Schema.toType(CartQuote), exact)(quote);
       assert.strictEqual(quote.total, 10_300);
-      assert.strictEqual(quote.products[0]?.renewal, 9700);
+      assert.deepStrictEqual(
+        Array.map(quote.later, ({ amount, months, until }) => [amount, months, until]),
+        [
+          [9700, 12, null],
+          [1900, 24, null],
+        ],
+      );
 
       yield* sell(id, { products: [agreed], domains: [domain] });
       const [invoice] = yield* World.unpaid(id);
@@ -158,7 +164,7 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
         Effect.map(reading(id, Selling.quote(cart, language)), ({ products }) =>
           Array.map(
             Array.flatMap(products, ({ lines }) => lines),
-            ({ description }) => description,
+            ({ name }) => name,
           ),
         );
       assert.include(yield* linesIn("de"), "Plan 1 – Einrichtungsgebühr");
@@ -185,7 +191,14 @@ layer(World.layer, { buildPerTest: true })("What staff sell", (test) => {
       };
       const quote = yield* reading(id, Selling.quote(yield* cartWith({ products, reduction }), "en"));
       assert.strictEqual(quote.total, 750);
-      assert.strictEqual(quote.products[0]?.renewal, 750);
+      // The first renewal is the last one with the discount.
+      assert.deepStrictEqual(
+        Array.map(quote.later, ({ amount, from, until }) => [amount, from, until]),
+        [
+          [750, "2025-02-15", "2025-02-15"],
+          [1000, "2025-03-15", null],
+        ],
+      );
       yield* sell(id, { products, reduction });
       const [invoice] = yield* World.unpaid(id);
       assert.strictEqual(invoice?.total, 750);
