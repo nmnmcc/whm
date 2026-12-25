@@ -18,6 +18,9 @@ type StaffNeed = Need | { readonly oneOf: ReadonlyArray<Permission> } | "any" | 
 /** What an administrator needs to call an endpoint. */
 export class NeedsOfStaff extends Context.Service<NeedsOfStaff, StaffNeed>()("wsctl/api/NeedsOfStaff") {}
 
+/** Whether it can be called by an administrator who looks at everything as another role would, although it changes something. */
+export const WhileLooking = Context.Reference<boolean>("wsctl/api/WhileLooking", { defaultValue: () => false });
+
 /** What an administrator needs to look at what a group is about. Whatever does more than that says by itself what it needs. */
 export class AreaOfStaff extends Context.Service<AreaOfStaff, StaffNeed>()("wsctl/api/AreaOfStaff") {}
 

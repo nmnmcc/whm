@@ -28,6 +28,7 @@ import { AuthorityName, GatewayName, ModuleName, RegistrarName } from "./Modules
 import { MoneyMoved } from "./MoneyMoved.ts";
 import { Person } from "./Person.ts";
 import { ProductPart } from "./Products.ts";
+import { Heirs } from "./Staff.ts";
 import { FileKind } from "./Stores.ts";
 import { Email, HostName } from "./Text.ts";
 import { StaffNotice } from "./Vocabulary.ts";
@@ -162,6 +163,8 @@ export const Job = Schema.TaggedUnion({
     dueAt: Schema.DateTimeUtc,
     adminId: Schema.NullOr(AdminId),
   },
+  /** Gives the work of a colleague who has left to others, by the word of another. */
+  HandOver: { leaverId: AdminId, heirs: Heirs, byId: Schema.NullOr(AdminId) },
   Daily: { runId: DailyRunId },
   /** Looks at where some names lead, and at the certificates of their websites. */
   Look: { names: Schema.Array(HostName).check(Schema.isMaxLength(50)) },
@@ -195,6 +198,7 @@ export const Task = Schema.Literals([
   "compare",
   "endTrial",
   "publish",
+  "handOver",
   "daily",
   "look",
   "move",
@@ -226,6 +230,7 @@ export const taskOf = Job.match({
   Compare: (): Task => "compare",
   EndTrial: (): Task => "endTrial",
   Publish: (): Task => "publish",
+  HandOver: (): Task => "handOver",
   Daily: (): Task => "daily",
   Look: (): Task => "look",
   Move: (): Task => "move",
@@ -258,6 +263,7 @@ export const matterOf = Job.match({
   Compare: ({ serverId: id }): Matter => ({ _tag: "Server", id }),
   EndTrial: () => null,
   Publish: () => null,
+  HandOver: () => null,
   Daily: () => null,
   Move: () => null,
   Backup: () => null,

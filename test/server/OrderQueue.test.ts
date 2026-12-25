@@ -13,6 +13,7 @@ import * as Rate from "#domain/Rate";
 import { CountryCode, Email, HostName } from "#domain/Text";
 import * as Acceptance from "#server/Acceptance";
 import * as Accounts from "#server/Accounts";
+import { inPerson } from "#server/Actor";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Exports from "#server/Exports";
@@ -379,7 +380,7 @@ layer(World.layer, { buildPerTest: true })("What there is to know of an order", 
         Accounts.create({ ...registration, name: "Eve", email: Email.make("eve@eve.example") }),
       ).pipe(as({ _tag: "Guest", ip: "2001:db8:1:2::9" }));
       yield* operation(Accounts.create({ ...registration, name: "Carl", email: Email.make("carl@carl.example") })).pipe(
-        as({ _tag: "Admin", id: grete, ip: "2001:db8:1:2::9", program: null }),
+        as(inPerson(grete, "2001:db8:1:2::9")),
       );
       const { sameAddress } = yield* checksOf(one.order.id);
       assert(sameAddress !== null);

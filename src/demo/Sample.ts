@@ -53,7 +53,7 @@ import { ServerInput } from "#domain/Servers";
 import { SettingsChange } from "#domain/Settings";
 import { Publication, RulesChange } from "#domain/SettingsVersions";
 import { addressIn } from "#domain/Site";
-import { AdminInput, ApiKeyInput } from "#domain/Staff";
+import { ApiKeyInput, Invitations } from "#domain/Staff";
 import {
   CannedReplyInput,
   CopiesInput,
@@ -1415,21 +1415,18 @@ const helper = Effect.fn("Sample.helper")(function* (
       leavesOut: ["Domain"],
     },
   });
-  yield* admins.add({
-    payload: yield* given(AdminInput, {
-      name: "Grace Hopper",
-      email: colleagueEmail,
+  yield* admins.invite({
+    payload: yield* given(Invitations, {
+      emails: [colleagueEmail],
       language: "en",
-      timeZone: null,
-      notices: {},
       roleId: support.id,
       departments: [departmentId],
-      disabled: false,
+      days: 7,
     }),
   });
-  // She would choose a password by the link in her mail.
+  // She would say what she is called and choose a password by the link in her mail.
   const sql = yield* SqlClient.SqlClient;
-  yield* sql`UPDATE admins SET (password_hash, password_since) = (SELECT password_hash, password_since FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
+  yield* sql`UPDATE admins SET (name, notices, password_hash, password_since) = (SELECT 'Grace Hopper', '{}'::jsonb, password_hash, password_since FROM admins WHERE email = ${staffEmail}) WHERE email = ${colleagueEmail}`;
   const colleague = yield* open(baseUrl);
   yield* signIn(colleague, "staff", colleagueEmail);
   yield* colleague.staff.staffTickets.answer({

@@ -23,6 +23,7 @@ import * as Credentials from "./Credentials.ts";
 import * as Daily from "./Daily.ts";
 import * as DailyHistory from "./DailyHistory.ts";
 import { Database } from "./database/Database.ts";
+import * as Departures from "./Departures.ts";
 import * as Digests from "./Digests.ts";
 import * as DomainWork from "./DomainWork.ts";
 import * as ExtensionPrices from "./ExtensionPrices.ts";
@@ -117,6 +118,7 @@ const perform = Job.match({
   Compare: ({ serverId }) => Comparison.check(serverId),
   EndTrial: ({ trialId }) => Trials.end(trialId),
   Publish: Products.publishDue,
+  HandOver: Departures.handOver,
   Daily: ({ runId }) =>
     Effect.flatMap(Daily.run(runId), (failures) =>
       failures === 0 ? Effect.void : Effect.fail(new Unfinished({ failures })),
@@ -197,6 +199,7 @@ const subjectOf = Job.match({
   Compare: serverNameOf,
   EndTrial: ({ trialId }) => inquiry(Trials.nameOf(trialId)),
   Publish: ({ productId }) => inquiry(Products.nameOf(productId)),
+  HandOver: ({ leaverId }) => Effect.map(inquiry(Staff.invited(leaverId)), ({ name }) => name),
   Daily: ({ runId }) => inquiry(DailyHistory.dayOf(runId)),
   Look: ({ names }) => Effect.succeed(Array.join(names, " ")),
   Move: ({ kind }) => Effect.succeed(kind),
@@ -320,6 +323,7 @@ export const layer = Layer.effectDiscard(
     yield* everyMinute(Collecting.order, "No mailbox was ordered to be read");
     yield* everyMinute(Campaigns.advance, "No campaign went on");
     yield* everyMinute(Peppol.orderLooks, "No access point was ordered to be asked about deliveries");
+    yield* everyMinute(Departures.leaveOnTime, "No colleague has left whose time has come");
     yield* everyMinute(Automation.run, "The planned work was not done");
     yield* everyMoment(Sendings.run, "The answers that wait were not sent");
     yield* everyMinute(SavedViews.tell, "The saved views were not looked through");

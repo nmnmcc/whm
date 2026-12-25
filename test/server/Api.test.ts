@@ -27,7 +27,7 @@ import { Api } from "#domain/api/Api";
 import { proofHeader } from "#domain/Captcha";
 import { sets } from "#domain/ContactRights";
 import { Forbidden } from "#domain/Errors";
-import type { AdminId, UserId } from "#domain/Ids";
+import type { AdminId, RoleId, UserId } from "#domain/Ids";
 import { grants, includes, Permission } from "#domain/Permission";
 import type { Person } from "#domain/Person";
 import { SessionView } from "#domain/Sessions";
@@ -344,6 +344,9 @@ const resellers = {
 const register = (headers: Readonly<Record<string, string>>) =>
   send("/api/registration/code", { method: "POST", headers, body: { email: "nobody", language: "en" } });
 
+const addRole = (name: string, permissions: ReadonlyArray<Permission>) =>
+  operation(Staff.addRole({ name, permissions, leavesOut: [] }));
+
 const makeAdmin = Effect.fnUntraced(function* (name: string, permissions: ReadonlyArray<Permission>) {
   const passwordHash = yield* (yield* Passwords).hash(password);
   return yield* operation(
@@ -600,6 +603,43 @@ layer(services, { buildPerTest: true })("The API", (test) => {
       // Whoever acts for a customer does not touch how the customer signs in.
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", customer)), 200);
       assert.strictEqual(yield* statusWith("/api/sign-in", cookieOf("customer", acting)), 401);
+    }),
+  );
+
+  test.effect("shows an administrator everything as another role sees it, and lets them change nothing meanwhile", () =>
+    Effect.gen(function* () {
+      const headers = yield* staffSession(
+        yield* makeAdmin("chief", ["admins", "customers.change", "support", "billing"]),
+      );
+      const status = (path: string, sent: Sent = {}) =>
+        Effect.map(send(path, { ...sent, headers }), (answer) => answer.status);
+      const look = (roleId: RoleId) => status("/api/staff/self/look", { method: "PUT", body: { roleId } });
+      const group = { method: "POST", body: { name: "New", discount: 0 } };
+      const mine = yield* send("/api/staff/self", { headers });
+      World.isWith(yield* jsonOf(mine), { looksAs: null });
+
+      // What one may not do oneself is not shown by the way of a role.
+      assert.strictEqual(yield* look(yield* addRole("Everything", ["all"])), 409);
+      const desk = yield* addRole("Desk", ["customers.change", "support"]);
+      assert.strictEqual(yield* look(desk), 204);
+      World.isWith(yield* jsonOf(yield* send("/api/staff/self", { headers })), {
+        looksAs: { id: desk, name: "Desk" },
+        permissions: ["customers", "customers.change", "support"],
+      });
+      assert.strictEqual(yield* status("/api/staff/customers"), 200);
+      assert.strictEqual(yield* status("/api/staff/invoices"), 403);
+      const refused = yield* send("/api/staff/customer-groups", { ...group, headers });
+      assert.strictEqual(refused.status, 403);
+      World.isWith(yield* jsonOf(refused), { _tag: "Forbidden", why: "looks_as_role" });
+      assert.strictEqual(yield* look(desk), 403);
+
+      assert.strictEqual(yield* status("/api/staff/self/look", { method: "DELETE" }), 204);
+      assert.strictEqual(yield* status("/api/staff/invoices"), 200);
+      assert.notStrictEqual(yield* status("/api/staff/customer-groups", group), 403);
+      // Whoever looks as a role that is deleted meanwhile sees what they may see themselves.
+      assert.strictEqual(yield* look(desk), 204);
+      yield* operation(Staff.removeRole(desk));
+      assert.strictEqual(yield* status("/api/staff/invoices"), 200);
     }),
   );
 

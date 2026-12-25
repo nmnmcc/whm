@@ -9,17 +9,29 @@ import { ColleagueLetIn, LetInAnswer, LetInVerdict } from "../LettingIn.ts";
 import { SessionView } from "../Sessions.ts";
 import { Surroundings } from "../Site.ts";
 import {
+  AdminDetail,
   AdminInput,
   AdminView,
   ApiKeyInput,
   ApiKeySecret,
   ApiKeyView,
+  Invitations,
   KeyReplacement,
+  Leaving,
   OwnProfile,
   RoleInput,
+  RoleLook,
   RoleView,
 } from "../Staff.ts";
-import { AreaOfStaff, Confirmed, NeedsOfStaff, StaffAccess, StaffIdentity, StaffInPerson } from "./Access.ts";
+import {
+  AreaOfStaff,
+  Confirmed,
+  NeedsOfStaff,
+  StaffAccess,
+  StaffIdentity,
+  StaffInPerson,
+  WhileLooking,
+} from "./Access.ts";
 import { Download, FilesFor, OnlyFiles, UploadLimit } from "./Files.ts";
 import { signInEndpoints } from "./SignIn.ts";
 
@@ -75,6 +87,15 @@ export class StaffSignInApi extends HttpApiGroup.make("staffSignIn")
       .middleware(Confirmed),
     /** Removes a key. The program that has it gets no further. */
     HttpApiEndpoint.delete("removeKey", "/keys/:id", { params: { id: ApiKeyId }, error }).annotate(NeedsOfStaff, "any"),
+    /**
+     * Has the administrator who asks see everything as a role does: what the role may not see is not there for them, and
+     * nothing can be changed. That holds wherever this session is used, until it is ended.
+     */
+    HttpApiEndpoint.put("lookAs", "/look", { payload: RoleLook, error }).annotate(NeedsOfStaff, "admins"),
+    /** Has them see what they may see themselves again. */
+    HttpApiEndpoint.delete("lookNormally", "/look", { error })
+      .annotate(NeedsOfStaff, "any")
+      .annotate(WhileLooking, true),
   )
   .annotate(AreaOfStaff, "self")
   .middleware(StaffInPerson)
@@ -90,8 +111,32 @@ export class AdminsApi extends HttpApiGroup.make("admins")
   .add(
     /** The administrators. */
     HttpApiEndpoint.get("list", "/admins", { success: Schema.Array(AdminView), error }),
-    /** Adds an administrator, who gets a mail in which they choose a password. */
-    HttpApiEndpoint.post("add", "/admins", { payload: AdminInput, success: AdminId, error: limited })
+    /** One of them, with the work and the keys that hang on them. */
+    HttpApiEndpoint.get("get", "/admins/:id", { params: admin, success: AdminDetail, error }),
+    /**
+     * Makes accounts for some colleagues. Each gets a mail with a link to say what they are called and how they sign in.
+     * Until then they are called by their address.
+     */
+    HttpApiEndpoint.post("invite", "/admins", {
+      payload: Invitations,
+      success: Schema.Array(AdminId),
+      error: limited,
+    })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /**
+     * Shuts an administrator out, now or at a time, and gives their work to others. What they have written keeps their
+     * name.
+     */
+    HttpApiEndpoint.post("leave", "/admins/:id/departure", { params: admin, payload: Leaving, error })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /** Has an administrator stay whose departure was planned. */
+    HttpApiEndpoint.delete("stay", "/admins/:id/departure", { params: admin, error })
+      .annotate(NeedsOfStaff, "admins.change")
+      .middleware(Confirmed),
+    /** Lets an administrator in again who was shut out. The work that others have by now stays with them. */
+    HttpApiEndpoint.post("return", "/admins/:id/return", { params: admin, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Changes an administrator and what they may do. */
@@ -99,7 +144,7 @@ export class AdminsApi extends HttpApiGroup.make("admins")
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Sends an administrator a link to choose a new password. */
-    HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error })
+    HttpApiEndpoint.post("sendReset", "/admins/:id/password", { params: admin, error: limited })
       .annotate(NeedsOfStaff, "admins.change")
       .middleware(Confirmed),
     /** Takes the authenticator and the passkeys of an administrator away who has lost them, and signs them out everywhere. */

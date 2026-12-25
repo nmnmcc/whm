@@ -1,19 +1,22 @@
 /** What members ask for who may not do something in an account, who lets them, and for how long that lasts. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Option, Schema, Struct } from "effect";
+import { Array, DateTime, Effect, Layer, Option, Schema, Struct } from "effect";
+import { HttpServer } from "effect/http";
 import { TestClock } from "effect/testing";
 
-import { type PermissionRequest, sets } from "#domain/ContactRights";
+import { type AnsweredRequest, type PermissionRequest, sets } from "#domain/ContactRights";
 import { Refused } from "#domain/Errors";
 import type { ContactId, CustomerId, UserId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import { Actor } from "#server/Actor";
 import * as Contacts from "#server/Contacts";
 import * as Handovers from "#server/Handovers";
+import { Backend } from "#server/http/Backend";
 import { inquiry, ofAccount, operation } from "#server/Operation";
 import * as PermissionRequests from "#server/PermissionRequests";
 import * as Sessions from "#server/Sessions";
 
+import { cookieOf, send } from "../support/calls.ts";
 import { addMember } from "../support/desk.ts";
 import { charles } from "../support/joining.ts";
 import * as World from "../support/world.ts";
@@ -46,13 +49,24 @@ const looking = Effect.gen(function* () {
 const billing: PermissionRequest = { permissions: ["billing"], time: "day", note: "What did the move cost?" };
 const ask = (account: CustomerId, member: Member, request: Partial<PermissionRequest> = {}) =>
   outcome(World.onAccount(account, PermissionRequests.ask({ ...billing, ...request })).pipe(asMember(member)));
-const grant = (account: CustomerId, id: ContactId) => World.onAccount(account, PermissionRequests.grant(id));
 /** How the member stands on the page of all of them. */
 const standing = (account: CustomerId) =>
   Effect.map(inquiry(ofAccount(account)(Contacts.members)), ({ others }) => {
     const { grants, request, rights } = Option.getOrThrow(Array.head(others));
     return { rights: rights.permissions, grants: Array.map(grants, Struct.get("permission")), request };
   });
+/** The request of a member as that page shows it now, which is what its buttons answer. */
+const shown = (account: CustomerId, id: ContactId) =>
+  Effect.map(inquiry(ofAccount(account)(Contacts.members)), ({ others }) => ({
+    askedAt: Array.findFirst(others, (other) => other.id === id).pipe(
+      Option.flatMapNullishOr(({ request }) => request?.askedAt),
+      Option.getOrElse(() => DateTime.makeUnsafe(0)),
+    ),
+  }));
+const grant = (account: CustomerId, id: ContactId) =>
+  Effect.flatMap(shown(account, id), (seen) => World.onAccount(account, PermissionRequests.grant(id, seen)));
+const decline = (account: CustomerId, id: ContactId) =>
+  Effect.flatMap(shown(account, id), (seen) => World.onAccount(account, PermissionRequests.decline(id, seen)));
 
 layer(World.layer, { buildPerTest: true })("A member who may not do something", (test) => {
   test.effect("asks for it, and may do it for as long as they asked once the owner lets them", () =>
@@ -101,7 +115,7 @@ layer(World.layer, { buildPerTest: true })("A member who may not do something", 
     Effect.gen(function* () {
       const { ada, member } = yield* looking;
       yield* ask(ada.id, member);
-      yield* World.onAccount(ada.id, PermissionRequests.decline(member.id));
+      yield* decline(ada.id, member.id);
       yield* World.work;
       assert.strictEqual(yield* World.mailsOf("PermissionsDeclined"), 1);
       assert.isNull((yield* standing(ada.id)).request);
@@ -166,7 +180,9 @@ layer(World.layer, { buildPerTest: true })("A member who may not do something", 
   );
 });
 
-layer(World.layer, { buildPerTest: true })("Whoever answers what a member asks for", (test) => {
+const services = Backend.layer.pipe(Layer.provide(HttpServer.layerServices), Layer.provideMerge(World.layer));
+
+layer(services, { buildPerTest: true })("Whoever answers what a member asks for", (test) => {
   test.effect("lets nobody do more than they may themselves, and never themselves", () =>
     Effect.gen(function* () {
       const { ada, member } = yield* looking;
@@ -176,7 +192,7 @@ layer(World.layer, { buildPerTest: true })("Whoever answers what a member asks f
       });
       yield* ask(ada.id, member);
       assert.strictEqual(yield* outcome(grant(ada.id, member.id).pipe(asMember(joan))), "permission_not_yours");
-      yield* World.onAccount(ada.id, PermissionRequests.decline(member.id)).pipe(asMember(joan));
+      yield* decline(ada.id, member.id).pipe(asMember(joan));
       yield* ask(ada.id, member, { permissions: ["services"] });
       assert.strictEqual(yield* outcome(grant(ada.id, member.id).pipe(asMember(joan))), "done");
 
@@ -187,6 +203,59 @@ layer(World.layer, { buildPerTest: true })("Whoever answers what a member asks f
       yield* grant(ada.id, joan.id).pipe(asOwner(ada.ownerId));
       yield* ask(ada.id, member);
       assert.strictEqual(yield* outcome(grant(ada.id, member.id).pipe(asMember(joan))), "permission_not_yours");
+    }),
+  );
+
+  test.effect("allows what they have seen, and not what the member asks for after that", () =>
+    Effect.gen(function* () {
+      const { ada, may, member } = yield* looking;
+      yield* ask(ada.id, member);
+      const seen = yield* shown(ada.id, member.id);
+      yield* TestClock.adjust("1 minute");
+      yield* ask(ada.id, member, { permissions: ["contacts", "profile"], time: "always" });
+      const allowing = World.onAccount(ada.id, PermissionRequests.grant(member.id, seen));
+      assert.strictEqual(yield* outcome(allowing).pipe(asOwner(ada.ownerId)), "NotFound");
+      assert.deepStrictEqual(yield* may, sets.look);
+
+      // Whoever declines says the same, as the address of the call.
+      const owner = yield* operation(Sessions.begin({ _tag: "User", id: ada.ownerId }, ["password"]));
+      const declining = ({ askedAt }: AnsweredRequest) =>
+        Effect.map(
+          send(
+            `/api/account/members/${member.id}/request?${new URLSearchParams({ askedAt: DateTime.formatIso(askedAt) })}`,
+            {
+              method: "DELETE",
+              headers: { cookie: cookieOf("customer", owner) },
+            },
+          ),
+          ({ status }) => status,
+        );
+      assert.strictEqual(yield* declining(seen), 404);
+      World.isWith((yield* standing(ada.id)).request ?? undefined, { time: "always" });
+      assert.strictEqual(yield* declining(yield* shown(ada.id, member.id)), 204);
+      assert.isNull((yield* standing(ada.id)).request);
+    }),
+  );
+
+  test.effect("has no say about a member who may do more for a while than they may themselves", () =>
+    Effect.gen(function* () {
+      const { ada, may, member } = yield* looking;
+      const joan = yield* addMember(ada.id, {
+        email: Email.make("joan@example.org"),
+        rights: World.rightsTo("contacts", ...sets.look),
+      });
+      yield* ask(ada.id, member);
+      yield* grant(ada.id, member.id).pipe(asOwner(ada.ownerId));
+      const tried = [
+        PermissionRequests.end(member.id),
+        Contacts.editRights(member.id, World.rightsTo("support")),
+        Contacts.remove(member.id),
+      ];
+      assert.deepStrictEqual(
+        yield* Effect.forEach(tried, (each) => outcome(World.onAccount(ada.id, each)).pipe(asMember(joan))),
+        ["permission_not_yours", "permission_not_yours", "permission_not_yours"],
+      );
+      assert.include(yield* may, "billing");
     }),
   );
 

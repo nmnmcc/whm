@@ -909,17 +909,21 @@ layer(services, {
       const main = page.locator("main");
       const entry = main.locator(".pane-entry");
       yield* asked(() => page.goto(at("/account/mails?kind=invoice"), { waitUntil: "networkidle" }));
-      yield* asked(() => main.getByRole("link", { name: "Rechnung INV-1", exact: true }).first().click());
-      yield* asked(() => entry.getByRole("heading", { name: "Rechnung INV-1" }).waitFor());
-      yield* asked(() => page.waitForURL("**/account/mails?kind=invoice&open=*"));
-      // What the mail led to is a link again, and so is what it is about.
-      assert.strictEqual(
-        yield* asked(() => entry.getByRole("link", { name: "Rechnung INV-1", exact: true }).count()),
-        1,
-      );
-      yield* asked(() => entry.locator('.written a[href*="/invoices/"]').first().waitFor());
+      const invoiceOf = (name: string) =>
+        Effect.gen(function* () {
+          yield* asked(() => main.getByRole("link", { name, exact: true }).first().click());
+          yield* asked(() => entry.getByRole("heading", { name }).waitFor());
+          yield* asked(() => page.waitForURL("**/account/mails?kind=invoice&open=*"));
+          // What the mail led to is a link again, and so is what it is about.
+          assert.strictEqual(yield* asked(() => entry.getByRole("link", { name, exact: true }).count()), 1);
+          yield* asked(() => entry.locator('.written a[href*="/invoices/"]').first().waitFor());
+        });
+      const again = entry.getByRole("button", { name: "Erneut senden" });
+      yield* invoiceOf("Rechnung INV-1");
+      assert.strictEqual(yield* asked(() => again.count()), 0, "nobody is asked again to pay what is paid");
+      yield* invoiceOf("Rechnung INV-2");
       assert.deepStrictEqual(yield* obstacles(page), []);
-      yield* asked(() => entry.getByRole("button", { name: "Erneut senden" }).click());
+      yield* asked(() => again.click());
       yield* asked(() => page.locator(".toasts .toast", { hasText: "E-Mail erneut gesendet" }).waitFor());
 
       yield* asked(() =>

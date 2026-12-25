@@ -8,7 +8,7 @@ import { Array, DateTime, Effect, Option, Order, pipe, Predicate, Schema, String
 
 import type { TicketChange } from "#domain/Activity";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
+import type { AdminId, CustomerId, ServiceId, TicketId, TicketReplyId } from "#domain/Ids";
 import { type Redaction, redacted } from "#domain/Redaction";
 import type {
   CopiesInput,
@@ -44,6 +44,7 @@ import {
   colleague,
   create,
   leave,
+  locking,
   openedOf,
   ownerOf,
   record,
@@ -190,6 +191,18 @@ export const edit = Effect.fn("Filing.edit")(function* (id: TicketId, { copies, 
     seen,
   );
 });
+
+/** Gives a ticket of somebody who has left to another, or to nobody. */
+export const passOn = Effect.fn("Filing.passOn")((id: TicketId, from: AdminId, assigneeId: AdminId | null) =>
+  locking(
+    id,
+    Effect.fnUntraced(function* (ticket) {
+      if (ticket.assigneeId !== from) return;
+      yield* changing(ticket, update(id, { assigneeId }));
+      yield* Sendings.follow(id, { assigneeId });
+    }),
+  ),
+);
 
 /**
  * Gives a ticket to a department and to somebody there. Whoever does that can leave them a note, and may see the ticket no

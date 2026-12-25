@@ -95,10 +95,10 @@ export const LettingIn = Html.component({
       const { recover } = messages.entrance;
       const { letIn: own, ...admins } = texts.setup.admins;
       const { id } = h.props.route.params;
-      const profile = StaffRoute.Admins.href({ search: { edit: id } });
+      const profile = StaffRoute.Admin.href({ params: { id } });
 
       /** What helps without a number as well, and so without any proof but the voice of the colleague. */
-      const removing = ({ isTwoStep, name }: typeof AdminView.Type) =>
+      const removing = ({ isTwoStep, name }: AdminView) =>
         isTwoStep &&
         h.div
           .key("removing")
@@ -115,7 +115,7 @@ export const LettingIn = Html.component({
             }),
           );
 
-      const asking = (admin: typeof AdminView.Type, one: ColleagueLetIn) => {
+      const asking = (admin: AdminView, one: ColleagueLetIn) => {
         const { before } = one;
         const subject = { id, request: one.id };
         const compared = Array.make(

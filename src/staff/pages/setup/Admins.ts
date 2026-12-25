@@ -1,67 +1,52 @@
-/** The colleagues who use these pages. */
-import { Array, Option, pipe, Schema, Struct } from "effect";
+/** The colleagues who use these pages, and those who are invited to. */
+import { Array, Option, Schema, String } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
-import * as Action from "#components/Action";
-import { LinkButton } from "#components/Button";
-import { Editing, Heading } from "#components/Editing";
+import { Heading } from "#components/Editing";
 import * as Fields from "#components/Fields";
+import { Filter, FilterChoice, FilterText } from "#components/Filter";
 import * as Form from "#components/Form";
-import { Icon } from "#components/Icon";
+import { Front } from "#components/Front";
 import { Loaded } from "#components/Loaded";
 import { Page } from "#components/Page";
-import { languages, ZoneField } from "#components/Profile";
-import { Status, Moment } from "#components/Show";
+import { languages } from "#components/Profile";
+import { Part } from "#components/Record";
+import { PatchAddress } from "#components/Searching";
+import { Moment } from "#components/Show";
 import { Table } from "#components/Table";
 import { Words } from "#components/Words";
-import { AdminId } from "#domain/Ids";
-import { covers, grants, type Permission } from "#domain/Permission";
-import { AdminInput, type AdminView, type RoleView } from "#domain/Staff";
+import { covers } from "#domain/Permission";
+import { type AdminView, Invitations, type RoleView } from "#domain/Staff";
 import type { DepartmentView } from "#domain/Support";
 
-import { commands, portraitAt } from "../../Client.ts";
-import { StaffRoute } from "../../routes.ts";
+import { commands } from "../../Client.ts";
+import { PermissionList } from "../../Permissions.ts";
+import { AdminState, StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
-import { NoticeFields } from "../profile/Notices.ts";
 import { ListDepartments } from "../support/Desk.ts";
+import { AdminBadge, Face, stateOf } from "./AdminParts.ts";
 import { ListAdmins, ListRoles } from "./Parts.ts";
 
-const group = "admins";
-
-class AddAdmin extends UiHttpApi.CommandService<AddAdmin>()("staff/AddAdmin", {
+class Invite extends UiHttpApi.CommandService<Invite>()("staff/InviteAdmins", {
   ...commands,
-  group,
-  endpoint: "add",
-}) {}
-class EditAdmin extends UiHttpApi.CommandService<EditAdmin>()("staff/EditAdmin", {
-  ...commands,
-  group,
-  endpoint: "edit",
-}) {}
-class SendReset extends UiHttpApi.CommandService<SendReset>()("staff/SendReset", {
-  ...commands,
-  group,
-  endpoint: "sendReset",
+  group: "admins",
+  endpoint: "invite",
 }) {}
 
-const AddForm = Form.make("AddForm", { input: AdminInput, command: AddAdmin, args: (payload) => ({ payload }) });
-const EditForm = Form.about("EditForm", AdminId, {
-  input: AdminInput,
-  command: EditAdmin,
-  args: (payload, id) => ({ params: { id }, payload }),
+const InviteForm = Form.make("InviteForm", {
+  input: Invitations,
+  command: Invite,
+  needs: "admins.change",
+  args: (payload) => ({ payload }),
 });
-const filled = Form.filled(AdminInput);
-type Values = typeof AdminInput.Encoded;
-
-const args = (id: AdminId) => ({ params: { id } });
-const ResetButton = Action.make("ResetButton", AdminId, { command: SendReset, args });
+type Values = typeof Invitations.Encoded;
 
 const { Admins: address } = Router.navigable(StaffRoute);
 
-const Message = UiSchema.TaggedEnum({ Saved: {} });
+const Message = UiSchema.TaggedEnum({ Sent: {} });
 
 interface Choices {
   readonly roles: ReadonlyArray<RoleView>;
@@ -82,33 +67,26 @@ export const Admins = Html.component({
 })
   .make({
     init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
+    update: { Sent: ($) => $.run(address.push().pipe(Command.asNoop)) },
     view: (h) => {
       const { texts, visit, words } = h.reads;
-      const { planning, profile, setup, titles } = texts;
-      const own = setup.admins;
+      const { profile, setup, titles } = texts;
+      const { admins: own } = setup;
       const { common } = words.messages;
-      const mine = visit.session?.permissions ?? [];
+      const { form: open, role, search = "", state } = h.props.route.search;
+      const mayInvite = visit.may("admins.change");
 
-      const inputs = (form: Fields.Parts<Values>, { departments, roles }: Choices, isNew: boolean) => {
+      const inviting = (form: Fields.Parts<Values>, { departments, roles }: Choices) => {
         const fields = Fields.of(h, words, form);
         const { roleId } = form.whole.value;
-        const chosen = Array.findFirst(roles, ({ id }) => id === roleId);
-        const may = (permission: Permission) =>
-          Option.exists(chosen, ({ permissions }) => grants(permissions, permission));
+        // Nobody gives away more than they have.
+        const mine = Array.filter(roles, ({ permissions }) => covers(visit.session?.permissions ?? [], permissions));
+        const chosen = Array.findFirst(mine, ({ id }) => id === roleId);
         return fields.form(
-          fields.text(fields.cell("name"), { label: profile.own.name }),
-          fields.text(fields.cell("email"), {
-            label: own.email,
-            type: "email",
-          }),
+          fields.names(fields.cell("emails"), { label: own.emails, hint: own.emailsHint }),
           fields.select(fields.cell("roleId"), {
             label: own.role,
-            options: pipe(
-              roles,
-              Array.filter(({ permissions }) => covers(mine, permissions)),
-              Array.map(({ id, name }) => ({ value: id, label: name })),
-            ),
+            options: Array.map(mine, ({ id, name }) => ({ value: id, label: name })),
           }),
           Array.isReadonlyArrayNonEmpty(departments) &&
             fields.checks(fields.cell("departments"), {
@@ -117,160 +95,109 @@ export const Admins = Html.component({
               options: Array.map(departments, ({ id, name }) => ({ value: id, label: words.translate(name) })),
             }),
           fields.select(fields.cell("language"), { label: profile.own.language, options: languages }),
-          ZoneField(h, words, fields, fields.cell("timeZone"), {
-            label: profile.own.timeZone,
-            none: own.timeZoneNone,
+          fields.integer(fields.cell("days"), {
+            label: own.validFor,
+            unit: setup.settings.units.days(words.format.count(form.whole.value.days)),
           }),
-          fields.group(
-            "notices",
-            { label: profile.own.notices },
-            NoticeFields(h, fields, texts, fields.cell("notices"), may),
-          ),
-          !isNew && fields.checkbox(fields.cell("disabled"), { label: own.shut }),
-          fields.finish(common.save, StaffRoute.Admins.href()),
+          Option.isSome(chosen) &&
+            Part(h, { title: setup.roles.permissions }, PermissionList(h, words, texts, chosen.value.permissions)),
+          fields.submit(own.send),
         );
       };
 
-      const changing = (admin: typeof AdminView.Type, choices: Choices) => {
-        const role = Array.findFirst(choices.roles, ({ id }) => id === admin.roleId);
-        if (!Option.exists(role, ({ permissions }) => covers(mine, permissions))) {
-          return h.p.class("notice").children(setup.beyondYou);
-        }
-        const { disabled, hasJoined, id, isTwoStep } = admin;
-        return h.div.class("stack").children(
-          EditForm(h, {
-            props: {
-              subject: id,
-              initial: filled(
-                Struct.pick(admin, [
-                  "name",
-                  "email",
-                  "language",
-                  "timeZone",
-                  "roleId",
-                  "departments",
-                  "notices",
-                  "disabled",
-                ]),
-              ),
-            },
-            onEmit: { Sent: () => Message.Saved() },
-            view: (form) => inputs(form, choices, false),
-          }),
-          h.div.class("row").children(
-            !disabled &&
-              ResetButton(h, {
-                props: {
-                  subject: id,
-                  label: hasJoined ? own.sendReset : own.inviteAgain,
-                  success: own.linkSent,
-                },
-              }),
-            isTwoStep &&
-              !disabled &&
-              LinkButton(h, {
-                label: own.letIn.action,
-                icon: "key",
-                href: StaffRoute.LettingIn.href({ params: { id } }),
-              }),
-          ),
-        );
+      const sought = String.toLowerCase(String.trim(search));
+      const isMeant = (admin: AdminView) =>
+        (role === undefined || admin.roleId === role) &&
+        (state === undefined || stateOf(admin) === state) &&
+        Array.some([admin.name, admin.email], (text) => String.includes(sought)(String.toLowerCase(text)));
+
+      const stateNames: Readonly<Record<AdminState, string>> = {
+        active: own.active,
+        invited: own.invited,
+        leaving: own.leaving,
+        shut: own.shut,
       };
 
-      const { admins: wanted, departments, roles } = h.queries;
-      const found = AsyncResult.all({ admins: wanted, choices: AsyncResult.all({ departments, roles }) });
+      const { admins: wanted, departments, roles: known } = h.queries;
+      const found = AsyncResult.all({ admins: wanted, roles: known, departments });
+      const add = { label: own.add, href: StaffRoute.Admins.href({ search: { form: "invite" } }) };
 
-      const add = { label: own.add, href: StaffRoute.Admins.href({ search: { edit: "new" } }) };
       return Page(h, {
         props: { title: titles.Admins },
         view: (page) =>
           h.section.class("stack").children(
             Heading(h, page.title(h.h1), add),
-            Loaded(h, words, found, ({ admins, choices }) =>
-              h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, admins, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: {
-                          subject: null,
-                          initial: {
-                            name: "",
-                            email: "",
-                            roleId: "",
-                            departments: [],
-                            language: words.house,
-                            timeZone: null,
-                            notices: { tickets: "now" },
-                            disabled: false,
-                          },
-                        },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(form, choices, true),
-                      }),
-                  },
-                  changing: { title: own.edit, form: (admin) => changing(admin, choices) },
-                }),
+            Loaded(h, words, found, ({ admins, ...choices }) => {
+              const isInviting = open === "invite" && mayInvite;
+              const shown = Array.filter(admins, isMeant);
+              return h.div.class("stack").children(
+                Filter(
+                  h,
+                  FilterText({ label: common.search, name: "search", value: h.props.route.search.search }),
+                  FilterChoice({
+                    label: own.role,
+                    name: "role",
+                    value: role,
+                    options: Array.map(choices.roles, ({ id, name }) => ({ value: id, label: name })),
+                  }),
+                  FilterChoice({
+                    label: setup.state,
+                    name: "state",
+                    value: state,
+                    options: Array.map(AdminState.literals, (value) => ({ value, label: stateNames[value] })),
+                  }),
+                ),
                 Table(h, words, {
-                  rows: admins,
+                  rows: shown,
                   key: ({ id }) => id,
-                  empty: { add },
+                  empty: { text: common.nothing, add: null },
                   columns: [
                     {
                       name: setup.name,
-                      cell: ({ id, name, picture }) =>
-                        h.div
-                          .class("row")
-                          .children(
-                            picture === null
-                              ? h.span.class("face").children(Icon(h, "customer"))
-                              : h.img.class("face").attrs({ src: portraitAt(visit.site, picture), alt: "" }),
-                            h.a.attr("href", StaffRoute.Admins.href({ search: { edit: id } })).children(name),
+                      cell: (admin) =>
+                        h.div.class("row").children(
+                          Face(h, visit, admin),
+                          h.div(
+                            h.div(
+                              h.a
+                                .attr("href", StaffRoute.Admin.href({ params: { id: admin.id } }))
+                                .children(admin.name),
+                            ),
+                            // Until they join, they are called by it.
+                            admin.email !== admin.name && h.small(admin.email),
                           ),
+                        ),
                     },
-                    { name: own.email, cell: ({ email }) => email },
-                    { name: own.role, cell: ({ role }) => role },
-                    {
-                      name: texts.titles.Notebook,
-                      cell: ({ id }) =>
-                        visit.may("all") &&
-                        h.a
-                          .attr("href", StaffRoute.Notebook.href({ search: { of: id } }))
-                          .children(planning.notebook.read),
-                    },
-                    {
-                      name: setup.state,
-                      cell: ({ disabled, hasJoined }) =>
-                        disabled
-                          ? Status(h, "bad", own.shut)
-                          : hasJoined
-                            ? Status(h, "good", own.active)
-                            : Status(h, "warn", own.invited),
-                    },
-                    {
-                      name: own.twoStep,
-                      cell: ({ isTwoStep }) => (isTwoStep ? common.yes : common.no),
-                    },
+                    { name: own.role, cell: (admin) => admin.role },
+                    { name: setup.state, isShort: true, cell: (admin) => AdminBadge(h, words, texts, admin) },
+                    { name: own.twoStep, cell: ({ isTwoStep }) => (isTwoStep ? common.yes : common.no) },
                     {
                       name: own.lastLogin,
                       cell: ({ lastLoginAt }) => (lastLoginAt === null ? setup.never : Moment(h, words, lastLoginAt)),
                     },
                   ],
                 }),
-              ),
-            ),
+                Front(h, {
+                  props: { title: isInviting ? own.add : null, name: "form" },
+                  slots: {
+                    form: isInviting
+                      ? InviteForm(h, {
+                          props: {
+                            subject: null,
+                            initial: { emails: [], roleId: "", departments: [], language: words.house, days: 7 },
+                          },
+                          onEmit: { Sent: () => Message.Sent() },
+                          view: (form) => inviting(form, choices),
+                        })
+                      : null,
+                  },
+                }),
+              );
+            }),
           ),
       });
     },
   })
   .pipe(
-    Component.provide([
-      ListAdmins.layer,
-      ListRoles.layer,
-      ListDepartments.layer,
-      AddAdmin.layer,
-      EditAdmin.layer,
-      SendReset.layer,
-    ]),
+    Component.provide([ListAdmins.layer, ListRoles.layer, ListDepartments.layer, Invite.layer, PatchAddress.layer]),
   );

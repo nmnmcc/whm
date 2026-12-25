@@ -39,7 +39,7 @@ import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
 
-import { actingAdmin, Actor } from "./Actor.ts";
+import { actingAdmin, Actor, inPerson } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
 import * as Colleagues from "./Colleagues.ts";
 import * as Contacts from "./Contacts.ts";
@@ -438,7 +438,7 @@ const colleagueOf = Effect.fnUntraced(function* (
 /** Puts what an administrator has written into the ticket, unless somebody else works on it by now, whose work they do not see. */
 const answerAs = (adminId: AdminId, ticketId: TicketId, message: string, files: ReadonlyArray<StoredFile>) =>
   Support.answerByMail(ticketId, message, files).pipe(
-    Effect.provideService(Actor, { _tag: "Admin", id: adminId, ip: "", program: null }),
+    Effect.provideService(Actor, inPerson(adminId)),
     Effect.map((replyId) => Option.some({ outcome: "answered", ticketId, replyId } satisfies Incoming.Verdict)),
     Effect.catchTag("NotFound", () => Effect.succeedNone),
   );

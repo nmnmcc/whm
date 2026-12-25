@@ -172,6 +172,7 @@ export const titles: StaffTexts["titles"] = {
   NewOwnTemplate: "テンプレートの追加",
   OwnTemplate: "カスタムテンプレート",
   Admins: "管理者",
+  Admin: "管理者",
   LettingIn: "ログインの許可",
   FlowSimulation: "シミュレーション",
   SettingsDraft: "下書き",

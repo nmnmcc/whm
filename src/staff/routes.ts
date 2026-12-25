@@ -198,6 +198,10 @@ export type QueueForm = typeof QueueForm.Type;
 /** Whose work is listed. Without a choice it is what the one who looks has, and what nobody has. */
 const whoseWork = Schema.optionalKey(Schema.Union([Schema.Literals(["all", "nobody"]), AdminId]));
 
+/** How it stands with the account of an administrator. */
+export const AdminState = Schema.Literals(["active", "invited", "leaving", "shut"]);
+export type AdminState = typeof AdminState.Type;
+
 export const StaffRoute = Route.union({
   Queue: Route.make("/admin", {
     search: {
@@ -806,7 +810,18 @@ export const StaffRoute = Route.union({
     params: { id: TemplateId },
     search: { language: Schema.optionalKey(Language) },
   }),
-  Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
+  Admins: Route.make("/admin/admins", {
+    search: {
+      search: text,
+      role: Schema.optionalKey(RoleId),
+      state: Schema.optionalKey(AdminState),
+      form: Schema.optionalKey(Schema.Literal("invite")),
+    },
+  }),
+  Admin: Route.make("/admin/admins/:id", {
+    params: { id: AdminId },
+    search: { form: Schema.optionalKey(Schema.Literals(["edit", "leave"])) },
+  }),
   /** The browser of a colleague that waits to be let in without the second step. */
   LettingIn: Route.make("/admin/admins/:id/recovery", { params: { id: AdminId } }),
   FlowSimulation: Route.make("/admin/settings/flow/simulation", {
@@ -1078,6 +1093,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
+  Admin: "admins",
   LettingIn: "admins.change",
   FlowSimulation: "settings",
   SettingsDraft: "settings",

@@ -1006,6 +1006,30 @@ export const setup: StaffTexts["setup"] = {
     sendReset: "Enviar link de senha",
     inviteAgain: "Reenviar convite",
     linkSent: "Link enviado",
+    emails: "E-mails",
+    emailsHint: "Vários separados por vírgulas",
+    validFor: "Válido por",
+    send: "Enviar",
+    invitationOver: "Convite expirado",
+    leaving: "Bloqueio previsto",
+    leavesAt: (time) => `Bloqueado a partir de ${time}`,
+    assigned: "Trabalho atribuído",
+    leave: {
+      action: "Bloquear conta",
+      title: (name) => `Bloquear a conta de ${name}`,
+      at: "Data e hora",
+      atHint: "Vazio: imediatamente",
+      handOver: "Repasse",
+      nobody: "Ninguém",
+      removesKeys: (count) =>
+        plural(count, {
+          one: `Excluir ${count.text} chave de API`,
+          many: `Excluir ${count.text} chaves de API`,
+          other: `Excluir ${count.text} chaves de API`,
+        }),
+      stay: "Cancelar o bloqueio",
+      back: "Desbloquear conta",
+    },
     letIn: {
       title: (name: string) => `Autorizar ${name}`,
       action: "Autorizar",
@@ -1062,6 +1086,7 @@ export const setup: StaffTexts["setup"] = {
   },
   roles: {
     add: "Nova função",
+    look: "Ver como esta função",
     permissions: "Permissões",
     role: "Função",
     staff: "Equipe",

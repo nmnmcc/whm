@@ -293,14 +293,13 @@ export const SignInWith = Html.component({
       const body = () => {
         if (progress._tag === "Pending" && !isKnown) return h.p.attr("role", "status").children(own.working);
         if (search.code !== undefined || search.error !== undefined) {
-          return h.div
-            .class("stack")
-            .children(
-              progress._tag === "Failed"
-                ? Outcome(h, words, progress)
-                : h.p.class("notice notice-bad").children(search.error),
-              again,
-            );
+          return h.div.class("stack").children(
+            // What the service says went wrong stands in the address, where anybody can write anything.
+            progress._tag === "Failed"
+              ? Outcome(h, words, progress)
+              : h.p.class("notice notice-bad").children(words.messages.rule.elsewhere_failed),
+            again,
+          );
         }
         return Option.match(AsyncResult.error(newcomer), {
           // It took them too long, or they came here by hand.

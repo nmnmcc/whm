@@ -35,8 +35,8 @@ import { type CustomerSession, Realm, type StaffSession, type UserSession } from
 import type { CalendarDate } from "#domain/CalendarDate";
 import { permissionsAt } from "#domain/ContactRights";
 import { NotFound } from "#domain/Errors";
-import type { CustomerId, PortraitId, SessionId, UserId } from "#domain/Ids";
-import { grants } from "#domain/Permission";
+import type { CustomerId, PortraitId, RoleId, SessionId, UserId } from "#domain/Ids";
+import { common, grants } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import type { SessionView } from "#domain/Sessions";
 import type { Settings } from "#domain/Settings";
@@ -89,6 +89,13 @@ const endOf = (realm: Realm, settings: Lifetimes, createdAt: DateTime.Utc, seenA
   const { total, unused } = lifetimeOf(realm, settings);
   return DateTime.min(DateTime.addDuration(seenAt, unused), DateTime.addDuration(createdAt, total));
 };
+
+const after = (moment: PgColumn, duration: Duration.Duration) =>
+  sql`${moment} + make_interval(secs => ${Duration.toSeconds(duration)})`;
+
+/** When each session ends that was last used at a moment, as the database says it for the one that it writes. */
+const endAfter = (seenAt: DateTime.Utc, { total, unused }: ReturnType<typeof lifetimeOf>) =>
+  sql`least(${sql.param(DateTime.addDuration(seenAt, unused), sessions.expiresAt)}, ${after(sessions.createdAt, total)})`;
 
 /** The sessions in which administrators began to act for customers. */
 const origins = alias(sessions, "origins");
@@ -315,12 +322,13 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
   const keyId = actor._tag === "Admin" ? (actor.program?.keyId ?? null) : null;
   if (Predicate.isNotNull(keyId)) return yield* start({ adminId: id, customerId: customer.id, keyId }, []);
   const writer = yield* Writer;
-  const { now } = yield* Office;
+  const { now, settings } = yield* Office;
+  // To begin it is a use of that session, which is not noted with every request otherwise.
   const origin = yield* asked(
     first(
       writer
-        .select({ fromId: sessions.id })
-        .from(sessions)
+        .update(sessions)
+        .set({ seenAt: now, expiresAt: endAfter(now, lifetimeOf("staff", settings)) })
         .where(
           and(
             eq(sessions.digest, yield* Tokens.digestOf(here)),
@@ -328,7 +336,8 @@ export const act = Effect.fn("Sessions.act")(function* ({ id }: Pick<StaffSessio
             isNull(sessions.customerId),
             lasts(now),
           ),
-        ),
+        )
+        .returning({ fromId: sessions.id }),
     ),
   );
   return yield* start({ adminId: id, customerId: customer.id, ...origin }, []);
@@ -451,9 +460,6 @@ export const endOthers = Effect.fn("Sessions.endOthers")(function* (person: Pers
   if (ended > 0) yield* noteEnds(person, ended);
 });
 
-const after = (moment: PgColumn, duration: Duration.Duration) =>
-  sql`${moment} + make_interval(secs => ${Duration.toSeconds(duration)})`;
-
 /** Has the sessions that there are end as early as they would if they had begun under the rules as they are now. */
 export const shorten = Effect.fn("Sessions.shorten")(function* (settings: Lifetimes) {
   const writer = yield* Writer;
@@ -476,8 +482,6 @@ const prolong = Effect.fnUntraced(function* (session: Session) {
   const seenAt = DateTime.subtractDuration(now, yield* Idle);
   if (DateTime.isGreaterThan(DateTime.addDuration(session.seenAt, untold), seenAt)) return;
   const { settings } = yield* office;
-  const { total, unused } = lifetimeOf(realmOf(session), settings);
-  const ends = [sql.param(DateTime.addDuration(seenAt, unused), sessions.expiresAt), after(sessions.createdAt, total)];
   // Whoever acts for a customer is there as staff as well, where they began it.
   const used = Predicate.isNull(session.fromId)
     ? eq(sessions.digest, session.digest)
@@ -487,7 +491,7 @@ const prolong = Effect.fnUntraced(function* (session: Session) {
     Writer.use((writer) =>
       writer
         .update(sessions)
-        .set({ seenAt, expiresAt: sql`least(${sql.join(ends, sql`, `)})` })
+        .set({ seenAt, expiresAt: endAfter(seenAt, lifetimeOf(realmOf(session), settings)) })
         .where(and(used, lt(sessions.seenAt, seenAt), lasts(now))),
     ),
   ).pipe(Effect.orDie);
@@ -514,6 +518,18 @@ export const staffColumns = {
   picture: sql<PortraitId | null>`(select ${portraits.id} from ${portraits} where ${portraits.adminId} = ${admins.id})`,
 };
 
+/** The role as which somebody looks. */
+const looked = alias(roles, "looked");
+
+/** Has an administrator look at everything as a role does, wherever the session is used, or as they do themselves. */
+export const lookAs = Effect.fn("Sessions.lookAs")(function* (token: Redacted.Redacted, looksAsId: RoleId | null) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(sessions)
+    .set({ looksAsId })
+    .where(eq(sessions.digest, yield* Tokens.digestOf(token)));
+});
+
 const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
   const { read } = yield* Database;
   const now = yield* DateTime.now;
@@ -523,20 +539,29 @@ const findStaff = Effect.fn("Sessions.staffOf")(function* (digest: Uint8Array) {
         session: sessions,
         staff: staffColumns,
         permissions: roles.permissions,
+        looked: Struct.pick(getTableColumns(looked), ["id", "name", "permissions"]),
         isTwoStep: isTwoStep.admin,
       })
       .from(sessions)
       .innerJoin(admins, and(eq(admins.id, sessions.adminId), eq(admins.disabled, false)))
       .innerJoin(roles, eq(roles.id, admins.roleId))
+      .leftJoin(looked, eq(looked.id, sessions.looksAsId))
       .where(and(eq(sessions.digest, digest), isNull(sessions.customerId), lasts(now))),
   ).pipe(Effect.orDie);
   if (found === undefined) return Option.none<Found<StaffSession>>();
-  const { isTwoStep: hasTwoSteps, permissions, session, staff } = found;
+  const { isTwoStep: hasTwoSteps, looked: as, permissions, session, staff } = found;
   const { settings } = yield* office;
   const needsSecondStep = settings.staffSecondStep && !hasTwoSteps;
   return Option.some<Found<StaffSession>>({
     session,
-    who: { ...staff, permissions, needsSecondStep, system: session.device.system },
+    who: {
+      ...staff,
+      // Another role never shows more than one may see oneself.
+      permissions: as === null ? permissions : common(permissions, as.permissions),
+      looksAs: as === null ? null : Struct.pick(as, ["id", "name"]),
+      needsSecondStep,
+      system: session.device.system,
+    },
   });
 });
 
