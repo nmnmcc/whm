@@ -369,6 +369,14 @@ export const mail: Messages["mail"] = {
         "請求書はこちらでご確認いただけます。\n{{link}}",
       ),
     },
+    CreditChanged: {
+      subject: "残高変更のお知らせ：{{amount}}",
+      body: letter(
+        "お客様のアカウントの残高を変更しました。",
+        "変更額：{{amount}}\n理由：{{reason}}\n現在の残高：{{credit}}",
+        "残高の履歴はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     CreditNoteIssued: {
       subject: "返還請求書 {{note}}（請求書 {{invoice}}）",
       body: letter(
@@ -1036,6 +1044,7 @@ export const mail: Messages["mail"] = {
     see_domain: "ドメインを表示",
     see_failures: "失敗した処理を表示",
     see_invoice: "請求書を表示",
+    see_credit: "残高を表示",
     see_notes: "メモを表示",
     see_order: "注文を開く",
     see_payment: "支払いを開く",

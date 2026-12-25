@@ -1207,7 +1207,8 @@ const dispute = (changes: Readonly<Record<string, string>> = {}): string =>
       reason: '"fraudulent"',
       status: '"needs_response"',
       evidence_details: `{"due_by":${now + 7 * 86_400},"has_evidence":false,"past_due":false,"submission_count":0}`,
-      balance_transactions: '[{"id":"txn_2","amount":-12345,"fee":1500,"currency":"usd"}]',
+      balance_transactions:
+        '[{"id":"txn_2","amount":-12345,"fee":1500,"net":-13845,"currency":"usd","created":1760000000,"status":"available"}]',
       is_charge_refundable: "false",
       livemode: "false",
       metadata: "{}",
@@ -1357,21 +1358,217 @@ layer(database())("Mandates at Stripe", (it) => {
   );
 });
 
+// oxlint-disable-next-line effecttsgo/schema-sync -- It is plain JSON that cannot fail.
+const json = Schema.encodeSync(Schema.fromJsonString(Schema.Json));
+
+/** What moved at Stripe, with when it did and when it can be paid out. */
+const moved = (changes: { readonly [key: string]: Schema.Json }): string =>
+  json({
+    object: "balance_transaction",
+    id: "txn_1",
+    amount: 990,
+    fee: 55,
+    net: 935,
+    currency: "usd",
+    created: now,
+    available_on: now + 7 * 86_400,
+    status: "pending",
+    type: "charge",
+    source: { id: "ch_1", object: "charge", payment_intent: "pi_1" },
+    ...changes,
+  });
+const listed = (items: ReadonlyArray<string>, more = false): string =>
+  `{"object":"list","has_more":${more},"data":[${Array.join(items, ",")}]}`;
+
+const schedule = (chosen: Schema.JsonObject): string =>
+  json({
+    object: "balance_settings",
+    payments: { debit_negative_balances: true, payouts: { schedule: chosen, status: "enabled" } },
+  });
+
+const on = (day: string): Gateway.NextPayout => ({ _tag: "On", day: Domain.CalendarDate.make(day) });
+
+const pending = [
+  { amount: 1945, currency: "eur", source_types: { card: 1945 } },
+  { amount: 935, currency: "usd", source_types: { card: 935 } },
+];
+const balance = json({
+  object: "balance",
+  livemode: false,
+  available: [
+    { amount: -2000, currency: "eur", source_types: { card: -2000 } },
+    { amount: 0, currency: "usd", source_types: { card: 0 } },
+  ],
+  pending,
+});
+
 layer(database())("The balance at Stripe", (it) => {
-  it.effect("is what it can pay out and what is on its way, in each currency", () =>
+  const unasked = refusal(403, "The key may not do this.");
+  /** Asks for the balance with these answers. Whatever is not among them, the key may not ask for. */
+  const holdings = Effect.fnUntraced(function* (answers: Readonly<Record<string, string>>) {
+    yield* TestClock.setTime(now * 1000);
+    const { gateway } = yield* play(stripe, settings, {
+      "GET /v1/balance_transactions": unasked,
+      "GET /v1/disputes": unasked,
+      "GET /v1/balance_settings": unasked,
+      ...Record.map(answers, (answer) => ok(answer)),
+    });
+    return yield* gateway.balance;
+  });
+  const payoutsOf = (chosen: Schema.JsonObject, answers: Readonly<Record<string, string>> = {}) =>
+    Effect.map(
+      holdings({
+        "GET /v1/balance": balance,
+        "GET /v1/balance_transactions": listed([moved({})]),
+        "GET /v1/balance_settings": schedule(chosen),
+        ...answers,
+      }),
+      ({ balances }) => Array.map(balances, ({ payout }) => payout),
+    );
+
+  it.effect("has what it can pay out, what is on its way and what open disputes have taken", () =>
     Effect.gen(function* () {
-      const { gateway } = yield* play(stripe, settings, {
-        "GET /v1/balance": ok(
-          '{"object":"balance","livemode":false,' +
-            '"available":[{"amount":666670,"currency":"usd","source_types":{"card":666670}},{"amount":-1200,"currency":"jpy"}],' +
-            '"pending":[{"amount":61414,"currency":"usd","source_types":{"card":61414}},{"amount":500,"currency":"eur"}]}',
-        ),
+      const holds = yield* holdings({
+        "GET /v1/balance": balance,
+        "GET /v1/balance_transactions": listed([
+          moved({}),
+          moved({
+            id: "txn_2",
+            currency: "eur",
+            amount: 2000,
+            net: 1945,
+            source: { id: "ch_2", payment_intent: "pi_2" },
+          }),
+          moved({ id: "txn_3", currency: "eur", status: "available" }),
+        ]),
+        "GET /v1/disputes": listed([
+          dispute({
+            balance_transactions: `[{"id":"txn_4","amount":-500,"fee":1500,"net":-2000,"currency":"eur","created":${now},"status":"available"}]`,
+          }),
+          // The money of this one is gone for good, and this one has taken none.
+          dispute({ id: '"du_2"', status: '"lost"' }),
+          dispute({ id: '"du_3"', status: '"warning_needs_response"', balance_transactions: "[]" }),
+        ]),
       });
-      assert.deepStrictEqual(yield* gateway.balance, [
-        { available: money(666_670, "USD", 2), total: money(728_084, "USD", 2) },
-        { available: money(-1200, "JPY", 0), total: money(-1200, "JPY", 0) },
-        { available: money(0, "EUR", 2), total: money(500, "EUR", 2) },
+      assert.deepStrictEqual(holds, {
+        balances: [
+          {
+            available: money(0, "EUR", 2),
+            inTransit: money(1945, "EUR", 2),
+            held: money(-2000, "EUR", 2),
+            total: money(-55, "EUR", 2),
+            payout: null,
+          },
+          {
+            available: money(0, "USD", 2),
+            inTransit: money(935, "USD", 2),
+            held: money(0, "USD", 2),
+            total: money(935, "USD", 2),
+            payout: null,
+          },
+        ],
+        movements: [
+          {
+            kind: "inTransit",
+            reference: "pi_1",
+            day: Domain.CalendarDate.make("2025-10-09"),
+            gross: money(990, "USD", 2),
+            fee: money(55, "USD", 2),
+            net: money(935, "USD", 2),
+          },
+          {
+            kind: "inTransit",
+            reference: "pi_2",
+            day: Domain.CalendarDate.make("2025-10-09"),
+            gross: money(2000, "EUR", 2),
+            fee: money(55, "EUR", 2),
+            net: money(1945, "EUR", 2),
+          },
+          {
+            kind: "held",
+            reference: "du_1",
+            day: Domain.CalendarDate.make("2025-10-09"),
+            gross: money(-500, "EUR", 2),
+            fee: money(1500, "EUR", 2),
+            net: money(-2000, "EUR", 2),
+          },
+        ],
+      });
+    }),
+  );
+
+  it.effect("is told also to a key that may see nothing else of it", () =>
+    Effect.gen(function* () {
+      const holds = yield* holdings({ "GET /v1/balance": balance });
+      assert.deepStrictEqual(holds, {
+        balances: [
+          {
+            available: money(-2000, "EUR", 2),
+            inTransit: money(1945, "EUR", 2),
+            held: null,
+            total: money(-55, "EUR", 2),
+            payout: null,
+          },
+          {
+            available: money(0, "USD", 2),
+            inTransit: money(935, "USD", 2),
+            held: null,
+            total: money(935, "USD", 2),
+            payout: null,
+          },
+        ],
+        movements: [],
+      });
+    }),
+  );
+
+  it.effect("goes to the bank on the days that were chosen at Stripe, once there is something to send", () =>
+    Effect.gen(function* () {
+      // It is Thursday, and the only payment can be sent a week later. Of what is owed to Stripe nothing is sent.
+      assert.deepStrictEqual(yield* payoutsOf({ interval: "daily" }), [null, on("2025-10-16")]);
+      assert.deepStrictEqual(yield* payoutsOf({ interval: "weekly", weekly_payout_days: ["friday", "wednesday"] }), [
+        null,
+        on("2025-10-17"),
       ]);
+      assert.deepStrictEqual(yield* payoutsOf({ interval: "monthly", monthly_payout_days: [2, 15] }), [
+        null,
+        on("2025-11-02"),
+      ]);
+      assert.deepStrictEqual(yield* payoutsOf({ interval: "manual" }), [null, { _tag: "ByHand" }]);
+      const ready = json({ available: [{ amount: 100, currency: "usd" }], pending: [] });
+      assert.deepStrictEqual(yield* payoutsOf({ interval: "daily" }, { "GET /v1/balance": ready }), [on("2025-10-09")]);
+      // February has no 31st, so its last day takes the place of that.
+      const february = listed([moved({ available_on: 1_769_904_000 })]);
+      assert.deepStrictEqual(
+        yield* payoutsOf(
+          { interval: "monthly", monthly_payout_days: [31] },
+          { "GET /v1/balance_transactions": february },
+        ),
+        [null, on("2026-02-28")],
+      );
+    }),
+  );
+
+  it.effect("looks for what is on its way until nothing more of it comes", () =>
+    Effect.gen(function* () {
+      yield* TestClock.setTime(now * 1000);
+      const { calls, gateway } = yield* play(stripe, settings, {
+        "GET /v1/balance": ok(balance),
+        "GET /v1/balance_transactions": [
+          ok(listed([moved({}), moved({ id: "txn_2", source: { id: "re_1", payment_intent: null } })], true)),
+          ok(listed([moved({ id: "txn_3", source: null }), moved({ id: "txn_4", status: "available" })], true)),
+          ok(listed([moved({ id: "txn_5", status: "available" })], true)),
+        ],
+        "GET /v1/disputes": unasked,
+        "GET /v1/balance_settings": unasked,
+      });
+      const { movements } = yield* gateway.balance;
+      assert.deepStrictEqual(Array.map(movements, Struct.get("reference")), ["pi_1", "re_1", "txn_3"]);
+      const asked = Array.filter(yield* calls, ([command]) => command === "GET /v1/balance_transactions");
+      assert.deepStrictEqual(
+        Array.map(asked, ([, parameters]) => parameters["starting_after"]),
+        [undefined, "txn_2", "txn_4"],
+      );
     }),
   );
 });

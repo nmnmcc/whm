@@ -2,7 +2,7 @@
 import { Schema } from "effect";
 import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
-import { ProviderBalances } from "../Balances.ts";
+import { ProvidersHoldings } from "../Balances.ts";
 import {
   BillableEdit,
   BillableEntry,
@@ -14,7 +14,16 @@ import {
 } from "../Billables.ts";
 import { Consequences } from "../Consequences.ts";
 import { CreditNoteInput, DebitNoteInput, StaffCorrectionEntry, StaffCorrectionFilter } from "../Corrections.ts";
-import { CreditChange, CreditFilter, CreditPurchase, StaffCreditEntryView } from "../Credit.ts";
+import {
+  CreditChange,
+  CreditFilter,
+  CreditHoldingFilter,
+  CreditHoldings,
+  CreditMove,
+  CreditMoveFilter,
+  CreditSums,
+  StaffCreditEntryView,
+} from "../Credit.ts";
 import { Debtor, DebtorFilter, DebtorOrder, Reminder } from "../Debtors.ts";
 import { Answer, DisputeEntry, DisputeFilter, DisputeView } from "../Disputes.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
@@ -454,13 +463,26 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       payload: PayoutRefusal,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** What the payment providers hold, as they told it within the last quarter of an hour. */
-    HttpApiEndpoint.get("balances", "/balances", { success: Schema.Array(ProviderBalances), error }).annotate(
+    /**
+     * What the payment providers hold, as they told it within the last quarter of an hour, and which payments and
+     * disputes keep it there. A provider that does not answer has what it told before, with the reason.
+     */
+    HttpApiEndpoint.get("balances", "/balances", { success: ProvidersHoldings, error }).annotate(
       NeedsOfStaff,
       "billing.balances",
     ),
-    /** Has the payment providers asked again for their balances. */
+    /** Asks the payment providers for their balances now. */
     HttpApiEndpoint.post("refreshBalances", "/balances/refresh", { error }).annotate(NeedsOfStaff, "billing.balances"),
+    /** The customers who have credit, with what gave it to them and what takes it next. */
+    HttpApiEndpoint.get("creditHoldings", "/credit", { query: CreditHoldingFilter, success: CreditHoldings, error }),
+    /** What the credit of all customers comes to, and what this month has brought and taken. */
+    HttpApiEndpoint.get("creditSums", "/credit-sums", { success: CreditSums, error }),
+    /** The changes of the credit of all customers, the newest first. */
+    HttpApiEndpoint.get("creditMoves", "/credit-changes", {
+      query: CreditMoveFilter,
+      success: Page(CreditMove),
+      error,
+    }),
     /** The changes of the credit of a customer, the newest first. */
     HttpApiEndpoint.get("credit", "/customers/:id/credit", {
       params: customer,
@@ -468,17 +490,18 @@ export class StaffBillingApi extends HttpApiGroup.make("staffBilling")
       success: Page(StaffCreditEntryView),
       error,
     }),
-    /** Gives a customer credit, or takes some of it. */
+    /** Gives a customer credit, takes some of it, or has them pay for it. If there is an invoice for it, it is told. */
     HttpApiEndpoint.post("adjustCredit", "/customers/:id/credit", {
       params: customer,
       payload: CreditChange,
+      success: Schema.NullOr(InvoiceId),
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
-    /** An invoice that becomes credit when it is paid. The limits of what customers buy themselves are not for staff. */
-    HttpApiEndpoint.post("invoiceCredit", "/customers/:id/credit/invoices", {
+    /** Changes nothing. It says what such a change of the credit would bring with it. */
+    HttpApiEndpoint.post("foreseeCredit", "/customers/:id/credit/consequences", {
       params: customer,
-      payload: CreditPurchase,
-      success: InvoiceId,
+      payload: CreditChange,
+      success: Consequences,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /** The payment methods that are kept for a customer. */

@@ -1,17 +1,23 @@
 /** The credit of a customer: how it changes, and why. */
 import { Array, Schema, Struct } from "effect";
 
-import { Amount, NotZero } from "./Amount.ts";
-import { Year } from "./CalendarDate.ts";
+import { Amount, Positive } from "./Amount.ts";
+import { CalendarDate, Year } from "./CalendarDate.ts";
 import { CreditEntryId, InvoiceId, PayMethodId } from "./Ids.ts";
 import { GatewayName } from "./Modules.ts";
 import { Money } from "./Money.ts";
+import { ordering } from "./Page.ts";
 import { Checkout, PaidBy, WaysToPay } from "./Payments.ts";
 import { OwnPayouts } from "./Payouts.ts";
 import { Purchases } from "./Purchases.ts";
-import { Line, OptionalLine } from "./Text.ts";
+import { CustomerName } from "./Reference.ts";
+import { CurrencyCode, Line, OptionalLine } from "./Text.ts";
 
 const Invoice = { invoice: Schema.String };
+
+/** What staff give credit for. */
+export const CreditCause = Schema.Literals(["compensation", "goodwill", "promotion", "correction"]);
+export type CreditCause = typeof CreditCause.Type;
 
 /** Why credit changed. */
 export const CreditReason = Schema.TaggedUnion({
@@ -91,6 +97,10 @@ export const kindOf = ({ _tag }: CreditReason): CreditKind => kinds[_tag];
 /** The reasons of a kind. */
 export const reasonsOf = (kind: CreditKind): ReadonlyArray<CreditReason["_tag"]> =>
   Array.filter(Struct.keys(kinds), (reason) => kinds[reason] === kind);
+
+/** Where credit can come from. Nobody gets any by using it. */
+export const CreditSource = Schema.Literals(["bought", "received", "returned", "commission", "paidOut", "adjusted"]);
+export type CreditSource = typeof CreditSource.Type;
 
 /** A change of the credit. */
 const CreditEntry = Schema.Struct({
@@ -176,12 +186,87 @@ export type StaffCreditEntryView = typeof StaffCreditEntryView.Type;
 export const CreditFilter = Schema.Struct({ before: Schema.optionalKey(CreditEntryId) });
 export type CreditFilter = typeof CreditFilter.Type;
 
-/** What staff give to the customer, or take if it is negative, for a reason that the customer reads. */
-export const CreditChange = Schema.Struct({
-  amount: NotZero,
-  note: Line,
+/** By what staff narrow down whose credit they look at. */
+const narrowing = {
+  /** A part of the name of a customer, or of what the credit is there for. */
+  search: Schema.optionalKey(OptionalLine),
+  currency: Schema.optionalKey(CurrencyCode),
+};
+
+/** A change of the credit of some customer. */
+export const CreditMove = Schema.Struct({
+  ...StaffCreditEntryView.fields,
+  customer: CustomerName,
+  /** With what credit was bought. */
+  paidBy: Schema.NullOr(PaidBy),
 });
-export type CreditChange = typeof CreditChange.Type;
+export type CreditMove = typeof CreditMove.Type;
+
+export const CreditMoveFilter = Schema.Struct({
+  ...narrowing,
+  kind: Schema.optionalKey(CreditKind),
+  before: Schema.optionalKey(CreditEntryId),
+});
+export type CreditMoveFilter = typeof CreditMoveFilter.Type;
+
+/** What takes the credit of a customer next. */
+export const CreditUse = Schema.TaggedUnion({
+  /** An invoice that staff have written and not issued yet. */
+  Draft: { id: InvoiceId },
+  /** The invoice for what is renewed next, which is issued on this day. */
+  Renewal: { on: CalendarDate },
+  /** Staff or the customer say when, as new invoices take none by themselves. */
+  ByHand: {},
+});
+export type CreditUse = typeof CreditUse.Type;
+
+/** A customer who has credit. */
+export const CreditHolding = Schema.Struct({
+  customer: CustomerName,
+  credit: Money,
+  /** What gave them credit the last time. */
+  source: CreditReason,
+  /** What staff call it, if they gave it. The customer is not told. */
+  cause: Schema.NullOr(CreditCause),
+  /** The invoice that did, if it was one. */
+  invoiceId: Schema.NullOr(InvoiceId),
+  /** The day on which the credit last changed in any way. */
+  changedOn: CalendarDate,
+  /** Nothing if no invoice is to be expected. */
+  next: Schema.NullOr(CreditUse),
+});
+export type CreditHolding = typeof CreditHolding.Type;
+
+/** By who it is, by when their credit last changed, or by how much it is. The latest change comes first. */
+export const CreditOrder = ordering({
+  traits: { name: "text", changedOn: "number", credit: "number" },
+  usual: { by: "changedOn", isDescending: true },
+});
+
+export const CreditHoldingFilter = Schema.Struct({
+  ...narrowing,
+  kind: Schema.optionalKey(CreditSource),
+  ...CreditOrder.fields,
+});
+export type CreditHoldingFilter = typeof CreditHoldingFilter.Type;
+
+export const CreditHoldings = Schema.Struct({
+  ...CreditOrder.Part(CreditHolding).fields,
+  /** The credit of all who match, in each currency. */
+  sums: Schema.Array(Money),
+});
+export type CreditHoldings = typeof CreditHoldings.Type;
+
+/** What the credit of all customers comes to, in the currency of the operator. */
+export const CreditSums = Schema.Struct({
+  credit: Money,
+  /** How many customers have any. */
+  customers: Schema.Int,
+  /** What was added in this month, and what invoices took. Neither is negative. */
+  added: Money,
+  used: Money,
+});
+export type CreditSums = typeof CreditSums.Type;
 
 /** How much credit a customer buys at once. No currency has units so small that this is little. */
 export const CreditPurchase = Schema.Struct({
@@ -217,3 +302,21 @@ export const PurchasedCredit = Schema.Struct({
   }),
 });
 export type PurchasedCredit = typeof PurchasedCredit.Type;
+
+const told = {
+  amount: Positive,
+  /** The customer reads it. */
+  note: Line,
+  /** Whether the customer gets a mail about it. */
+  notify: Schema.Boolean,
+};
+
+/** What staff do about the credit of a customer. */
+export const CreditChange = Schema.TaggedUnion({
+  /** What is open takes of it what it can, if new invoices are paid with credit too. */
+  Given: { cause: CreditCause, ...told },
+  Taken: told,
+  /** The customer gets an invoice that becomes credit once it is paid. The limits of what they buy themselves are not for staff. */
+  Invoiced: CreditPurchase.fields,
+});
+export type CreditChange = typeof CreditChange.Type;

@@ -196,6 +196,7 @@ export const vocabulary: Messages["vocabulary"] = {
     cancellation: "取消",
     expiry: "網域到期",
   },
+  creditCause: { compensation: "補償", goodwill: "優待", promotion: "優惠活動", correction: "更正" },
   creditKind: {
     bought: "儲值",
     used: "抵扣",

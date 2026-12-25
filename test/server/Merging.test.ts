@@ -11,7 +11,6 @@ import { type AccountMerger, answersApart, factsApart } from "#domain/Mergers";
 import { Phone } from "#domain/Phone";
 import { Email } from "#domain/Text";
 import * as Accounts from "#server/Accounts";
-import * as Billing from "#server/Billing";
 import * as Campaigns from "#server/Campaigns";
 import * as CustomFields from "#server/CustomFields";
 import { Database } from "#server/database/Database";
@@ -58,7 +57,7 @@ const owing = Effect.gen(function* () {
   const { id } = yield* World.addCustomer("Lena Schmidt");
   const { invoice } = yield* World.order(id, { products: [World.cartProduct(productId)] });
   const { id: otherId } = yield* World.addCustomer("Lena Schmidt");
-  yield* World.onAccount(otherId, Billing.adjustCredit({ amount: Amount.Amount.make(1500), note: "Sorry" }));
+  yield* World.onAccount(otherId, Ledger.grant(Amount.Amount.make(1500), { _tag: "Adjusted", note: "Sorry" }));
   return { id, invoice, otherId };
 });
 

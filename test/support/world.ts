@@ -88,7 +88,6 @@ import type { Plugin } from "#plugin/Plugin";
 import * as Accounts from "#server/Accounts";
 import { Actor, system } from "#server/Actor";
 import { Arrival } from "#server/Arrivals";
-import * as Balances from "#server/Balances";
 import * as CustomFields from "#server/CustomFields";
 import * as Daily from "#server/Daily";
 import * as DailyHistory from "#server/DailyHistory";
@@ -594,7 +593,27 @@ const gateway = (outside: Outer): Gateway.Gateway => ({
     Effect.as(called(outside, `answer ${dispute}${submit ? " for good" : ""}: ${productDescription}`), []),
   accept: (dispute) => Effect.as(called(outside, `accept ${dispute}`), []),
   disputesPage: new URL("https://pay.example/disputes"),
-  balance: Effect.as(called(outside, "balance"), [{ available: dollars(900_00), total: dollars(1000_00) }]),
+  balance: Effect.as(called(outside, "balance"), {
+    balances: [
+      {
+        available: dollars(900_00),
+        inTransit: dollars(120_00),
+        held: dollars(-20_00),
+        total: dollars(1000_00),
+        payout: { _tag: "On", day: CalendarDate.make("2025-01-16") },
+      },
+    ],
+    movements: [
+      {
+        kind: "inTransit",
+        reference: "order-1",
+        day: CalendarDate.make("2025-01-14"),
+        gross: dollars(123_00),
+        fee: dollars(3_00),
+        net: dollars(120_00),
+      },
+    ],
+  }),
 });
 
 const authority = (outside: Outer): Authority.Authority => ({
@@ -1054,7 +1073,6 @@ export const layer = Layer.effectDiscard(furnish).pipe(
     Layer.mergeAll(
       Fulfilment.layer,
       Herald.layer,
-      Balances.Told.layer,
       TaxIds.Vouched.layer.pipe(Layer.provide(Vault.layer)),
       Vault.layer,
       passwords,

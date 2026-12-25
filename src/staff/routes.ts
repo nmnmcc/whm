@@ -16,7 +16,7 @@ import { ArticleFilter } from "#domain/Content";
 import { StaffCorrectionFilter } from "#domain/Corrections";
 import { Kind } from "#domain/Costs";
 import { SignInPart } from "#domain/Credentials";
-import { CreditFilter } from "#domain/Credit";
+import { CreditFilter, CreditHoldingFilter, CreditMoveFilter } from "#domain/Credit";
 import { DataQuery } from "#domain/CustomerData";
 import { CustomerProductFilter } from "#domain/CustomerProducts";
 import { Cycle } from "#domain/Cycle";
@@ -298,8 +298,8 @@ export const StaffRoute = Route.union({
   }),
   CustomerCredit: Route.make("/admin/customers/:id/credit", {
     params: { id: CustomerId },
-    /** `form` is the invoice for credit, while it is written. */
-    search: { ...CreditFilter.fields, form: Schema.optionalKey(New) },
+    /** `form` is the change of the credit, while it is written. */
+    search: { ...CreditFilter.fields, form: Schema.optionalKey(Schema.Literal("credit")) },
   }),
   CustomerProducts: Route.make("/admin/customers/:id/products", {
     params: { id: CustomerId },
@@ -508,7 +508,11 @@ export const StaffRoute = Route.union({
     search: { form: Schema.optionalKey(Schema.Literals(["edit", "refund"])) },
   }),
   Disputes: Route.make("/admin/disputes", { search: DisputeFilter.fields }),
-  Balances: Route.make("/admin/balances"),
+  Credits: Route.make("/admin/balances", {
+    /** `edit` asks whose credit is to be adjusted, and `changesBefore` is where the changes below the list go on. */
+    search: { ...CreditHoldingFilter.fields, changesBefore: CreditMoveFilter.fields.before, edit: asked },
+  }),
+  Balances: Route.make("/admin/balances/providers"),
   Dispute: Route.make("/admin/disputes/:id", {
     params: { id: DisputeId },
     search: { form: Schema.optionalKey(Schema.Literals(["answer"])) },
@@ -1076,6 +1080,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Transaction: "billing",
   Disputes: "billing.disputes",
   Dispute: "billing.disputes",
+  Credits: "billing",
   Balances: "billing.balances",
   PayoutRequest: "billing",
   Quotes: "billing",

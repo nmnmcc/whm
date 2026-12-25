@@ -11,10 +11,12 @@ import { Rate } from "#domain/Rate";
 import { CurrencyCode } from "#domain/Text";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
+import * as Credits from "#server/Credits";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as InvoiceList from "#server/InvoiceList";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { ModuleError } from "#server/modules/ModuleError";
 import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as OwnCredit from "#server/OwnCredit";
@@ -55,7 +57,7 @@ const viewFor = (customerId: CustomerId, id: InvoiceId) => inquiry(ofAccount(cus
 const staffView = (id: InvoiceId) => inquiry(Billing.staffView(id));
 
 const grant = (customerId: CustomerId, amount: number) =>
-  World.onAccount(customerId, Billing.adjustCredit({ amount: Amount.make(amount), note: "For the trouble" }));
+  World.onAccount(customerId, Ledger.grant(Amount.make(amount), { _tag: "Adjusted", note: "For the trouble" }));
 
 const note = (id: InvoiceId, amount: number, reference: string) =>
   operation(
@@ -604,7 +606,7 @@ layer(World.layer, { buildPerTest: true })("The credit of a customer", (test) =>
       yield* grant(customerId, -200);
 
       const read = ofAccount(customerId);
-      const forStaff = yield* inquiry(read(Billing.staffCreditList({})));
+      const forStaff = yield* inquiry(read(Credits.changesOf({})));
       assert.deepStrictEqual(Array.map(forStaff.entries, Struct.get("admin")), [null, "Grete"]);
       const own = yield* inquiry(read(OwnCredit.list({})));
       assert.deepStrictEqual(

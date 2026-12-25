@@ -167,6 +167,7 @@ export const quotePage = (id: QuoteId) => linkWithin(() => CustomerRoute.Quote.h
 
 /** What customers say about themselves. */
 export const filesPage = linkWithin(() => CustomerRoute.Files.href());
+export const creditPage = linkWithin(() => CustomerRoute.Credit.href());
 export const profilePage = linkWithin(() => CustomerRoute.Account.href());
 
 /** Where affiliates see what they have earned. */

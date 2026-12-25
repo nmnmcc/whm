@@ -7,7 +7,6 @@ import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId } from "#domain/Ids";
 import type { MoneyIn, Refund } from "#domain/Payments";
 import type { Statement } from "#domain/Statements";
-import * as Billing from "#server/Billing";
 import * as Books from "#server/Books";
 import { Database } from "#server/database/Database";
 import { enclosures } from "#server/documents/Documents";
@@ -103,7 +102,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       yield* invoiced(id, 5000);
       yield* World.pay(first, "pi_1");
       yield* World.setDay("2025-02-20");
-      yield* World.onAccount(id, Billing.adjustCredit({ amount: Amount.Amount.make(1000), note: "Sorry" }));
+      yield* World.onAccount(id, Ledger.grant(Amount.Amount.make(1000), { _tag: "Adjusted", note: "Sorry" }));
 
       const february = yield* statementOf(id, "2025-02-01", ahead);
       assert.strictEqual(february.opening.amount, 10_000);
@@ -277,7 +276,7 @@ layer(world, { buildPerTest: true })("The statement of an account", (test) => {
       const { id } = yield* World.addCustomer();
       const other = yield* World.addCustomer("Grace Hopper");
       yield* invoiced(other.id, 4000);
-      yield* World.onAccount(other.id, Billing.adjustCredit({ amount: Amount.Amount.make(100), note: "" }));
+      yield* World.onAccount(other.id, Ledger.grant(Amount.Amount.make(100), { _tag: "Adjusted", note: "" }));
       const statement = yield* statementOf(id, "2025-01-01", "2025-01-31");
       assert.deepStrictEqual([statement.opening.amount, statement.lines, statement.closing.amount], [0, [], 0]);
     }),

@@ -196,6 +196,12 @@ export const vocabulary: Messages["vocabulary"] = {
     cancellation: "Annulation",
     expiry: "Expiration du nom de domaine",
   },
+  creditCause: {
+    compensation: "Dédommagement",
+    goodwill: "Geste commercial",
+    promotion: "Promotion",
+    correction: "Correction",
+  },
   creditKind: {
     bought: "Achat",
     used: "Utilisé",

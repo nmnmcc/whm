@@ -269,7 +269,12 @@ const all: ReadonlyArray<Section> = [
     pages: [
       page("Invoices", StaffRoute.Invoices),
       pages("payments", entry("Transactions", StaffRoute.Transactions), entry("BankEntries", StaffRoute.BankEntries)),
-      pages("balances", entry("Balances", StaffRoute.Balances), entry("Corrections", StaffRoute.Corrections)),
+      pages(
+        "balances",
+        entry("Credits", StaffRoute.Credits),
+        entry("Balances", StaffRoute.Balances),
+        entry("Corrections", StaffRoute.Corrections),
+      ),
       page("Billables", StaffRoute.Billables),
       page("Disputes", StaffRoute.Disputes),
     ],

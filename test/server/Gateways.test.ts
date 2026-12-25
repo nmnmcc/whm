@@ -20,6 +20,7 @@ import * as Failures from "#server/Failures";
 import { Backend } from "#server/http/Backend";
 import * as Invoices from "#server/Invoices";
 import { maxAttempts } from "#server/Jobs";
+import * as Ledger from "#server/Ledger";
 import { ModuleError } from "#server/modules/ModuleError";
 import { known, operation } from "#server/Operation";
 import * as Payables from "#server/Payables";
@@ -203,7 +204,7 @@ layer(services, { buildPerTest: true })("Notifications", (test) => {
       const { customerId, id } = yield* invoiced;
       yield* notify([paid(id, 1500)]);
       assert.strictEqual(yield* World.creditOf(customerId), 500);
-      yield* World.onAccount(customerId, Billing.adjustCredit({ amount: Amount.make(-500), note: "Spent" }));
+      yield* World.onAccount(customerId, Ledger.grant(Amount.make(-500), { _tag: "Adjusted", note: "Spent" }));
       assert.strictEqual(yield* notify([refunded(1500)]), 204);
       World.isWith(yield* World.invoiceNow(id), { status: "refunded", paid: 0, credit: 0 });
       assert.strictEqual(yield* World.creditOf(customerId), 0);

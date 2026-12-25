@@ -7,6 +7,7 @@ import type { CustomerId, InvoiceId, JointPaymentId } from "#domain/Ids";
 import { computer } from "#plugin/Testing";
 import * as Billing from "#server/Billing";
 import * as Invoices from "#server/Invoices";
+import * as Ledger from "#server/Ledger";
 import { inquiry, known, ofAccount } from "#server/Operation";
 import * as Payables from "#server/Payables";
 import * as PaymentLinks from "#server/PaymentLinks";
@@ -144,7 +145,7 @@ layer(World.layer, { buildPerTest: true })("Several invoices", (test) => {
       const late = yield* invoiceFor(customerId, 2000, CalendarDate.make("2025-01-25"));
       const early = yield* invoiceFor(customerId, 1000);
       const id = yield* gather(customerId, [late, early]);
-      yield* World.onAccount(customerId, Billing.adjustCredit({ amount: Amount.Amount.make(1500), note: "Gift" }));
+      yield* World.onAccount(customerId, Ledger.grant(Amount.Amount.make(1500), { _tag: "Adjusted", note: "Gift" }));
       World.isWith((yield* viewOf(customerId, id)).ways ?? {}, { credit: 1500 });
       yield* World.onAccount(customerId, Billing.payFromCredit(id));
       World.isWith(yield* World.invoiceNow(early), { status: "paid", credit: 1000 });

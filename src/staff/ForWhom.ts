@@ -15,13 +15,13 @@ import { Texts } from "./Texts.ts";
 
 const Message = UiSchema.TaggedEnum({ Chosen: { id: CustomerId } });
 
-const { NewDomain, NewInvoice, NewOrder, NewService, NewTransaction } = Router.navigable(StaffRoute);
+const { CustomerCredit, NewDomain, NewInvoice, NewOrder, NewService, NewTransaction } = Router.navigable(StaffRoute);
 
 export const ForWhom = Html.component({
   name: "ForWhom",
   props: Schema.Struct({
     /** What is made. */
-    of: Schema.Literals(["NewDomain", "NewInvoice", "NewOrder", "NewService", "NewTransaction"]),
+    of: Schema.Literals(["CustomerCredit", "NewDomain", "NewInvoice", "NewOrder", "NewService", "NewTransaction"]),
     isOpen: Schema.Boolean,
   }),
   model: Schema.Null,
@@ -34,6 +34,7 @@ export const ForWhom = Html.component({
       Chosen: ($, { id }) => {
         const params = { params: { id } };
         const ways = {
+          CustomerCredit: () => CustomerCredit.push({ ...params, search: { form: "credit" } }),
           NewDomain: () => NewDomain.push(params),
           NewInvoice: () => NewInvoice.push(params),
           NewOrder: () => NewOrder.push(params),
@@ -45,8 +46,10 @@ export const ForWhom = Html.component({
     },
     view: (h) => {
       const { isOpen, of } = h.props;
+      const { customers, titles } = h.reads.texts;
+      const title = of === "CustomerCredit" ? customers.credit.change : titles[of];
       return Front(h, {
-        props: { title: isOpen ? h.reads.texts.titles[of] : null, name: "edit" },
+        props: { title: isOpen ? title : null, name: "edit" },
         slots: { form: isOpen ? WhichCustomer(h, { onEmit: { Picked: ({ id }) => Message.Chosen({ id }) } }) : null },
       });
     },
