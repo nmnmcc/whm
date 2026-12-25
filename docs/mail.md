@@ -116,9 +116,10 @@ in go to the person alone, and so are not in the table.
 
 In **Mails and files** of their account they read again what was sent to it and to its contacts. Each mail stands there once,
 with everybody who got it, what it is about and how that stands now. It is found by its subject, by an address, by its kind or
-by its year. **Send again** sends it once more as it was, with its invoice or quote, to those who get mails of its kind now, up
-to 20 times a day. Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent
-again. What was secret in a mail is not kept.
+by its year. **Send again** [makes it anew](#send-a-mail-again), with its invoice or quote, for those who get mails of its kind now, up
+to 20 times a day. It is not there for a mail that would not be true any more, such as a reminder of an invoice that is paid.
+Mails about signing in are there too, for the person who got them and for nobody else, and cannot be sent again. What was
+secret in a mail is not kept.
 
 With **Choice of mails by customers** in the settings, the owner of an account can take a tick from its address too, as soon
 as somebody else gets that kind. If nobody else gets it any more, it goes to the address of the account again, so that no mail
@@ -247,9 +248,10 @@ customer.
 
 ### Send a mail again
 
-Every mail that a customer got is under **Mails** of the customer. **Send again** sends it once more to the address that it
-went to, after you have changed it if you want. What was secret in it, such as a link to sign in, is not kept, so it is not
-sent either.
+Every mail that a customer got is under **Mails** of the customer, and among **Operations → Records → Sent mails**. **Send
+again** makes it anew from what it was about: choose who of the account gets it and in which language, and see it before it
+goes out. It has the files that it had, as they are now. Mails with a link that lets somebody in, such as those for a new
+password, cannot go again, as nobody else may have that link: those who need one ask for a new one.
 
 ### Mails that come back
 
@@ -530,6 +532,12 @@ to the sender what it says. Look with [`doctor`](installation.md#check-it), or a
 - **Ignored**: a program wrote it, it says that a mail of yours [came back](#mails-that-come-back), it came from an address of your own, it is [unwanted](#unwanted-mail), or its sender has
   written ten mails within 15 minutes already.
 - **Refused**: the mail server has told its sender why, or a mail has. The files of such a mail are not kept.
+
+A mail that was ignored or refused can still become a ticket. On its page, choose the customer whom it is from, or take its
+sender for a guest, and then the department and who takes care of it. The department is the one that the mail was sent to.
+If the sender is not known in the account, **Save the sender as a contact** has wsctl recognise them from then on, with no
+rights in the account. Otherwise they get only copies of this ticket. **Block sender** ignores what the address sends from
+then on.
 
 Mails leave the log after **Keep received mails for**, except those that still wait. What is in a ticket stays there.
 

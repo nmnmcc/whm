@@ -98,7 +98,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     Statement: "Extrato da conta",
     TaxIdUnknown: "Número de IVA não confirmado",
     Custom: "Mensagem da equipe",
-    Repeated: "E-mail reenviado",
     StaffNewOrder: "Para a equipe: novo pedido",
     StaffTicket: "Para a equipe: mensagem em um chamado",
     StaffCancellation: "Para a equipe: pedido de cancelamento",

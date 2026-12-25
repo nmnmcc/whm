@@ -8,9 +8,9 @@ import { Array, Effect, Layer, Number, Option, Predicate, Record, Redacted, Sche
 import * as Amount from "#domain/Amount";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { FieldInput } from "#domain/CustomFields";
-import { type InvoiceId, MailId, type ServiceId } from "#domain/Ids";
+import type { InvoiceId, ServiceId } from "#domain/Ids";
 import * as Rate from "#domain/Rate";
-import { CountryCode, CurrencyCode, Email } from "#domain/Text";
+import { CountryCode, CurrencyCode } from "#domain/Text";
 import * as Billing from "#server/Billing";
 import * as CustomFields from "#server/CustomFields";
 import { Writer } from "#server/database/Database";
@@ -35,7 +35,7 @@ import * as Thread from "#server/documents/Thread";
 import { type Line, typeset, wrap } from "#server/documents/Typesetting";
 import * as Invoices from "#server/Invoices";
 import { Enclosures } from "#server/mail/Enclosures";
-import { first, inquiry, known, ofAccount, operation } from "#server/Operation";
+import { inquiry, known, ofAccount, operation } from "#server/Operation";
 import * as Quotes from "#server/Quotes";
 
 import * as Desk from "../support/desk.ts";
@@ -448,34 +448,6 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
         yield* enclosuresOf({ _tag: "VerifyEmail", link: Redacted.make("") }),
       ];
       assert.deepStrictEqual(Array.map(enclosed, Array.length), [1, 1, 0]);
-      // What is sent again has with it what went along the first time.
-      const recipient = Email.make("ada@example.com");
-      const mailId = MailId.make("6f0c1d2e-3b4a-7c5d-8e6f-7a8b9c0d1e2f");
-      const log = yield* operation(
-        Writer.use((writer) =>
-          known(
-            first(
-              writer
-                .insert(tables.emailLogs)
-                .values({
-                  mailId,
-                  message: "QuoteDelivered",
-                  kind: "invoice",
-                  matter: { _tag: "Quote", id: quote },
-                  isOwn: true,
-                  customerId: id,
-                  names: [],
-                  recipient,
-                  language: "en",
-                  subject: "",
-                  body: "",
-                })
-                .returning(),
-            ),
-          ),
-        ),
-      );
-      assert.lengthOf(yield* enclosuresOf({ _tag: "Repeated", logId: log.id, kind: "invoice" }), 1);
       yield* World.setRules({ mailsCarryDocuments: false });
       assert.deepStrictEqual(yield* enclosuresOf({ _tag: "QuoteDelivered", quoteId: quote }), []);
     }),
@@ -549,15 +521,15 @@ layer(world, { buildPerTest: true })("The document of", (test) => {
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
       const raise = (due: CalendarDate) => World.onAccount(id, Invoices.raise({ lines: [line("Work", 100)], due }));
-      const [early, late] = [yield* raise(World.begin), yield* raise(World.begin)];
+      const [first, second] = [yield* raise(World.begin), yield* raise(World.begin)];
       yield* operation(
         Writer.use((writer) =>
-          writer.update(tables.invoices).set({ gateway: "banktransfer" }).where(eq(tables.invoices.id, late.id)),
+          writer.update(tables.invoices).set({ gateway: "banktransfer" }).where(eq(tables.invoices.id, second.id)),
         ),
       );
       const { sheets } = yield* printedBy(invoicesPdf({}));
-      assert.deepStrictEqual(Array.map(sheets, Struct.get("number")), [early.number, late.number]);
-      assert.strictEqual((yield* sheetOf(invoicesPdf({ gateway: "banktransfer" }))).number, late.number);
+      assert.deepStrictEqual(Array.map(sheets, Struct.get("number")), [first.number, second.number]);
+      assert.strictEqual((yield* sheetOf(invoicesPdf({ gateway: "banktransfer" }))).number, second.number);
       assert.strictEqual(yield* inquiry(invoicesInFile({ status: "unpaid", from: World.begin })), 2);
       assert.strictEqual(yield* inquiry(invoicesInFile({ status: "paid" })), 0);
       yield* missing(inquiry(invoicesPdf({ gateway: "stripe" })));

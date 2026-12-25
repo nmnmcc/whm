@@ -1,5 +1,5 @@
 /** The API as one effect, which the server calls for requests from outside, and for the pages it renders. */
-import { Array, Context, Deferred, Effect, Function, Layer, Number, Ref, Scope } from "effect";
+import { Array, Context, Deferred, Effect, Function, Layer, Number, Ref, Scope, Struct } from "effect";
 import {
   Headers,
   HttpClient,
@@ -136,7 +136,10 @@ export const client = Effect.gen(function* () {
         headers: Headers.merge(
           request.headers,
           // Pages only ask here, some questions with a body. None can be led to do something from another site.
-          Headers.fromInput({ cookie: visitor.request.headers["cookie"], "sec-fetch-site": "same-origin" }),
+          Headers.fromInput({
+            ...Struct.pick(visitor.request.headers, ["cookie", "user-agent"]),
+            "sec-fetch-site": "same-origin",
+          }),
         ),
       });
       const response = yield* answer.pipe(

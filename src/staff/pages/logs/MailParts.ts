@@ -26,7 +26,7 @@ const icons: Readonly<Record<MailState, IconName>> = {
 /** Whether a mail has gone out. */
 export const MailBadge = <M>(
   h: Html.H<M>,
-  { logs }: StaffTexts,
+  { logs }: Pick<StaffTexts, "logs">,
   mail: Pick<StaffMailEntry, "error" | "returned" | "sentAt">,
 ) => {
   const state = mailStateOf(mail);
@@ -46,39 +46,44 @@ export const mailLine = ({ logs }: StaffTexts, mail: StaffMailEntry) => {
   };
 };
 
-/** A mail, below its subject. */
-export const MailContent = <M>(
-  h: Html.H<M>,
-  { texts, words }: Reads,
-  mail: StaffMailView,
-  /** The page of the customer to whom it went, where that is not the one around it. */
-  customer?: string,
-) => {
+/** What stands against a mail that nobody has got. */
+export const MailTrouble = <M>(h: Html.H<M>, { texts }: Reads, mail: StaffMailView) => {
   const { mails: own } = texts.logs;
   const state = mailStateOf(mail);
+  return (
+    state !== "sent" &&
+    h.div.class(moods[state] === "bad" ? "notice notice-bad stack" : "notice stack").children(
+      state === "withheld" && h.p(own.withheld),
+      mail.error !== null && h.p(h.code(mail.error)),
+      mail.returned !== null && h.p(h.code(mail.returned)),
+      state !== "returned" &&
+        h.div(
+          state === "failed"
+            ? LinkButton(h, { label: texts.titles.Failure, look: "text", href: StaffRoute.Health.href() })
+            : LinkButton(h, {
+                label: own.rules,
+                look: "text",
+                href: StaffRoute.Settings.href({ params: { section: "mails" } }),
+              }),
+        ),
+    )
+  );
+};
+
+/** What a mail says. */
+export const MailText = <M>(h: Html.H<M>, { body, language }: Pick<StaffMailView, "body" | "language">) =>
+  h.div.class("card written").attr("lang", language).children(body);
+
+/** A mail, below its subject. */
+export const MailContent = <M>(h: Html.H<M>, reads: Reads, mail: StaffMailView) => {
+  const { texts, words } = reads;
   return h.div.class("stack").children(
     Facts(h, [
-      [own.to, mail.recipient],
-      [own.date, Moment(h, words, mail.createdAt)],
-      [own.state, Status(h, moods[state], own.states[state])],
+      [texts.logs.mails.to, mail.recipient],
+      [texts.logs.when, Moment(h, words, mail.createdAt)],
+      [texts.logs.calls.result, MailBadge(h, texts, mail)],
     ]),
-    state !== "sent" &&
-      h.div.class(moods[state] === "bad" ? "notice notice-bad stack" : "notice stack").children(
-        state === "withheld" && h.p(own.withheld),
-        mail.error !== null && h.p(h.code(mail.error)),
-        mail.returned !== null && h.p(h.code(mail.returned)),
-        state !== "returned" &&
-          h.div(
-            state === "failed"
-              ? LinkButton(h, { label: texts.titles.Failure, look: "text", href: StaffRoute.Health.href() })
-              : LinkButton(h, {
-                  label: own.rules,
-                  look: "text",
-                  href: StaffRoute.Settings.href({ params: { section: "mails" } }),
-                }),
-          ),
-      ),
-    customer !== undefined && h.p(h.a.attr("href", customer).children(own.toCustomer)),
-    h.div.class("card written").attr("lang", mail.language).children(mail.body),
+    MailTrouble(h, reads, mail),
+    MailText(h, mail),
   );
 };

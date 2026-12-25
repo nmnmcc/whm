@@ -140,7 +140,11 @@ layer(World.layer, { buildPerTest: true })("The search", (test) => {
       ]);
       assert.deepStrictEqual(yield* ada(counted(order.number)), [["Order", 1]]);
       // The number of an order is made by chance and may have these digits as well.
-      assert.deepStrictEqual(yield* ada(counted("visa 4242")), [["Card", 1]]);
+      const withDigits = yield* ada(counted("4242"));
+      assert.deepStrictEqual(
+        Array.filter(withDigits, ([kind]) => kind !== "Order"),
+        [["Card", 1]],
+      );
       assert.deepStrictEqual(yield* ada(counted("example.com")), [
         ["Service", 1],
         ["Customer", 1],

@@ -1,12 +1,12 @@
 /** The mails that somebody finds in an account, and what they can do with them. */
 import { and, countDistinct, desc, eq, getColumns, ilike, inArray, isNotNull, isNull, lt, or, sql } from "drizzle-orm";
-import { Array, type DateTime, Effect, Schema, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, Schema, Struct } from "effect";
 
 import type { CustomerSession } from "#domain/Access";
 import { NotFound } from "#domain/Errors";
 import type { CustomerId, EmailLogId } from "#domain/Ids";
 import type { MailFilter } from "#domain/Mail";
-import { letsIn, type MessageName } from "#domain/Message";
+import { isOpen, type MessageName } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import type { Email } from "#domain/Text";
 import { AccountMailKind, OwnMailKind } from "#domain/Vocabulary";
@@ -18,8 +18,10 @@ import { containing, naming } from "./database/Search.ts";
 import * as Jobs from "./Jobs.ts";
 import { refuse } from "./Ledger.ts";
 import * as Limits from "./Limits.ts";
+import { following } from "./Occasion.ts";
 import { Account, asked, auditAccount } from "./Operation.ts";
 import { standingOf } from "./OwnMatters.ts";
+import * as Postman from "./Postman.ts";
 import { newestYear, yearOf } from "./Years.ts";
 
 /**
@@ -127,63 +129,59 @@ export const summary = Effect.fn("OwnMails.summary")(function* (session: Custome
   };
 });
 
+/** Messages to one address, which somebody has chosen. Those who get mails of the kind have not. */
+const chosen: ReadonlyArray<MessageName> = ["AddressChanged", "Custom", "MailboxSettings"];
+
+/**
+ * What goes out if a mail of the account is sent once more, to those who get mails of its kind now. There is nothing if
+ * it let its reader in, or if what it said is not so any more.
+ */
+const again = Effect.fnUntraced(function* ({
+  content,
+  isOwn,
+  kind: of,
+}: Pick<typeof emailLogs.$inferSelect, "content" | "isOwn" | "kind">) {
+  const { customer } = yield* Account;
+  if (!isOwn || !isAccountKind(of) || content === null || !isOpen(content)) return Option.none();
+  const { id } = customer;
+  const recipient = Array.contains(chosen, content._tag)
+    ? ({ _tag: "Owner", customerId: id } as const)
+    : ({ _tag: "Customer", id } as const);
+  const next = { recipient, message: content };
+  return (yield* Postman.wouldReach(next)) ? Option.some(next) : Option.none();
+});
+
 export const view = Effect.fn("OwnMails.view")(function* (id: EmailLogId, session: CustomerSession) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
   const mail = read.select({ id: emailLogs.mailId }).from(emailLogs).where(eq(emailLogs.id, id));
   const [first, ...others] = yield* read
-    .select({
-      kind,
-      ...Struct.pick(getColumns(emailLogs), [
-        "id",
-        "recipient",
-        "subject",
-        "matter",
-        "message",
-        "isOwn",
-        "createdAt",
-        "language",
-        "body",
-      ]),
-    })
+    .select({ ...getColumns(emailLogs), kind })
     .from(emailLogs)
     .where(and(foundBy(customer.id, session), eq(emailLogs.mailId, mail)))
     .orderBy(theirsFirst(session));
   if (first === undefined) return yield* new NotFound();
-  const { isOwn, matter, message, ...entry } = first;
-  const standing = yield* standingOf([matter], session);
+  const standing = yield* standingOf([first.matter], session);
   return {
-    ...entry,
+    ...Struct.pick(first, ["id", "subject", "kind", "createdAt", "language", "body"]),
     recipients: Array.map([first, ...others], ({ recipient }) => recipient),
-    about: standing(matter),
-    isRepeatable: isOwn && isAccountKind(entry.kind) && !letsIn(message),
+    about: standing(first.matter),
+    isRepeatable: Option.isSome(yield* again(first)),
   };
 });
 
-/** Messages to one address, which somebody has chosen. Those who get mails of the kind have not. */
-const chosen: ReadonlyArray<MessageName> = ["AddressChanged", "Custom", "MailboxSettings"];
-
-/** Sends a mail of the account once more, as the log has it. */
+/** Sends a mail of the account once more. What led to the first one has led to this one too. */
 export const repeat = Effect.fn("OwnMails.repeat")(function* (id: EmailLogId) {
   const { read } = yield* Database;
   const { customer } = yield* Account;
-  const {
-    kind: of,
-    message,
-    subject,
-  } = yield* asked(
+  const mail = yield* asked(
     read.query.emailLogs.findFirst({
       where: { id, customerId: customer.id, isOwn: true, sentAt: { isNotNull: true } },
-      columns: { kind: true, message: true, subject: true },
     }),
   );
-  if (!isAccountKind(of) || letsIn(message)) return yield* refuse("mail_not_repeatable");
+  const next = yield* again(mail);
+  if (Option.isNone(next)) return yield* refuse("mail_not_repeatable");
   yield* Limits.allow(["repeatedMail", customer.id], { limit: 20, window: "1 day" });
-  yield* Jobs.mail(
-    Array.contains(chosen, message)
-      ? { _tag: "Owner", customerId: customer.id }
-      : { _tag: "Customer", id: customer.id },
-    { _tag: "Repeated", logId: id, kind: of },
-  );
-  return yield* auditAccount({ _tag: "MessageSent", subject, customers: 1 });
+  yield* Jobs.mail(next.value.recipient, next.value.message).pipe(following(mail.occasion));
+  return yield* auditAccount({ _tag: "MessageSent", subject: mail.subject, customers: 1 });
 });

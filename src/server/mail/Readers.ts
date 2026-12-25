@@ -5,10 +5,10 @@ import { noticeNeeds } from "#domain/Access";
 import { kindsOfAccount } from "#domain/Accounts";
 import { isOver } from "#domain/ContactRights";
 import type { AdminId, ContactId, CustomerId, DomainId, JointPaymentId, QuoteId } from "#domain/Ids";
-import { type Addressee, Recipient } from "#domain/Job";
+import { Recipient } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
-import { kindOf, letsIn, type Message } from "#domain/Message";
+import { kinds, letsIn, type Message, purposeOf } from "#domain/Message";
 import { grants, includes } from "#domain/Permission";
 import { Person } from "#domain/Person";
 import { nameOf } from "#domain/Registrant";
@@ -123,7 +123,7 @@ const ofCustomer = Effect.fnUntraced(function* (id: CustomerId, message: Message
   if (message._tag === "Custom" && message.isMarketing) {
     return customer.marketing !== "none" && customer.status !== "closed" ? [ownerOf(customer)] : nobody;
   }
-  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kindOf(message));
+  const isAbout = (chosen: ReadonlyArray<MailKind>) => Array.contains(chosen, kinds[purposeOf(message)]);
   const { settings, today } = yield* Office;
   const copied = yield* Effect.filter(
     Array.filter(contacts, (contact) => isAbout(contact.copies) && !isOver(contact.rights, today)),
@@ -150,7 +150,10 @@ export const addressesOf = (id: CustomerId, message: Message) =>
   Effect.map(ofCustomer(id, message), (readers) => Array.dedupe(Array.map(readers, ({ address }) => address)));
 
 /** Those of an account whom staff chose. News and offers go only to an owner who wants them, as without a choice. */
-const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<Addressee>, message: Message) {
+const ofChosen = Effect.fnUntraced(function* (
+  { customerId: id, language, to }: Extract<Recipient, { readonly _tag: "Chosen" }>,
+  message: Message,
+) {
   const { read } = yield* Database;
   const { contacts, ...stored } = yield* asked(
     read.query.customers.findFirst({ where: { id }, with: { contacts: { orderBy: { id: "asc" } } } }),
@@ -162,7 +165,10 @@ const ofChosen = Effect.fnUntraced(function* (id: CustomerId, to: ReadonlyArray<
     contacts,
     (contact) => !isMarketing && Array.some(to, (one) => one._tag === "Contact" && one.id === contact.id),
   );
-  return [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))];
+  return Array.map(
+    [...(isOwner ? [ownerOf(customer)] : nobody), ...Array.map(chosen, (contact) => contactOf(contact, customer))],
+    ({ reads, ...reader }): Reader => ({ ...reader, reads: { ...reads, language: language ?? reads.language } }),
+  );
 });
 
 /** Those who get mails about the domains of a customer, and whoever a domain is registered for. */
@@ -409,7 +415,7 @@ export const readersOf = Effect.fn("Mail.readersOf")(function* (
   const readers: ReadonlyArray<Reader> = yield* Recipient.match(recipient, {
     Customer: ({ id }) => ofCustomer(id, message),
     Owner: ({ customerId }) => ofOwner(customerId),
-    Chosen: ({ customerId, to }) => ofChosen(customerId, to, message),
+    Chosen: (chosen) => ofChosen(chosen, message),
     Registrant: ({ customerId, domainId }) => ofRegistrant(customerId, domainId, message),
     Person: ({ person }) => ofPerson(person),
     PersonAt: ({ address, person }) =>

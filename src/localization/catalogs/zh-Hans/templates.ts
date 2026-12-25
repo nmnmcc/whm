@@ -98,7 +98,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     Statement: "对账单",
     TaxIdUnknown: "增值税号未获确认",
     Custom: "员工发送的消息",
-    Repeated: "重新发送的邮件",
     StaffNewOrder: "致员工：新订单",
     StaffTicket: "致员工：工单新消息",
     StaffCancellation: "发给员工：取消申请",

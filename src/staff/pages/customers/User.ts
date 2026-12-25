@@ -207,8 +207,10 @@ export const User = Html.component({
           {
             title: security.log.title,
             more:
-              visit.sees("Activities") &&
-              h.a.attr("href", StaffRoute.Activities.href({ search: { userId: params.id } })).children(common.all),
+              visit.sees("Log") &&
+              h.a
+                .attr("href", StaffRoute.Log.href({ search: { kind: "Activity", about: params.id } }))
+                .children(common.all),
           },
           Table(h, words, {
             rows: events,

@@ -49,7 +49,6 @@ import * as Electronic from "../Electronic.ts";
 import * as Issuing from "../Issuing.ts";
 import { type Invoice, refuse } from "../Ledger.ts";
 import { type Enclosure, Enclosures } from "../mail/Enclosures.ts";
-import { matterOf } from "../mail/Matters.ts";
 import { facts } from "../mail/Samples.ts";
 import { fill } from "../mail/Template.ts";
 import * as Modules from "../Modules.ts";
@@ -824,8 +823,8 @@ export const enclosures = Layer.effect(
       Predicate.isNull(correctionId)
         ? Effect.succeed([])
         : some(Effect.flatMap(correctionSheet(correctionId), filesOf));
-    return (sent) =>
-      Match.value(sent).pipe(
+    return (message) =>
+      Match.value(message).pipe(
         Match.tags({
           InvoiceCreated: invoiceOf,
           InvoiceReminder: invoiceOf,
@@ -844,16 +843,6 @@ export const enclosures = Layer.effect(
           DebitNoteIssued: noteOf,
           QuoteDelivered: ({ quoteId }) => one(quotePdf(quoteId)),
           QuoteAccepted: ({ quoteId }) => one(quotePdf(quoteId)),
-          Repeated: (message) =>
-            some(
-              Effect.flatMap(matterOf(message), (matter) =>
-                matter?._tag === "Invoice"
-                  ? invoiceFiles(matter.id)
-                  : matter?._tag === "Quote"
-                    ? Effect.map(quotePdf(matter.id), Array.of)
-                    : Effect.succeed([]),
-              ),
-            ),
           Statement: ({ customerId, span }) => one(ofAccount(customerId)(statementPdf(span))),
         }),
         Match.orElse(() => Effect.succeed([])),

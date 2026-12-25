@@ -2,11 +2,11 @@
 import { Schema } from "effect";
 
 import { Year } from "./CalendarDate.ts";
-import { CustomerId, EmailLogId } from "./Ids.ts";
+import { EmailLogId } from "./Ids.ts";
 import { Language } from "./Language.ts";
-import { LogFilter } from "./Matter.ts";
 import { MessageName } from "./Message.ts";
 import { OwnMatter } from "./OwnMatter.ts";
+import { CustomerName } from "./Reference.ts";
 import { Email, OptionalLine } from "./Text.ts";
 import { OwnMailKind } from "./Vocabulary.ts";
 
@@ -64,7 +64,8 @@ export type MailView = typeof MailView.Type;
 export const StaffMailEntry = Schema.Struct({
   ...entry,
   recipient: Email,
-  customerId: Schema.NullOr(CustomerId),
+  /** Whose account it is about. */
+  customer: Schema.NullOr(CustomerName),
   message: MessageName,
   sentAt: Schema.NullOr(Schema.DateTimeUtc),
   /** Why it is not sent. Without a reason the operator had stopped all mails. */
@@ -85,14 +86,13 @@ export const mailStateOf = ({
 }: Pick<StaffMailEntry, "error" | "returned" | "sentAt">): MailState =>
   returned !== null ? "returned" : sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
 
-export const StaffMailFilter = Schema.Struct({
-  ...LogFilter.fields,
-  /** Part of a subject or of an address. */
-  search: Schema.optionalKey(OptionalLine),
-  state: Schema.optionalKey(MailState),
-  before: Schema.optionalKey(EmailLogId),
+export const StaffMailView = Schema.Struct({
+  ...StaffMailEntry.fields,
+  ...content,
+  /**
+   * The languages in which it can go out once more. There are none if it had a link or a code for one person alone, or
+   * is not about an account.
+   */
+  languages: Schema.Array(Language),
 });
-export type StaffMailFilter = typeof StaffMailFilter.Type;
-
-export const StaffMailView = Schema.Struct({ ...StaffMailEntry.fields, ...content });
 export type StaffMailView = typeof StaffMailView.Type;

@@ -3,19 +3,7 @@
  * out. What is gone, or is not so any more, is not found: nobody is reminded
  * of an invoice that is paid by now.
  */
-import {
-  Array,
-  type DateTime,
-  Effect,
-  Option,
-  pipe,
-  Predicate,
-  Record,
-  Redacted,
-  Schema,
-  String,
-  Struct,
-} from "effect";
+import { Array, type DateTime, Effect, Option, pipe, Predicate, Record, Redacted, Struct } from "effect";
 
 import { Activity } from "#domain/Activity";
 import * as Amount from "#domain/Amount";
@@ -24,38 +12,28 @@ import type { DailyCount } from "#domain/DailyWork";
 import type { Taxable } from "#domain/Discount";
 import { NotFound } from "#domain/Errors";
 import { daysOf } from "#domain/Extensions";
-import {
-  type CancelRequestId,
-  type CorrectionId,
-  CustomerFileId,
-  type CustomerId,
-  type DisputeId,
-  type DomainId,
-  type InvoiceId,
-  type JointPaymentId,
-  type OrderId,
-  type PayableId,
-  type ProjectId,
-  type ProjectMessageId,
-  type QuoteId,
-  type QuoteMessageId,
-  type ServiceId,
-  type TicketFeeId,
-  type TicketId,
-  type TicketReplyId,
+import type {
+  CancelRequestId,
+  CorrectionId,
+  CustomerId,
+  DisputeId,
+  DomainId,
+  InvoiceId,
+  JointPaymentId,
+  OrderId,
+  PayableId,
+  ProjectId,
+  ProjectMessageId,
+  QuoteId,
+  QuoteMessageId,
+  ServiceId,
+  TicketFeeId,
+  TicketId,
+  TicketReplyId,
 } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
-import type { Names } from "#domain/Job";
 import { Language } from "#domain/Language";
-import { addressesIn } from "#domain/Links";
-import {
-  About as Matter,
-  Message,
-  type MessageName,
-  type Purpose,
-  type Returned,
-  type WordedName,
-} from "#domain/Message";
+import { About as Matter, Message, type Purpose, type Returned, type WordedName } from "#domain/Message";
 import { Quantity } from "#domain/Metering";
 import type { Currency } from "#domain/Money";
 import { WithdrawnStatus } from "#domain/Orders";
@@ -138,8 +116,6 @@ interface About<Told extends Facts> {
   /** What is used for this occasion in place of the template of the message. */
   readonly template?: Template | undefined;
   readonly ticket?: Ticket;
-  /** The mail of the log that this one repeats. The log calls it the same, and finds it by the same names. */
-  readonly repeats?: { readonly message: MessageName; readonly names: Names };
   /** What those read whom wsctl does not know, if not the language of the operator. */
   readonly language?: Language;
 }
@@ -1835,55 +1811,4 @@ const written = Effect.fnUntraced(function* ({
   };
 });
 
-/**
- * What the people of an account have got before, as the log has it. Each reads it as they did then, or as somebody else
- * did in their language. Nothing in it is a variable. The same goes along as then, from the same sender.
- */
-const repeated = Effect.fnUntraced(function* ({ logId: id }: Extract<Message, { readonly _tag: "Repeated" }>) {
-  const { read } = yield* Database;
-  const { url } = yield* Site.Site;
-  const { mailId, message, names, replyId, ticketId } = yield* asked(
-    read.query.emailLogs.findFirst({ where: { id, isOwn: true } }),
-  );
-  const letters = yield* read.query.emailLogs.findMany({ where: { mailId, isOwn: true }, orderBy: { id: "asc" } });
-  const template =
-    message === "Custom" || message === "Repeated"
-      ? undefined
-      : yield* read.query.mailTemplates.findFirst({ where: { message }, with: { files: true } });
-  const along = Array.filter(names, Schema.is(CustomerFileId));
-  const files = Array.isReadonlyArrayEmpty(along)
-    ? []
-    : yield* read.query.customerFiles.findMany({ where: { id: { in: along } }, orderBy: { id: "asc" } });
-  const ticket =
-    ticketId === null
-      ? undefined
-      : yield* read.query.tickets.findFirst({ where: { id: ticketId }, with: { department: true } });
-  const draft = { subject: "{{subject}}", body: "{{text}}" };
-  return {
-    repeats: { message, names },
-    ...(ticket === undefined ? {} : { ticket: subjectFrom(ticket, replyId) }),
-    template: {
-      delivery: template?.delivery ?? usualDelivery,
-      files: [...(template?.files ?? []), ...files],
-      drafts: Record.fromEntries(Array.map(letters, ({ language }) => [language, draft] as const)),
-    },
-    facts: ({ language }: Wording, { address }: Reader) => {
-      const readable = Array.filter(letters, (letter) => letter.language === language);
-      const theirs = Array.findFirst(readable, ({ recipient }) => recipient === address);
-      const { body = "", subject = "" } = Option.getOrUndefined(theirs) ?? readable[0] ?? {};
-      return {
-        subject,
-        text: body,
-        // Nobody else gets a link of their own into a mail, but those that lead to wsctl are links again.
-        links: pipe(
-          addressesIn(body),
-          Array.filter(String.startsWith(url.href)),
-          Array.map((link) => ({ link })),
-        ),
-      };
-    },
-  };
-});
-
-export const subjectOf = (message: Message) =>
-  Message.match(message, { ...abouts, Custom: written, Repeated: repeated });
+export const subjectOf = (message: Message) => Message.match(message, { ...abouts, Custom: written });

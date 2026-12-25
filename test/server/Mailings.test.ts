@@ -1,9 +1,10 @@
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Ref, Struct } from "effect";
+import { Array, Effect, Redacted, Ref, Struct } from "effect";
 
+import { allRights } from "#domain/ContactRights";
 import type { CustomerFileId, CustomerId } from "#domain/Ids";
 import type { Addressee } from "#domain/Job";
-import type { Mailing } from "#domain/Mailings";
+import type { MailAgain, Mailing } from "#domain/Mailings";
 import { Email } from "#domain/Text";
 import * as Attachments from "#server/Attachments";
 import * as CustomerFiles from "#server/CustomerFiles";
@@ -39,20 +40,30 @@ const about = (
   isMarketing,
 });
 
-/** Sends what staff wrote, and delivers what that ordered. */
-const sent = Effect.fnUntraced(function* (mailing: Mailing) {
-  const { waiting } = yield* World.Outside;
+/** Delivers the mails that something orders. */
+const delivered = Effect.fnUntraced(function* <A, E, R>(ordering: Effect.Effect<A, E, R>) {
+  const { letters, waiting } = yield* World.Outside;
   yield* Ref.set(waiting, []);
-  yield* Post.clear;
-  yield* operation(Mails.send(mailing));
+  yield* Ref.set(letters, []);
+  yield* ordering;
   for (const { job } of yield* Ref.get(waiting)) {
     if (job._tag === "Mail") yield* Post.deliver(job.recipient, job.message);
   }
-  return Array.map(yield* Post.letters, ({ enclosures, recipient }) => [
+  return yield* Post.letters;
+});
+
+/** Who gets what staff wrote, with which files. */
+const sent = Effect.fnUntraced(function* (mailing: Mailing) {
+  yield* Post.clear;
+  return Array.map(yield* delivered(operation(Mails.send(mailing))), ({ enclosures, recipient }) => [
     recipient,
     ...Array.map(enclosures, Struct.get("name")),
   ]);
 });
+
+const logged = Database.use(({ read }) => read.query.emailLogs.findMany({ orderBy: { id: "asc" } }));
+
+const office = Email.make("office@example.com");
 
 const tried = (mailing: Mailing) => answerOf(operation(Mails.send(mailing)));
 
@@ -133,31 +144,75 @@ layer(Post.layer, { buildPerTest: true })("Mails that staff write", (test) => {
     }),
   );
 
-  test.effect("in the log go again to where they went, changed if wanted", () =>
+  test.effect("in the log go again to anybody of the account, in the language that staff choose", () =>
     Effect.gen(function* () {
       const { id } = yield* World.addCustomer("Ada");
       const other = yield* World.addCustomer("Bob");
-      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
-      const [entry] = yield* Database.use(({ read }) => read.query.emailLogs.findMany());
+      const contact = yield* addContact(id, { email: office });
+      const productId = yield* World.addProduct({ prices: { monthly: 1000 } });
+      const { invoice } = yield* World.order(id, { products: [World.cartProduct(productId)] });
+      yield* Post.deliver({ _tag: "Owner", customerId: id }, { _tag: "InvoiceCreated", invoiceId: invoice.id });
+      const [entry] = yield* logged;
       assert.isDefined(entry);
-      const draft = { subject: entry.subject, body: `${entry.body}\n\nWe changed our hours.` };
-      assert.strictEqual(yield* answerOf(operation(Mails.again(other.id, entry.id, draft))), "NotFound");
+      const again = { to: { _tag: "Contact", id: contact.id }, language: "de" } as const;
+      assert.strictEqual(yield* answerOf(operation(Mails.again(other.id, entry.id, again))), "NotFound");
 
-      const { waiting } = yield* World.Outside;
-      yield* Ref.set(waiting, []);
-      yield* operation(Mails.again(id, entry.id, draft));
-      yield* Post.clear;
-      for (const { job } of yield* Ref.get(waiting)) {
-        if (job._tag === "Mail") yield* Post.deliver(job.recipient, job.message);
-      }
-      const letter = yield* Post.onlyLetter;
-      assert.strictEqual(letter.recipient, entry.recipient);
-      assert.strictEqual(letter.subject, entry.subject);
-      assert.include(letter.text, "We changed our hours.");
+      const preview = yield* inquiry(Mails.previewAgain(id, entry.id, again));
+      assert.strictEqual(preview.recipient, office);
+      assert.include(preview.subject, "Rechnung");
+      assert.notStrictEqual(preview.subject, entry.subject);
+      assert.lengthOf(yield* logged, 1);
+
+      const letters = yield* delivered(operation(Mails.again(id, entry.id, again)));
+      assert.deepStrictEqual(Array.map(letters, Struct.pick(["recipient", "language", "subject"])), [
+        { recipient: office, language: "de", subject: preview.subject },
+      ]);
+      assert.deepStrictEqual(Array.map(yield* logged, Struct.get("recipient")), [entry.recipient, office]);
       const told = yield* Database.use(({ read }) => read.query.activities.findMany());
       assert.isTrue(
         Array.some(told, ({ activity, customerId }) => activity._tag === "MessageSent" && customerId === id),
       );
+    }),
+  );
+
+  test.effect("do not go again if they let their reader in, or if nobody would get them", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer("Ada");
+      const contact = yield* addContact(id, { email: office, rights: allRights });
+      const send = (to: MailAgain["to"]) =>
+        Effect.gen(function* () {
+          const [entry] = yield* logged;
+          assert.isDefined(entry);
+          return yield* answerOf(operation(Mails.again(id, entry.id, { to, language: "en" })));
+        });
+
+      yield* Post.deliver(
+        { _tag: "Contact", id: contact.id },
+        { _tag: "AccountInvitation", contactId: contact.id, link: Redacted.make("https://example.com/i/secret") },
+      );
+      const [invitation] = yield* logged;
+      assert.isNull(invitation?.content);
+      assert.strictEqual(yield* send({ _tag: "Owner" }), "mail_for_one_person");
+
+      // Nobody has given a contact the choice to want news.
+      yield* Post.clear;
+      yield* Post.deliver(
+        { _tag: "Owner", customerId: id },
+        {
+          _tag: "Custom",
+          about: { _tag: "Customer", id },
+          draft: { en: { subject: "News", body: "Something is new." } },
+          templateId: null,
+          isMarketing: true,
+        },
+      );
+      assert.strictEqual(yield* send({ _tag: "Contact", id: contact.id }), "mail_without_reader");
+
+      yield* Post.clear;
+      yield* Post.deliver({ _tag: "Customer", id }, { _tag: "Welcome" });
+      assert.strictEqual(yield* send({ _tag: "Owner" }), "done");
+      yield* operation(Templates.mark("Welcome", true));
+      assert.strictEqual(yield* send({ _tag: "Owner" }), "mail_without_reader");
     }),
   );
 });

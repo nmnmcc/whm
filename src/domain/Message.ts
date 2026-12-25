@@ -65,7 +65,6 @@ import { Body, Line } from "./Text.ts";
 import { inEach, inSomeLanguage } from "./Translated.ts";
 import { Halt } from "./Trouble.ts";
 import {
-  AccountMailKind,
   LockableField,
   type MailKind,
   QuoteStage,
@@ -282,8 +281,6 @@ export const Message = Schema.TaggedUnion({
     /** Files of the account that go along. */
     files: Schema.optionalKey(Schema.Array(CustomerFileId)),
   },
-  /** A mail of the log as it was written, for those who get such mails now. */
-  Repeated: { logId: EmailLogId, kind: AccountMailKind },
   StaffNewOrder: { orderId: OrderId },
   StaffTicket: { replyId: TicketReplyId },
   /** A customer wants a service to end. */
@@ -378,6 +375,8 @@ export const letsIn = (name: MessageName): boolean => {
   return "link" in fields || "code" in fields;
 };
 
+export const isOpen = (message: Message): message is OpenMessage => !letsIn(message._tag);
+
 /** The messages about the state of the network, which go to whoever follows it. */
 export type NetworkMessage = Extract<Message, { readonly _tag: "IssueSummary" | "IssueTold" | "WorkAhead" }>;
 
@@ -410,15 +409,13 @@ export type StaffMessage = Extract<Message, { readonly _tag: keyof typeof notice
 /** Whether a message is as good the next day, so that it can be gathered. A reminder of what is due soon is not. */
 export const canWait = (name: MessageName): boolean => name !== "StaffReplyDue";
 
-/** The messages for which wsctl has words. The others come with theirs. */
-export type WordedName = Exclude<MessageName, "Custom" | "Repeated">;
+/** The messages for which wsctl has words. Staff write their own. */
+export type WordedName = Exclude<MessageName, "Custom">;
 
 /** What words are for: a message of wsctl, or whatever staff write about a topic. */
 export type Purpose = WordedName | Topic;
 
-/** What is sent again has its words already, and nothing is asked of them but what is asked of any mail to a customer. */
-export const purposeOf = (message: Message): Purpose =>
-  message._tag === "Custom" ? message.about._tag : message._tag === "Repeated" ? "Customer" : message._tag;
+export const purposeOf = (message: Message): Purpose => (message._tag === "Custom" ? message.about._tag : message._tag);
 
 export const kinds: Record<Purpose, MailKind> = {
   Welcome: "general",
@@ -554,10 +551,6 @@ export const kinds: Record<Purpose, MailKind> = {
   StaffDomains: "staff",
   StaffKeyEnding: "staff",
 };
-
-/** What a message is about, by which its readers choose what they get. */
-export const kindOf = (message: Message): MailKind =>
-  message._tag === "Repeated" ? message.kind : kinds[purposeOf(message)];
 
 /**
  * Mails about what colleagues did and about strangers. Whoever answers one by

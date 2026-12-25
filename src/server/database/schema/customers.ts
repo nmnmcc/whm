@@ -51,7 +51,7 @@ import type {
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
 import { AccountMatter } from "#domain/Matter";
-import type { MessageName } from "#domain/Message";
+import { Message, type MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
@@ -75,7 +75,7 @@ import {
 } from "#domain/Vocabulary";
 
 import type { Placed } from "../../Places.ts";
-import { bytes, day, id, instant, json } from "../columns.ts";
+import { bytes, day, id, instant, json, occasion } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies, customerGroups } from "./catalog.ts";
 import { gateways } from "./drivers.ts";
@@ -859,11 +859,13 @@ export const activities = snakeCase.table(
         sql`jsonb_path_query_array(activity, 'strict $.** ? (@.type() == "object").keyvalue() ? (@.key like_regex "(^id|Id)$" && @.value.type() == "string").value')`,
       ),
     ip: text().notNull().default(""),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
     index().on(t.customerId, t.id),
     index().on(t.userId, t.id),
     index().on(t.actorId, t.id),
@@ -907,16 +909,21 @@ export const emailLogs = snakeCase.table(
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
+    /** What it was written from, so that it can go to somebody else of the account. Whatever lets its reader in is not kept. */
+    content: json(Message),
     sentAt: instant(),
     /** Why it is not sent. Without a reason the operator had stopped all mails. */
     error: text(),
     /** Why a mail server gave it back later. */
     returned: text(),
+    occasion: occasion(),
     createdAt: instant()
       .notNull()
       .default(sql`now()`),
   },
   (t) => [
+    index().on(t.occasion),
+    index("email_logs_searchable").using("gin", sql`${searchable.mail(t)} gin_trgm_ops`),
     unique("email_logs_once").on(t.mailId, t.recipient),
     index().on(t.customerId, t.id),
     index("email_logs_names").using("gin", t.names),

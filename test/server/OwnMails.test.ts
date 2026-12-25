@@ -148,7 +148,7 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
     }),
   );
 
-  test.effect("are sent again as they were, to those who get such mails now", () =>
+  test.effect("are sent again as long as they are true, to those who get such mails now", () =>
     Effect.gen(function* () {
       const { ada, id, invoice, owner } = yield* furnished;
       const { id: last, subject } = yield* newest(owner, { kind: "invoice" });
@@ -169,8 +169,12 @@ layer(Post.layer, { buildPerTest: true })("The mails of an account", (test) => {
       World.isWith(before, { id: last });
       World.isWith(again, { subject, kind: "invoice", recipients: [ada, books, kim], about: before?.about });
       const { id: second } = yield* newest(owner, { kind: "invoice" });
-      assert.strictEqual((yield* read(owner, second)).body, body);
+      World.isWith(yield* read(owner, second), { body, isRepeatable: true });
       assert.lengthOf(yield* letters(second), 3);
+
+      yield* World.pay(invoice, "ch_1");
+      World.isWith(yield* read(owner, second), { body, isRepeatable: false });
+      World.isWith(yield* Effect.flip(repeat(id, second)), { rule: "mail_not_repeatable" });
     }),
   );
 

@@ -98,7 +98,6 @@ export const templates: Pick<Messages["mail"], "title" | "variable"> = {
     Statement: "取引明細書",
     TaxIdUnknown: "VAT 番号の確認不可",
     Custom: "スタッフからのメッセージ",
-    Repeated: "再送したメール",
     StaffNewOrder: "スタッフ宛：新規注文",
     StaffTicket: "スタッフ宛：お問い合わせへの投稿",
     StaffCancellation: "スタッフ宛て：解約の申請",
