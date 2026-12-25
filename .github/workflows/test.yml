@@ -29,13 +29,13 @@ jobs:
   # The tests run against a real database, the whole of wsctl in a real browser. One machine took most of an hour for
   # them, so each of these takes its share of the files.
   test:
-    name: Tests, part ${{ matrix.part }} of 6
+    name: Tests, part ${{ matrix.part }} of 8
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -46,7 +46,7 @@ jobs:
         env:
           # The job beside these has checked.
           SKIP: check
-          WSCTL_TEST_ARGS: --shard=${{ matrix.part }}/6
+          WSCTL_TEST_ARGS: --shard=${{ matrix.part }}/8
 
   # The image with compose.yaml, from setting it up to an update and back.
   image:
