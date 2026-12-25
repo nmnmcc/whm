@@ -110,8 +110,8 @@ which is on at first, payment accepts the order. Without it staff accept each or
 
 Some extensions need a look first, such as those whose registry asks for papers. Switch **Registration only after order
 acceptance** on for them: an order with such a domain is then not accepted by its payment but always waits for staff,
-and the domain with it. If you want to look at every order before something happens, do this for all extensions with
-**Change several extensions**, choose **When the order is accepted** for your products, and switch the automatic
+and the domain with it. If you want to look at every order before something happens, do this for [all extensions at
+once](#several-extensions-at-once), choose **When the order is accepted** for your products, and switch the automatic
 acceptance off.
 
 **Check orders of new customers** holds back more: as long as a person has neither a service that runs nor a registered
@@ -952,7 +952,7 @@ in the years after the first: a new domain costs a registration and then renewal
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
 
-A **label** (popular, new, on sale) draws attention to an extension in the store. **Categories**, such as countries, let
+A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
 customers narrow the list down. You name them in every language in **Extension categories**, and an extension can be in several.
 
 ### Names in other scripts
@@ -966,27 +966,52 @@ for `bücher`, and can change it or leave it out. Staff correct it at the domain
 it with the registration. What else a registry asks, such as why somebody may have a name of `.us`, is [asked at the
 checkout](fields.md#what-registries-ask).
 
+### Costs and margins
+
+The list of extensions shows what a year of each costs you beside what customers pay for it, and the **Margin** that is left once
+the taxes in the price are taken off. A margin below nothing is red. **For** shows the prices for several years at once, and
+**Currency** those in another currency.
+
+A registrar that tells its prices gives the cost. wsctl asks every such registrar once a day. **Cost changes** at the
+list of extensions has a button that asks one at once. For all other extensions, enter the **Cost** at the extension itself. What a
+registrar asks in another currency is converted by your [exchange rates](#several-currencies). If one is missing, the page
+names the currency: add it with its rate.
+
+**Cost changes** is the list of what registrars have changed, with the old and the new cost, your price and margin, and what
+[your rule](#prices-from-a-registrar) would make of the new cost. **Cost changed** in the list of extensions has those of the last
+30 days.
+
+An extension that is **Off sale** is not in the store any more: nobody can register or transfer a domain with it. Domains that
+customers have are renewed at its prices as before. Choose extensions in the list, and **Take off sale** or **Put on sale**.
+
 ### Prices from a registrar
 
-**Prices from registrars** asks a registrar what it charges you at this moment, for everything that it sells, and shows it beside
-your own prices. What you sell for less than it costs is marked as a **Loss**. Choose some extensions, or all that are shown, and
-take the prices over:
+**Not sold here** has everything that a registrar offers and you do not. Choose some extensions there, or in the list of those that
+you sell, and then **Set prices**. The page shows at once what your rule makes of each of them:
 
-- The **Margin** is a percentage of the cost, or an amount for each year.
-- Prices can be raised to the next one with an ending, such as 95 for 12.95. A currency without cents is raised to whole units.
-- All your currencies get a price, by their [exchange rates](#several-currencies). wsctl needs the currency of the
-  registrar for that: add it if you are told that it is missing.
-- Extensions that you do not sell yet come to the end of the store. New domains are registered at that registrar from then on,
-  also those of extensions that were elsewhere before.
-- The prices of [customer groups](#customer-groups) stay as they are. Renewals that were agreed cost what was agreed.
+- The **Markup** is a percentage of the cost, or an amount for each year. The taxes that your prices contain come on top of
+  that, so that the margin stays yours.
+- A **Price ending**, such as 95, raises prices to the next one that ends so: 12.10 becomes 12.95. A currency without
+  cents is raised to whole units.
+- **Only raise prices** leaves each price as it is that is higher already.
+- **Include the redemption fee** sets what a domain costs in [redemption](#domains-that-expire) in the same way.
+- All your currencies get a price, by their [exchange rates](#several-currencies).
 
-wsctl does this only when you ask for it. Look in again when your registrar tells you about new prices.
+Take the tick from an extension that shall stay as it is. The rule is kept with the others. With **When costs change** at **By
+hand** nothing more happens until you set prices again. With **Automatic**, the prices follow by the same rule whenever a
+registrar changes the cost.
+
+- Extensions that you have not sold come to the end of the store, and are registered at the registrar in whose list you
+  chose them.
+- The prices of [customer groups](#customer-groups) stay as they are.
+- Domains that customers have keep the price that was agreed. To change that too, make a [price
+  change](#new-prices-for-what-runs).
 
 ### Several extensions at once
 
-**Change several extensions** sets the same for many of them: their registrar, label and categories, whether a transfer needs a
-code and a registration an accepted order, for how many years they are offered, and what [extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is
-at each of them. Narrow the list down by registrar or category first, or enter the extensions by hand.
+Choose extensions in the list, and then **Edit**, to set the same for all of them: their registrar, label and categories,
+whether a transfer needs a code and a registration an accepted order, for how many years they are offered, and what
+[extras](#extras-of-domains) cost. Whatever you leave as it is stays as it is at each of them.
 
 ### Names that cost more
 
@@ -994,19 +1019,19 @@ For some names, registries want more than for others, sometimes much more. wsctl
 them, they are shown as such, and customers are asked to write to you.
 
 With **Settings → Domains → Sell premium names**, the store shows what your registrar asks for the name at that moment,
-with your margin. It can depend on the price: a name that costs you less than the lowest limit that fits has the margin
+with your markup. It can depend on the price: a name that costs you less than the lowest limit that fits has the markup
 of that range, and all others have the last one. wsctl asks the registrar again when the order is placed, and refuses it
 if the price has changed, so that nobody pays less than you do.
 
 - Such a name is ordered and renewed for one year at a time, also where others can be had for longer.
-- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your margin
+- wsctl keeps what the registrar asks for a renewal. What the customer pays is made from it each day, with your markup
   and the exchange rates of that day.
 - If the registrar raises its price, it refuses the renewal, and staff are told. Enter the new price with **Edit
   domain**.
 - The store does not offer to transfer such a name here, as registrars do not say what that costs. Staff can sell the transfer at
   a price that they agree on.
 - Registering needs both prices. Where the registrar does not say what a renewal costs, the name cannot be ordered.
-- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your margin is larger.
+- The discount of a [customer group](#customer-groups) applies to these names as well. See to it that your markup is larger.
 
 ## What the search shows
 

@@ -25,6 +25,12 @@ export const now = Effect.gen(function* () {
   return taxation(yield* rules, settings, reverseCharge);
 });
 
+/** The taxes that the prices of domains contain. Nothing if they come on top, or if there are none on domains. */
+export const inDomains = Effect.gen(function* () {
+  const { settings } = yield* Office;
+  return settings.taxDomains ? (yield* now).contained : null;
+});
+
 /** The taxes that someone pays now, and those that prices contain without them paying any. */
 export const of = (who: Taxed) =>
   Effect.map(now, ({ policyFor, reliefFor }) => {

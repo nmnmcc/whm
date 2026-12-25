@@ -1,4 +1,4 @@
-import { Schema } from "effect";
+import { Array, Schema, Struct } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { Component, UiHttpApi } from "effect/ui";
 import { Html } from "effect/ui/html";
@@ -6,6 +6,7 @@ import { Html } from "effect/ui/html";
 import * as Action from "#components/Action";
 import * as Fields from "#components/Fields";
 import { LoadedPage } from "#components/Loaded";
+import * as Order from "#components/Order";
 import { Page } from "#components/Page";
 import { Head } from "#components/Record";
 import { Words } from "#components/Words";
@@ -15,7 +16,7 @@ import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { EditExtension, EditForm, ExtensionInputs, filled } from "./ExtensionForm.ts";
-import { GetCatalogChoices, ListCurrencies } from "./Parts.ts";
+import { GetCatalogChoices, ListCurrencies, ListExtensions } from "./Parts.ts";
 
 class GetExtension extends UiHttpApi.QueryService<GetExtension>()("staff/GetExtension", {
   ...queries,
@@ -35,6 +36,19 @@ const RemoveButton = Action.make("RemoveButton", ExtensionName, {
   backTo: () => StaffRoute.Extensions.href(),
 });
 
+class ArrangeExtensions extends UiHttpApi.CommandService<ArrangeExtensions>()("staff/ArrangeExtensions", {
+  ...commands,
+  group: "catalog",
+  endpoint: "arrangeExtensions",
+}) {}
+
+/** Its place in the store. */
+const ExtensionOrder = Order.make(
+  "ExtensionOrder",
+  { id: ExtensionName, about: Schema.Null },
+  { command: ArrangeExtensions, args: (payload) => ({ payload }) },
+);
+
 export const Extension = Html.component({
   name: "Extension",
   props: Schema.Struct({ route: StaffRoute.subset(["Extension"]) }),
@@ -45,6 +59,7 @@ export const Extension = Html.component({
     extension: { query: GetExtension, args: ({ props: { route } }) => ({ params: route.params }) },
     currencies: { query: ListCurrencies, args: () => ({}) },
     others: { query: GetCatalogChoices, args: () => ({}) },
+    listed: { query: ListExtensions, args: () => ({ query: {} }) },
   },
 })
   .make({
@@ -53,8 +68,12 @@ export const Extension = Html.component({
     view: (h) => {
       const { texts, words } = h.reads;
       const { currencies, extension: wanted, others } = h.queries;
-      const found = AsyncResult.all({ wanted, data: AsyncResult.all({ currencies, others }) });
-      return LoadedPage(h, words, found, ({ data, wanted: { extension, ...edited } }) =>
+      const found = AsyncResult.all({
+        wanted,
+        listed: h.queries.listed,
+        data: AsyncResult.all({ currencies, others }),
+      });
+      return LoadedPage(h, words, found, ({ data, listed, wanted: { extension, ...edited } }) =>
         Page(h, {
           props: { title: extension },
           view: (page) =>
@@ -62,6 +81,15 @@ export const Extension = Html.component({
               Head(h, {
                 title: page.title(h.h1),
                 actions: [
+                  listed.length > 1 &&
+                    ExtensionOrder(h, {
+                      props: {
+                        id: extension,
+                        about: null,
+                        all: Array.map(listed, Struct.get("extension")),
+                        label: words.format.host(extension),
+                      },
+                    }),
                   RemoveButton(h, {
                     props: {
                       subject: extension,
@@ -87,6 +115,8 @@ export const Extension = Html.component({
   .pipe(
     Component.provide([
       GetExtension.layer,
+      ListExtensions.layer,
+      ArrangeExtensions.layer,
       ListCurrencies.layer,
       GetCatalogChoices.layer,
       EditExtension.layer,

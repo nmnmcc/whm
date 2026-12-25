@@ -306,6 +306,9 @@ export type TicketPlanId = typeof TicketPlanId.Type;
 export const TicketReplyId = id().pipe(Schema.brand("TicketReplyId"));
 export type TicketReplyId = typeof TicketReplyId.Type;
 
+export const CostChangeId = id().pipe(Schema.brand("CostChangeId"));
+export type CostChangeId = typeof CostChangeId.Type;
+
 export const ExtensionCategoryId = id().pipe(Schema.brand("ExtensionCategoryId"));
 export type ExtensionCategoryId = typeof ExtensionCategoryId.Type;
 

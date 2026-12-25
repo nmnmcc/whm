@@ -564,8 +564,10 @@ export const activity: Messages["activity"] = (format) => ({
   PromotionCodesMade: ({ prefix, count }) =>
     `${plural(format.count(count), { one: `${format.number(count)} Aktionscode`, other: `${format.number(count)} Aktionscodes` })} mit dem Anfang ${prefix} angelegt`,
   ProductTried: ({ name, server }) => `Einrichtung von ${name} auf ${server} getestet`,
-  PricesAdopted: ({ registrar, extensions }) =>
-    `Preise von ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} von ${registrar} übernommen`,
+  CostsChanged: ({ registrar, extensions }) =>
+    `${registrar} verlangt für ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} etwas anderes`,
+  PricesAdopted: ({ extensions }) =>
+    `Preise von ${plural(format.count(extensions), { one: `${format.number(extensions)} Endung`, other: `${format.number(extensions)} Endungen` })} aus den Kosten berechnet`,
   ExtensionsChanged: ({ extensions }) =>
     `${plural(format.count(extensions), { one: `${format.number(extensions)} Domainendung`, other: `${format.number(extensions)} Domainendungen` })} geändert`,
   UnionRulesAdded: ({ rules }) =>

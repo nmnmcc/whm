@@ -38,6 +38,9 @@ export const of = (amount: Amount.Amount, rate: Rate): Amount.Amount => Amount.s
  */
 export const net = (gross: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(gross, unit, unit + rate);
 
+/** What a net amount is with a rate added to it. */
+export const gross = (left: Amount.Amount, rate: Rate): Amount.Amount => Amount.scale(left, unit + rate, unit);
+
 /** The percentage without trailing zeros, such as `7.25`. */
 export const format = (rate: Rate): string => `${rate / (unit / 100)}`;
 

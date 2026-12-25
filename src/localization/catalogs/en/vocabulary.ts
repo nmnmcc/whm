@@ -291,7 +291,7 @@ export const vocabulary: Messages["vocabulary"] = {
   extensionLabel: {
     hot: "Popular",
     new: "New",
-    sale: "On sale",
+    sale: "Sale",
   },
   domainExtra: {
     idProtection: "ID protection",
@@ -455,6 +455,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "Published tax rates applied",
     exchange_rates: "Exchange rates taken from the European Central Bank",
+    costs: "Costs of domain extensions read from the registrars",
     reprice: "Prices of premium domains updated",
     price_change: "New prices announced and put into the store",
     change_plan: "Plans changed with their renewal",
@@ -530,6 +531,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Check a tax number",
     taxIds: "Check tax numbers again",
     taxRates: "Apply the published tax rates",
+    costs: "Ask a registrar what domain extensions cost",
     deliver: "Deliver an e-invoice through Peppol",
     mail: "Send a mail",
     mailbox: "Read a mailbox",

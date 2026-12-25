@@ -51,6 +51,12 @@ export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("st
   group: "catalog",
   endpoint: "extensions",
 }) {}
+/** What is known of the costs of extensions, and from whom. */
+export class GetCostState extends UiHttpApi.QueryService<GetCostState>()("staff/GetCostState", {
+  ...queries,
+  group: "catalog",
+  endpoint: "costState",
+}) {}
 export class ListCurrencies extends UiHttpApi.QueryService<ListCurrencies>()("staff/ListCurrencies", {
   ...queries,
   group: "setup",

@@ -68,6 +68,7 @@ const backups: Place = { tag: "Backups", href: StaffRoute.Backups.href() };
 
 /** Where the other system is set up that has a part in a work, and so may be what stands against it. */
 const places: Readonly<Record<Task, Place | null>> = {
+  costs: connected("registrar"),
   create: panel,
   createSilently: panel,
   change: panel,

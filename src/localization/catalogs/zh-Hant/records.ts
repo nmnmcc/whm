@@ -507,7 +507,8 @@ export const activity: Messages["activity"] = (format) => ({
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批次建立了 ${format.number(count)} 個以 ${prefix} 開頭的優惠碼`,
   ProductTried: ({ name, server }) => `在 ${server} 上試開通 ${name}`,
-  PricesAdopted: ({ registrar, extensions }) => `從 ${registrar} 匯入 ${format.number(extensions)} 個後綴的價格`,
+  CostsChanged: ({ registrar, extensions }) => `${registrar} 調整了 ${format.number(extensions)} 個後綴的成本`,
+  PricesAdopted: ({ extensions }) => `按成本計算 ${format.number(extensions)} 個後綴的價格`,
   ExtensionsChanged: ({ extensions }) => `批次修改 ${format.number(extensions)} 個網域後綴`,
   UnionRulesAdded: ({ rules }) => `為歐盟新增 ${format.number(rules)} 條稅務規則`,
   ExchangeRatesTaken: ({ day, pricesFollowed }) =>

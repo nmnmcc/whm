@@ -438,6 +438,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "公表された税率の反映",
     exchange_rates: "欧州中央銀行の為替レートの取得",
+    costs: "レジストラからのドメイン拡張子の原価の取得",
     reprice: "プレミアムドメインの価格の更新",
     price_change: "新しい料金の通知とストアへの反映",
     change_plan: "更新時のプラン変更",
@@ -513,6 +514,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "税務登録番号の確認",
     taxIds: "税務登録番号の再確認",
     taxRates: "公表された税率の反映",
+    costs: "レジストラからのドメイン拡張子の原価の取得",
     deliver: "Peppol での電子請求書の配信",
     mail: "メールの送信",
     mailbox: "メールボックスの読み込み",

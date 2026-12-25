@@ -18,7 +18,16 @@ import type { CurrencyCode } from "#domain/Text";
 
 import { remembering } from "./database/Changes.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { affiliates, currencies, prices, products, tldFees, tldPrices, usagePrices } from "./database/schema/index.ts";
+import {
+  affiliates,
+  currencies,
+  prices,
+  products,
+  tldFees,
+  tldPrices,
+  tlds,
+  usagePrices,
+} from "./database/schema/index.ts";
 import * as Modules from "./Modules.ts";
 import { bank, ExchangeRates } from "./modules/ExchangeRates.ts";
 import { asked, audit, first, inquiry, known, Office, office, operation } from "./Operation.ts";
@@ -201,6 +210,23 @@ export const makeStandard = Effect.fn("Currencies.makeStandard")(function* (code
             .set({ commission: { ...own, commission: chargeIn(own.commission) } })
             .where(eq(products.id, id))
         : Effect.void,
+    { discard: true },
+  );
+  const extensions = yield* writer
+    .select({ tld: tlds.tld, cost: tlds.cost, rule: tlds.rule })
+    .from(tlds)
+    .where(or(isNotNull(tlds.cost), isNotNull(tlds.rule)))
+    .for("update");
+  yield* Effect.forEach(
+    extensions,
+    ({ cost, rule, tld }) =>
+      writer
+        .update(tlds)
+        .set({
+          cost: perhaps(cost),
+          rule: Predicate.isNull(rule) ? null : { ...rule, markup: markupIn(rule.markup) },
+        })
+        .where(eq(tlds.tld, tld)),
     { discard: true },
   );
   yield* audit({ _tag: "RecordSaved", record: "currency", name: code });

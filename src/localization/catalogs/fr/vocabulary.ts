@@ -454,6 +454,7 @@ export const vocabulary: Messages["vocabulary"] = {
   dailyTask: {
     tax_rates: "Taux de taxe publiés repris",
     exchange_rates: "Taux de change repris de la Banque centrale européenne",
+    costs: "Coûts des extensions de domaine lus auprès des bureaux d’enregistrement",
     reprice: "Prix des domaines premium mis à jour",
     price_change: "Nouveaux prix annoncés et mis en boutique",
     change_plan: "Formules changées au renouvellement",
@@ -529,6 +530,7 @@ export const vocabulary: Messages["vocabulary"] = {
     taxId: "Vérifier un numéro fiscal",
     taxIds: "Vérifier à nouveau les numéros fiscaux",
     taxRates: "Reprendre les taux de taxe publiés",
+    costs: "Lire les coûts des extensions de domaine auprès d’un bureau d’enregistrement",
     deliver: "Remettre une facture électronique par Peppol",
     mail: "Envoyer un e-mail",
     mailbox: "Relever une boîte aux lettres",
