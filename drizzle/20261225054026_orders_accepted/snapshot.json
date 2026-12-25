@@ -1,0 +1,77 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "8a341150-1f06-48a6-97eb-de341d970a31",
+  "prevIds": [
+    "e5efee74-acad-49d3-87e4-d95ce6127b0a"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "orders",
+        "accepted_at"
+      ],
+      "writes": [
+        "s|col|public.orders.accepted_at",
+        "n|col|public.orders.accepted_at",
+        "e|col|public.orders.accepted_at"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "orders"
+      ],
+      "writes": [
+        "s|ck|public.orders.orders_accepted",
+        "n|ck|public.orders.orders_accepted",
+        "e|ck|public.orders.orders_accepted",
+        "n|con|public.orders.orders_accepted"
+      ],
+      "reads": [
+        "n|tbl|public.orders",
+        "n|sch|public",
+        "n|col|public.orders.status",
+        "n|col|public.orders.accepted_at"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "accepted_at",
+        "type": "timestamptz",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "orders",
+        "name": "orders_accepted",
+        "value": "(\"status\" <> 'pending' or \"accepted_at\" is null) and (\"status\" <> 'active' or \"accepted_at\" is not null)",
+        "entityType": "checks"
+      }
+    }
+  ]
+}

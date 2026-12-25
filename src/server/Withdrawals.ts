@@ -330,7 +330,7 @@ export const reopen = Effect.fn("Withdrawals.reopen")(function* (id: OrderId) {
     returning.length + expected.length > 0 ||
     Array.some([...order.services, ...order.domains], ({ status }) => status === "pending");
   if (isBillOver(order) && !isAwaited) return yield* Ledger.refuse("order_brings_nothing_back");
-  yield* writer.update(orders).set({ status: "pending", labelId: null }).where(eq(orders.id, id));
+  yield* writer.update(orders).set({ status: "pending", acceptedAt: null, labelId: null }).where(eq(orders.id, id));
   const waiting = yield* writer
     .update(services)
     .set({ status: "pending" })

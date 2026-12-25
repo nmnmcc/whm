@@ -652,7 +652,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     ),
   );
   if (starts === "renewal" && Predicate.isNotNull(service.nextInvoice)) {
-    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, status: "active" });
+    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, isAccepted: true });
     yield* auditAccount({
       _tag: "ChangePlanned",
       ...(yield* Services.reference(service)),
@@ -661,7 +661,7 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     return undefined;
   }
   if (owed <= 0) {
-    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, status: "active" });
+    yield* Ordering.enter({ upgradeId: id, total: Amount.zero, isAccepted: true });
     yield* apply(id, period?.end ?? null);
     const { service: name } = yield* Services.reference(service);
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });

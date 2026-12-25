@@ -173,6 +173,8 @@ export const orders = snakeCase.table(
     labelId: uuid().$type<OrderLabelId>(),
     total: bigint({ mode: "number" }).$type<Amount.Amount>().notNull(),
     placedOn: day().notNull(),
+    /** When it was accepted. One that is set back waits for that again. */
+    acceptedAt: instant(),
     /** Who placed it: someone of the staff, or someone who signs in to the account. Nobody, once they are forgotten. */
     adminId: uuid()
       .$type<AdminId>()
@@ -199,6 +201,10 @@ export const orders = snakeCase.table(
       foreignColumns: [orderLabels.id, orderLabels.status],
     }),
     check("orders_placer", sql`${t.adminId} is null or (${t.userId} is null and ${t.ip} is null)`),
+    check(
+      "orders_accepted",
+      sql`(${t.status} <> 'pending' or ${t.acceptedAt} is null) and (${t.status} <> 'active' or ${t.acceptedAt} is not null)`,
+    ),
     unique().on(t.upgradeId),
     index().on(t.customerId),
     index().on(t.promotionId),

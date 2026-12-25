@@ -390,10 +390,32 @@ export type Awaited = typeof Awaited.Type;
 
 const ServerInOrder = Schema.Struct({ id: ServerId, name: Schema.String });
 
+/** What each further period costs its customer. Nothing, if there is none. */
+const renewing = { recurring: Schema.NullOr(Money) };
+
 /** An order as staff see it. */
 export const StaffOrderView = Schema.Struct({
-  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "status"]),
+  ...Struct.omit(OrderView.fields, ["isCancellable", "givenUpOn", "status", "services", "domains"]),
   ...forStaff,
+  /** Its status, or what is missing although it was accepted. */
+  state: OrderState,
+  /** Nothing, as long as it waits for that. */
+  acceptedAt: Schema.NullOr(Schema.DateTimeUtc),
+  /** The day until which its invoice has to be paid. Nothing, if nothing has to be paid. */
+  dueOn: Schema.NullOr(CalendarDate),
+  /** The next day on which something in it is to be paid for again. */
+  renewsOn: Schema.NullOr(CalendarDate),
+  services: Schema.Array(
+    Schema.Struct({
+      ...OrderedService.fields,
+      /** Where it is, or where the service is that it is an add-on for. */
+      server: Schema.NullOr(ServerInOrder),
+      ...renewing,
+    }),
+  ),
+  domains: Schema.Array(
+    Schema.Struct({ ...OrderedDomain.fields, registrar: Schema.NullOr(RegistrarName), ...renewing }),
+  ),
   /** The code that was used, with what it takes off. */
   promotion: Schema.NullOr(Schema.Struct({ code: Schema.String, discount: Discount })),
   /** Where mails about it go. */

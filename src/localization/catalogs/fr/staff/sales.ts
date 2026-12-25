@@ -196,7 +196,13 @@ export const sales: StaffTexts["sales"] = {
       nowhere: "Ne pointe nulle part",
       unknown: "Destination inconnue",
     },
-    failed: "Erreurs",
+    attempts: (count: Count) =>
+      plural(count, {
+        one: `${count.text} tentative`,
+        many: `${count.text} de tentatives`,
+        other: `${count.text} tentatives`,
+      }),
+    steps: { placed: "Commande passée", paid: "Payée", accepted: "Acceptée" },
     fate: {
       creates: ({ email, server }: { readonly email: string | null; readonly server: string }) =>
         email === null

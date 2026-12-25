@@ -3,7 +3,7 @@ import { and, eq, sql, type SQLWrapper } from "drizzle-orm";
 import { Array, DateTime, Effect, Option, String, Struct } from "effect";
 
 import type { FailureId, ServerId, ServiceId } from "#domain/Ids";
-import { matterOf, type Job, type Task, taskOf } from "#domain/Job";
+import { isBeginning, matterOf, type Job, type Task, taskOf } from "#domain/Job";
 import type { JobAttempt, FailureEntry, FailureFilter, FailureView, RetryInput } from "#domain/Logs";
 import type { Matter } from "#domain/Matter";
 import type { GatewayName } from "#domain/Modules";
@@ -54,6 +54,13 @@ const accountOf = Effect.fnUntraced(function* ({ id }: Matter) {
   return Array.map(found, Struct.get("id"));
 });
 
+/** The order that a job sets something up for. What becomes of that later is nothing of its order any more. */
+const orderFor = Effect.fnUntraced(function* (task: Task, matter: Matter) {
+  if (!isBeginning(task)) return [];
+  const { order } = yield* askedFor(matter);
+  return order === null ? [] : [order.id];
+});
+
 /** How the last try of a job went on, and what came before it. */
 interface Tried {
   /** How many milliseconds the last one took. */
@@ -74,14 +81,18 @@ export const record = Effect.fn("Failures.record")(function* (
   const writer = yield* Writer;
   const { job: sealed, names } = yield* JobStore.seal(job);
   const matter = matterOf(job);
+  const task = taskOf(job);
   const moved = job._tag === "Book" ? nameOfMoved(job.gateway, job.event) : null;
   const written = yield* first(
     writer
       .insert(failures)
       .values({
         job: sealed,
-        names: Array.union(names, matter === null ? [] : yield* accountOf(matter)),
-        task: taskOf(job),
+        names: Array.union(
+          names,
+          matter === null ? [] : [...(yield* accountOf(matter)), ...(yield* orderFor(task, matter))],
+        ),
+        task,
         matter,
         subject,
         moved,

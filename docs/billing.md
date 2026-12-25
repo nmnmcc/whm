@@ -145,9 +145,14 @@ What an order says before you decide:
   - what the customer owes besides this order, and for how long
 - What the customer wrote with the order stands below.
 
-The number of the order leads to its own page. It also says who placed it, from where, and with which promotion. The menu at
-the IP address leads to all orders from there and blocks it, which needs the permission to change settings. In IPv6 that is
-the network of one customer.
+The number of the order leads to its own page. There a line of time says when the order was placed, paid and accepted, how it
+stands today, and when something in it is next to be paid for. **Source** says who placed it, from where, with which promotion,
+and who gets a commission for it. The menu at the IP address leads to all orders from there and blocks it, which needs the
+permission to change settings. In IPv6 that is the network of one customer. **Activity log** has what was done with the order,
+with its payments and with what could not be set up.
+
+Once the order is accepted, **Items** says of each thing how it stands, on which server or with which registrar it is, and what
+each further period costs, with the taxes and discounts of the customer.
 
 The arrow beside **Accept** has the rest. **Accept and set up everything** does not wait for payments either. With
 **Choose what to set up** you choose it for each service, with or without the welcome mail, on which server, and with
@@ -158,7 +163,8 @@ With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and th
 undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
 done, and it is never accepted twice.
 
-If a server or a registrar refuses, the order shows why, with **Try again**.
+If a server or a registrar does not do what the order needs, the order is called **Set-up failed**. **Items** says why, and how
+often it was tried, and **Try again** has everything that failed done once more. That needs the permission to change settings.
 
 **Refuse** asks for the reason, which only staff read, in the log. If it is fraud, the order counts as fraudulent, and otherwise
 as cancelled. What was not set up yet goes, and a credit note takes back what was unpaid for it. An order that you have

@@ -1912,6 +1912,46 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("say on the page of an order what has become of it, and do again what failed", () =>
+    Effect.gen(function* () {
+      const office = yield* Office;
+      const { orderId } = yield* failedSetup(office, { customer: lena, domain: "again.example" });
+      const page = yield* opened(office);
+      const problems = listenTo(page);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => page.goto(at(`/admin/orders/${orderId}`), { waitUntil: "networkidle" }));
+      const now = page.locator(".timeline [aria-current]");
+      yield* asked(() => now.getByText("Set-up failed").waitFor());
+      const item = page.getByRole("row", { name: "again.example" });
+      yield* asked(() => item.getByText(/already has an account named/u).waitFor());
+      yield* asked(() => item.getByText("1 attempt", { exact: true }).waitFor());
+      yield* asked(() => page.locator(".log").getByText("Accepted order").waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+
+      // The name is still that of another account, so it fails once more.
+      yield* asked(() => page.getByRole("button", { name: "Try again" }).click());
+      const tried = asked(() => page.reload({ waitUntil: "networkidle" })).pipe(
+        Effect.andThen(asked(() => item.getByText("2 attempts", { exact: true }).isVisible())),
+      );
+      assert.isTrue(
+        yield* tried.pipe(
+          Effect.repeat({ until: (isThere) => isThere, schedule: Schedule.spaced("500 millis"), times: 20 }),
+        ),
+      );
+      const refusal = { reason: "duplicate", money: "keep", message: "", isMailed: false, endsRunning: false };
+      const headers = { "sec-fetch-site": "same-origin" };
+      const refused = yield* asked(() =>
+        office.request.post(at(`/api/staff/orders/${orderId}/refusal`), { headers, data: refusal }),
+      );
+      assert.isTrue(refused.ok());
+      yield* asked(() => page.reload({ waitUntil: "networkidle" }));
+      yield* asked(() => page.locator(".head").getByText("Cancelled").waitFor());
+      assert.strictEqual(yield* asked(() => page.getByText("Set-up failed").count()), 0);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("let staff act for a customer, and end it", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
