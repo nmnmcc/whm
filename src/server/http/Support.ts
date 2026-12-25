@@ -17,6 +17,7 @@ import * as ReadyTexts from "../ReadyTexts.ts";
 import * as ReplyTimes from "../ReplyTimes.ts";
 import * as RuleTrial from "../RuleTrial.ts";
 import * as Sendings from "../Sendings.ts";
+import * as Staff from "../Staff.ts";
 import * as Support from "../Support.ts";
 import * as TicketBills from "../TicketBills.ts";
 import * as TicketFields from "../TicketFields.ts";
@@ -154,6 +155,10 @@ export const DeskLive = HttpApiBuilder.group(Api, "desk", (handlers) =>
     departments: () => inquiry(Support.departmentList),
     addDepartment: ({ payload }) => operation(Support.addDepartment(payload)),
     editDepartment: ({ params, payload }) => operation(Support.editDepartment(params.id, payload)),
+    departmentCounts: () => inquiry(Support.departmentCounts),
+    department: ({ params }) => inquiry(Support.departmentDetail(params.id)),
+    departmentMembers: () => inquiry(Staff.departmentMembers),
+    arrangeDepartments: ({ payload }) => operation(Support.arrangeDepartments(payload)),
     departmentUses: ({ params }) => inquiry(Support.departmentUses(params.id)),
     removeDepartment: ({ params, query }) => operation(Support.removeDepartment(params.id, query)),
     replyTimes: () => inquiry(ReplyTimes.view),

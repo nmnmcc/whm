@@ -1,227 +1,190 @@
-/** Whom customers and guests can write to. */
+/** Whom customers and guests can write to, in the order in which they choose among them, and who answers there. */
 import { Array, Option, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
+import { Command, Component, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
+import { ToastProvider } from "effect/ui/kit";
 
-import { Editing, Heading, Removing } from "#components/Editing";
-import * as Fields from "#components/Fields";
-import * as Form from "#components/Form";
+import { explain, Failure } from "#components/Failure";
+import { GoingOn } from "#components/GoingOn";
 import { Loaded } from "#components/Loaded";
+import { Opening } from "#components/Opening";
 import { Page } from "#components/Page";
-import { Status } from "#components/Show";
-import { Table } from "#components/Table";
+import { Head, Part } from "#components/Record";
+import { SortedTable } from "#components/SortedTable";
+import { told } from "#components/Toasts";
+import * as Toggle from "#components/Toggle";
+import * as Wish from "#components/Wish";
 import { Words } from "#components/Words";
 import { DepartmentId } from "#domain/Ids";
+import { targetOf } from "#domain/ReplyTimes";
 import { DepartmentInput } from "#domain/Support";
-import { Closers } from "#domain/Vocabulary";
+import { Priority } from "#domain/Vocabulary";
 
 import { commands, queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
-import { departmentEffects, Succession } from "../../Succession.ts";
 import { Texts } from "../../Texts.ts";
-import { departmentsIn, ListDepartments } from "./Desk.ts";
+import { Visit } from "../../Visit.ts";
+import { EditDepartment } from "./DepartmentForm.ts";
+import { Belong, ListMembers, StaffTable } from "./DepartmentStaff.ts";
+import { GetReplyTimes, ListDepartments } from "./Desk.ts";
 
-class GetDepartmentUses extends UiHttpApi.QueryService<GetDepartmentUses>()("staff/GetDepartmentUses", {
+class CountOpenTickets extends UiHttpApi.QueryService<CountOpenTickets>()("staff/CountOpenTickets", {
   ...queries,
   group: "desk",
-  endpoint: "departmentUses",
+  endpoint: "departmentCounts",
 }) {}
-class AddDepartment extends UiHttpApi.CommandService<AddDepartment>()("staff/AddDepartment", {
+class ArrangeDepartments extends UiHttpApi.CommandService<ArrangeDepartments>()("staff/ArrangeDepartments", {
   ...commands,
   group: "desk",
-  endpoint: "addDepartment",
-}) {}
-class EditDepartment extends UiHttpApi.CommandService<EditDepartment>()("staff/EditDepartment", {
-  ...commands,
-  group: "desk",
-  endpoint: "editDepartment",
-}) {}
-class RemoveDepartment extends UiHttpApi.CommandService<RemoveDepartment>()("staff/RemoveDepartment", {
-  ...commands,
-  group: "desk",
-  endpoint: "removeDepartment",
+  endpoint: "arrangeDepartments",
 }) {}
 
-const AddForm = Form.make("AddForm", {
-  input: DepartmentInput,
-  command: AddDepartment,
-  args: (payload) => ({ payload }),
-});
-const EditForm = Form.about("EditForm", DepartmentId, {
-  input: DepartmentInput,
-  command: EditDepartment,
-  args: (payload, id) => ({ params: { id }, payload }),
-});
-const filled = Form.filled(DepartmentInput);
+/** Has people choose a department on the pages, or only write to its address, without its form. */
+const PublicSwitch = Toggle.make(
+  "PublicSwitch",
+  Schema.Struct({ id: DepartmentId, department: DepartmentInput }),
+  ({ department, id }, isPublic) =>
+    EditDepartment.make({ params: { id }, payload: { ...department, hidden: !isPublic } }),
+);
 
-const RemoveForm = Form.about("RemoveForm", DepartmentId, {
-  input: Schema.Struct({ successor: DepartmentId }),
-  command: RemoveDepartment,
-  needs: "settings.delete",
-  args: (query, id) => ({ params: { id }, query }),
+/** The order in which somebody has put them, until the server has it. */
+const Order = Schema.Struct({ ids: Schema.optionalKey(Schema.Array(DepartmentId)) });
+const isId = Schema.is(DepartmentId);
+
+const Message = UiSchema.TaggedEnum({
+  Moved: { ids: Schema.Array(DepartmentId) },
+  Arranged: {},
+  Refused: { change: Order, before: Order, failure: Failure },
 });
-
-const Message = UiSchema.TaggedEnum({ Saved: {} });
-
-const { Departments: address } = Router.navigable(StaffRoute);
 
 export const Departments = Html.component({
   name: "Departments",
   props: Schema.Struct({ route: StaffRoute.subset(["Departments"]) }),
-  model: Schema.Null,
+  model: Wish.Wish(Order),
   message: Message,
-  reads: { words: Words, texts: Texts },
+  reads: { words: Words, texts: Texts, visit: Visit, going: GoingOn },
   queries: {
     departments: { query: ListDepartments, args: () => ({}) },
-    uses: {
-      query: GetDepartmentUses,
-      args: ({ props: { route } }) => {
-        const { remove: id } = route.search;
-        return id === undefined ? undefined : { params: { id } };
-      },
-    },
+    counts: { query: CountOpenTickets, args: () => ({}) },
+    times: { query: GetReplyTimes, args: () => ({}) },
+    members: { query: ListMembers, args: ({ reads: { visit } }) => (visit.may("admins") ? {} : undefined) },
   },
 })
   .make({
-    init: () => null,
-    update: { Saved: ($) => $.run(address.push().pipe(Command.asNoop)) },
-    view: (h) => {
-      const { texts, words } = h.reads;
-      const { common, vocabulary } = words.messages;
-      const { departments: own } = texts.support;
-
-      const inputs = (fields: Fields.Fields<typeof Message.Type, typeof DepartmentInput.Encoded>) =>
-        fields.form(
-          fields.translated(fields.cell("name"), { label: own.name }),
-          fields.translated(fields.cell("description"), { label: own.description, rows: 2 }),
-          fields.optionalText(fields.cell("email"), { label: own.email, type: "email" }),
-          fields.checkbox(fields.cell("opensByMail"), { label: own.opensByMail }),
-          fields.checkbox(fields.cell("customersOnly"), { label: own.customersOnly }),
-          fields.checkbox(fields.cell("hidden"), { label: own.hidden }),
-          fields.checkbox(fields.cell("confirms"), { label: own.confirms }),
-          fields.select(fields.cell("closedBy"), {
-            label: vocabulary.ticketField.closedBy,
-            options: Array.map(Closers.literals, (value) => ({ value, label: vocabulary.closers[value] })),
-          }),
-          fields.checkbox(fields.cell("asksOpinion"), { label: own.asksOpinion }),
-          fields.integer(fields.cell("position"), { label: own.position }),
-          fields.finish(common.save, StaffRoute.Departments.href()),
+    init: () => Wish.none,
+    update: {
+      Moved: ($, { ids }) => {
+        const change = { ids };
+        const wish = Wish.wished({}, $.model, $.reads.going, change);
+        return $.set(wish).run(
+          ArrangeDepartments.make({ payload: ids }).pipe(
+            Command.match({
+              onSuccess: () => Message.Arranged(),
+              onFailure: (failure) => Message.Refused({ change, before: wish.before, failure }),
+            }),
+          ),
         );
+      },
+      Arranged: ($) => Wish.granted($.model, $.reads.going),
+      Refused: ($, { before, change, failure }) =>
+        $.set(Wish.refused($.model, $.reads.going, change, before)).send(
+          ToastProvider,
+          told(explain(failure, $.reads.words)),
+        ),
+    },
+    view: (h, wish) => {
+      const { going, texts, visit, words } = h.reads;
+      const { format, translate } = words;
+      const { departments: own } = texts.support;
+      const { counts, departments: all, members, times } = h.queries;
+      const { ids } = Wish.shown<typeof Order.Type>({}, wish, going);
+      const isOff = !visit.may("settings.change");
+      const add = { label: own.add, icon: "add" as const, href: StaffRoute.NewDepartment.href() };
 
-      const add = {
-        label: own.add,
-        href: StaffRoute.Departments.href({ search: { edit: "new" } }),
-      };
       return Page(h, {
         props: { title: texts.titles.Departments },
         view: (page) =>
-          h.section.class("stack").children(
-            Heading(h, page.title(h.h1), add),
-            Loaded(h, words, h.queries.departments, (departments) =>
-              h.div.class("stack").children(
-                Editing(h, h.props.route.search.edit, departments, {
-                  adding: {
-                    title: own.add,
-                    form: () =>
-                      AddForm(h, {
-                        props: {
-                          subject: null,
-                          initial: {
-                            name: {},
-                            description: {},
-                            email: null,
-                            customersOnly: false,
-                            opensByMail: true,
-                            hidden: false,
-                            confirms: true,
-                            closedBy: "requester",
-                            asksOpinion: false,
-                            position: 0,
-                          },
-                        },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
-                  },
-                  changing: {
-                    title: own.edit,
-                    form: (department) =>
-                      EditForm(h, {
-                        props: { subject: department.id, initial: filled(department) },
-                        onEmit: { Sent: () => Message.Saved() },
-                        view: (form) => inputs(Fields.of(h, words, form)),
-                      }),
-                  },
-                }),
-                Removing(h, h.props.route.search.remove, departments, {
-                  title: ({ name }) => texts.support.succession.remove(words.translate(name)),
-                  form: ({ id }) =>
-                    RemoveForm(h, {
-                      props: { subject: id, initial: { successor: "" } },
-                      onEmit: { Sent: () => Message.Saved() },
-                      view: (form) =>
-                        Succession(h, h.reads, form, {
-                          options: departmentsIn(
-                            words,
-                            Array.filter(departments, (other) => other.id !== id),
-                          ),
-                          effects: Option.match(AsyncResult.value(h.queries.uses), {
-                            onNone: Array.empty,
-                            onSome: (uses) => departmentEffects(h.reads, uses),
-                          }),
-                          back: StaffRoute.Departments.href(),
-                        }),
-                    }),
-                }),
-                Table(h, words, {
+          h.section.class("stack stack-l").children(
+            Head(h, { title: page.title(h.h1), actions: [Opening(h, { props: add })] }),
+            Loaded(
+              h,
+              words,
+              AsyncResult.all({ departments: all, open: counts, usual: times }),
+              ({ departments, open, usual }) =>
+                SortedTable(h, words, {
                   rows: departments,
                   key: ({ id }) => id,
+                  name: ({ name }) => translate(name),
+                  order: ids,
+                  onOrder: (keys) => Message.Moved({ ids: Array.filter(keys, isId) }),
+                  isOff,
                   empty: { add },
                   columns: [
                     {
                       name: own.name,
                       cell: ({ id, name }) =>
-                        h.a
-                          .attr("href", StaffRoute.Departments.href({ search: { edit: id } }))
-                          .children(words.translate(name)),
+                        h.a.attr("href", StaffRoute.Department.href({ params: { id } })).children(translate(name)),
                     },
                     { name: own.email, cell: ({ email }) => email },
                     {
-                      name: own.staff,
-                      cell: ({ staff }) => words.format.list(Array.map(staff, ({ name }) => name)),
-                    },
-                    {
-                      name: own.state,
+                      name: own.access,
                       cell: ({ customersOnly, hidden }) =>
-                        hidden
-                          ? Status(h, "quiet", own.hidden)
-                          : customersOnly
-                            ? Status(h, "warn", own.customersOnly)
-                            : Status(h, "good", own.public),
+                        hidden ? own.mailOnly : customersOnly ? own.customers : own.everyone,
                     },
                     {
-                      name: null,
-                      cell: ({ id, name }) =>
-                        h.span.class("row").children(
-                          h.a
-                            .attrs({
-                              href: StaffRoute.CustomFields.href({ search: { department: id } }),
-                              "aria-label": own.fieldsOf(words.translate(name)),
-                            })
-                            .children(texts.titles.CustomFields),
-                          h.a
-                            .attrs({
-                              href: StaffRoute.Departments.href({ search: { remove: id } }),
-                              "aria-label": texts.support.succession.remove(words.translate(name)),
-                            })
-                            .children(common.remove),
+                      name: own.staff,
+                      cell: ({ staff }) => format.list(Array.map(staff, ({ name }) => name)),
+                    },
+                    {
+                      name: own.firsts,
+                      cell: ({ targets }) =>
+                        Array.join(
+                          Array.map(Array.reverse(Priority.literals), (priority) => {
+                            const minutes = targetOf(targets, usual.targets, { isFirst: true, priority });
+                            return minutes === null ? "–" : format.worked(minutes);
+                          }),
+                          " / ",
+                        ),
+                    },
+                    {
+                      name: own.isPublic,
+                      cell: (department) =>
+                        PublicSwitch(h, {
+                          key: department.id,
+                          props: {
+                            subject: { id: department.id, department },
+                            id: department.id,
+                            isOn: !department.hidden,
+                            isOff,
+                            label: words.messages.common.about(translate(department.name), own.isPublic),
+                            isBare: true,
+                            told: { on: own.shown, off: own.hiddenNow },
+                          },
+                        }),
+                    },
+                    {
+                      name: own.open,
+                      isNumber: true,
+                      cell: ({ id }) =>
+                        format.number(
+                          Option.match(
+                            Array.findFirst(open, (each) => each.id === id),
+                            { onNone: () => 0, onSome: (each) => each.open },
+                          ),
                         ),
                     },
                   ],
                 }),
-              ),
             ),
+            visit.may("admins") &&
+              Part(
+                h,
+                { title: own.staff },
+                Loaded(h, words, AsyncResult.all({ departments: all, staff: members }), ({ departments, staff }) =>
+                  StaffTable(h, h.reads, departments, staff),
+                ),
+              ),
           ),
       });
     },
@@ -229,9 +192,11 @@ export const Departments = Html.component({
   .pipe(
     Component.provide([
       ListDepartments.layer,
-      GetDepartmentUses.layer,
-      AddDepartment.layer,
+      CountOpenTickets.layer,
+      GetReplyTimes.layer,
+      ListMembers.layer,
+      ArrangeDepartments.layer,
       EditDepartment.layer,
-      RemoveDepartment.layer,
+      Belong.layer,
     ]),
   );

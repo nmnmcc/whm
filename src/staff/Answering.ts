@@ -21,7 +21,7 @@ import { Texts } from "./Texts.ts";
 /** What changes nothing of what the page shows. */
 const quiet = { ...commands, invalidates: () => [] } as const;
 
-class SaveDraft extends UiHttpApi.CommandService<SaveDraft>()("staff/SaveDraft", {
+class SaveTicketDraft extends UiHttpApi.CommandService<SaveTicketDraft>()("staff/SaveTicketDraft", {
   ...quiet,
   group: "staffTickets",
   endpoint: "saveDraft",
@@ -133,7 +133,7 @@ const { Ticket: address } = Router.navigable(StaffRoute);
 const draftIn = ({ internal, message, note }: DraftInput): DraftInput => ({ internal, message, note });
 
 const saving = ({ draft, ticketId }: typeof Written.Type) =>
-  SaveDraft.make({ params: { id: ticketId }, payload: draft }).pipe(
+  SaveTicketDraft.make({ params: { id: ticketId }, payload: draft }).pipe(
     Command.match({
       onSuccess: (kept) => Message.Saved({ ticketId, draft, kept }),
       onFailure: (failure) => Message.NotSaved({ ticketId, failure }),
@@ -402,7 +402,7 @@ export const Answering = Component.define({
 
 /** How it reaches the server and the edge of the window. */
 export const layer = Layer.mergeAll(
-  SaveDraft.layer,
+  SaveTicketDraft.layer,
   TakeDraft.layer,
   TakeBack.layer,
   LookAfter.layer,

@@ -1,7 +1,7 @@
 /** The pages of the manual about the API, made from its contract. */
-import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Schema, String } from "effect";
+import { Array, Effect, Function, Option, Order, pipe, Predicate, Record, Result, Schema, String } from "effect";
 import { HttpApi } from "effect/http-api";
-import { type Html, Markdown } from "effect/ui/html";
+import { type Html, Markdown, type MarkdownParser } from "effect/ui/html";
 
 import { Icon } from "#components/Icon";
 import { Api } from "#domain/api/Api";
@@ -78,40 +78,44 @@ const refusals = (known: ReadonlyArray<Rule>): ReadonlyArray<Markdown.Block> =>
 const endpoints = Effect.gen(function* () {
   const said = yield* remarks;
   const rulesOf = yield* rules;
-  const found = Array.empty<Endpoint>();
+  const found = Array.empty<Result.Result<Endpoint, MarkdownParser.ParseError>>();
   HttpApi.reflect(Api, {
     onGroup: Function.constVoid,
     onEndpoint: ({ endpoint, group, mergedAnnotations, successes }) => {
       const { identifier, method, path, payload, query } = endpoint;
       const { isOpen, words: access } = accessOf(endpoint, mergedAnnotations);
       const about = said.ofCall(group.identifier, { name: identifier, method: String.toLowerCase(method), path });
-      const blocks = [
-        heading(2, text(words(identifier))),
-        island("Call", { method, path }),
-        ...saidIn(about),
-        island("Access", { to: isOpen ? "all" : "some" }, ...saidIn(access)),
-        ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
-        ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
-          Array.flatMap(Array.fromIterable(schemas), (schema) =>
-            type === "application/json"
-              ? [...shown("Body", Notation.of(schema)), ...exemplified("Body", schema)]
-              : shown("Body", Notation.of(schema), type),
-          ),
-        ),
-        ...Array.flatMap(Array.flatten(Array.fromIterable(successes.values())), (answer) =>
-          Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
-            ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
-            : Option.match(Notation.of(answer), {
-                onNone: () => [],
-                onSome: (written) => [...shown("Answer", Option.some(written)), ...exemplified("Answer", answer)],
-              }),
-        ),
-        ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
-      ];
-      found.push({ group: group.identifier, method, path, title: words(identifier), blocks });
+      found.push(
+        Result.map(Result.all([saidIn(about), saidIn(access)]), ([description, holder]) => {
+          const blocks = [
+            heading(2, text(words(identifier))),
+            island("Call", { method, path }),
+            ...description,
+            island("Access", { to: isOpen ? "all" : "some" }, ...holder),
+            ...shown("Query", Option.flatMap(Option.fromUndefinedOr(query), Notation.of), "in the address"),
+            ...Array.flatMap(Array.fromIterable(payload), ([type, { schemas }]) =>
+              Array.flatMap(Array.fromIterable(schemas), (schema) =>
+                type === "application/json"
+                  ? [...shown("Body", Notation.of(schema)), ...exemplified("Body", schema)]
+                  : shown("Body", Notation.of(schema), type),
+              ),
+            ),
+            ...Array.flatMap(Array.flatten(Array.fromIterable(successes.values())), (answer) =>
+              Predicate.hasProperty(answer, "contentType") && Predicate.isString(answer.contentType)
+                ? [paragraph(strong("Answer"), text(", a file of the type "), name(answer.contentType))]
+                : Option.match(Notation.of(answer), {
+                    onNone: () => [],
+                    onSome: (written) => [...shown("Answer", Option.some(written)), ...exemplified("Answer", answer)],
+                  }),
+            ),
+            ...refusals(rulesOf(`${group.identifier}.${identifier}`)),
+          ];
+          return { group: group.identifier, method, path, title: words(identifier), blocks };
+        }),
+      );
     },
   });
-  return { found, groups: said.groups };
+  return { found: yield* Effect.fromResult(Result.all(found)), groups: said.groups };
 });
 
 const sides = { staff: "Staff", customers: "Customers and visitors" };

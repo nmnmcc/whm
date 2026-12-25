@@ -16,6 +16,7 @@ import {
 } from "#domain/Ids";
 import type { Recipient } from "#domain/Job";
 import type { Permission } from "#domain/Permission";
+import { noTargets } from "#domain/ReplyTimes";
 import type { DepartmentInput, GuestTicketInput, StaffReplyInput, TicketNumber } from "#domain/Support";
 import { Email } from "#domain/Text";
 import type { TicketMeaning } from "#domain/Vocabulary";
@@ -80,6 +81,7 @@ export const addDepartment = (name: string, values: Partial<DepartmentInput> = {
     Support.addDepartment({
       name: { en: name },
       email: null,
+      aliases: [],
       description: {},
       customersOnly: false,
       opensByMail: true,
@@ -87,7 +89,8 @@ export const addDepartment = (name: string, values: Partial<DepartmentInput> = {
       confirms: true,
       closedBy: "requester",
       asksOpinion: false,
-      position: 0,
+      targets: noTargets,
+      closesAfter: null,
       ...values,
     }),
   );

@@ -17,9 +17,12 @@ export const SortedTable = <M, A, const Cells extends ReadonlyArray<View.Childre
     isOff = false,
     name,
     onOrder,
-    ...table
+    order = [],
+    ...said
   }: Omit<Parameters<typeof Table<M, A, Cells>>[2], "sorting"> & {
     readonly rows: ReadonlyArray<A>;
+    /** The keys as somebody has just put them, if it is so. What has been added since stands after them. */
+    readonly order?: ReadonlyArray<string> | undefined;
     /** What a row is called for whoever only hears it. */
     readonly name: (row: A) => string;
     /** What is sent when a row has left its place, with all keys in the order of now. */
@@ -28,7 +31,12 @@ export const SortedTable = <M, A, const Cells extends ReadonlyArray<View.Childre
     readonly isOff?: boolean;
   },
 ) => {
-  const { key, rows } = table;
+  const { key } = said;
+  const rows = Array.dedupe([
+    ...Array.flatMap(order, (id) => Array.filter(said.rows, (row) => key(row) === id)),
+    ...said.rows,
+  ]);
+  const table = { ...said, rows };
   if (isOff || rows.length < 2) return Table(h, words, table);
   const placed = Array.map(rows, (row) => ({ id: key(row), name: name(row) }));
   const keys = Array.map(placed, ({ id }) => id);

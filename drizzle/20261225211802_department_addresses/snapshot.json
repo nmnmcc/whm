@@ -1,0 +1,346 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "92a83b08-86dc-4083-b0b8-779454d904f7",
+  "prevIds": [
+    "60c613ce-e17d-45ea-a2c3-72043fc5b94c"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "department_addresses"
+      ],
+      "writes": [
+        "s|tbl|public.department_addresses",
+        "n|tbl|public.department_addresses",
+        "e|tbl|public.department_addresses",
+        "n|rel|public.department_addresses",
+        "n|type|public.department_addresses",
+        "n|rel|public.departments_email_taken",
+        "n|rel|public.department_addresses_department_id_address_unique"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "drop_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "departments"
+      ],
+      "writes": [
+        "s|ck|public.departments.departments_email_lower",
+        "n|ck|public.departments.departments_email_lower",
+        "e|ck|public.departments.departments_email_lower",
+        "n|con|public.departments.departments_email_lower"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "e|col|public.departments.email"
+      ]
+    },
+    {
+      "statementType": "drop_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "departments",
+        "departments_email_taken"
+      ],
+      "writes": [
+        "s|idx|public.departments_email_taken",
+        "n|idx|public.departments_email_taken",
+        "e|idx|public.departments_email_taken",
+        "n|rel|public.departments_email_taken"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "e|col|public.departments.email"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.departments.email"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "departments",
+        "closes_after"
+      ],
+      "writes": [
+        "s|col|public.departments.closes_after",
+        "n|col|public.departments.closes_after",
+        "e|col|public.departments.closes_after"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "department_addresses"
+      ],
+      "writes": [
+        "s|fk|public.department_addresses.department_addresses_department_id_departments_id_fkey",
+        "n|fk|public.department_addresses.department_addresses_department_id_departments_id_fkey",
+        "e|fk|public.department_addresses.department_addresses_department_id_departments_id_fkey",
+        "n|con|public.department_addresses.department_addresses_department_id_departments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.department_addresses",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.department_addresses.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "departments"
+      ],
+      "writes": [
+        "s|fk|public.departments.departments_answers_from",
+        "n|fk|public.departments.departments_answers_from",
+        "e|fk|public.departments.departments_answers_from",
+        "n|con|public.departments.departments_answers_from"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|tbl|public.department_addresses",
+        "n|sch|public",
+        "n|col|public.departments.id",
+        "n|col|public.departments.email",
+        "n|col|public.department_addresses.department_id",
+        "n|col|public.department_addresses.address",
+        "e|uniqueness|public.department_addresses.address.department_id"
+      ]
+    },
+    {
+      "statementType": "recreate_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "fields"
+      ],
+      "writes": [
+        "s|fk|public.fields.fields_department_id_departments_id_fkey",
+        "n|fk|public.fields.fields_department_id_departments_id_fkey",
+        "e|fk|public.fields.fields_department_id_departments_id_fkey",
+        "n|con|public.fields.fields_department_id_departments_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.fields",
+        "n|sch|public",
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.fields.department_id",
+        "n|col|public.departments.id",
+        "e|uniqueness|public.departments.id"
+      ],
+      "sqlHash": "8bf9d648b894328a"
+    },
+    {
+      "statementType": "add_check",
+      "statementTarget": [
+        "table",
+        "public",
+        "departments"
+      ],
+      "writes": [
+        "s|ck|public.departments.departments_closes_after",
+        "n|ck|public.departments.departments_closes_after",
+        "e|ck|public.departments.departments_closes_after",
+        "n|con|public.departments.departments_closes_after"
+      ],
+      "reads": [
+        "n|tbl|public.departments",
+        "n|sch|public",
+        "n|col|public.departments.closes_after"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "department_addresses",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "address",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "department_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "closes_after",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "department_addresses_department_id_departments_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "department_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "departments",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "departments_answers_from",
+        "nameExplicit": true,
+        "columns": [
+          "id",
+          "email"
+        ],
+        "schemaTo": "public",
+        "tableTo": "department_addresses",
+        "columnsTo": [
+          "department_id",
+          "address"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "departments_email_taken",
+        "columns": [
+          "address"
+        ],
+        "nameExplicit": true,
+        "entityType": "pks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "department_addresses_department_id_address_unique",
+        "nameExplicit": false,
+        "columns": [
+          "department_id",
+          "address"
+        ],
+        "nullsNotDistinct": false,
+        "entityType": "uniques"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "department_addresses",
+        "name": "departments_email_lower",
+        "value": "\"address\" = lower(\"address\")",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "departments",
+        "name": "departments_closes_after",
+        "value": "\"closes_after\" > 0",
+        "entityType": "checks"
+      }
+    },
+    {
+      "op": "drop",
+      "key": "indexes\u0000[\"public\",\"departments_email_taken\"]"
+    },
+    {
+      "op": "drop",
+      "key": "checks\u0000[\"public\",\"departments\",\"departments_email_lower\"]"
+    },
+    {
+      "op": "alter",
+      "key": "fks\u0000[\"public\",\"fields\",\"fields_department_id_departments_id_fkey\"]",
+      "set": {
+        "onDelete": "NO ACTION"
+      }
+    }
+  ]
+}
