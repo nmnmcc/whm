@@ -167,6 +167,7 @@ export const entrance: Entrance = {
       title: "Anmeldungen",
       none: "Keine Einträge",
       unknown: "Angemeldet",
+      times: (what: string, count: number) => (count === 1 ? what : `${what} × ${count}`),
     },
     notices: {
       title: "E-Mails",

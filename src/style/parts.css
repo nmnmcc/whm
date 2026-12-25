@@ -2417,6 +2417,9 @@ section:has(> .row-apart > h2) section > .chart > figcaption {
   display: grid;
   gap: var(--gap-xs);
 }
+.ticks-wide {
+  grid-template-columns: repeat(auto-fill, minmax(min(16rem, 100%), 1fr));
+}
 .message-end {
   display: flex;
   align-items: center;

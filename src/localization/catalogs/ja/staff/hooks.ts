@@ -331,6 +331,8 @@ export const hooks: StaffTexts["hooks"] = {
     ApplicationWithdrawn: "アプリケーションの許可の取り消し",
     PhonePinMade: "電話用 PIN の作成",
     PhonePinCompared: "スタッフによる電話用 PIN の確認",
+    PhoneCodeSent: "スタッフによる電話用コードの送信",
+    PhoneCodeHeard: "スタッフによる電話用コードの確認",
     MailReturned: "メールの不達",
     VisitorBlocked: "ログイン失敗によるネットワークのブロック",
     ProductTried: "商品の開設のテスト",

@@ -37,6 +37,7 @@ test still arrives.
 | Code for signing in                                                       | Somebody wants to [sign in without the password](security.md#signing-in), or has forgotten it                                |
 | No codes by mail                                                          | Somebody asked for one who has [switched them off](security.md#signing-in)                                                   |
 | Code for a new account                                                    | Somebody wants to [make an account](security.md#who-can-make-an-account) with an address that nobody has here                |
+| Code for a call                                                           | Staff [check who is on the phone](security.md#on-the-phone) and send them a code to say                                      |
 | Too many wrong passwords                                                  | [As the name says](security.md#wrong-passwords), once in a day at most                                                       |
 | Too many wrong codes for the second step                                  | [The same](security.md#wrong-passwords). Somebody knows the password then, or reads the mails                                |
 | Sign-in with a new browser                                                | Somebody signed in with a browser that they had not used before                                                              |

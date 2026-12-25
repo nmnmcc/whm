@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, Redacted, Schema, String, Struct } from "effect";
+import { Array, DateTime, Effect, Option, Redacted, Result, Schema, String, Struct } from "effect";
 import { TestClock } from "effect/testing";
 
 import type { AccountOpening, ContactInput } from "#domain/Accounts";
@@ -349,17 +349,60 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       assert.strictEqual(yield* outcome(operation(PhonePins.renew(id))), "phone_pin_off");
       yield* World.setRules({ phonePin: true });
       assert.isTrue(Option.isNone(yield* inquiry(PhonePins.of(id))));
-      assert.isFalse(yield* compare(""));
+      assert.isNull(yield* compare(""));
 
       yield* operation(PhonePins.renew(id));
       const pin = Redacted.value(yield* Effect.fromOption(yield* inquiry(PhonePins.of(id))));
       assert.match(pin, /^\d{6}$/);
-      assert.isTrue(yield* compare(`${String.slice(0, 3)(pin)} ${String.slice(3)(pin)}`));
-      assert.isFalse(yield* compare(String.slice(1)(pin)));
+      assert.strictEqual(yield* compare(`${String.slice(0, 3)(pin)} ${String.slice(3)(pin)}`), "pin");
+      assert.isNull(yield* compare(String.slice(1)(pin)));
       yield* Effect.ignore(compare(pin));
       yield* Effect.ignore(compare(pin));
       // Not even the right one is confirmed any more, so that nobody finds it by trying.
       assert.strictEqual(yield* outcome(compare(pin)), "TooMany");
+    }),
+  );
+
+  test.effect("show the same with a code from a mail, once and within ten minutes", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.ownerOf((yield* World.addCustomer()).id);
+      const { id: another } = yield* World.ownerOf((yield* World.addCustomer("Mary Shelley")).id);
+      const compare = (heard: Redacted.Redacted, whose = id) => operation(PhonePins.compare(whose, heard));
+      const send = operation(PhonePins.sendCode(id));
+      assert.strictEqual(yield* outcome(send), "phone_pin_off");
+      yield* World.setRules({ phonePin: true });
+
+      yield* send;
+      const first = yield* World.lastCode;
+      assert.isNull(yield* compare(first, another), "it is good for whom it was sent alone");
+      yield* send;
+      const code = yield* World.lastCode;
+      assert.isNull(yield* compare(first), "the next one takes its place");
+      assert.strictEqual(yield* compare(code), "code");
+      assert.isNull(yield* compare(code), "nobody says it a second time");
+
+      yield* send;
+      yield* TestClock.adjust("11 minutes");
+      assert.isNull(yield* compare(yield* World.lastCode));
+
+      const { read } = yield* Database;
+      const log = yield* read.query.activities.findMany({ where: { userId: id }, orderBy: { id: "asc" } });
+      const said = Array.filterMap(log, ({ activity }) =>
+        activity._tag === "PhoneCodeSent" || activity._tag === "PhoneCodeHeard" || activity._tag === "PhonePinCompared"
+          ? Result.succeed(activity._tag)
+          : Result.failVoid,
+      );
+      assert.deepStrictEqual(said, [
+        "PhoneCodeSent",
+        "PhoneCodeSent",
+        "PhonePinCompared",
+        "PhoneCodeHeard",
+        "PhonePinCompared",
+        "PhoneCodeSent",
+        "PhonePinCompared",
+      ]);
+      yield* Effect.ignore(Effect.replicateEffect(send, 5));
+      assert.strictEqual(yield* outcome(send), "TooMany");
     }),
   );
 
@@ -572,10 +615,26 @@ layer(World.layer, { buildPerTest: true })("People who sign in", (test) => {
       const found = yield* inquiry(Users.list({ search: "BABB" }));
       const [entry] = found.entries;
       assert(entry !== undefined);
-      World.isWith(entry, { email: charles, hasPassword: true, isTwoStep: false, isVerified: true });
-      World.isWith(yield* inquiry(Users.view(entry.id)), {
-        accounts: [{ id: ada.id, name: "Ada Lovelace", company: "", isOwner: false, needsSecondStep: false }],
-      });
+      World.isWith(entry, { email: charles, isTwoStep: false, isVerified: true });
+      const seen = yield* inquiry(Users.view(entry.id));
+      World.isWith(seen, { hasPhonePin: false, passkeys: [], totpSince: null });
+      assert.isNotNull(seen.passwordSince);
+      const [account, ...others] = seen.accounts;
+      assert(account !== undefined);
+      assert.isEmpty(others);
+      World.isWith(account, { id: ada.id, name: "Ada Lovelace", isOwner: false, rights: World.rightsTo("billing") });
+      const joinedAt = account.lastEnteredAt;
+      assert.isNotNull(joinedAt);
+
+      // The owner comes in later, which is no news of the contact.
+      yield* TestClock.adjust("2 days");
+      const owner = yield* World.ownerOf(ada.id);
+      yield* operation(Sessions.begin({ _tag: "User", id: owner.id }, ["password"]));
+      const [own] = (yield* inquiry(Users.view(owner.id))).accounts;
+      assert(own !== undefined);
+      World.isWith(own, { isOwner: true, rights: null });
+      assert.notDeepEqual(own.lastEnteredAt, joinedAt);
+      assert.deepStrictEqual((yield* inquiry(Users.view(entry.id))).accounts[0]?.lastEnteredAt, joinedAt);
       yield* operation(
         Users.edit(entry.id, { name: "C. Babbage", language: "en", email: Email.make("c@example.org") }),
       );

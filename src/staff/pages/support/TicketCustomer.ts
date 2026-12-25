@@ -20,7 +20,7 @@ import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { GetCustomer } from "../customers/Frame.ts";
-import { PinCheck } from "../customers/PinCheck.ts";
+import { mayCheckCallers, PinCheck } from "../customers/PinCheck.ts";
 import * as Records from "../customers/Records.ts";
 import { ListStickyNotes } from "../customers/StickyNotes.ts";
 
@@ -176,9 +176,8 @@ export const TicketCustomer = Html.component({
           ]),
         ),
         Predicate.isNotNull(userId) &&
-          visit.site.phonePin &&
-          visit.may("customers.access") &&
-          PinCheck(h, { key: userId, props: { userId } }),
+          mayCheckCallers(visit) &&
+          Part(h, { title: texts.customers.people.pin.title }, PinCheck(h, { key: userId, props: { userId } })),
       );
     },
   })

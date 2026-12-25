@@ -477,6 +477,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecretReplaced: ({ name, secret }) => `更换 ${name} 的“${secret}”`,
   SigningKeyReplaced: () => "更换应用签名密钥",
   PhonePinCompared: ({ isRight }) => (isRight ? "电话 PIN 码正确" : "电话 PIN 码错误"),
+  PhoneCodeSent: () => "已发送通话验证码",
+  PhoneCodeHeard: () => "通话验证码正确",
   EntryLinksAllowed: ({ on }) => (on ? "允许登录链接" : "不再允许登录链接"),
   MailsSwitched: ({ on }) => (on ? "恢复邮件发送" : "停止邮件发送"),
   MailReturned: ({ reason, recipient, subject }) => `发往 ${recipient} 的邮件“${subject}”被退回：${reason}`,

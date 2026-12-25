@@ -452,6 +452,8 @@ export const activity: Messages["activity"] = (format) => ({
   SecretReplaced: ({ name, secret }) => `Replaced “${secret}” of ${name}`,
   SigningKeyReplaced: () => "Replaced the signing key for applications",
   PhonePinCompared: ({ isRight }) => (isRight ? "Telephone PIN correct" : "Telephone PIN wrong"),
+  PhoneCodeSent: () => "Code for a call sent",
+  PhoneCodeHeard: () => "Code for a call correct",
   EntryLinksAllowed: ({ on }) => (on ? "Allowed sign-in links" : "Disallowed sign-in links"),
   MailsSwitched: ({ on }) => (on ? "Resumed all mails" : "Stopped all mails"),
   MailReturned: ({ reason, recipient, subject }) => `Mail “${subject}” to ${recipient} returned: ${reason}`,

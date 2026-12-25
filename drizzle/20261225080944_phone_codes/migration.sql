@@ -1,0 +1,1 @@
+ALTER TYPE "token_purpose" ADD VALUE 'phone';

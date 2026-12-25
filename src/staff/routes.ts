@@ -237,7 +237,7 @@ export const StaffRoute = Route.union({
   Customer: Route.make("/admin/customers/:id", {
     params: { id: CustomerId },
     search: {
-      form: Schema.optionalKey(Schema.Literals(["due", "merge", "erase"])),
+      form: Schema.optionalKey(Schema.Literals(["due", "call", "merge", "erase"])),
       /** The account with which it is to be merged, if that is known already. */
       other: Schema.optionalKey(CustomerId),
     },
@@ -296,7 +296,10 @@ export const StaffRoute = Route.union({
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
   Users: Route.make("/admin/users", { search: UserFilter.fields }),
-  User: Route.make("/admin/users/:id", { params: { id: UserId } }),
+  User: Route.make("/admin/users/:id", {
+    params: { id: UserId },
+    search: { form: Schema.optionalKey(Schema.Literal("steps")) },
+  }),
   /** A mail to many, to one customer, or to that of a record which the mail is about. */
   Mailings: Route.make("/admin/mailing", {
     search: {

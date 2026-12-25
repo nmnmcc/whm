@@ -363,9 +363,9 @@ layer(World.layer, { buildPerTest: true })("The log of signing in", (test) => {
       const events = yield* inquiry(SignInLog.recent(person));
       assert.deepStrictEqual(outcomes(events), [
         { _tag: "Entered", ways: ["password", "totp"] },
-        { _tag: "Refused", guessed: "second_step" },
+        { _tag: "Refused", guessed: "second_step", times: 1 },
         { _tag: "Entered", ways: ["password"] },
-        { _tag: "Refused", guessed: "password" },
+        { _tag: "Refused", guessed: "password", times: 1 },
         { _tag: "Entered", ways: ["mail"] },
       ]);
       assert.strictEqual(events[0]?.ip, "203.0.113.9");
@@ -385,11 +385,14 @@ layer(World.layer, { buildPerTest: true })("The log of signing in", (test) => {
       const person = yield* World.installed({ name: "Root", email: root, password });
       const entering = (typed: Redacted.Redacted) =>
         outcome(Entrance.signIn("staff", { email: root, password: typed }).pipe(at(home)));
-      yield* entering(wrong);
+      yield* Effect.replicateEffect(entering(wrong), 2);
+      yield* outcome(Entrance.signIn("staff", { email: root, password: wrong }).pipe(at("203.0.113.9")));
       yield* entering(password);
+      // One after the other from the same place, they are one entry.
       assert.deepStrictEqual(outcomes(yield* inquiry(SignInLog.recent(person))), [
         { _tag: "Entered", ways: ["password"] },
-        { _tag: "Refused", guessed: "password" },
+        { _tag: "Refused", guessed: "password", times: 1 },
+        { _tag: "Refused", guessed: "password", times: 2 },
       ]);
     }),
   );
