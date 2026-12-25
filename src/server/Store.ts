@@ -11,11 +11,11 @@
 import { and, inArray, sql } from "drizzle-orm";
 import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
 
-import { type Amount, sumAll, times } from "#domain/Amount";
+import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
 import type { PremiumCosts } from "#domain/Costs";
 import * as Cycle from "#domain/Cycle";
-import { charged, due, type Fees } from "#domain/Discount";
+import { charged, due, type Fees, type Taxable } from "#domain/Discount";
 import { nameWith, type WantedDomain, wholeName } from "#domain/DomainIdeas";
 import { Refused } from "#domain/Errors";
 import { fits, lengthOf } from "#domain/Extensions";
@@ -29,16 +29,20 @@ import {
   type DomainState,
   type FoundDomain,
   type FoundDomains,
+  type ListedTaxes,
+  type ListLook,
   type Look,
   type Narrowing,
   type Offer,
   type StoreExtension,
   type StoreExtensions,
+  type StoreExtra,
   type Storefront,
   type StoreGroup,
   type StoreProduct,
   type StoreSection,
 } from "#domain/Store";
+import * as Tax from "#domain/Tax";
 import type { Taxed } from "#domain/TaxRules";
 import {
   type CurrencyCode,
@@ -50,6 +54,7 @@ import {
 } from "#domain/Text";
 import type { Found, Translated } from "#domain/Translated";
 import { SoldProductStatus } from "#domain/Vocabulary";
+import { quantityText } from "#localization/Measures";
 
 import { Actor, columns } from "./Actor.ts";
 import * as Currencies from "./Currencies.ts";
@@ -71,15 +76,20 @@ import * as Whois from "./Whois.ts";
 import { wordingFor } from "./Wording.ts";
 
 /** Who looks at the store, and how. */
-export interface Visitor extends Look {
+export interface Visitor extends ListLook {
   /** The account that they are signed in to. */
   readonly customerId: CustomerId | null;
   /** What decides the taxes of somebody without one, as far as they have said it. */
   readonly stranger?: Taxed;
 }
 
+/** Whoever looks at prices, and how these are listed for them. */
+interface Viewer extends Pricing.Buyer {
+  readonly prices: ListLook["prices"];
+}
+
 interface Shopper {
-  readonly buyer: Pricing.Buyer;
+  readonly buyer: Viewer;
   readonly currency: Currency;
   readonly taxed: Taxed;
 }
@@ -92,7 +102,9 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
   customerId,
   language,
   currency: wanted,
-  stranger = unknown,
+  country,
+  prices,
+  stranger = country === undefined ? unknown : { ...unknown, address: { country, area: "" } },
 }: Visitor) {
   const { read } = yield* Database;
   const { settings, today } = yield* Office;
@@ -101,7 +113,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       read.query.customers.findFirst({ where: { id: customerId }, with: { money: true } }),
     );
     return {
-      buyer: yield* Pricing.buyerOf({ ...customer, language }),
+      buyer: { ...(yield* Pricing.buyerOf({ ...customer, language })), prices },
       currency: Struct.pick(money, ["code", "decimals"]),
       taxed: customer,
     } satisfies Shopper;
@@ -119,6 +131,7 @@ const shopperOf = Effect.fn("Store.shopperOf")(function* ({
       // Who orders registers on the same day.
       billingDay: Pricing.billingDayOf(settings, today),
       seesHidden: false,
+      prices,
     },
     currency,
     taxed: stranger,
@@ -143,19 +156,39 @@ const searchTextsFor = ({ wording }: Pricing.Buyer, { description, title }: Sear
   description: wording.find(description)?.text ?? null,
 });
 
-const offerIn = (cycle: Cycle.Cycle, { price, setup }: Fees): Offer => ({ cycle, price, setupFee: setup });
+/** An amount as it is listed, with the taxes of the reader in it or without them. */
+const listed = (
+  amount: Amount.Amount,
+  { prices, taxes }: Pick<Viewer, "prices" | "taxes">,
+  { taxable }: Taxable,
+): Amount.Amount => {
+  if (prices === undefined) return amount;
+  const { subtotal, total } = Tax.compute(taxes, [{ amount, taxable }]);
+  return prices === "with_taxes" ? total : subtotal;
+};
+
+/** What the reader is told of the taxes on what is listed. */
+const taxesFor = ({ prices, taxes, wording }: Viewer): ListedTaxes => ({
+  areIncluded: prices === undefined ? taxes.inclusive : prices === "with_taxes",
+  levels: pipe(
+    [taxes.tax1, taxes.tax2],
+    Array.filter(({ rate }) => rate > 0),
+    Array.map(({ name, rate }) => ({ name: wording.translate(name), rate })),
+  ),
+});
+
+/** What something costs whoever looks at it. */
+const offerFor = (cycle: Cycle.Cycle, fees: Fees, viewer: Viewer, what: Taxable): Offer => {
+  const { price, setup } = Pricing.charged(fees, viewer, what);
+  return { cycle, price: listed(price, viewer, what), setupFee: listed(setup, viewer, what) };
+};
 
 /** The cycles in which a product can be ordered, the shortest first, with what it costs the buyer. */
-const offersOf = (
-  product: Pick<Pricing.Product, "taxable"> & Pricing.Sold,
-  buyer: Pricing.Buyer,
-): ReadonlyArray<Offer> =>
+const offersOf = (product: Pick<Pricing.Product, "taxable"> & Pricing.Sold, buyer: Viewer): ReadonlyArray<Offer> =>
   pipe(
     product.payType === "recurring" ? Cycle.Recurring.literals : [product.payType],
     Array.map((wanted) =>
-      Option.map(Pricing.offerIn(product, wanted), ({ cycle, fees }) =>
-        offerIn(cycle, Pricing.charged(fees, buyer, product)),
-      ),
+      Option.map(Pricing.offerIn(product, wanted), ({ cycle, fees }) => offerFor(cycle, fees, buyer, product)),
     ),
     Array.getSomes,
   );
@@ -166,7 +199,7 @@ const entryOf = (
     "description" | "id" | "name" | "periods" | "quantities" | "slug" | "stock" | "taxable" | "termDays"
   > &
     Pricing.Sold,
-  buyer: Pricing.Buyer,
+  buyer: Viewer,
 ) => {
   const textOf = textsFor(buyer);
   const offers = offersOf(product, buyer);
@@ -187,8 +220,8 @@ const entryOf = (
 const renewalOf = (item: Pricing.PricedItem, buyer: Pricing.Buyer) => {
   const renewed = Array.filter([item, ...item.addons], ({ product }) => product.periods !== 1);
   if (!Cycle.isRecurring(item.cycle) || Array.isArrayEmpty(renewed)) return null;
-  return times(
-    sumAll(Array.map(renewed, ({ product, recurringAmount }) => due(recurringAmount, buyer.terms, product))),
+  return Amount.times(
+    Amount.sumAll(Array.map(renewed, ({ product, recurringAmount }) => due(recurringAmount, buyer.terms, product))),
     item.services,
   );
 };
@@ -209,7 +242,7 @@ const sectionOf = (
     readonly products: ReadonlyArray<Entry>;
   },
   compared: Compared,
-  buyer: Pricing.Buyer,
+  buyer: Viewer,
 ): StoreGroup => {
   const textOf = textsFor(buyer);
   const maybeTextOf = maybeTextFor(buyer);
@@ -245,10 +278,70 @@ const sectionOf = (
 
 const sectionColumns = { id: true, slug: true, name: true, headline: true, searchTexts: true } as const;
 
-/** Sections with the products that are for sale there in the currency of the buyer. */
+/** Everything that can be chosen for a product. */
+const optionsOf = ({ optionGroups }: Pick<Pricing.Product, "optionGroups">) =>
+  Array.flatMap(optionGroups, ({ options }) => options);
+
+/** What can be had in addition to some products, with each of them that it is for. */
+const extrasOf = (products: ReadonlyArray<Pricing.Product>, buyer: Viewer): ReadonlyArray<StoreExtra> => {
+  const { format, language, messages, translate } = buyer.wording;
+  const textOf = textsFor(buyer);
+  const all = Array.flatMap(products, (product) => [
+    ...Array.flatMap(Pricing.addonsAtOrder(product, buyer), (addon) =>
+      addon.stock === 0
+        ? []
+        : [
+            {
+              id: addon.id,
+              name: textOf(addon.name),
+              value: null,
+              product: product.id,
+              offers: offersOf(addon, buyer),
+            },
+          ],
+    ),
+    ...Array.flatMap(optionsOf(product), (option) =>
+      Array.flatMap(option.values, (value) => {
+        // What is sold in steps is listed by one of them.
+        const quantity = option.kind === "quantity" ? option.step : 1;
+        const offers = Array.map(
+          offersOf({ ...Struct.pick(product, ["payType", "taxable"]), prices: value.prices }, buyer),
+          ({ cycle, price, setupFee }) => ({
+            cycle,
+            price: Amount.times(price, quantity),
+            setupFee: Amount.times(setupFee, quantity),
+          }),
+        );
+        return option.hidden || value.hidden || Array.every(offers, ({ price, setupFee }) => price + setupFee === 0)
+          ? []
+          : [
+              {
+                id: value.id,
+                name: textOf(option.name),
+                value: {
+                  select: textOf(value.name),
+                  toggle: null,
+                  quantity: { text: quantityText({ format, messages, translate }, quantity, option.unit), language },
+                }[option.kind],
+                product: product.id,
+                offers,
+              },
+            ];
+      }),
+    ),
+  ]);
+  return Array.flatMap(Record.values(Array.groupBy(all, ({ id }) => id)), (same) => {
+    const [{ id, name, offers, value }] = same;
+    return Array.isReadonlyArrayNonEmpty(offers)
+      ? [{ id, name, value, products: Array.map(same, ({ product }) => product), offers }]
+      : [];
+  });
+};
+
+/** Sections with the products that are for sale there in the currency of the buyer, and what these can have beside. */
 const sections = Effect.fnUntraced(function* (
   where: { readonly hidden: false } | { readonly slug: Slug },
-  buyer: Pricing.Buyer,
+  buyer: Viewer,
 ) {
   const { read } = yield* Database;
   const found = yield* read.query.productGroups.findMany({
@@ -257,28 +350,28 @@ const sections = Effect.fnUntraced(function* (
     orderBy: { position: "asc", id: "asc" },
     with: {
       products: {
-        columns: {
-          id: true,
-          slug: true,
-          name: true,
-          description: true,
-          payType: true,
-          quantities: true,
-          stock: true,
-          periods: true,
-          termDays: true,
-          taxable: true,
-        },
+        columns: { id: true },
         where: { status: "listed" },
         orderBy: { position: "asc", id: "asc" },
-        with: {
-          prices: { where: { currency: buyer.currency } },
-        },
       },
     },
   });
   const compared = yield* Traits.inGroups(Array.map(found, Struct.get("id")));
-  return Array.map(found, (group) => sectionOf(group, compared, buyer));
+  const products = yield* Pricing.findProducts(
+    Array.map(Array.flatMap(found, Struct.get("products")), Struct.get("id")),
+    buyer.currency,
+  );
+  const sold = Array.map(found, (group) => ({
+    ...group,
+    products: Array.getSomes(
+      Array.map(group.products, ({ id }) => Array.findFirst(products, (product) => product.id === id)),
+    ),
+  }));
+  return {
+    groups: Array.map(sold, (group) => sectionOf(group, compared, buyer)),
+    extras: extrasOf(Array.flatMap(sold, Struct.get("products")), buyer),
+    taxes: taxesFor(buyer),
+  };
 });
 
 /** The section in which a product is to stand, with nothing else in it, as a visitor would see it. */
@@ -293,21 +386,29 @@ export const sectionWith = Effect.fn("Store.sectionWith")(function* (
   const found = yield* asked(read.query.productGroups.findFirst({ columns: sectionColumns, where: { id } }));
   return {
     currency,
+    taxes: taxesFor(buyer),
     group: sectionOf({ ...found, products: [priced(buyer.currency)] }, yield* Traits.inGroups([id]), buyer),
+    extras: [],
   } satisfies StoreSection;
 });
 
 /** The front of the store: every section that is not hidden and has something for sale. */
 export const front = Effect.fn("Store.front")(function* (visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
-  const groups = yield* sections({ hidden: false }, buyer);
-  return { currency, groups: Array.filter(groups, ({ products }) => products.length > 0) } satisfies Storefront;
+  const { groups, ...listing } = yield* sections({ hidden: false }, buyer);
+  return {
+    currency,
+    ...listing,
+    groups: Array.filter(groups, ({ products }) => products.length > 0),
+  } satisfies Storefront;
 });
 
 /** One section by its address, also a hidden one. */
 export const section = Effect.fn("Store.section")(function* (slug: Slug, visitor: Visitor) {
   const { buyer, currency } = yield* shopperOf(visitor);
-  return { currency, group: yield* asked(first(sections({ slug }, buyer))) } satisfies StoreSection;
+  const { groups, ...listing } = yield* sections({ slug }, buyer);
+  const group = yield* asked(Effect.succeed(groups[0]));
+  return { currency, ...listing, group } satisfies StoreSection;
 });
 
 type Offers = StoreProduct["offers"];
@@ -316,8 +417,8 @@ type Offers = StoreProduct["offers"];
 const optionOf = (
   { hidden, values, ...option }: Pricing.Product["optionGroups"][number]["options"][number],
   offers: Offers,
-  product: Pick<Pricing.Product, "taxable">,
-  buyer: Pricing.Buyer,
+  product: Taxable,
+  buyer: Viewer,
 ) => {
   const textOf = textsFor(buyer);
   const shown = Array.map(
@@ -327,7 +428,7 @@ const optionOf = (
       name: textOf(name),
       offers: Array.map(offers, ({ cycle }) => {
         const fees = Option.getOrElse(Pricing.feesIn(prices, cycle), () => Pricing.free);
-        return offerIn(cycle, Pricing.charged(fees, buyer, product));
+        return offerFor(cycle, fees, buyer, product);
       }),
     }),
   );
@@ -345,7 +446,7 @@ const optionOf = (
 const addonOf = (
   { id, name, description, payType, prices, quantities, stock, taxable }: Pricing.Product["addons"][number],
   offers: Offers,
-  buyer: Pricing.Buyer,
+  buyer: Viewer,
 ) => {
   const textOf = textsFor(buyer);
   const priced = pipe(
@@ -353,7 +454,7 @@ const addonOf = (
     Array.map(({ cycle }) =>
       Option.map(Pricing.offerIn({ payType, prices }, cycle), ({ cycle: billed, fees }) => ({
         with: cycle,
-        ...offerIn(billed, Pricing.charged(fees, buyer, { taxable })),
+        ...offerFor(billed, fees, buyer, { taxable }),
       })),
     ),
     Array.getSomes,
@@ -416,7 +517,7 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
       none: [],
     }[naming ?? "none"],
     options: pipe(
-      Array.flatMap(found.optionGroups, Struct.get("options")),
+      optionsOf(found),
       Array.map((option) => optionOf(option, entry.offers, found, buyer)),
       Array.getSomes,
     ),
@@ -431,11 +532,12 @@ export const product = Effect.fn("Store.product")(function* (slug: Slug, visitor
 const hindrance = (name: HostName, extension: StoreExtension): DomainState | null =>
   !fits(name, extension) ? "misfit" : isInternational(name) && !extension.international ? "ascii_only" : null;
 
-export const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) {
+export const extensionsFor = Effect.fnUntraced(function* (buyer: Viewer) {
   const { settings } = yield* Office;
   const found = yield* Pricing.findExtensions(buyer);
   const taxed = { taxable: settings.taxDomains };
-  const shown = (price: Amount | null) => (Predicate.isNull(price) ? null : charged(price, buyer.terms, taxed));
+  const costs = (price: Amount.Amount) => listed(charged(price, buyer.terms, taxed), buyer, taxed);
+  const shown = (price: Amount.Amount | null) => (Predicate.isNull(price) ? null : costs(price));
   const sold = Array.filter(found, ({ isOnSale, prices }) => isOnSale && prices.length > 0);
   return yield* Effect.forEach(
     sold,
@@ -448,9 +550,9 @@ export const extensionsFor = Effect.fnUntraced(function* (buyer: Pricing.Buyer) 
         categories: Array.map(extension.categories, Struct.get("id")),
         extras: Array.map(yield* Pricing.extrasAt(registrar, extension), ({ extra, price }) => ({
           extra,
-          price: charged(price, buyer.terms, taxed),
+          price: costs(price),
         })),
-        late: Array.map(late, (term) => ({ ...term, fee: charged(term.fee, buyer.terms, taxed) })),
+        late: Array.map(late, (term) => ({ ...term, fee: costs(term.fee) })),
         prices: Array.map(prices, ({ register, renew, transfer, years }) => ({
           years,
           register: shown(register),
@@ -472,6 +574,7 @@ export const extensions = Effect.fn("Store.extensions")(function* (visitor: Visi
   const categories = yield* read.query.extensionCategories.findMany({ orderBy: { position: "asc", id: "asc" } });
   return {
     currency,
+    taxes: taxesFor(buyer),
     extensions: offered,
     categories: pipe(
       categories,
@@ -692,9 +795,11 @@ export const quoteOf = Effect.fnUntraced(function* (
         kind: item.kind,
         premium: Predicate.isNotNull(premium),
         lines: Array.map([line, ...Array.map(extras, Struct.get("line"))], shownLine),
-        renewal: sumAll([
+        renewal: Amount.sumAll([
           due(recurringAmount, buyer.terms, line),
-          ...Array.map(extras, (extra) => times(due(extra.recurringAmount, buyer.terms, extra.line), item.years)),
+          ...Array.map(extras, (extra) =>
+            Amount.times(due(extra.recurringAmount, buyer.terms, extra.line), item.years),
+          ),
         ]),
       })),
     ),

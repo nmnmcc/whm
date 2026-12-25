@@ -1,6 +1,6 @@
 /** What visitors do in the store, from the first look to an order. */
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, String } from "effect";
+import { Effect, String } from "effect";
 
 import { password } from "#demo/Browser";
 import { lena, staffEmail } from "#demo/Sample";
@@ -127,41 +127,48 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
-  it.effect("compare plans line by line, beside each other or one below the other", () =>
+  it.effect("compare plans line by line beside each other, for the time that somebody wants to pay at once", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;
       const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide }));
       yield* asked(() => page.goto(at("/store/web-hosting"), { waitUntil: "networkidle" }));
-      assert.deepStrictEqual(yield* asked(() => page.locator("main .plan .button").allInnerTexts()), [
-        "Choose Trial",
-        "Choose Starter",
-        "Choose Business",
-      ]);
-
-      const plans = yield* asked(() => page.locator("main .plan").all());
-      const lines = Effect.forEach(plans, (plan) => asked(() => plan.locator("dt").allInnerTexts()));
-      const heights = Effect.forEach(plans, (plan) =>
-        Effect.flatMap(
-          asked(() => plan.locator("dt").all()),
-          Effect.forEach((line) =>
-            Effect.map(
-              asked(() => line.boundingBox()),
-              (box) => Math.round(box?.y ?? 0),
-            ),
-          ),
-        ),
-      );
-      const [first = [], ...others] = yield* lines;
+      const table = page.locator("main .compared");
+      const texts = (selector: string) => asked(() => table.locator(selector).allInnerTexts());
+      assert.deepStrictEqual(yield* texts("thead th"), ["Trial", "Starter", "Business"]);
       // All of them have a certificate, which says nothing about which one to take.
-      assert.deepStrictEqual(first, ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"]);
-      assert.deepStrictEqual(others, [first, first]);
-      const [row = [], ...rows] = yield* heights;
-      assert.deepStrictEqual(rows, [row, row]);
+      const names = ["Storage", "Websites", "Mail accounts", "Daily backups", "TLS certificate"];
+      assert.deepStrictEqual((yield* texts("tbody th")).slice(2, 7), names);
+      assert.deepStrictEqual(yield* texts(".compared-price"), ["€0", "€5", "€12"]);
+
+      const order = table.getByRole("link", { name: "Order Business", exact: true });
+      yield* asked(() => page.getByRole("link", { name: "Yearly", exact: true }).click());
+      yield* asked(() => table.getByText("€120", { exact: true }).waitFor());
+      // What cannot be paid for like that shows how it can.
+      assert.deepStrictEqual(yield* texts(".compared-price"), ["€0", "€50", "€120"]);
 
       yield* asked(() => page.setViewportSize({ width: 390, height: 900 }));
-      assert.deepStrictEqual(yield* lines, [first, first, first]);
-      const [top = 0, middle = 0, bottom = 0] = Array.map(yield* heights, ([y = 0]) => y);
-      assert.isTrue(top < middle && middle < bottom);
+      const columns = Effect.forEach(yield* asked(() => table.locator("thead th").all()), (name) =>
+        asked(() => name.boundingBox()),
+      );
+      const [first, second, third] = yield* columns;
+      assert.isTrue(first?.y === second?.y && second?.y === third?.y, "the plans stay beside each other");
+      yield* asked(() => order.click());
+      yield* asked(() => page.getByRole("radio", { name: /\/ year/u, checked: true }).waitFor());
+    }).pipe(Effect.scoped),
+  );
+
+  it.effect("find a product by its name, and say what it costs with taxes from the next page on as well", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const page = yield* opened(yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide }));
+      yield* asked(() => page.goto(at("/store"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.getByRole("searchbox", { name: "Name" }).fill("busi"));
+      yield* asked(() => page.getByRole("link", { name: "Starter", exact: true }).waitFor({ state: "detached" }));
+      yield* asked(() => page.getByRole("link", { name: "Business", exact: true }).waitFor());
+      yield* asked(() => page.getByRole("combobox", { name: "Prices" }).selectOption({ label: "With taxes" }));
+      yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
+      yield* asked(() => page.goto(at("/")));
+      yield* asked(() => page.getByRole("cell", { name: "€13.20", exact: true }).waitFor());
     }).pipe(Effect.scoped),
   );
 

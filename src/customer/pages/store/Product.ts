@@ -13,12 +13,12 @@ import { Words } from "#components/Words";
 
 import * as About from "../../About.ts";
 import { Basket, Change, changing } from "../../Basket.ts";
+import * as Navigation from "../../Navigation.ts";
 import { CustomerRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { Configuration, Subject, usual, wantedOf } from "./Configuration.ts";
 import { ConfigurationFields } from "./ConfigurationFields.ts";
-import { Currencies } from "./Currencies.ts";
 import { FindDomains, ListExtensions, QuoteCart, lookOf, ShowProduct } from "./Queries.ts";
 import { Described } from "./Shelf.ts";
 import { Trial, Wanted } from "./Trial.ts";
@@ -75,12 +75,11 @@ export const Product = Html.component({
             h.section.class("stack stack-l").children(
               h.div.class("stack").children(
                 Path(h, words, [
-                  { label: texts.titles.Store, href: CustomerRoute.Store.href() },
+                  { label: Navigation.nameOf(texts, visit.session, "Store"), href: CustomerRoute.Store.href() },
                   { label: group.name.text, href: section, lang: foreign(words, group.name) },
                 ]),
                 Head(h, {
                   title: page.title(h.h1.attr("lang", foreign(words, name))),
-                  actions: [Currencies(h, words, store, visit, CustomerRoute.print(h.props.route))],
                 }),
               ),
               isSoldOut
@@ -92,7 +91,7 @@ export const Product = Html.component({
                     props: {
                       success: null,
                       subject: { productId: id, shelf: { group: group.slug, product: slug }, name, look },
-                      initial: usual(product),
+                      initial: usual(product, h.props.route.search.cycle),
                     },
                     onEmit: { Sent: ({ result }) => Message.Configured({ wanted: result }) },
                     view: (form) =>

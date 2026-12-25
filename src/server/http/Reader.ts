@@ -1,16 +1,17 @@
 /**
  * How someone who asks for a page reads: in which language, by the conventions
- * of which place, in what time, and prices in which currency.
+ * of which place, in what time, and prices in which currency and with which taxes.
  */
-import { Array, DateTime, Option, pipe, Predicate, Schema, String } from "effect";
+import { Array, DateTime, Option, pipe, Predicate, Schema, String, Struct } from "effect";
 import { Cookies, HttpServerRequest, HttpServerResponse } from "effect/http";
 
 import { NetworkIssueId } from "#domain/Ids";
 import { Language } from "#domain/Language";
-import { cookieNames, cookieOf, type Preference } from "#domain/Preferences";
+import { cookieNames, cookieOf } from "#domain/Preferences";
 import type { Settings } from "#domain/Settings";
 import { Mode, type Reading } from "#domain/Site";
-import { type CountryCode, CurrencyCode } from "#domain/Text";
+import { PricesListed } from "#domain/Store";
+import { CountryCode, CurrencyCode } from "#domain/Text";
 import { localeOf } from "#localization/Format";
 import { accepted, languageFor, regionFor } from "#localization/Negotiation";
 
@@ -30,19 +31,29 @@ export interface Preferences {
   readonly timeZone?: string | null;
 }
 
-/** What a link asks for, as those do with which search engines find each translation. */
-const askedOf =
-  <A>(name: string, isOne: (value: unknown) => value is A) =>
-  (request: HttpServerRequest.HttpServerRequest): Option.Option<A> =>
-    HttpServerRequest.toURL(request).pipe(
-      Option.map((url): unknown => url.searchParams.get(name)),
-      Option.filter(isOne),
-    );
+/** What a link can ask for, which the browser keeps from then on. */
+const wishes = {
+  language: Schema.is(Language),
+  currency: Schema.is(CurrencyCode),
+  country: Schema.is(CountryCode),
+  prices: Schema.is(PricesListed),
+};
 
-const isLanguage = Schema.is(Language);
-const askedLanguage = askedOf("language", isLanguage);
-const isCurrency = Schema.is(CurrencyCode);
-const askedCurrency = askedOf("currency", isCurrency);
+/** What a link asks for, as those do with which search engines find each translation. */
+const askedOf = (name: string, request: HttpServerRequest.HttpServerRequest): Option.Option<string> =>
+  Option.flatMapNullishOr(HttpServerRequest.toURL(request), (url) => url.searchParams.get(name));
+
+/** What a link asks for, or else what the browser has kept. */
+const wishOf = <A extends string>(
+  preference: keyof typeof wishes,
+  isOne: (value: unknown) => value is A,
+  request: HttpServerRequest.HttpServerRequest,
+): Option.Option<A> =>
+  pipe(
+    askedOf(preference, request),
+    Option.filter(isOne),
+    Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames[preference]], isOne)),
+  );
 
 const isMode = Schema.is(Mode);
 
@@ -50,10 +61,8 @@ const isZone = (name: string): boolean => Option.isSome(DateTime.zoneFromString(
 
 /** The language that a request asks for. */
 export const languageOf = (request: HttpServerRequest.HttpServerRequest, otherwise: Language): Language =>
-  pipe(
-    askedLanguage(request),
-    Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.language], isLanguage)),
-    Option.getOrElse(() => languageFor(accepted(request.headers["accept-language"]), otherwise)),
+  Option.getOrElse(wishOf("language", wishes.language, request), () =>
+    languageFor(accepted(request.headers["accept-language"]), otherwise),
   );
 
 /** The day with which the week of a reader begins, as `Date` counts them: Sunday is 0. */
@@ -79,11 +88,9 @@ export const readingOf = (
     firstWeekday: firstWeekdayOf({ language, region }),
     timeZone: Option.getOrElse(ownTime, () => DateTime.zoneToString(settings.timeZone)),
     isOwnTime: Option.isSome(ownTime),
-    currency: pipe(
-      askedCurrency(request),
-      Option.orElse(() => Option.liftPredicate(request.cookies[cookieNames.currency], isCurrency)),
-      Option.getOrNull,
-    ),
+    currency: Option.getOrNull(wishOf("currency", wishes.currency, request)),
+    country: Option.getOrNull(wishOf("country", wishes.country, request)),
+    prices: Option.getOrNull(wishOf("prices", wishes.prices, request)),
     mode: Option.getOrElse(Option.liftPredicate(request.cookies[cookieNames.mode], isMode), () => "system"),
   };
 };
@@ -92,19 +99,16 @@ export const readingOf = (
 export const closedIssuesOf = ({ cookies }: HttpServerRequest.HttpServerRequest): ReadonlyArray<NetworkIssueId> =>
   Array.filter(String.split(" ")(cookies[cookieNames.closedIssues] ?? ""), Schema.is(NetworkIssueId));
 
-/** Keeps the language and the currency that a link asked for. */
+/** Keeps what a link asked for. */
 export const remembering = (
   request: HttpServerRequest.HttpServerRequest,
   response: HttpServerResponse.HttpServerResponse,
-): HttpServerResponse.HttpServerResponse => {
-  const asked: ReadonlyArray<readonly [Preference, Option.Option<string>]> = [
-    ["language", askedLanguage(request)],
-    ["currency", askedCurrency(request)],
-  ];
-  const cookies = Array.flatMap(asked, ([preference, value]) =>
-    Option.toArray(Option.map(value, (chosen) => cookieOf(preference, chosen))),
+): HttpServerResponse.HttpServerResponse =>
+  HttpServerResponse.updateCookies(response, (kept) =>
+    Array.reduce(Struct.keys(wishes), kept, (all, wish) =>
+      Option.match(Option.filter(askedOf(wish, request), wishes[wish]), {
+        onNone: () => all,
+        onSome: (chosen) => Cookies.setCookie(all, cookieOf(wish, chosen)),
+      }),
+    ),
   );
-  return HttpServerResponse.updateCookies(response, (kept) =>
-    Array.reduce(cookies, kept, (all, cookie) => Cookies.setCookie(all, cookie)),
-  );
-};

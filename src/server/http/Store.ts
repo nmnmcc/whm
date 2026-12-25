@@ -1,19 +1,18 @@
-import { Effect } from "effect";
+import { Effect, Struct } from "effect";
 import { HttpApiBuilder } from "effect/http-api";
 
 import { CurrentVisitor } from "#domain/api/Access";
 import { Api } from "#domain/api/Api";
-import type { Look } from "#domain/Store";
+import type { ListLook } from "#domain/Store";
 
 import { inquiry } from "../Operation.ts";
 import * as Store from "../Store.ts";
 import * as TaxIds from "../TaxIds.ts";
 
 /** Whoever looks at the store, and how. */
-const visitorWith = ({ language, currency }: Look) =>
+const visitorWith = (look: ListLook) =>
   Effect.map(CurrentVisitor, ({ customer }) => ({
-    language,
-    ...(currency === undefined ? {} : { currency }),
+    ...Struct.pick(look, ["language", "currency", "country", "prices"]),
     customerId: customer?.id ?? null,
   }));
 

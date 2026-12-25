@@ -146,6 +146,15 @@ h1 {
   font: 700 var(--size-32) var(--face);
   letter-spacing: -0.015em;
 }
+/* What a page with everything of a kind begins with, such as all that is on sale. */
+.display {
+  font: 700 var(--size-64) var(--face);
+  letter-spacing: -0.03em;
+
+  @media (width < 600px) {
+    font: 700 var(--size-48) var(--face);
+  }
+}
 
 p {
   overflow-wrap: break-word;

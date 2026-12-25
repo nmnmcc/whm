@@ -15,6 +15,7 @@ import { Currency } from "./Money.ts";
 import { OthersView } from "./Others.ts";
 import { OwnWords } from "./OwnWords.ts";
 import { ShareNetwork } from "./Sharing.ts";
+import { PricesListed } from "./Store.ts";
 import { CountryCode, CurrencyCode, Line } from "./Text.ts";
 import { FoundText, inEach } from "./Translated.ts";
 import { AfterOrder, ProfileField, Readers, RegistrationMode } from "./Vocabulary.ts";
@@ -34,6 +35,10 @@ export const Reading = Schema.Struct({
   isOwnTime: Schema.Boolean,
   /** In which a visitor wants to see prices. Customers see them in the currency of their account. */
   currency: Schema.NullOr(CurrencyCode),
+  /** Where a visitor says that they are, for the taxes on what they see. Those of customers follow their account. */
+  country: Schema.NullOr(CountryCode),
+  /** How they want prices to be listed. Otherwise it is as the operator sets them. */
+  prices: Schema.NullOr(PricesListed),
   mode: Mode,
 });
 export type Reading = typeof Reading.Type;

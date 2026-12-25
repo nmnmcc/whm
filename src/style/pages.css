@@ -635,36 +635,76 @@
   }
 }
 
-/* What the operator sells, side by side. What they have in common stands at the same height. */
-.plans {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
-  gap: var(--sections) var(--between);
-  max-inline-size: calc(var(--plans) * 26rem);
-}
-.plan {
-  display: grid;
-  grid-row: span calc(4 + var(--traits));
-  grid-template-rows: subgrid;
-  row-gap: var(--gap-m);
+/* What the operator sells, in columns. On a narrow screen the name of each line stands above it. */
+.compared {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
 
-  & h2,
-  & h3 {
+  & :is(th, td) {
+    padding: 0.75rem 1rem;
+    vertical-align: baseline;
+    text-align: start;
+  }
+  & thead :is(th, td) {
+    background: var(--head);
     font: 700 var(--size-24) var(--face);
   }
-  & .button {
-    inline-size: 100%;
-    min-block-size: 3rem;
+  & tbody th {
+    font-weight: 400;
   }
-  & > .traits {
-    display: grid;
-    grid-row: span var(--traits);
-    grid-template-rows: subgrid;
-    row-gap: 0;
+  & tbody tr + tr > * {
+    border-block-start: 1px solid var(--line);
   }
 }
-.plan-price {
-  font: 700 var(--size-24) var(--face);
+.compared-price {
+  font: 700 var(--size-32) var(--face);
+}
+@media (width < 840px) {
+  .compared {
+    display: block;
+
+    & :is(thead, tbody) {
+      display: block;
+    }
+    & tr {
+      display: grid;
+      grid-template-columns: repeat(var(--products), minmax(6rem, 1fr));
+      padding-block: 0.5rem;
+      border-block-start: 1px solid var(--line);
+    }
+    & :is(tbody tr + tr > *, thead tr) {
+      border: 0;
+    }
+    & :is(th, td) {
+      padding: 0 0.5rem;
+      overflow-wrap: anywhere;
+    }
+    & :is(tbody th, td:nth-child(2), th:nth-child(2)) {
+      padding-inline-start: 1rem;
+    }
+    & thead th {
+      font: 700 var(--size-16) var(--face);
+    }
+    & :is(thead, tbody) td:first-child {
+      display: none;
+    }
+    & thead :is(th, td) {
+      background: none;
+    }
+    & .button {
+      padding-inline: 0.25rem;
+      font: 700 var(--size-14) var(--face);
+    }
+    & tbody th {
+      grid-column: 1 / -1;
+      color: var(--dim);
+      font: 400 var(--size-14) var(--face);
+    }
+  }
+  .compared-price {
+    font: 700 var(--size-24) var(--face);
+  }
 }
 .traits > div {
   display: flex;

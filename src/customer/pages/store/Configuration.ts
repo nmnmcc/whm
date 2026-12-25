@@ -38,10 +38,16 @@ export const Subject = Schema.Struct({
 });
 export type Subject = typeof Subject.Type;
 
-/** The product as it is offered at first: in its shortest cycle, with as little as possible. */
-export const usual = ({ addons, offers, options, sources }: StoreProduct): Written => ({
+/** The product as it is offered at first: in the cycle that was asked for or its shortest, with as little as possible. */
+export const usual = (
+  { addons, offers, options, sources }: StoreProduct,
+  asked: StoreProduct["offers"][number]["cycle"] | undefined,
+): Written => ({
   quantity: 1,
-  cycle: offers[0].cycle,
+  cycle: Option.getOrElse(
+    Array.findFirst(offers, ({ cycle }) => cycle === asked),
+    () => offers[0],
+  ).cycle,
   options: Record.fromEntries(
     Array.map(options, ({ id, kind, minimum, values }) => [
       id,

@@ -1,4 +1,4 @@
-/** The products of a section, side by side. */
+/** What the store says of a product, alone and beside the others of its section. */
 import { Array, Option, Record } from "effect";
 import type { View } from "effect/ui";
 import type { Html } from "effect/ui/html";
@@ -9,7 +9,7 @@ import { foreign, Prose } from "#components/Prose";
 import { Status } from "#components/Show";
 import type { Wording } from "#components/Words";
 import type { Currency } from "#domain/Money";
-import type { Offer, StoreGroup, StoreProduct } from "#domain/Store";
+import type { Offer, StoreExtra, StoreGroup, StoreProduct } from "#domain/Store";
 import type { Found } from "#domain/Translated";
 import type { CustomerTexts } from "#localization/catalogs/en/customer/index";
 
@@ -46,17 +46,22 @@ export const Limits = <M>(
 
 type Traits = StoreProduct["traits"];
 
-/** How much something has of a trait, or whether it has it at all. The signs are read out as words. */
-const Had = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, had: Option.Option<Traits[number]["value"]>) => {
-  const sign = (drawn: View.Content<M>, said: string) => h.dd(drawn, h.span.class("unseen").children(said));
-  return Option.match(had, {
-    onNone: () => sign(h.span.attr("aria-hidden", "true").children("–"), texts.without),
+/** A sign that is read out as a word. */
+const Sign = <M>(h: Html.H<M>, drawn: View.Content<M>, said: string) =>
+  h.span.class("sign").children(drawn, h.span.class("unseen").children(said));
+
+const Lacking = <M>(h: Html.H<M>, { without }: StoreTexts) =>
+  Sign(h, h.span.attr("aria-hidden", "true").children("–"), without);
+
+/** How much something has of a trait, or whether it has it at all. */
+const Had = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, had: Option.Option<Traits[number]["value"]>) =>
+  Option.match(had, {
+    onNone: () => Lacking(h, texts),
     onSome: (value) =>
       value === null
-        ? sign(Icon(h, "check"), texts.included)
-        : h.dd.attr("lang", foreign(words, value)).children(value.text),
+        ? Sign(h, Icon(h, "check"), texts.included)
+        : h.span.attr("lang", foreign(words, value)).children(value.text),
   });
-};
 
 /** What something has, line by line. */
 const TraitLines = <M>(
@@ -72,7 +77,7 @@ const TraitLines = <M>(
       ...Array.map(lines, ({ had, name }, index) =>
         h.div
           .key(`${index}`)
-          .children(h.dt.attr("lang", foreign(words, name)).children(name.text), Had(h, words, texts, had)),
+          .children(h.dt.attr("lang", foreign(words, name)).children(name.text), h.dd(Had(h, words, texts, had))),
       ),
     );
 
@@ -91,64 +96,105 @@ export const Described = <M>(h: Html.H<M>, words: Wording, texts: StoreTexts, pr
   );
 
 /**
- * The products of a section beside each other. Each has the same lines in the same order, so that what they have is
- * compared by looking along them, and on a narrow screen one below the other.
+ * The products of a section in columns, with a line for everything that they are compared by. What a narrow screen has
+ * no room for beside each other can be moved there.
  */
-export const Shelf = <M>(
+export const Compared = <M>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
   {
     currency,
+    cycle,
+    extras,
     group,
-    heading,
   }: {
     readonly currency: Currency;
+    /** How often one wants to pay. What cannot be paid for like that shows how it can. */
+    readonly cycle: Offer["cycle"] | undefined;
+    readonly extras: ReadonlyArray<StoreExtra>;
     readonly group: StoreGroup;
-    /** Holds the name of a product, one level below that of the section. */
-    readonly heading: (name: View.Content<M>) => View.Content<M>;
   },
 ) => {
+  const { format, messages } = words;
   const { products, slug: section, traits } = group;
-  return h.div
-    .class("plans")
-    .style({ "--plans": `${products.length}`, "--traits": `${traits.length}` })
-    .children(
-      ...Array.map(products, (product) => {
-        const { description, id, isSoldOut, name, offers, slug, traits: own } = product;
-        const [first, ...others] = offers;
-        const price = priceOf(words, texts, currency, first);
-        return h.article
-          .key(id)
-          .class("card plan")
-          .children(
-            heading(h.span.attr("lang", foreign(words, name)).children(name.text)),
-            h.div
-              .attr("lang", foreign(words, description))
-              .children(description.text !== "" && Prose(h, description.text)),
-            h.div.children(
-              h.p.class("plan-price").children(Array.isReadonlyArrayEmpty(others) ? price : texts.from(price)),
-              first.setupFee > 0 &&
-                h.p
-                  .class("faint small")
-                  .children(texts.setupFee(words.format.money({ amount: first.setupFee, currency }))),
-              ...Limits(h, words, texts, product),
-            ),
-            isSoldOut
-              ? h.p(Status(h, "quiet", texts.soldOut))
-              : h.p(
-                  LinkButton(h, {
-                    label: texts.choose(name.text),
-                    href: CustomerRoute.Product.href({ params: { group: section, product: slug } }),
-                  }),
-                ),
-            TraitLines(
-              h,
-              words,
-              texts,
-              Array.map(traits, ({ id: trait, name: called }) => ({ name: called, had: Record.get(own, trait) })),
-            ),
-          );
-      }),
+  const offerOf = (offers: ReadonlyArray<Offer> & { readonly 0: Offer }) =>
+    Option.getOrElse(
+      Array.findFirst(offers, (offer) => offer.cycle === cycle),
+      () => offers[0],
     );
+  const Line = <C extends View.Content<M>>(
+    key: string,
+    /** Nothing for a line that only has buttons. */
+    name: { readonly text: string; readonly lang?: string | undefined } | null,
+    cell: (product: StoreGroup["products"][number]) => C,
+  ) =>
+    h.tr
+      .key(key)
+      .children(
+        name === null ? h.td() : h.th.attrs({ scope: "row", lang: name.lang }).children(name.text),
+        ...Array.map(products, (product) => h.td.key(product.id).children(cell(product))),
+      );
+  return h.div.class("scroll").children(
+    h.table
+      .class("compared")
+      .style({ "--products": `${products.length}` })
+      .children(
+        h.thead(
+          h.tr(
+            h.td(),
+            ...Array.map(products, ({ id, name }) =>
+              h.th
+                .key(id)
+                .attrs({ scope: "col", lang: foreign(words, name) })
+                .children(name.text),
+            ),
+          ),
+        ),
+        h.tbody(
+          Line("price", { text: texts.domain.price }, ({ offers }) => {
+            const { price, setupFee } = offerOf(offers);
+            return h.div(
+              h.div.class("compared-price").children(format.shortMoney({ amount: price, currency })),
+              setupFee > 0 &&
+                h.div.class("faint small").children(texts.setupFee(format.money({ amount: setupFee, currency }))),
+            );
+          }),
+          Line("cycle", { text: texts.billed }, ({ offers, periods, termDays }) => {
+            const { cycle: billed } = offerOf(offers);
+            return h.div(
+              billed === "free" && termDays !== null ? format.days(termDays) : messages.vocabulary.cycle[billed],
+              ...Limits(h, words, texts, { periods, termDays: billed === "free" ? null : termDays }),
+            );
+          }),
+          ...Array.map(traits, ({ id, name }) =>
+            Line(id, { text: name.text, lang: foreign(words, name) }, ({ traits: own }) =>
+              Had(h, words, texts, Record.get(own, id)),
+            ),
+          ),
+          ...Array.map(extras, ({ id, name, offers, products: having, value }) =>
+            Line(
+              id,
+              { text: value === null ? name.text : texts.trait(name.text, value.text), lang: foreign(words, name) },
+              (product) =>
+                Array.contains(having, product.id)
+                  ? h.span(priceOf(words, texts, currency, offerOf(offers)))
+                  : Lacking(h, texts),
+            ),
+          ),
+          Line("order", null, ({ id, isSoldOut, name, slug }) => {
+            const href = CustomerRoute.Product.href({
+              params: { group: section, product: slug },
+              search: cycle === undefined ? {} : { cycle },
+            });
+            return isSoldOut
+              ? h.a
+                  .key(id)
+                  .attr("href", href)
+                  .children(Status(h, "quiet", texts.soldOut))
+              : LinkButton(h, { label: texts.order, href }).attr("aria-label", texts.orderOne(name.text));
+          }),
+        ),
+      ),
+  );
 };
