@@ -406,6 +406,15 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "已登入的客戶",
     nobody: "僅員工",
   },
+  newsPlace: {
+    page: "最新消息頁面",
+    home: "首頁",
+    feed: "訂閱源",
+  },
+  outdatedText: {
+    translation: "過期的譯文",
+    original: "原文",
+  },
   serverPart: {
     web: "網站",
     mail: "郵件",

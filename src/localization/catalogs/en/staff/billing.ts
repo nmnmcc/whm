@@ -111,7 +111,7 @@ export const billing = {
     moreWays: "Other payment methods",
   },
   corrections: {
-    search: "Number or customer",
+    search: "Number, customer or reason",
     credit: "Issue credit note",
     creditHint: "What was paid becomes credit",
     debit: "Issue debit note",
@@ -119,6 +119,11 @@ export const billing = {
     notify: "Send to the customer",
     takenBack: "Taken back",
     empty: "No credit notes or debit notes",
+    by: "Issued by",
+    result: "Result",
+    deducted: "Deducted from the invoice",
+    credited: "Added to credit",
+    replaced: (number: string) => `Replaced by ${number}`,
   },
   newInvoice: {
     save: "Save draft",

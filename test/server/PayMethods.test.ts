@@ -18,6 +18,7 @@ import * as Payments from "#server/Payments";
 import * as PaymentTokens from "#server/security/PaymentTokens";
 import { keptPage } from "#server/Site";
 
+import * as Desk from "../support/desk.ts";
 import * as World from "../support/world.ts";
 
 const services = Backend.layer.pipe(Layer.provide(NodeHttpServer.layerHttpServices), Layer.provideMerge(World.layer));
@@ -273,6 +274,20 @@ layer(services, { buildPerTest: true })("Keeping a payment method", (test) => {
       assert.strictEqual(Redacted.value(yield* PaymentTokens.open(method.token)), "tok_2");
       assert.lengthOf(others, 0);
       assert.deepStrictEqual(yield* loggedOf(id), ["PayMethodKept", "PayMethodChanged"]);
+    }),
+  );
+
+  test.effect("is left by nobody but its holder where only the holder can give it, also not in their place", () =>
+    Effect.gen(function* () {
+      const { id } = yield* World.addCustomer();
+      const admin = yield* Desk.addAdmin("Grace");
+      const fromHolder = World.stripeWith({ keepsFromHolder: true });
+      const offered = Effect.map(inquiry(Payments.keepersFor("customer")), Struct.get("gateways"));
+      assert.deepStrictEqual(yield* fromHolder(offered), ["stripe"]);
+      // Such as staff who are in the account of the customer.
+      assert.deepStrictEqual(yield* fromHolder(offered.pipe(Desk.asAdmin(admin))), []);
+      const begun = fromHolder(Payments.beginKeeping(id, "stripe", "customer").pipe(Desk.asAdmin(admin)));
+      assert.deepInclude(yield* Effect.flip(begun), { _tag: "Refused", rule: "gateway_disabled" });
     }),
   );
 

@@ -8,7 +8,7 @@ import { beginningOf } from "#domain/Markdown";
 import type { Found } from "#domain/Translated";
 import { catalogs } from "#localization/Catalogs";
 
-import * as Content from "./Content.ts";
+import * as Announcements from "./Announcements.ts";
 import * as ICalendar from "./ICalendar.ts";
 import { drawn } from "./mail/Passage.ts";
 import * as Network from "./Network.ts";
@@ -104,7 +104,7 @@ const write = ({
 /** The latest news in a language, or in another one where there is none in it. */
 export const news = Effect.fn("Feeds.news")(function* (language: Language) {
   const { settings } = yield* Office;
-  const { entries } = yield* Content.announcementList(language);
+  const { entries } = yield* Announcements.shown({ language, customer: null }, { place: "feed" });
   return yield* write({
     title: catalogs[language].feed.news(settings.companyName),
     language,

@@ -1,7 +1,7 @@
 /** The periods that people ask about, and the one before each, with which it is compared. */
 import { Schema, String } from "effect";
 
-import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, max, min } from "./CalendarDate.ts";
+import { addDays, addMonths, CalendarDate, dayOfMonth, daysUntil, max, min, type Month } from "./CalendarDate.ts";
 
 /** From the first day to the last, both included. */
 export const Span = Schema.Struct({ from: CalendarDate, until: CalendarDate });
@@ -32,6 +32,12 @@ export const usualSpans = (today: CalendarDate): Readonly<Record<SpanName, Span>
     this_year: since(month % 12),
     twelve_months: since(11),
   };
+};
+
+/** All days of a month. */
+export const spanOfMonth = (month: Month): Span => {
+  const from = CalendarDate.make(`${month}-01`);
+  return { from, until: addDays(addMonths(from, 1, 1), -1) };
 };
 
 /** The span that was asked for, or else the usual one. Two days enclose it, whichever is named first. */

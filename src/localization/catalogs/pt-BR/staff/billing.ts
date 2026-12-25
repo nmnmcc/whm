@@ -120,7 +120,7 @@ export const billing: StaffTexts["billing"] = {
     moreWays: "Outras formas de pagamento",
   },
   corrections: {
-    search: "Número ou cliente",
+    search: "Número, cliente ou motivo",
     credit: "Emitir nota de crédito",
     creditHint: "O que já foi pago vira crédito",
     debit: "Emitir nota de débito",
@@ -128,6 +128,11 @@ export const billing: StaffTexts["billing"] = {
     notify: "Enviar ao cliente",
     takenBack: "Retirado",
     empty: "Nenhuma nota de crédito ou débito",
+    by: "Emitido por",
+    result: "Resultado",
+    deducted: "Abatido da fatura",
+    credited: "Adicionado ao crédito",
+    replaced: (number: string) => `Substituída por ${number}`,
   },
   newInvoice: {
     save: "Salvar rascunho",

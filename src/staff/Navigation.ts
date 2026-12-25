@@ -185,6 +185,7 @@ const setup: ReadonlyArray<SetupGroup> = [
     places: [
       rules("support", "ticket"),
       place("Departments", StaffRoute.Departments, "team"),
+      place("ReplyTimes", StaffRoute.ReplyTimes, "schedule"),
       place("TicketStatuses", StaffRoute.TicketStatuses, "flag"),
       place("TicketRules", StaffRoute.TicketRules, "play"),
       rules("mails", "send"),
@@ -285,7 +286,7 @@ const all: ReadonlyArray<Section> = [
     pages: [
       page("Tickets", StaffRoute.Tickets),
       { ...page("Projects", StaffRoute.Projects), below: [entry("Tasks", StaffRoute.Tasks)] },
-      pages(null, entry("Articles", StaffRoute.Articles), entry("Categories", StaffRoute.Categories)),
+      page("Articles", StaffRoute.Articles),
       page("CannedReplies", StaffRoute.CannedReplies),
       page("Announcements", StaffRoute.Announcements),
       pages("files", entry("Downloads", StaffRoute.Downloads), entry("Pictures", StaffRoute.Pictures)),

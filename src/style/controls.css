@@ -263,6 +263,31 @@ textarea {
     color: var(--ink);
   }
 }
+/* So does one that opens several choices. */
+.box:has(> button[popovertarget]) {
+  padding-inline: 0;
+
+  & > button {
+    flex: 1;
+    min-inline-size: 0;
+    block-size: 100%;
+    padding-inline: 0.75rem 2.5rem;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: 400 var(--size-16) var(--face);
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  & > .icon {
+    position: absolute;
+    inset-inline-end: 0.75rem;
+  }
+}
 /* The six digits of a code, each in a box of its own. */
 .digits {
   display: grid;
@@ -885,6 +910,11 @@ dialog::backdrop {
 /* What opens below a button. A browser that cannot place it there shows it as a small window does, at the lower edge. */
 .menu {
   display: inline-flex;
+
+  /* One that chooses is as wide as a field. */
+  &:has(> .box) {
+    display: grid;
+  }
 }
 .menu-open {
   padding: 0;
@@ -916,6 +946,9 @@ dialog::backdrop {
   justify-content: space-between;
   padding: 1rem 0.5rem 0.5rem 1rem;
   font: 700 var(--size-24) var(--face);
+}
+.menu-choices .check {
+  padding: 0.6875rem 1rem;
 }
 .menu-part {
   padding-block: 0.25rem;
@@ -1035,6 +1068,9 @@ dialog::backdrop {
       &:popover-open {
         animation: appear var(--usual) var(--pace);
       }
+    }
+    .menu-choices {
+      position-area: block-end span-inline-end;
     }
     .menu-head {
       display: none;

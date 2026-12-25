@@ -8,6 +8,7 @@ import { ErrandRequest } from "#domain/Errands";
 import { ContactId, type CustomerId, type UserId } from "#domain/Ids";
 import { Email, HostName } from "#domain/Text";
 import * as Contacts from "#server/Contacts";
+import * as Endings from "#server/Endings";
 import * as EntryLinks from "#server/EntryLinks";
 import * as Errands from "#server/Errands";
 import { inquiry, ofAccount, operation } from "#server/Operation";
@@ -122,6 +123,18 @@ layer(World.layer, { buildPerTest: true })("Staff in the account of a customer",
       const ended = yield* Effect.exit(Desk.doingIn(session, EntryLinks.allow(false)));
       assert.isTrue(Exit.hasDies(ended));
       World.isWith((yield* readBy(ownerOf(id, ownerId)))[0], { mayChange: false, changes: [], others: 0 });
+    }),
+  );
+
+  test.effect("do no more there than the customer may", () =>
+    Effect.gen(function* () {
+      const { go, id } = yield* setting;
+      const service = yield* World.running(id, yield* World.addProduct({ prices: { monthly: 1000 } }));
+      yield* World.setRules({ cancellation: false });
+      const session = Option.getOrThrow(yield* sessionOf(yield* go({ mayChange: true, reason: "They asked" })));
+      const asked = { kind: "immediate", reason: "", stopDomain: false } as const;
+      const refusal = yield* Effect.flip(Desk.doingIn(session, Endings.request(service.id, asked)));
+      assert.deepInclude(refusal, { _tag: "Refused", rule: "cancellation_not_offered" });
     }),
   );
 

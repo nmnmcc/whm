@@ -579,7 +579,7 @@ choose the customer:
 went out, and searched for a reference, a customer or the number of an invoice. Below the list stands what all of it
 comes to, for each currency by itself: what was received, what was paid out, and the fees. The page of a transaction
 says which invoices got what. There you change the day, the way, the reference, the fee and the note of what staff have
-entered. Of what a payment provider told, only the note is yours. The amount is final: **Take out of the books**, and
+entered. Of what a payment provider told, and of what your [accountant has](operating.md#books-for-your-accountant), only the note is yours. The amount is final: **Take out of the books**, and
 then **Record again** takes you through the same form once more.
 
 A payment in another currency than that of the account is not booked, unless wsctl asked for it [in that
@@ -1350,7 +1350,11 @@ documents correct it, with numbers, a reason, lines, taxes and a PDF, and they a
   choose.
 
 Staff issue both from the invoice, and find all of them under **Billing → Credit and corrections → Credit and debit
-notes**. wsctl issues them by itself where something changes an invoice:
+notes**. That list says who issued each, and what became of it: whether it was deducted from the invoice, became credit, was
+paid back, or cancelled the invoice, which another one may have replaced, and whether a debit note is paid. It can be
+narrowed down by kind, year, issuer and currency, kept as a view, and exported as a CSV file.
+
+wsctl issues them by itself where something changes an invoice:
 
 | What happens                                                       | The document                              |
 | ------------------------------------------------------------------ | ----------------------------------------- |

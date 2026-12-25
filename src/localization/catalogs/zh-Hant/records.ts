@@ -551,6 +551,11 @@ export const activity: Messages["activity"] = (format) => ({
   CertificateTrusted: ({ fingerprint, name }) => `信任伺服器 ${name} 的憑證 ${fingerprint}`,
   RecordDeleted: ({ record, name }) => `刪除${records[record]} ${name}`,
   TextReworded: ({ language, text }) => `修改頁面文字（${endonyms[language]}）：${text}`,
+  ArticleSaved: ({ name }) => `儲存說明文章「${name}」`,
+  ArticleWritten: ({ language, name }) => `撰寫說明文章「${name}」（${endonyms[language]}）`,
+  ArticlePublished: ({ languages, name }) =>
+    `發布說明文章「${name}」（${format.list(Array.map(languages, (language) => endonyms[language]))}）`,
+  TranslationRemoved: ({ language, name }) => `刪除說明文章「${name}」的譯文（${endonyms[language]}）`,
   RecordsArranged: ({ record }) => `調整順序：${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) => `批次建立了 ${format.number(count)} 個以 ${prefix} 開頭的優惠碼`,
   ProductTried: ({ name, server }) => `在 ${server} 上試開通 ${name}`,
@@ -584,6 +589,8 @@ export const activity: Messages["activity"] = (format) => ({
     tasks === null ? "手動啟動每日工作" : `手動啟動部分每日工作：${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `透過通知 ${hook} 傳送測試`,
   ReportsSent: ({ reports }) => `已寄送報表：${reports}`,
+  BooksHandedOver: ({ entries, month }) => `已交出${format.month(month)}的帳簿：${format.number(entries)} 筆分錄`,
+  BooksTakenBack: ({ month }) => `已撤銷交出${format.month(month)}的帳簿`,
   DailyWorkDone: ({ failures, tasks }) => {
     if (tasks === null) return failures === 0 ? "完成每日工作" : `完成每日工作，其中 ${format.number(failures)} 項失敗`;
     return failures === 0

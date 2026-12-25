@@ -39,7 +39,7 @@ import {
   type ZoneView,
 } from "#domain/Zone";
 
-import { Actor } from "./Actor.ts";
+import { Actor, asCustomer } from "./Actor.ts";
 import * as Domains from "./Domains.ts";
 import { refuse } from "./Ledger.ts";
 import { type ModuleError, refused } from "./modules/ModuleError.ts";
@@ -98,7 +98,7 @@ const operator = Effect.gen(function* () {
   const { settings } = yield* Office;
   const actor = yield* Actor;
   const { domainContact } = settings;
-  return { contact: domainContact, hasOthers: Predicate.isNull(domainContact) || actor._tag !== "User" };
+  return { contact: domainContact, hasOthers: Predicate.isNull(domainContact) || !asCustomer(actor) };
 });
 
 const written = Schema.encodeEffect(Registrant);

@@ -1,4 +1,4 @@
-import { pluralOf } from "../../../Plural.ts";
+import { type Count, pluralOf } from "../../../Plural.ts";
 import type { StaffTexts } from "../../en/staff/index.ts";
 
 const plural = pluralOf("pt-BR");
@@ -97,6 +97,56 @@ export const reports: StaffTexts["reports"] = {
     datevNotSetUp: "DATEV: faltam os números de consultor e de cliente",
     datevTwoYears: "DATEV: só dias de um mesmo exercício fiscal",
     left: "DATEV: só euros, sem faturas com dois impostos",
+    accounts: "Contas",
+    byDays: "Período livre",
+    years: "Anos",
+    months: "Meses",
+    states: {
+      unplaced: "Conta ausente",
+      running: "Em andamento",
+      changed: "Lançamentos posteriores",
+      open: "Não entregue",
+      handed: "Entregue",
+    },
+    entries: "Lançamentos",
+    count: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} lançamento`,
+        many: `${count.text} de lançamentos`,
+        other: `${count.text} lançamentos`,
+      }),
+    empty: "Nenhum lançamento",
+    handOver: (count: Count): string =>
+      plural(count, {
+        one: `Marcar ${count.text} lançamento como entregue`,
+        many: `Marcar ${count.text} de lançamentos como entregues`,
+        other: `Marcar ${count.text} lançamentos como entregues`,
+      }),
+    unplaced: {
+      at: (rate: string): string => `Sem conta de receita para ${rate}`,
+      from: (country: string, rate: string): string => `Sem conta de receita para ${country} com ${rate}`,
+    },
+    setAccount: "Definir a conta",
+    files: "Arquivos",
+    all: "Todos os lançamentos",
+    takeBack: "Desfazer a entrega",
+    takeBackQuestion: (day: string): string => `Desfazer a entrega de ${day}`,
+    takeBackConsequence: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} lançamento passa a contar como não entregue`,
+        many: `${count.text} de lançamentos passam a contar como não entregues`,
+        other: `${count.text} lançamentos passam a contar como não entregues`,
+      }),
+    omitted: (count: Count): string =>
+      plural(count, {
+        one: `${count.text} lançamento fora do arquivo DATEV`,
+        many: `${count.text} de lançamentos fora do arquivo DATEV`,
+        other: `${count.text} lançamentos fora do arquivo DATEV`,
+      }),
+    reasons: { currency: "Outra moeda", two_taxes: "Dois impostos" },
+    revenue: "Conta de receita",
+    digits: (count: Count): string => `${count.text} dígitos`,
+    onlyFrom: (country: string): string => `Só para compras de: ${country}`,
   },
   exports: {
     empty: "Nenhuma exportação",

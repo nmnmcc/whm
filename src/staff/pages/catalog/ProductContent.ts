@@ -7,15 +7,16 @@ import { Html } from "effect/ui/html";
 import * as Fields from "#components/Fields";
 import { Loaded } from "#components/Loaded";
 import { Figures, Part } from "#components/Record";
-import { type Mood, Status } from "#components/Show";
+import { Status } from "#components/Show";
 import { Within } from "#components/Views";
 import { Words, type Wording } from "#components/Words";
 import type { Language } from "#domain/Language";
-import type { TranslationState, TranslationView } from "#domain/Translations";
+import type { TranslationView } from "#domain/Translations";
 import type { StaffTexts } from "#localization/catalogs/en/staff/index";
 
 import { queries } from "../../Client.ts";
 import { StaffRoute } from "../../routes.ts";
+import { translationMoods } from "../../States.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { TextTabs } from "../setup/Drafts.ts";
@@ -39,14 +40,6 @@ class ListTranslations extends UiHttpApi.QueryService<ListTranslations>()("staff
   endpoint: "productTranslations",
 }) {}
 
-const moods = {
-  original: "info",
-  current: "good",
-  outdated: "warn",
-  incomplete: "warn",
-  missing: "quiet",
-} as const satisfies Readonly<Record<TranslationState, Mood>>;
-
 /** How far the texts have come in a language, and whether the original was changed since. */
 const Progress = <M>(
   h: Html.H<M>,
@@ -57,7 +50,7 @@ const Progress = <M>(
 ) => {
   const at = (when: TranslationView["changedAt"]) => (when === null ? null : format.instant(when));
   return Figures(h, [
-    [own.name, Status(h, moods[state], own.state[state])],
+    [own.name, Status(h, translationMoods[state], own.state[state])],
     [own.originalChanged, state === "original" ? null : at(original.changedAt)],
     [own.lastChanged, at(changedAt)],
     [own.changedBy, admin],

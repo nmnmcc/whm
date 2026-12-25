@@ -622,6 +622,11 @@ export const activity: Messages["activity"] = (format) => ({
     `Certificado ${fingerprint} do servidor “${name}” marcado como confiável`,
   RecordDeleted: ({ record, name }) => `Registro excluído: ${records[record]} “${name}”`,
   TextReworded: ({ language, text }) => `Texto de página alterado (${endonyms[language]}): ${text}`,
+  ArticleSaved: ({ name }) => `Artigo de ajuda “${name}” salvo`,
+  ArticleWritten: ({ language, name }) => `Artigo de ajuda “${name}” escrito (${endonyms[language]})`,
+  ArticlePublished: ({ languages, name }) =>
+    `Artigo de ajuda “${name}” publicado (${format.list(Array.map(languages, (language) => endonyms[language]))})`,
+  TranslationRemoved: ({ language, name }) => `Tradução do artigo de ajuda “${name}” excluída (${endonyms[language]})`,
   RecordsArranged: ({ record }) => `Ordem alterada: ${records[record]}`,
   PromotionCodesMade: ({ prefix, count }) =>
     `Criação de ${plural(format.count(count), { one: `${format.number(count)} código promocional`, many: `${format.number(count)} de códigos promocionais`, other: `${format.number(count)} códigos promocionais` })} com o prefixo ${prefix}`,
@@ -664,6 +669,9 @@ export const activity: Messages["activity"] = (format) => ({
       : `Parte das tarefas diárias iniciada manualmente: ${dailyTasks(format, tasks)}`,
   HookTested: ({ hook }) => `Teste enviado pela notificação ${hook}`,
   ReportsSent: ({ reports }) => `Relatórios enviados: ${reports}`,
+  BooksHandedOver: ({ entries, month }) =>
+    `Contabilidade de ${format.month(month)} entregue: ${plural(format.count(entries), { one: `${format.number(entries)} lançamento`, many: `${format.number(entries)} de lançamentos`, other: `${format.number(entries)} lançamentos` })}`,
+  BooksTakenBack: ({ month }) => `Entrega da contabilidade de ${format.month(month)} desfeita`,
   DailyWorkDone: ({ failures, tasks }) => {
     const failed = plural(format.count(failures), {
       one: `${format.number(failures)} falha`,

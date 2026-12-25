@@ -8,6 +8,7 @@ import { SqlClient } from "effect/sql";
 
 import { ContactDetails, GroupInput, type Introduction, Invitation, Registration } from "#domain/Accounts";
 import * as Amount from "#domain/Amount";
+import { ArticleTextInput } from "#domain/ArticleTexts";
 import { noAction, TicketPlanInput } from "#domain/Automation";
 import { BillableInput } from "#domain/Billables";
 import { BlockInput } from "#domain/Blocks";
@@ -74,7 +75,7 @@ import { OwnTemplateInput } from "#domain/Templates";
 import { TicketRuleInput } from "#domain/TicketRules";
 import { TodoInput } from "#domain/Todos";
 import type { InEach } from "#domain/Translated";
-import type { ExtensionLabel } from "#domain/Vocabulary";
+import { type ExtensionLabel, NewsPlace } from "#domain/Vocabulary";
 
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
@@ -247,6 +248,28 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   });
   yield* setup.saveSettings({
     payload: yield* given(Publication, { note: "Larger files in tickets", attachmentMegabytes: 20 }),
+  });
+  yield* setup.saveSettings({
+    payload: yield* given(Publication, {
+      note: "Accounts for the books",
+      bookAccounts: {
+        receivable: "1130",
+        credit: "2150",
+        revenue: [
+          { rate: 10_000, account: "4110" },
+          { rate: 19_000, country: "DE", account: "4120" },
+        ],
+        untaxed: "4190",
+        reverseCharge: "4180",
+        tax: "2170",
+        money: { banktransfer: "1110", stripe: "1120" },
+        elsewhere: "1100",
+        noted: "2190",
+        fees: "6250",
+        grants: "6290",
+      },
+      datev: { consultant: 29_098, client: 55_003, yearBegins: 4 },
+    }),
   });
   yield* setup.draftSettings({ payload: yield* given(SettingsChange, { suspendAfter: 14, terminateAfter: 60 }) });
   yield* setup.draftSafeguards({ payload: yield* given(RulesChange, { passwordLength: 14 }) });
@@ -618,7 +641,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       payment: { ...recurring, prices: inEuros(1500) },
     }),
   });
-  yield* catalog.startProduct({
+  const shop = yield* catalog.startProduct({
     payload: yield* given(ProductStart, {
       name: { en: "Shop", ja: "ショップ" },
       place: { _tag: "Group", id: hosting.id },
@@ -882,7 +905,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* Effect.forEach(promotions, (one) =>
     Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
   );
-  return { machine, migration, starter, storage };
+  return { machine, migration, starter, storage, shop };
 });
 
 /** What customers are asked besides their name and address. */
@@ -1058,7 +1081,7 @@ const articles = [
   },
 ] as const;
 
-const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser) {
+const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser, shop: ProductId) {
   const { desk, setup, staffContent } = staff;
   yield* Effect.forEach(
     [
@@ -1095,8 +1118,9 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     ],
     (news) =>
-      Effect.flatMap(given(AnnouncementInput, { ...news, published: true }), (payload) =>
-        staffContent.addAnnouncement({ payload }),
+      Effect.flatMap(
+        given(AnnouncementInput, { readers: "everyone", places: NewsPlace.literals, subject: null, ...news }),
+        (payload) => staffContent.addAnnouncement({ payload }),
       ),
   );
   const basics = yield* staffContent.addCategory({
@@ -1107,15 +1131,39 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       position: 1,
     }),
   });
-  yield* staffContent.addArticle({
+  const pointing = yield* staffContent.addArticle({
     payload: yield* given(ArticleInput, {
       categoryId: basics,
       readers: "everyone",
+      publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
       position: 0,
       tags: ["domains", "mail"],
       title: { en: "How to point a domain to us", de: "So leiten Sie eine Domain zu uns" },
       body: {
-        en: "Enter our two name servers at your registrar.\n\nIt can take a day until everyone sees the change.",
+        en: "Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there.\n\nIt can take a day until everyone sees the change.",
+        de: "Melden Sie sich bei Ihrem Registrar an, und öffnen Sie die Einstellungen der Domain.\n\nTragen Sie dort unsere beiden Nameserver ein.\n\nEs kann einen Tag dauern, bis alle die Änderung sehen.",
+      },
+    }),
+  });
+  // Since then the original says more than its translation.
+  yield* staffContent.writeArticle({
+    params: { id: pointing, language: "en" },
+    payload: yield* given(ArticleTextInput, {
+      title: "How to point a domain to us",
+      body: "Sign in at your registrar, and open the settings of the domain.\n\nEnter our two name servers there. You find them at your service, under **Domain**.\n\nIt can take a day until everyone sees the change.",
+    }),
+  });
+  yield* staffContent.publishArticle({ params: { id: pointing } });
+  yield* staffContent.addArticle({
+    payload: yield* given(ArticleInput, {
+      categoryId: basics,
+      readers: "everyone",
+      publishedAt: null,
+      position: 9,
+      tags: ["domains"],
+      title: { en: "Which letters a domain can have" },
+      body: {
+        en: "Most extensions take more than the letters a to z.\n\n## Mail\n\nSome old mail programs do not know such addresses. Take a second domain without them for your mail.",
       },
     }),
   });
@@ -1154,6 +1202,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
     payload: yield* given(ArticleInput, {
       categoryId: programs,
       readers: "everyone",
+      publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
       position: 0,
       tags: ["mail", "computer"],
       title: { en: "How to read your mail on a computer", de: "So lesen Sie Ihre E-Mails am Computer" },
@@ -1174,6 +1223,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
           ...article,
           categoryId: { basics, mail, programs }[category],
           readers: "everyone",
+          publishedAt: DateTime.makeUnsafe("2026-01-12T09:00:00Z"),
           position: index + 1,
         }),
       });
@@ -1240,7 +1290,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     }),
   });
-  yield* staffContent.addNetworkIssue({
+  const maintenance = yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
       kind: "maintenance",
@@ -1257,6 +1307,31 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     }),
   });
+  yield* Effect.forEach(
+    [
+      {
+        title: { en: "Sites may be slow for one night", de: "Websites können in einer Nacht langsam sein" },
+        body: {
+          en: "We work on the storage. Nothing has to be done on your side.",
+          de: "Wir arbeiten am Speicher. Auf Ihrer Seite ist nichts zu tun.",
+        },
+        publishedAt: DateTime.add(night, { days: 3 }),
+        subject: { of: { _tag: "NetworkIssue", id: maintenance }, isAwaited: false },
+      },
+      {
+        title: { en: "A plan for shops", ja: "ネットショップ向けプラン" },
+        body: { en: "More memory, more processes, and a backup every hour." },
+        publishedAt: null,
+        subject: { of: { _tag: "Product", id: shop }, isAwaited: true },
+      },
+    ] as const,
+    (news) =>
+      Effect.flatMap(
+        given(AnnouncementInput, { readers: "everyone", places: NewsPlace.literals, ...news }),
+        (payload) => staffContent.addAnnouncement({ payload }),
+      ),
+    { discard: true },
+  );
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
@@ -1444,8 +1519,8 @@ const helper = Effect.fn("Sample.helper")(function* (
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, migration, starter, storage } = yield* catalogue(office);
-  const departmentId = yield* publications(baseUrl, office);
+  const { machine, migration, shop, starter, storage } = yield* catalogue(office);
+  const departmentId = yield* publications(baseUrl, office, shop);
   yield* mailings(office, starter);
   yield* questions(office);
 

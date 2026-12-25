@@ -18,6 +18,12 @@ export type Shift = typeof Shift.Type;
 
 const shift = Schema.NullOr(Shift);
 
+const minuteOf = (clock: ClockTime): number => Date.parse(`1970-01-01T${clock}:00Z`) / 60_000;
+
+/** How long a shift takes. */
+export const lengthOf = ({ from, until }: Shift): Duration.Duration =>
+  Duration.minutes((until === "00:00" ? 24 * 60 : minuteOf(until)) - minuteOf(from));
+
 /** The hours of each day of the week. Without any, nobody works then. */
 export const WorkWeek = Schema.Struct({
   monday: shift,
@@ -55,7 +61,10 @@ export interface WorkTime {
 }
 
 /** The days in the order in which `weekday` counts them. */
-const names = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+export const daysOfWeek = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"] as const;
+
+/** A day that has the name of the first of them. */
+export const someSunday = CalendarDate.make("2000-12-31");
 
 const wholeDay: Shift = { from: ClockTime.make("00:00"), until: ClockTime.make("00:00") };
 
@@ -76,7 +85,7 @@ export const shiftOn = ({ restDays, week }: Pick<WorkTime, "restDays" | "week">,
     Array.findFirst(restDays, (rest) => rest.day === day),
     {
       onNone: () => {
-        const name = names[weekday(day)];
+        const name = daysOfWeek[weekday(day)];
         return name === undefined ? null : week[name];
       },
       onSome: (rest) => rest.shift,

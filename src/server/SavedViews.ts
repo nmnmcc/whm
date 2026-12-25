@@ -17,6 +17,7 @@ import {
 
 import * as Accounts from "./Accounts.ts";
 import { Actor, inPerson } from "./Actor.ts";
+import * as CorrectionList from "./CorrectionList.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
 import * as InvoiceList from "./InvoiceList.ts";
@@ -63,6 +64,14 @@ const matches = (conditions: ViewConditions, most: number) =>
         })),
       ),
     Invoices: ({ filter }) => Effect.map(InvoiceList.idsOf(filter, most), being("Invoice")),
+    Corrections: ({ filter }) =>
+      Effect.map(CorrectionList.newest(filter, most), (found) =>
+        Array.map(found, ({ id, invoiceId, number }) => ({
+          id,
+          about: { _tag: "Invoice" as const, id: invoiceId },
+          title: number,
+        })),
+      ),
     Tickets: ({ filter }) => Effect.map(Support.idsOf(filter, most), being("Ticket")),
     Projects: ({ filter }) => Effect.map(ProjectList.idsOf(filter, most), being("Project")),
     Tasks: ({ filter }) =>

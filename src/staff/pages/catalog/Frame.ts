@@ -226,6 +226,11 @@ export const ProductPage = <M, C extends View.Content<M, any>>(
                         icon: "suspend",
                         href: StaffRoute.Product.href({ params: { id }, search: { do: "retire" } }),
                       },
+                    visit.sees("NewAnnouncement") && {
+                      label: texts.titles.NewAnnouncement,
+                      icon: "add",
+                      href: StaffRoute.NewAnnouncement.href({ search: { product: id } }),
+                    },
                     { name: "duplicate", label: own.duplicate, icon: "copy" },
                     {
                       name: "remove",

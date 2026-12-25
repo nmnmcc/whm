@@ -175,6 +175,7 @@ export const settings: Messages["settings"] = {
 
     networkReaders: { label: "ネットワーク状況の公開範囲" },
     shareOn: { label: "お知らせの共有先" },
+    outdatedArticles: { label: "翻訳が古い間の表示" },
     downloadMegabytes: { label: "ダウンロード用ファイルの最大サイズ" },
     copyOfAll: { label: "すべてのメールのコピー" },
     staffSender: { label: "スタッフ宛メールの差出人名" },

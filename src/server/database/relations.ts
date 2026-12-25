@@ -55,6 +55,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   productVersions: { admin: r.one.admins({ from: r.productVersions.adminId, to: r.admins.id }) },
   settingVersions: { admin: r.one.admins({ from: r.settingVersions.adminId, to: r.admins.id }) },
+  booksHandovers: { admin: r.one.admins({ from: r.booksHandovers.adminId, to: r.admins.id }) },
   dailyEntries: {
     run: r.one.dailyRuns({ from: r.dailyEntries.runId, to: r.dailyRuns.id, optional: false }),
     customer: r.one.customers({ from: r.dailyEntries.customerId, to: r.customers.id }),
@@ -327,6 +328,7 @@ export const relations = defineRelations(schema, (r) => ({
   },
   corrections: {
     invoice: r.one.invoices({ from: r.corrections.invoiceId, to: r.invoices.id, optional: false }),
+    admin: r.one.admins({ from: r.corrections.adminId, to: r.admins.id }),
     /** What a debit note added. */
     added: r.many.invoiceItems(),
     /** What a credit note took back. */
@@ -683,6 +685,23 @@ export const relations = defineRelations(schema, (r) => ({
     message: r.one.projectMessages({ from: r.projectFiles.messageId, to: r.projectMessages.id }),
   },
   categories: { articles: r.many.articles() },
-  announcements: { admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }) },
-  articles: { category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }) },
+  announcements: {
+    admin: r.one.admins({ from: r.announcements.adminId, to: r.admins.id }),
+    product: r.one.products({ from: r.announcements.productId, to: r.products.id }),
+    priceChange: r.one.priceChanges({ from: r.announcements.priceChangeId, to: r.priceChanges.id }),
+    networkIssue: r.one.networkIssues({ from: r.announcements.networkIssueId, to: r.networkIssues.id }),
+  },
+  articles: {
+    category: r.one.categories({ from: r.articles.categoryId, to: r.categories.id, optional: false }),
+    texts: r.many.articleTexts(),
+    drafts: r.many.articleDrafts(),
+  },
+  articleTexts: {
+    article: r.one.articles({ from: r.articleTexts.articleId, to: r.articles.id, optional: false }),
+    admin: r.one.admins({ from: r.articleTexts.adminId, to: r.admins.id }),
+  },
+  articleDrafts: {
+    article: r.one.articles({ from: r.articleDrafts.articleId, to: r.articles.id, optional: false }),
+    admin: r.one.admins({ from: r.articleDrafts.adminId, to: r.admins.id }),
+  },
 }));
