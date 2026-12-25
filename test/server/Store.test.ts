@@ -1,6 +1,6 @@
 import { assert, layer } from "@effect/vitest";
 import { eq } from "drizzle-orm";
-import { Array, Effect, HashMap, Ref, Schema, String, Struct } from "effect";
+import { Array, Effect, flow, HashMap, Option, Ref, Schema, Stream, String, Struct } from "effect";
 
 import { Amount, negate, sumAll, zero } from "#domain/Amount";
 import * as CalendarDate from "#domain/CalendarDate";
@@ -12,12 +12,22 @@ import type { CustomerId, ProductId } from "#domain/Ids";
 import type { RegistrarName } from "#domain/Modules";
 import { PromotionCode, type PromotionInput } from "#domain/Promotions";
 import { Rate } from "#domain/Rate";
-import { CartQuote, FoundDomains, type Narrowing, type Offer, Storefront, StoreProduct } from "#domain/Store";
+import {
+  CartQuote,
+  FoundDomains,
+  type FoundSoFar,
+  joined,
+  type Narrowing,
+  type Offer,
+  Storefront,
+  StoreProduct,
+} from "#domain/Store";
 import { CountryCode, CurrencyCode, Extension, HostName, Slug } from "#domain/Text";
 import type { ProductStatus } from "#domain/Vocabulary";
 import { Database, Writer } from "#server/database/Database";
 import * as tables from "#server/database/schema/index";
 import * as Extensions from "#server/Extensions";
+import { Registries } from "#server/modules/Registries";
 import { inquiry, operation } from "#server/Operation";
 import * as Options from "#server/Options";
 import * as ProductGroups from "#server/ProductGroups";
@@ -696,6 +706,10 @@ layer(World.layer, { buildPerTest: true })("The list of extensions", (test) => {
   );
 });
 
+/** What somebody knows who has read these lines. */
+const knownFrom = (lines: ReadonlyArray<FoundSoFar>) =>
+  Option.map(Array.head(lines), (first) => Array.reduce(Array.drop(lines, 1), first, joined));
+
 layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => {
   test.effect("begins with the name that was typed and goes on with the other extensions", () =>
     Effect.gen(function* () {
@@ -739,6 +753,52 @@ layer(World.layer, { buildPerTest: true })("The search for a domain", (test) => 
         yield* Ref.set(trouble, World.unreachable);
         assert.deepStrictEqual((yield* search("bob"))[0], ["bob.com", "unknown"]);
       }),
+  );
+
+  test.effect("tells of each name as soon as its registry has answered, whoever keeps the others waiting", () =>
+    Effect.gen(function* () {
+      yield* sell(".de", null);
+      yield* sell(".org", null);
+      const about = { wanted: World.wish("ada") };
+      const seen = Effect.fnUntraced(function* (until: string) {
+        const answers = yield* Store.followDomains(about, guest);
+        return yield* answers.pipe(
+          Stream.takeUntil(({ awaited }) => Array.join(awaited, " ") === until),
+          Stream.runCollect,
+        );
+      });
+
+      const all = yield* seen("");
+      assert.deepStrictEqual<unknown>(
+        Option.map(Array.head(all), ({ awaited, domains }) => [awaited, Array.map(domains, Struct.get("name"))]),
+        Option.some([
+          ["ada.com", "ada.de", "ada.org"],
+          ["ada.com", "ada.de", "ada.org"],
+        ]),
+        "all names stand there at once",
+      );
+      assert.strictEqual(all.length, 4, "once more for each registry");
+      const { currency, domains } = yield* Store.findDomains(about, guest);
+      assert.deepStrictEqual(knownFrom(all), Option.some({ currency, domains, awaited: [] }));
+
+      const registries = yield* Registries;
+      const kept = yield* seen("ada.de").pipe(
+        Effect.provideService(Registries, {
+          ...registries,
+          rdapServer: (topLevel) => (topLevel === "de" ? Effect.never : registries.rdapServer(topLevel)),
+        }),
+      );
+      assert.deepStrictEqual(
+        Option.map(
+          knownFrom(kept),
+          flow(
+            Struct.get("domains"),
+            Array.map(({ state }) => state),
+          ),
+        ),
+        Option.some(["available", "unknown", "available"]),
+      );
+    }),
   );
 
   test.effect("takes some words for a name, and is narrowed down by an extension or by length", () =>

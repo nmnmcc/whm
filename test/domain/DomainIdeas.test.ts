@@ -1,7 +1,7 @@
 import { assert, describe, it } from "@effect/vitest";
 import { Array, Option, pipe, Result, Schema, String } from "effect";
 
-import { namesNear, WantedDomain, wholeName } from "#domain/DomainIdeas";
+import { inPlainLetters, labelOf, namesNear, WantedDomain, wholeName } from "#domain/DomainIdeas";
 import * as Problem from "#domain/Problem";
 import { Extension, toLetters } from "#domain/Text";
 
@@ -12,6 +12,9 @@ const com = Extension.make(".com");
 /** The names that a wish leads to below .com, as people write them. */
 const near = (text: string, ideas = { before: ["my"], after: ["online", "shop"] }) =>
   Array.getSomes(Array.map(namesNear(read(text), [com], ideas), toLetters));
+
+/** How a name is written with the letters a to z alone. */
+const plain = (text: string) => Option.map(inPlainLetters(read(text)), labelOf);
 
 describe("What somebody writes to find a domain", () => {
   it("is a name, with an extension or without one", () => {
@@ -136,6 +139,13 @@ describe("Names that come near to it", () => {
     ]);
     // What a sound mark changes is another letter.
     assert.deepStrictEqual<unknown>(near("東京 ガス"), ["東京-ガス.com"]);
+  });
+
+  it("say how a name is written without other letters, if it has some and can be", () => {
+    assert.deepStrictEqual(plain("töchter.de"), Option.some("toechter"));
+    assert.deepStrictEqual(plain("Crème Brûlée"), Option.some("cremebrulee"));
+    assert.deepStrictEqual(plain("toechter"), Option.none());
+    assert.deepStrictEqual(plain("東京"), Option.none());
   });
 
   it("differ in their words as well as in their extensions, and leave out what is too long", () => {

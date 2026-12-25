@@ -17,14 +17,7 @@ import { KeptDomain, languageFor } from "#domain/Cart";
 import type { DomainPrices } from "#domain/Extensions";
 import type { Currency } from "#domain/Money";
 import { noNumber } from "#domain/Problem";
-import {
-  type DomainState,
-  type FoundDomain,
-  type FoundDomains,
-  Look,
-  type StoreExtension,
-  type StoreExtensions,
-} from "#domain/Store";
+import { type DomainState, type FoundDomain, type FoundSoFar, Look, type StoreExtensions } from "#domain/Store";
 import { extensionOf, HostName, isInternational, type NameLanguage } from "#domain/Text";
 import { DomainExtra, type DomainKind, type ExtensionLabel } from "#domain/Vocabulary";
 
@@ -42,7 +35,7 @@ const termsOf = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"
   Array.flatMap(prices, ({ [kind]: price, years }) => (price === null ? [] : [{ years, price }]));
 
 /** The shortest of them. */
-const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"): Option.Option<Term> =>
+export const firstTerm = (prices: ReadonlyArray<DomainPrices>, kind: DomainKind | "renew"): Option.Option<Term> =>
   Array.head(termsOf(prices, kind));
 
 /** Such as "€12.00 for 1 year". */
@@ -52,71 +45,18 @@ const termText = ({ format }: Wording, { domain }: StoreTexts, currency: Currenc
 const labelMoods: Readonly<Record<ExtensionLabel, Mood>> = { hot: "warn", new: "good", sale: "good" };
 
 /** What draws attention to an extension. */
-const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
+export const LabelBadge = <M>(h: Html.H<M>, { messages: { vocabulary } }: Wording, label: ExtensionLabel | null) =>
   label !== null && Status(h, labelMoods[label], vocabulary.extensionLabel[label]);
 
 /** The same without the time where that is one year, as for most. */
-const termPrice = (words: Wording, texts: StoreTexts, currency: Currency, term: Term): string =>
+export const termPrice = (words: Wording, texts: StoreTexts, currency: Currency, term: Term): string =>
   term.years === 1 ? words.format.money({ amount: term.price, currency }) : termText(words, texts, currency, term);
-
-/** What each extension costs for a year, or for the shortest time that it can be had. */
-export const PriceList = <M>(
-  h: Html.H<M>,
-  words: Wording,
-  texts: StoreTexts,
-  { currency, extensions }: Pick<StoreExtensions, "currency" | "extensions">,
-) => {
-  const { domain } = texts;
-  const column = (name: string, kind: DomainKind | "renew") => ({
-    name,
-    cell: ({ prices }: StoreExtension) =>
-      Option.match(firstTerm(prices, kind), {
-        onNone: () => "–",
-        onSome: (term) => termPrice(words, texts, currency, term),
-      }),
-    isNumber: true,
-    // Beside the extension stands what a new domain costs, which is what most look for.
-    needsName: kind !== "register",
-  });
-  return Table(h, words, {
-    rows: extensions,
-    key: ({ extension }) => extension,
-    columns: [
-      {
-        name: domain.extension,
-        cell: ({ extension, label }) =>
-          h.span.class("row").children(h.span(words.format.host(extension)), LabelBadge(h, words, label)),
-      },
-      column(domain.register, "register"),
-      column(domain.transfer, "transfer"),
-      column(domain.renew, "renew"),
-      {
-        name: domain.late.title,
-        cell: ({ late }) =>
-          Array.isReadonlyArrayEmpty(late)
-            ? domain.late.none
-            : h.div(
-                ...Array.map(late, ({ days, fee, stage }) =>
-                  h.div
-                    .key(stage)
-                    .children(
-                      fee === 0
-                        ? domain.late.usual(words.format.days(days))
-                        : domain.late.withFee(words.format.days(days), words.format.money({ amount: fee, currency })),
-                    ),
-                ),
-              ),
-      },
-    ],
-    empty: { text: domain.noExtensions, add: null },
-  });
-};
 
 const moods: Readonly<Record<DomainState, Mood>> = {
   available: "good",
-  premium: "warn",
+  premium: "good",
   taken: "quiet",
-  unknown: "quiet",
+  unknown: "warn",
   not_offered: "quiet",
   misfit: "quiet",
   ascii_only: "quiet",
@@ -173,65 +113,93 @@ const priceIn = (
 export const StateOf = <M>(h: Html.H<M>, texts: StoreTexts, state: DomainState) =>
   Status(h, moods[state], texts.domain.states[state]);
 
-/** What was found for a name, each with what can be done with it. */
+/** What was found for a name, each with what can be done with it as soon as its registry has answered. */
 export const Finds = <M, C extends View.Children<M>[number]>(
   h: Html.H<M>,
   words: Wording,
   texts: StoreTexts,
-  { currency, domains }: FoundDomains,
+  { awaited = [], currency, domains }: Omit<FoundSoFar, "awaited"> & Partial<Pick<FoundSoFar, "awaited">>,
   {
     action,
-    isBrief = false,
+    more = null,
+    recordOf,
   }: {
     readonly action: (found: FoundDomain) => C;
-    /** Whether something beside it tells what the one that is chosen costs later. */
-    readonly isBrief?: boolean;
+    /** What is told of each beside its price. */
+    readonly more?: "code" | "renewal" | null;
+    /** Where it stands who has one, if the page may be left for that. */
+    readonly recordOf?: (name: HostName) => string;
   },
-) =>
-  Table(h, words, {
+) => {
+  const isAwaited = ({ name }: FoundDomain) => Array.contains(awaited, name);
+  return Table(h, words, {
     rows: domains,
     key: ({ name }) => name,
     empty: { add: null },
-    isNarrow: isBrief,
+    isNarrow: more === null,
     columns: [
-      { name: texts.domain.name, cell: ({ name }) => h.b(words.format.host(name)) },
+      {
+        name: texts.domain.name,
+        cell: ({ name, state }) => {
+          const host = h.b(words.format.host(name));
+          return state === "taken" && recordOf !== undefined ? h.a.attr("href", recordOf(name)).children(host) : host;
+        },
+      },
+      ...(more === "code"
+        ? [
+            {
+              name: texts.domain.code,
+              cell: ({ name, state }: FoundDomain) =>
+                isInternational(name) && state !== "ascii_only" ? h.code(name) : "–",
+            },
+          ]
+        : []),
       {
         name: texts.domain.state,
-        cell: ({ extension, state }) =>
-          h.div(
-            h.span
-              .class("row")
-              .children(
-                StateOf(h, texts, state),
-                state === "available" && extension !== null && LabelBadge(h, words, extension.label),
-              ),
-            state === "misfit" &&
-              extension !== null &&
-              h.div
-                .class("faint small")
-                .children(
-                  texts.domain.lengths(words.format.host(extension.extension), extension.shortest, extension.longest),
-                ),
-            state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
-          ),
+        cell: (found) => {
+          const { extension, state } = found;
+          return isAwaited(found)
+            ? Status(h, "quiet", texts.domain.asking)
+            : h.div(
+                h.span
+                  .class("row")
+                  .children(
+                    StateOf(h, texts, state),
+                    state === "available" && extension !== null && LabelBadge(h, words, extension.label),
+                  ),
+                state === "misfit" &&
+                  extension !== null &&
+                  h.div
+                    .class("faint small")
+                    .children(
+                      texts.domain.lengths(
+                        words.format.host(extension.extension),
+                        extension.shortest,
+                        extension.longest,
+                      ),
+                    ),
+                state === "ascii_only" && h.div.class("faint small").children(words.messages.rule.domain_ascii_only),
+              );
+        },
       },
       {
         name: texts.domain.register,
         cell: (found) => priceIn(words, texts, currency, found, "register"),
         isNumber: true,
       },
-      ...(isBrief
-        ? []
-        : [
+      ...(more === "renewal"
+        ? [
             {
               name: texts.domain.renew,
               cell: (found: FoundDomain) => priceIn(words, texts, currency, found, "renew"),
               isNumber: true,
             },
-          ]),
-      { name: null, cell: action, isShort: true },
+          ]
+        : []),
+      { name: null, cell: (found) => (isAwaited(found) ? null : action(found)), isShort: true },
     ],
   });
+};
 
 /** What the store knows of all extensions, for whatever part of a page needs it. */
 export const Extensions = Html.component({

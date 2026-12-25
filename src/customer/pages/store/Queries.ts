@@ -1,10 +1,15 @@
 /** What the pages of the store ask for. */
-import { UiHttpApi } from "effect/ui";
+import { Effect, Option, Stream } from "effect";
+import { HttpApiClientError } from "effect/http-api";
+import { Query, UiHttpApi } from "effect/ui";
 
+import { known } from "#components/Everything";
+import { Failure } from "#components/Failure";
+import { WantedDomain } from "#domain/DomainIdeas";
 import type { Reading } from "#domain/Site";
-import type { ListLook, Look } from "#domain/Store";
+import { FoundSoFar, joined, type ListLook, Look, Narrowing } from "#domain/Store";
 
-import { outside, queries } from "../../Client.ts";
+import { CustomerClient, outside, queries } from "../../Client.ts";
 
 const from = { ...queries, group: "store" } as const;
 
@@ -24,11 +29,35 @@ export class ListExtensions extends UiHttpApi.QueryService<ListExtensions>()("cu
   ...from,
   endpoint: "extensions",
 }) {}
-export class FindDomains extends UiHttpApi.QueryService<FindDomains>()("customer/FindDomains", {
-  ...outside,
-  group: "store",
-  endpoint: "findDomains",
-}) {}
+/**
+ * Whether names can be had, as their registries answer one after the other. Each question goes to the registrars, so that
+ * it is not asked again for a while.
+ */
+export class FollowDomains extends Query.StreamService<FollowDomains>()("customer/FollowDomains", {
+  args: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+  success: FoundSoFar,
+  error: Failure,
+  tags: known.tags,
+  refetchOnVisibility: false,
+  refetchOnConnectivity: false,
+  server: false,
+}) {
+  static readonly layer = this.toLayer(
+    Effect.map(
+      CustomerClient,
+      ({ store }) =>
+        (query) =>
+          Stream.unwrap(store.followDomains({ query })).pipe(
+            Stream.mapAccum(Option.none<FoundSoFar>, (before, news) => {
+              const all = Option.match(before, { onNone: () => news, onSome: (those) => joined(those, news) });
+              return [Option.some(all), [all]] as const;
+            }),
+            Stream.concat(Stream.drain(Stream.fromEffect(Effect.sleep("1 minute")))),
+            Stream.catch((error) => Stream.fromEffect(HttpApiClientError.wrap(Effect.fail(error)))),
+          ),
+    ),
+  );
+}
 export class SuggestDomains extends UiHttpApi.QueryService<SuggestDomains>()("customer/SuggestDomains", {
   ...outside,
   group: "store",

@@ -1,11 +1,12 @@
 /** The store: what is on sale and what it costs, for everyone. */
-import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
+import { HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api";
 
 import { WantedDomain } from "../DomainIdeas.ts";
 import { NotFound, Refused, TooMany } from "../Errors.ts";
 import {
   CartQuote,
   FoundDomains,
+  FoundSoFar,
   ListLook,
   Look,
   Narrowing,
@@ -37,6 +38,17 @@ export class StoreApi extends HttpApiGroup.make("store")
     HttpApiEndpoint.get("findDomains", "/domains", {
       query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
       success: FoundDomains,
+      error: limited,
+    })
+      .middleware(HumanCheck)
+      .annotate(ProvenHuman, ["domainSearch"]),
+    /**
+     * The same as it becomes known, in lines of JSON: at first all names with what they cost, and then those of which a
+     * registrar or a registry has told more.
+     */
+    HttpApiEndpoint.get("followDomains", "/domains/answers", {
+      query: { ...Look.fields, ...Narrowing.fields, wanted: WantedDomain },
+      success: HttpApiSchema.StreamNdjson({ schema: FoundSoFar }),
       error: limited,
     })
       .middleware(HumanCheck)

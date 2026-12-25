@@ -222,6 +222,7 @@ describe("The contract", () => {
       "store.product",
       "store.extensions",
       "store.findDomains",
+      "store.followDomains",
       "store.suggestDomains",
       "store.whois",
       "store.quote",

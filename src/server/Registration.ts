@@ -362,7 +362,7 @@ const all = (status: Availability["status"], names: ReadonlyArray<HostName>) =>
 const costsOf = (premium: Premium): PremiumCosts | null =>
   premium.register === null || premium.renew === null ? null : { register: premium.register, renew: premium.renew };
 
-/** Asks a registrar about names. If it does not answer, the others still do. */
+/** Asks a registrar about names, and answers all of them. If it does not tell, the others still do. */
 const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
   Effect.flatMap(Modules.registrar(registrar), (opened) => opened.check(names)).pipe(
     Effect.map(
@@ -373,6 +373,7 @@ const ask = (registrar: RegistrarName, names: ReadonlyArray<HostName>) =>
         costs: isAvailable && premium !== null ? costsOf(premium) : null,
       })),
     ),
+    Effect.map((told) => [...told, ...all("unknown", Array.difference(names, Array.map(told, Struct.get("name"))))]),
     Effect.catch((error) =>
       Effect.as(
         Effect.logWarning("A registrar did not tell which names are free.", registrar, error),
@@ -408,48 +409,63 @@ const soldAmong = Effect.fnUntraced(function* (extensions: ReadonlyArray<Extensi
     .orderBy(asc(tlds.position), asc(tlds.tld));
 });
 
-/** What registrars say of names, each asked once about all that it would register. Registries tell where none can. */
-const answersOn = Effect.fnUntraced(function* (
-  names: ReadonlyArray<HostName>,
-  sold: Effect.Success<ReturnType<typeof soldAmong>>,
-) {
-  const answers = yield* Effect.forEach(
-    Array.dedupe(Array.map(sold, Struct.get("registrar"))),
-    Effect.fnUntraced(function* (registrar) {
-      const wanted = Array.filter(names, (name) =>
-        Array.some(sold, (one) => one.registrar === registrar && Option.contains(extensionOf(name), one.tld)),
-      );
-      if (Array.isReadonlyArrayEmpty(wanted)) return [];
-      return Predicate.isNull(registrar) ? yield* Whois.availability(wanted) : yield* ask(registrar, wanted);
-    }),
-    { concurrency: "unbounded" },
+/**
+ * What registrars say of names, as soon as each does. It is asked once about all that it would register. Registries tell
+ * where none can.
+ */
+const answersOn = (names: ReadonlyArray<HostName>, sold: Effect.Success<ReturnType<typeof soldAmong>>) => {
+  const soldBy = (registrar: RegistrarName | null) =>
+    Array.filter(names, (name) =>
+      Array.some(sold, (one) => one.registrar === registrar && Option.contains(extensionOf(name), one.tld)),
+    );
+  const registrars = Array.dedupe(Array.filter(Array.map(sold, Struct.get("registrar")), Predicate.isNotNull));
+  return Stream.fromIterable(registrars).pipe(
+    Stream.map((registrar) => ({ registrar, wanted: soldBy(registrar) })),
+    Stream.filter(({ wanted }) => Array.isReadonlyArrayNonEmpty(wanted)),
+    Stream.mapEffect(({ registrar, wanted }) => ask(registrar, wanted), { concurrency: "unbounded", unordered: true }),
+    Stream.merge(Stream.map(Whois.availability(soldBy(null)), (answer) => [answer])),
   );
-  return Array.flatten(answers);
-});
+};
 
 /** What is known now of names, whether or not somebody has them here. */
 export const stateOf = Effect.fn("Registration.stateOf")(function* (names: ReadonlyArray<HostName>) {
   const sold = yield* inquiry(soldAmong(Array.getSomes(Array.map(names, extensionOf))));
-  return yield* answersOn(names, sold);
+  return Array.flatten(yield* Stream.runCollect(answersOn(names, sold)));
 });
 
-/**
- * Asks whether names can still be registered. Those whose extension is not
- * sold are left out, unless someone has such a domain here already. What is
- * asked for premium names is written down, so that they can be ordered.
- */
-export const check = Effect.fn("Registration.check")(function* (names: ReadonlyArray<HostName>) {
-  const { sold, taken } = yield* inquiry(
-    Effect.all({ taken: oursAmong(names), sold: soldAmong(Array.getSomes(Array.map(names, extensionOf))) }),
-  );
-  const [open, ours] = Array.partition(names, (name) =>
-    HashSet.has(taken, name) ? Result.fail(name) : Result.succeed(name),
-  );
-  const found = [...all("taken", ours), ...(yield* answersOn(open, sold))];
+/** Writes down what is asked for premium names, so that they can be ordered. */
+const noted = Effect.fnUntraced(function* (found: ReadonlyArray<Availability>) {
   const answered = Array.filter(found, ({ status }) => status !== "unknown");
   const changed = answered.length === 0 ? [] : yield* Premiums.note(answered);
   return Array.map(found, (answer) => ({ ...answer, isNews: Array.contains(changed, answer.name) }));
 });
+
+/**
+ * Asks whether names can still be registered, and tells it of some after the other, as somebody answers. Those whose
+ * extension is not sold are left out, unless someone has such a domain here already.
+ */
+export const answers = (names: ReadonlyArray<HostName>) =>
+  Effect.gen(function* () {
+    const { sold, taken } = yield* inquiry(
+      Effect.all({ taken: oursAmong(names), sold: soldAmong(Array.getSomes(Array.map(names, extensionOf))) }),
+    );
+    const [open, ours] = Array.partition(names, (name) =>
+      HashSet.has(taken, name) ? Result.fail(name) : Result.succeed(name),
+    );
+    return Stream.concat(Stream.make(all("taken", ours)), answersOn(open, sold));
+  }).pipe(
+    Stream.unwrap,
+    Stream.filter((told) => Array.isReadonlyArrayNonEmpty(told)),
+    Stream.mapEffect(noted),
+    Stream.withSpan("Registration.answers"),
+  );
+
+/** The same in the order of the names, once all have answered. */
+export const check = (names: ReadonlyArray<HostName>) =>
+  Effect.map(Stream.runCollect(answers(names)), (told) => {
+    const found = Array.flatten(told);
+    return Array.getSomes(Array.map(names, (name) => Array.findFirst(found, (answer) => answer.name === name)));
+  });
 
 interface Wish {
   readonly wanted: WantedDomain;

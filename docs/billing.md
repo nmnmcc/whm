@@ -1071,21 +1071,32 @@ rates](#several-currencies).
 write them: `bücher` has six. The search marks names that are shorter or longer, and they cannot be ordered. Transfers bring
 names that their registry has already, of any length.
 
+A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
+customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
+and put them into the order in which the store shows them. An extension can be in several.
+
+### The search for a domain
+
+**Domains** in the store has the prices of all extensions: for a registration, a transfer and a renewal, and for the redemption,
+which is a renewal with the fee that is due [once the registry has shut the domain](#domains-that-expire). A search shows the name
+with each extension, and below it names that come near to it. All of them are there at once, and each says whether it is available
+as soon as its registry has answered. Customers narrow them down by extension, status and length.
+
+For a name in other letters than a to z, such as `töchter`, the search has the code by which registries know it, and below it
+the same name in the letters a to z. What somebody adds is summed up beside the search, and goes to the checkout or into the
+cart from there.
+
 ### Domains from other providers
 
-Whoever configures a product with a domain that they have elsewhere sees at once whether it can move. wsctl asks the registry
-whether the domain is locked, when it was registered and transferred last, and when it expires. Generic extensions keep a
-domain where it is for 60 days after either of the two. As long as something is in the way, the page says what, and the order
-cannot go on. Where the registry does not tell, it goes on without the table.
+Whoever configures a product with a domain that they have elsewhere, or presses **Transfer** in the search, sees at once whether
+it can move. wsctl asks the registry whether the domain is locked, when it was registered and transferred last, and when it
+expires. Generic extensions keep a domain where it is for 60 days after either of the two. As long as something is in the way,
+the page says what, and the order cannot go on. Where the registry does not tell, it goes on without the table.
 
 Most registries want a **transfer code**, also called auth code or EPP code, which the present provider gives. The order does
 not wait for it. If it is missing once everything else is settled, the customer gets a mail, and their order and the page of the domain
 say so. They enter the code there, and the transfer begins at once. If a transfer comes to nothing, that page has the reason
 in the words of the registrar, and they begin it again with another code. An account can do so 20 times in a day.
-
-A **label** (popular, new, sale) draws attention to an extension in the store. **Categories**, such as countries, let
-customers narrow the list down. You name them in every language in **Extension categories**, say which extensions are in each,
-and put them into the order in which the store shows them. An extension can be in several.
 
 ### Names in other scripts
 

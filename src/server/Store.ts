@@ -9,7 +9,7 @@
  * see the prices of their group, and quotes are never kept.
  */
 import { and, inArray, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Struct } from "effect";
+import { Array, Effect, HashMap, HashSet, Option, Order, pipe, Predicate, Record, Stream, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
 import type { Cart } from "#domain/Cart";
@@ -28,6 +28,7 @@ import {
   type DomainState,
   type FoundDomain,
   type FoundDomains,
+  type FoundSoFar,
   type ListedTaxes,
   type ListLook,
   type Look,
@@ -640,11 +641,8 @@ const counterFor = (visitor: Visitor) =>
 
 const uncertain = { status: "unknown", costs: null } as const;
 
-/** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
-export const findDomains = Effect.fn("Store.findDomains")(function* (
-  { wanted, ...narrowing }: Search,
-  visitor: Visitor,
-) {
+/** The names that a search is about, and those of them that registrars are asked about. */
+const searchFor = Effect.fnUntraced(function* ({ wanted, ...narrowing }: Search, visitor: Visitor) {
   yield* countSearch;
   const { currency, domainOf, misfits, offered, settings } = yield* counterFor(visitor);
   /** Those that the operator puts first come in their order, and the others as they stand in the store. */
@@ -667,7 +665,13 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (
     Array.take(mostNames),
   );
   // Nobody is asked about names that could not be registered here anyway.
-  const answers = yield* Registration.check(Array.filter(names, (name) => !misfits(name)));
+  return { currency, domainOf, names, asked: Array.filter(names, (name) => !misfits(name)) };
+});
+
+/** Looks whether a domain can be had, and the same name with other extensions. This asks the registrars. */
+export const findDomains = Effect.fn("Store.findDomains")(function* (search: Search, visitor: Visitor) {
+  const { asked: open, currency, domainOf, names } = yield* searchFor(search, visitor);
+  const answers = yield* Registration.check(open);
   const found = HashMap.fromIterable(Array.map(answers, (answer) => [answer.name, answer] as const));
   return {
     currency,
@@ -678,6 +682,28 @@ export const findDomains = Effect.fn("Store.findDomains")(function* (
       ),
     ),
   } satisfies FoundDomains;
+});
+
+/** The same as it becomes known. The names stand there at once, before anybody has answered. */
+export const followDomains = Effect.fn("Store.followDomains")(function* (search: Search, visitor: Visitor) {
+  const { asked: open, currency, domainOf, names } = yield* searchFor(search, visitor);
+  const domains = Array.map(names, (name) => domainOf(name, uncertain));
+  const awaited = Array.intersection(
+    open,
+    Array.flatMap(domains, ({ extension, name }) => (extension === null ? [] : [name])),
+  );
+  return Stream.concat(
+    Stream.succeed<FoundSoFar>({ currency, domains, awaited }),
+    Registration.answers(awaited).pipe(
+      Stream.mapAccum(
+        () => awaited,
+        (before, answers): readonly [ReadonlyArray<HostName>, ReadonlyArray<FoundSoFar>] => {
+          const left = Array.difference(before, Array.map(answers, Struct.get("name")));
+          return [left, [{ currency, domains: Array.map(answers, (one) => domainOf(one.name, one)), awaited: left }]];
+        },
+      ),
+    ),
+  );
 });
 
 /** What the registry says of a name with an extension that is on sale. This asks the registry. */

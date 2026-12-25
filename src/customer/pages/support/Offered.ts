@@ -22,7 +22,7 @@ import { CustomerRoute, pageAt } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
 import { canOrder, newPrice, StateOf, usualDomain } from "../store/Domains.ts";
-import { FindDomains, lookOf, ShowProduct } from "../store/Queries.ts";
+import { FollowDomains, lookOf, ShowProduct } from "../store/Queries.ts";
 import { priceOf } from "../store/Shelf.ts";
 
 const Place = CustomerRoute.subset(["Product", "DomainSearch"]);
@@ -64,11 +64,9 @@ export const Offered = Html.component({
           : undefined,
     },
     found: {
-      query: FindDomains,
+      query: FollowDomains,
       args: ({ props: { place }, reads }) =>
-        Option.getOrUndefined(
-          Option.map(nameIn(place), (wanted) => ({ query: { ...lookOf(reads.visit.reading), wanted } })),
-        ),
+        Option.getOrUndefined(Option.map(nameIn(place), (wanted) => ({ ...lookOf(reads.visit.reading), wanted }))),
     },
   },
 })
@@ -103,9 +101,10 @@ export const Offered = Html.component({
         },
       );
 
-      const domain = Option.flatMap(AsyncResult.value(h.queries.found), ({ currency, domains }) =>
+      const domain = Option.flatMap(AsyncResult.value(h.queries.found), ({ awaited, currency, domains }) =>
         pipe(
           Option.flatMap(nameIn(place), wholeName),
+          Option.filter((name) => !Array.contains(awaited, name)),
           Option.flatMap((name) => Array.findFirst(domains, (found) => found.name === name)),
           Option.map((found) => {
             const price = newPrice(words, store, currency, found);
@@ -133,4 +132,4 @@ export const Offered = Html.component({
       return h.div.children(Option.getOrNull(Option.firstSomeOf([product, domain])));
     },
   })
-  .pipe(Component.provide([ShowProduct.layer, FindDomains.layer]));
+  .pipe(Component.provide([ShowProduct.layer, FollowDomains.layer]));

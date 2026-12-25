@@ -81,8 +81,9 @@ export const store = {
     hostname: "Host name",
     hostnameHint: "Such as server1.example.com",
     wanted: "Name or words",
-    found: "Results",
     state: "Status",
+    /** While its registry has not answered yet. */
+    asking: "Being checked",
     states: {
       available: "Available",
       premium: "Premium",
@@ -98,24 +99,36 @@ export const store = {
     price: "Price",
     term: (price: string, n: Count): string =>
       plural(n, { one: `${price} for ${n.text} year`, other: `${price} for ${n.text} years` }),
+    add: "Add",
+    addOne: (name: string): string => `Add ${name}`,
+    added: "Added",
     take: "Choose",
     chosen: "Chosen",
     premiumTerm: (price: string, renewal: string): string => `${price} for the first year, then ${renewal} per year`,
+    /** Names that come near to the wanted one. */
+    similar: "Similar",
+    /** The name as registries know it, such as xn--tchter-wxa.de. */
+    code: "Code",
     length: "Length",
+    anyLength: "Any",
     upTo: (n: Count): string => `Up to ${n.text} characters`,
     ask: "Ask",
     bring: "Transfer",
+    bringOne: (name: string): string => `Transfer ${name}`,
+    bringTitle: "Transfer domain",
     extension: "Extension",
     register: "Registration",
     transfer: "Transfer",
     renew: "Renewal",
-    late: {
-      title: "Renewal after expiry",
-      none: "Not possible",
-      usual: (days: string) => `${days} at the usual price`,
-      withFee: (days: string, fee: string) => `${days} with a fee of ${fee}`,
-    },
-    prices: "Prices for one year",
+    /** What a domain costs once its registry has shut it. */
+    redemption: "Redemption",
+    /** How long an expired domain is renewed at the usual price. */
+    grace: "Grace period",
+    letters: "Characters",
+    allLetters: "All scripts",
+    plainLetters: "a–z",
+    yearsOffered: "Years",
+    fromYears: (least: string, most: string): string => (least === most ? least : `${least}–${most}`),
     noExtensions: "No domains on sale",
     noExtension: "Extension not offered",
     noKind: {
@@ -146,8 +159,6 @@ export const store = {
     noLanguage: "Not given",
     years: "Term",
     yearsOf: (name: string): string => `Term of ${name}`,
-    transferTo: (name: string, company: string): string => `Transfer ${name} to ${company}`,
-    transferHint: "Unlocked, with its transfer code",
     nameservers: "Name servers",
     nameserversHint: "One per line, at least two; empty for the standard ones",
     category: "Category",
