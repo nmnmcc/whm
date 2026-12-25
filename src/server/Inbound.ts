@@ -293,8 +293,11 @@ const letterOf = Effect.fnUntraced(function* (
     ...texts.value,
     answer,
     others: Array.difference(addressesIn(mail, "cc"), [from, ...own.addresses]),
-    languages: Array.flatMap(["accept-language", "content-language"], (name) =>
-      Array.flatMap(headersOf(mail, name), accepted),
+    languages: accepted(
+      Array.join(
+        Array.flatMap(["accept-language", "content-language"], (name) => headersOf(mail, name)),
+        ",",
+      ),
     ),
   } satisfies Letter;
 });
