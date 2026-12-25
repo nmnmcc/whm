@@ -14,8 +14,9 @@ import {
   BankTargetFilter,
   statementMegabytes,
   StatementContent,
+  StatementInput,
+  StatementLayout,
   StatementOutcome,
-  StatementReading,
 } from "../BankEntries.ts";
 import { Consequences } from "../Consequences.ts";
 import { NotFound, Refused } from "../Errors.ts";
@@ -33,18 +34,23 @@ export class BankApi extends HttpApiGroup.make("bank")
   .add(
     /** The accounts of which statements were read. */
     HttpApiEndpoint.get("accounts", "/bank-accounts", { success: Schema.Array(BankAccount), error }),
-    /** Says what is in the file of a bank. Nothing of it is kept. */
+    /**
+     * Says what is in the file of a bank, which is the field `file` of the form. For a table in CSV, the field `layout` can
+     * say how it is read. Nothing of it is kept.
+     */
     HttpApiEndpoint.post("look", "/bank-statements/content", {
-      payload: Schema.Struct({ file }).pipe(HttpApiSchema.asMultipart({ ...limits, maxParts: 1 })),
+      payload: Schema.Struct({ layout: Schema.optionalKey(besideFiles(StatementLayout)), file }).pipe(
+        HttpApiSchema.asMultipart({ ...limits, maxParts: 2 }),
+      ),
       success: StatementContent,
       error,
     }).annotate(NeedsOfStaff, "billing.change"),
     /**
-     * Reads the file of a bank in. The form has the fields `input` and `file`, which is CAMT.052, CAMT.053, CAMT.054 or
-     * MT940. What is known already from another file does not come twice.
+     * Reads the file of a bank in. The form has the fields `input` and `file`, which is CAMT.052, CAMT.053, CAMT.054,
+     * MT940, or a table in CSV. What is known already from another file does not come twice.
      */
     HttpApiEndpoint.post("enter", "/bank-statements", {
-      payload: Schema.Struct({ input: besideFiles(StatementReading), file }).pipe(
+      payload: Schema.Struct({ input: besideFiles(StatementInput), file }).pipe(
         HttpApiSchema.asMultipart({ ...limits, maxParts: 2 }),
       ),
       success: StatementOutcome,

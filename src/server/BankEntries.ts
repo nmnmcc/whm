@@ -3,30 +3,35 @@
  * It is matched by itself where nothing is left to decide, and by staff otherwise.
  */
 import { and, eq, inArray, isNull, notInArray, or, type SQL, sql } from "drizzle-orm";
-import { Array, Effect, HashMap, Number, Option, Order, pipe, String, Struct } from "effect";
+import { Array, Effect, HashMap, Number, Option, Order, pipe, Schema, String, Struct } from "effect";
 import { Digest } from "effect/crypto";
 
 import * as Amount from "#domain/Amount";
-import type {
-  BankAccount,
-  BankEntriesEdit,
-  BankEntryCounts,
-  BankEntryFilter,
-  BankEntryView,
-  BankMatch,
-  BankTarget,
-  BankTargetFilter,
-  StatementContent,
-  StatementOutcome,
-  StatementReading,
+import {
+  type BankAccount,
+  type BankEntriesEdit,
+  type BankEntryCounts,
+  type BankEntryFilter,
+  type BankEntryView,
+  type BankMatch,
+  type BankTarget,
+  type BankTargetFilter,
+  type StatementContent,
+  type StatementDraft,
+  type StatementInput,
+  type StatementOutcome,
+  type StatementReading,
+  StatementLayout,
 } from "#domain/BankEntries";
 import type { BankEntryId } from "#domain/Ids";
 import { inDecimals, usualDecimals } from "#domain/Money";
 import { pageOf, size } from "#domain/Page";
+import { companyCountry } from "#domain/Settings";
 
 import * as Files from "./bank/Files.ts";
 import * as Recognising from "./bank/Recognising.ts";
-import type { Movement, Statement } from "./bank/Statement.ts";
+import * as Sheet from "./bank/Sheet.ts";
+import { firstOf, type Movement, type Statement } from "./bank/Statement.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -48,7 +53,7 @@ import {
 } from "./Operation.ts";
 import { ofCustomer, ofInvoice, ofName } from "./Reference.ts";
 
-const { bankAccounts, bankEntries, bankPayers, customers, transactions } = tables;
+const { bankAccounts, bankEntries, bankLayouts, bankPayers, customers, transactions } = tables;
 
 /** What tells a payment from the others of its account: what the bank calls it, or else everything that it says. */
 const saidOf = ({ amount, bookedOn, party, partyAccount, reference, text }: Movement): string =>
@@ -101,10 +106,53 @@ const incomingOf = Effect.fnUntraced(function* ({ currency: code, movements, unr
 /** So many are asked for or written at once. */
 const most = 1000;
 
-/** Says what is in the file of a bank, before anything of it is kept. */
-export const look = Effect.fn("BankEntries.look")(function* (file: Uint8Array) {
+const readIn = Effect.fnUntraced(function* (file: Uint8Array) {
+  const { settings } = yield* Office;
+  return yield* Files.read(file, companyCountry(settings));
+});
+
+/** What a table is known by for the next time: the names of its columns, and how many there are. */
+const layoutMark = Effect.fnUntraced(function* ({ columns }: Sheet.Sheet) {
+  const digest = yield* Digest.Digest;
+  return yield* Effect.orDie(digest.digest(Digest.sha256, new TextEncoder().encode(Array.join(columns, "\0"))));
+});
+
+/** How a table is read: as the last one with these columns was, or as they suggest. */
+const layoutOf = Effect.fnUntraced(function* (sheet: Sheet.Sheet) {
   const { read } = yield* Database;
-  const { format, statements } = yield* Files.read(file);
+  const { settings } = yield* Office;
+  const former = yield* read.query.bankLayouts.findFirst({ where: { fingerprint: { eq: yield* layoutMark(sheet) } } });
+  // One bank can have several accounts of the operator, so what the file says of itself counts more.
+  if (former !== undefined) {
+    const account = firstOf(sheet.account, former.layout.account);
+    return { layout: { ...former.layout, account }, isKnown: true };
+  }
+  const found = Sheet.guessed(sheet, companyCountry(settings));
+  const [usual] = yield* read.query.currencies.findMany({ where: { isDefault: true } });
+  const currency = Array.contains(found.columns, "currency") ? null : (found.currency ?? usual?.code ?? null);
+  return { layout: { ...found, currency } satisfies StatementDraft, isKnown: false };
+});
+
+const isWhole = Schema.is(StatementLayout);
+
+/** Says what is in the file of a bank, before anything of it is kept. */
+export const look = Effect.fn("BankEntries.look")(function* (file: Uint8Array, layout?: StatementLayout) {
+  const { read } = yield* Database;
+  const content = yield* readIn(file);
+  const table =
+    content._tag === "Sheet"
+      ? {
+          ...(yield* layoutOf(content.sheet)),
+          ...(layout === undefined ? {} : { layout }),
+          columns: Sheet.shown(content.sheet),
+        }
+      : null;
+  const statements =
+    content._tag === "Statements"
+      ? content.statements
+      : table !== null && isWhole(table.layout)
+        ? Sheet.read(content.sheet, table.layout)
+        : [];
   const accounts = yield* Effect.forEach(statements, (statement) =>
     Effect.gen(function* () {
       const { currency, from, movements, name, number, until } = statement;
@@ -137,7 +185,7 @@ export const look = Effect.fn("BankEntries.look")(function* (file: Uint8Array) {
       };
     }),
   );
-  return { format, accounts } satisfies StatementContent;
+  return { format: content._tag === "Sheet" ? "CSV" : content.format, accounts, table } satisfies StatementContent;
 });
 
 /** Keeps the money that a statement tells of, and answers with what was not known yet. */
@@ -513,10 +561,32 @@ const matchAlone = Effect.fn("BankEntries.matchAlone")(function* (id: BankEntryI
   return true;
 });
 
+/** What a file tells of. How a table was read is known for the next one. */
+const statementsIn = Effect.fnUntraced(function* (file: Uint8Array, layout: StatementLayout | null) {
+  const found = yield* readIn(file);
+  if (found._tag === "Statements") return found.statements;
+  if (layout === null) return yield* Ledger.refuse("statement_unreadable");
+  const writer = yield* Writer;
+  const fingerprint = yield* layoutMark(found.sheet);
+  yield* writer
+    .insert(bankLayouts)
+    .values({ fingerprint, layout })
+    .onConflictDoUpdate({ target: bankLayouts.fingerprint, set: { layout } });
+  return Sheet.read(found.sheet, layout);
+});
+
 /** Reads the file of a bank in, and matches what it can. What cannot be matched waits for staff. */
-export const enter = Effect.fn("BankEntries.enter")(function* (file: Uint8Array, reading: StatementReading) {
-  const { statements } = yield* Files.read(file);
-  const ids = Array.flatten(yield* operation(Effect.forEach(statements, (statement) => keep(statement, reading))));
+export const enter = Effect.fn("BankEntries.enter")(function* (
+  file: Uint8Array,
+  { layout, ...reading }: StatementInput,
+) {
+  const kept = operation(
+    Effect.flatMap(
+      statementsIn(file, layout),
+      Effect.forEach((statement) => keep(statement, reading)),
+    ),
+  );
+  const ids = Array.flatten(yield* kept);
   const matched = reading.isAutomatic
     ? yield* Effect.forEach(ids, (id) =>
         matchAlone(id).pipe(Effect.catchTag(["NotFound", "Refused"], () => Effect.succeed(false))),

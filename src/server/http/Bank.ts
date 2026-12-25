@@ -14,7 +14,8 @@ const contentOf = ([{ path }]: Array.NonEmptyReadonlyArray<{ readonly path: stri
 export const BankLive = HttpApiBuilder.group(Api, "bank", (handlers) =>
   handlers.handleAll({
     accounts: () => inquiry(BankEntries.accounts),
-    look: ({ payload }) => inquiry(Effect.flatMap(contentOf(payload.file), BankEntries.look)),
+    look: ({ payload: { file, layout } }) =>
+      inquiry(Effect.flatMap(contentOf(file), (content) => BankEntries.look(content, layout))),
     enter: ({ payload }) => Effect.flatMap(contentOf(payload.file), (file) => BankEntries.enter(file, payload.input)),
     entries: ({ query }) => inquiry(BankEntries.list(query)),
     counts: () => inquiry(BankEntries.counts),

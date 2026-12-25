@@ -3,7 +3,7 @@ import { Array, Effect } from "effect";
 
 import * as Bank from "#demo/Bank";
 import * as Amount from "#domain/Amount";
-import type { StatementReading } from "#domain/BankEntries";
+import type { StatementInput } from "#domain/BankEntries";
 import * as BankEntries from "#server/BankEntries";
 import type * as Ledger from "#server/Ledger";
 
@@ -20,7 +20,7 @@ export const statement = (lines: ReadonlyArray<Line>, currency = "USD") =>
     ),
   );
 
-export const byHand: StatementReading = { gateway: "Bank", isAutomatic: false };
+export const byHand: StatementInput = { gateway: "Bank", isAutomatic: false, layout: null };
 
 /** A bank tells of money that pays all of an invoice, and staff see whose it is. */
 export const payByBank = Effect.fn("bank.payByBank")(function* (

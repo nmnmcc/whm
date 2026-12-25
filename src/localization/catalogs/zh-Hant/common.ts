@@ -72,6 +72,7 @@ const shape: Readonly<Record<Shape, string>> = {
   some_language: "至少需要一種語言的文字",
   some_product: "未選擇產品或附加服務",
   some_text: "需要填寫文字",
+  statement_columns: "需要日期欄和金額欄",
   termination_after_suspension: "刪除早於暫停",
   terms_accepted: "未接受服務條款",
   ticket_number: "郵件中的工單編號",

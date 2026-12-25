@@ -3,10 +3,11 @@ import { sql } from "drizzle-orm";
 import { bigint, boolean, check, index, snakeCase, text, unique, uuid } from "drizzle-orm/pg-core";
 
 import type { Amount } from "#domain/Amount";
+import { StatementLayout } from "#domain/BankEntries";
 import type { BankAccountId, BankEntryId, CustomerId, TransactionId } from "#domain/Ids";
 import type { CurrencyCode } from "#domain/Text";
 
-import { bytes, day, id, instant } from "../columns.ts";
+import { bytes, day, id, instant, json } from "../columns.ts";
 import { searchable } from "../Search.ts";
 import { currencies } from "./catalog.ts";
 import { customers } from "./customers.ts";
@@ -33,6 +34,12 @@ export const bankAccounts = snakeCase.table(
   },
   (t) => [unique().on(t.number, t.currency)],
 );
+
+/** How tables are read, by the names of their columns, so that a bank has to be explained only once. */
+export const bankLayouts = snakeCase.table("bank_layouts", {
+  fingerprint: bytes().primaryKey(),
+  layout: json(StatementLayout).notNull(),
+});
 
 /** Each payment that came once, however often the bank tells of it. */
 export const bankEntries = snakeCase.table(

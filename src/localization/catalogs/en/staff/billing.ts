@@ -1,4 +1,4 @@
-import type { BankEntryState } from "#domain/BankEntries";
+import type { BankEntryState, StatementColumn } from "#domain/BankEntries";
 import type { Step } from "#domain/Billables";
 
 import { type Count, pluralOf } from "../../../Plural.ts";
@@ -240,12 +240,26 @@ export const billing = {
     ignore: "Ignore",
     reopen: "Reopen",
     file: "File",
-    formats: (size: string) => `CAMT.052, CAMT.053, CAMT.054 or MT940, up to ${size}`,
+    formats: (size: string) => `CAMT.052, CAMT.053, CAMT.054, MT940 or CSV, up to ${size}`,
     format: "Format",
     fresh: "New payments",
     known: "Already imported",
     outgoing: "Money out, not imported",
     unreadable: "Unreadable",
+    /** What stands in a column of a table. */
+    columns: {
+      bookedOn: "Date",
+      amount: "Amount",
+      income: "Money in",
+      expense: "Money out",
+      direction: "In or out",
+      currency: "Currency",
+      party: "Payer",
+      partyAccount: "Payer’s account",
+      text: "Text",
+      reference: "Bank reference",
+      account: "Own account",
+    } satisfies Readonly<Record<StatementColumn, string>>,
     enterAs: "Record as",
     matching: "Matching",
     automatic: "Automatic",

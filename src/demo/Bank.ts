@@ -2,7 +2,7 @@
 import { Array, DateTime, Effect, Option, Schema } from "effect";
 
 import * as Amount from "#domain/Amount";
-import { StatementReading } from "#domain/BankEntries";
+import { StatementInput } from "#domain/BankEntries";
 import * as CalendarDate from "#domain/CalendarDate";
 import { besideFiles } from "#domain/Files";
 import { escaped } from "#server/Markup";
@@ -41,8 +41,8 @@ export const readIn = Effect.fn("Bank.readIn")(function* (
   currency: string,
 ) {
   const payload = new FormData();
-  const reading = { gateway: "banktransfer", isAutomatic: true };
-  payload.append("input", yield* Effect.orDie(Schema.encodeEffect(besideFiles(StatementReading))(reading)));
+  const reading = { gateway: "banktransfer", isAutomatic: true, layout: null };
+  payload.append("input", yield* Effect.orDie(Schema.encodeEffect(besideFiles(StatementInput))(reading)));
   payload.append("file", new File([statement(transfers, currency)], "statement.xml"));
   return yield* bank.enter({ payload });
 });

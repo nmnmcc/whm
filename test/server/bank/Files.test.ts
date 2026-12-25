@@ -7,7 +7,10 @@ import { CalendarDate } from "#domain/CalendarDate";
 import { read } from "#server/bank/Files";
 
 const encoder = new TextEncoder();
-const readText = (text: string) => read(encoder.encode(text));
+const readText = Effect.fnUntraced(function* (text: string) {
+  const file = yield* read(encoder.encode(text), "DE");
+  return file._tag === "Statements" ? file : yield* Effect.die("A table");
+});
 const only = Effect.fnUntraced(function* (text: string) {
   const { format, statements } = yield* readText(text);
   assert.strictEqual(statements.length, 1);
@@ -183,7 +186,8 @@ FOR 2042
       Effect.gen(function* () {
         const next = pipe(german, String.replaceAll("261216", "261217"), String.replaceAll("1216CR", "1217CR"));
         const bytes = Buffer.from(`${german}\r\n${next}`, "latin1");
-        const { statements } = yield* read(bytes);
+        const file = yield* read(bytes, "DE");
+        const statements = file._tag === "Statements" ? file.statements : [];
         assert.deepStrictEqual(
           Array.map(statements, ({ movements }) => movements.length),
           [4],

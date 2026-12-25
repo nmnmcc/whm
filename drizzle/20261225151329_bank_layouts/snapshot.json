@@ -1,0 +1,86 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "d6a23571-64ee-42a5-af6d-85c396f4c8db",
+  "prevIds": [
+    "fb0dbc74-6f13-4220-9ee5-83ed6d2c879b"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "bank_layouts"
+      ],
+      "writes": [
+        "s|tbl|public.bank_layouts",
+        "n|tbl|public.bank_layouts",
+        "e|tbl|public.bank_layouts",
+        "n|rel|public.bank_layouts",
+        "n|type|public.bank_layouts",
+        "n|rel|public.bank_layouts_pkey"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "bank_layouts",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_layouts",
+        "name": "fingerprint",
+        "type": "bytea",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_layouts",
+        "name": "layout",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "bank_layouts",
+        "name": "bank_layouts_pkey",
+        "columns": [
+          "fingerprint"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

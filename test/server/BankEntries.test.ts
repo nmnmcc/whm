@@ -1,11 +1,11 @@
 /** Money that a bank tells of comes into the books once, for whom it is from and what it is for. */
 import { NodeHttpServer } from "@effect/platform-node";
 import { assert, layer } from "@effect/vitest";
-import { Array, Effect, Exit, Layer, Redacted, Struct } from "effect";
+import { Array, Effect, Exit, Layer, Redacted, Schema, Struct } from "effect";
 import { HttpEffect } from "effect/http";
 
 import * as Amount from "#domain/Amount";
-import type { BankEntryView, BankMatch, BankTarget } from "#domain/BankEntries";
+import { type BankEntryView, type BankMatch, type BankTarget, StatementLayout } from "#domain/BankEntries";
 import { CalendarDate } from "#domain/CalendarDate";
 import type { CustomerId, InvoiceId } from "#domain/Ids";
 import type { Permission } from "#domain/Permission";
@@ -38,6 +38,9 @@ const asStaff = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
 const look = (lines: ReadonlyArray<Line>) => inquiry(BankEntries.look(statement(lines)));
 
 const enter = (lines: ReadonlyArray<Line>, reading = byHand) => asStaff(BankEntries.enter(statement(lines), reading));
+
+const table = (...rows: ReadonlyArray<string>) =>
+  new TextEncoder().encode(Array.join(["Day;Who;What for;Sum;Kind", ...rows], "\n"));
 
 const invoiceFor = (customerId: CustomerId, amount: number, draft = false) =>
   Effect.gen(function* () {
@@ -111,7 +114,11 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
       assert.deepStrictEqual(yield* enter(first, byItself), { entered: 3, matched: 0 });
 
       const next: ReadonlyArray<Line> = [...first, { name: "Ada", amount: "5.00", text: "Again", on: "2025-01-13" }];
-      World.isWith((yield* look(next)).accounts[0], { fresh: 1, known: 3, former: byItself });
+      World.isWith((yield* look(next)).accounts[0], {
+        fresh: 1,
+        known: 3,
+        former: { gateway: "Bank", isAutomatic: true },
+      });
       assert.deepStrictEqual(yield* enter(next), { entered: 1, matched: 0 });
       assert.deepStrictEqual(yield* enter(next), { entered: 0, matched: 0 });
 
@@ -139,6 +146,41 @@ layer(World.layer, { buildPerTest: true })("A statement", (test) => {
         yield* answerOf(asStaff(BankEntries.enter(new TextEncoder().encode("Day;Amount"), byHand))),
         "statement_unreadable",
       );
+    }),
+  );
+
+  test.effect("comes from a table too, which has to be explained only once", () =>
+    Effect.gen(function* () {
+      const first = table("13.01.2025;Ada;INV-1;10,00;1", "14.01.2025;Rent;;-5,00;2");
+      const { accounts, format, table: proposed } = yield* inquiry(BankEntries.look(first));
+      assert.strictEqual(format, "CSV");
+      // Nothing in it says which account it is about.
+      assert.deepStrictEqual(accounts, []);
+      assert.strictEqual(proposed?.isKnown, false);
+      assert.deepStrictEqual(proposed?.columns[1], { name: "Who", example: "Ada" });
+      const layout = yield* Schema.decodeUnknownEffect(StatementLayout)({
+        ...proposed?.layout,
+        columns: ["bookedOn", "party", "text", "amount", null],
+        account: "117-1",
+      });
+      assert.strictEqual(layout.currency, "USD");
+      const [account] = (yield* inquiry(BankEntries.look(first, layout))).accounts;
+      World.isWith(account, { number: "117-1", currency: "USD", fresh: 1, outgoing: 1, unreadable: 0, former: null });
+
+      assert.strictEqual(yield* answerOf(asStaff(BankEntries.enter(first, byHand))), "statement_unreadable");
+      assert.deepStrictEqual(yield* asStaff(BankEntries.enter(first, { ...byHand, layout })), {
+        entered: 1,
+        matched: 0,
+      });
+      World.isWith(yield* from("Ada"), { text: "INV-1", bookedOn: "2025-01-13" });
+
+      const second = yield* inquiry(
+        BankEntries.look(table("13.01.2025;Ada;INV-1;10,00;1", "15.01.2025;Charles;INV-2;7,00;1")),
+      );
+      World.isWith(second.table ?? undefined, { layout, isKnown: true });
+      World.isWith(second.accounts[0], { fresh: 1, known: 1, former: { gateway: "Bank", isAutomatic: false } });
+      const other = yield* inquiry(BankEntries.look(new TextEncoder().encode("Day;Who;Sum\n13.01.2025;Ada;10,00")));
+      assert.deepStrictEqual(other.accounts, []);
     }),
   );
 });

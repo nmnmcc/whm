@@ -115,4 +115,53 @@ layer(services, { timeout: "2 minutes", excludeTestServices: true })("The bank o
       assert.deepStrictEqual(problems, []);
     }).pipe(Effect.scoped),
   );
+
+  it.effect("writes tables as well, and staff say what is in them", () =>
+    Effect.gen(function* () {
+      const page = yield* opened(yield* Office);
+      const problems = listenTo(page);
+      yield* asked(() => page.goto(at("/admin/transactions/bank?do=upload"), { waitUntil: "networkidle" }));
+      const upload = page.locator("dialog[open]");
+      const add = (rows: ReadonlyArray<string>) =>
+        asked(() =>
+          upload.locator("input[type=file]").setInputFiles({
+            name: "umsaetze.csv",
+            mimeType: "text/csv",
+            buffer: Buffer.from(Array.join(["Buchungstag;Wer;Notiz;Betrag", ...rows], "\n")),
+          }),
+        );
+      yield* add(["03.12.2026;Bäckerei Ümit;Danke;12,50", "04.12.2026;Miete;;-900,00"]);
+      const importing = (count: number) =>
+        upload.getByRole("button", { name: count === 1 ? "Import 1 payment" : `Import ${count} payments` });
+      const column = (name: string) => upload.getByRole("combobox", { name, exact: true });
+      yield* asked(() => column("Betrag").waitFor());
+      assert.deepStrictEqual(
+        yield* Effect.forEach(["Buchungstag", "Wer", "Notiz", "Betrag"], (name) =>
+          asked(() => column(name).evaluate((select: HTMLSelectElement) => select.selectedOptions[0]?.label)),
+        ),
+        ["Date", "Not read", "Text", "Amount"],
+      );
+      // Nothing in it says which account it is about.
+      assert.strictEqual(yield* asked(() => importing(1).count()), 0);
+      yield* asked(() => column("Wer").selectOption({ label: "Payer" }));
+      yield* asked(() => upload.getByRole("textbox", { name: "Account" }).fill("117-1"));
+      yield* asked(() => importing(1).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      yield* asked(() => page.setViewportSize(wide));
+      yield* asked(() => column("Betrag").selectOption({ label: "Not read" }));
+      yield* asked(() => upload.getByText("Columns for date and amount required").waitFor());
+      assert.strictEqual(yield* asked(() => importing(1).count()), 0);
+      yield* asked(() => column("Betrag").selectOption({ label: "Amount" }));
+      yield* asked(() => importing(1).click());
+      yield* asked(() => page.getByText("1 imported, 0 matched").waitFor());
+      yield* asked(() => page.locator("main tbody tr").filter({ hasText: "Bäckerei Ümit" }).waitFor());
+
+      // The next one is known.
+      yield* asked(() => page.goto(at("/admin/transactions/bank?do=upload"), { waitUntil: "networkidle" }));
+      yield* add(["03.12.2026;Bäckerei Ümit;Danke;12,50", "05.12.2026;Elif;;1,00", "06.12.2026;Elif;;2,00"]);
+      yield* asked(() => importing(2).waitFor());
+      assert.deepStrictEqual(yield* obstacles(page), []);
+      assert.deepStrictEqual(problems, []);
+    }).pipe(Effect.scoped),
+  );
 });

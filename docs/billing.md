@@ -856,10 +856,23 @@ is there.
 ### Transfers that your bank tells of
 
 wsctl reads the statements that your bank lets you download: open **Billing → Payments → Bank payments** and choose **Upload
-statement**. It takes the formats CAMT.052, CAMT.053 and CAMT.054 of ISO 20022 and MT940 of SWIFT, up to 10 MB. Before
-anything is kept you see which account and which days the file is about, how many payments are new, and how many were imported
-before. So the days of two files may overlap. What went out of the account is only counted and never kept, as your wages and
-your rent are nobody's business in billing.
+statement**. It takes the formats CAMT.052, CAMT.053 and CAMT.054 of ISO 20022, MT940 of SWIFT, and tables in CSV, up to 10
+MB. Before anything is kept you see which account and which days the file is about, how many payments are new, and how many
+were imported before. So the days of two files may overlap. What went out of the account is only counted and never kept, as
+your wages and your rent are nobody's business in billing.
+
+Choose one of the first formats if your bank has them, as they say all of themselves. A table has other columns at every bank, so
+wsctl guesses from their names and from what is in them what each one means, and shows it with an example:
+
+- A payment needs a date and an amount. The amount can have its sign, a column beside it can say whether money came or went, or
+  what came and what went have a column each. Several columns can be parts of the text.
+- The number of your account and its currency are asked for unless the file says them.
+- Whatever you change shows at once how many payments are found. Look at the period above all: days such as 05/12/2026 can be
+  read in two ways.
+- wsctl remembers it for the next file with the same columns.
+
+Keep to one format for each account. Two files of different formats tell of the same payment in different words, so that it would
+come twice.
 
 **Record as** is the way to pay under which the payments get into the books. With automatic matching, a payment is booked at once
 if all three agree: its text names unpaid invoices, whoever paid is their customer, and the amount is what is left to pay of them.
