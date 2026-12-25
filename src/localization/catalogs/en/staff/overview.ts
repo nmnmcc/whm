@@ -54,28 +54,6 @@ export const overview = {
     nobody: "No customers in the last 15 minutes",
     seen: "Last there",
   },
-  income: "Income",
-  today: "Today",
-  month: "This month",
-  year: "This year",
-  compared: "Against yesterday, last month and last year up to the same time",
-  trend: "Orders and income",
-  steps: {
-    day: "Days",
-    month: "Months",
-    year: "Years",
-  },
-  ordersPer: {
-    day: "Orders per day",
-    month: "Orders per month",
-    year: "Orders per year",
-  },
-  incomePer: {
-    day: (c: string) => `Income per day in ${c}`,
-    month: (c: string) => `Income per month in ${c}`,
-    year: (c: string) => `Income per year in ${c}`,
-  },
-  undrawn: "No data",
   newRelease: {
     title: (version: string) => `wsctl ${version} available`,
     about: (running: string, day: string) => `Released on ${day}; running: ${running}`,

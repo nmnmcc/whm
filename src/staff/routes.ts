@@ -132,7 +132,6 @@ import { CurrencyCode, Extension, OptionalLine } from "#domain/Text";
 import { TicketStatusId } from "#domain/TicketStatus";
 import { TodoFilter } from "#domain/Todos";
 import { TransitionFilter } from "#domain/Transitions";
-import { Step } from "#domain/Trend";
 import { UserFilter } from "#domain/Users";
 import { DocumentKind, PayType, ProductStatus, Setup } from "#domain/Vocabulary";
 import { DoneFilter, ListedKind, QueueFilter } from "#domain/Workbench";
@@ -812,12 +811,7 @@ export const StaffRoute = Route.union({
   Role: Route.make("/admin/roles/:id", { params: { id: RoleId } }),
   ApiKeys: Route.make("/admin/keys"),
 
-  Reports: Route.make("/admin/reports", {
-    search: {
-      /** How long the steps of the picture are. */
-      step: Schema.optionalKey(Step),
-    },
-  }),
+  Reports: Route.make("/admin/reports"),
   Report: Route.make("/admin/reports/:name", { params: { name: ReportName }, search: SpanFilter.fields }),
   Exports: Route.make("/admin/exports"),
   Books: Route.make("/admin/books", { search: SpanFilter.fields }),

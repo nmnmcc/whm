@@ -511,8 +511,7 @@ is a permission to **See** it, and others go further and include that one, so ti
 - For projects: **All projects**, **Create projects**, **Edit projects**, with their links and the time of others,
   and **Bill projects**, which has time worked invoiced. Without the first, **See**, **Change** and **Delete** are about the projects that someone is
   responsible for, has a task of, or watches, as [projects](projects.md#who-sees-a-project) say.
-- Each report has its own, as some have figures that not everyone should know. The income at the top of the reports belongs to the
-  report about income. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
+- Each report has its own, as some have figures that not everyone should know. An export is downloaded by whoever may see the records that it holds, such as invoices with **See** of billing,
   and made, changed and removed by whoever may change them. The books belong to billing too.
 
 A role also decides [which kinds of work wait](operating.md#what-waits) for those who have it. That shows nobody what they may

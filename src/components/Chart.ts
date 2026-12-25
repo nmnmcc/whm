@@ -12,6 +12,8 @@ export interface Bar {
   readonly written: string;
   /** Whether it is the one that matters, such as that of today. */
   readonly isHot?: boolean;
+  /** Where a press on it leads, such as to what a month consists of. */
+  readonly href?: string;
 }
 
 /** More names than this do not fit below their bars. Then only the first and the last are seen. */
@@ -43,11 +45,13 @@ const chart =
         h.ol
           .style({ "--zero": `${zero}` })
           .children(
-            ...Array.map(bars, ({ from, isHot = false, label, part, written }, index) =>
+            ...Array.map(bars, ({ from, href, isHot = false, label, part, written }, index) =>
               h.li
                 .key(`${index}`)
                 .children(
-                  h.span.class("chart-name").children(label),
+                  href === undefined
+                    ? h.span.class("chart-name").children(label)
+                    : h.a.class("chart-name", "chart-link").attr("href", href).children(label),
                   h.span
                     .class("chart-plot")
                     .children(

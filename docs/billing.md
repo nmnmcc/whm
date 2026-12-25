@@ -502,7 +502,7 @@ wsctl goes on asking for some hours. Then it shows that in **Operations → Stat
 Some regions have rates of their own that are not published in a way that wsctl could follow, such as Madeira and the
 Azores. Monaco is taxed like France but is a country of its own in an address. If you sell there, add rules by hand.
 
-Two reports are for what you have to declare. For the time that you need, such as the last quarter, press **Choose days**.
+Two reports are for what you have to declare. Both begin with this quarter, and **Choose days** has any other time.
 **Taxes by country** has the taxable amount and the tax for each country and rate, for the one-stop shop of the European
 Union, and **Reverse charge** has the companies that owed the tax themselves, by their VAT number, for the recapitulative
 statement. Both count an invoice on the day on which it was paid, each currency by itself.
@@ -1938,9 +1938,18 @@ is, and services and domains that were ordered cost what was agreed.
 
 If you make another currency the default, the fees and the rates are converted, and prices stay.
 
-Reports show each currency by itself.
+Reports show each currency by itself. Only the list of the reports adds them up, at the exchange rates of now.
 
 ## Reports
+
+A report about a period begins with a usual one: this month for most of them, this quarter for taxes and support, and this year for
+churn and the comparison with the year before. Above it are other periods, and **Choose days** has any days. Beside each sum
+stands how much more or less it is than in as many days before.
+
+What a report is made of stands below its figures, for the same period: below **Income** each payment, below **Taxes** the
+taxes by country, the companies that owe the tax themselves, and the invoices, below **Unpaid amounts by age** who owes how much and
+each unpaid invoice. Each is a report of its own as well, with a file. Months are drawn, and a press on one shows its days. The names of
+customers, services, invoices and tickets lead to them.
 
 Taxes and the sales of products count when they are paid, and in the period of the payment. A credit note or a debit note
 counts on its own day, and only if its invoice was paid. So the numbers of a month that is over stay as they were reported,
@@ -1949,6 +1958,13 @@ system](moving-in.md#invoices-of-the-past) is in none of them.
 
 Some reports look ahead or compare:
 
+- **Churn** lists the services and domains that ended in the period, with the cause and what each brought in a month, and those
+  that are still to end. A domain ended when it expired, was deleted or was moved away. If nobody asked for the end of a
+  service, its cause is that it was not paid if the time that was paid for was over, and **Other** if not. Below stand the
+  causes, and how many services and domains there were at the start of each month and which share of them ended in it. The
+  months leave add-ons out.
+- **Expiring without renewal** has the domains that expire within 30 days without anybody having paid for more, and the stored
+  cards that expire by the end of the next month.
 - **Expected renewals** counts what renews in the next twelve months by the month in which it is due: active services,
   add-ons and domains that renew by themselves, at the price agreed less the discount of the group. A service that is to
   end is in it up to that day. What was due before this month is not, as that is among the unpaid invoices.

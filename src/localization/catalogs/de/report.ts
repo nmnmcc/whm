@@ -30,7 +30,7 @@ export const report: Messages["report"] = {
       about: "Bestellungen, Rechnungen, Anfragen und Kündigungsanträge nach Tag",
     },
     income: {
-      title: "Einnahmen nach Monat",
+      title: "Einnahmen",
       about: "Eingegangene Zahlungen, Erstattungen und Gebühren der Zahlungsanbieter",
     },
     gateways: {
@@ -57,10 +57,7 @@ export const report: Messages["report"] = {
       title: "Umkehrung der Steuerschuld",
       about: "Zahlungen von Unternehmen in anderen Ländern nach USt-IdNr., für die Zusammenfassende Meldung",
     },
-    aging: {
-      title: "Unbezahlte Rechnungen",
-      about: "Offene Beträge nach Dauer der Überfälligkeit",
-    },
+    aging: { title: "Offene Beträge nach Alter", about: "Offene Beträge nach Dauer der Überfälligkeit" },
     customers: {
       title: "Neue Kundenkonten und Bestellungen",
       about: "Registrierungen, davon heute mit aktivem Dienst, und Bestellungen",
@@ -75,7 +72,34 @@ export const report: Messages["report"] = {
       title: "Partnerprogramm",
       about: "Geworbene Kundenkonten und Provisionen nach Partner",
     },
-    cancellations: { title: "Kündigungen", about: "Dienste mit Kündigungsantrag und die Gründe" },
+    payments: { title: "Zahlungen und Erstattungen", about: "Jede Zahlung und Erstattung mit Gebühr und Rechnung" },
+    tax_documents: {
+      title: "Belege zu den Steuern",
+      about: "Rechnungen und Korrekturen, aus denen sich die Steuern des Zeitraums ergeben",
+    },
+    debtors: {
+      title: "Offene Beträge nach Kundenkonto",
+      about: "Was jedes Kundenkonto schuldet, nach Dauer der Überfälligkeit",
+    },
+    unpaid_invoices: {
+      title: "Unbezahlte Rechnungen",
+      about: "Jede unbezahlte Rechnung, am längsten überfällige zuerst",
+    },
+    leaving: { title: "Abgänge", about: "Dienste und Domains, die im Zeitraum beendet wurden oder enden sollen" },
+    expiring: {
+      title: "Ablauf ohne Verlängerung",
+      about:
+        "Domains, die binnen 30 Tagen ohne bezahlte Verlängerung ablaufen, und Karten, die bis Ende nächsten Monats ablaufen",
+    },
+    causes: { title: "Anlässe der Abgänge", about: "Beendete und endende Dienste und Domains nach Anlass" },
+    churn: {
+      title: "Abgänge nach Monat",
+      about: "Dienste und Domains zu Monatsbeginn und davon im Monat beendete, ohne Zusatzleistungen",
+    },
+    reply_days: {
+      title: "Erste Antwort nach Wochentag",
+      about: "Median der Zeit bis zur ersten Antwort, nach Wochentag der Anfrage",
+    },
     domains: { title: "Ablaufende Domains", about: "Domains, die innerhalb von 60 Tagen ablaufen" },
     domain_notices: {
       title: "Ablaufhinweise",
@@ -140,6 +164,20 @@ export const report: Messages["report"] = {
     },
   },
   column: {
+    daysLate: "Tage überfällig",
+    notices: "Mahnungen",
+    item: "Gegenstand",
+    startedOn: "Begonnen am",
+    isEnded: "Beendet",
+    toldOn: "Benachrichtigt am",
+    items: "Dienste und Domains",
+    weekday: "Wochentag",
+    atStart: "Zu Beginn",
+    notDue: "Nicht fällig",
+    upTo30: "1–30 Tage",
+    upTo60: "31–60 Tage",
+    upTo90: "61–90 Tage",
+    over90: "Über 90 Tage",
     renewals: "Verlängerungen",
     expected: "Erwartet",
     netYearBefore: "Netto im Vorjahr",
@@ -312,9 +350,9 @@ export const report: Messages["report"] = {
     over_90: "Über 90 Tage",
   },
   source: { product: "Produkt", addon: "Zusatzleistung", domain: "Domain" },
+  expiring: { domain: "Domain", card: "Karte" },
   answer: { yes: "Ja", no: "Nein" },
   unanswered: "Keine Antwort",
   everyYears: (years) => plural(years, { one: "Jährlich", other: `Alle ${years.text} Jahre` }),
   perCurrency: "Beträge je Währung, nicht addiert",
-  converted: "Summe, umgerechnet zu den festgelegten Wechselkursen",
 };

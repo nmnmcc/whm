@@ -1,6 +1,7 @@
 /** The values of reports as their readers see them. */
-import { Array, Predicate, Record, Result } from "effect";
+import { Array, Predicate, Record, Result, Schema } from "effect";
 
+import { addDays, CalendarDate } from "#domain/CalendarDate";
 import { Destination, type OwnCorrectionKind } from "#domain/Corrections";
 import { CreditReason, type OwnCreditEntry } from "#domain/Credit";
 import { differing, type DomainFacts, type DomainFinding } from "#domain/Domains";
@@ -10,7 +11,9 @@ import type { ModuleKind, NamedModules } from "#domain/Modules";
 import type { PaidBy, PaymentView, WayToPay } from "#domain/Payments";
 import { Cell } from "#domain/Reports";
 import { Suspension } from "#domain/Suspension";
+import { HostName } from "#domain/Text";
 import type { Translated } from "#domain/Translated";
+import { EndCause } from "#domain/Vocabulary";
 
 import type { Messages } from "./Messages.ts";
 import { purchasesName } from "./Purchases.ts";
@@ -116,6 +119,12 @@ export const creditContents = (
     : CreditReason.match(reason, words.messages.credit(words.format));
 };
 
+const isHostName = Schema.is(HostName);
+const isEndCause = Schema.is(EndCause);
+
+/** The days of its week have the names of all days. */
+const someMonday = CalendarDate.make("2024-01-01");
+
 export const cellText = (
   cell: Cell,
   words: Words<Pick<Messages, "credit" | "document" | "report" | "suspension" | "vocabulary">>,
@@ -129,15 +138,22 @@ export const cellText = (
     Rate: ({ value }) => format.rate(value),
     Day: ({ value }) => format.day(value),
     Month: ({ value }) => format.month(value),
+    Weekday: ({ value }) => format.weekday(addDays(someMonday, value - 1), "long"),
     Text: ({ value }) => (Predicate.isString(value) ? value : translate(value)),
+    Record: ({ value: { about, name } }) => {
+      if (!Predicate.isString(name)) return translate(name);
+      return about?._tag === "Domain" && isHostName(name) ? format.host(name) : name;
+    },
     Domain: ({ value }) => format.host(value),
     Country: ({ value }) => format.country(value),
     Module: ({ value }) => moduleName(value, { modules, translate }),
     Gateway: ({ value }) => moduleName(value, { modules, translate }),
     Registrar: ({ value }) => moduleName(value, { modules, translate }),
     Age: ({ value }) => messages.report.age[value],
-    EndCause: ({ value }) => messages.vocabulary.endCause[value],
+    Cause: ({ value }) =>
+      isEndCause(value) ? messages.vocabulary.endCause[value] : messages.vocabulary.domainStatus[value],
     Source: ({ value }) => messages.report.source[value],
+    Expiring: ({ value }) => messages.report.expiring[value],
     Answer: ({ value }) => messages.report.answer[value ? "yes" : "no"],
     CustomerStatus: ({ value }) => messages.vocabulary.customerStatus[value],
     ServiceStatus: ({ value }) => messages.vocabulary.serviceStatus[value],
