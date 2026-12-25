@@ -55,6 +55,54 @@ layer(services, {
     }).pipe(Effect.scoped),
   );
 
+  it.effect("lead whoever is not signed in any more to the sign-in, but keep what is not saved", () =>
+    Effect.gen(function* () {
+      const { url } = yield* Installation;
+      const context = yield* visitor(yield* browsers, { baseURL: url, locale: "en", viewport: wide });
+      yield* signIn(context, url, "customer", lena);
+      const page = yield* opened(context);
+      const dialogs: Array<string> = [];
+      page.on("dialog", (dialog) => {
+        dialogs.push(dialog.type());
+        void dialog.accept();
+      });
+      yield* asked(() => page.clock.install());
+      const over = page.getByRole("alertdialog", { name: "Nicht angemeldet" });
+      /** So long that every page has asked for something by itself. */
+      const later = asked(() => page.clock.runFor("00:30"));
+
+      yield* asked(() => page.goto(at("/tickets/new"), { waitUntil: "networkidle" }));
+      yield* asked(() => page.locator("main form select").first().selectOption({ index: 1 }));
+      const message = page.locator('main form [name="message"]');
+      yield* asked(() => page.locator('main form [name="subject"]').fill("A question"));
+      yield* asked(() => message.fill("Where do I begin?"));
+      yield* asked(() => context.clearCookies());
+      yield* later;
+      // Whoever is still writing is left alone.
+      assert.isFalse(yield* asked(() => over.isVisible()));
+      const submit = asked(() => page.locator("main form button[type=submit]").click());
+      yield* submit;
+      const [door] = yield* asked(() =>
+        Promise.all([context.waitForEvent("page"), over.getByRole("link", { name: "Anmelden" }).click()]),
+      );
+      yield* asked(() => door.waitForURL("**/login?next=*"));
+      yield* later;
+      yield* asked(() => over.waitFor({ state: "hidden" }));
+      yield* signIn(context, url, "customer", lena);
+      assert.strictEqual(yield* asked(() => message.inputValue()), "Where do I begin?");
+      yield* submit;
+      yield* asked(() => page.waitForURL(/\/tickets\/[A-Z\d]+$/u));
+      assert.deepStrictEqual(dialogs, []);
+
+      // Without anything to lose, the page makes way for the sign-in, which leads back to it.
+      yield* asked(() => page.goto(at("/invoices"), { waitUntil: "networkidle" }));
+      yield* asked(() => context.clearCookies());
+      yield* later;
+      yield* asked(() => page.waitForURL("**/login?next=*"));
+      assert.deepStrictEqual(dialogs, []);
+    }).pipe(Effect.scoped),
+  );
+
   it.effect("find the tickets of a customer by what was said in them, at an address that says so", () =>
     Effect.gen(function* () {
       const { url } = yield* Installation;

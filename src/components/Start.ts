@@ -10,6 +10,7 @@ import { Confirmer, confirming } from "./Confirming.ts";
 import type { Signal } from "./Early.ts";
 import { noticing, renewing } from "./Outdated.ts";
 import { proving } from "./Proving.ts";
+import { heeding, SessionStanding } from "./SessionOver.ts";
 import { type Said, solver } from "./Widgets.ts";
 
 /** What the server has put into the page under a name. It is as whole as the page is. */
@@ -27,11 +28,10 @@ export const container = Effect.orDie(Effect.fromNullishOr(document.querySelecto
 export const baseOf = ({ url }: SiteView): string => new URL(url).pathname;
 
 /**
- * Calls the API of the installation, which is below `base`. Only the end of a
- * session makes it answer 401. The server then knows best where to go on, so
- * that the page is asked for again. Where wsctl wants to know that a person is
- * there, the puzzle is solved and the request sent again, and so it is where
- * whoever is signed in has to show first that it is them.
+ * Calls the API of the installation, which is below `base`. Where wsctl wants
+ * to know that a person is there, the puzzle is solved and the request sent
+ * again, and so it is where whoever is signed in has to show first that it is
+ * them. The page is told when the session is over.
  */
 export const http = (base: string, said: Said) =>
   Layer.effect(
@@ -44,7 +44,7 @@ export const http = (base: string, said: Said) =>
         proving(yield* solver(said)),
         HttpClient.mapRequest(HttpClientRequest.prependUrl(base)),
         noticing,
-        HttpClient.tap(({ status }) => (status === 401 ? Effect.sync(() => window.location.reload()) : Effect.void)),
+        heeding(yield* SessionStanding),
       );
     }),
   ).pipe(Layer.provide([FetchHttpClient.layer, Digest.layerWebCrypto]));

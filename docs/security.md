@@ -284,6 +284,10 @@ also for those who are signed in already. Before you change it, it is
 | Staff     | 12 hours           | 7 days            | from 15 minutes on, up to 30 days in any case |
 | Customers | 14 days            | 90 days           | from 1 hour on, up to a year in any case      |
 
+Once a session is over, its page makes way for the sign-in as soon as it asks for something, and comes back afterwards. If
+something on it was entered and not sent, the page stays as it is, and leads to the sign-in when that is sent. What the page
+shows can be read until then, so lock your screen when you leave.
+
 The browser keeps a random token in a cookie that scripts cannot read and that is only sent over HTTPS. The database has only
 a digest of it. Whoever changes their password is signed out everywhere else.
 

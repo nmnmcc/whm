@@ -149,6 +149,7 @@ export const common: Common = {
     question: "Descartar alterações",
     label: "Descartar",
   },
+  signedOut: "O que foi digitado continua nesta página; a entrada na conta abre em outra janela",
   cancel: "Cancelar",
   close: "Fechar",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

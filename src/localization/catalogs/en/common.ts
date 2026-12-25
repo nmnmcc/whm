@@ -154,6 +154,8 @@ export const common = {
     question: "Discard changes",
     label: "Discard",
   },
+  /** Before somebody sends something whose session is over. */
+  signedOut: "What was entered stays on this page; sign-in opens in another window",
   cancel: "Cancel",
   close: "Close",
   /** Above the puzzle of a service that is not sure that a person sends a form. */

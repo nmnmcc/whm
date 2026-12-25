@@ -142,6 +142,7 @@ export const common: Common = {
     question: "変更を破棄",
     label: "破棄する",
   },
+  signedOut: "入力内容はこのページに残り、ログインは別のウィンドウで開きます",
   cancel: "キャンセル",
   close: "閉じる",
   /** Above the puzzle of a service that is not sure that a person sends a form. */
