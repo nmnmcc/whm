@@ -109,52 +109,54 @@ export const MailAgain = Html.component({
       return Front(h, {
         props: { name: "do", title: isOpen ? own.again : null },
         slots: {
-          form: Loaded(h, words, h.queries.belongings, ({ people }) => {
-            const before = Array.findFirst(people, ({ email }) => email === mail.recipient);
-            return AgainForm(h, {
-              props: {
-                subject,
-                success: own.sentAgain,
-                initial: {
-                  to: Option.match(before, { onNone: () => ({ _tag: "Owner" }), onSome: Struct.get("addressee") }),
-                  language: mail.language,
-                },
-              },
-              onEmit: { Sent: () => Message.Sent() },
-              view: (form) => {
-                const fields = Fields.of(h, words, form);
-                const { to } = form.whole.value;
-                return fields.sections(
-                  h.div.class("form").children(
-                    fields.select(
-                      {
-                        path: "to",
-                        value: keyOf(to),
-                        set: (key) => ({
-                          ...form.whole.value,
-                          to: Option.match(
-                            Array.findFirst(people, ({ addressee }) => keyOf(addressee) === key),
-                            { onNone: () => to, onSome: Struct.get("addressee") },
-                          ),
-                        }),
-                      },
-                      { label: own.to, options: peopleIn(texts, people) },
-                    ),
-                    mail.languages.length > 1 &&
-                      fields.select(fields.cell("language"), {
-                        label: words.messages.common.language,
-                        options: Array.map(mail.languages, (value) => ({ value, label: endonyms[value] })),
+          form: isOpen
+            ? Loaded(h, words, h.queries.belongings, ({ people }) => {
+                const before = Array.findFirst(people, ({ email }) => email === mail.recipient);
+                return AgainForm(h, {
+                  props: {
+                    subject,
+                    success: own.sentAgain,
+                    initial: {
+                      to: Option.match(before, { onNone: () => ({ _tag: "Owner" }), onSome: Struct.get("addressee") }),
+                      language: mail.language,
+                    },
+                  },
+                  onEmit: { Sent: () => Message.Sent() },
+                  view: (form) => {
+                    const fields = Fields.of(h, words, form);
+                    const { to } = form.whole.value;
+                    return fields.sections(
+                      h.div.class("form").children(
+                        fields.select(
+                          {
+                            path: "to",
+                            value: keyOf(to),
+                            set: (key) => ({
+                              ...form.whole.value,
+                              to: Option.match(
+                                Array.findFirst(people, ({ addressee }) => keyOf(addressee) === key),
+                                { onNone: () => to, onSome: Struct.get("addressee") },
+                              ),
+                            }),
+                          },
+                          { label: own.to, options: peopleIn(texts, people) },
+                        ),
+                        mail.languages.length > 1 &&
+                          fields.select(fields.cell("language"), {
+                            label: words.messages.common.language,
+                            options: Array.map(mail.languages, (value) => ({ value, label: endonyms[value] })),
+                          }),
+                      ),
+                      Option.match(read(form.whole.value), {
+                        onNone: () => null,
+                        onSome: (again) => Preview(h, { props: { mail: subject, again } }),
                       }),
-                  ),
-                  Option.match(read(form.whole.value), {
-                    onNone: () => null,
-                    onSome: (again) => Preview(h, { props: { mail: subject, again } }),
-                  }),
-                  fields.finish(own.again, back),
-                );
-              },
-            });
-          }),
+                      fields.finish(own.again, back),
+                    );
+                  },
+                });
+              })
+            : null,
         },
       });
     },
