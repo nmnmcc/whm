@@ -208,7 +208,6 @@ export const rule: Messages["rule"] = {
   order_brings_nothing_back: "Nothing in this order can be brought back",
   order_is_pending: "Order already pending",
   order_label_unfit: "Label is for orders with another status",
-  order_not_paid: "No payment to refund for this order",
   order_not_refunded: "Order cancelled, amount now credit of the account; refund by the payment provider failed",
   order_not_withdrawn: "Order neither cancelled nor marked as fraud",
   order_labels_name_taken: "Name already used by another order status",

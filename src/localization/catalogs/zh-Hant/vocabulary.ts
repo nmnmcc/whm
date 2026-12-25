@@ -221,6 +221,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "已取消",
     fraud: "詐騙",
   },
+  refusalReason: {
+    unavailable: "無法提供",
+    wish: "客戶要求",
+    duplicate: "重複下單",
+    details: "客戶資料有誤或不全",
+    unpaid: "未付款",
+    other: "其他",
+    fraud: "詐騙",
+  },
   endCause: {
     wish: "客戶要求",
     unpaid: "未付款",

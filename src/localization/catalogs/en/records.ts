@@ -186,7 +186,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `Gave up dispute ${reference}`,
   OrderPlaced: ({ order }) => `Placed order ${order}`,
   OrderAccepted: ({ order }) => `Accepted order ${order}`,
-  OrderCancelled: ({ order }) => `Cancelled order ${order}`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `Cancelled order ${order}` : `Cancelled order ${order}: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Marked order ${order} as fraudulent`,
   OrderReopened: ({ order }) => `Set order ${order} back to pending`,
   OrderNoted: ({ order }) => `Changed the notes of order ${order}`,

@@ -1,14 +1,16 @@
-/** Orders that staff cancel or mark as fraud, with what becomes of the money, and how they come back or go for good. */
+/** Orders that staff refuse, with what becomes of the money, and how they come back or go for good. */
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { Array, Boolean, Effect, Predicate, Result, Struct } from "effect";
 
 import * as CalendarDate from "#domain/CalendarDate";
+import type { Consequence } from "#domain/Consequences";
 import { restOf } from "#domain/Corrections";
 import { Refused } from "#domain/Errors";
 import type { DomainExtraId, DomainId, OrderId, ServiceId } from "#domain/Ids";
-import type { Reimbursement, Withdrawal } from "#domain/Orders";
-import { isLiveService, isOpenService, type ServiceStatus } from "#domain/Vocabulary";
+import type { Refusal } from "#domain/Orders";
+import { isLiveService, isOpenService, type RefusalReason, type ServiceStatus } from "#domain/Vocabulary";
 
+import { foretold } from "./Consequences.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
@@ -16,11 +18,12 @@ import * as Domains from "./Domains.ts";
 import * as Failures from "./Failures.ts";
 import * as FirstPayments from "./FirstPayments.ts";
 import * as Invoices from "./Invoices.ts";
-import { provision } from "./Jobs.ts";
+import { mailCustomer, provision } from "./Jobs.ts";
 import * as Ledger from "./Ledger.ts";
-import { accountWording, asked, auditAccount, Office, operation } from "./Operation.ts";
+import { accountWording, asked, auditAccount, inquiry, Office, operation } from "./Operation.ts";
 import { find, type Found, isUntouched, reference, withOwnerOf } from "./Orders.ts";
 import * as Payments from "./Payments.ts";
+import { ofCustomer } from "./Reference.ts";
 import * as Renewals from "./Renewals.ts";
 import * as Services from "./Services.ts";
 import * as Stock from "./Stock.ts";
@@ -50,6 +53,11 @@ const divided = Effect.fnUntraced(function* (items: ReadonlyArray<Invoices.Item>
   );
 });
 
+/** How an order is withdrawn. Without a reason, nobody has said one. */
+interface Withdrawal extends Pick<Refusal, "endsRunning"> {
+  readonly reason?: RefusalReason;
+}
+
 /**
  * Withdraws an order: whatever was not set up yet, and what is unpaid for it.
  * What runs already goes on and is owed for, unless it shall be deleted. So
@@ -57,10 +65,8 @@ const divided = Effect.fnUntraced(function* (items: ReadonlyArray<Invoices.Item>
  * the operator pays for it. Answers which services and domains go with the
  * order.
  */
-export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
-  id: OrderId,
-  { as: status, endsRunning }: Withdrawal,
-) {
+export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (id: OrderId, { endsRunning, reason }: Withdrawal) {
+  const status = reason === "fraud" ? "fraud" : "cancelled";
   const writer = yield* Writer;
   const { orders, services, domains } = tables;
   const order = yield* asked(find(id));
@@ -116,7 +122,11 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
   yield* Renewals.resume(
     Array.filter(dropped, ({ domainId, serviceId }) => !gone.services.has(serviceId) && !gone.domains.has(domainId)),
   );
-  yield* auditAccount({ _tag: status === "fraud" ? "OrderMarkedFraud" : "OrderCancelled", ...reference(order) });
+  yield* auditAccount(
+    reason === "fraud"
+      ? { _tag: "OrderMarkedFraud", ...reference(order) }
+      : { _tag: "OrderCancelled", ...reference(order), ...(reason === undefined ? {} : { cause: reason }) },
+  );
   return gone;
 });
 
@@ -124,23 +134,20 @@ export const withdraw = Effect.fn("Withdrawals.withdraw")(function* (
 export const cancel = Effect.fn("Withdrawals.cancel")(function* (id: OrderId) {
   const order = yield* asked(find(id));
   if (!isUntouched(order)) return yield* Ledger.refuse("order_not_cancellable");
-  return yield* Effect.asVoid(withdraw(id, { as: "cancelled", endsRunning: false }));
+  return yield* Effect.asVoid(withdraw(id, { endsRunning: false }));
 });
 
 /**
- * Withdraws an order and takes back with a credit note what its invoice was
- * paid for of that. The money becomes credit, apart from what the payment
- * provider is to pay back, which is answered.
+ * Takes back with a credit note what an order that is withdrawn was paid for. The money becomes credit, apart from what the
+ * payment provider is to pay back. Answers the credit note and that, or nothing if nothing was paid.
  */
-const giveBack = Effect.fnUntraced(function* (id: OrderId, { way, ...withdrawal }: Reimbursement) {
-  const order = yield* asked(find(id));
-  if (order.invoice?.status !== "paid") return yield* Ledger.refuse("order_not_paid");
-  const gone = yield* withdraw(id, withdrawal);
+const giveBack = Effect.fnUntraced(function* (order: Found, gone: Part, isReturned: boolean) {
+  if (order.invoice?.status !== "paid") return null;
   const invoice = yield* Ledger.invoiceOf(order.invoice.id);
   const [taken] = yield* divided(Corrections.billedOf(invoice), gone);
   // What was free has nothing that could be taken back.
   const owed = Array.filter(taken, (item) => restOf(item) !== 0);
-  if (Array.isReadonlyArrayEmpty(owed)) return { invoiceId: invoice.id, refunds: [] };
+  if (Array.isReadonlyArrayEmpty(owed)) return null;
   const { messages } = yield* accountWording;
   const correctionId = yield* Corrections.credit(
     invoice,
@@ -150,20 +157,67 @@ const giveBack = Effect.fnUntraced(function* (id: OrderId, { way, ...withdrawal 
   );
   yield* Invoices.announce("CreditNoteIssued", correctionId);
   const left = yield* Ledger.giveBack(yield* Ledger.again(invoice), order.number);
-  const refunds = way === "provider" ? yield* Payments.returnable(yield* Ledger.again(invoice), left) : [];
-  return { invoiceId: invoice.id, refunds };
+  const refunds = isReturned ? yield* Payments.returnable(yield* Ledger.again(invoice), left) : [];
+  return { correctionId, invoiceId: invoice.id, refunds };
 });
 
-/** Withdraws an order and gives back what was paid for it. The order is withdrawn even if the payment provider refuses. */
-export const refund = Effect.fn("Withdrawals.refund")(function* (id: OrderId, reimbursement: Reimbursement) {
-  const { invoiceId, refunds } = yield* operation(withOwnerOf(id)(giveBack(id, reimbursement)));
+/** Withdraws an order as staff have decided, and tells its customer. */
+const settle = Effect.fnUntraced(function* (id: OrderId, { isMailed, message, money, ...withdrawal }: Refusal) {
+  const order = yield* asked(find(id));
+  const gone = yield* withdraw(id, withdrawal);
+  const given = money === "keep" ? null : yield* giveBack(order, gone, money === "provider");
+  if (isMailed) yield* mailCustomer(order.customerId, { _tag: "OrderCancelled", orderId: id, message });
+  return given;
+});
+
+/** Refuses an order and gives back what was paid for it. It is refused even if the payment provider pays nothing back. */
+export const refuse = Effect.fn("Withdrawals.refuse")(function* (id: OrderId, refusal: Refusal) {
+  const given = yield* operation(withOwnerOf(id)(settle(id, refusal)));
+  if (given === null) return;
   yield* Effect.forEach(
-    refunds,
+    given.refunds,
     ({ amount, payment }) =>
-      Payments.refund(payment, { amount, way: { _tag: "Gateway" }, invoiceId, reason: "", notify: false }),
+      Payments.refund(payment, {
+        amount,
+        way: { _tag: "Gateway" },
+        invoiceId: given.invoiceId,
+        reason: "",
+        notify: false,
+      }),
     { discard: true },
   ).pipe(
     Effect.catchTag("ModuleError", ({ detail }) => Effect.fail(new Refused({ rule: "order_not_refunded", detail }))),
+  );
+});
+
+/**
+ * What it would bring with it to refuse some orders: the credit notes, the invoices that go, and the mails. If none of them
+ * can be refused, it is refused as the first of them is.
+ */
+export const foresee = Effect.fn("Withdrawals.foresee")(function* (ids: ReadonlyArray<OrderId>, refusal: Refusal) {
+  const { read } = yield* Database;
+  const orders = yield* inquiry(
+    read.query.orders.findMany({ where: { id: { in: [...ids] } }, columns: { id: true, customerId: true } }),
+  );
+  return yield* foretold(
+    Array.dedupe(Array.map(orders, Struct.get("customerId"))),
+    Effect.gen(function* () {
+      const tried = yield* Effect.forEach(orders, ({ id }) => Effect.result(withOwnerOf(id)(settle(id, refusal))));
+      const [settled, failures] = Array.partition(tried, (each) => each);
+      const [failure] = failures;
+      if (failure !== undefined && Array.isReadonlyArrayEmpty(settled)) return yield* failure;
+      const notes = yield* read.query.corrections.findMany({
+        where: { id: { in: Array.map(Array.filter(settled, Predicate.isNotNull), Struct.get("correctionId")) } },
+        columns: { number: true, total: true },
+        with: { invoice: { columns: {}, with: { customer: ofCustomer } } },
+        orderBy: { id: "asc" },
+      });
+      return Array.map(notes, ({ invoice: { customer }, number, total }): Consequence => ({
+        _tag: "CreditNote",
+        number,
+        of: { amount: total, currency: customer.money },
+      }));
+    }),
   );
 });
 

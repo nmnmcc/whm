@@ -245,7 +245,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `放棄爭議 ${reference}`,
   OrderPlaced: ({ order }) => `送出訂單 ${order}`,
   OrderAccepted: ({ order }) => `接受訂單 ${order}`,
-  OrderCancelled: ({ order }) => `取消訂單 ${order}`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `取消訂單 ${order}` : `取消訂單 ${order}：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `將訂單 ${order} 標記為詐騙`,
   OrderReopened: ({ order }) => `將訂單 ${order} 恢復為待處理`,
   OrderNoted: ({ order }) => `修改訂單 ${order} 的備註`,

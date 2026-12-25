@@ -129,6 +129,14 @@ export const mail: Messages["mail"] = {
         given("link", "請求書はこちらでご確認いただけます。\n{{link}}"),
       ),
     },
+    OrderCancelled: {
+      subject: "ご注文 {{order}} の取り消し",
+      body: letter(
+        "ご注文 {{order}} は取り消されました。",
+        given("message", "{{message}}"),
+        "ご注文はこちらでご確認いただけます。\n{{link}}",
+      ),
+    },
     InvoiceCreated: {
       subject: "請求書 {{invoice}}",
       body: letter(

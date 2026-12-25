@@ -53,6 +53,7 @@ import type { Term } from "#domain/Terms";
 import type {
   ActorKind,
   EndCause,
+  RefusalReason,
   Closers,
   ContactPermission,
   PermissionArea,
@@ -339,6 +340,7 @@ export interface Vocabulary {
   /** The same for whoever placed it. */
   readonly ownOrderStatus: Names<OwnOrderStatus>;
   readonly serviceStatus: Names<ServiceStatus>;
+  readonly refusalReason: Names<RefusalReason>;
   readonly endCause: Names<EndCause>;
   readonly queueKind: Names<QueueKind>;
   readonly domainKind: Names<DomainKind>;

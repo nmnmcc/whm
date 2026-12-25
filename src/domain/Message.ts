@@ -124,6 +124,8 @@ export const Message = Schema.TaggedUnion({
   /** Goes to both the former owner of an account and the new one. */
   OwnerChanged: { customerId: CustomerId },
   OrderConfirmation: { orderId: OrderId },
+  /** With what staff have written about it, if anything. */
+  OrderCancelled: { orderId: OrderId, message: Schema.String },
   InvoiceCreated: { invoiceId: InvoiceId },
   InvoiceReminder: { invoiceId: InvoiceId },
   /** How many of these there are about the invoice, with this one. */
@@ -379,6 +381,7 @@ export const kinds: Record<Purpose, MailKind> = {
   AddressChanged: "general",
   OwnerChanged: "general",
   OrderConfirmation: "product",
+  OrderCancelled: "product",
   InvoiceCreated: "invoice",
   InvoiceReminder: "invoice",
   InvoiceOverdue: "invoice",

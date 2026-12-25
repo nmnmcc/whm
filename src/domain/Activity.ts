@@ -40,6 +40,7 @@ import { FileKind } from "./Stores.ts";
 import { Term } from "./Terms.ts";
 import { CountryCode, HostName } from "./Text.ts";
 import {
+  CancelReason,
   CorrectionKind,
   CustomerStatus,
   DocumentKind,
@@ -276,7 +277,8 @@ export const Activity = Schema.TaggedUnion({
 
   OrderPlaced: Order,
   OrderAccepted: Order,
-  OrderCancelled: Order,
+  /** Without a cause, nobody said one: the customer did it, or nobody has paid. */
+  OrderCancelled: { ...Order, cause: Schema.optionalKey(CancelReason) },
   OrderMarkedFraud: Order,
   OrderReopened: Order,
   /** The customer has changed what they say about it. */

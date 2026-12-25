@@ -1,27 +1,25 @@
 /**
- * The work on one order: what it is, what is worth a look, and what can be
- * done. It is a page of its own and stands beside the queue, where the next
- * order takes its place once one is done. Then it stays the same part of the
- * page, so that whoever presses its keys or buttons goes on from there.
+ * The work on one order: what it is, what there is to know of it, and what can
+ * be done. It is a page of its own and stands beside the queue, where it stays
+ * once it is done, so that everybody sees what came of it.
  */
-import { Array, Effect, Option, Schema, Stream } from "effect";
+import { Array, Option, Schema } from "effect";
 import { IpNetwork } from "effect/net";
 import { AsyncResult } from "effect/reactivity";
-import { Command, Component, Router, Subscription, UiHttpApi, UiSchema, type View } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html, HtmlSubscription } from "effect/ui/html";
 import { ToastProvider } from "effect/ui/kit";
 
-import { Button, IconButton, LinkButton } from "#components/Button";
+import { Button, LinkButton } from "#components/Button";
 import { explain, Failure } from "#components/Failure";
 import { Front } from "#components/Front";
-import type { IconName } from "#components/Icon";
 import { Loaded, LoadedPage } from "#components/Loaded";
 import { Menu, MenuButton, MenuPart } from "#components/Menu";
 import * as More from "#components/More";
 import { Page } from "#components/Page";
-import { Detail, Figures, Part } from "#components/Record";
+import { Detail, Figures, Head, Part } from "#components/Record";
 import { Rights } from "#components/Rights";
-import { Empty, Facts, Moment } from "#components/Show";
+import { Breaking, Empty, Facts, Moment } from "#components/Show";
 import { OrderBadge } from "#components/Status";
 import { told } from "#components/Toasts";
 import { undoable, undone } from "#components/Undo";
@@ -29,12 +27,11 @@ import { Words } from "#components/Words";
 import { BlockInput } from "#domain/Blocks";
 import { OrderId } from "#domain/Ids";
 import { networkOfVisitor } from "#domain/Network";
-import { type Acceptance, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
-import { moduleName } from "#localization/Cells";
+import { type Acceptance, paymentOf, StaffOrderFilter, type StaffOrderView, WithdrawnStatus } from "#domain/Orders";
 
 import { commands, outside, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceNumber } from "../../Links.ts";
 import { OrderForm, StaffRoute } from "../../routes.ts";
 import { taken } from "../../Taken.ts";
 import { Texts } from "../../Texts.ts";
@@ -44,7 +41,7 @@ import { RetryButton } from "../logs/Retry.ts";
 import { TroubleText } from "../logs/TroubleText.ts";
 import { LabelTag } from "./Labels.ts";
 import { AcceptOrder, Ending, OrderForms } from "./OrderForms.ts";
-import { Fates, Items, Signals } from "./OrderParts.ts";
+import { Checks, Items } from "./OrderParts.ts";
 
 const group = "staffOrders";
 
@@ -114,7 +111,6 @@ const Message = UiSchema.TaggedEnum({
   Finished: {},
   TookBack: {},
   Reopened: { id: OrderId },
-  Rested: {},
 });
 
 const { Order: address, Orders: list } = Router.navigable(StaffRoute);
@@ -138,12 +134,6 @@ const isWithdrawn = Schema.is(WithdrawnStatus);
 /** What is told of one order takes the place of what was told of the one before. */
 const toast = "order";
 
-/**
- * Whether an order can be accepted at this moment. While one is being accepted, and when the next has only just taken its
- * place, whoever presses twice would accept one that they have not seen.
- */
-const Pace = Schema.Literals(["ready", "underway", "resting"]);
-
 /** The queue with an order open in it, if there is one. */
 const showing = (queue: { readonly search: StaffOrderFilter } | null, open: OrderId | null) => ({
   ...queue?.search,
@@ -162,14 +152,12 @@ export const OrderWork = Html.component({
         search: StaffOrderFilter,
         previous: Schema.NullOr(OrderId),
         next: Schema.NullOr(OrderId),
-        /** Which one of how many it is, unless it has left the queue. */
-        place: Schema.NullOr(Schema.Struct({ at: Schema.Int, of: Schema.Int })),
       }),
     ),
   }),
   model: Schema.Struct({
-    /** Whether the other ways to accept are shown. */
-    pace: Pace,
+    /** Whether it is being accepted, which happens once however often somebody presses. */
+    isUnderway: Schema.Boolean,
     /** What can be taken back. */
     last: Schema.NullOr(OrderId),
   }),
@@ -188,7 +176,7 @@ export const OrderWork = Html.component({
   },
 })
   .make({
-    init: () => ({ pace: "ready", last: null }),
+    init: () => ({ isUnderway: false, last: null }),
     update: ($, message) => {
       const { model } = $;
       const { form: shown, id, queue } = $.props;
@@ -210,14 +198,12 @@ export const OrderWork = Html.component({
             : list.push({ search: { ...queue.search, ...(id === null ? {} : { open: id }), ...form } })
         ).pipe(Command.asNoop);
       };
-      const ready = { ...model, pace: Pace.make("ready") };
-      const goOn = queue === null ? null : goTo(queue.next ?? queue.previous);
 
       const accept = (isEverything: boolean) => {
-        if (!isWaiting || model.pace !== "ready") return model;
+        if (!isWaiting || model.isUnderway) return model;
         const { number } = order;
         const begins = Array.some(waitingIn(order), ({ waitsFor }) => isEverything || waitsFor === "acceptance");
-        return $.set({ ...model, pace: "underway" }).run(
+        return $.set({ ...model, isUnderway: true }).run(
           AcceptOrder.make({
             params: { id: order.id },
             payload: isEverything ? everything(order) : { services: [], domains: [] },
@@ -236,16 +222,15 @@ export const OrderWork = Html.component({
         Turned: ({ to }) => (queue === null || queue[to] === null ? model : $.run(goTo(queue[to]))),
         Done: ({ deed, id: done, isUndoable, number }) => {
           const said = own.told[deed](number);
-          const next = $.set({ pace: "resting", last: isUndoable ? done : null }).send(
+          const next = $.set({ isUnderway: false, last: isUndoable ? done : null }).send(
             ToastProvider,
             isUndoable ? undoable(words, toast, said) : told(said),
           );
           // Whoever has gone on meanwhile stays where they are.
-          if (done !== id) return next;
-          return goOn === null ? (shown === undefined ? next : next.run(put())) : next.run(goOn);
+          return done !== id || shown === undefined ? next : next.run(put());
         },
-        Rested: () => ready,
-        Failed: ({ failure }) => $.set(ready).send(ToastProvider, told(explain(failure, words))),
+        Failed: ({ failure }) =>
+          $.set({ ...model, isUnderway: false }).send(ToastProvider, told(explain(failure, words))),
         Finished: () => $.run(put()),
         TookBack: () => {
           const { last } = model;
@@ -266,16 +251,11 @@ export const OrderWork = Html.component({
         },
       });
     },
-    subscriptions: ({ model: { pace }, props: { id, queue } }) => [
+    subscriptions: ({ props: { queue } }) => [
       undone(toast, () => Message.TookBack()),
-      pace === "resting" &&
-        Subscription.make("resting", id, () =>
-          Stream.fromEffect(Effect.as(Effect.sleep("500 millis"), Message.Rested())),
-        ),
       HtmlSubscription.shortcuts([
         { key: "a", message: Message.Accepted({ isEverything: false }) },
-        { key: "c", message: Message.Began({ form: "cancel" }) },
-        { key: "f", message: Message.Began({ form: "fraud" }) },
+        { key: "r", message: Message.Began({ form: "refuse" }) },
         ...(queue === null
           ? []
           : [
@@ -349,16 +329,7 @@ export const OrderWork = Html.component({
               onward: StaffRoute.Orders.href({ search: showing(queue, queue?.next ?? queue?.previous ?? null) }),
             },
             entries: [
-              mayChange &&
-                status === "pending" && {
-                  label: own.fraud,
-                  icon: "shield",
-                  href: at("fraud"),
-                  shortcut: "f",
-                  isBad: true,
-                },
-              mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("cancel"), isBad: true },
-              mayChange && status === "active" && { label: own.fraud, icon: "shield", href: at("fraud"), isBad: true },
+              mayChange && status === "active" && { label: own.cancel, icon: "close", href: at("refuse"), isBad: true },
               mayChange && { label: own.label, icon: "coupon", href: at("label") },
               watchEntryOf(texts, h.queries.watched, id),
               mayChange &&
@@ -427,7 +398,7 @@ export const OrderWork = Html.component({
           h,
           { title: own.source },
           Facts(h, [
-            [words.messages.entrance.signIn.email, order.email],
+            [words.messages.entrance.signIn.email, order.email === null ? null : Breaking(h, order.email)],
             [orders.placedBy, order.placedBy === null ? null : orders.placers[order.placedBy.as](order.placedBy.name)],
             [sales.ip, visitor(order)],
             [
@@ -443,13 +414,12 @@ export const OrderWork = Html.component({
           ]),
         );
 
-      /** What one has to know before accepting it. */
+      const notesOf = ({ notes }: StaffOrderView) =>
+        notes !== "" && Part(h, { title: own.notes }, h.p.class("written").children(notes));
+
+      /** What else is known of it, for which the queue has no room. */
       const aside = (order: StaffOrderView) =>
-        [
-          source(order),
-          order.notes !== "" && Part(h, { title: own.notes }, h.p.class("written").children(order.notes)),
-          CustomerBeside(h, { props: { customer: order.customer } }),
-        ] as const;
+        [source(order), notesOf(order), CustomerBeside(h, { props: { customer: order.customer } })] as const;
 
       const failed = ({ failures }: StaffOrderView) =>
         Array.isReadonlyArrayNonEmpty(failures) &&
@@ -473,15 +443,10 @@ export const OrderWork = Html.component({
         const isOffered =
           form !== undefined &&
           mayChange &&
-          (form === "accept"
-            ? order.status === "pending"
-            : form === "cancel" || form === "fraud"
-              ? !isWithdrawn(order.status)
-              : true);
+          (form === "accept" ? order.status === "pending" : form === "refuse" ? !isWithdrawn(order.status) : true);
         const titleOf = {
           accept: own.accept,
-          cancel: own.cancel,
-          fraud: own.fraud,
+          refuse: order.status === "pending" ? own.refuse : own.cancel,
           label: own.label,
           affiliate: titles.Affiliate,
         };
@@ -504,57 +469,31 @@ export const OrderWork = Html.component({
         });
       };
 
-      const head = <Title extends View.Children<typeof Message.Type>[number]>(order: StaffOrderView, title: Title) => ({
-        title,
+      const head = (order: StaffOrderView) => ({
         state: h.span.class("row").children(OrderBadge(h, words, order.status), LabelTag(h, order.label)),
         actions: [
           mayChange && order.status === "pending" && accepting(order),
           mayChange &&
             order.status === "pending" &&
-            LinkButton(h, { label: orders.deeds.cancelled, href: at("cancel") }).attr("aria-keyshortcuts", "c"),
+            LinkButton(h, { label: orders.deeds.refuse, href: at("refuse") }).attr("aria-keyshortcuts", "r"),
           more(order),
         ],
-        figures: Figures(h, [
+      });
+
+      const figures = (order: StaffOrderView) =>
+        Figures(h, [
           [titles.Customer, CustomerLink(h, words, visit, order.customer)],
           [sales.orderedOn, Moment(h, words, order.placedAt)],
-          [titles.Invoice, order.invoice === null ? null : InvoiceLink(h, words, visit, order.invoice)],
-          [orders.provider, order.gateway === null ? null : moduleName(order.gateway, words.naming)],
+          [titles.Invoice, order.invoice === null ? null : InvoiceNumber(h, words, visit, order.invoice)],
+          [orders.payment, orders.payments[paymentOf(order)]],
           [words.messages.document.total, words.format.money(order.total)],
-        ]),
-      });
+        ]);
 
       const parts = (order: StaffOrderView) => [
         failed(order),
-        (order.status === "pending" || Array.isReadonlyArrayNonEmpty(order.signals)) && Signals(h, h.reads, order),
-        order.status === "pending" && Fates(h, h.reads, order),
         Items(h, h.reads, order, names),
+        order.status === "pending" && Checks(h, h.reads, order),
       ];
-
-      /** The keys, for whoever has some. Screen readers hear of them at what they do. */
-      const keys = (isPending: boolean) =>
-        h.p
-          .class("keys")
-          .attr("aria-hidden", "true")
-          .children(
-            ...Array.flatMap(
-              [
-                ...(isPending && mayChange
-                  ? [
-                      ["A", orders.deeds.accept],
-                      ["C", orders.deeds.cancelled],
-                      ["F", orders.deeds.fraud],
-                    ]
-                  : []),
-                ...(queue === null
-                  ? []
-                  : [
-                      ["J", own.next],
-                      ["K", own.previous],
-                    ]),
-              ],
-              ([key, does]) => [h.span.key(`${key}`).children(h.kbd(key), " ", does)],
-            ),
-          );
 
       if (queue === null) {
         return LoadedPage(h, words, h.queries.order, (order) =>
@@ -565,8 +504,9 @@ export const OrderWork = Html.component({
                 Detail(
                   h,
                   {
-                    ...head(order, page.title(h.h1)),
-                    notices: [order.status === "pending" && keys(true)],
+                    ...head(order),
+                    title: page.title(h.h1),
+                    figures: figures(order),
                     aside: aside(order),
                   },
                   ...parts(order),
@@ -577,48 +517,20 @@ export const OrderWork = Html.component({
         );
       }
 
-      const turning = (to: "next" | "previous", icon: IconName, key: string) =>
-        IconButton(h, {
-          icon,
-          label: own[to],
-          isOff: queue[to] === null,
-          onPress: Message.Turned({ to }),
-        }).attr("aria-keyshortcuts", key);
-
-      return h.article.class("stack stack-l").children(
-        h.div
-          .key("turning")
-          .class("row turning")
-          .children(
-            turning("previous", "up", "k"),
-            turning("next", "down", "j"),
-            queue.place !== null &&
-              h.span
-                .class("faint")
-                .children(
-                  own.place({ at: words.format.number(queue.place.at), of: words.format.number(queue.place.of) }),
-                ),
-            keys(Option.exists(AsyncResult.value(h.queries.order), ({ status }) => status === "pending")),
+      return Loaded(h, words, h.queries.order, (order) =>
+        h.div.class("as-is").children(
+          h.article.class("stack stack-l").children(
+            Head(h, {
+              ...head(order),
+              title: h.h2(
+                h.a.attr("href", StaffRoute.Order.href({ params: { id: order.id } })).children(own.title(order.number)),
+              ),
+            }),
+            figures(order),
+            ...parts(order),
+            notesOf(order),
           ),
-        Loaded(h, words, h.queries.order, (order) =>
-          h.div.class("as-is").children(
-            Detail(
-              h,
-              {
-                ...head(
-                  order,
-                  h.h2(
-                    h.a
-                      .attr("href", StaffRoute.Order.href({ params: { id: order.id } }))
-                      .children(own.title(order.number)),
-                  ),
-                ),
-                aside: aside(order),
-              },
-              ...parts(order),
-            ),
-            front(order),
-          ),
+          front(order),
         ),
       );
     },

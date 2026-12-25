@@ -250,7 +250,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `異議申し立て ${reference} を受け入れ`,
   OrderPlaced: ({ order }) => `注文 ${order} を受付`,
   OrderAccepted: ({ order }) => `注文 ${order} を承認`,
-  OrderCancelled: ({ order }) => `注文 ${order} を取消`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `注文 ${order} を取消` : `注文 ${order} を取消：${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `注文 ${order} を不正注文として処理`,
   OrderReopened: ({ order }) => `注文 ${order} を処理待ちに戻す`,
   OrderNoted: ({ order }) => `注文 ${order} の備考を変更`,

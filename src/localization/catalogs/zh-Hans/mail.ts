@@ -126,6 +126,10 @@ export const mail: Messages["mail"] = {
         given("link", "您可以在此查看账单：\n{{link}}"),
       ),
     },
+    OrderCancelled: {
+      subject: "您的订单 {{order}} 已取消",
+      body: letter("您的订单 {{order}} 已取消。", given("message", "{{message}}"), "您可以在此查看订单：\n{{link}}"),
+    },
     InvoiceCreated: {
       subject: "账单 {{invoice}}",
       body: letter(

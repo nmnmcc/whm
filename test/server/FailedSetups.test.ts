@@ -223,10 +223,7 @@ layer(World.layer, { buildPerTest: true })("A service that could not be set up",
   test.effect("is no failure any more if its order is withdrawn, also when that comes back", () =>
     Effect.gen(function* () {
       const one = yield* refusedOne;
-      yield* World.onAccount(
-        one.customerId,
-        Withdrawals.withdraw(one.order.id, { as: "cancelled", endsRunning: false }),
-      );
+      yield* World.onAccount(one.customerId, Withdrawals.withdraw(one.order.id, { endsRunning: false }));
       assert.deepStrictEqual(yield* World.failures, []);
       yield* World.onAccount(one.customerId, Withdrawals.reopen(one.order.id));
       assert.isNull((yield* viewOf(one.id)).failedSetup);

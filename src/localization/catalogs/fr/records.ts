@@ -254,7 +254,10 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `Abandon du litige ${reference}`,
   OrderPlaced: ({ order }) => `Commande ${order} passée`,
   OrderAccepted: ({ order }) => `Commande ${order} acceptée`,
-  OrderCancelled: ({ order }) => `Commande ${order} annulée`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined
+      ? `Commande ${order} annulée`
+      : `Commande ${order} annulée : ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Commande ${order} signalée comme frauduleuse`,
   OrderReopened: ({ order }) => `Commande ${order} remise en attente`,
   OrderNoted: ({ order }) => `Remarques de la commande ${order} modifiées`,

@@ -227,6 +227,15 @@ export const vocabulary: Messages["vocabulary"] = {
     cancelled: "解約済み",
     fraud: "不正",
   },
+  refusalReason: {
+    unavailable: "提供できない",
+    wish: "顧客の希望",
+    duplicate: "重複した注文",
+    details: "顧客情報の誤りまたは不足",
+    unpaid: "未払い",
+    other: "その他",
+    fraud: "不正注文",
+  },
   endCause: {
     wish: "顧客の希望",
     unpaid: "未払い",

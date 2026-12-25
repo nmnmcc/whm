@@ -843,8 +843,7 @@ const unpaidOrders = part({
       }),
   ),
   about: ({ id }) => ({ orderId: id }),
-  act: ({ customerId, id }) =>
-    withAccount(customerId)(Withdrawals.withdraw(id, { as: "cancelled", endsRunning: false })),
+  act: ({ customerId, id }) => withAccount(customerId)(Withdrawals.withdraw(id, { endsRunning: false })),
 });
 
 /** Domains whose time is over: some can still be renewed for a while. */

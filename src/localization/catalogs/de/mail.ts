@@ -131,6 +131,14 @@ export const mail: Messages["mail"] = {
         given("link", "Die Rechnung finden Sie hier:\n{{link}}"),
       ),
     },
+    OrderCancelled: {
+      subject: "Ihre Bestellung {{order}} wurde storniert",
+      body: letter(
+        "Ihre Bestellung {{order}} wurde storniert.",
+        given("message", "{{message}}"),
+        "Hier sehen Sie die Bestellung:\n{{link}}",
+      ),
+    },
     InvoiceCreated: {
       subject: "Rechnung {{invoice}}",
       body: letter(

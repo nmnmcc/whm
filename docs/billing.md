@@ -123,46 +123,61 @@ the payment provider that they chose. **Mail the first invoice** says whether th
 
 ### What staff do with an order
 
-The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does the status in the list of orders: those
-who have waited longest come first, and in a window with some room the order that comes next stands beside the list. **Accept**
-does the usual with one press: it sets up everything whose time has come, and the next order takes its place. What waits for its
-payment goes on waiting.
+The orders that are **Pending** are a queue. [What waits](operating.md#what-waits) leads to it, and so does its tab in the list
+of orders: those who have waited longest come first, and in a window with some room the first of them stands beside the list.
+**Accept** does the usual with one press: it sets up everything whose time has come. What waits for its payment goes on
+waiting. The order stays where it is and shows what came of it, until you go to another one.
 
 What an order says before you decide:
 
-- **Signals** are what is worth a look: a first order, an account that is less than a day old, a mailbox at a provider where
-  anybody opens one, orders and accounts of others from the same IP address within a day, earlier orders that were marked as
-  fraud, payments that failed, and a card from another country than the address. None of them stops anything. Whether a card
-  is from elsewhere is known if Stripe or Mollie took the payment.
-- **On acceptance** has a sentence for each thing that waits: on which server the account is created and where the
-  welcome mail goes, through which registrar a domain is registered, or what it still waits for.
-- **Items** has the figures of the invoice for each thing: the price with what is paid once, the discount, the tax and
-  the total. For domains it says whether the registry has them free, and whether they point to your servers.
-- Who placed it, the payment provider and the promotion stand in the facts. The menu at the IP address leads to all orders from
-  there and blocks it, which needs the permission to change settings. In IPv6 that is the network of one customer.
+- **Items** says of each thing on which server or through which registrar it is set up, whether that happens on acceptance,
+  after payment or by staff, how often it is billed and what it costs. For domains it says whether the registry has them
+  free, and whether they point to your servers.
+- **Checks** has a line for everything that may be worth a look, also where there is nothing to see. None of it stops
+  anything:
+  - the country of the customer beside that of the card, which is known if Stripe or Mollie took the payment
+  - the e-mail address: whether somebody has opened a mail there, and whether it is at a provider where anybody opens a mailbox
+  - when the account was opened, and whether that was less than a day before
+  - how many orders came earlier, and how many of them were paid back
+  - payments for this order that failed
+  - orders and accounts of others from the same IP address within a day
+  - earlier orders that were fraud
+  - what the customer owes besides this order, and for how long
+- What the customer wrote with the order stands below.
+
+The number of the order leads to its own page. It also says who placed it, from where, and with which promotion. The menu at
+the IP address leads to all orders from there and blocks it, which needs the permission to change settings. In IPv6 that is
+the network of one customer.
 
 The arrow beside **Accept** has the rest. **Accept and set up everything** does not wait for payments either. With
 **Choose what to set up** you choose it for each service, with or without the welcome mail, on which server, and with
 which user name and password, and for each domain from which registrar. The sentences change with what you tick. What
 you leave out waits for its payment, or until you set it up on its own page.
 
-With a keyboard, `A` accepts, `C` cancels, `F` marks as fraud, and `J` and `K` go to the next and the previous order. As long as
-nothing was set up or paid back, what you did can be undone for some seconds. If a colleague accepts an order that you have
-open, you see that it is done, and it is never accepted twice.
+With a keyboard, `A` accepts, `R` refuses, and `J` and `K` go to the next and the previous order. What you accepted can be
+undone for some seconds, as long as nothing was set up. If a colleague accepts an order that you have open, you see that it is
+done, and it is never accepted twice.
 
 If a server or a registrar refuses, the order shows why, with **Try again**.
 
-**Cancel order**, and **Mark as fraud** in the menu, do the same and give the order another status. Whatever was not set up yet
-goes, and a credit note takes back what was unpaid for it:
+**Refuse** asks for the reason, which only staff read, in the log. If it is fraud, the order counts as fraudulent, and otherwise
+as cancelled. What was not set up yet goes, and a credit note takes back what was unpaid for it. An order that you have
+accepted already has the same form in its menu, as **Cancel order**.
 
+- If the order is paid, you choose what becomes of the money for what goes: it goes back to where it came from, becomes
+  credit, or you keep it. What did not come through a payment provider can only become credit. Whoever gives money back needs
+  the permission for refunds.
+- The customer gets a mail, in which your **Message to the customer** stands if you write one. Without the tick there is no
+  mail, and it is off at first if the reason is fraud. A credit note is mailed in any case.
 - What runs already stays, with its lines on the invoice. **Delete running services too** ends it as well, with
   everything on the servers, and needs the permission to have panels do something. Domains that are registered stay in
   any case, and so do those that are on their way: wsctl cannot stop a registrar, and such a domain comes all the same.
-- If the invoice is paid, you choose what becomes of the money for the parts that go: you keep it, or a credit note takes them
-  back and the money becomes credit or the payment provider pays it back. What did not come through a provider becomes
-  credit then. Whoever pays back needs the permission for refunds.
-- If the provider refuses, the order is cancelled all the same and the money becomes credit. You are told, and can pay it back
-  from the payment.
+- Before you send the form, it says what comes of it: the credit note with its number and amount, invoices that go, and who
+  gets a mail.
+- If the provider does not pay back, the order is refused all the same and the money becomes credit. You are told, and can pay
+  it back from the payment.
+
+As long as no money went back, nobody got a mail and nothing that ran was ended, this can be undone for some seconds too.
 
 **Set back to pending** takes this back: what was cancelled waits to be set up again and is taken off the stock, and what is
 not paid is invoiced once more. Accounts that were deleted do not come back. What the order was to renew or change does not
@@ -182,7 +197,7 @@ its invoice was paid. The list finds orders by their number, by the name or the 
 domain in them, and by the IP address or the network that they were placed from. You can narrow it down to those that are paid, unpaid or have nothing to pay, to a label, and to the days on
 which they were placed. **Export** downloads what the list shows then, all pages of it, for a spreadsheet.
 
-Tick some orders [in the list](first-steps.md#lists) to accept, cancel or delete them at once. Those for which a rule
+Tick some orders [in the list](first-steps.md#lists) to accept, refuse or delete them at once. Those for which a rule
 forbids it stay as they are and stay ticked, and you read why. **Write to customers** begins a
 [mail](mail.md#write-to-customers) to all who placed the chosen orders, each of them once.
 

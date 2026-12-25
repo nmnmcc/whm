@@ -12,6 +12,7 @@ export const frame: StaffTexts["frame"] = {
     withdrawn: (number: string) => `Facture ${number} annulée`,
     reduced: (number: string) => `Facture ${number} réduite`,
     bill: (customer: string) => `Nouvelle facture pour ${customer}`,
+    creditNote: (number: string) => `Avoir ${number}`,
     proposals: "Prestations payantes proposées supprimées",
     customer: (name: string) => `Nouveau client ${name}`,
     renewal: (service: string, day: string) => `Facture pour ${service}, ${day}`,

@@ -254,7 +254,8 @@ export const activity: Messages["activity"] = (format) => ({
   DisputeAccepted: ({ reference }) => `Desistência da disputa ${reference}`,
   OrderPlaced: ({ order }) => `Pedido ${order} feito`,
   OrderAccepted: ({ order }) => `Pedido ${order} aceito`,
-  OrderCancelled: ({ order }) => `Pedido ${order} cancelado`,
+  OrderCancelled: ({ cause, order }) =>
+    cause === undefined ? `Pedido ${order} cancelado` : `Pedido ${order} cancelado: ${vocabulary.refusalReason[cause]}`,
   OrderMarkedFraud: ({ order }) => `Pedido ${order} marcado como fraude`,
   OrderReopened: ({ order }) => `Pedido ${order} devolvido para pendente`,
   OrderNoted: ({ order }) => `Observações do pedido ${order} alteradas`,

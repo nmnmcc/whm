@@ -33,7 +33,10 @@ const asCustomer = Effect.fnUntraced(function* (page: Page) {
   );
 });
 
-/** Asks the shop without a pause for what its pages ask now and then, until it is over, and keeps what was refused. */
+/**
+ * Asks the shop without a pause for what its pages ask now and then, until it is over, and keeps what was refused. It is
+ * only a moment in which one session has ended and the next has not begun, so several ask at once.
+ */
 const pester = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
   const address = yield* asked(() => shop.locator("html").evaluate(({ baseURI }) => baseURI));
   const [base = ""] = String.match(/^.*\/at\/[^/]+/u)(address).pipe(Option.getOrElse(Array.empty));
@@ -47,7 +50,7 @@ const pester = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
           if (!ok) all.refused.push(status);
           return all.isOver ? undefined : ask();
         });
-      void ask();
+      for (let asker = 0; asker < 8; asker += 1) void ask();
       return all;
     }, `${base}/api/sign-in/requests`),
   );
@@ -61,19 +64,37 @@ const pester = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
   };
 });
 
-/** Lets a month pass, and opens the bill that a customer from Japan gets a mail about meanwhile. */
-const passMonth = Effect.fnUntraced(function* (page: Page, shop: FrameLocator) {
+/** Waits for the day after the one that the calendar of the demo shows. One that never comes is named by the day before it. */
+const dayAfter = (page: Page, shown: string) =>
+  asked(() => page.locator(".stage-time p").filter({ hasNotText: shown }).waitFor());
+const dayNow = (page: Page) => asked(() => page.locator(".stage-time p").innerText());
+
+const passDay = Effect.fnUntraced(function* (page: Page) {
+  const before = yield* dayNow(page);
+  yield* asked(() => page.getByRole("button", { name: "Next day" }).click());
+  yield* dayAfter(page, before);
+});
+
+/** Lets a month pass. That takes a while, so each of its days is waited for by itself. */
+const passMonth = Effect.fnUntraced(function* (page: Page) {
+  const passing = page.getByRole("progressbar", { name: "Time passes" });
   yield* asked(() => page.getByRole("button", { name: "30 days later" }).click());
+  yield* asked(() => passing.waitFor());
+  yield* Effect.gen(function* () {
+    const before = yield* dayNow(page);
+    const isOver = (yield* asked(() => passing.count())) === 0;
+    if (!isOver) yield* dayAfter(page, before);
+    return isOver;
+  }).pipe(Effect.repeat({ until: (isOver) => isOver }));
   yield* asked(() => page.getByText(/^Meanwhile – invoices: [1-9]/u).waitFor());
+});
+
+/** Opens a mail as the one who got it, and follows its link. */
+const follow = Effect.fnUntraced(function* (page: Page, reader: string, subject: RegExp) {
   yield* asked(() =>
-    page
-      .locator(".mails-list li", { hasText: "aoi@example.com" })
-      .getByRole("button", { name: /請求書/u })
-      .first()
-      .click(),
+    page.locator(".mails-list li", { hasText: reader }).getByRole("button", { name: subject }).first().click(),
   );
   yield* asked(() => page.frameLocator("article iframe").getByRole("link").first().click());
-  yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 });
 
 layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it) => {
@@ -115,7 +136,10 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asked(() => page.getByRole("heading", { name: "Payment received" }).waitFor());
       assert.match(yield* kept(page.getByRole("button", { name: /\.pdf$/u }).first()), /^%PDF-/u);
 
-      yield* passMonth(page, shop);
+      // A month brings bills, and a customer from Japan reads hers in her language.
+      yield* passMonth(page);
+      yield* follow(page, "aoi@example.com", /請求書/u);
+      yield* asked(() => shop.getByRole("heading", { level: 1, name: /請求書/u }).waitFor());
 
       yield* asked(() => places.filter({ hasText: "Staff" }).click());
       yield* asked(() => office.getByRole("heading", { level: 1, name: "To do" }).waitFor());
@@ -132,9 +156,13 @@ layer(host, { timeout: "3 minutes", excludeTestServices: true })("The demo", (it
       yield* asCustomer(page);
       const { stop } = yield* pester(page, shop);
       yield* asked(() => page.locator(".stage-places .views button").filter({ hasText: "Mails" }).click());
-      yield* passMonth(page, shop);
+      // Every day ends the sessions and begins new ones.
+      const days = 3;
+      yield* Effect.replicateEffect(passDay(page), days, { discard: true });
+      yield* follow(page, "miguel@example.com", /^Overdue: invoice INV-/u);
+      yield* asked(() => shop.getByRole("heading", { level: 1, name: /INV-/u }).waitFor());
       const { answers, refused } = yield* stop;
-      assert.isAbove(answers, 30);
+      assert.isAtLeast(answers, days);
       assert.deepStrictEqual(refused, []);
     }).pipe(Effect.scoped),
   );
