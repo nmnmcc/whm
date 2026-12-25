@@ -110,7 +110,7 @@ export const billing: StaffTexts["billing"] = {
     moreWays: "Andere Zahlungsmittel",
   },
   corrections: {
-    search: "Nummer oder Kundschaft",
+    search: "Nummer, Kundschaft oder Grund",
     credit: "Rechnungskorrektur ausstellen",
     creditHint: "Bereits Gezahltes wird Guthaben",
     debit: "Nachbelastung ausstellen",
@@ -118,6 +118,11 @@ export const billing: StaffTexts["billing"] = {
     notify: "An die Kundschaft senden",
     takenBack: "Zurückgenommen",
     empty: "Keine Rechnungskorrekturen oder Nachbelastungen",
+    by: "Ausgestellt von",
+    result: "Ergebnis",
+    deducted: "Von der Rechnung abgezogen",
+    credited: "Dem Guthaben zugefügt",
+    replaced: (number: string) => `Ersetzt durch ${number}`,
   },
   newInvoice: {
     save: "Entwurf speichern",

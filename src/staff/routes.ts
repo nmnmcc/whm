@@ -479,7 +479,7 @@ export const StaffRoute = Route.union({
       refund: Schema.optionalKey(TransactionId),
     },
   }),
-  Corrections: Route.make("/admin/corrections", { search: StaffCorrectionFilter.fields }),
+  Corrections: Route.make("/admin/corrections", { search: { ...StaffCorrectionFilter.fields, saving } }),
   Transactions: Route.make("/admin/transactions", { search: { ...TransactionFilter.fields, edit: asked } }),
   BankEntries: Route.make("/admin/transactions/bank", {
     search: {

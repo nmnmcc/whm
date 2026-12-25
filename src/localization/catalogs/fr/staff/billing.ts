@@ -125,7 +125,7 @@ export const billing: StaffTexts["billing"] = {
     moreWays: "Autres moyens de paiement",
   },
   corrections: {
-    search: "Numéro ou client",
+    search: "Numéro, client ou motif",
     credit: "Émettre un avoir",
     creditHint: "Les sommes déjà versées deviennent du crédit",
     debit: "Émettre une note de débit",
@@ -133,6 +133,11 @@ export const billing: StaffTexts["billing"] = {
     notify: "Envoyer au client",
     takenBack: "Repris",
     empty: "Aucun avoir ni note de débit",
+    by: "Émis par",
+    result: "Résultat",
+    deducted: "Déduit de la facture",
+    credited: "Porté au crédit",
+    replaced: (number: string) => `Remplacée par ${number}`,
   },
   newInvoice: {
     save: "Enregistrer le brouillon",

@@ -3,14 +3,7 @@ import { eq } from "drizzle-orm";
 import { Array, Effect, Option, Order, pipe, Predicate, Struct } from "effect";
 
 import * as Amount from "#domain/Amount";
-import {
-  type CreditNoteInput,
-  type DebitNoteInput,
-  restOf,
-  type StaffCorrectionEntry,
-  type StaffCorrectionFilter,
-  type TimeLeft,
-} from "#domain/Corrections";
+import { type CreditNoteInput, type DebitNoteInput, restOf, type TimeLeft } from "#domain/Corrections";
 import { NotFound } from "#domain/Errors";
 import { isPaying } from "#domain/Hold";
 import type { ActivityId, CustomerId, InvoiceId, JointPaymentId, PayableId } from "#domain/Ids";
@@ -36,7 +29,7 @@ import * as Billables from "./Billables.ts";
 import * as Corrections from "./Corrections.ts";
 import { Database, Writer } from "./database/Database.ts";
 import * as tables from "./database/schema/index.ts";
-import { after, containing, given, naming } from "./database/Search.ts";
+import { after, given, naming } from "./database/Search.ts";
 import * as DomainExtras from "./DomainExtras.ts";
 import * as Domains from "./Domains.ts";
 import * as Invoices from "./Invoices.ts";
@@ -515,37 +508,4 @@ export const resend = Effect.fn("Billing.resend")(function* (id: InvoiceId) {
   if (status !== "paid" && status !== "unpaid") return yield* Ledger.refuse("invoices_transition");
   yield* mailCustomer(customerId, { _tag: status === "paid" ? "InvoicePaid" : "InvoiceCreated", invoiceId: id });
   return yield* auditAccount({ _tag: "InvoiceResent", ...Ledger.reference(invoice) });
-});
-
-const selectCorrections = Effect.fnUntraced(function* ({ before, customerId, kind, search }: StaffCorrectionFilter) {
-  const { read } = yield* Database;
-  const like = search === undefined || search === "" ? undefined : { ilike: containing(search) };
-  const found = yield* read.query.corrections.findMany({
-    where: {
-      id: after(before),
-      kind: given(kind),
-      invoice: { customerId: given(customerId) },
-      ...(like === undefined
-        ? {}
-        : { OR: [{ number: like }, { invoice: { OR: [{ number: like }, { customer: { name: like } }] } }] }),
-    },
-    columns: { id: true, kind: true, number: true, issuedOn: true, reason: true, total: true },
-    with: { invoice: { columns: { id: true, number: true }, with: { customer: ofCustomer } } },
-    orderBy: { id: "desc" },
-    limit: size + 1,
-  });
-  return Array.map(found, ({ invoice, total, ...correction }): StaffCorrectionEntry => {
-    const { money: currency, ...customer } = invoice.customer;
-    return {
-      ...correction,
-      total: { amount: total, currency },
-      invoice: { id: invoice.id, number: invoice.number ?? "" },
-      customer,
-    };
-  });
-});
-
-/** The credit notes and debit notes that match, the latest first. */
-export const staffCorrections = Effect.fn("Billing.staffCorrections")(function* (filter: StaffCorrectionFilter) {
-  return pageOf(yield* selectCorrections(filter));
 });

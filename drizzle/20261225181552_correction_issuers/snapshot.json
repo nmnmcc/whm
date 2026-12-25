@@ -1,0 +1,136 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "a940fe0c-b84c-4eca-a7b1-ad57dfdfa33a",
+  "prevIds": [
+    "8c6e4c28-0958-4ad0-91c3-b3b7526b3bf0",
+    "1377ae84-cad4-4b45-bead-5f48cbfffe04",
+    "55bc3acd-98eb-4fe7-903e-29245439bfa3",
+    "6be18e05-5cfe-47f7-868d-3e149a19d0fe"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "corrections",
+        "admin_id"
+      ],
+      "writes": [
+        "s|col|public.corrections.admin_id",
+        "n|col|public.corrections.admin_id",
+        "e|col|public.corrections.admin_id"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "corrections",
+        "corrections_admin_id_index"
+      ],
+      "writes": [
+        "s|idx|public.corrections_admin_id_index",
+        "n|idx|public.corrections_admin_id_index",
+        "e|idx|public.corrections_admin_id_index",
+        "n|rel|public.corrections_admin_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|col|public.corrections.admin_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "corrections"
+      ],
+      "writes": [
+        "s|fk|public.corrections.corrections_admin_id_admins_id_fkey",
+        "n|fk|public.corrections.corrections_admin_id_admins_id_fkey",
+        "e|fk|public.corrections.corrections_admin_id_admins_id_fkey",
+        "n|con|public.corrections.corrections_admin_id_admins_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.corrections",
+        "n|sch|public",
+        "n|tbl|public.admins",
+        "n|sch|public",
+        "n|col|public.corrections.admin_id",
+        "n|col|public.admins.id",
+        "e|uniqueness|public.admins.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "corrections",
+        "name": "admin_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "corrections",
+        "name": "corrections_admin_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "admin_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "corrections",
+        "name": "corrections_admin_id_admins_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "admin_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "admins",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    }
+  ]
+}
