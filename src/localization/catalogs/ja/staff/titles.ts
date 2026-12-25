@@ -105,6 +105,8 @@ export const titles: StaffTexts["titles"] = {
   CustomFields: "カスタム項目",
   ProductFields: "商品のカスタム項目",
   Announcements: "お知らせ",
+  NewAnnouncement: "お知らせの作成",
+  Announcement: "お知らせ",
   Articles: "ヘルプ記事",
   NewArticle: "ヘルプ記事の作成",
   Article: "ヘルプ記事",

@@ -428,6 +428,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Clients connectés",
     nobody: "L’équipe seulement",
   },
+  newsPlace: {
+    page: "Page des actualités",
+    home: "Page d’accueil",
+    feed: "Flux",
+  },
   outdatedText: {
     translation: "Traduction obsolète",
     original: "Original",

@@ -105,6 +105,8 @@ export const titles: StaffTexts["titles"] = {
   CustomFields: "自定义字段",
   ProductFields: "产品的自定义字段",
   Announcements: "新闻",
+  NewAnnouncement: "新建新闻",
+  Announcement: "新闻",
   Articles: "帮助文章",
   NewArticle: "新建帮助文章",
   Article: "帮助文章",

@@ -18,17 +18,21 @@ import { picturesIn } from "./PictureForm.ts";
 export const readersIn = ({ messages: { vocabulary } }: Wording) =>
   Array.map(Readers.literals, (value) => ({ value, label: vocabulary.readers[value] }));
 
-export const articleStates = ({ catalog, content }: StaffTexts): Readonly<Record<ArticleState, string>> => ({
+export const publicationStates = ({ catalog, content }: StaffTexts): Readonly<Record<Publication, string>> => ({
   draft: content.announcements.draft,
   planned: content.announcements.planned,
   published: catalog.products.published,
-  outdated: content.articles.outdated,
+});
+
+export const articleStates = (texts: StaffTexts): Readonly<Record<ArticleState, string>> => ({
+  ...publicationStates(texts),
+  outdated: texts.content.articles.outdated,
 });
 
 const moods = { draft: "quiet", planned: "warn", published: "good" } as const satisfies Record<Publication, Mood>;
 
 export const Published = <M>(h: Html.H<M>, texts: StaffTexts, state: Publication) =>
-  Status(h, moods[state], articleStates(texts)[state]);
+  Status(h, moods[state], publicationStates(texts)[state]);
 
 /** What can be put into an article: pictures, links to files, and the settings for mail. */
 export const readyIn = (

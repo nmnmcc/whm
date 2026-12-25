@@ -3,7 +3,7 @@
  * meantime waits in a draft, language by language, until somebody publishes it.
  */
 import { and, desc, eq, exists, gt, inArray, isNull, lt, lte, notInArray, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, Option, pipe, Record, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, pipe, Record, Struct } from "effect";
 
 import type { Activity } from "#domain/Activity";
 import {
@@ -22,7 +22,6 @@ import type {
   ArticleSettings,
   ArticleState,
   ArticleTranslation,
-  Publication,
   StaffArticleEntry,
 } from "#domain/Content";
 import type { AdminId, ArticleId } from "#domain/Ids";
@@ -36,6 +35,7 @@ import { admins, articleDrafts, articles, articleTexts } from "./database/schema
 import { matching, searchableOf } from "./database/Words.ts";
 import { refuse } from "./Ledger.ts";
 import { asked, audit, first, known, Office, officeWording } from "./Operation.ts";
+import { publicationOf } from "./Readers.ts";
 
 interface Texts {
   readonly title: Translated;
@@ -91,14 +91,6 @@ const locked = Effect.fnUntraced(function* (id: ArticleId) {
   const origins = yield* writer.select().from(articleTexts).where(eq(articleTexts.articleId, id));
   return { ...found, original: originalOf(found, origins, settings.language) };
 });
-
-/** Whether readers see an article already, as far as it depends on the time. */
-const publicationOf = Effect.map(
-  Office,
-  ({ now }) =>
-    ({ publishedAt }: Pick<typeof articles.$inferSelect, "publishedAt">): Publication =>
-      publishedAt === null ? "draft" : DateTime.isGreaterThan(publishedAt, now) ? "planned" : "published",
-);
 
 interface Written {
   readonly language: Language;

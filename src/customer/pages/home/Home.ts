@@ -48,7 +48,7 @@ export const Home = Html.component({
     news: {
       query: ListNews,
       args: ({ reads: { visit } }) =>
-        visit.session === null ? { query: { language: visit.reading.language } } : undefined,
+        visit.session === null ? { query: { language: visit.reading.language, place: "home" as const } } : undefined,
     },
     start: {
       query: ShowStart,

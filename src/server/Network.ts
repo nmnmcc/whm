@@ -27,6 +27,7 @@ import type { Translated } from "#domain/Translated";
 import { type IssueStatus, LiveServiceStatus } from "#domain/Vocabulary";
 
 import { actingAdmin } from "./Actor.ts";
+import * as Announcements from "./Announcements.ts";
 import { outcomeOf } from "./Campaigns.ts";
 import { Database, Writer } from "./database/Database.ts";
 import { isAfter } from "./database/Paging.ts";
@@ -81,6 +82,7 @@ export const tell = Effect.fn("Network.tell")(function* (id: NetworkIssueId, inp
     .set({ status, endsAt, nextAt: isOver ? null : input.nextAt, updatedAt: now })
     .where(eq(networkIssues.id, id));
   yield* audit({ _tag: "IssueTold", issueId: id, name: translate(title), status });
+  yield* Announcements.release({ _tag: "NetworkIssue", id });
   if (!input.isMailed) return;
   const mailed = yield* Following.tellOf(issue, { _tag: "IssueTold", updateId: update.id });
   yield* writer.update(issueUpdates).set({ mailed }).where(eq(issueUpdates.id, update.id));

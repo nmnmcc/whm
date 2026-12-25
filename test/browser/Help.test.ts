@@ -1,19 +1,10 @@
 /** How staff write the help: an article from its draft to its translations, and the sections that it stands in. */
 import { assert, layer } from "@effect/vitest";
 import { Effect, String } from "effect";
-import type { Page } from "playwright-core";
 
 import { Installation } from "./installation.ts";
-import { asked, browsers, cutOff, listenTo, narrow, obstacles, opened, visitor, wide } from "./person.ts";
-import { at, Office, services } from "./walk.ts";
-
-/** Nothing stands in anybody's way and nothing is cut off, on a phone and on a large screen. */
-const looks = Effect.fnUntraced(function* (page: Page, problems: ReadonlyArray<string>) {
-  for (const viewport of [narrow, wide]) {
-    yield* asked(() => page.setViewportSize(viewport));
-    assert.deepStrictEqual([...problems, ...(yield* obstacles(page)), ...(yield* cutOff(page))], [], page.url());
-  }
-});
+import { asked, browsers, listenTo, opened, visitor, wide } from "./person.ts";
+import { at, looks, Office, services } from "./walk.ts";
 
 layer(services, { timeout: "2 minutes", excludeTestServices: true })("The help", (it) => {
   it.effect("is a draft until it is published, and says which paragraphs of a translation are outdated", () =>

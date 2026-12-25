@@ -104,6 +104,8 @@ export const titles = {
   CustomFields: "Custom fields",
   ProductFields: "Custom fields of a product",
   Announcements: "News",
+  NewAnnouncement: "New announcement",
+  Announcement: "Announcement",
   Articles: "Help articles",
   NewArticle: "New help article",
   Article: "Help article",

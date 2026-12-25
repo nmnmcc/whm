@@ -194,6 +194,7 @@ export const ProgramRule = Schema.Literals([
   "module_settings_incomplete",
   "module_unavailable",
   "module_unreachable",
+  "news_subject_out",
   "nothing_to_invoice",
   "number_given",
   "numbers_alike",

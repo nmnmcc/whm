@@ -4,6 +4,7 @@ import { HttpApiEndpoint, HttpApiGroup } from "effect/http-api";
 
 import { ArticleTextInput } from "../ArticleTexts.ts";
 import {
+  AnnouncementFigures,
   AnnouncementInput,
   AnnouncementRecord,
   ArticleCounts,
@@ -15,6 +16,9 @@ import {
   CategoryInput,
   CategoryRecord,
   MissedSearch,
+  NewsSubjectView,
+  StaffAnnouncementEntry,
+  StaffAnnouncementFilter,
   StaffArticleEntry,
 } from "../Content.ts";
 import { DownloadFilter, DownloadInput, DownloadRecord } from "../Downloads.ts";
@@ -48,10 +52,17 @@ const networkIssue = { id: NetworkIssueId };
 
 export class StaffContentApi extends HttpApiGroup.make("staffContent")
   .add(
-    /** The announcements with those that nobody can read yet, the newest first. */
+    /** The announcements, drafts first, then those that are planned, and then the others from the latest on. */
     HttpApiEndpoint.get("announcements", "/announcements", {
-      query: { before: Schema.optionalKey(AnnouncementId) },
-      success: Page(AnnouncementRecord),
+      query: StaffAnnouncementFilter,
+      success: Page(StaffAnnouncementEntry),
+      error,
+    }),
+    /** How many announcements there are in each state and month, and who has written them. */
+    HttpApiEndpoint.get("announcementFigures", "/announcement-figures", { success: AnnouncementFigures, error }),
+    /** What an announcement can be linked to: products, and the latest price changes and network issues. */
+    HttpApiEndpoint.get("announcementSubjects", "/announcement-subjects", {
+      success: Schema.Array(NewsSubjectView),
       error,
     }),
     /** Writes an announcement. */
@@ -60,10 +71,26 @@ export class StaffContentApi extends HttpApiGroup.make("staffContent")
       success: AnnouncementId,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
-    /** Changes an announcement. */
+    /** An announcement with its texts in every language. */
+    HttpApiEndpoint.get("announcement", "/announcements/:id", {
+      params: announcement,
+      success: AnnouncementRecord,
+      error,
+    }),
+    /** Changes an announcement. Readers see it at once if it is published. */
     HttpApiEndpoint.put("editAnnouncement", "/announcements/:id", {
       params: announcement,
       payload: AnnouncementInput,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Publishes an announcement now, whatever was planned for it. */
+    HttpApiEndpoint.post("publishAnnouncement", "/announcements/:id/publications", {
+      params: announcement,
+      error,
+    }).annotate(NeedsOfStaff, "content.change"),
+    /** Makes a draft of an announcement again, which only staff see. */
+    HttpApiEndpoint.delete("withdrawAnnouncement", "/announcements/:id/publications", {
+      params: announcement,
       error,
     }).annotate(NeedsOfStaff, "content.change"),
     /** Deletes an announcement. */

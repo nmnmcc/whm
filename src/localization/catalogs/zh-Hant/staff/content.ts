@@ -2,16 +2,22 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const content: StaffTexts["content"] = {
   announcements: {
-    add: "新增公告",
-    edit: "編輯公告",
     title: "標題",
     body: "內文",
-    published: "發布",
     publishedAt: "日期",
     state: "狀態",
     draft: "草稿",
     planned: "排程發布",
-    public: "已公開",
+    about: "關聯",
+    places: "顯示位置",
+    feedHint: "僅限給所有人的消息",
+    withdraw: "改為草稿",
+    month: "月份",
+    together: {
+      Product: "產品開始銷售時發布",
+      PriceChange: "新價格公布時發布",
+      NetworkIssue: "隨網路事件的首次通報發布",
+    },
   },
   articles: {
     category: "分類",

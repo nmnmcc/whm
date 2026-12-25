@@ -74,6 +74,7 @@ import type {
   NewsChoice,
   OptionKind,
   OrderStatus,
+  NewsPlace,
   OutdatedText,
   OwnOrderStatus,
   PayType,
@@ -395,6 +396,7 @@ export interface Vocabulary {
   /** Who sees something that the operator publishes. */
   readonly readers: Names<Readers>;
   /** What readers get while the original says something else than its translation. */
+  readonly newsPlace: Names<NewsPlace>;
   readonly outdatedText: Names<OutdatedText>;
   readonly serverPart: Names<ServerPart>;
   readonly issueKind: Names<IssueKind>;

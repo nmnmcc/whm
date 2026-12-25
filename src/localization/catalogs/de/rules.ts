@@ -37,6 +37,7 @@ export const rule: Messages["rule"] = {
   blocks_network_taken: "Netz bereits in der Liste",
   categories_tree: "Kategorie liegt in sich selbst",
   article_original: "Das Original bleibt; nur Übersetzungen lassen sich löschen",
+  news_subject_out: "Das verknüpfte Objekt ist bereits öffentlich",
   departments_email_taken: "Adresse bereits von einer anderen Abteilung verwendet",
   ticket_statuses_name: "Status ohne Namen",
   project_statuses_name: "Status ohne Namen",

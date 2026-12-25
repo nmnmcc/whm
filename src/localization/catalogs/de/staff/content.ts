@@ -2,16 +2,22 @@ import type { StaffTexts } from "../../en/staff/index.ts";
 
 export const content: StaffTexts["content"] = {
   announcements: {
-    add: "Neue Meldung",
-    edit: "Meldung bearbeiten",
     title: "Titel",
     body: "Text",
-    published: "Veröffentlicht",
     publishedAt: "Datum",
     state: "Status",
     draft: "Entwurf",
     planned: "Geplant",
-    public: "Öffentlich",
+    about: "Verknüpft mit",
+    places: "Angezeigt in",
+    feedHint: "Nur Meldungen für alle",
+    withdraw: "In Entwurf umwandeln",
+    month: "Monat",
+    together: {
+      Product: "Mit dem Verkaufsstart des Produkts veröffentlichen",
+      PriceChange: "Mit der Ankündigung der neuen Preise veröffentlichen",
+      NetworkIssue: "Mit der ersten Mitteilung zur Störung oder Wartung veröffentlichen",
+    },
   },
   articles: {
     category: "Kategorie",

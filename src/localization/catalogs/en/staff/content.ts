@@ -1,15 +1,21 @@
 export const content = {
   announcements: {
-    add: "New announcement",
-    edit: "Edit announcement",
     title: "Title",
     body: "Text",
-    published: "Published",
     publishedAt: "Date",
     state: "State",
     draft: "Draft",
     planned: "Planned",
-    public: "Public",
+    about: "Linked to",
+    places: "Shown in",
+    feedHint: "Only announcements for everyone",
+    withdraw: "Make a draft",
+    month: "Month",
+    together: {
+      Product: "Publish when the product goes on sale",
+      PriceChange: "Publish when the new prices are announced",
+      NetworkIssue: "Publish with the first update on the issue",
+    },
   },
   articles: {
     category: "Category",

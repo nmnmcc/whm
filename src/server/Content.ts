@@ -1,205 +1,30 @@
 /**
- * What the operator publishes: announcements, and the knowledge base as its
- * readers see it. Each gets a text in their own language, or else in another
- * one that there is.
+ * The knowledge base as its readers see it. Each gets a text in their own
+ * language, or else in another one that there is.
  */
-import { and, asc, count, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
-import { Array, DateTime, Effect, HashMap, Option, Order, pipe, String, Struct } from "effect";
+import { and, asc, desc, eq, gt, inArray, lte, ne, sql } from "drizzle-orm";
+import { Array, Effect, HashMap, Option, Order, pipe, String, Struct } from "effect";
 
-import type { Activity, RecordKind } from "#domain/Activity";
 import { progressOf } from "#domain/ArticleTexts";
 import { addDays } from "#domain/CalendarDate";
-import type {
-  AnnouncementFilter,
-  AnnouncementInput,
-  ArticleCounts,
-  ArticleEntry,
-  Findings,
-  Section,
-} from "#domain/Content";
+import type { ArticleCounts, ArticleEntry, Findings, Section } from "#domain/Content";
 import { downloadAt } from "#domain/Downloads";
-import type { AnnouncementId, ArticleId, CategoryId } from "#domain/Ids";
+import type { ArticleId, CategoryId } from "#domain/Ids";
 import type { Language } from "#domain/Language";
 import { linksOf } from "#domain/Markdown";
-import { pageOf, size } from "#domain/Page";
 import { find, type Translated } from "#domain/Translated";
 
-import { actingAdmin, Actor, columns } from "./Actor.ts";
+import { Actor, columns } from "./Actor.ts";
 import { Database, Writer } from "./database/Database.ts";
-import { isAfter } from "./database/Paging.ts";
 import * as tables from "./database/schema/index.ts";
 import { matching, wordsOf } from "./database/Words.ts";
 import * as Downloads from "./Downloads.ts";
 import * as Limits from "./Limits.ts";
-import { asked, audit, first, known, Office, officeWording, operation } from "./Operation.ts";
+import { asked, Office, operation } from "./Operation.ts";
 import { admitted, audiences, type PlacedSection, type Reader, reading, shownSections } from "./Readers.ts";
 import { wordingFor } from "./Wording.ts";
 
-const { announcements, articles, missedSearches } = tables;
-
-type Change = Extract<Activity, { readonly record: RecordKind }>["_tag"];
-
-/** Writes into the log what was done to a piece of news, by its title in the operator's own language. */
-const log = Effect.fnUntraced(function* (change: Change, title: Translated) {
-  const { translate } = yield* officeWording;
-  yield* audit({ _tag: change, record: "announcement", name: translate(title) });
-});
-
-const newest = { limit: size + 1 } as const;
-
-export const addAnnouncement = Effect.fn("Content.addAnnouncement")(function* (input: AnnouncementInput) {
-  const writer = yield* Writer;
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(announcements)
-        .values({ ...input, adminId: yield* actingAdmin })
-        .returning({ id: announcements.id }),
-    ),
-  );
-  yield* log("RecordSaved", input.title);
-  return id;
-});
-
-export const editAnnouncement = Effect.fn("Content.editAnnouncement")(function* (
-  id: AnnouncementId,
-  input: AnnouncementInput,
-) {
-  const writer = yield* Writer;
-  const { now } = yield* Office;
-  yield* asked(
-    first(
-      writer
-        .update(announcements)
-        .set({ ...input, updatedAt: now })
-        .where(eq(announcements.id, id))
-        .returning({ id: announcements.id }),
-    ),
-  );
-  yield* log("RecordSaved", input.title);
-});
-
-export const removeAnnouncement = Effect.fn("Content.removeAnnouncement")(function* (id: AnnouncementId) {
-  const writer = yield* Writer;
-  const { title } = yield* asked(
-    first(writer.delete(announcements).where(eq(announcements.id, id)).returning({ title: announcements.title })),
-  );
-  yield* log("RecordDeleted", title);
-});
-
-const announcementsAfter = (before: AnnouncementId | undefined) =>
-  before === undefined
-    ? {}
-    : {
-        RAW: ({ id, publishedAt }: Pick<typeof announcements, "id" | "publishedAt">) =>
-          isAfter(
-            { id, at: publishedAt },
-            { table: announcements, id: announcements.id, at: announcements.publishedAt },
-            before,
-          ),
-      };
-
-const latestAnnouncements = { ...newest, orderBy: { publishedAt: "desc", id: "desc" } } as const;
-
-/** All announcements for staff, the latest first. */
-export const announcementRecords = Effect.fn("Content.announcementRecords")(function* (before?: AnnouncementId) {
-  const { read } = yield* Database;
-  return pageOf(
-    yield* read.query.announcements.findMany({ ...latestAnnouncements, where: announcementsAfter(before) }),
-  );
-});
-
-/** What was announced until now. */
-const announced = Effect.map(Office, ({ now }) => ({ published: true, publishedAt: { lte: now } }));
-
-const announcementView = Effect.fnUntraced(function* (language: Language) {
-  const read = yield* reading(language);
-  return ({ body, id, publishedAt, title, updatedAt }: typeof announcements.$inferSelect) => ({
-    id,
-    publishedAt,
-    updatedAt,
-    title: read(title),
-    body: read(body),
-  });
-});
-
-/** The month in which something was announced, on the clocks of the operator. */
-const monthOf = Effect.map(
-  Office,
-  ({ settings }) =>
-    ({ publishedAt }: Pick<typeof announcements, "publishedAt">) =>
-      sql<string>`to_char(${publishedAt} at time zone ${DateTime.zoneToString(settings.timeZone)}, 'YYYY-MM')`,
-);
-
-/** The announcements that everybody can read, the latest first. */
-export const announcementList = Effect.fn("Content.announcementList")(function* (
-  language: Language,
-  { before, month }: AnnouncementFilter = {},
-) {
-  const { read } = yield* Database;
-  const inMonth = yield* monthOf;
-  const found = yield* read.query.announcements.findMany({
-    ...latestAnnouncements,
-    where: {
-      AND: [
-        yield* announced,
-        announcementsAfter(before),
-        ...(month === undefined
-          ? []
-          : [{ RAW: (table: Pick<typeof announcements, "publishedAt">) => sql`${inMonth(table)} = ${month}` }]),
-      ],
-    },
-  });
-  return pageOf(Array.map(found, yield* announcementView(language)));
-});
-
-/** The months with announcements that everybody can read, the latest first. */
-export const announcementMonths = Effect.gen(function* () {
-  const { read } = yield* Database;
-  const { now } = yield* Office;
-  const month = (yield* monthOf)(announcements);
-  // The time zone is a parameter, which would not be the same one in each place.
-  // So the first column is named by its place.
-  return yield* read
-    .select({ month, announcements: count() })
-    .from(announcements)
-    .where(and(eq(announcements.published, true), lte(announcements.publishedAt, now)))
-    .groupBy(sql`1`)
-    .orderBy(sql`1 desc`);
-}).pipe(Effect.withSpan("Content.announcementMonths"));
-
-/** So many others are named beside an announcement, and so many of them can be newer. */
-const around = { all: 4, newer: 2 };
-
-/** An announcement as its page has it. */
-export const announcement = Effect.fn("Content.announcement")(function* (id: AnnouncementId, language: Language) {
-  const { read } = yield* Database;
-  const isAnnounced = yield* announced;
-  const { admin, ...found } = yield* asked(
-    read.query.announcements.findFirst({
-      where: { id, ...isAnnounced },
-      with: { admin: { columns: { name: true } } },
-    }),
-  );
-  const older = yield* read.query.announcements.findMany({
-    ...latestAnnouncements,
-    where: { AND: [isAnnounced, announcementsAfter(id)] },
-    limit: around.all,
-  });
-  const newer = yield* read.query.announcements.findMany({
-    where: { AND: [isAnnounced, { id: { ne: id }, NOT: announcementsAfter(id) }] },
-    orderBy: { publishedAt: "asc", id: "asc" },
-    limit: around.newer,
-  });
-  const view = yield* announcementView(language);
-  return {
-    ...view(found),
-    author: admin?.name ?? null,
-    others: Array.map(Array.take([...Array.reverse(newer), ...older], around.all), (other) =>
-      Struct.pick(view(other), ["id", "title", "publishedAt"]),
-    ),
-  };
-});
+const { articles, missedSearches } = tables;
 
 interface Placed {
   readonly position: number;
@@ -440,11 +265,6 @@ export const readable = Effect.gen(function* () {
     articles: yield* read.query.articles.findMany({
       columns: { id: true, updatedAt: true },
       where: { ...(yield* published), readers: { in: [...audiences(visitor)] }, categoryId: { in: shown } },
-      orderBy: { id: "asc" },
-    }),
-    announcements: yield* read.query.announcements.findMany({
-      columns: { id: true, publishedAt: true },
-      where: yield* announced,
       orderBy: { id: "asc" },
     }),
   };

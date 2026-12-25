@@ -116,14 +116,39 @@ another one. Its address stays the same.
 
 ## News
 
-News appears at the time that you enter, and not before. A draft is only for staff. Once there is news from more than one month,
-readers can look at each of them, as the clocks of your company show it.
+Under **Support → News** you write what your customers shall know. News begins as a **draft**, which only staff see. **Publish** shows
+it at once, and a time under **Published from** does that by itself. Until then it is **planned**. **Make a draft** takes it back from its
+readers. The list has a view for each state, and drafts and what is planned stand first.
+
+Each language has a tab of its own, and the boxes in the list say in which languages there is a text. Whoever reads another
+language gets one that there is.
+
+News can be for **everyone** or for **signed-in customers**. **Shown in** says where they come across it: on the **news page**, on the
+**home page**, and in the **feed**, which has only what is for everyone. Whoever has its address reads it even if it is shown nowhere.
+
+### What news tells of
+
+**Linked to** leads from a piece of news to the product, the price change or the network issue of which it tells. It is
+chosen already if you begin with **New announcement** on the page of one of them. News that is a draft or planned can wait for that:
+
+- News of a product is published when the product goes on sale.
+- News of a price change is published when customers are told of it, or on the day on which the store has the new prices.
+- News of a network issue is published with the first update that you write about the issue.
+
+If the news has a time of its own that comes first, it is published then. Only staff who may see the product, the price change or
+the network issue read its name.
+
+### What readers find
+
+Once there is news from more than one month, readers can look at each of them, as the clocks of your company show it.
 
 The page of each piece names whoever of your staff has written it, and some of what came shortly before and after it. From there
 readers copy its address or send it by mail. Customers who are signed in switch [news and offers by mail](mail.md#news-and-offers) on and off
 beside the news. The log keeps when they did so.
 
-Programs can follow the news too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
+The list says under **Views** how often each piece was read. Each reader counts once a day.
+
+Programs can follow the news, too. Each language has a **feed** in the Atom format, which every feed reader knows. Browsers and
 readers find it by themselves on the page with the news, where there is also a link to it.
 
 Under **Settings → Help, news and network** you choose the networks on which readers can **share** news. Below each

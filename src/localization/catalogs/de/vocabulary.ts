@@ -428,6 +428,11 @@ export const vocabulary: Messages["vocabulary"] = {
     customers: "Angemeldete Kundschaft",
     nobody: "Nur das Team",
   },
+  newsPlace: {
+    page: "Seite mit Neuigkeiten",
+    home: "Startseite",
+    feed: "Feed",
+  },
   outdatedText: {
     translation: "Veraltete Übersetzung",
     original: "Original",

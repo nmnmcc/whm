@@ -75,7 +75,7 @@ import { OwnTemplateInput } from "#domain/Templates";
 import { TicketRuleInput } from "#domain/TicketRules";
 import { TodoInput } from "#domain/Todos";
 import type { InEach } from "#domain/Translated";
-import type { ExtensionLabel } from "#domain/Vocabulary";
+import { type ExtensionLabel, NewsPlace } from "#domain/Vocabulary";
 
 import * as Bank from "./Bank.ts";
 import { type Browser, given, open, password, signIn } from "./Browser.ts";
@@ -641,7 +641,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
       payment: { ...recurring, prices: inEuros(1500) },
     }),
   });
-  yield* catalog.startProduct({
+  const shop = yield* catalog.startProduct({
     payload: yield* given(ProductStart, {
       name: { en: "Shop", ja: "ショップ" },
       place: { _tag: "Group", id: hosting.id },
@@ -905,7 +905,7 @@ const catalogue = Effect.fn("Sample.catalogue")(function* ({ staff }: Browser) {
   yield* Effect.forEach(promotions, (one) =>
     Effect.flatMap(given(PromotionInput, one), (payload) => catalog.addPromotion({ payload })),
   );
-  return { machine, migration, starter, storage };
+  return { machine, migration, starter, storage, shop };
 });
 
 /** What customers are asked besides their name and address. */
@@ -1081,7 +1081,7 @@ const articles = [
   },
 ] as const;
 
-const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser) {
+const publications = Effect.fn("Sample.publications")(function* (baseUrl: string, { staff }: Browser, shop: ProductId) {
   const { desk, setup, staffContent } = staff;
   yield* Effect.forEach(
     [
@@ -1118,8 +1118,9 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     ],
     (news) =>
-      Effect.flatMap(given(AnnouncementInput, { ...news, published: true }), (payload) =>
-        staffContent.addAnnouncement({ payload }),
+      Effect.flatMap(
+        given(AnnouncementInput, { readers: "everyone", places: NewsPlace.literals, subject: null, ...news }),
+        (payload) => staffContent.addAnnouncement({ payload }),
       ),
   );
   const basics = yield* staffContent.addCategory({
@@ -1289,7 +1290,7 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     }),
   });
-  yield* staffContent.addNetworkIssue({
+  const maintenance = yield* staffContent.addNetworkIssue({
     payload: yield* given(NetworkIssueInput, {
       title: { en: "Maintenance of the storage", de: "Wartung des Speichers" },
       kind: "maintenance",
@@ -1306,6 +1307,31 @@ const publications = Effect.fn("Sample.publications")(function* (baseUrl: string
       },
     }),
   });
+  yield* Effect.forEach(
+    [
+      {
+        title: { en: "Sites may be slow for one night", de: "Websites können in einer Nacht langsam sein" },
+        body: {
+          en: "We work on the storage. Nothing has to be done on your side.",
+          de: "Wir arbeiten am Speicher. Auf Ihrer Seite ist nichts zu tun.",
+        },
+        publishedAt: DateTime.add(night, { days: 3 }),
+        subject: { of: { _tag: "NetworkIssue", id: maintenance }, isAwaited: false },
+      },
+      {
+        title: { en: "A plan for shops", ja: "ネットショップ向けプラン" },
+        body: { en: "More memory, more processes, and a backup every hour." },
+        publishedAt: null,
+        subject: { of: { _tag: "Product", id: shop }, isAwaited: true },
+      },
+    ] as const,
+    (news) =>
+      Effect.flatMap(
+        given(AnnouncementInput, { readers: "everyone", places: NewsPlace.literals, ...news }),
+        (payload) => staffContent.addAnnouncement({ payload }),
+      ),
+    { discard: true },
+  );
   yield* desk.addMailFilter({ payload: yield* given(MailFilterInput, { kind: "subject_start", value: "[SPAM]" }) });
   yield* desk.addCannedReply({
     payload: yield* given(CannedReplyInput, {
@@ -1493,8 +1519,8 @@ const helper = Effect.fn("Sample.helper")(function* (
 export const furnish = Effect.fn("Sample.furnish")(function* (baseUrl: string) {
   const office = yield* open(baseUrl);
   yield* signIn(office, "staff", staffEmail);
-  const { machine, migration, starter, storage } = yield* catalogue(office);
-  const departmentId = yield* publications(baseUrl, office);
+  const { machine, migration, shop, starter, storage } = yield* catalogue(office);
+  const departmentId = yield* publications(baseUrl, office, shop);
   yield* mailings(office, starter);
   yield* questions(office);
 

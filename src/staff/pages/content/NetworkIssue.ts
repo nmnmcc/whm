@@ -270,6 +270,11 @@ export const NetworkIssue = Html.component({
                       subject: id,
                       entries: More.possible([
                         isOver && visit.may("content.change") && { label: own.next, icon: "add", href: at("tell") },
+                        visit.may("content.change") && {
+                          label: titles.NewAnnouncement,
+                          icon: "add",
+                          href: StaffRoute.NewAnnouncement.href({ search: { networkIssue: id } }),
+                        },
                         summary !== null &&
                           visit.may("content.change") && { label: own.summary, icon: "edit", href: at("summary") },
                         {
