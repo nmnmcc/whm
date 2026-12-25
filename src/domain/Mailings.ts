@@ -4,6 +4,7 @@ import { Schema, Struct } from "effect";
 import { AccountFileView } from "./CustomerFiles.ts";
 import { CustomerFileId, CustomerId, OrderId } from "./Ids.ts";
 import { Addressee } from "./Job.ts";
+import { Language } from "./Language.ts";
 import { Message, Topic, topics } from "./Message.ts";
 import { some } from "./Several.ts";
 import { maxAttachments } from "./Support.ts";
@@ -68,3 +69,19 @@ export type Addressed = typeof Addressed.Type;
 /** What a mail about something can take from its account: whom it goes to, and what goes along. */
 export const Belongings = Schema.Struct({ people: Schema.Array(Addressed), files: Schema.Array(AccountFileView) });
 export type Belongings = typeof Belongings.Type;
+
+/** To whom of the account a mail goes once more, and in which language. */
+export const MailAgain = Schema.Struct({ to: Addressee, language: Language });
+export type MailAgain = typeof MailAgain.Type;
+
+/** What somebody would read if a mail went to them now. */
+export const MailPreview = Schema.Struct({
+  language: Language,
+  /** Without what is secret in it, such as a password. */
+  body: Schema.String,
+  recipient: Email,
+  subject: Schema.String,
+  /** What the files are called that go along. */
+  files: Schema.Array(Schema.String),
+});
+export type MailPreview = typeof MailPreview.Type;

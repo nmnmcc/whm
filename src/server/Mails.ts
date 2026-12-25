@@ -1,16 +1,25 @@
 /** What staff write to customers, and the log of everything that was sent. */
 import { and, desc, eq, getColumns, ilike, inArray, isNotNull, lt, or, sql } from "drizzle-orm";
-import { Array, type DateTime, Effect, Option, Record, Schema, Struct } from "effect";
+import { Array, type DateTime, Effect, Option, Schema, Struct } from "effect";
 
 import { NotFound } from "#domain/Errors";
 import { type CustomerFileId, type CustomerId, EmailLogId, type UserId } from "#domain/Ids";
 import { IssuedStatus } from "#domain/Invoices";
 import type { Addressee } from "#domain/Job";
+import { Language } from "#domain/Language";
 import type { TimelineFilter } from "#domain/Logs";
 import type { MailFilter, StaffMailEntry } from "#domain/Mail";
-import { type Addressed, Audience, type Belongings, type Mailing, type Meant, topicOf } from "#domain/Mailings";
+import {
+  type Addressed,
+  Audience,
+  type Belongings,
+  type MailAgain,
+  type Mailing,
+  type Meant,
+  topicOf,
+} from "#domain/Mailings";
 import type { LogFilter, RecordId } from "#domain/Matter";
-import { About, type Draft, kinds, type OpenMessage } from "#domain/Message";
+import { About, isOpen, kinds, type OpenMessage } from "#domain/Message";
 import { pageOf, size } from "#domain/Page";
 import { variablesOf } from "#domain/Templates";
 import type { Email } from "#domain/Text";
@@ -28,7 +37,9 @@ import { refuse } from "./Ledger.ts";
 import { inLog } from "./Logs.ts";
 import { subscriberOf } from "./mail/Subscribers.ts";
 import { checkAll } from "./mail/Template.ts";
+import { following } from "./Occasion.ts";
 import { Account, asked, audit, Office, operation, present, withAccount } from "./Operation.ts";
+import * as Postman from "./Postman.ts";
 import { ofName } from "./Reference.ts";
 import { ownTemplate } from "./Templates.ts";
 
@@ -123,7 +134,18 @@ export const send = Effect.fn("Mails.send")(function* (mailing: Mailing) {
   return { customers: readers.length };
 });
 
-const content = { language: true, body: true } as const;
+const words = { language: true, body: true, content: true } as const;
+
+/** The same for staff, who may send it once more. */
+const viewOf = <Found extends Pick<typeof emailLogs.$inferSelect, "content">>({ content, ...found }: Found) => ({
+  ...found,
+  languages:
+    content === null
+      ? []
+      : content._tag === "Custom"
+        ? Array.filter(Language.literals, (each) => content.draft[each] !== undefined)
+        : Language.literals,
+});
 const staffEntry = {
   returned: true,
   id: true,
@@ -218,12 +240,14 @@ export const log = Effect.fn("Mails.log")(function* (
 /** A mail about a customer. */
 export const mail = Effect.fn("Mails.mail")(function* (id: EmailLogId, customerId: CustomerId) {
   const { read } = yield* Database;
-  return yield* asked(
-    read.query.emailLogs.findFirst({
-      columns: { ...staffEntry, ...content },
-      with: ofCustomer,
-      where: { id, customerId },
-    }),
+  return viewOf(
+    yield* asked(
+      read.query.emailLogs.findFirst({
+        columns: { ...staffEntry, ...words },
+        with: ofCustomer,
+        where: { id, customerId },
+      }),
+    ),
   );
 });
 
@@ -232,12 +256,12 @@ export const logged = Effect.fn("Mails.logged")(function* (id: RecordId) {
   const { read } = yield* Database;
   const { occasion, ...found } = yield* asked(
     read.query.emailLogs.findFirst({
-      columns: { ...staffEntry, ...content, occasion: true },
+      columns: { ...staffEntry, ...words, occasion: true },
       with: ofCustomer,
       where: { id: EmailLogId.make(id) },
     }),
   );
-  return { occasion, entry: found };
+  return { occasion, entry: viewOf(found) };
 });
 
 /** Whom of an account a mail about something can go to, and what of it can go along. */
@@ -264,26 +288,34 @@ export const belongings = Effect.fn("Mails.belongings")(function* (about: About)
   } satisfies Belongings;
 });
 
-/** Sends a mail of the log once more to the address that it went to, in the language that it was written in. */
-export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId, id: EmailLogId, draft: Draft) {
-  const { language, recipient } = yield* mail(id, customerId);
-  const drafts = Record.singleton(language, draft);
-  yield* checkAll(drafts, variablesOf("Customer"));
+/** A mail of the log as it would go out now, and what led to the one that went out. */
+const repeated = Effect.fnUntraced(function* (customerId: CustomerId, id: EmailLogId, { language, to }: MailAgain) {
+  const { read } = yield* Database;
+  const { content, occasion } = yield* asked(
+    read.query.emailLogs.findFirst({ columns: { content: true, occasion: true }, where: { id, customerId } }),
+  );
+  if (content === null || !isOpen(content)) return yield* refuse("mail_for_one_person");
+  const next = { recipient: { _tag: "Chosen", customerId, to: [to], language }, message: content } as const;
+  const preview = yield* Postman.preview(next);
+  if (Option.isNone(preview)) return yield* refuse("mail_without_reader");
+  return { ...next, occasion, preview: preview.value };
+});
+
+/** What somebody would read if a mail of the log went to them now. */
+export const previewAgain = Effect.fn("Mails.previewAgain")(
+  (customerId: CustomerId, id: EmailLogId, again: MailAgain) =>
+    Effect.map(repeated(customerId, id, again), Struct.get("preview")),
+);
+
+/** Sends a mail of the log once more, to anybody of the account. What led to the first one has led to this one too. */
+export const again = Effect.fn("Mails.again")(function* (customerId: CustomerId, id: EmailLogId, input: MailAgain) {
+  const { message, occasion, preview, recipient } = yield* repeated(customerId, id, input);
   yield* withAccount(customerId)(
     Effect.gen(function* () {
-      yield* Jobs.mail(
-        { _tag: "Addresses", customerId, to: [recipient] },
-        {
-          _tag: "Custom",
-          about: { _tag: "Customer", id: customerId },
-          draft: drafts,
-          templateId: null,
-          isMarketing: false,
-        },
-      );
-      yield* audit({ _tag: "MessageSent", subject: draft.subject, customers: 1 }, customerId);
+      yield* Jobs.mail(recipient, message);
+      yield* audit({ _tag: "MessageSent", subject: preview.subject, customers: 1 }, customerId);
     }),
-  );
+  ).pipe(following(occasion));
 });
 
 /** Ends the mails to which the link belongs that somebody has from one of them. */

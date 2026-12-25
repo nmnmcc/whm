@@ -6,7 +6,7 @@ import { Forbidden, NotFound, Refused } from "../Errors.ts";
 import { CustomerId, EmailLogId, TemplateId } from "../Ids.ts";
 import { Language } from "../Language.ts";
 import { StaffMailEntry, StaffMailView } from "../Mail.ts";
-import { Belongings, Mailed, Mailing, Meant, Reach } from "../Mailings.ts";
+import { Belongings, MailAgain, Mailed, Mailing, MailPreview, Meant, Reach } from "../Mailings.ts";
 import { About, Draft, Topic } from "../Message.ts";
 import { Page } from "../Page.ts";
 import {
@@ -128,12 +128,22 @@ export class MailingsApi extends HttpApiGroup.make("mailings")
       success: Schema.Array(Beginning),
       error,
     }),
-    /** Sends a mail of the log once more to whom it went, as it was or changed. */
+    /**
+     * Sends a mail of the log once more, to anybody of the account and in any of its languages. It is written anew, so
+     * that it says how things are now. The one that went out before stays in the log.
+     */
     HttpApiEndpoint.post("again", "/customers/:customerId/mails/:id/again", {
       params: { customerId: CustomerId, id: EmailLogId },
-      payload: Draft,
+      payload: MailAgain,
       error,
     }).annotate(NeedsOfStaff, "customers.change"),
+    /** Sends nothing. It says what they would read. */
+    HttpApiEndpoint.post("previewAgain", "/customers/:customerId/mails/:id/again/preview", {
+      params: { customerId: CustomerId, id: EmailLogId },
+      payload: MailAgain,
+      success: MailPreview,
+      error,
+    }).annotate(NeedsOfStaff, "customers"),
   )
   .annotate(AreaOfStaff, "customers")
   .middleware(StaffAccess)

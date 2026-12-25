@@ -1,6 +1,6 @@
 /** An entry of a log with all that it says, and what else belongs to the same occasion. */
 import { Array, Duration, Option, Record, Schema } from "effect";
-import { Component, UiHttpApi } from "effect/ui";
+import { Command, Component, Router, UiHttpApi, UiSchema } from "effect/ui";
 import { Html } from "effect/ui/html";
 
 import { LinkButton } from "#components/Button";
@@ -21,6 +21,7 @@ import { CustomerLink, modulePlace, type ModulePlace, pageOf } from "../../Links
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
 import { Visit } from "../../Visit.ts";
+import { MailAgain } from "../customers/MailAgain.ts";
 import { placeOf, senderIn } from "./IncomingParts.ts";
 import { actorOf, entryName, EntryState, LogRows } from "./LogParts.ts";
 import { MailText, MailTrouble } from "./MailParts.ts";
@@ -38,18 +39,24 @@ const placesOf = (named: NamedModules): Readonly<Record<string, ModulePlace>> =>
   [EuropeanUnion.database]: { tag: "TaxRules", href: StaffRoute.TaxRules.href() },
 });
 
+/** What was in front of the page is done. */
+const Message = UiSchema.TaggedEnum({ Left: {} });
+
+const { LogEntry: address } = Router.navigable(StaffRoute);
+
 export const LogEntry = Html.component({
   name: "LogEntry",
   props: Schema.Struct({ route: StaffRoute.subset(["LogEntry"]) }),
   model: Schema.Null,
-  message: Schema.Never,
+  message: Message,
   reads: { words: Words, texts: Texts, visit: Visit },
   queries: { found: { query: GetEntry, args: ({ props: { route } }) => ({ params: route.params }) } },
 })
   .make({
     init: () => null,
-    update: ($) => $.model,
+    update: { Left: ($) => $.run(address.push({ params: $.props.route.params }).pipe(Command.asNoop)) },
     view: (h) => {
+      const { route } = h.props;
       const { texts, visit, words } = h.reads;
       const { logs: own, titles } = texts;
       const { calls, incoming, mails, mistakes } = own;
@@ -177,17 +184,27 @@ export const LogEntry = Html.component({
                 actions: [
                   entry._tag === "Mail" &&
                     entry.customer !== null &&
+                    Array.isReadonlyArrayNonEmpty(entry.languages) &&
                     visit.may("customers.change") &&
                     LinkButton(h, {
                       label: mails.again,
                       icon: "send",
-                      href: StaffRoute.CustomerMail.href({
-                        params: { id: entry.customer.id, mail: entry.id },
-                        search: { form: "again" },
-                      }),
+                      href: StaffRoute.LogEntry.href({ params: route.params, search: { do: "resend" } }),
                     }),
                 ],
               }),
+              entry._tag === "Mail" &&
+                entry.customer !== null &&
+                Array.isReadonlyArrayNonEmpty(entry.languages) &&
+                MailAgain(h, {
+                  props: {
+                    customerId: entry.customer.id,
+                    mail: entry,
+                    isOpen: route.search.do === "resend",
+                    back: StaffRoute.LogEntry.href({ params: route.params }),
+                  },
+                  onEmit: { Sent: () => Message.Left() },
+                }),
               figures(entry),
               content(entry),
               Array.isReadonlyArrayNonEmpty(related) &&

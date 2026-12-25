@@ -27,7 +27,8 @@ import { Base64 } from "effect/encoding";
 import PostalMime, { addressParser, type Email as Mail } from "postal-mime";
 
 import { isOver } from "#domain/ContactRights";
-import type { AdminId, ContactId, CustomerId, DepartmentId, TicketId } from "#domain/Ids";
+import type { AdminId, ContactId, CustomerId, DepartmentId, IncomingMailId, TicketId } from "#domain/Ids";
+import type { TicketFromMail } from "#domain/Incoming";
 import type { Language } from "#domain/Language";
 import { grants } from "#domain/Permission";
 import type { Settings } from "#domain/Settings";
@@ -37,16 +38,19 @@ import { type IgnoredMail, RefusedMail } from "#domain/Vocabulary";
 import { catalogs } from "#localization/Catalogs";
 import { accepted, languageFor } from "#localization/Negotiation";
 
-import { Actor } from "./Actor.ts";
+import { actingAdmin, Actor } from "./Actor.ts";
 import { cleanName, isAccepted, largest, type StoredFile, type Upload, withFiles } from "./Attachments.ts";
+import * as Colleagues from "./Colleagues.ts";
+import * as Contacts from "./Contacts.ts";
 import { Database, type Failure, type Writer } from "./database/Database.ts";
 import * as Incoming from "./Incoming.ts";
 import * as Jobs from "./Jobs.ts";
+import { refuse as forbid } from "./Ledger.ts";
 import { isReached, proof } from "./Logins.ts";
 import * as Notices from "./mail/Notices.ts";
 import { answerIn, isForward } from "./mail/Quoted.ts";
 import * as Returns from "./mail/Returns.ts";
-import { Office, office, operation, withAccount } from "./Operation.ts";
+import { Account, audit, Office, office, operation, withAccount } from "./Operation.ts";
 import * as Reach from "./Reach.ts";
 import * as Support from "./Support.ts";
 
@@ -260,6 +264,13 @@ const isDoubtful = (mail: Mail): boolean =>
 const isGenuine = (mail: Mail): boolean =>
   Option.exists(Array.head(headersOf(mail, "authentication-results")), (value) => /\bdmarc\s*=\s*pass\b/u.test(value));
 
+/** The question in a mail. What is missing is taken from the rest, which speaks the language of the sender. */
+const questionIn = (asked: string, text: string, answer: Option.Option<string> = Option.none(), names = "") =>
+  Option.all({
+    subject: firstWithText([asked, inOneLine(String.replace(/\n[^]*$/u, "")(text)), names]),
+    message: firstWithText([Option.getOrElse(answer, () => ""), text, asked]),
+  });
+
 const letterOf = Effect.fnUntraced(function* (
   mail: Mail,
   { message: text, sender: from, senderName, subject: given }: Incoming.Arrival,
@@ -280,11 +291,7 @@ const letterOf = Effect.fnUntraced(function* (
     names,
   ]);
   const relatives = Array.flatMap(["in-reply-to", "references"], (name) => writtenIn(mail, name));
-  // What is missing is taken from the rest, which speaks the language of the sender.
-  const texts = Option.all({
-    subject: firstWithText([asked, inOneLine(String.replace(/\n[^]*$/u, "")(text)), names]),
-    message: firstWithText([Option.getOrElse(answer, () => ""), text, asked]),
-  });
+  const texts = questionIn(asked, text, answer, names);
   if (Option.isNone(texts)) return yield* refuse("empty");
   return {
     from,
@@ -504,6 +511,70 @@ const file = Effect.fnUntraced(function* (
       ),
   });
   return { outcome: "opened", ticketId: opened.id, replyId: opened.replyId } satisfies Incoming.Verdict;
+});
+
+/** The account asks, or one of its contacts for it. */
+const byCustomer = (contactId: ContactId | null) =>
+  Effect.map(Support.ownerOf(contactId), (owner) => ({ owner, author: { author: "customer", contactId } as const }));
+
+/** Whose ticket a mail becomes that staff have read, who its author is, and whether they need copies to take part. */
+const askerOf = Effect.fnUntraced(function* (sender: Email, name: string, keepsSender: boolean) {
+  const { read } = yield* Database;
+  const { customer } = yield* Account;
+  const able = Array.findFirst(yield* sendersFrom(sender), ({ customerId }) => customerId === customer.id);
+  if (Option.isSome(able)) return { ...(yield* byCustomer(able.value.contactId)), copies: [] };
+  const before = yield* read.query.contacts.findFirst({
+    where: { customerId: customer.id, email: sender },
+    columns: { id: true },
+  });
+  const contactId =
+    before === undefined && keepsSender
+      ? yield* Contacts.add({
+          ...Contacts.unknown,
+          name,
+          email: sender,
+          language: customer.language,
+          rights: null,
+        })
+      : (before?.id ?? null);
+  return contactId === null
+    ? { owner: yield* Support.ownerOf(null), author: { author: "guest", sender } as const, copies: [sender] }
+    : { ...(yield* byCustomer(contactId)), copies: [sender] };
+});
+
+/**
+ * Makes a ticket of a mail that nobody got to read, for whoever staff say that it is from. All goes on as if it had come
+ * through, so that what a stranger has written stays plain text. Its files are not there any more.
+ */
+export const openFrom = Effect.fn("Inbound.openFrom")(function* (id: IncomingMailId, input: TicketFromMail) {
+  const { asker, assigneeId, departmentId, priority } = input;
+  const { settings } = yield* Office;
+  const { message, sender, senderName, subject } = yield* Incoming.takeUp(id);
+  const question = questionIn(withoutTags(subject), message);
+  if (Predicate.isNull(sender) || Option.isNone(question)) return yield* forbid("mail_incomplete");
+  if (Predicate.isNotNull(assigneeId)) yield* Colleagues.requireAble(assigneeId, "Ticket");
+  const name = senderName === "" ? sender : senderName;
+  const begun = (owner: Support.Owner, author: Support.Author, copies: ReadonlyArray<Email>) =>
+    Support.begin(owner, author, { ...question.value, departmentId, priority, assigneeId, copies }, []).pipe(
+      Effect.provideService(Actor, { _tag: "Mail" }),
+    );
+  const opened = yield* asker._tag === "Guest"
+    ? begun({ guestName: name, guestEmail: sender, language: settings.language }, { author: "guest", sender: null }, [])
+    : withAccount(asker.id)(
+        Effect.flatMap(askerOf(sender, name, asker.keepsSender), ({ author, copies, owner }) =>
+          begun(owner, author, copies),
+        ),
+      );
+  const { id: ticketId, number, replyId } = opened;
+  yield* Incoming.opened(id, { ticketId, replyId });
+  if (Predicate.isNotNull(assigneeId) && (yield* actingAdmin) !== assigneeId) {
+    yield* Support.tellAssignee(ticketId, assigneeId);
+  }
+  yield* audit(
+    { _tag: "TicketMailAdmitted", ...Support.referenceOf(opened), sender },
+    asker._tag === "Guest" ? null : asker.id,
+  );
+  return { id: ticketId, number };
 });
 
 /** The mailbox in which wsctl has found a message. */

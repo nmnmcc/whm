@@ -61,5 +61,13 @@ export const mailStateOf = ({
 }: Pick<StaffMailEntry, "error" | "returned" | "sentAt">): MailState =>
   returned !== null ? "returned" : sentAt !== null ? "sent" : error !== null ? "failed" : "withheld";
 
-export const StaffMailView = Schema.Struct({ ...StaffMailEntry.fields, ...content });
+export const StaffMailView = Schema.Struct({
+  ...StaffMailEntry.fields,
+  ...content,
+  /**
+   * The languages in which it can go out once more. There are none if it had a link or a code for one person alone, or
+   * is not about an account.
+   */
+  languages: Schema.Array(Language),
+});
 export type StaffMailView = typeof StaffMailView.Type;

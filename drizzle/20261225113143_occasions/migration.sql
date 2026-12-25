@@ -1,5 +1,6 @@
 ALTER TABLE "module_logs" ADD COLUMN "occasion" uuid;--> statement-breakpoint
 ALTER TABLE "activities" ADD COLUMN "occasion" uuid;--> statement-breakpoint
+ALTER TABLE "email_logs" ADD COLUMN "content" jsonb;--> statement-breakpoint
 ALTER TABLE "email_logs" ADD COLUMN "occasion" uuid;--> statement-breakpoint
 ALTER TABLE "incoming_mails" ADD COLUMN "occasion" uuid;--> statement-breakpoint
 ALTER TABLE "failures" ADD COLUMN "occasion" uuid;--> statement-breakpoint

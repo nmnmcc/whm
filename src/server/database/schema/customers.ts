@@ -49,7 +49,7 @@ import type {
 } from "#domain/Ids";
 import { Names } from "#domain/Job";
 import type { Language } from "#domain/Language";
-import type { MessageName } from "#domain/Message";
+import { Message, type MessageName } from "#domain/Message";
 import type { AuthorityName, GatewayName } from "#domain/Modules";
 import type { PasskeyAlgorithm } from "#domain/Passkeys";
 import type { Month } from "#domain/Payments";
@@ -912,6 +912,8 @@ export const emailLogs = snakeCase.table(
     language: text().$type<Language>().notNull(),
     subject: text().notNull(),
     body: text().notNull(),
+    /** What it was written from, so that it can go to somebody else of the account. Whatever lets its reader in is not kept. */
+    content: json(Message),
     sentAt: instant(),
     /** Why it is not sent. Without a reason the operator had stopped all mails. */
     error: text(),

@@ -1,5 +1,5 @@
 /** The log of the mails that came in, and what keeps those out that nobody wants. */
-import { and, eq, gt, inArray, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, gt, inArray, sql } from "drizzle-orm";
 import { Array, DateTime, Duration, Effect, pipe, String, Struct } from "effect";
 
 import { IncomingMailId, type MailFilterId, type TicketId, type TicketReplyId } from "#domain/Ids";
@@ -154,6 +154,17 @@ export const list = Effect.fn("Incoming.list")(function* (filter: LogFilter & Pi
   return pageOf(Array.map(found, entryOf));
 });
 
+/** The accounts in which an address stands: that of the account, of its owner or of a contact. */
+const accountsOf = Effect.fnUntraced(function* (email: Email) {
+  const { read } = yield* Database;
+  return yield* read.query.customers.findMany({
+    ...ofName,
+    where: { status: { ne: "closed" }, OR: [{ email }, { owner: { email } }, { contacts: { email } }] },
+    orderBy: { id: "asc" },
+    limit: 5,
+  });
+});
+
 /** One of them with its whole text. */
 export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
   const { read } = yield* Database;
@@ -164,7 +175,37 @@ export const view = Effect.fn("Incoming.view")(function* (id: RecordId) {
       with: ofTicket,
     }),
   );
-  return { occasion, entry: entryOf(found) };
+  const isUnread = Array.contains<MailOutcome>(unread, found.outcome);
+  return {
+    occasion,
+    entry: { ...entryOf(found), accounts: isUnread && found.sender !== null ? yield* accountsOf(found.sender) : [] },
+  };
+});
+
+/** A mail that nobody got to read, as it is taken up. Nobody else does so meanwhile. */
+export const takeUp = Effect.fn("Incoming.takeUp")(function* (id: IncomingMailId) {
+  const writer = yield* Writer;
+  return yield* asked(
+    first(
+      writer
+        .select(Struct.pick(getTableColumns(incomingMails), ["message", "sender", "senderName", "subject"]))
+        .from(incomingMails)
+        .where(and(eq(incomingMails.id, id), inArray(incomingMails.outcome, [...unread])))
+        .for("update"),
+    ),
+  );
+});
+
+/** Says of such a mail that it has become a ticket after all. */
+export const opened = Effect.fn("Incoming.opened")(function* (
+  id: IncomingMailId,
+  place: { readonly ticketId: TicketId; readonly replyId: TicketReplyId },
+) {
+  const writer = yield* Writer;
+  yield* writer
+    .update(incomingMails)
+    .set({ ...place, outcome: "opened", reason: null, filter: null })
+    .where(eq(incomingMails.id, id));
 });
 
 export const filters = Effect.gen(function* () {

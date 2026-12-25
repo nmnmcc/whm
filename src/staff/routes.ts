@@ -149,6 +149,8 @@ const editing = <Id extends Schema.Codec<string, string>>(id: Id) => Schema.opti
 
 /** The form in front of a list that keeps what it is narrowed down to: under a new name, or in place of what a view had. */
 const saving = editing(SavedViewId);
+/** Whether a mail is about to go out once more. */
+const resending = { do: Schema.optionalKey(Schema.Literal("resend")) };
 
 /** How much the calendar shows at once. */
 export const CalendarView = Schema.Literals(["month", "week", "day"]);
@@ -303,8 +305,7 @@ export const StaffRoute = Route.union({
   }),
   CustomerMail: Route.make("/admin/customers/:id/mails/:mail", {
     params: { id: CustomerId, mail: EmailLogId },
-    /** Whether it is being written again. */
-    search: { form: Schema.optionalKey(Schema.Literal("again")) },
+    search: resending,
   }),
   CustomerGroups: Route.make("/admin/customer-groups", { search: { edit: editing(CustomerGroupId) } }),
   /** The people who sign in, apart from the accounts that they get into. */
@@ -843,7 +844,7 @@ export const StaffRoute = Route.union({
 
   /** All logs in one list. */
   Log: Route.make("/admin/records", { search: TimelineFilter.fields }),
-  LogEntry: Route.make("/admin/records/:id", { params: { id: RecordId } }),
+  LogEntry: Route.make("/admin/records/:id", { params: { id: RecordId }, search: resending }),
   Calendar: Route.make("/admin/calendar", {
     search: {
       view: Schema.optionalKey(CalendarView),

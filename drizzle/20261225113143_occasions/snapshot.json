@@ -2,7 +2,7 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "197fe36f-fd60-415b-a9c0-e3ad7172dadf",
+  "id": "6dcbc3b7-79a1-4605-a408-074ef8441a59",
   "prevIds": [
     "8bd92729-c0e7-4337-8e5d-2bc20de48d21",
     "03ac768f-ef60-4f24-b1c4-b65abd54f67d",
@@ -42,6 +42,24 @@
       ],
       "reads": [
         "n|tbl|public.activities",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "email_logs",
+        "content"
+      ],
+      "writes": [
+        "s|col|public.email_logs.content",
+        "n|col|public.email_logs.content",
+        "e|col|public.email_logs.content"
+      ],
+      "reads": [
+        "n|tbl|public.email_logs",
         "n|sch|public"
       ]
     },
@@ -280,6 +298,22 @@
         "table": "activities",
         "name": "occasion",
         "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "email_logs",
+        "name": "content",
+        "type": "jsonb",
         "typeSchema": null,
         "notNull": false,
         "dimensions": 0,

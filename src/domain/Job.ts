@@ -81,8 +81,12 @@ export const Recipient = Schema.TaggedUnion({
   Customer: { id: CustomerId },
   /** The customer alone, for what is not for the contacts who get copies. */
   Owner: { customerId: CustomerId },
-  /** Those of an account whom staff chose, whatever they get otherwise. */
-  Chosen: { customerId: CustomerId, to: Schema.NonEmptyArray(Addressee) },
+  /** Those of an account whom staff chose, whatever they get otherwise, and in which language if not in their own. */
+  Chosen: {
+    customerId: CustomerId,
+    to: Schema.NonEmptyArray(Addressee),
+    language: Schema.optionalKey(Language),
+  },
   /** The customer who has a domain, and whoever it is registered for, if that is somebody else. */
   Registrant: { customerId: CustomerId, domainId: DomainId },
   /** For what nobody else may see, such as a link that sets a new password. */
