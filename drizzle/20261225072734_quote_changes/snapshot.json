@@ -1,0 +1,557 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "b9255fd4-e2d5-4440-9a8b-f883106ebb9f",
+  "prevIds": [
+    "b73ef959-5560-48e1-915a-f451e8e3fe8b",
+    "386c144b-b7f9-47d4-8bff-98b18fc137d7"
+  ],
+  "footprints": [
+    {
+      "statementType": "create_table",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_changes"
+      ],
+      "writes": [
+        "s|tbl|public.quote_changes",
+        "n|tbl|public.quote_changes",
+        "e|tbl|public.quote_changes",
+        "n|rel|public.quote_changes",
+        "n|type|public.quote_changes",
+        "n|rel|public.quote_changes_pkey"
+      ],
+      "reads": [
+        "n|sch|public",
+        "n|enum|public.cycle",
+        "n|enum|public.cycle"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "quote_items",
+        "is_change"
+      ],
+      "writes": [
+        "s|col|public.quote_items.is_change",
+        "n|col|public.quote_items.is_change",
+        "e|col|public.quote_items.is_change"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_changes",
+        "quote_changes_service_id_index"
+      ],
+      "writes": [
+        "s|idx|public.quote_changes_service_id_index",
+        "n|idx|public.quote_changes_service_id_index",
+        "e|idx|public.quote_changes_service_id_index",
+        "n|rel|public.quote_changes_service_id_index"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public",
+        "n|col|public.quote_changes.service_id"
+      ]
+    },
+    {
+      "statementType": "create_index",
+      "statementTarget": [
+        "index",
+        "public",
+        "quote_items",
+        "quote_items_change"
+      ],
+      "writes": [
+        "s|idx|public.quote_items_change",
+        "n|idx|public.quote_items_change",
+        "e|idx|public.quote_items_change",
+        "n|rel|public.quote_items_change"
+      ],
+      "reads": [
+        "n|tbl|public.quote_items",
+        "n|sch|public",
+        "n|col|public.quote_items.quote_id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_changes"
+      ],
+      "writes": [
+        "s|fk|public.quote_changes.quote_changes_quote_id_quotes_id_fkey",
+        "n|fk|public.quote_changes.quote_changes_quote_id_quotes_id_fkey",
+        "e|fk|public.quote_changes.quote_changes_quote_id_quotes_id_fkey",
+        "n|con|public.quote_changes.quote_changes_quote_id_quotes_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public",
+        "n|tbl|public.quotes",
+        "n|sch|public",
+        "n|col|public.quote_changes.quote_id",
+        "n|col|public.quotes.id",
+        "e|uniqueness|public.quotes.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_changes"
+      ],
+      "writes": [
+        "s|fk|public.quote_changes.quote_changes_service_id_services_id_fkey",
+        "n|fk|public.quote_changes.quote_changes_service_id_services_id_fkey",
+        "e|fk|public.quote_changes.quote_changes_service_id_services_id_fkey",
+        "n|con|public.quote_changes.quote_changes_service_id_services_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public",
+        "n|tbl|public.services",
+        "n|sch|public",
+        "n|col|public.quote_changes.service_id",
+        "n|col|public.services.id",
+        "e|uniqueness|public.services.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_changes"
+      ],
+      "writes": [
+        "s|fk|public.quote_changes.quote_changes_product_id_products_id_fkey",
+        "n|fk|public.quote_changes.quote_changes_product_id_products_id_fkey",
+        "e|fk|public.quote_changes.quote_changes_product_id_products_id_fkey",
+        "n|con|public.quote_changes.quote_changes_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.quote_changes.product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    },
+    {
+      "statementType": "create_fk",
+      "statementTarget": [
+        "table",
+        "public",
+        "quote_changes"
+      ],
+      "writes": [
+        "s|fk|public.quote_changes.quote_changes_previous_product_id_products_id_fkey",
+        "n|fk|public.quote_changes.quote_changes_previous_product_id_products_id_fkey",
+        "e|fk|public.quote_changes.quote_changes_previous_product_id_products_id_fkey",
+        "n|con|public.quote_changes.quote_changes_previous_product_id_products_id_fkey"
+      ],
+      "reads": [
+        "n|tbl|public.quote_changes",
+        "n|sch|public",
+        "n|tbl|public.products",
+        "n|sch|public",
+        "n|col|public.quote_changes.previous_product_id",
+        "n|col|public.products.id",
+        "e|uniqueness|public.products.id"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "name": "quote_changes",
+        "isRlsEnabled": false,
+        "entityType": "tables"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "service_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "cycle",
+        "type": "cycle",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "1",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_product_id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_cycle",
+        "type": "cycle",
+        "typeSchema": "public",
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_quantity",
+        "type": "integer",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_choices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "choices",
+        "type": "jsonb",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "recurring_amount",
+        "type": "bigint",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "previous_due",
+        "type": "date",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "is_change",
+        "type": "boolean",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "false",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_service_id_index",
+        "nameExplicit": false,
+        "columns": [
+          {
+            "value": "service_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": false,
+        "where": null,
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_items",
+        "name": "quote_items_change",
+        "nameExplicit": true,
+        "columns": [
+          {
+            "value": "quote_id",
+            "isExpression": false,
+            "asc": true,
+            "nullsFirst": false,
+            "opclass": null
+          }
+        ],
+        "isUnique": true,
+        "where": "\"is_change\"",
+        "with": "",
+        "method": "btree",
+        "entityType": "indexes"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_quote_id_quotes_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "quote_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "quotes",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "CASCADE",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_service_id_services_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "service_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "services",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "SET NULL",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_previous_product_id_products_id_fkey",
+        "nameExplicit": false,
+        "columns": [
+          "previous_product_id"
+        ],
+        "schemaTo": "public",
+        "tableTo": "products",
+        "columnsTo": [
+          "id"
+        ],
+        "onUpdate": "NO ACTION",
+        "onDelete": "NO ACTION",
+        "entityType": "fks"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "quote_changes",
+        "name": "quote_changes_pkey",
+        "columns": [
+          "quote_id"
+        ],
+        "nameExplicit": false,
+        "entityType": "pks"
+      }
+    }
+  ]
+}

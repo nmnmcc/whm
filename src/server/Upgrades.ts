@@ -611,42 +611,84 @@ const planOf = (
   { cycle, quantity }: Pick<Services.Service, "cycle" | "quantity">,
 ): PlanInOrder => ({ product, cycle, quantity });
 
+/** What a change leads to and what the service is until then, as both are written down. */
+const exchangeOf = ({ product: old, service }: Situation, { product, ...wanted }: Priced) => ({
+  ...Struct.pick(wanted, ["cycle", "quantity", "choices", "recurringAmount"]),
+  productId: product.id,
+  previousProductId: old.id,
+  previousCycle: service.cycle,
+  previousQuantity: service.quantity,
+  previousChoices: service.choices,
+  previousAmount: service.recurringAmount,
+});
+
+/** Writes down a change, which takes the place of any other that waits. */
+const enter = Effect.fnUntraced(function* (situation: Situation, wanted: Priced, starts: ChangeStart) {
+  const writer = yield* Writer;
+  const { service } = situation;
+  yield* withdraw(service.id);
+  yield* PlannedChanges.giveUp(service.id);
+  const { id } = yield* known(
+    first(
+      writer
+        .insert(tables.upgrades)
+        .values({
+          ...exchangeOf(situation, wanted),
+          serviceId: service.id,
+          anchorDay: wanted.anchorDay,
+          starts,
+          startsOn: starts === "renewal" ? service.nextInvoice : null,
+          askedBy: columns(yield* Actor).actor,
+        })
+        .returning({ id: tables.upgrades.id }),
+    ),
+  );
+  return id;
+});
+
+/** What a change is called on an invoice or a quote. */
+const nameOf = (wording: Effect.Success<typeof accountWording>, { product: old, service }: Situation, wanted: Priced) =>
+  named(wording, changeName(wording, { from: planOf(old, service), to: planOf(wanted.product, wanted) }), {
+    domain: service.domain,
+    quantity: 1,
+  });
+
+/** The order for a change that is to be paid, and what its invoice says of it. */
+const billed = Effect.fnUntraced(function* (
+  situation: Situation,
+  { period }: Priced,
+  upgradeId: UpgradeId,
+  line: Pick<Tax.Line, "amount" | "taxable"> & { readonly description: string },
+) {
+  const wording = yield* accountWording;
+  const { due: total } = yield* invoiced(situation, line.amount, line);
+  const placed = yield* Ordering.enter({ upgradeId, total: total.amount });
+  return {
+    line: {
+      ...line,
+      kind: "upgrade",
+      upgradeId,
+      description: during(wording, line.description, period),
+      period,
+    } as const,
+    orderId: placed.id,
+    gateway: situation.service.gateway ?? undefined,
+  };
+});
+
 /** Orders a change. If it is to be paid it is made when its invoice is, or at once if nothing is due. */
 const ordered = Effect.fn("Upgrades.order")(function* (
   serviceId: ServiceId,
   { starts, ...asked }: StaffServiceChange,
   by: ExchangeBy,
 ) {
-  const writer = yield* Writer;
   const { today } = yield* Office;
   const service = yield* Services.serviceOf(serviceId);
   yield* Limits.allowOrder(service.customerId);
   const situation = yield* situationOf(service, by);
   const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked, starts);
-  yield* withdraw(service.id);
-  yield* PlannedChanges.giveUp(service.id);
   const { product, period, due: owed } = wanted;
-  const change = { from: planOf(situation.product, service), to: planOf(product, wanted) };
-  const { id } = yield* known(
-    first(
-      writer
-        .insert(tables.upgrades)
-        .values({
-          ...Struct.pick(wanted, ["cycle", "quantity", "choices", "recurringAmount", "anchorDay"]),
-          serviceId: service.id,
-          productId: product.id,
-          starts,
-          startsOn: starts === "renewal" ? service.nextInvoice : null,
-          previousProductId: situation.product.id,
-          previousCycle: service.cycle,
-          previousQuantity: service.quantity,
-          previousChoices: service.choices,
-          previousAmount: service.recurringAmount,
-          askedBy: columns(yield* Actor).actor,
-        })
-        .returning({ id: tables.upgrades.id }),
-    ),
-  );
+  const id = yield* enter(situation, wanted, starts);
   if (starts === "renewal" && Predicate.isNotNull(service.nextInvoice)) {
     yield* Ordering.enter({ upgradeId: id, total: Amount.zero, isAccepted: true });
     yield* auditAccount({
@@ -663,21 +705,12 @@ const ordered = Effect.fn("Upgrades.order")(function* (
     yield* Ledger.grant(Amount.negate(owed), { _tag: "Downgraded", service: name });
     return undefined;
   }
-  const wording = yield* accountWording;
-  const description = during(
-    wording,
-    named(wording, changeName(wording, change), { domain: service.domain, quantity: 1 }),
-    period,
-  );
-  const { due: total } = yield* invoiced(situation, owed, product);
-  const placed = yield* Ordering.enter({ upgradeId: id, total: total.amount });
-  return yield* Invoices.raise({
-    lines: [{ kind: "upgrade", upgradeId: id, description, amount: owed, taxable: product.taxable, period }],
-    due: today,
-    orderId: placed.id,
-    gateway: service.gateway ?? undefined,
-    announce: true,
+  const { line, ...invoice } = yield* billed(situation, wanted, id, {
+    description: nameOf(yield* accountWording, situation, wanted),
+    amount: owed,
+    taxable: product.taxable,
   });
+  return yield* Invoices.raise({ ...invoice, lines: [line], due: today, announce: true });
 });
 
 /** What customers order is made when it is paid. */
@@ -686,6 +719,47 @@ export const order = (serviceId: ServiceId, asked: ServiceChange) =>
 
 /** Staff say when it is made. */
 export const decide = (serviceId: ServiceId, asked: StaffServiceChange) => ordered(serviceId, asked, "staff");
+
+/** A change as a quote offers it, with what it costs today. Nobody has to accept what costs nothing. */
+export const offer = Effect.fn("Upgrades.offer")(function* (serviceId: ServiceId, asked: ServiceChange) {
+  const service = yield* Services.serviceOf(serviceId);
+  const situation = yield* situationOf(service, "staff");
+  const wanted = yield* price(situation, yield* targetOf(situation, asked.productId), asked, "paid");
+  if (wanted.due <= 0) return yield* Ledger.refuse("quote_of_change");
+  const { recurring } = yield* shown(situation, wanted);
+  return {
+    name: nameOf(yield* accountWording, situation, wanted),
+    recurring,
+    due: wanted.due,
+    taxable: wanted.product.taxable,
+    change: { ...exchangeOf(situation, wanted), serviceId: service.id, previousDue: service.nextDue },
+  };
+});
+
+type Quoted = typeof tables.quoteChanges.$inferSelect;
+
+/** Whether a service is still what it was when a quote was written for it, and paid for as long. */
+const isAsBefore = (service: Services.Service, wished: Quoted) =>
+  service.productId === wished.previousProductId &&
+  service.cycle === wished.previousCycle &&
+  service.quantity === wished.previousQuantity &&
+  service.recurringAmount === wished.previousAmount &&
+  service.nextDue === wished.previousDue &&
+  Equal.equals(HashSet.fromIterable(service.choices), HashSet.fromIterable(wished.previousChoices));
+
+/** Orders the change that an accepted quote offers, at the price of the quote. Gives what the invoice needs. */
+export const accepted = Effect.fn("Upgrades.accepted")(function* (wished: Quoted, line: Parameters<typeof billed>[3]) {
+  const outdated = Ledger.refuse("quote_outdated");
+  if (Predicate.isNull(wished.serviceId)) return yield* outdated;
+  // It may be somebody else's by now.
+  const service = yield* Effect.catchTag(Services.serviceOf(wished.serviceId), "NotFound", () => outdated);
+  if (!isAsBefore(service, wished)) return yield* outdated;
+  const situation = yield* situationOf(service, "staff");
+  const { recurringAmount } = wished;
+  const wanted = yield* price(situation, yield* targetOf(situation, wished.productId), wished, "paid");
+  const agreed = { ...wanted, recurringAmount };
+  return yield* billed(situation, agreed, yield* enter(situation, agreed, "paid"), line);
+});
 
 /**
  * The add-ons that a service can get, with what one of each costs until the service is due. One that does not run, or that

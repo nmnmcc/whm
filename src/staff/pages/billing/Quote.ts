@@ -28,7 +28,7 @@ import { addressIn } from "#domain/Site";
 import { addresses, commands, queries } from "../../Client.ts";
 import { CustomerBeside } from "../../CustomerBar.ts";
 import { customerQueries } from "../../CustomerField.ts";
-import { CustomerLink, InvoiceLink } from "../../Links.ts";
+import { CustomerLink, InvoiceLink, ServiceLink } from "../../Links.ts";
 import { ListProductOffers } from "../../ProductField.ts";
 import { StaffRoute } from "../../routes.ts";
 import { Texts } from "../../Texts.ts";
@@ -153,7 +153,7 @@ export const Quote = Html.component({
       const own = billing.quote;
       const { form: open } = h.props.route.search;
 
-      const actions = ({ id, isExpired, recipient, stage, subject }: StaffQuoteView) => {
+      const actions = ({ id, isExpired, lines, recipient, stage, subject }: StaffQuoteView) => {
         const isOpen = stage !== "accepted";
         const isOut = stage === "delivered" || stage === "on_hold";
         return Deeds(h, {
@@ -186,7 +186,11 @@ export const Quote = Html.component({
                 isFile: true,
                 href: addressIn(visit.site, addresses.staffDocuments.quote({ params: { id } })),
               },
-              { name: "duplicate", label: own.duplicate, icon: "copy" },
+              !Array.some(lines, ({ isChange }) => isChange === true) && {
+                name: "duplicate",
+                label: own.duplicate,
+                icon: "copy",
+              },
               watchEntryOf(texts, h.queries.watched, id),
               stage === "delivered" && { name: "on_hold", label: own.putOnHold, icon: "schedule" },
               isOut && { name: "lost", label: own.giveUp, icon: "close" },
@@ -290,6 +294,8 @@ export const Quote = Html.component({
                         [document.validUntil, quote.validUntil],
                       ]),
                       aside: [
+                        quote.service !== null &&
+                          Part(h, { title: titles.Service }, ServiceLink(h, words, visit, quote.service)),
                         Array.isReadonlyArrayNonEmpty(quote.invoices) &&
                           Part(
                             h,

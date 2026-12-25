@@ -4,14 +4,15 @@ import { Schema } from "effect";
 import { Address } from "./Address.ts";
 import * as Amount from "./Amount.ts";
 import { CalendarDate, Year } from "./CalendarDate.ts";
-import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId } from "./Ids.ts";
+import { CustomerId, QuoteFileId, QuoteId, QuoteMessageId, ServiceId } from "./Ids.ts";
 import { Language } from "./Language.ts";
 import { Currency, Money } from "./Money.ts";
 import { Party } from "./Party.ts";
 import * as Rate from "./Rate.ts";
-import { CustomerName, InvoiceName } from "./Reference.ts";
+import { CustomerName, InvoiceName, ServiceName } from "./Reference.ts";
 import * as Tax from "./Tax.ts";
 import { Body, CurrencyCode, Email, Line, Notes, OptionalCode, OptionalLine } from "./Text.ts";
+import { ServiceChange } from "./Upgrades.ts";
 import { QuoteStage } from "./Vocabulary.ts";
 
 /** Someone without an account. */
@@ -34,6 +35,11 @@ export const QuoteLine = Schema.Struct({
   unitPrice: Amount.Price,
   discount: Rate.Share,
   taxable: Schema.Boolean,
+  /**
+   * Whether it is what the change of a service costs that the quote offers. Such a quote has one of these lines, and every
+   * other quote has none.
+   */
+  isChange: Schema.optionalKey(Schema.Boolean),
 });
 export type QuoteLine = typeof QuoteLine.Type;
 
@@ -89,6 +95,10 @@ export const QuoteInput = Schema.Struct({
   staffNotes: Notes,
 });
 export type QuoteInput = typeof QuoteInput.Type;
+
+/** Another plan, term or other options that a quote is to offer for a service. */
+export const QuotedChange = Schema.Struct({ serviceId: ServiceId, ...ServiceChange.fields });
+export type QuotedChange = typeof QuotedChange.Type;
 
 /** Which version of a quote its reader accepts. One that has changed since has to be read again. */
 export const QuoteRead = Schema.Struct({ version: Schema.Int });
@@ -223,7 +233,13 @@ export const StaffQuoteEntry = Schema.Struct({
 export type StaffQuoteEntry = typeof StaffQuoteEntry.Type;
 
 /** A quote as staff see it. */
-export const StaffQuoteView = Schema.Struct({ ...QuoteView.fields, recipient: Recipient, staffNotes: Schema.String });
+export const StaffQuoteView = Schema.Struct({
+  ...QuoteView.fields,
+  recipient: Recipient,
+  staffNotes: Schema.String,
+  /** The service that it changes once it is accepted and paid. It has none if it changes none, or if that is gone. */
+  service: Schema.NullOr(ServiceName),
+});
 export type StaffQuoteView = typeof StaffQuoteView.Type;
 
 const filter = {
