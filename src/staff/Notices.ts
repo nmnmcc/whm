@@ -40,6 +40,7 @@ type Part = typeof Part.Type;
 const partOf = Notice.match({
   Mention: (): Part => "mentions",
   Watched: (): Part => "watched",
+  LettingIn: (): Part => "system",
   DailyWork: (): Part => "system",
   Release: (): Part => "system",
 });
@@ -48,6 +49,7 @@ const partOf = Notice.match({
 const keyOf: (notice: Notice) => string = Notice.match({
   Mention: ({ id }) => id,
   Watched: ({ id }) => id,
+  LettingIn: ({ id }) => id,
   DailyWork: ({ run: { id } }) => id,
   Release: ({ release: { version } }) => version,
 });
@@ -166,6 +168,12 @@ export const Notices = Html.component({
         Watched: ({ activity, actor, name, record }) => ({
           ...recordOf(record),
           text: own.said(name ?? actorKind[actor], activityText(words, activity)),
+        }),
+        LettingIn: ({ admin: { id, name } }) => ({
+          icon: "key" as const,
+          href: StaffRoute.LettingIn.href({ params: { id } }),
+          name: texts.setup.admins.letIn.title(name),
+          text: messages.entrance.recover.request,
         }),
         DailyWork: ({ run: { day, done, failed, id }, took }) => ({
           icon: "schedule" as const,

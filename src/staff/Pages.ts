@@ -12,9 +12,7 @@ export const pages = {
   Queue: Component.lazy("Queue", () => import("./pages/overview/Queue.ts").then((file) => file.Queue)),
   Done: Component.lazy("Done", () => import("./pages/overview/Done.ts").then((file) => file.Done)),
   SignIn: Component.lazy("SignIn", () => import("./pages/entrance/SignIn.ts").then((file) => file.SignIn)),
-  ForgotPassword: Component.lazy("ForgotPassword", () =>
-    import("./pages/entrance/ForgotPassword.ts").then((file) => file.ForgotPassword),
-  ),
+  Recover: Component.lazy("Recover", () => import("./pages/entrance/Recover.ts").then((file) => file.Recover)),
   Installation: Component.lazy("Installation", () =>
     import("./pages/entrance/Installation.ts").then((file) => file.Installation),
   ),
@@ -353,6 +351,7 @@ export const pages = {
     import("./pages/setup/OwnTemplate.ts").then((file) => file.OwnTemplate),
   ),
   Admins: Component.lazy("Admins", () => import("./pages/setup/Admins.ts").then((file) => file.Admins)),
+  LettingIn: Component.lazy("LettingIn", () => import("./pages/setup/LettingIn.ts").then((file) => file.LettingIn)),
   BillingFlow: Component.lazy("BillingFlow", () =>
     import("./pages/setup/BillingFlow.ts").then((file) => file.BillingFlow),
   ),
@@ -411,7 +410,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     Queue: (route) => pages.Queue(h, of(route)),
     Done: (route) => pages.Done(h, of(route)),
     SignIn: (route) => pages.SignIn(h, of(route)),
-    ForgotPassword: (route) => pages.ForgotPassword(h, of(route)),
+    Recover: (route) => pages.Recover(h, of(route)),
     Installation: (route) => pages.Installation(h, of(route)),
     Profile: (route) => pages.Profile(h, of(route)),
     Security: (route) => pages.Security(h, of(route)),
@@ -580,6 +579,7 @@ export const show = <M>(h: Html.H<M>, words: Wording, at: StaffRoute) => {
     NewOwnTemplate: (route) => pages.NewOwnTemplate(h, of(route)),
     OwnTemplate: (route) => pages.OwnTemplate(h, of(route)),
     Admins: (route) => pages.Admins(h, of(route)),
+    LettingIn: (route) => pages.LettingIn(h, of(route)),
     FlowSimulation: (route) => pages.FlowSimulation(h, of(route)),
     SettingsDraft: (route) => pages.SettingsDraft(h, of(route)),
     SettingsVersions: (route) => pages.SettingsVersions(h, of(route)),

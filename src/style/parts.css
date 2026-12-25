@@ -203,6 +203,27 @@ section.stack > :is(h2, .row-apart:has(> h2)):first-child:not(:last-child) {
   }
 }
 
+/* The same where one is chosen first, and said with what else is on the page. */
+.numbers-said .segments {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--gap-m);
+  inline-size: 100%;
+  background: none;
+  overflow: visible;
+
+  & > label {
+    padding-block: var(--gap-m);
+    background: var(--key);
+    font-size: 3rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+  & > label:has(:checked) {
+    background: var(--inverse);
+  }
+}
+
 /* What is done with a row, a line or a part looks like the links to what else is done with one. */
 :is(tbody, .lines-end, :is(section, .message) > .row-apart, .whose, .facts) .button-text {
   min-block-size: 0;
@@ -444,7 +465,7 @@ fieldset[disabled] .views {
 }
 
 /* What was changed and is not published yet. */
-.waiting {
+.unpublished {
   display: grid;
   gap: 0.25rem;
 

@@ -5,6 +5,7 @@ import { TestClock } from "effect/testing";
 import type { SecondStep } from "#domain/Credentials";
 import { Refused } from "#domain/Errors";
 import type { AdminId, UserId } from "#domain/Ids";
+import { Notice } from "#domain/Notices";
 import type { Permission } from "#domain/Permission";
 import { Email } from "#domain/Text";
 import { Actor } from "#server/Actor";
@@ -12,8 +13,10 @@ import * as Credentials from "#server/Credentials";
 import * as Entrance from "#server/Entrance";
 import * as LettingIn from "#server/LettingIn";
 import * as Logins from "#server/Logins";
+import * as Notices from "#server/Notices";
 import { inquiry, operation } from "#server/Operation";
 import * as PhonePins from "#server/PhonePins";
+import { Releases } from "#server/Releases";
 import * as SecondSteps from "#server/SecondSteps";
 import * as Totp from "#server/security/Totp";
 import * as Sessions from "#server/Sessions";
@@ -252,6 +255,15 @@ const shows = (token: Redacted.Redacted) =>
     Effect.map(Effect.fromNullishOr(found?.waiting), ({ number }) => number),
   );
 
+/** The colleagues of whom somebody is told that they wait. */
+const toldOf = (who: AdminId) =>
+  inquiry(Notices.all).pipe(
+    as(who),
+    Effect.provideService(Releases, { newest: Effect.succeedNone }),
+    Effect.map(Array.filter(Notice.guards.LettingIn)),
+    Effect.map(Array.map(({ admin }) => admin)),
+  );
+
 layer(World.layer, { buildPerTest: true })("An administrator who has lost the second step", (test) => {
   const root = Email.make("root@example.com");
   const start = Effect.gen(function* () {
@@ -276,6 +288,42 @@ layer(World.layer, { buildPerTest: true })("An administrator who has lost the se
       assert.isTrue(Option.isSome(yield* inquiry(Sessions.holderOf(session))));
       assert.isTrue(Option.isNone(yield* inquiry(Sessions.holderOf(device))));
       assert.isFalse(Logins.isTwoStep(yield* inquiry(Logins.byPerson(person))));
+    }),
+  );
+
+  test.effect("is told of to whoever may let them in, for as long as they wait", () =>
+    Effect.gen(function* () {
+      const { id, token } = yield* start;
+      const boss = yield* colleague("boss", ["all"]);
+      const clerk = yield* colleague("clerk", ["admins.change"]);
+      assert.isEmpty(yield* toldOf(boss));
+      yield* asked(token);
+      assert.deepStrictEqual(yield* toldOf(boss), [{ id, name: "Root" }]);
+      assert.isEmpty(yield* toldOf(clerk));
+      yield* TestClock.adjust("10 minutes");
+      assert.isEmpty(yield* toldOf(boss));
+    }),
+  );
+
+  test.effect("can do without it if the same colleague takes it away, is signed out everywhere, and gets a mail", () =>
+    Effect.gen(function* () {
+      const { device, id, person, token } = yield* start;
+      const boss = yield* colleague("boss", ["all"]);
+      const clerk = yield* colleague("clerk", ["admins.change"]);
+      const removed = operation(Staff.removeSecondSteps(id));
+      assert.strictEqual(yield* outcome(removed.pipe(as(clerk))), "permission_not_yours");
+      assert.isTrue(Logins.isTwoStep(yield* inquiry(Logins.byPerson(person))));
+      yield* removed.pipe(as(boss));
+      assert.isFalse(Logins.isTwoStep(yield* inquiry(Logins.byPerson(person))));
+      // The device that is lost may be one that is signed in, or half in.
+      assert.isTrue(Option.isNone(yield* inquiry(Sessions.holderOf(device))));
+      assert.isNull(yield* inquiry(Entrance.recovery("staff", token)));
+      yield* World.work;
+      const { mails } = yield* World.Outside;
+      const told = Array.flatMap(yield* Ref.get(mails), (message) =>
+        message._tag === "SignInChanged" ? [message.change] : [],
+      );
+      assert.strictEqual(told.at(-1), "second_steps_removed");
     }),
   );
 

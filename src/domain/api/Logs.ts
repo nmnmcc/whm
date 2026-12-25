@@ -213,7 +213,8 @@ export class OverviewApi extends HttpApiGroup.make("overview")
     ),
     /**
      * What the one who asks is told, the latest first: where colleagues have named them with an `@` before their name,
-     * what others did to the records that they watch, how the daily work went, and that a newer release of wsctl is out.
+     * what others did to the records that they watch, that a colleague who has lost the second step waits to be let in, how
+     * the daily work went, and that a newer release of wsctl is out.
      * What they have not read yet is in it, and what is not older than two weeks. What they may not see any more is not.
      */
     HttpApiEndpoint.get("notices", "/notices", { success: Schema.Array(Notice), error }).annotate(NeedsOfStaff, "any"),

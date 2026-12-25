@@ -186,10 +186,15 @@ export const endSessions = Effect.fn("Staff.endSessions")(function* (id: AdminId
   yield* Sessions.endOthers(personOf(id), here);
 });
 
-/** Lets a colleague sign in with the password alone who has lost what they show besides. */
+/**
+ * Lets a colleague sign in with the password alone who has lost what they show besides. What is lost may be a device
+ * that is signed in, so they are signed out everywhere.
+ */
 export const removeSecondSteps = Effect.fn("Staff.removeSecondSteps")(function* (id: AdminId) {
   yield* managed(id);
-  yield* SecondSteps.removeAll(personOf(id));
+  const person = personOf(id);
+  yield* SecondSteps.removeAll(person);
+  yield* Sessions.endAll(person);
 });
 
 /** The colleagues of somebody who are there and may let them in, whoever was there last first. */

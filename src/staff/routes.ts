@@ -207,7 +207,10 @@ export const StaffRoute = Route.union({
   Search: Route.make("/admin/search", { search: { ...SearchFilter.fields, q: text } }),
 
   SignIn: Route.make("/admin/login", { search: { next: text } }),
-  ForgotPassword: Route.make("/admin/password"),
+  /** For whoever cannot sign in: a colleague lets them in, or they choose another password. */
+  Recover: Route.make("/admin/password", {
+    search: { next: text, way: Schema.optionalKey(Schema.Literals(["link", "code"])) },
+  }),
   Installation: Route.make("/admin/installation/:token", { params: { token: Schema.String } }),
 
   Profile: Route.make("/admin/profile"),
@@ -749,6 +752,8 @@ export const StaffRoute = Route.union({
     search: { language: Schema.optionalKey(Language) },
   }),
   Admins: Route.make("/admin/admins", { search: { edit: editing(AdminId) } }),
+  /** The browser of a colleague that waits to be let in without the second step. */
+  LettingIn: Route.make("/admin/admins/:id/recovery", { params: { id: AdminId } }),
   FlowSimulation: Route.make("/admin/settings/flow/simulation", {
     search: {
       invoice: Schema.optionalKey(InvoiceId),
@@ -860,7 +865,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   Queue: "any",
   Done: "any",
   SignIn: "any",
-  ForgotPassword: "any",
+  Recover: "any",
   Installation: "any",
   Search: "any",
   Profile: "any",
@@ -1030,6 +1035,7 @@ export const needs: Readonly<Record<Tag, Need | ReadonlyArray<Permission> | "any
   NewOwnTemplate: "settings",
   OwnTemplate: "settings",
   Admins: "admins",
+  LettingIn: "admins.change",
   FlowSimulation: "settings",
   SettingsDraft: "settings",
   SettingsVersions: "settings",
@@ -1107,6 +1113,6 @@ const isOfCustomer = Schema.is(
 );
 export const customerOn = (route: StaffRoute): CustomerId | null => (isOfCustomer(route) ? route.params.id : null);
 
-const entrances: ReadonlyArray<Tag> = ["SignIn", "ForgotPassword", "Installation"];
+const entrances: ReadonlyArray<Tag> = ["SignIn", "Recover", "Installation"];
 export const isEntrance = ({ _tag }: StaffRoute): boolean => Array.contains(entrances, _tag);
 export const isOpen = isEntrance;

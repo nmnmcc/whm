@@ -137,7 +137,7 @@ export const Waiting = <M>(
   return Option.match(Option.liftPredicate(Array.isReadonlyArrayNonEmpty)(waiting), {
     onNone: () => null,
     onSome: (all) =>
-      h.ul.class("waiting").children(
+      h.ul.class("unpublished").children(
         ...Array.map(all, (change) => {
           const { part, publishAt } = change;
           const subject = { id, part };
